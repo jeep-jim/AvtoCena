@@ -28,13 +28,17 @@ test('native observation identifies precisely two Green provenance references wi
 });
 
 // Real receipt/provenance validators, no host/Docker/HTTP/filesystem methods.
-// All private receipt fields below are synthetic. This checks only the narrow
+// All private receipt fields below are synthetic. C6 runtime/image/Georgia
+// generation pins are the public accepted CODE118 pins recorded on 2026-12-07
+// in docs/operations/2026-12-07-georgia-code118.json. C6 is now the previously
+// accepted runtime for C7; C7 remains outside this dated provenance-only scope.
+// This checks only the narrow
 // reference predicate; the existing stateful retirement suite tests every
 // authority, current/rollback/container/file and before-DELETE fence.
 const harness=String.raw`import base64,copy,importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-case=sys.argv[2];presentation=case.startswith('georgia_presentation_');georgia=case.startswith('georgia_')
-case=case[len('georgia_presentation_'):] if presentation else case[len('georgia_'):] if georgia else case
+case=sys.argv[2];ui=case.startswith('georgia_ui_');presentation=case.startswith('georgia_presentation_');georgia=case.startswith('georgia_')
+case=case[len('georgia_ui_'):] if ui else case[len('georgia_presentation_'):] if presentation else case[len('georgia_'):] if georgia else case
 observed=json.load(open(sys.argv[3]))
 def forbidden(*a,**k):raise AssertionError('host or external I/O forbidden')
 m.docker=m.health=m.subprocess.run=m.read_outcome=m.reference_plan=forbidden
@@ -76,6 +80,16 @@ if georgia:
   reference['runtimeSha']=receipt['release']=m.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha']
   receipt['retainedRuntimeSha']=target['runtimeSha']=m.GEORGIA_PRESENTATION_RETAINED
   receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_PRESENTATION_RETAINED_IMAGE
+ elif ui:
+  assert m.georgia_ui_binding_ready()
+  assert m.GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha']=='6e493dd3c8ddf86dc44904391ca69cd9454d39c5'
+  assert m.GEORGIA_UI_RETAINED=='c57909c8456dfd81ce7175f9e7bf59d4190bf2f3'
+  assert m.GEORGIA_UI_RETAINED_IMAGE=='sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b'
+  reference['runtimeSha']=receipt['release']=m.GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha']
+  reference['imageId']=receipt['imageId']='sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5'
+  receipt['retainedRuntimeSha']=target['runtimeSha']=m.GEORGIA_UI_RETAINED
+  receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_UI_RETAINED_IMAGE
+  receipt['georgiaTarget']={'generationId':'gen_georgia_47739901226_1','manifestSha256':'0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759'}
 if case=='wrong_kind':knowledge['kind']='unknown-knowledge-v1'
 elif case=='missing_field':del knowledge['receiptSha256']
 elif case=='extra_field':knowledge['newDependency']={'imageId':target['imageId']}
@@ -91,24 +105,26 @@ elif case=='retained_runtime':receipt['retainedRuntimeSha']='f'*40
 elif case=='retained_image':receipt['retainedImageId']='sha256:'+'f'*64
 elif case=='target_runtime':target['runtimeSha']='f'*40
 elif case=='foreign_known_image':
- receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_UI_RETAINED_IMAGE
+ receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_LOCAL_RETAINED_IMAGE if ui else m.GEORGIA_UI_RETAINED_IMAGE
 elif case=='foreign_known_knowledge_only':
- knowledge['imageId']=target['imageId']=m.GEORGIA_UI_RETAINED_IMAGE
+ knowledge['imageId']=target['imageId']=m.GEORGIA_LOCAL_RETAINED_IMAGE if ui else m.GEORGIA_UI_RETAINED_IMAGE
 elif case=='wrong_family':
  receipt['release']=reference['runtimeSha']='f'*40
  for key in ('transition','codeScope','acceptancePolicy','retainedRuntimeSha','retainedImageId'):receipt.pop(key)
 elif case=='wrong_reference':reference['generationManifestSha256']='f'*64
 elif case=='unknown_reference':receipt['foreignDependency']={'imageId':target['imageId']}
 elif case=='untyped_other_family':receipt['greenBundledKnowledge' if georgia else 'georgiaBundledKnowledge']={'imageId':target['imageId']}
+elif case=='unbound_profile':m.GEORGIA_UI_EXACT_SOURCE_PROOF={**m.GEORGIA_UI_EXACT_SOURCE_PROOF,'manifestSha256':'f'*64}
 elif case=='future_family':
- reference['runtimeSha']=receipt['release']=m.GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha'] or 'f'*40
- receipt['retainedRuntimeSha']=m.GEORGIA_UI_RETAINED
- receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_UI_RETAINED_IMAGE
- target['runtimeSha']=m.GEORGIA_UI_RETAINED
+ reference['runtimeSha']=receipt['release']=m.GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha']
+ reference['imageId']=receipt['imageId']='sha256:'+'7'*64
+ receipt['retainedRuntimeSha']=target['runtimeSha']=m.GEORGIA_FILTER_RETAINED
+ receipt['retainedImageId']=knowledge['imageId']=target['imageId']=m.GEORGIA_FILTER_RETAINED_IMAGE
 def proof(value):
  raw=m.json_bytes(value)
  return {'kind':'china-accepted-proof-v1','hostReceiptBase64':base64.b64encode(raw).decode(),'hostReceiptSha256':m.sha(raw)}
 reference['proof']=proof(receipt)
+if case=='future_family':assert m.accepted_reference_receipt(reference)[0]==receipt
 if case=='bad_receipt_hash':reference['proof']['hostReceiptSha256']='f'*64
 publication={'accepted':{'value':{'rollback':copy.deepcopy(reference)}},
  'intent':{'value':{'previous':{'value':{'current':copy.deepcopy(reference),
@@ -136,7 +152,8 @@ const scenarios=['valid','wrong_kind','missing_field','extra_field','bad_knowled
  'wrong_inventory','wrong_count','wrong_bytes','mount_override','false_equality','retained_runtime','retained_image',
  'target_runtime','wrong_family','wrong_reference','unknown_reference','untyped_other_family','bad_receipt_hash',
  'current_reference','wrong_location','second_receipt_bad','rollback_mode'];
-for(const scenario of [...scenarios,...[...scenarios,'future_family','foreign_known_image','foreign_known_knowledge_only'].flatMap(value=>['georgia_'+value,'georgia_presentation_'+value])]){
+for(const scenario of [...scenarios,...[...scenarios,'future_family','foreign_known_image','foreign_known_knowledge_only'].flatMap(value=>['georgia_'+value,'georgia_presentation_'+value]),
+ ...[...scenarios,'future_family','foreign_known_image','foreign_known_knowledge_only','unbound_profile'].map(value=>'georgia_ui_'+value)]){
  test('terminal typed provenance: '+scenario,()=>{
   const result=spawnSync('python3',['-I','-B','-c',harness,hostFile,scenario,observationFile],{encoding:'utf8',timeout:15000});
   assert.equal(result.status,0,result.stderr||result.stdout);

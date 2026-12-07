@@ -21,6 +21,9 @@ on:
       - scripts/catalog-next/georgia-presentation-code-scope.mjs
       - scripts/catalog-next/georgia-ui-code-scope.mjs
       - tests/catalog-next-georgia-ui-code-release.test.mjs
+      - scripts/catalog-next/georgia-filter-code-scope.mjs
+      - tests/catalog-next-georgia-filter-code-release.test.mjs
+      - tests/catalog-next-georgia-filter-host.test.mjs
       - scripts/catalog-next/georgia-local-live.mjs
       - scripts/catalog-next/parser-market-generation-gc.mjs
       - scripts/catalog-next/georgia-protected-source-references.mjs
@@ -257,8 +260,10 @@ jobs:
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-local-reader.test.ts tests/georgia-composite-reader.test.ts
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-local-reader.test.ts | tee "$RUNNER_TEMP/georgia-filter-runtime-tests.tap"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-composite-reader.test.ts
           node --import tsx tests/browser/georgia-local-reader.mjs
+          install -m 600 "$RUNNER_TEMP/georgia-filter-runtime-tests.tap" artifacts/georgia-local/runtime-tests.tap
           cd "$GITHUB_WORKSPACE"
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
@@ -970,6 +975,7 @@ jobs:
             ${{ runner.temp }}/georgia-live-runtime-projection.json
             ${{ runner.temp }}/georgia-live-flow-runtime.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/runtime-tests.tap
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/*.png
             catalog-next-georgia-local-browser.json
           if-no-files-found: error

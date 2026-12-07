@@ -8,9 +8,22 @@ import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-mar
 import * as production from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-complete-source-native.mjs';
 import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
+import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
+
+test('Georgia data refresh on exact C7 keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+ f.setRuntime(runtime);f.hooks.host=(method,params)=>{
+  if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,runtime);
+ };
+ const report=await run(f);
+ assert.equal(report.status,'accepted',report.errorCode);assert.equal(report.completed,true);assert.equal(report.published,true);
+ assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.runtimeSha,f.plan.runtimeSha);
+ assert.equal(report.pricingRuntimeSha,f.preparationPlan.runtimeSha);assert.equal(report.preparedGenerations,1);
+ assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
+});
 
 const galleryUrl='https://autopapa.ge/en/usd/chevrolet/equinox/900410';
 const historicalUrl='https://www.cbr.ru/scripts/XML_daily.asp?date_req=05%2F12%2F2026';

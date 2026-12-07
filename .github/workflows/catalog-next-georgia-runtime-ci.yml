@@ -22,15 +22,15 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6e493dd3c8ddf86dc44904391ca69cd9454d39c5
+          ref: 4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e
           path: runtime
-          # C6 -> C5 -> C4 -> B5 -> retained1d supplies the unchanged negative-control layout.
-          fetch-depth: 5
+          # C7 -> C6 -> C5 -> C4 -> B5 -> retained1d supplies the unchanged negative-control layout.
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - name: Verify the fixed C6 UI tree, direct accepted C5 parent and exact reviewed test set
+      - name: Verify the fixed C7 filter tree, direct accepted C6 parent and exact reviewed test set
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -41,9 +41,9 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const root=path.resolve('../runtime');
           const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-          assert.equal(git('rev-parse','HEAD'),'6e493dd3c8ddf86dc44904391ca69cd9454d39c5');
-          assert.equal(git('rev-parse','HEAD^{tree}'),'58589ee12b4b2428706658c8b5e0f509577c2570');
-          assert.equal(git('rev-parse','HEAD^'),'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
+          assert.equal(git('rev-parse','HEAD'),'4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e');
+          assert.equal(git('rev-parse','HEAD^{tree}'),'3c558ea3159ca98b44065974b231da5823186573');
+          assert.equal(git('rev-parse','HEAD^'),'6e493dd3c8ddf86dc44904391ca69cd9454d39c5');
           git('cat-file','-e','1d5bb7455c162a65bf06e1b20f392122badfad66:apps/web/app/(public)/cars/offer/[id]/layout.tsx');
           git('diff','--quiet','--no-ext-diff','HEAD','--');
           const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
@@ -70,6 +70,11 @@ jobs:
           const code=await runNativeTests({runtimeRoot:path.resolve('../runtime'),files});
           if(code!==0)throw Error('georgia_native_runtime_tests_failed');
           JS
+      - name: Capture the complete exact reader regression result
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-local-reader.test.ts | tee "$RUNNER_TEMP/georgia-filter-runtime-tests.tap"
       - name: Prepare the existing real Chromium with a pinned browser driver
         run: |
           npm install --prefix "$RUNNER_TEMP/georgia-native-browser" --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.55.0
@@ -86,22 +91,36 @@ jobs:
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const report=JSON.parse(fs.readFileSync('artifacts/georgia-local/report.json','utf8'));
-          assert.equal(report.runtimeSha,'6e493dd3c8ddf86dc44904391ca69cd9454d39c5');
-          assert.equal(report.runtimeTree,'58589ee12b4b2428706658c8b5e0f509577c2570');
+          assert.equal(report.runtimeSha,'4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e');
+          assert.equal(report.runtimeTree,'3c558ea3159ca98b44065974b231da5823186573');
           assert.equal(report.mode,'controlled-runtime-fixture');assert.equal(report.passed,true);
           assert.equal(report.cases,6);assert.equal(report.screenshots,4);
           for(const key of ['sharedMarketLayoutPassed','brandNavigationPassed','compactChipsPassed','emptyBodyRecoveryPassed'])assert.equal(report[key],true);
           assert.equal(report.externalRequests,0);assert.equal(report.providerAndFxRequests,0);
           execFileSync('git',['diff','--quiet','--no-ext-diff','HEAD','--']);
           JS
-      - name: Preserve actual C6 browser evidence
+      - name: Verify the complete C7 browser and runtime filter proof
+        working-directory: controller
+        run: |
+          install -m 600 "$RUNNER_TEMP/georgia-filter-runtime-tests.tap" ../runtime/artifacts/georgia-local/runtime-tests.tap
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import path from 'node:path';
+          import {readGeorgiaLocalFixtures} from './scripts/catalog-next/georgia-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/georgia-code-serving-plan.json'));
+          const proof=await readGeorgiaLocalFixtures({runtimeRoot:path.resolve('../runtime'),plan});
+          await fs.writeFile('../runtime/artifacts/georgia-local/fixture-proof.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Preserve actual C7 browser and filter evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-c6-fixed-runtime-browser
+          name: georgia-c7-fixed-runtime-browser
           path: |
             ${{ runner.temp }}/georgia-prepared-layout.log
             runtime/artifacts/georgia-local/report.json
+            runtime/artifacts/georgia-local/runtime-tests.tap
+            runtime/artifacts/georgia-local/fixture-proof.json
             runtime/artifacts/georgia-local/*.png
           if-no-files-found: ignore
           retention-days: 14

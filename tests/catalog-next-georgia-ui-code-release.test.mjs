@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {GEORGIA_UI_EXACT_SOURCE_PROOF as exact,GEORGIA_UI_REVIEWED_FILES as files,
@@ -8,6 +7,7 @@ import {GEORGIA_UI_EXACT_SOURCE_PROOF as exact,GEORGIA_UI_REVIEWED_FILES as file
  GEORGIA_UI_PRICING_ORIGINALS,GEORGIA_UI_FIXTURE_FLAGS,georgiaUiBindingReady,isGeorgiaUiProfile} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF as c5,GEORGIA_PRESENTATION_RETAINED_IMAGE as c4Image,
  isGeorgiaPresentationProfile} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
+import {GEORGIA_FILTER_RETAINED_SERVING_PLAN as frozenC6} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {isGeorgiaLocalProfile,georgiaLocalSourceProofPassed,georgiaLocalPricingProofPassed,
  georgiaLocalReceipt,georgiaLocalProtectedExceptions,georgiaLocalRetainedServingPlan,
  georgiaLocalExactSourceProof,georgiaLocalCodePaths} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
@@ -15,7 +15,8 @@ import {georgiaLocalFixtureProofPassed,GEORGIA_FIXTURE_SCREENSHOTS} from '../scr
 import {checkedCatalogCodeScope} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
-const plan=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+// C6 remains independently verifiable after the active serving plan advances.
+const plan=structuredClone(frozenC6);
 const preserved=['acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged',
  'uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved'];
 function pricing(){return {runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,

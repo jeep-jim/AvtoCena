@@ -1,3 +1,4 @@
+import {isGeorgiaFilterProfile,buildGeorgiaFilterRuntimeProof,georgiaFilterFixtureProofPassed} from './georgia-filter-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_FIXTURE_FLAGS} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -18,6 +19,7 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
     && value.reviewedManifestSha256 === georgiaLocalExactSourceProof(plan).manifestSha256
     && value.passed === true && digest(value.reportSha256) && value.cases === 6
     && (!isGeorgiaUiProfile(plan) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>value[key]===true))
+    && (!isGeorgiaFilterProfile(plan) || georgiaFilterFixtureProofPassed(value,plan))
     && Array.isArray(value.screenshots) && value.screenshots.length === 4
     && value.screenshots.every((row,i) => object(row) && row.name === GEORGIA_FIXTURE_SCREENSHOTS[i]
       && digest(row.sha256) && Number.isSafeInteger(row.bytes) && row.bytes > 24);
@@ -39,7 +41,7 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
     && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed','minimumYearPassed','unknownPreserved',
       'identityPassed','generationPinnedPassed','backNavigationPassed','overflowPassed','ssrBuildPassed']
       .every(key => report[key] === true)
-    && (!isGeorgiaUiProfile(plan) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>report[key]===true)), 'report');
+    && (!(isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan)) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>report[key]===true)), 'report');
   const screenshots=[];
   for (const name of GEORGIA_FIXTURE_SCREENSHOTS) {
     const bytes = await read(name, 8*1024**2);
@@ -48,11 +50,15 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
       && bytes.readUInt32BE(20) > 0, 'screenshot');
     screenshots.push({name,sha256:hash(bytes),bytes:bytes.length});
   }
+  const filterRuntimeProof=isGeorgiaFilterProfile(plan)
+    ?buildGeorgiaFilterRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan}):null;
   const proof={version:1,kind:'georgia-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
     reviewedManifestSha256:georgiaLocalExactSourceProof(plan).manifestSha256,
     passed:true,reportSha256:hash(raw),cases:6,screenshots,
-    ...(isGeorgiaUiProfile(plan)?Object.fromEntries(GEORGIA_UI_FIXTURE_FLAGS.map(key=>[key,report[key]])): {})};
+    ...((isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan))?Object.fromEntries(GEORGIA_UI_FIXTURE_FLAGS.map(key=>[key,report[key]])): {}),
+    ...(filterRuntimeProof?{filterRuntimeProof,budgetAliasPageApiCountsPassed:filterRuntimeProof.budgetAliasPageApiCountsPassed,
+      filterQueryMatrixPassed:filterRuntimeProof.filterQueryMatrixPassed}:{})};
   need(georgiaLocalFixtureProofPassed(proof,plan),'proof'); return proof;
 }
 export function georgiaLocalLiveAcceptancePassed(report, binding) {

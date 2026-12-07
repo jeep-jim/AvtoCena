@@ -38,9 +38,11 @@ SHA = re.compile(r'[a-f0-9]{64}')
 GEN = re.compile(r'gen_' + MARKET + r'_[1-9]\d{0,15}_[1-9]\d{0,15}')
 RESERVE = 2 * 1024 ** 3
 CHUNK = 4 * 1024 ** 2
-# Only the exact reviewed Green→C4→C5→C6 chain extends the three-entry bound.
+# Only exact reviewed successor chains extend the three-entry bound.
 GREEN_UI_SERVING_CHAIN = ('b638952e1c32255b2aa44999894c4712532cdafb',
     '21abbc5081cfda6175d237fd3a3b11c0d6b7194b','c57909c8456dfd81ce7175f9e7bf59d4190bf2f3','6e493dd3c8ddf86dc44904391ca69cd9454d39c5')
+GREEN_FILTER_SERVING_CHAIN = GREEN_UI_SERVING_CHAIN + ('4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e',)
+GEORGIA_FILTER_SERVING_CHAIN = GREEN_FILTER_SERVING_CHAIN[1:]
 
 def need(value, code):
     if not value:
@@ -278,8 +280,11 @@ class Session:
     def observe(self,params):
         need(set(params) in ({'runtimeSha'},{'runtimeShas'}),'observe_input')
         allowed = [params['runtimeSha']] if 'runtimeSha' in params else params['runtimeShas']
+        filter_chain = GEORGIA_FILTER_SERVING_CHAIN if MARKET == 'georgia' else GREEN_FILTER_SERVING_CHAIN
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
-             or MARKET == 'green' and allowed == list(GREEN_UI_SERVING_CHAIN)) and len(set(allowed)) == len(allowed)
+             or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
+             or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed == list(filter_chain))
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

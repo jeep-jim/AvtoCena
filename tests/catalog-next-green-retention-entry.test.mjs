@@ -17,6 +17,8 @@ import {savePrivateParserGeneration} from '../scripts/catalog-next/parser-market
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {collectGreenSavedSource,greenSavedSourceRoot} from '../scripts/catalog-next/green-saved-source.mjs';
 import {runGeorgiaBoundFixtureTests} from './helpers/georgia-bound-unit-harness.mjs';
+import {GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {GEORGIA_UI_RETAINED_SERVING_PLAN,GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 
 const execute=promisify(execFile),hash=value=>createHash('sha256').update(value).digest('hex');
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
@@ -189,16 +191,18 @@ if(!georgiaLocalBindingReady()){
    {passed:true,mode:'synthetic-unbound-profile-unit-fixture',productionBindingUnchanged:true});
   assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
  });
-}else test('Green retention uses the freshly observed exact Georgia successor and refuses a later runtime change before retirement',async t=>{
- const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+}else for(const servingPlan of [GEORGIA_FILTER_RETAINED_SERVING_PLAN,
+ JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)))])
+test('Green retention uses the exact Georgia '+servingPlan.runtimeSha+' successor and refuses a later runtime change before retirement',async t=>{
  for(const changed of [false,true])await t.test(changed?'changed before retirement':'exact successor',async t=>{
   const f=await fixture(t,{servingPlan,runtimeSha:servingPlan.runtimeSha}),accepted=(await f.state.read('accepted')).sha256;
   if(changed)f.hooks.pins=()=>{f.setRuntime(servingPlan.retainedRuntime);return {version:1,kind:'green-reader-pins-v1',generations:[]};};
   const result=await runGreenNativeRetention({root:f.root,environment:f.environment,...f.deps});
   assert.equal(result.servingRuntimeSha,servingPlan.runtimeSha);assert.equal(result.leaseReleased,true);
   const observations=f.events.filter(row=>row.kind==='host'&&row.method==='observe');
-  assert.deepEqual(observations[0].params,{runtimeShas:[...new Set([
-   'b638952e1c32255b2aa44999894c4712532cdafb','21abbc5081cfda6175d237fd3a3b11c0d6b7194b',servingPlan.retainedRuntime,servingPlan.runtimeSha])]});
+  assert.deepEqual(observations[0].params,{runtimeShas:[
+   'b638952e1c32255b2aa44999894c4712532cdafb','21abbc5081cfda6175d237fd3a3b11c0d6b7194b',GEORGIA_UI_RETAINED_SERVING_PLAN.runtimeSha,
+   ...(servingPlan.runtimeSha===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingPlan.runtimeSha]});
   assert.ok(observations.length>=2);assert.deepEqual(observations[1].params,{runtimeSha:servingPlan.runtimeSha});
   assert.equal((await f.state.read('accepted')).sha256,accepted);
   if(changed){assert.equal(result.completed,false);assert.equal(f.retired.size,0);assert.equal(f.deleted.length,0);}

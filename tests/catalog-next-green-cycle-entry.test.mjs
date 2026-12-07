@@ -1,3 +1,4 @@
+import {GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {GEORGIA_UI_RETAINED_SERVING_PLAN,GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -279,7 +280,7 @@ if(!georgiaLocalBindingReady()){
   assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
  });
 }else{
-for(const servingPlan of [GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_UI_RETAINED_SERVING_PLAN,
+for(const servingPlan of [GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_UI_RETAINED_SERVING_PLAN,GEORGIA_FILTER_RETAINED_SERVING_PLAN,
  JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)))])
 test('Green refresh on exact Georgia '+servingPlan.runtimeSha+' preserves its 1d pricing archive and existing market state',async t=>{
  assert.equal(georgiaLocalBindingReady(),true,'actual accepted Green image must be bound before enabling Georgia');
@@ -288,7 +289,9 @@ test('Green refresh on exact Georgia '+servingPlan.runtimeSha+' preserves its 1d
   if(method==='observe')assert.deepEqual(params.runtimeShas??[params.runtimeSha],params.runtimeShas
    ?servingPlan.runtimeSha===GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
     ?[f.plan.runtimeSha,servingPlan.runtimeSha]
-    :[f.plan.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,...(servingPlan.runtimeSha===GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha?[GEORGIA_UI_RETAINED_SERVING_PLAN.runtimeSha]:[]),servingPlan.runtimeSha]
+     :[f.plan.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,
+      ...([GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha].includes(servingPlan.runtimeSha)?[GEORGIA_UI_RETAINED_SERVING_PLAN.runtimeSha]:[]),
+      ...(servingPlan.runtimeSha===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingPlan.runtimeSha]
    :[servingPlan.runtimeSha]);
   if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,servingPlan.runtimeSha);
  };

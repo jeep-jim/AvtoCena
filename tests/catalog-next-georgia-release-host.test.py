@@ -439,7 +439,8 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
 
     def test_ui_image_transport_requires_exact_new_source_fixture_and_unchanged_accepted_pricing(self):
-        plan=json.loads((REPOSITORY/'.github/operations/catalog-next/georgia-code-serving-plan.json').read_text())
+        plan=json.loads(subprocess.check_output(['node','--input-type=module','-e',
+            "import {GEORGIA_FILTER_RETAINED_SERVING_PLAN as p} from './scripts/catalog-next/georgia-filter-code-scope.mjs';console.log(JSON.stringify(p));"],cwd=REPOSITORY))
         self.assertTrue(host.georgia_ui_plan(plan))
         exact=host.GEORGIA_UI_EXACT_SOURCE_PROOF
         projection={'version':1,'kind':'georgia-ui-pricing-projection-v1',

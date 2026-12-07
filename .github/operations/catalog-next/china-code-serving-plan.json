@@ -2,18 +2,13 @@
   "version": 1,
   "market": "china",
   "minimumYear": 2014,
-  "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
-  "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
-  "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
-  "runtimeDiffSha256": "05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce",
+  "retainedRuntime": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+  "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+  "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+  "runtimeDiffSha256": "a11ace1256984201035ec3e7cc86344d8189144bac748be7720dded55c221179",
   "runtimeFiles": [
-    "apps/web/components/catalog/CatalogCard.tsx",
-    "apps/web/components/catalog/CatalogLoadMore.tsx",
-    "apps/web/components/catalog/GeorgiaCatalog.tsx",
-    "apps/web/components/catalog/GeorgiaCatalogView.tsx",
-    "tests/browser/georgia-local-reader-fixture.tsx",
-    "tests/browser/georgia-local-reader.mjs",
-    "tests/helpers/georgia-local-reader-fixture.mjs"
+    "apps/web/lib/catalog/georgia-local-reader.ts",
+    "tests/georgia-local-reader.test.ts"
   ],
   "source": {
     "owner": {
@@ -29,7 +24,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "6c8017f92e40fcba42c82cb434ec9dac66e9d1f6aa121c8dc99509d5b05dca83",
+  "pricingToServingDiffSha256": "0f90460c5e971250c8fdccc11bb90620a64483a635aa9f3f0eefcab049568fe4",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

@@ -1,3 +1,4 @@
+import {GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {GEORGIA_UI_RETAINED_SERVING_PLAN,GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import test from 'node:test';
@@ -173,12 +174,13 @@ if(!georgiaLocalBindingReady())test('positive Georgia successor branches run in 
 });
 
 
-test('C6 UI adds one exact serving successor while every accepted pricing plan and historical C5 chain remain intact',async()=>{
+test('C6 UI adds one exact serving successor while every accepted pricing plan and historical C5 chain remain intact',async t=>{
+ const root=await frozenServingRoot(t,GEORGIA_FILTER_RETAINED_SERVING_PLAN);
  const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,ui=GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha;
  assert.throws(()=>checkedParserServingRuntimeChoices('foreign',{runtimeSha:green},[green,georgia,presentation,ui]),/serving_runtime_choices/);
  for(const [reader,choices,pricing] of [[readKoreaPlans,[korea,uae,green,georgia,presentation,ui],korea],
   [readUaePlans,[uae,green,georgia,presentation,ui],uae],[readGreenCyclePlans,[green,georgia,presentation,ui],green]]){
-  const result=await reader(ROOT);assert.deepEqual(result.servingRuntimeShas,choices);assert.equal(result.plan.runtimeSha,pricing);
+  const result=await reader(root);assert.deepEqual(result.servingRuntimeShas,choices);assert.equal(result.plan.runtimeSha,pricing);
  }
  for(const [read,choices]of [[koreaServingObservationParameters,[korea,uae,green,georgia,presentation,ui]],
   [uaeServingObservationParameters,[uae,green,georgia,presentation,ui]]]){
@@ -192,6 +194,74 @@ test('C6 UI adds one exact serving successor while every accepted pricing plan a
   for(const bad of [choices.toReversed(),choices.slice(1),[...choices,'f'.repeat(40)],choices.map((v,i)=>i===choices.length-1?'e'.repeat(40):v)])
    assert.throws(()=>checkedParserServingRuntimeChoices(market,plan,bad),/serving_runtime_choices/);
  }
+});
+
+test('C7 extends only the exact C6 serving chains while all historical prefixes and pricing plans remain intact',async t=>{
+ const frozen=await frozenServingRoot(t,GEORGIA_FILTER_RETAINED_SERVING_PLAN);
+ const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,ui=GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha;
+ const filters=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+ for(const [reader,choices]of [[readKoreaPlans,[korea,uae,green,georgia,presentation,ui,filters]],
+  [readUaePlans,[uae,green,georgia,presentation,ui,filters]],[readGreenCyclePlans,[green,georgia,presentation,ui,filters]]]){
+  const before=await reader(frozen),after=await reader(ROOT);
+  assert.deepEqual(after.servingRuntimeShas,choices);assert.deepEqual(after.plan,before.plan);
+  if(reader===readGreenCyclePlans)assert.deepEqual(after.preparationPlan,before.preparationPlan);
+ }
+ for(const [parameters,checked,market,choices]of [
+  [koreaServingObservationParameters,checkedKoreaServingRuntimeObservation,'korea',[korea,uae,green,georgia,presentation,ui,filters]],
+  [uaeServingObservationParameters,checkedUaeServingRuntimeObservation,'uae',[uae,green,georgia,presentation,ui,filters]]]){
+  for(let end=2;end<=choices.length;end++)assert.deepEqual(parameters(choices.slice(0,end)),{runtimeShas:choices.slice(0,end)});
+  assert.equal(checked({version:1,kind:market+'-host-observation-v1',runtimeSha:filters},choices),filters);
+  for(const bad of [choices.toReversed(),choices.slice(1),[...choices,'f'.repeat(40)],choices.map((v,i)=>i===choices.length-1?'e'.repeat(40):v),choices.filter(v=>v!==ui)])
+   assert.throws(()=>parameters(bad),/serving_runtime_choices/);
+  for(const patch of [{version:2},{kind:'foreign-host-observation-v1'},{runtimeSha:'f'.repeat(40)}])
+   assert.throws(()=>checked({version:1,kind:market+'-host-observation-v1',runtimeSha:filters,...patch},choices),/serving_runtime_observation/);
+ }
+ for(const [market,choices]of [['green',[green,georgia,presentation,ui,filters]],['georgia',[georgia,presentation,ui,filters]]]){
+  const plan={runtimeSha:choices[0]};
+  for(let end=1;end<=choices.length;end++)assert.deepEqual(checkedParserServingRuntimeChoices(market,plan,choices.slice(0,end)),choices.slice(0,end));
+  for(const bad of [choices.toReversed(),choices.slice(1),[...choices,'f'.repeat(40)],choices.map((v,i)=>i===choices.length-1?'e'.repeat(40):v),choices.filter(v=>v!==ui)])
+   assert.throws(()=>checkedParserServingRuntimeChoices(market,plan,bad),/serving_runtime_choices/);
+ }
+});
+
+test('native data hosts admit the exact C7 tuples and reject shortened, reordered or changing C7 observations',()=>{
+ const script=String.raw`import importlib.util,json,sys,tempfile,pathlib
+from unittest.mock import patch
+values=json.load(sys.stdin);root=sys.argv[1]
+for market in ('korea','uae','green','georgia'):
+ filename='parser-market-data-host.py' if market in ('green','georgia') else market+'-data-host.py'
+ with patch.object(sys,'argv',['test',market] if market in ('green','georgia') else ['test']):
+  spec=importlib.util.spec_from_file_location('host_'+market,str(pathlib.Path(root)/'scripts/catalog-next'/filename))
+  m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+ choices=values[market];prefix='parser' if market in ('green','georgia') else market
+ constant=market.upper()+('_FILTER_SERVING_CHAIN' if market in ('green','georgia') else '_REVIEWED_FILTER_SERVING_CHAIN')
+ assert list(getattr(m,constant))==choices
+ def runtime(release):return dict(release=release,port=3004,container='c'*64)
+ def rejected(fn,reason):
+  try:fn()
+  except RuntimeError as error:assert str(error)==prefix+'_host_'+reason,str(error)
+  else:raise AssertionError('accepted '+reason)
+ with tempfile.TemporaryDirectory() as tmp,patch.object(m,'ROOT',pathlib.Path(tmp)/'absent'):
+  for release in choices:
+   with patch.object(m,'running_runtime',return_value=runtime(release)):
+    assert m.Session().observe(dict(runtimeShas=choices))['runtimeSha']==release
+  with patch.object(m,'running_runtime',return_value=runtime(choices[-1])):
+   assert m.Session().observe(dict(runtimeSha=choices[-1]))['runtimeSha']==choices[-1]
+  bads=(choices[::-1],choices[1:],choices[:-1]+['f'*40],choices+['f'*40],[choices[0]]*len(choices),[choices[-1]],choices[:-2]+choices[-1:])
+  for bad in bads:
+   with patch.object(m,'running_runtime',side_effect=AssertionError('invalid chain reached runtime observation')):
+    rejected(lambda:m.Session().observe(dict(runtimeShas=bad)),'observe_input')
+  with patch.object(m,'running_runtime',side_effect=[runtime(choices[-2]),runtime(choices[-1])]):
+   rejected(lambda:m.Session().observe(dict(runtimeShas=choices)),'runtime_changed')
+  target=dict(generationId='gen_'+market+'_123_1',manifestSha256='d'*64)
+  with patch.object(m,'directory',return_value=None),patch.object(m,'read_pointer',return_value=(dict(current=target),'e'*64)),patch.object(m,'running_runtime',return_value=runtime(choices[-2])),patch.object(m,'http_json',side_effect=AssertionError('changed runtime reached HTTP')):
+   rejected(lambda:m.Session().verify_reference(dict(runtimeSha=choices[-1],generation=target,nonce='f'*32)),'runtime_changed')
+print('PASS')`;
+ const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,ui=GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,filters=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+ const result=spawnSync('python3',['-I','-B','-c',script,ROOT],{encoding:'utf8',timeout:20000,input:JSON.stringify({
+  korea:[korea,uae,green,georgia,presentation,ui,filters],uae:[uae,green,georgia,presentation,ui,filters],
+  green:[green,georgia,presentation,ui,filters],georgia:[georgia,presentation,ui,filters]})});
+ assert.equal(result.status,0,result.stderr);assert.equal(result.stdout.trim(),'PASS');
 });
 
 test('native data hosts observe only the compiled C6 chains and preserve runtime-change fencing',()=>{

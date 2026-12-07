@@ -23,6 +23,7 @@ const PINNED=Object.freeze({
   georgia:Object.freeze({revision:'21abbc5081cfda6175d237fd3a3b11c0d6b7194b',tree:'6a5af28bd375e828c31255a207c0d2c5fd4419b2',parent:'b638952e1c32255b2aa44999894c4712532cdafb',layoutSha256:'550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92',leafSuiteSha256:'d7a08a3d6a9485666a2a3d7a6f7d2733f93b59047178c2e55440a1aca8ccc6f6'}),
   georgiaPresentation:Object.freeze({revision:'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3',tree:'e0e9b5b8bfe91c698cf834fe818948ba98651007',parent:'21abbc5081cfda6175d237fd3a3b11c0d6b7194b',layoutSha256:'550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92',leafSuiteSha256:'d7a08a3d6a9485666a2a3d7a6f7d2733f93b59047178c2e55440a1aca8ccc6f6'}),
   georgiaUi:Object.freeze({revision:'6e493dd3c8ddf86dc44904391ca69cd9454d39c5',tree:'58589ee12b4b2428706658c8b5e0f509577c2570',parent:'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3',layoutSha256:'550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92',leafSuiteSha256:'d7a08a3d6a9485666a2a3d7a6f7d2733f93b59047178c2e55440a1aca8ccc6f6'}),
+  georgiaFilter:Object.freeze({revision:'4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e',tree:'3c558ea3159ca98b44065974b231da5823186573',parent:'6e493dd3c8ddf86dc44904391ca69cd9454d39c5',layoutSha256:'550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92',leafSuiteSha256:'d7a08a3d6a9485666a2a3d7a6f7d2733f93b59047178c2e55440a1aca8ccc6f6'}),
 });
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function checkedRuntime(runtime,market){
@@ -31,7 +32,8 @@ async function checkedRuntime(runtime,market){
   const canonical=await fs.realpath(runtime);
   const git=(...args)=>execFileSync('git',args,{cwd:canonical,encoding:'utf8'}).trim();
   const head=git('rev-parse','HEAD');
-  const pin=market==='georgia'&&head===PINNED.georgiaUi.revision?PINNED.georgiaUi
+  const pin=market==='georgia'&&head===PINNED.georgiaFilter.revision?PINNED.georgiaFilter
+    :market==='georgia'&&head===PINNED.georgiaUi.revision?PINNED.georgiaUi
     :market==='georgia'&&head===PINNED.georgiaPresentation.revision?PINNED.georgiaPresentation:PINNED[market];
   assert.deepEqual(git('rev-parse','HEAD','HEAD^{tree}').split('\n'),[pin.revision,pin.tree],'unexpected runtime revision/tree');
   assert.equal(git('show','-s','--format=%P','HEAD'),pin.parent,'unexpected runtime parent');

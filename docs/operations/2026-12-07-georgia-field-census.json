@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "kind": "georgia-saved-field-census-public-summary-v1",
+  "observedAt": "2026-12-07T06:38:04.136Z",
+  "native": {
+    "runId": 47765222879,
+    "jobId": 146448724620,
+    "attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47765222879",
+    "markerSha": "0072576542eb47fbe5c3fc7943c7463649afdf14",
+    "controllerSha": "4ff6bd057a8e6762b21c16f4bebf23286d8b3f47",
+    "artifactId": 16035713567,
+    "archiveBytes": 4895,
+    "archiveSha256": "79d70eabd1971dd44d4992888ce072ba325985cf242f8fd6013a95051ca7de2a",
+    "reportSha256": "3c0493cf055f7de6d7d73c5822553fcde778e78247f7cdbdbabf501e1f6eb7f0",
+    "evidenceIntegrityPassed": true,
+    "offlineTests": {
+      "passed": 30,
+      "failed": 0
+    }
+  },
+  "generationId": "gen_georgia_47739901226_1",
+  "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+  "normalized": {
+    "rows": 14600,
+    "sourceCounts": {
+      "autopapa_georgia_open": 14600
+    },
+    "fields": {
+      "mileageKm": {
+        "known": 0,
+        "missing": 14600,
+        "invalid": 0,
+        "zero": 0,
+        "positive": 0,
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 14600,
+          "ambiguous": 0,
+          "unrecorded": 0,
+          "invalid": 0
+        }
+      },
+      "bodyType": {
+        "known": 0,
+        "missing": 14600,
+        "invalid": 0,
+        "values": [],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 14600,
+          "ambiguous": 0,
+          "unrecorded": 0,
+          "invalid": 0
+        }
+      },
+      "transmission": {
+        "known": 0,
+        "missing": 14600,
+        "invalid": 0,
+        "values": [],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 14600,
+          "ambiguous": 0,
+          "unrecorded": 0,
+          "invalid": 0
+        }
+      },
+      "drive": {
+        "known": 0,
+        "missing": 14600,
+        "invalid": 0,
+        "values": [],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 0,
+          "ambiguous": 0,
+          "unrecorded": 14600,
+          "invalid": 0
+        }
+      }
+    }
+  },
+  "preparedProjection": {
+    "rows": 14600,
+    "sourceCounts": {
+      "autopapa_georgia_open": 14600
+    },
+    "fields": {
+      "mileageKm": {
+        "known": 0,
+        "missing": 14600,
+        "invalid": 0,
+        "zero": 0,
+        "positive": 0,
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 0,
+          "ambiguous": 0,
+          "unrecorded": 14600,
+          "invalid": 0
+        }
+      },
+      "bodyType": {
+        "known": 376,
+        "missing": 14224,
+        "invalid": 0,
+        "values": [
+          {
+            "value": "suv",
+            "count": 376
+          }
+        ],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 0,
+          "ambiguous": 0,
+          "unrecorded": 14600,
+          "invalid": 0
+        }
+      },
+      "transmission": {
+        "known": 392,
+        "missing": 14208,
+        "invalid": 0,
+        "values": [
+          {
+            "value": "automatic",
+            "count": 392
+          }
+        ],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 0,
+          "ambiguous": 0,
+          "unrecorded": 14600,
+          "invalid": 0
+        }
+      },
+      "drive": {
+        "known": 10,
+        "missing": 14590,
+        "invalid": 0,
+        "values": [
+          {
+            "value": "fwd",
+            "count": 8
+          },
+          {
+            "value": "rwd",
+            "count": 2
+          }
+        ],
+        "semanticEvidence": {
+          "exact": 0,
+          "missing": 0,
+          "ambiguous": 0,
+          "unrecorded": 14600,
+          "invalid": 0
+        }
+      }
+    }
+  },
+  "queryIndex": {
+    "rows": 14600,
+    "keys": {
+      "bodyType": [
+        {
+          "value": "",
+          "count": 14112
+        },
+        {
+          "value": "pickup",
+          "count": 112
+        },
+        {
+          "value": "suv",
+          "count": 376
+        }
+      ],
+      "transmission": [
+        {
+          "value": "",
+          "count": 14208
+        },
+        {
+          "value": "automatic",
+          "count": 392
+        }
+      ],
+      "drive": [
+        {
+          "value": "",
+          "count": 14590
+        },
+        {
+          "value": "fwd",
+          "count": 8
+        },
+        {
+          "value": "rwd",
+          "count": 2
+        }
+      ]
+    },
+    "mileage": {
+      "rows": 14600,
+      "filterKnown": 0,
+      "sortKnown": 0,
+      "zero": 0,
+      "filterUnknown": 14600,
+      "sortUnknown": 14600
+    }
+  },
+  "savedSourceSample": {
+    "fullSourceReplay": false,
+    "totalSavedResponses": 1581,
+    "sequences": [
+      1,
+      396,
+      791,
+      1186,
+      1581
+    ],
+    "pages": 5,
+    "rows": 49,
+    "rowsWithMileageSignal": 49,
+    "rowsWithBodySignal": 49,
+    "technicalRows": 20,
+    "mileageUnitsInTechnicalRows": [
+      "Miles"
+    ],
+    "bodyWordsInTechnicalRows": [
+      "hatchback",
+      "sedan",
+      "suv"
+    ],
+    "finding": "The unchanged parser omitted explicit mileage/body text signals in all 49 sampled cards. No whole-source extraction or DOM field contract is claimed."
+  },
+  "queryDecodedBytes": 155942912,
+  "previousObserverFailure": {
+    "runId": 47763335525,
+    "completed": false,
+    "errorCode": "georgia_field_census_file_scope",
+    "previousQueryLimitBytes": 134217728,
+    "newEvidenceQueryExceedsOldLimit": true
+  },
+  "requests": {
+    "totalGets": 88,
+    "bucketMetadataGets": 8,
+    "objectGetsIncludingAcl": 80,
+    "responseBytes": 37741843,
+    "httpStatuses": {
+      "200": 84,
+      "404": 4
+    }
+  },
+  "supplierRequests": 0,
+  "hostRequests": 0,
+  "remoteWrites": 0,
+  "changedProductionData": false,
+  "power160Changed": false
+}
