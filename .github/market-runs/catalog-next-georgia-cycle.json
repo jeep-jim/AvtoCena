@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "operation": "finalize-georgia-saved-catalog-v1",
-  "approvedSourceSha": "b1c785490b3fa34de27c889aff99118a5dd675a8"
+  "operation": "install-georgia-saved-presentation-v1",
+  "approvedSourceSha": "80a618aa9283f82d6aa1537201e0b474a47ebda7"
 }
