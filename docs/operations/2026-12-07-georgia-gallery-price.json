@@ -15,7 +15,7 @@
     "priceIndicator": "published_and_browser_verified",
     "sampleGallery": "published_and_browser_verified",
     "allMarketGalleriesComplete": false,
-    "futureGalleryRetention": "implemented_reviewed_pending_native_ci"
+    "futureGalleryRetention": "implemented_reviewed_native_ci_passed"
   },
   "servingRuntime": {
     "sha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
@@ -813,6 +813,262 @@
     ],
     "independentSourceReview": "passed",
     "futureScheduledExecutionObserved": false,
-    "nativeCi": "pending"
-  }
+    "nativeCi": {
+      "runId": 47743604002,
+      "jobId": 146380234810,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47743604002",
+      "controllerSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+      "conclusion": "success",
+      "nativeTests": {
+        "controller": {
+          "tests": 6593,
+          "suites": 0,
+          "pass": 6560,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 33
+        },
+        "preparedLayout": {
+          "tests": 5,
+          "suites": 0,
+          "pass": 5,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "preparedLeaf": {
+          "tests": 7,
+          "suites": 0,
+          "pass": 7,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "readers": {
+          "tests": 50,
+          "suites": 0,
+          "pass": 50,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0
+        },
+        "requiredRuntime": {
+          "tests": 333,
+          "suites": 0,
+          "pass": 333,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "files": 41
+        },
+        "syntheticProjectionRows": 38,
+        "syntheticFlowCases": 99
+      },
+      "typecheck": {
+        "web": "passed",
+        "engine": "passed",
+        "nativeStep": 20,
+        "command": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+      },
+      "controlledBrowserCases": 6,
+      "decodedScreenshots": 4,
+      "productionAcceptance": false,
+      "sourceAndPricingValidatorsPassed": true,
+      "artifactId": 16026354425,
+      "artifactBytes": 282942,
+      "artifactSha256": "f5e6b2168e737ee36f875b47cf6734dde123c9275a7cf207cb7d8e1bab7a8c81",
+      "zipCrcVerified": true,
+      "safePathsVerified": true,
+      "log": {
+        "bytes": 1046386,
+        "sha256": "281088370dde1b8e1ae2735614ea1d1f6e32054e5bc6c46802940941dc2c2048",
+        "flowExactlyMatchesArtifact": true,
+        "projectionExactlyMatchesArtifact": true
+      },
+      "timestamps": {
+        "firstNativeLogAt": "2026-12-07T03:37:07.0670698Z",
+        "lastNativeLogAt": "2026-12-07T03:44:50.8263442Z",
+        "controllerSummaryAt": "2026-12-07T03:40:46.6553264Z",
+        "controlledBrowserStartedAt": "2026-12-07T03:43:30.523Z",
+        "controlledBrowserFinishedAt": "2026-12-07T03:43:54.653Z",
+        "requiredRuntimeSummaryAt": "2026-12-07T03:44:28.6823576Z",
+        "typecheckCommandAt": "2026-12-07T03:44:29.2244918Z",
+        "typecheckCompletedBeforeAt": "2026-12-07T03:44:48.0259106Z",
+        "artifactCreatedAt": "2026-12-07T03:44:50Z",
+        "terminalSuccessObservedAt": "2026-12-07T03:45:00Z"
+      },
+      "persistenceRegressions": [
+        {
+          "name": "a genuine later refusal preserves a previously imported gallery, its old date and its own raw proof while keeping new prices",
+          "passed": true,
+          "at": "2026-12-07T03:39:31.9648464Z"
+        },
+        {
+          "name": "a genuine retained proof cannot be rebound to another prepared snapshot of the same generation and offer",
+          "passed": true,
+          "at": "2026-12-07T03:39:31.9657604Z"
+        },
+        {
+          "name": "changing the supplied snapshot during the awaited post-cover authority check cannot mint a proof for the changed snapshot",
+          "passed": true,
+          "at": "2026-12-07T03:39:31.9658327Z"
+        },
+        {
+          "name": "accepted gallery reads are bound to one prior archive and recheck the native invocation and owner before transport",
+          "passed": true,
+          "at": "2026-12-07T03:39:02.9070082Z"
+        }
+      ],
+      "auditBytes": 9618,
+      "auditSha256": "bbbffc1c24f837cdd0674f9963fffa568b0320ea931cc509ba87efb3a9b013c0"
+    },
+    "controllerSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+    "controllerTree": "1ed2223655ace85dc1ceefa6900faafa66378639",
+    "focusedNativeCi": {
+      "allPassed": true,
+      "observedAt": "2026-12-07T03:40:06.600Z",
+      "checks": [
+        {
+          "key": "green_preparation",
+          "runId": 47743603837,
+          "jobId": 146380234134,
+          "runNumber": 33,
+          "event": "push",
+          "attempt": 1,
+          "workflow": ".github/workflows/catalog-next-green-preparation-ci.yml",
+          "headSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+          "tree": "1ed2223655ace85dc1ceefa6900faafa66378639",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47743603837",
+          "nodeSuites": [
+            {
+              "tests": 143,
+              "passed": 143,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            },
+            {
+              "tests": 9,
+              "passed": 9,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            }
+          ],
+          "pythonSuites": [],
+          "decodedLogBytes": 36973,
+          "decodedLogSha256": "aa21d8b4299eabff4f85fdd4240b80236ff6e61eaf6b63cc93e483242112046c"
+        },
+        {
+          "key": "green_cycle",
+          "runId": 47743603883,
+          "jobId": 146380234221,
+          "runNumber": 33,
+          "event": "push",
+          "attempt": 1,
+          "workflow": ".github/workflows/catalog-next-green-cycle-ci.yml",
+          "headSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+          "tree": "1ed2223655ace85dc1ceefa6900faafa66378639",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47743603883",
+          "nodeSuites": [
+            {
+              "tests": 200,
+              "passed": 200,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            }
+          ],
+          "pythonSuites": [
+            {
+              "tests": 15,
+              "passed": 15,
+              "result": "OK"
+            }
+          ],
+          "decodedLogBytes": 44727,
+          "decodedLogSha256": "21a1b031a8607ccec294c01b0d404d5c4b5076f937c18504baacc015eed81e5b"
+        },
+        {
+          "key": "georgia_preparation",
+          "runId": 47743604021,
+          "jobId": 146380234104,
+          "runNumber": 46,
+          "event": "push",
+          "attempt": 1,
+          "workflow": ".github/workflows/catalog-next-georgia-preparation-ci.yml",
+          "headSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+          "tree": "1ed2223655ace85dc1ceefa6900faafa66378639",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47743604021",
+          "nodeSuites": [
+            {
+              "tests": 283,
+              "passed": 283,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            },
+            {
+              "tests": 19,
+              "passed": 19,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            }
+          ],
+          "pythonSuites": [],
+          "decodedLogBytes": 57121,
+          "decodedLogSha256": "913365f6029a6d7aaa01ff36c4a69c9038d915f4e70f29f90ff583d5dd310f0b"
+        },
+        {
+          "key": "georgia_cycle",
+          "runId": 47743603850,
+          "jobId": 146380234014,
+          "runNumber": 48,
+          "event": "push",
+          "attempt": 1,
+          "workflow": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+          "headSha": "63749f038bc01bd3b754f05be3736048d7a7fbdc",
+          "tree": "1ed2223655ace85dc1ceefa6900faafa66378639",
+          "status": "completed",
+          "conclusion": "success",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47743603850",
+          "nodeSuites": [
+            {
+              "tests": 494,
+              "passed": 494,
+              "failed": 0,
+              "skipped": 0,
+              "cancelled": 0
+            }
+          ],
+          "pythonSuites": [
+            {
+              "tests": 28,
+              "passed": 28,
+              "result": "OK"
+            },
+            {
+              "tests": 15,
+              "passed": 15,
+              "result": "OK"
+            }
+          ],
+          "decodedLogBytes": 81400,
+          "decodedLogSha256": "ffccf750398e902240dca9bd85b1b2b7ebeaf46effeeafcc9f91c3c93d937a42"
+        }
+      ],
+      "auditBytes": 6224,
+      "auditSha256": "75f7dcddc60cf7be7010cd34ad942d2d0096020325936a2d0581913291fc7381",
+      "testCountsMayOverlapAcrossWorkflows": true,
+      "futureScheduledExecutionObserved": false
+    }
+  },
+  "verificationClosedAt": "2026-12-07T03:46:32Z"
 }
