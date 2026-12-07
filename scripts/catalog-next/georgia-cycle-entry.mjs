@@ -24,6 +24,8 @@ import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} f
 import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingBaseline,enumerateGeorgiaProviderPreservingObjects}
  from './georgia-provider-preserving-source.mjs';
 import {createGeorgiaRuntimeReader} from './georgia-runtime-context.mjs';
+import {createGeorgiaPresentationRequest as createGeorgiaCyclePresentationRequest} from './georgia-presentation-request.mjs';
+export {createGeorgiaCyclePresentationRequest};
 import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,
   prepareGeorgiaPrivateGeneration,validateGeorgiaSourceReference,georgiaSourceMatchesReference,
   GEORGIA_PREPARATION_SOURCE_IDS} from './georgia-native-prepare.mjs';
@@ -178,7 +180,7 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
 
 const progressFields=['sourceRows','rows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
  'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows','receivedBytes','expectedBytes','bytes','parts','totalParts',
- 'sourceRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
+ 'sourceRequests','galleryRequests','historicalFxRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
 export function georgiaCycleProgress(value){
  const phase=typeof value?.phase==='string'&&/^(?:georgia_|parser_host_|generation_)[a-z_]{1,80}$/.test(value.phase)?value.phase:'georgia_cycle_progress';
  return {phase,...Object.fromEntries(progressFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),
@@ -201,7 +203,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  const runnerTemp=await fs.realpath(environment.RUNNER_TEMP),scope=parserMarketScope('georgia'),storage=createStorage({market:'georgia',environment});
  const report={version:1,kind:'georgia-native-cycle-report-v1',market:'georgia',invocation,owner,minimumYear:2015,intervalHours:48,
   runtimeSha:plan.runtimeSha,pricingRuntimeSha:preparationPlan.runtimeSha,completed:false,published:false,status:'starting',
-  sourceRequests:0,officialFxRequests:0,pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
+  sourceRequests:0,officialFxRequests:0,galleryRequests:0,historicalFxRequests:0,presentationPrepared:false,presentationStatus:'not_requested',
+  pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
   sourceSshSessions:0,sourceProviderSessions:0,sourceLeaseChecks:0,
   runtimeChanged:false,leaseReleased:false};
  const temporaryDirectories=[];let ownerFailure,sourceLeaseManager;
@@ -367,9 +370,16 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     const headers=new Headers(options.headers);need(!['authorization','cookie','proxy-authorization'].some(key=>headers.has(key)),'official_credentials');
     await assertAuthority();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
    };
+   const requestPresentation=createGeorgiaCyclePresentationRequest({request,unchanged,assertAuthority,report,sourceCount:sourceReference.sourceCount});
    const result=await prepare({root,runtimeRoot:georgiaPricingRuntimeDirectory(runnerTemp),runnerTemp,plan:preparationPlan,owner,
-    storage:generationStorage,sourceReference,assertAuthority,onProgress:progress,environment,readObject,requestFx,now:clock});
+    storage:generationStorage,sourceReference,assertAuthority,onProgress:progress,environment,readObject,requestFx,requestPresentation,now:clock});
    const reference=result?.reference;
+   const emptyPresentation=result?.sourceRows===0&&result?.rows===0&&sourceReference.sourceCount===0;
+   need(natural(result?.galleryRequests)&&result.galleryRequests===report.galleryRequests
+    &&result.historicalFxRequests===report.historicalFxRequests
+    &&(emptyPresentation?result.presentationPrepared===false&&result.presentationStatus==='not_applicable_empty_source'
+      &&result.galleryRequests===0&&result.historicalFxRequests===0
+     :result.presentationPrepared===true&&result.galleryRequests>0&&result.historicalFxRequests===1),'prepared_presentation_result');
    need(result?.prepared===true&&result.published===false&&result.sourceRequests===0&&result.officialFxRequests===1&&report.officialFxRequests===1
     &&reference?.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&same(reference.owner,owner)
     &&reference.runtimeSha===preparationPlan.runtimeSha&&reference.sourceRoot===sourceRoot&&reference.sourceReceiptSha256===sourceReference.collectionSha256
@@ -377,7 +387,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     &&(preserving?georgiaSourceMatchesReference(result.manifest?.source,sourceReference):result.manifest?.source?.marketCoverageComplete===true)
     &&result.manifest.minimumYear===2015
     &&natural(result.rows)&&result.rows<=result.sourceRows&&sha(reference.receiptSha256)&&sha(reference.manifestSha256),'prepared_result');
-   await unchanged();await assertAuthority();report.preparedGenerations++;return result;
+   await unchanged();await assertAuthority();report.preparedGenerations++;
+   report.presentationPrepared=result.presentationPrepared;report.presentationStatus=emptyPresentation?'not_applicable_empty_source':'prepared';return result;
   };
   const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,
    servingRuntimeShas:georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha],

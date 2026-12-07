@@ -12,6 +12,72 @@ import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mj
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
 
+const galleryUrl='https://autopapa.ge/en/usd/chevrolet/equinox/900410';
+const historicalUrl='https://www.cbr.ru/scripts/XML_daily.asp?date_req=05%2F12%2F2026';
+const presentationOptions={method:'GET',redirect:'error',credentials:'omit',headers:{accept:'text/html'}};
+function presentationWire({sourceCount=1,authority=async()=>{},unchanged=async()=>{},request=async()=>new Response('saved')}={}){
+ const report={sourceRequests:9,officialFxRequests:1,galleryRequests:0,historicalFxRequests:0},calls=[];
+ const fetcher=production.createGeorgiaCyclePresentationRequest({sourceCount,report,unchanged,assertAuthority:authority,
+  request:async(...args)=>{calls.push(args);return request(...args);}});
+ return {report,calls,fetcher};
+}
+
+test('presentation transport counts the dated official read and gallery attempts separately from listing and current FX',async()=>{
+ const f=presentationWire();await f.fetcher(historicalUrl,presentationOptions);await f.fetcher(galleryUrl,presentationOptions);
+ assert.deepEqual(f.report,{sourceRequests:9,officialFxRequests:1,galleryRequests:1,historicalFxRequests:1});
+ assert.equal(f.calls.length,2);assert.deepEqual(f.calls.map(row=>row[0]),[historicalUrl,galleryUrl]);
+ await assert.rejects(f.fetcher(historicalUrl,presentationOptions),/historical_budget/);assert.equal(f.calls.length,2);
+});
+
+test('presentation callback cannot fetch current FX, change origins, send credentials, bodies or follow redirects',async()=>{
+ const f=presentationWire();
+ for(const [url,options] of [
+  ['https://www.cbr.ru/scripts/XML_daily.asp',presentationOptions],
+  ['https://www.cbr.ru/scripts/XML_daily.asp?date_req=31%2F02%2F2026',presentationOptions],
+  [historicalUrl+'&date_req=05%2F12%2F2026',presentationOptions],
+  [galleryUrl+'?token=private',presentationOptions],[galleryUrl.replace('autopapa.ge','example.invalid'),presentationOptions],
+  [galleryUrl,{...presentationOptions,method:'POST'}],[galleryUrl,{...presentationOptions,body:'secret'}],
+  [galleryUrl,{...presentationOptions,redirect:'follow'}],[galleryUrl,{...presentationOptions,credentials:'include'}],
+  [galleryUrl,{...presentationOptions,headers:{authorization:'secret'}}],
+  [galleryUrl,{...presentationOptions,headers:{cookie:'secret'}}],
+  [galleryUrl,{...presentationOptions,headers:{'proxy-authorization':'secret'}}]]){
+  await assert.rejects(f.fetcher(url,options),/presentation_request_/);
+ }
+ assert.equal(f.calls.length,0);assert.equal(f.report.galleryRequests+f.report.historicalFxRequests,0);
+});
+
+test('concurrent gallery attempts retain the five-attempt and census bounds without hiding failed HTTP transport',async()=>{
+ const f=presentationWire({request:async()=>{throw Error('transport failed');}});
+ const results=await Promise.allSettled(Array.from({length:6},()=>f.fetcher(galleryUrl,presentationOptions)));
+ assert.equal(f.calls.length,5);assert.equal(f.report.galleryRequests,5);
+ assert.equal(results.filter(row=>row.status==='rejected'&&/gallery_budget/.test(row.reason.message)).length,1);
+ await assert.rejects(f.fetcher(galleryUrl.replace('900410','900411'),presentationOptions),/gallery_budget/);
+ const empty=presentationWire({sourceCount:0});await assert.rejects(empty.fetcher(galleryUrl,presentationOptions),/gallery_budget/);
+ assert.equal(empty.calls.length,0);
+});
+
+test('every presentation attempt rechecks exact controller and owner authority before counting or transport',async()=>{
+ for(const field of ['unchanged','authority']){
+  const f=presentationWire({[field]:async()=>{throw Error('revoked');}});
+  await assert.rejects(f.fetcher(galleryUrl,presentationOptions),/revoked/);
+  assert.equal(f.calls.length,0);assert.equal(f.report.galleryRequests,0);
+ }
+ const controller=new AbortController();controller.abort();const f=presentationWire();
+ await assert.rejects(f.fetcher(galleryUrl,{...presentationOptions,signal:controller.signal}));assert.equal(f.calls.length,0);
+});
+
+test('a preparer cannot invent presentation requests or mark an empty source as enriched before reservation',async t=>{
+ for(const fields of [{galleryRequests:1},{historicalFxRequests:1},{presentationPrepared:true},{presentationStatus:'prepared'}])
+  await t.test(JSON.stringify(fields),async t=>{
+   const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=await f.state.read('accepted');
+   const result=await run(f,{prepare:async args=>({...await f.deps.prepare(args),...fields})});
+   assert.equal(result.completed,false);assert.equal(result.errorCode,'georgia_cycle_native_prepared_presentation_result');
+   assert.equal(result.published,false);assert.equal(result.leaseReleased,true);assert.equal(result.preparedGenerations,0);
+   assert.deepEqual(await f.state.read('accepted'),before);
+   assert.equal(f.events.some(row=>row.kind==='host'&&['init','publish'].includes(row.method)),false);
+  });
+});
+
 test('the cycle default root reaches the native source guard while noncanonical paths still fail',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-cycle-root-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
  const identity={runId:'77',attempt:'1',revision:'a'.repeat(40)};let reached=false;
@@ -90,6 +156,8 @@ test('48 elapsed hours uses the accepted source observation; due refresh owns bo
   const report=await run(f,{environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'},onProgress:async v=>progress.push(v)});
   assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,due?'accepted':'not_due');
   assert.equal(report.sourceRequests,due?2:0);assert.equal(report.officialFxRequests,due?1:0);
+  assert.equal(report.galleryRequests+report.historicalFxRequests,0);assert.equal(report.presentationPrepared,false);
+  assert.equal(report.presentationStatus,due?'not_applicable_empty_source':'not_requested');
   assert.equal(report.preparedGenerations,due?1:0);assert.equal(report.restoredGenerations,0);assert.equal(f.deleted.length,0);
   const accepted=(await f.state.read('accepted')).value;
   if(due){

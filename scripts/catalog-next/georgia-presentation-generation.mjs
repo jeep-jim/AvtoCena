@@ -6,6 +6,7 @@ import {createInterface} from 'node:readline';
 import {gunzipSync} from 'node:zlib';
 import {DatabaseSync} from 'node:sqlite';
 import {parserMarketStateModel} from './parser-market-state.mjs';
+import {georgiaPreparedGenerationProof,georgiaSourceDescriptor} from './georgia-generation.mjs';
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
@@ -38,11 +39,12 @@ async function sealFile(filename){
   need(bytes===before.size&&statEqual(before,await fs.lstat(filename)),'file_changed');
   return {name:path.basename(filename),bytes,sha256:sum.digest('hex')};
 }
-async function checkedFile(directory,pin){
+async function checkedPath(filename,pin){
   need(object(pin)&&typeof pin.name==='string'&&path.basename(pin.name)===pin.name&&natural(pin.bytes)&&SHA.test(pin.sha256??''),'file_pin');
-  const actual=await sealFile(path.join(directory,pin.name));
+  need(path.basename(filename)===pin.name,'file_path');const actual=await sealFile(filename);
   need(same(actual,{name:pin.name,bytes:pin.bytes,sha256:pin.sha256}),'file_checksum');return actual;
 }
+async function checkedFile(directory,pin){return checkedPath(path.join(directory,pin.name),pin);}
 async function writeJson(filename,value){
   await fs.writeFile(filename,JSON.stringify(value),{flag:'wx',mode:0o600});return sealFile(filename);
 }
@@ -141,40 +143,100 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
   const reference=parserMarketStateModel('georgia').validateReference(expectedParentReference);
   need(reference.owner&&SHA.test(reference.receiptSha256??'')&&SHA.test(reference.sourceReceiptSha256??'')
     &&reference.runtimeSha&&iso(reference.pricingAsOf),'parent_reference');
-  need(path.isAbsolute(parentDirectory)&&path.normalize(parentDirectory)===parentDirectory
-    &&await fs.realpath(parentDirectory)===parentDirectory&&path.isAbsolute(outputDirectory)
-    &&path.normalize(outputDirectory)===outputDirectory&&await fs.realpath(path.dirname(outputDirectory))===path.dirname(outputDirectory)
-    &&outputDirectory!==parentDirectory&&!outputDirectory.startsWith(parentDirectory+path.sep)
-    &&GEN.test(generationId??'')&&generationId!==reference.generationId,'directory_scope');
-  const receipt=structuredClone(parentReceipt),fxProof=structuredClone(historicalFx),sourcePin=structuredClone(gallerySourceFile);
+  need(GEN.test(generationId??'')&&generationId!==reference.generationId,'directory_scope');
+  const receipt=structuredClone(parentReceipt);
   need(digest(receipt)===reference.receiptSha256&&receipt?.version===1&&receipt.kind==='georgia-private-generation-v1'
     &&receipt.market==='georgia'&&same(receipt.owner,reference.owner)&&receipt.published===false
     &&receipt.liveCatalogWrites===0&&receipt.deletions===0&&Array.isArray(receipt.files)
     &&same(receipt.files.map(file=>file.name).sort(),[...parentNames].sort())
     &&receipt.binding?.generationId===reference.generationId&&receipt.binding.generationManifestSha256===reference.manifestSha256
     &&receipt.binding.runtimeSha===reference.runtimeSha&&receipt.binding.market==='georgia','parent_receipt');
-  const check=async()=>{need(await assertAuthority()!==false,'authority');};
+  const input={directory:parentDirectory,files:receipt.files,
+    paths:Object.fromEntries(receipt.files.map(pin=>[pin.name,path.join(parentDirectory,pin.name)])),
+    expected:{...reference,sourceDescriptorSha256:receipt.binding.sourceDescriptorSha256},
+    evidence:{parent:reference},enrichment:{version:1,kind:'georgia-saved-presentation-derivative-v1',
+      parent:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}};
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress});
+}
+
+async function preparedInput({preparedGeneration,pricingContextArchive,context,source,generationId}){
+  const proof=georgiaPreparedGenerationProof(preparedGeneration),parent=preparedGeneration.manifest;
+  need(generationId===proof.generationId&&parent.presentationEnrichment===undefined,'prepared_identity');
+  need(path.isAbsolute(pricingContextArchive)&&path.basename(pricingContextArchive)==='PRICING_CONTEXT.tar.gz'
+    &&path.normalize(pricingContextArchive)===pricingContextArchive
+    &&await fs.realpath(path.dirname(pricingContextArchive))===path.dirname(pricingContextArchive),'prepared_archive');
+  const sourceDescriptor=georgiaSourceDescriptor(source),contextDigest=digest(context),sourceDigest=digest(sourceDescriptor);
+  need(context?.receiptSha256===proof.contextReceiptSha256&&digest(context.receipt)===proof.contextReceiptSha256
+    &&sourceDigest===proof.sourceDescriptorSha256&&same(parent.source,sourceDescriptor)
+    &&context.receipt.sourceBinding.sourceDescriptorSha256===sourceDigest
+    &&context.receipt.sourceObservedAt===parent.sourceObservedAt&&context.receipt.pricingAsOf===parent.pricingAsOf,'prepared_context');
+  const archive=await sealFile(pricingContextArchive),manifestPin=await sealFile(preparedGeneration.manifestPath);
+  need(manifestPin.name==='GENERATION.json'&&manifestPin.sha256===proof.manifestSha256,'prepared_manifest');
+  const files=[...Object.values(preparedGeneration.files),manifestPin,archive];
+  need(same(files.map(pin=>pin.name).sort(),[...parentNames].sort()),'prepared_files');
+  const binding={generationId,manifestSha256:proof.manifestSha256,contextReceiptSha256:proof.contextReceiptSha256};
+  return {directory:proof.directory,files,
+    paths:{...Object.fromEntries(files.map(pin=>[pin.name,path.join(proof.directory,pin.name)])),
+      'PRICING_CONTEXT.tar.gz':pricingContextArchive},
+    expected:{generationId,manifestSha256:proof.manifestSha256,runtimeSha:parent.pricingRuntimeSha,
+      sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,sourceRoot:sourceDescriptor.sourceRoot,
+      sourceReceiptSha256:sourceDescriptor.sourceCollectionSha,sourceDescriptorSha256:proof.sourceDescriptorSha256},
+    evidence:{preparedInput:binding},enrichment:{version:1,kind:'georgia-prepared-presentation-completion-v1',preparedInput:binding},
+    assertInput:()=>{georgiaPreparedGenerationProof(preparedGeneration);
+      need(digest(context)===contextDigest&&digest(georgiaSourceDescriptor(source))===sourceDigest,'prepared_inputs_changed');}};
+}
+
+/** Call this before gallery/FX capture. The local result must originate from
+ * buildGeorgiaGeneration in this process; serialized or edited results are not
+ * fresh completion authority. No private/accepted reference is fabricated. */
+export async function verifyGeorgiaPreparedPresentationInput({assertAuthority=async()=>{},...args}={}){
+  need(await assertAuthority()!==false,'authority');const input=await preparedInput(args);
+  input.assertInput();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
+  need(await assertAuthority()!==false,'authority');input.assertInput();
+  return {...input.enrichment.preparedInput,sourceObservedAt:input.expected.sourceObservedAt,
+    pricingAsOf:input.expected.pricingAsOf,pricingContextArchive:input.files.find(pin=>pin.name==='PRICING_CONTEXT.tar.gz')};
+}
+
+/** Complete a newly prepared, still unpublished generation before its first
+ * private save. Its canonical generation ID is retained; provenance names the
+ * local prepared input, not a non-existent private parent or accepted state. */
+export async function buildGeorgiaPreparedPresentationGeneration({preparedGeneration,pricingContextArchive,context,source,
+  generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  need(await assertAuthority()!==false,'authority');
+  const input=await preparedInput({preparedGeneration,pricingContextArchive,context,source,generationId});
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress});
+}
+
+async function buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress}){
+  const parentDirectory=input.directory,expected=input.expected;
+  need(path.isAbsolute(parentDirectory)&&path.normalize(parentDirectory)===parentDirectory
+    &&await fs.realpath(parentDirectory)===parentDirectory&&path.isAbsolute(outputDirectory)
+    &&path.normalize(outputDirectory)===outputDirectory&&await fs.realpath(path.dirname(outputDirectory))===path.dirname(outputDirectory)
+    &&outputDirectory!==parentDirectory&&!outputDirectory.startsWith(parentDirectory+path.sep)
+    &&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(generationId??''),'directory_scope');
+  const fxProof=structuredClone(historicalFx),sourcePin=structuredClone(gallerySourceFile);
+  const check=async()=>{need(await assertAuthority()!==false,'authority');input.assertInput?.();};
   await check();const parentPins={},parentIdentities={};
-  for(const pin of receipt.files){const filename=path.join(parentDirectory,pin.name),before=await fs.lstat(filename);
-    parentPins[pin.name]=await checkedFile(parentDirectory,pin);
+  for(const pin of input.files){const filename=input.paths[pin.name],before=await fs.lstat(filename);
+    parentPins[pin.name]=await checkedPath(input.paths[pin.name],pin);
     need(statEqual(before,await fs.lstat(filename)),'parent_file_changed');parentIdentities[pin.name]=before;}
   const checkParentIdentity=async()=>{for(const [name,identity] of Object.entries(parentIdentities))
-    need(statEqual(identity,await fs.lstat(path.join(parentDirectory,name))),'parent_file_changed');};
-  need(parentPins['GENERATION.json'].sha256===reference.manifestSha256
-    &&parentPins['SOURCE.json'].sha256===receipt.binding.sourceDescriptorSha256,'parent_binding');
+    need(statEqual(identity,await fs.lstat(input.paths[name])),'parent_file_changed');};
+  need(parentPins['GENERATION.json'].sha256===expected.manifestSha256
+    &&parentPins['SOURCE.json'].sha256===expected.sourceDescriptorSha256,'parent_binding');
   const parent=await readJson(parentDirectory,'GENERATION.json');
   need(parent.version===1&&parent.schemaVersion===1&&parent.kind==='georgia-local-generation-v1'&&parent.market==='georgia'
-    &&parent.vehicleMarket==='georgia'&&parent.minimumYear===2015&&parent.generationId===reference.generationId
-    &&parent.pricingRuntimeSha===reference.runtimeSha&&parent.sourceObservedAt===reference.sourceObservedAt
-    &&parent.pricingAsOf===reference.pricingAsOf&&parent.prepared===true&&parent.published===false&&parent.activationAuthorized===false
+    &&parent.vehicleMarket==='georgia'&&parent.minimumYear===2015&&parent.generationId===expected.generationId
+    &&parent.pricingRuntimeSha===expected.runtimeSha&&parent.sourceObservedAt===expected.sourceObservedAt
+    &&parent.pricingAsOf===expected.pricingAsOf&&parent.prepared===true&&parent.published===false&&parent.activationAuthorized===false
     &&natural(parent.rows)&&natural(parent.sourceRows)&&parent.rows<=parent.sourceRows&&object(parent.files)
     &&parent.presentationEnrichment===undefined,'parent_manifest');
   for(const pin of Object.values(parent.files))need(same(pin,parentPins[pin.name]),'manifest_file_binding');
   need(same(Object.keys(parent.files).sort(),['details','query','semantics','fx','context','source','normalized','reconciliation','dispositions'].sort()),'manifest_files');
   const source=await readJson(parentDirectory,'SOURCE.json'),fx=await readJson(parentDirectory,'FX_RECEIPT.json');
   const context=await readJson(parentDirectory,'RUNTIME_CONTEXT.json'),reconciliation=await readJson(parentDirectory,'RECONCILIATION.json');
-  need(same(source,parent.source)&&source.sourceRoot===reference.sourceRoot&&source.sourceCollectionSha===reference.sourceReceiptSha256
-    &&source.sourceObservedAt===reference.sourceObservedAt&&source.sourceCount===parent.sourceRows,'source_binding');
+  need(same(source,parent.source)&&source.sourceRoot===expected.sourceRoot&&source.sourceCollectionSha===expected.sourceReceiptSha256
+    &&source.sourceObservedAt===expected.sourceObservedAt&&source.sourceCount===parent.sourceRows,'source_binding');
   need(fx.receipt?.market==='georgia'&&fx.receiptSha256===parent.pricingReceiptSha256&&digest(fx.receipt)===fx.receiptSha256
     &&fx.receipt.pricingAsOf===parent.pricingAsOf&&object(fx.receipt.rates),'fx_binding');
   need(context.receiptSha256===parent.contextReceiptSha256&&digest(context.receipt)===context.receiptSha256
@@ -243,7 +305,7 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
     await checkRawIdentity();await checkParentIdentity();need(same(await sealFile(sourcePin.filename),rawPin),'gallery_source_changed');await check();
     await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'output_directory');
     const paths=Object.fromEntries(Object.entries(names).map(([key,name])=>[key,path.join(outputDirectory,name)]));
-    for(const name of copyNames){await fs.copyFile(path.join(parentDirectory,name),path.join(outputDirectory,name),constants.COPYFILE_EXCL);
+    for(const name of copyNames){await fs.copyFile(input.paths[name],path.join(outputDirectory,name),constants.COPYFILE_EXCL);
       await checkedFile(outputDirectory,parentPins[name]);}
     await fs.copyFile(sourcePin.filename,paths.gallerySource,constants.COPYFILE_EXCL);
     const galleryFile=await sealFile(paths.gallerySource);need(galleryFile.bytes===rawPin.bytes&&galleryFile.sha256===rawPin.sha256,'gallery_copy');
@@ -319,7 +381,7 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
     const files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
       reconciliation:await writeJson(paths.reconciliation,nextReconciliation),dispositions:await sealFile(paths.dispositions)};
     const presentation={version:1,kind:'georgia-saved-presentation-evidence-v1',market:'georgia',generationId,
-      parent:reference,historicalFx:fxProof,gallery:{sourceFile:galleryFile,archiveParts:sourcePin.parts,
+      ...input.evidence,historicalFx:fxProof,gallery:{sourceFile:galleryFile,archiveParts:sourcePin.parts,
         durableReadbackVerified:true,coverage,records:summaries},
       invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
         frozenPricesSha256:queryIndex.frozenPricesSha256,sourceRows:parent.sourceRows,admittedRows:parent.rows,
@@ -327,11 +389,10 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
       changes:{galleryRows:changedGalleryRows,currencyRateObjects:changedRateObjects},published:false};
     files.presentation=await writeJson(paths.presentation,presentation);files.gallerySource=galleryFile;
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
-      presentationEnrichment:{version:1,kind:'georgia-saved-presentation-derivative-v1',
-        parent:{generationId:reference.generationId,manifestSha256:reference.manifestSha256},parentFxReceiptSha256:fx.receiptSha256,
+      presentationEnrichment:{...input.enrichment,parentFxReceiptSha256:fx.receiptSha256,
         normalizedHistoricalRates:verifiedFx.previousRates,gallery:coverage,evidence:files.presentation,gallerySource:galleryFile,
         monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true}};
-    await check();await checkParentIdentity();await checkRawIdentity();for(const pin of receipt.files)await checkedFile(parentDirectory,pin);
+    await check();await checkParentIdentity();await checkRawIdentity();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
     need(same(await sealFile(sourcePin.filename),rawPin),'gallery_source_changed');
     for(const name of copyNames)await checkedFile(outputDirectory,parentPins[name]);
     for(const file of Object.values(files)){await checkedFile(outputDirectory,file);await fs.chmod(path.join(outputDirectory,file.name),0o400);}

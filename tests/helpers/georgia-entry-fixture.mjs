@@ -187,12 +187,14 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
    assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');return new Response('<ValCurs/>');},
   createInputReader:()=>async()=>({bytes:Buffer.from('synthetic input'),etag:'"input"'}),
   prepare:async args=>{assert.equal(args.plan.runtimeSha,preparationPlan.runtimeSha);assert.notEqual(args.plan.runtimeSha,plan.runtimeSha);
+   assert.equal(typeof args.requestPresentation,'function');
    assert.equal(args.storage.list,undefined);assert.equal(args.storage.remove,undefined);assert.equal(args.storage.readControls,undefined);
    await args.assertAuthority();await args.readObject({method:'HEAD',key:'markets/markets.json',maxBytes:1024});
    await args.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});
    const saved=await archive({owner:args.owner,source:captured.get(args.sourceReference.collectionSha256),selectedStorage:args.storage});
    await hooks.prepare?.(args,saved);await args.onProgress({phase:'georgia_fixture_prepared',rows:0,sourceRows:0,private:'never-report-private'});
-   return {...saved,prepared:true,published:false,sourceRequests:0,officialFxRequests:1};},
+   return {...saved,prepared:true,published:false,sourceRequests:0,officialFxRequests:1,galleryRequests:0,historicalFxRequests:0,
+    presentationPrepared:false,presentationStatus:'not_applicable_empty_source'};},
   readSourceInventory:loaded.inventory.georgiaSavedSourceInventory};
  events.length=0;
  return {...loaded,temporary,root,environment,plan,preparationPlan,prior,initialSource,storage,objects,events,deleted,retired,state,model,scope,references,deps,hooks,

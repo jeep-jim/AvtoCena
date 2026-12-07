@@ -6,7 +6,8 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
-import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
+import {buildGeorgiaPresentationGeneration,buildGeorgiaPreparedPresentationGeneration,
+  verifyGeorgiaPreparedPresentationInput} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
@@ -231,4 +232,63 @@ test('same-byte parent or raw-journal rewrites during replay still invalidate im
     await assert.rejects(buildGeorgiaPresentationGeneration(f.args),kind==='parent'?/parent_file_changed/:/gallery_source_changed/);
     await assert.rejects(fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
   });
+});
+
+async function freshArgs(f){
+  const archiveDirectory=path.join(f.root,'context-archive');await fs.mkdir(archiveDirectory);
+  const pricingContextArchive=path.join(archiveDirectory,'PRICING_CONTEXT.tar.gz');
+  await fs.rename(path.join(f.args.parentDirectory,'PRICING_CONTEXT.tar.gz'),pricingContextArchive);
+  return {preparedGeneration:f.built,pricingContextArchive,context:f.input.context,source:f.input.source,
+    generationId:f.built.manifest.generationId,outputDirectory:path.join(f.root,'fresh-completed'),
+    galleryRecords:f.args.galleryRecords,gallerySourceFile:f.args.gallerySourceFile,historicalFx:f.args.historicalFx};
+}
+
+test('fresh completion verifies actual local preparation before capture and preserves its canonical generation without a private parent',async t=>{
+  const f=await setup(t),args=await freshArgs(f),before=await snapshots(f.args.parentDirectory);
+  const checked=await verifyGeorgiaPreparedPresentationInput(args);
+  assert.equal(checked.generationId,f.built.manifest.generationId);assert.equal(checked.manifestSha256,f.built.manifestSha256);
+  assert.equal(checked.contextReceiptSha256,f.input.context.receiptSha256);
+  assert.equal(checked.pricingContextArchive.sha256,hash(await fs.readFile(args.pricingContextArchive)));
+  await assert.rejects(fs.stat(args.outputDirectory),error=>error.code==='ENOENT');
+  const result=await buildGeorgiaPreparedPresentationGeneration(args),enrichment=result.manifest.presentationEnrichment;
+  assert.equal(result.manifest.generationId,f.built.manifest.generationId);
+  assert.equal(result.queryIndex.frozenPricesSha256,f.built.queryIndex.frozenPricesSha256);
+  assert.equal(enrichment.kind,'georgia-prepared-presentation-completion-v1');assert.equal(enrichment.parent,undefined);
+  assert.deepEqual(enrichment.preparedInput,{generationId:f.built.manifest.generationId,manifestSha256:f.built.manifestSha256,
+    contextReceiptSha256:f.input.context.receiptSha256});
+  assert.equal(result.presentation.parent,undefined);assert.deepEqual(result.presentation.preparedInput,enrichment.preparedInput);
+  assert.equal(result.manifest.published,false);assert.equal(result.manifest.activationAuthorized,false);
+  assert.equal(Object.keys(result.files).length,13);
+  assert.deepEqual(await fs.readFile(result.files['PRICING_CONTEXT.tar.gz']),await fs.readFile(args.pricingContextArchive));
+  assert.deepEqual(await snapshots(f.args.parentDirectory),before);
+  assert.deepEqual(result.reconciliation,f.built.reconciliation);
+});
+
+test('fresh completion rejects fabricated or changed local preparation authority before capture',async t=>{
+  for(const kind of ['serialized','changed_result','context','source','generation','manifest_bytes','archive_symlink','authority'])await t.test(kind,async t=>{
+    const f=await setup(t),args=await freshArgs(f);
+    if(kind==='serialized')args.preparedGeneration=structuredClone(args.preparedGeneration);
+    if(kind==='changed_result')args.preparedGeneration.manifest.rows++;
+    if(kind==='context')args.context={...args.context,receipt:{...args.context.receipt,pricingAsOf:later}};
+    if(kind==='source')args.source={...args.source,collection:{...args.source.collection,sha256:'0'.repeat(64)}};
+    if(kind==='generation')args.generationId='gen_georgia_99_1';
+    if(kind==='manifest_bytes'){await fs.chmod(args.preparedGeneration.manifestPath,0o600);await fs.appendFile(args.preparedGeneration.manifestPath,' ');}
+    if(kind==='archive_symlink'){const original=args.pricingContextArchive+'.original';await fs.rename(args.pricingContextArchive,original);await fs.symlink(original,args.pricingContextArchive);}
+    if(kind==='authority')args.assertAuthority=async()=>false;
+    await assert.rejects(verifyGeorgiaPreparedPresentationInput(args),/georgia_(?:presentation_generation|generation)_/);
+    await assert.rejects(fs.stat(args.outputDirectory),error=>error.code==='ENOENT');
+  });
+});
+
+test('private recovery still forbids a same-generation self-parent after shared fresh transformation is introduced',async t=>{
+  const f=await setup(t);f.args.generationId=f.built.manifest.generationId;
+  await assert.rejects(buildGeorgiaPresentationGeneration(f.args),/directory_scope/);
+  await assert.rejects(fs.stat(f.args.outputDirectory),error=>error.code==='ENOENT');
+});
+
+test('fresh context mutation during capture replay cannot publish a completion',async t=>{
+  const f=await setup(t),args=await freshArgs(f),records=args.galleryRecords;
+  args.galleryRecords=(async function*(){args.context.receipt.pricingAsOf=later;yield* records;})();
+  await assert.rejects(buildGeorgiaPreparedPresentationGeneration(args),/prepared_inputs_changed/);
+  await assert.rejects(fs.stat(path.join(args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
 });

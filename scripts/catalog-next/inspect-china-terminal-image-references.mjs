@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
-import {inspectChinaPublicationState,validateChinaLease} from './china-state.mjs';
+import {inspectChinaPublicationState,validateChinaLease,checkedChinaStateStorageFailure} from './china-state.mjs';
 import {createDailyStateReader} from './inspect-china-daily-46291804670-state.mjs';
 
 export const MARKER='.github/market-runs/china-terminal-image-references-readonly.json';
@@ -9,6 +9,7 @@ export const OPERATION='inspect-china-terminal-image-references-v1';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-china-terminal-image-references.yml@refs/heads/main';
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const KIND='china-terminal-image-references-readonly-v1';
+const failureDiagnostics=new WeakMap();
 const need=(ok,code)=>{if(!ok)throw Error('china_image_reference_probe_'+code);};
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const ordered=v=>Array.isArray(v)?v.map(ordered):v&&typeof v==='object'
@@ -110,11 +111,32 @@ export async function inspectTerminalImageReferences({reader,environment,fetcher
  const startedAt=now();need(instant(startedAt),'clock');
  const source=reader??createDailyStateReader({environment,fetcher});
  need(source&&['assertPrivateBucket','read','counts'].every(key=>typeof source[key]==='function'),'reader');
- need((await source.assertPrivateBucket())?.verified===true,'privacy');
- const accepted=await source.read('accepted'),intent=await source.read('intent'),lease=await source.read('lease');
- const count=source.counts();need(count.documentGets===3&&count.metadataGets===5&&count.totalGets===8,'read_count');
- return projectTerminalImageReferences({accepted,intent,lease,startedAt,observedAt:now()});
+ let phase='privacy';
+ try{
+  need((await source.assertPrivateBucket())?.verified===true,'privacy');
+  phase='accepted';const accepted=await source.read('accepted');
+  phase='intent';const intent=await source.read('intent');
+  phase='lease';const lease=await source.read('lease');
+  phase='projection';const count=source.counts();need(count.documentGets===3&&count.metadataGets===5&&count.totalGets===8,'read_count');
+  return projectTerminalImageReferences({accepted,intent,lease,startedAt,observedAt:now()});
+ }catch(error){
+  const diagnostic={phase,writes:0,hostRequests:0,sourceRequests:0};
+  try{const counts=source.counts();
+   if(['documentGets','metadataGets','totalGets'].every(key=>Number.isSafeInteger(counts[key])&&counts[key]>=0&&counts[key]<=8)
+    &&counts.totalGets===counts.documentGets+counts.metadataGets)diagnostic.counts=Object.fromEntries(
+     ['documentGets','metadataGets','totalGets'].map(key=>[key,counts[key]]));
+  }catch{}
+  try{const descriptor=Object.getOwnPropertyDescriptor(error,'stateStorageFailure');
+   if(descriptor&&Object.hasOwn(descriptor,'value')){
+    const proof=checkedChinaStateStorageFailure(descriptor.value);
+    if(proof.method==='GET'&&proof.attempts===1)diagnostic.stateStorageFailure=proof;
+   }
+  }catch{}
+  const failure=Error('china_image_reference_probe_unavailable');failureDiagnostics.set(failure,Object.freeze(diagnostic));throw failure;
+ }
 }
+
+export const imageReferenceFailureDiagnostic=error=>failureDiagnostics.get(error)??null;
 
 export async function imageReferenceProbeMain({argv=process.argv.slice(2),root=ROOT,environment=process.env,
  fetcher=fetch,output=value=>process.stdout.write(JSON.stringify(value)+'\n')}={}){
@@ -123,6 +145,7 @@ export async function imageReferenceProbeMain({argv=process.argv.slice(2),root=R
   verifyImageReferenceInvocation({root,environment});
   output(argv[0]==='--verify'?{version:1,kind:KIND,verified:true}:await inspectTerminalImageReferences({environment,fetcher}));
   return 0;
- }catch{output({version:1,kind:KIND,completed:false,errorCode:'china_image_reference_probe_unavailable'});return 1;}
+ }catch(error){const diagnostic=imageReferenceFailureDiagnostic(error);
+  output({version:1,kind:KIND,completed:false,errorCode:'china_image_reference_probe_unavailable',...(diagnostic?{diagnostic}:{})});return 1;}
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1])process.exitCode=await imageReferenceProbeMain();

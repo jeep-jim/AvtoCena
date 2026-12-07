@@ -24,7 +24,8 @@ jobs:
         with:
           ref: c57909c8456dfd81ce7175f9e7bf59d4190bf2f3
           path: runtime
-          fetch-depth: 3
+          # C5 -> C4 -> B5 -> retained1d supplies the unchanged negative-control layout.
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -43,6 +44,7 @@ jobs:
           assert.equal(git('rev-parse','HEAD'),'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
           assert.equal(git('rev-parse','HEAD^{tree}'),'e0e9b5b8bfe91c698cf834fe818948ba98651007');
           assert.equal(git('rev-parse','HEAD^'),'21abbc5081cfda6175d237fd3a3b11c0d6b7194b');
+          git('cat-file','-e','1d5bb7455c162a65bf06e1b20f392122badfad66:apps/web/app/(public)/cars/offer/[id]/layout.tsx');
           git('diff','--quiet','--no-ext-diff','HEAD','--');
           const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
           assert.equal(createHash('sha256').update(bytes).digest('hex'),'4721ea777f4ef7a811edfc213f7ec2a2f501a6e8ee5b391fe3ceb68e3dc9d72c');

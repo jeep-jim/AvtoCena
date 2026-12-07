@@ -23,6 +23,16 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const FILES={details:'details.sqlite',query:'query.sqlite',semantics:'FILTER_SEMANTICS.json',fx:'FX_RECEIPT.json',
   context:'RUNTIME_CONTEXT.json',source:'SOURCE.json',normalized:'NORMALIZED.json',reconciliation:'RECONCILIATION.json',
   dispositions:'DISPOSITIONS.ndjson',manifest:'GENERATION.json'};
+const preparedGenerationProofs=new WeakMap();
+
+/** Local completion authority is issued only by this actual builder. It is
+ * distinct from a privately stored generation reference and never survives a
+ * JSON roundtrip. Consumers still verify every sealed local file before use. */
+export function georgiaPreparedGenerationProof(value){
+  const proof=preparedGenerationProofs.get(value);
+  need(proof&&digest(value)===proof.resultSha256,'prepared_result_authority');
+  return structuredClone(proof);
+}
 function freezePlainSnapshot(snapshot){
   const visited=new WeakSet(),active=new WeakSet(),nodes=[];
   const inspect=value=>{
@@ -294,6 +304,10 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
     for(const file of Object.values(files))await fs.chmod(path.join(outputDirectory,file.name),0o400);
     const descriptor=await jsonFile(paths.manifest,manifest);await fs.chmod(paths.manifest,0o400);done=true;
     await onProgress({phase:'georgia_generation_prepared',generationId,rows:counts.admittedRows,manifestSha256:descriptor.sha256});
-    return {manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,files,queryIndex,reconciliation};
+    const result={manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,files,queryIndex,reconciliation};
+    preparedGenerationProofs.set(result,{version:1,generationId,manifestSha256:descriptor.sha256,
+      directory:outputDirectory,contextReceiptSha256:contextSha,sourceDescriptorSha256:files.source.sha256,
+      resultSha256:digest(result)});
+    return result;
   }finally{if(!closed)db.close();if(!ledgerClosed)await ledger.close();if(!done)await fs.rm(paths.manifest,{force:true});}
 }

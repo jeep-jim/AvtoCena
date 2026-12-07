@@ -158,4 +158,19 @@ test('native marker is push-only, one attempt, verification offline, and all fai
  assert.equal(await imageReferenceProbeMain({root,environment:env,argv:['--verify'],fetcher,output:r=>output.push(r)}),0);assert.equal(calls,0);
  assert.equal(await imageReferenceProbeMain({root,environment:env,argv:['--inspect'],fetcher,output:r=>output.push(r)}),1);assert.equal(calls,1);
  assert.equal(output[1].errorCode,'china_image_reference_probe_unavailable');assert.ok(!JSON.stringify(output).includes(privateText));
+ assert.deepEqual(output[1].diagnostic,{phase:'privacy',writes:0,hostRequests:0,sourceRequests:0,
+  counts:{documentGets:0,metadataGets:1,totalGets:1},stateStorageFailure:{version:1,kind:'china-state-storage-failure-v1',
+   method:'GET',target:'bucket',part:'acl',phase:'headers',attempts:1,cause:'UNKNOWN'}});
+ let bodyReads=0;const failedBodyOutput=[];
+ const failedBody=async url=>{bodyReads++;const target=new URL(url);
+  if(target.searchParams.has('acl'))return new Response(acl);
+  if(target.searchParams.has('policy'))return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});
+  return new Response(new ReadableStream({start(controller){controller.error(Object.assign(Error(privateText),{code:'ECONNRESET'}));}}),
+   {status:200,headers:{etag:'"private-etag"'}});
+ };
+ assert.equal(await imageReferenceProbeMain({root,environment:env,argv:['--inspect'],fetcher:failedBody,output:r=>failedBodyOutput.push(r)}),1);
+ assert.equal(bodyReads,4);assert.deepEqual(failedBodyOutput[0].diagnostic,{phase:'accepted',writes:0,hostRequests:0,sourceRequests:0,
+  counts:{documentGets:1,metadataGets:3,totalGets:4},stateStorageFailure:{version:1,kind:'china-state-storage-failure-v1',
+   method:'GET',target:'accepted',part:'document',phase:'body',attempts:1,cause:'ECONNRESET'}});
+ assert.ok(!JSON.stringify(failedBodyOutput).includes(privateText));assert.ok(!JSON.stringify(failedBodyOutput).includes('private-etag'));
 });

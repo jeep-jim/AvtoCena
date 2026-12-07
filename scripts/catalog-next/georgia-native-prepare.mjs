@@ -12,6 +12,7 @@ import {createPrivateParserGenerationStorage} from './parser-market-private-stor
 import {savePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
+import {completeGeorgiaPreparedPresentation} from './georgia-prepared-presentation.mjs';
 
 export const GEORGIA_PREPARATION_PLAN='.github/operations/catalog-next/georgia-preparation-plan.json';
 const execute=promisify(execFile),SHA=/^[a-f0-9]{64}$/;
@@ -139,7 +140,8 @@ export async function archiveGeorgiaPricingContext({directory,filename,assertAut
  * A later cycle supplies its freshly verified sourceReference in the same shape.
  */
 export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,
- assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,now}={}) {
+ assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,
+ requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
  validateGeorgiaPreparationPlan(plan);validateGeorgiaSourceReference(sourceReference);parserMarketScope('georgia').generationRoot(owner);
  const preserving=isGeorgiaPreservingReference(sourceReference);
  need(preserving===(plan.sourceMode==='provider-preserving'),'source_mode');
@@ -171,17 +173,26 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
  const filename=path.join(prepared.paths.directory,'PRICING_CONTEXT.tar.gz');
  await archiveGeorgiaPricingContext({directory:prepared.paths.pricingContext,filename,assertAuthority,
   verifyContext:directory=>openGeorgiaPricingContext({directory,runtimeRoot,expectedReceiptSha256:prepared.context.receiptSha256})});
- const manifest=prepared.generation.manifest,files=Object.fromEntries(Object.values(manifest.files).map(row=>
-  [row.name,path.join(prepared.paths.generation,row.name)]));
- files['GENERATION.json']=prepared.generation.manifestPath;files['PRICING_CONTEXT.tar.gz']=filename;
+ const privateStorage=createPrivateParserGenerationStorage({market:'georgia',owner,storage});
+ const presentation=await completePresentation({prepared,pricingContextArchive:filename,owner,storage:privateStorage,
+  assertAuthority,request:requestPresentation,now,onProgress});
+ const empty=prepared.generation.manifest.sourceRows===0&&prepared.generation.manifest.rows===0;
+ need(empty?presentation?.presentationPrepared===false&&presentation.presentationStatus==='not_applicable_empty_source'
+  &&presentation.galleryRequests===0&&presentation.historicalFxRequests===0&&presentation.generation===prepared.generation
+  :presentation?.presentationPrepared===true&&Number.isSafeInteger(presentation.galleryRequests)&&presentation.galleryRequests>0
+   &&presentation.historicalFxRequests===1,'presentation_result');
+ const generation=presentation.generation,manifest=generation.manifest,files=presentation.files;
+ await assertAuthority();
  const sourceBytes=await fs.readFile(files['SOURCE.json']);
- const saved=await savePrivateParserGeneration({market:'georgia',owner,storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),files,
+ const saved=await savePrivateParserGeneration({market:'georgia',owner,storage:privateStorage,files,
   binding:{market:'georgia',generationId:manifest.generationId,runtimeSha:plan.runtimeSha,
-   sourceDescriptorSha256:hash(sourceBytes),generationManifestSha256:prepared.generation.manifestSha256},assertAuthority,onProgress});
- const reference={generationId:manifest.generationId,manifestSha256:prepared.generation.manifestSha256,
+   sourceDescriptorSha256:hash(sourceBytes),generationManifestSha256:generation.manifestSha256},assertAuthority,onProgress});
+ const reference={generationId:manifest.generationId,manifestSha256:generation.manifestSha256,
   sourceObservedAt:prepared.source.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,sourceRoot,
   sourceReceiptSha256:sourceReference.collectionSha256,receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner:{...owner}};
  return {reference,paths:files,sourceRows:manifest.sourceRows,rows:manifest.rows,sourceObservedAt:manifest.sourceObservedAt,
   pricingAsOf:manifest.pricingAsOf,prepared:true,published:false,manifest,receipt:saved.receipt,receiptSha256:saved.receiptSha256,
-  sourceRequests:0,officialFxRequests:1,directory:prepared.paths.directory};
+  sourceRequests:0,officialFxRequests:1,galleryRequests:presentation.galleryRequests,historicalFxRequests:presentation.historicalFxRequests,
+  presentationPrepared:presentation.presentationPrepared,
+  ...(presentation.presentationStatus?{presentationStatus:presentation.presentationStatus}:{}),directory:prepared.paths.directory};
 }

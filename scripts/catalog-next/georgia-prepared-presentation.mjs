@@ -1,0 +1,106 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {parserGenerationRoot} from './parser-market-private-storage.mjs';
+import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
+import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords}
+  from './georgia-presentation-capture.mjs';
+import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration}
+  from './georgia-presentation-generation.mjs';
+
+const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
+const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const natural=value=>Number.isSafeInteger(value)&&value>=0;
+const freeze=value=>{if(value&&typeof value==='object'){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
+
+/** Complete a freshly calculated local generation before its first private
+ * save. There is one current pricing context and no second pricing worker.
+ * Only the exact saved source identities and one older official publication
+ * authorize requests; raw galleries are privately retained before parsing.
+ * A failed completion leaves the accepted catalog and its cadence untouched. */
+export async function completeGeorgiaPreparedPresentation({prepared,pricingContextArchive,owner,storage,
+  assertAuthority,request,now=()=>new Date().toISOString(),onProgress=async()=>{},
+  capture=captureGeorgiaPresentationSources,build=buildGeorgiaPreparedPresentationGeneration}={}){
+  need(prepared&&typeof assertAuthority==='function'&&typeof request==='function'&&typeof capture==='function'
+    &&typeof build==='function'&&typeof now==='function'&&typeof onProgress==='function','capabilities');
+  need(storage?.root===parserGenerationRoot('georgia',owner)&&typeof storage.assertPrivateBucket==='function'
+    &&typeof storage.getBinary==='function'&&typeof storage.putBinary==='function','storage_scope');
+  const generationId='gen_georgia_'+owner.runId+'_'+owner.attempt,directory=prepared.paths?.directory;
+  need(path.isAbsolute(directory??'')&&path.normalize(directory)===directory
+    &&path.isAbsolute(pricingContextArchive??'')&&path.dirname(pricingContextArchive)===directory
+    &&path.basename(pricingContextArchive)==='PRICING_CONTEXT.tar.gz','workspace');
+  const check=async()=>need(await assertAuthority()!==false,'authority');
+  await check();need(await fs.realpath(directory)===directory,'workspace');
+  const input={preparedGeneration:prepared.generation,pricingContextArchive,context:prepared.context,
+    source:prepared.source,generationId,assertAuthority:check};
+  // This is the actual builder's in-process authority, not a fabricated
+  // private complete.json receipt or a caller-supplied "prepared" boolean.
+  const inputPin=freeze(await verifyGeorgiaPreparedPresentationInput(input));
+  const verifyUnchanged=async()=>need(same(await verifyGeorgiaPreparedPresentationInput(input),inputPin),'prepared_input_changed');
+  const original=freeze(structuredClone(prepared.generation.manifest));
+  const snapshot=freeze(structuredClone(prepared.normalizedSnapshot)),fxBatch=freeze(structuredClone(prepared.fxBatch));
+  need(snapshot?.sourceCount===original.sourceRows&&Array.isArray(snapshot.items)&&snapshot.items.length===original.sourceRows
+    &&digest(snapshot)===original.sourceSnapshotSha256
+    &&digest(snapshot)===prepared.context.receipt.sourceSnapshotSha256,'source_snapshot');
+  need(same(fxBatch,prepared.context.receipt.fxBatch)&&fxBatch.receiptSha256===original.pricingReceiptSha256,'current_fx');
+  if(original.sourceRows===0){
+    need(original.rows===0&&prepared.source.sourceCount===0,'empty_source');
+    await check();await verifyUnchanged();
+    const files=Object.fromEntries(Object.values(original.files).map(pin=>[pin.name,path.join(prepared.paths.generation,pin.name)]));
+    files['GENERATION.json']=prepared.generation.manifestPath;files['PRICING_CONTEXT.tar.gz']=pricingContextArchive;
+    // Only the already verified, truly empty complete input takes this branch.
+    // An unavailable gallery or a nonempty MyAuto-only input is not empty.
+    return {generation:prepared.generation,files,presentationPrepared:false,presentationStatus:'not_applicable_empty_source',
+      galleryRequests:0,historicalFxRequests:0};
+  }
+  const targets=snapshot.items.filter(row=>row.sourceId==='autopapa_georgia_open').map(checkedGeorgiaGalleryTarget);
+  const urls=new Set(targets.map(row=>row.sourceUrl)),ids=new Set(targets.map(row=>row.offerId));
+  need(urls.size===targets.length&&ids.size===targets.length,'gallery_census');
+  const historical=historicalGeorgiaFxRequest(fxBatch),counts={galleryRequests:0,historicalFxRequests:0},attempts=new Map();
+  const scopedRequest=async(url,options)=>{
+    const headers=new Headers(options?.headers);
+    need(typeof url==='string'&&options?.method==='GET'&&options.redirect==='error'&&options.credentials==='omit'
+      &&options.body===undefined&&!['authorization','cookie','proxy-authorization'].some(key=>headers.has(key)),'request_scope');
+    need(url===historical.requestUrl||urls.has(url),'request_target');
+    await check();
+    if(url===historical.requestUrl){need(counts.historicalFxRequests===0,'historical_request_count');counts.historicalFxRequests++;}
+    else{const count=(attempts.get(url)??0)+1;need(count<=5,'gallery_request_count');attempts.set(url,count);counts.galleryRequests++;}
+    return request(url,options);
+  };
+  const captureDirectory=path.join(directory,'presentation-source'),outputDirectory=path.join(directory,'presentation-generation');
+  await check();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
+  await fs.mkdir(captureDirectory,{mode:0o700});
+  try{
+    const captured=await capture({offers:snapshot.items,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+      assertAuthority:check,request:scopedRequest,now,onProgress});
+    need(captured?.census===targets.length&&captured.sourceRequests===counts.galleryRequests
+      &&captured.historicalFxRequests===1&&counts.historicalFxRequests===1
+      &&attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
+    await check();await verifyUnchanged();
+    const generation=await build({...input,outputDirectory,
+      galleryRecords:verifiedGeorgiaGalleryRecords(captured.gallerySourceFile),gallerySourceFile:captured.gallerySourceFile,
+      historicalFx:captured.historicalFx,onProgress});
+    const manifest=generation?.manifest,enrichment=manifest?.presentationEnrichment;
+    need(manifest?.generationId===generationId&&manifest.prepared===true&&manifest.published===false&&manifest.activationAuthorized===false
+      &&['sourceRows','rows','sourceObservedAt','pricingAsOf','pricingRuntimeSha','contextReceiptSha256','pricingReceiptSha256',
+        'sourceSnapshotSha256','filterSemanticsSha256'].every(key=>manifest[key]===original[key])
+      &&same(manifest.source,original.source)&&same(manifest.cityKeys,original.cityKeys)
+      &&same(manifest.reconciliation,original.reconciliation)
+      &&manifest.queryIndex?.frozenPricesSha256===original.queryIndex.frozenPricesSha256,'generation_result');
+    need(enrichment?.version===1&&enrichment.kind==='georgia-prepared-presentation-completion-v1'
+      &&same(enrichment.preparedInput,{generationId,manifestSha256:prepared.generation.manifestSha256,
+        contextReceiptSha256:prepared.context.receiptSha256})
+      &&enrichment.parent===undefined&&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true
+      &&enrichment.sourceAndPricingDatesPreserved===true,'completion_proof');
+    need(enrichment.gallery?.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===targets.length
+      &&natural(enrichment.gallery.completeRows)&&enrichment.gallery.completeRows<=targets.length,'gallery_result');
+    await check();await verifyUnchanged();
+    return {generation,files:generation.files,presentationPrepared:true,...counts};
+  }catch(error){
+    // Native entry counters independently record every dispatched request,
+    // including failures. These aggregates are useful to direct callers too.
+    if(error&&typeof error==='object')error.presentationReport={...counts};
+    throw error;
+  }
+}

@@ -7,6 +7,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
 import {createGeorgiaRuntimeReader} from './georgia-runtime-context.mjs';
+import {createGeorgiaPresentationRequest} from './georgia-presentation-request.mjs';
 import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,prepareGeorgiaPrivateGeneration,georgiaPreparationSourceRoots,
  GEORGIA_PREPARATION_SOURCE_IDS,isGeorgiaPreservingReference,georgiaSourceMatchesReference} from './georgia-native-prepare.mjs';
 
@@ -19,6 +20,7 @@ const need=(value,code)=>{if(!value)throw Error('georgia_preparation_native_'+co
 const safe=error=>/^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message??'')?error.message:'georgia_preparation_native_failed';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const COUNT_FIELDS=['sourceRows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
  'unknownYearRows','before2015Rows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows'];
@@ -32,8 +34,10 @@ export function verifyGeorgiaPreparationInvocation({root=ROOT,environment=proces
  return verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_PREPARATION_MARKER,operation:GEORGIA_PREPARATION_OPERATION});
 }
 
-/** Native exact-marker gate and owner controls only. A single official CBR GET
- * is the sole external data request; both source collections are immutable saved data.
+/** Native exact-marker gate and owner controls. The source collections remain
+ * immutable saved data and the pricing context has one current official CBR GET.
+ * Presentation completes only the saved gallery identities and one separately
+ * counted older official quote; it cannot change that pricing context.
  * Storage writes are fenced to this native owner's private generation subtree.
  * No host/publication/state/delete capability is supplied to preparation.
  */
@@ -48,7 +52,8 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
  const scope=parserMarketScope('georgia'),generationRoot=scope.generationRoot(owner),sourceRoot=sourceRoots[0];
  const report={version:1,kind:'georgia-native-private-preparation-v1',market:'georgia',invocation,owner,
   passed:false,completed:false,status:'starting',phase:'owner_controls',minimumYear:2015,intervalHours:48,
-  sourceRequests:0,officialFxRequests:0,pricingInputReadCalls:0,storageReadCalls:0,storageWriteCalls:0,
+  sourceRequests:0,officialFxRequests:0,galleryRequests:0,historicalFxRequests:0,
+  presentationPrepared:false,presentationStatus:'not_requested',pricingInputReadCalls:0,storageReadCalls:0,storageWriteCalls:0,
   privacyChecks:0,marketStateWrites:0,hostRequests:0,deletions:0,published:false,activated:false,runtimeChanged:false};
  let ownerFailure;const inputAvailability=new Map();
  try {
@@ -87,12 +92,20 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
    const headers=new Headers(options.headers);need(!headers.has('authorization')&&!headers.has('cookie')&&!headers.has('proxy-authorization'),'official_credentials');
    await guard();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
   };
+  const unchanged=async()=>{
+   need(same(invocation,verifyGeorgiaPreparationInvocation({root,environment})),'source_changed');
+   need(same(plan,await readGeorgiaPreparationPlan(root)),'plan_changed');
+  };
+  const requestPresentation=createGeorgiaPresentationRequest({request,unchanged,assertAuthority:guard,report,
+   sourceCount:plan.bootstrapSource.sourceCount,errorPrefix:'georgia_preparation_native_'});
   report.phase='preparation';
   const progress=async value=>{if(typeof value?.phase==='string'&&/^georgia_[a-z_]+$/.test(value.phase))report.phase=value.phase;await onProgress({phase:report.phase,
+   sourceRequests:report.sourceRequests,officialFxRequests:report.officialFxRequests,
+   galleryRequests:report.galleryRequests,historicalFxRequests:report.historicalFxRequests,
    pricingInputReadCalls:report.pricingInputReadCalls,storageReadCalls:report.storageReadCalls,storageWriteCalls:report.storageWriteCalls});};
   const result=await prepare({root,runtimeRoot:georgiaPricingRuntimeDirectory(environment.RUNNER_TEMP),runnerTemp:environment.RUNNER_TEMP,
    plan,owner,storage,sourceReference:plan.bootstrapSource,assertAuthority:guard,onProgress:progress,environment,readObject,
-   requestFx:officialRequest,now:clock});
+   requestFx:officialRequest,requestPresentation,now:clock});
   need(result?.prepared===true&&result.published===false&&result.sourceRequests===0&&result.officialFxRequests===1
    &&report.officialFxRequests===1&&result.reference?.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt
    &&result.reference.sourceRoot===sourceRoot&&result.reference.sourceReceiptSha256===plan.bootstrapSource.collectionSha256
@@ -103,13 +116,18 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
    &&result.sourceRows===plan.bootstrapSource.sourceCount&&Number.isSafeInteger(result.rows)&&result.rows>=0&&result.rows<=result.sourceRows
    &&result.sourceObservedAt===plan.bootstrapSource.sourceObservedAt&&iso(result.pricingAsOf)
    &&result.reference.sourceObservedAt===result.sourceObservedAt&&result.reference.pricingAsOf===result.pricingAsOf,'prepared_result');
+  const emptyPresentation=result.sourceRows===0&&result.rows===0&&plan.bootstrapSource.sourceCount===0;
+  need(natural(result.galleryRequests)&&result.galleryRequests===report.galleryRequests
+   &&result.historicalFxRequests===report.historicalFxRequests
+   &&(emptyPresentation?result.presentationPrepared===false&&result.presentationStatus==='not_applicable_empty_source'
+     &&result.galleryRequests===0&&result.historicalFxRequests===0
+    :result.presentationPrepared===true&&result.galleryRequests>0&&result.historicalFxRequests===1),'prepared_presentation_result');
   const receipt=result.receipt;
   need(receipt?.kind==='georgia-private-generation-v1'&&receipt.market==='georgia'&&receipt.published===false
    &&receipt.liveCatalogWrites===0&&receipt.deletions===0&&same(receipt.owner,owner)
    &&Array.isArray(receipt.files)&&receipt.files.some(file=>file.name==='PRICING_CONTEXT.tar.gz')
    &&sha(JSON.stringify(receipt))===result.reference.receiptSha256,'private_archive_result');
-  await guard();need(same(invocation,verifyGeorgiaPreparationInvocation({root,environment})),'source_changed');
-  need(same(plan,await readGeorgiaPreparationPlan(root)),'plan_changed');
+  await guard();await unchanged();
   const reference=Object.fromEntries(['generationId','manifestSha256','sourceObservedAt','pricingAsOf','sourceRoot','receiptSha256',
    'runtimeSha','sourceReceiptSha256'].map(key=>[key,result.reference[key]]));reference.owner=owner;
   const reconciliation=Object.fromEntries(COUNT_FIELDS.filter(key=>Number.isSafeInteger(result.manifest?.reconciliation?.[key])
@@ -118,8 +136,10 @@ export async function runGeorgiaNativePreparation({root=ROOT,environment=process
    sourceObservedAt:result.sourceObservedAt,pricingAsOf:result.pricingAsOf,reference,
    privateFiles:receipt.files.length,privateParts:receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
    privateRawBytes:receipt.totalBytes,privateStoredBytes:receipt.storedBytes,
+   presentationPrepared:result.presentationPrepared,presentationStatus:emptyPresentation?'not_applicable_empty_source':'prepared',
    reconciliation});
- }catch(error){report.status='failed';report.errorCode=safe(error);}
+ }catch(error){report.status='failed';report.errorCode=safe(error);
+  if(report.galleryRequests+report.historicalFxRequests>0)report.presentationStatus='failed';}
  report.initialInputAvailability=[...inputAvailability.values()].sort((a,b)=>a.key.localeCompare(b.key));
  report.finishedAt=clock();return report;
 }
