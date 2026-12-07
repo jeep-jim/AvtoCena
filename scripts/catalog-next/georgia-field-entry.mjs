@@ -13,6 +13,7 @@ import {restorePrivateParserGeneration,savePrivateParserGeneration} from './pars
 import {georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 import {openVerifiedGeorgiaSavedFields} from './georgia-saved-fields.mjs';
 import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof} from './georgia-field-generation.mjs';
+import {createGeorgiaFieldSourceRecovery} from './georgia-field-source-read.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const GEORGIA_FIELD_PLAN='.github/operations/catalog-next/georgia-field-plan.json';
@@ -91,8 +92,9 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
  const report={version:1,kind:'georgia-native-private-field-preparation-v1',market:'georgia',invocation,owner,parent,
   passed:false,completed:false,status:'starting',phase:'owner_controls',sourceRequests:0,officialFxRequests:0,
   pricingCalculations:0,storageReadCalls:0,storageWriteCalls:0,privacyChecks:0,marketStateWrites:0,hostRequests:0,
+  sourceReadRetries:0,sourceReadsRecovered:0,
   deletions:0,published:false,activated:false,runtimeChanged:false,power160Changed:false};
- let ownerFailure,directory;
+ let ownerFailure,directory,sourceRecovery;
  try{
   need(path.isAbsolute(environment.RUNNER_TEMP)&&await fs.realpath(environment.RUNNER_TEMP)===environment.RUNNER_TEMP,'workspace');
   const original=createStorage({market:'georgia',environment});
@@ -147,9 +149,15 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
   const provider=source.providerReferences[0];need(provider.sourceId==='autopapa_georgia_open'
    &&provider.sourceRoot.startsWith(scope.root+'runs/')&&provider.sourceRoot.endsWith('/source/providers/autopapa_georgia_open/'),'provider_scope');
   allowedSourceRoots.add(provider.sourceRoot);
+  sourceRecovery=createGeorgiaFieldSourceRecovery({sourceRoots:[source.sourceRoot,provider.sourceRoot],
+   read:(key,options)=>storage.read(key,options),assertAuthority:guard,onProgress:async value=>{
+    Object.assign(report,sourceRecovery.getCounters());
+    await onProgress({phase:value.phase,readAttempt:value.readAttempt,...sourceRecovery.getCounters(),
+     storageReadCalls:report.storageReadCalls,storageWriteCalls:report.storageWriteCalls,sourceRequests:0,officialFxRequests:0});
+   }});
   const sourceReader=sourceRoot=>Object.freeze({root:sourceRoot,assertPrivateBucket:privacy,
    read:async key=>{need(typeof key==='string'&&key.startsWith(sourceRoot),'source_read_scope');
-    const result=await storage.read(key);return result.found?result.data:null;}});
+    const result=await sourceRecovery.read(key);return result.found?result.data:null;}});
   report.phase='replay_saved_source';
   const fields=await openFields({source,storage:sourceReader(source.sourceRoot),
    openProviderStorage:async ref=>{need(same(ref,provider),'provider_reference');return sourceReader(ref.sourceRoot);},
@@ -222,7 +230,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    if(storageDiagnostic)report.storageDiagnostic=storageDiagnostic;
   }catch{}
  }
- finally{if(directory)await fs.rm(directory,{recursive:true,force:true});}
+ finally{if(sourceRecovery)Object.assign(report,sourceRecovery.getCounters());if(directory)await fs.rm(directory,{recursive:true,force:true});}
  report.finishedAt=clock();return report;
 }
 

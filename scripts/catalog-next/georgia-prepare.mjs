@@ -21,6 +21,7 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const safe=error=>/^georgia_[a-z_]{2,100}$/.test(error?.message??'')?error.message:'georgia_prepare_failed';
 const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mjs','scripts/catalog-next/georgia-autopapa-html.mjs',
+ 'scripts/catalog-next/georgia-saved-field-values.mjs',
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
 const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-provider-capture.mjs',

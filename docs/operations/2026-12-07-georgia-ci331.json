@@ -1,0 +1,473 @@
+{
+  "version": 1,
+  "kind": "georgia-ci331-native-evidence-v1",
+  "native": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47776361789",
+    "runId": 47776361789,
+    "jobId": 146484491816,
+    "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+    "tree": "d9f3f40b5b26bb6196dacd91a13bc545759ad6a0",
+    "attempt": 1,
+    "conclusion": "success"
+  },
+  "nativeAudit": {
+    "version": 1,
+    "kind": "georgia-ci331-independent-audit-v1",
+    "passed": true,
+    "controllerSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+    "controllerTree": "d9f3f40b5b26bb6196dacd91a13bc545759ad6a0",
+    "controllerParent": "bb6418fe1eff7fb2b5dea79167a693860ad925e4",
+    "controllerChangedFiles": 23,
+    "runs": [
+      {
+        "id": 47776361789,
+        "number": 331,
+        "name": "Verify reviewed catalog code and required market checks",
+        "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+        "conclusion": "success",
+        "attempt": 1,
+        "jobIds": [
+          146484491816
+        ]
+      },
+      {
+        "id": 47776361780,
+        "number": 51,
+        "name": "Verify saved Georgia private preparation",
+        "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+        "conclusion": "success",
+        "attempt": 1,
+        "jobIds": [
+          146484491077
+        ]
+      },
+      {
+        "id": 47776361765,
+        "number": 37,
+        "name": "Verify independent Green cycle and retention",
+        "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+        "conclusion": "success",
+        "attempt": 1,
+        "jobIds": [
+          146484491069
+        ]
+      },
+      {
+        "id": 47776361772,
+        "number": 37,
+        "name": "Verify saved Green private preparation",
+        "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+        "conclusion": "success",
+        "attempt": 1,
+        "jobIds": [
+          146484490918
+        ]
+      },
+      {
+        "id": 47776361841,
+        "number": 54,
+        "name": "Verify independent Georgia cycle and retention",
+        "headSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+        "conclusion": "success",
+        "attempt": 1,
+        "jobIds": [
+          146484491393
+        ]
+      }
+    ],
+    "genericNodeSuites": [
+      {
+        "tests": 7009,
+        "pass": 6976,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 33,
+        "todo": 0,
+        "duration_ms": 199448.241022
+      },
+      {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 7348.700484
+      },
+      {
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 5662.263963
+      },
+      {
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 5490.175859
+      },
+      {
+        "tests": 39,
+        "pass": 39,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 1763.362801
+      },
+      {
+        "tests": 335,
+        "pass": 335,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 35691.335471
+      }
+    ],
+    "runtimeRequiredSelection": {
+      "phase": "china_photo_runtime_tests_passed",
+      "version": 1,
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+      "codeScope": "catalog-georgia-local-v1",
+      "testFiles": [
+        "tests/ajes-japan-only.test.ts",
+        "tests/catalog-current-read-model-empty-market-policy.test.ts",
+        "tests/catalog-editable-power-scenario.test.ts",
+        "tests/catalog-frozen-fx-batch.test.ts",
+        "tests/catalog-market-page-boundary.test.ts",
+        "tests/catalog-market-page-city.test.ts",
+        "tests/catalog-model-year-quota.test.ts",
+        "tests/catalog-next-home-isolation.test.ts",
+        "tests/catalog-next-home-parallel.test.ts",
+        "tests/catalog-next-home-phase-timing.test.ts",
+        "tests/catalog-next-local-reader.test.ts",
+        "tests/catalog-next-pricing-worker.test.mjs",
+        "tests/catalog-next-query-index.test.ts",
+        "tests/catalog-operations.test.ts",
+        "tests/catalog-owner-open-inventory.test.ts",
+        "tests/china-year-policy.test.ts",
+        "tests/crm-new-section-access.test.ts",
+        "tests/crm-private-access.test.ts",
+        "tests/crm-staff-permissions-route.test.ts",
+        "tests/dealer-access.test.ts",
+        "tests/georgia-composite-reader.test.ts",
+        "tests/georgia-local-reader.test.ts",
+        "tests/georgia-offer-structured-data.test.ts",
+        "tests/georgia-price-trend-render.test.ts",
+        "tests/georgia-year-policy.test.ts",
+        "tests/green-local-reader.test.ts",
+        "tests/green-offer-structured-data.test.ts",
+        "tests/home-editorial-empty.test.ts",
+        "tests/home-initial-catalog.test.ts",
+        "tests/kcar-calendar-year.test.ts",
+        "tests/korea-local-reader.test.ts",
+        "tests/korea-year-policy.test.ts",
+        "tests/offer-navigation-performance.test.ts",
+        "tests/offer-share.test.ts",
+        "tests/paid-korea-report-contract.test.ts",
+        "tests/paid-korea-report-reader.test.ts",
+        "tests/paid-korea-report-render.test.ts",
+        "tests/prepared-china-detail-city.test.ts",
+        "tests/public-page-recovery.test.ts",
+        "tests/short-share.test.ts",
+        "tests/uae-local-reader.test.ts"
+      ],
+      "compatibilityPatchApplied": false,
+      "passed": true,
+      "runtimeRestored": true,
+      "exitCode": 0
+    },
+    "runtimeSelectionSha256": "51b5c8da9adf24d29489c50d3b540d7ea67a34da5aef6adbac907cbc63bdaf5f",
+    "typecheck": {
+      "web": true,
+      "engine": true,
+      "actualCommand": "> npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+    },
+    "nativeSourceBindings": [
+      {
+        "path": "tests/catalog-next-georgia-field-runtime.check.mjs",
+        "bytes": 20905,
+        "sha256": "483ffcc321456ac642d83d83558ad3732eabfbfc7d75cfd2f722299d5ba89dd7",
+        "gitBlobSha": "3b58901815bfee06eaf7fec035c4cf78a2d573a0",
+        "nativeBlobMatchesReviewedBytes": true
+      },
+      {
+        "path": "tests/helpers/georgia-field-runtime-fixture.mjs",
+        "bytes": 15602,
+        "sha256": "99cc9baa7bf09e50f4d3b6ec051b83111fbe1432667cee9baf509654a20015cb",
+        "gitBlobSha": "cb0a083a9131e4f4d67800315876c354daba1e0e",
+        "nativeBlobMatchesReviewedBytes": true
+      },
+      {
+        "path": "scripts/catalog-next/georgia-field-install.mjs",
+        "bytes": 24722,
+        "sha256": "1c688a620d10532d34c3c2caef13d1f31d6bc288f267d0b5a588477a55bb7c00",
+        "gitBlobSha": "0e23182a1e6c973e2628e479be621020613e28f7",
+        "nativeBlobMatchesReviewedBytes": true
+      },
+      {
+        "path": "scripts/catalog-next/georgia-field-live.mjs",
+        "bytes": 29550,
+        "sha256": "bfac3370a59b1fb11b3188c49d10399f14e4759130187d74dc10d3cb15778c11",
+        "gitBlobSha": "3add9c838280ec8be7723d357677479f764a6f54",
+        "nativeBlobMatchesReviewedBytes": true
+      }
+    ],
+    "artifact": {
+      "id": 16041450624,
+      "zipBytes": 1621846,
+      "zipSha256": "28537b92c8a7be2dc54a941600be9357357414cea251a8fb41c30c168fe767ed",
+      "closedFiles": 11,
+      "nativeDigestAndSizeMatched": true,
+      "actualJsValidatorPassed": true,
+      "actualPythonValidatorPassed": true,
+      "nativeFixtureProofEqualsRecomputedActualBytes": true,
+      "cases": 6,
+      "screenshots": 4,
+      "mandatoryReaderTests": 13,
+      "fieldRoundtrip": {
+        "reportSha256": "45a831aee5e6dcd9aeb83f19954ac454db70f9fc69fb9b29924a94db39db7faa",
+        "version": 1,
+        "kind": "georgia-field-c7-runtime-roundtrip-v1",
+        "passed": true,
+        "syntheticFixture": true,
+        "privateTransport": "in_memory_fixture",
+        "sourceTransport": "synthetic_capture_responses",
+        "liveObservation": false,
+        "publicationAuthority": false,
+        "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+        "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "networkCalls": 0,
+        "mutableCatalogCalls": 0,
+        "privateReads": 60,
+        "privateWrites": 29,
+        "privacyChecks": 10,
+        "checks": {
+          "currentObservedDomWitnesses": true,
+          "privateSaveReadbackRestore": true,
+          "unchangedPrivateFiles": [
+            "FILTER_SEMANTICS.json",
+            "FX_RECEIPT.json",
+            "GALLERY_SOURCE.ndjson",
+            "NORMALIZED.json",
+            "PRESENTATION.json",
+            "PRICING_CONTEXT.tar.gz",
+            "RUNTIME_CONTEXT.json",
+            "SOURCE.json"
+          ],
+          "pythonHostManifest": true,
+          "servingSubsetOnly": true,
+          "actualC7Reader": true,
+          "sourceRows": 8,
+          "publicRows": 7,
+          "duplicateLatestObservation": true,
+          "bodyPageCountFacets": true,
+          "mileagePageDetailPublicDto": true,
+          "trueZeroAndUnknownDistinct": true,
+          "zeroRangeContractUnchanged": true,
+          "previewAndExistingConflictsRetained": true,
+          "budgetAliasPageCountFacets": true,
+          "cityMoneyAndFullLedgersUnchanged": true,
+          "gallery18Unchanged": true,
+          "sourceDatesIdsOrderAndPowerUnchanged": true,
+          "retainedCutUnchanged": true,
+          "unknownCutRejected": true,
+          "externalReadsBlocked": true
+        },
+        "source": {
+          "head": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "tree": "3c558ea3159ca98b44065974b231da5823186573",
+          "sourceBytesMatch": true,
+          "readerSha256": "77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1"
+        },
+        "privateFiles": {
+          "parent": 13,
+          "derivative": 14,
+          "serving": 8
+        }
+      }
+    },
+    "evidence": {
+      "native-api.json": {
+        "bytes": 104569,
+        "sha256": "a17f28ee4871ea5e931a76072719e8ba51ef8ded3f07a19bba9ece44d7613b6e"
+      },
+      "job.log": {
+        "bytes": 1102686,
+        "sha256": "44c83e2e410cde760a633c439cfc87366b6660714e5db8cf0be9f85552497c56"
+      },
+      "download-audit.json": {
+        "bytes": 2682,
+        "sha256": "2272dcf264581e1640b91c89fb203d9cee788b5271f3fe13fabaa19768dd4d23"
+      },
+      "artifact-audit.json": {
+        "bytes": 6711,
+        "sha256": "d7189704fa9b598c08babdb9f127db99e37ccfaaf123cc508a4e8245e8d8ea6d"
+      }
+    },
+    "limitations": [
+      "CI runs are bound to controller a45c5074c42f3c415ba12e7c413c70750df554b3, not a later controller revision.",
+      "Field roundtrip uses synthetic source responses and in-memory private storage; no production data activation is claimed.",
+      "Chromium uses controlled components and loopback navigation; complete retained Next SPA and live production acceptance are outside this CI proof.",
+      "The controller suite reports 33 explicit skips; mandatory C7 reader and runtime suites have zero skips."
+    ],
+    "runtimeSelectionDigestEncoding": "UTF-8 compact JSON array, no trailing newline"
+  },
+  "artifactAudit": {
+    "version": 1,
+    "controllerSha": "a45c5074c42f3c415ba12e7c413c70750df554b3",
+    "controllerTree": "d9f3f40b5b26bb6196dacd91a13bc545759ad6a0",
+    "runId": 47776361789,
+    "jobId": 146484491816,
+    "artifactId": 16041450624,
+    "artifactAuditPassed": true,
+    "zipBytes": 1621846,
+    "zipSha256": "28537b92c8a7be2dc54a941600be9357357414cea251a8fb41c30c168fe767ed",
+    "closedFileSet": [
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/1440-catalog.png",
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/1440-detail.png",
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/390-catalog.png",
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/390-detail.png",
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/report.json",
+      "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/runtime-tests.tap",
+      "_temp/georgia-field-runtime-roundtrip.json",
+      "_temp/georgia-live-flow-runtime.json",
+      "_temp/georgia-live-runtime-projection.json",
+      "_temp/georgia-local-fixtures.json",
+      "_temp/georgia-prepared-layout.log"
+    ],
+    "nativeProofMatchesRecomputedActualBytes": true,
+    "nativeProofSha256": "3623ac34c33983a1a6fdda9ee526d15359d8c71f13cd153ee56ccb765c289888",
+    "reportSha256": "90b038b0e292706cb5e10f0041c117ef6d20b402769650db31d5feedd5225aae",
+    "filterRuntimeProof": {
+      "version": 1,
+      "kind": "georgia-filter-runtime-tests-v1",
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+      "reviewedManifestSha256": "a6446cb40729d94526ba130df75340060b73c76fdee590424c5590f753b02f21",
+      "reportSha256": "9433e1c02aa97c1388efbdaecc369ba927fa86072e35d47d1a9988862f8242a4",
+      "tests": 13,
+      "passed": true,
+      "failures": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "testNames": [
+        "Georgia actual year control uses the fixed 2015 floor and retains Green historical and ordinary Japan limits",
+        "Georgia SQL serves every qualifying source ID without a photo or price quota through list, count, facets and API",
+        "Georgia complete empty publication is readable and an incomplete provider publication is rejected",
+        "Georgia saved active-business, manual and seller-preview ledgers match every city without new pricing or private serialization",
+        "Georgia SQL budget uses exact saved city money and every supported numeric and categorical filter changes the page",
+        "Georgia actual filter budget URL selects the same saved city rows in page, APIs, counts and facets",
+        "Georgia actual filter query names independently select the saved rows and preserve the existing power selection",
+        "Georgia dictionaries and scoped previews use saved rows and retain the requested generation and city",
+        "Georgia actual card and detail favorites retain fractional city prices after serialization and generation acceptance",
+        "Georgia plain sharing preserves the saved city and generation while explicit user estimates remain detached",
+        "Georgia ordinary metadata never calculates seller-only or unpriced saved rows",
+        "Georgia startup corruption stays rejected and cannot be hidden by a fabricated serialized marker",
+        "Georgia failure never blocks a confirmed foreign saved preview or imports a legacy Georgia preview"
+      ],
+      "budgetAliasPageApiCountsPassed": true,
+      "filterQueryMatrixPassed": true
+    },
+    "cases": 6,
+    "screenshots": [
+      {
+        "name": "390-catalog.png",
+        "sha256": "f3b7b98d90f352958295718c954d94aabc280294ab966379ea81c84c54c55d89",
+        "bytes": 269527
+      },
+      {
+        "name": "390-detail.png",
+        "sha256": "d043e77fe5f77ca9444c94af1fef90d0d984c69d59cc5adbae593114fdf9250d",
+        "bytes": 177037
+      },
+      {
+        "name": "1440-catalog.png",
+        "sha256": "2614ca054f457fb1956569733f80374048351e1f6baa533b29b852e03c80d212",
+        "bytes": 647140
+      },
+      {
+        "name": "1440-detail.png",
+        "sha256": "549b63a64f12f58165c186f2509601cf821fa4a5de7ab35d9414d421d60829b9",
+        "bytes": 552688
+      }
+    ],
+    "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+    "fieldRoundtrip": {
+      "reportSha256": "45a831aee5e6dcd9aeb83f19954ac454db70f9fc69fb9b29924a94db39db7faa",
+      "version": 1,
+      "kind": "georgia-field-c7-runtime-roundtrip-v1",
+      "passed": true,
+      "syntheticFixture": true,
+      "privateTransport": "in_memory_fixture",
+      "sourceTransport": "synthetic_capture_responses",
+      "liveObservation": false,
+      "publicationAuthority": false,
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "runtimeTree": "3c558ea3159ca98b44065974b231da5823186573",
+      "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "networkCalls": 0,
+      "mutableCatalogCalls": 0,
+      "privateReads": 60,
+      "privateWrites": 29,
+      "privacyChecks": 10,
+      "checks": {
+        "currentObservedDomWitnesses": true,
+        "privateSaveReadbackRestore": true,
+        "unchangedPrivateFiles": [
+          "FILTER_SEMANTICS.json",
+          "FX_RECEIPT.json",
+          "GALLERY_SOURCE.ndjson",
+          "NORMALIZED.json",
+          "PRESENTATION.json",
+          "PRICING_CONTEXT.tar.gz",
+          "RUNTIME_CONTEXT.json",
+          "SOURCE.json"
+        ],
+        "pythonHostManifest": true,
+        "servingSubsetOnly": true,
+        "actualC7Reader": true,
+        "sourceRows": 8,
+        "publicRows": 7,
+        "duplicateLatestObservation": true,
+        "bodyPageCountFacets": true,
+        "mileagePageDetailPublicDto": true,
+        "trueZeroAndUnknownDistinct": true,
+        "zeroRangeContractUnchanged": true,
+        "previewAndExistingConflictsRetained": true,
+        "budgetAliasPageCountFacets": true,
+        "cityMoneyAndFullLedgersUnchanged": true,
+        "gallery18Unchanged": true,
+        "sourceDatesIdsOrderAndPowerUnchanged": true,
+        "retainedCutUnchanged": true,
+        "unknownCutRejected": true,
+        "externalReadsBlocked": true
+      },
+      "source": {
+        "head": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "tree": "3c558ea3159ca98b44065974b231da5823186573",
+        "sourceBytesMatch": true,
+        "readerSha256": "77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1"
+      },
+      "privateFiles": {
+        "parent": 13,
+        "derivative": 14,
+        "serving": 8
+      }
+    },
+    "limitations": [
+      "Synthetic private/source transport and controlled Chromium fixture; not production data activation or full retained Next navigation."
+    ]
+  }
+}

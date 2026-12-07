@@ -281,7 +281,7 @@ test('upstream exceptions and progress cannot expose free-text private source da
   assert.deepEqual(progress.map(value=>Object.keys(value).sort()),[['officialFxRequests','phase','rows','sequence','sourceRequests','storageReadCalls','storageWriteCalls'].sort()]);
 });
 
-async function failedSavedRead(t,error){
+async function failedSavedRead(t,error,expectedReads=1){
   const args=await fixture(t),create=args.createStorage,progress=[];
   let failedReads=0;
   args.onProgress=value=>progress.push(value);
@@ -296,7 +296,8 @@ async function failedSavedRead(t,error){
   const report=await runGeorgiaFieldPreparation(args);
   assert.equal(report.passed,false);assert.equal(report.completed,false);assert.equal(report.status,'failed');
   assert.equal(report.phase,'saved_fields_replay');assert.equal(report.published,false);assert.equal(report.activated,false);
-  assert.equal(failedReads,1,'observability adds no storage read retry');
+  assert.equal(failedReads,expectedReads,'only the exact reviewed source timeout may continue');
+  assert.equal(report.sourceReadRetries,expectedReads-1);assert.equal(report.sourceReadsRecovered,0);
   assert.equal(args.calls.includes('build'),false);assert.equal(args.calls.includes('save'),false);
   assert.equal(args.written.size,0);assert.equal(report.storageWriteCalls,0);
   assert.equal(report.marketStateWrites,0);assert.equal(report.hostRequests,0);assert.equal(report.sourceRequests,0);
@@ -305,7 +306,7 @@ async function failedSavedRead(t,error){
   return report;
 }
 
-test('failed immutable source reads retain the existing finite transport diagnostic without adding retries',async t=>{
+test('failed immutable source reads retain finite diagnostics and the exact bounded timeout continuation policy',async t=>{
   for(const [code,diagnostic]of [
     ['transport',{method:'GET',area:'source',attempts:3,transportCode:'ECONNRESET'}],
     ['transport',{method:'GET',area:'source',attempts:1,transportCode:'UNCLASSIFIED'}],
@@ -316,10 +317,61 @@ test('failed immutable source reads retain the existing finite transport diagnos
   ])await t.test(code+':'+(diagnostic.transportCode??diagnostic.httpStatus),async t=>{
     const error=Error('parser_storage_'+code);
     Object.defineProperty(error,'storageDiagnostic',{value:Object.freeze(diagnostic),enumerable:true});
-    const report=await failedSavedRead(t,error);
+    const report=await failedSavedRead(t,error,code==='incomplete'&&diagnostic.transportCode==='TIMEOUT'?3:1);
     assert.equal(report.errorCode,'parser_storage_'+code);assert.deepEqual(report.storageDiagnostic,diagnostic);
     assert.notEqual(report.storageDiagnostic,diagnostic,'the public report receives the sanitizer copy');
     assert(Object.isFrozen(report.storageDiagnostic));
+  });
+});
+
+test('the real entry continues only its saved source reader after a fresh accepted-parent guard',async t=>{
+  const args=await fixture(t),create=args.createStorage,deadlines=[];let reads=0;
+  args.createStorage=options=>{const storage=create(options),read=storage.read;return {...storage,read:async(key,readOptions)=>{
+    if(key===provider.sourceRoot+'collection.json'){
+      reads++;deadlines.push(readOptions.deadlineAt);
+      if(reads===1)throw Object.assign(Error('parser_storage_transport'),{
+        storageDiagnostic:{method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'}});
+      assert.equal(args.calls.at(-1),'read:'+model.keys.accepted,'a fresh real state read immediately precedes source redispatch');
+    }
+    return read(key,readOptions);
+  }};};
+  const report=await runGeorgiaFieldPreparation(args);
+  assert.equal(report.passed,true,report.errorCode);assert.equal(reads,2);
+  assert(Number.isFinite(deadlines[0]));assert.equal(deadlines[0],deadlines[1]);
+  assert.equal(report.sourceReadRetries,1);assert.equal(report.sourceReadsRecovered,1);
+  assert.equal(report.sourceRequests,0);assert.equal(report.marketStateWrites,0);assert.equal(report.hostRequests,0);
+  assert.equal(report.published,false);assert.equal(args.written.size,2);
+});
+
+test('a source timeout cannot continue after the owner disables the preparation',async t=>{
+  const args=await fixture(t),create=args.createStorage;let enabled=true,reads=0;
+  args.assertEnabled=async()=>enabled;
+  args.createStorage=options=>{const storage=create(options),read=storage.read;return {...storage,read:async(key,readOptions)=>{
+    if(key===provider.sourceRoot+'collection.json'){
+      reads++;enabled=false;throw Object.assign(Error('parser_storage_transport'),{
+        storageDiagnostic:{method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'}});
+    }
+    return read(key,readOptions);
+  }};};
+  const report=await runGeorgiaFieldPreparation(args);
+  assert.equal(report.passed,false);assert.equal(report.errorCode,'georgia_field_native_owner_disabled');
+  assert.equal(reads,1);assert.equal(report.sourceReadRetries,0);assert.equal(report.sourceReadsRecovered,0);
+  assert.equal(args.calls.includes('save'),false);assert.equal(args.written.size,0);assert.equal(report.storageWriteCalls,0);
+});
+
+test('state and parent-generation reads never acquire the source timeout continuation capability',async t=>{
+  for(const phase of ['state','parent-generation'])await t.test(phase,async t=>{
+    const args=await fixture(t),create=args.createStorage;let reads=0;
+    const target=phase==='state'?model.keys.accepted:scope.generationRoot(GEORGIA_FIELD_PARENT.owner)+'/complete.json';
+    args.createStorage=options=>{const storage=create(options),read=storage.read;return {...storage,read:async(key,readOptions)=>{
+      if(key===target){reads++;throw Object.assign(Error('parser_storage_transport'),{
+        storageDiagnostic:{method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'}});}
+      return read(key,readOptions);
+    }};};
+    const report=await runGeorgiaFieldPreparation(args);
+    assert.equal(report.passed,false);assert.equal(reads,1);
+    assert.equal(report.sourceReadRetries,0);assert.equal(report.sourceReadsRecovered,0);
+    assert.equal(args.calls.includes('open'),false);assert.equal(args.written.size,0);
   });
 });
 

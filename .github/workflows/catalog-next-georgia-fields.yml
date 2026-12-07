@@ -35,6 +35,7 @@ jobs:
             tests/catalog-next-georgia-normalized-source.test.mjs \
             tests/catalog-next-georgia-field-generation.test.mjs \
             tests/catalog-next-georgia-field-entry.test.mjs \
+            tests/catalog-next-georgia-field-source-read.test.mjs \
             tests/catalog-next-parser-market-private-generation.test.mjs \
             tests/catalog-next-georgia-provider-preserving-source.test.mjs \
             tests/readonly-marker-invocation.test.mjs

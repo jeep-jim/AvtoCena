@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "kind": "georgia-field-source-recovery-reviewed-v1",
+  "reason": {
+    "failedNativeRunId": 47776450820,
+    "diagnostic": {
+      "method": "GET",
+      "area": "source",
+      "attempts": 3,
+      "transportCode": "TIMEOUT"
+    },
+    "storageWrites": 0,
+    "underlyingNetworkCauseEstablished": false
+  },
+  "scope": {
+    "markets": [
+      "georgia"
+    ],
+    "operation": "prepare-georgia-saved-fields-v1",
+    "acceptedAggregateRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "selectedProviderRoot": "catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/",
+    "maxLogicalSourceReads": 3,
+    "sameAbsoluteSourceDeadlineMs": 240000,
+    "delayBeforeRetryMs": [
+      1000,
+      4000
+    ],
+    "freshAuthorityBeforeRetry": true,
+    "originalPrivateAclRecheckedEachRead": true,
+    "sourceCache": false,
+    "sharedTransportAdapterChanged": false,
+    "stateControlGenerationWritePathsChanged": false
+  },
+  "implementation": [
+    {
+      "path": "scripts/catalog-next/georgia-field-source-read.mjs",
+      "bytes": 4275,
+      "sha256": "f9cdade174f0cd18a1eb03569da5bd56f795280a05b3152375dd8d3acda04f7c"
+    },
+    {
+      "path": "tests/catalog-next-georgia-field-source-read.test.mjs",
+      "bytes": 15605,
+      "sha256": "5bca5546cfd935da61a6f2b9832fc88ae876e40e008c99d1a1358c35d783cb1d"
+    },
+    {
+      "path": "scripts/catalog-next/georgia-field-entry.mjs",
+      "bytes": 20356,
+      "sha256": "378240139371155074511334f93602e7f7f01c95b11ea47b026202d93c7c7f7c"
+    },
+    {
+      "path": "tests/catalog-next-georgia-field-entry.test.mjs",
+      "bytes": 37879,
+      "sha256": "612a24b1a9e111b3bb4d448b2c0233e00a7b9ab30d4d66f6b82b26a0e374bad1"
+    },
+    {
+      "path": ".github/workflows/catalog-next-georgia-fields.yml",
+      "bytes": 2830,
+      "sha256": "425bd8379050261b3a63476689bc75ea2bc92fea26c4365832f519e0650fa296"
+    }
+  ],
+  "localVerification": {
+    "tests": {
+      "tests": 149,
+      "pass": 149,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "entryTests": 117,
+    "sourceReadTests": 32,
+    "logSha256": "5db9458339249e1e7cd36211407003619dc963d95c449ccf0039bc91b47e2122",
+    "realStorageAdapterWithSyntheticHttp": true,
+    "realEntryWithControlledCapabilities": true,
+    "nativeNetworkRecoveryProved": false
+  },
+  "normalizerDependencyProvenance": {
+    "version": 1,
+    "kind": "georgia-normalizer-extractor-pin-verification-v1",
+    "finding": "The controller normalizer imports the pure saved-field extractor. Its common provenance dependency list omitted that file in all three preparation modes.",
+    "correction": "Add the extractor once to controllerDependencies. The existing before/after normalization comparison and NORMALIZATION_CONTEXT now bind its exact bytes.",
+    "files": [
+      {
+        "path": "scripts/catalog-next/georgia-prepare.mjs",
+        "bytes": 20036,
+        "sha256": "0145de9015a33117e068d2a74fa9b381b8f6838ed089042e2eefd2d6b0bc19d9"
+      },
+      {
+        "path": "tests/catalog-next-georgia-native-prepare.test.mjs",
+        "bytes": 9477,
+        "sha256": "eb1c1b56c1cd717a8224163f069150fd0d1f99ce169fdd0bea7dae2aa5550962"
+      }
+    ],
+    "extractor": {
+      "file": "scripts/catalog-next/georgia-saved-field-values.mjs",
+      "bytes": 12166,
+      "sha256": "ffc3bd3511e8af21dec6dfe651a821c570ff760730f3ee0e53ecb4cad6282cbc"
+    },
+    "modes": {
+      "complete": {
+        "normalizationDependencies": 16,
+        "extractor": {
+          "file": "scripts/catalog-next/georgia-saved-field-values.mjs",
+          "bytes": 12166,
+          "sha256": "ffc3bd3511e8af21dec6dfe651a821c570ff760730f3ee0e53ecb4cad6282cbc"
+        }
+      },
+      "provider": {
+        "normalizationDependencies": 8,
+        "extractor": {
+          "file": "scripts/catalog-next/georgia-saved-field-values.mjs",
+          "bytes": 12166,
+          "sha256": "ffc3bd3511e8af21dec6dfe651a821c570ff760730f3ee0e53ecb4cad6282cbc"
+        }
+      },
+      "preserving": {
+        "normalizationDependencies": 19,
+        "extractor": {
+          "file": "scripts/catalog-next/georgia-saved-field-values.mjs",
+          "bytes": 12166,
+          "sha256": "ffc3bd3511e8af21dec6dfe651a821c570ff760730f3ee0e53ecb4cad6282cbc"
+        }
+      }
+    },
+    "verification": {
+      "beforeFix": {
+        "tests": 1,
+        "passed": 0,
+        "failed": 1,
+        "reason": "new pin test rejects the missing provider-mode extractor"
+      },
+      "afterFix": {
+        "tests": 9,
+        "passed": 9,
+        "failed": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "reports": [
+        {
+          "name": "normalizer-pins-before.tap",
+          "sha256": "ddc0d4c6d0dd25e90627344489b126214c8aa18bec60d6d3f35553b5243f6355"
+        },
+        {
+          "name": "normalizer-pins-after.tap",
+          "sha256": "0abd1e26eb4141f17989df6e3c06fe4ba7d89b5064074d87a5c0729ddeaeaeaa"
+        }
+      ],
+      "diffCheckPassed": true,
+      "peerReview": {
+        "reviewer": "root",
+        "passed": true,
+        "focusedTests": 9,
+        "focusedPassed": 9,
+        "productionDeltaReviewed": "one dependency addition; no pricing logic change"
+      }
+    },
+    "boundaries": {
+      "productionChange": "one dependency-list addition",
+      "normalizationExecutionChanged": false,
+      "pricingExecutionChanged": false,
+      "supplierRequests": 0,
+      "officialFxRequests": 0,
+      "preparationRuns": 0,
+      "hostRequests": 0,
+      "refWrites": 0,
+      "nativeRuns": 0,
+      "full14600RowPreparationRerun": false,
+      "frozen23SnapshotChanged": false
+    }
+  },
+  "limitations": [
+    "The original shared transport bounds are unchanged.",
+    "The source deadline bounds dispatch and returned bytes; existing authority calls remain awaited under their own bounds.",
+    "No private preparation success or live field publication is claimed by local tests."
+  ],
+  "independentPeerVerification": {
+    "passed": true,
+    "tests": {
+      "tests": 149,
+      "pass": 149,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "fiveFrozenHashesVerifiedBeforeAndAfter": true,
+    "logSha256": "9e157e36c0232b27fe2068e193925929aa62ed412138fbab6622b3d9fe4aff46"
+  }
+}

@@ -21,6 +21,29 @@ test('actual complete preparation pins the JSON MyAuto adapter and its observed 
  assert.deepEqual(pins,await georgiaNormalizerPins('complete'));
  assert.equal((await georgiaNormalizerPins('provider')).some(pin=>pin.file.includes('georgia-myauto-')),false);
 });
+test('every source mode pins the actual saved-field extractor bytes alongside all prior normalization dependencies',async()=>{
+ const common=['georgia-normalized-source.mjs','georgia-saved-field-values.mjs','georgia-autopapa-html.mjs',
+  'georgia-saved-source.mjs','georgia-source-observation.mjs','parser-source-storage.mjs','private-storage.mjs']
+  .map(file=>'scripts/catalog-next/'+file).concat('scripts/lib/catalog-raw-gc-s3.mjs');
+ const complete=['georgia-complete-source.mjs','georgia-provider-capture.mjs','georgia-source-replay.mjs',
+  'georgia-source-immutable-write.mjs','georgia-autopapa-provider-source.mjs','georgia-myauto-json.mjs',
+  'georgia-myauto-enums.mjs','georgia-myauto-saved-source.mjs'].map(file=>'scripts/catalog-next/'+file);
+ const preserving=['georgia-provider-preserving-source.mjs','georgia-provider-preserving-schema.mjs',
+  'georgia-retained-provider.mjs'].map(file=>'scripts/catalog-next/'+file);
+ const helper='scripts/catalog-next/georgia-saved-field-values.mjs';
+ const helperBytes=await fs.readFile(path.join(root,helper));
+ for(const [mode,expected]of [['provider',common],['complete',[...common,...complete]],
+  ['preserving',[...common,...complete,...preserving]]]){
+  const pins=await georgiaNormalizerPins(mode),pin=pins.find(row=>row.file===helper);
+  assert.ok(pin,mode+' must bind the actual supplementary extractor used by its normalizer');
+  assert.deepEqual(pin,{file:helper,bytes:helperBytes.length,sha256:createHash('sha256').update(helperBytes).digest('hex')});
+  assert.deepEqual(pins.map(row=>row.file),[...expected].sort(),mode+' preserves all prior dependencies without duplicates');
+  for(const entry of pins){const bytes=await fs.readFile(path.join(root,entry.file));
+   assert.deepEqual(entry,{file:entry.file,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
+  }
+  assert.deepEqual(await georgiaNormalizerPins(mode),pins,mode+' retains the same before/after normalization pins');
+ }
+});
 async function fixture(t) {
  const parent=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-private-archive-'));t.after(()=>fs.rm(parent,{recursive:true,force:true}));
  const directory=path.join(parent,'context');await fs.mkdir(directory,{mode:0o700});
