@@ -1,0 +1,130 @@
+{
+  "kind": "georgia-field-observer-controller-native-ci-audit-v1",
+  "passed": true,
+  "controller": {
+    "sha": "ecc11764a36aa61f9961661a98b34d05c2e0b13d",
+    "tree": "ae96ac9b16e3a60367e953965476cbc8ffe775a1",
+    "soleParent": "0f222be8cadac400a655f54fc8cf47246a31398b",
+    "changedFiles": [
+      "docs/markets/2026-12-07-georgia-filters-and-data.md",
+      "docs/markets/current.md",
+      "docs/markets/georgia.md",
+      "docs/operations/2026-12-07-georgia-field-install8.json",
+      "scripts/catalog-next/georgia-field-live.mjs"
+    ]
+  },
+  "allPushRuns": 2,
+  "runs": [
+    {
+      "name": "Verify independent Georgia cycle and retention",
+      "runId": 47801072338,
+      "runNumber": 59,
+      "jobId": 146566990985,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47801072338",
+      "workflowPath": ".github/workflows/catalog-next-georgia-cycle-ci.yml",
+      "headSha": "ecc11764a36aa61f9961661a98b34d05c2e0b13d",
+      "event": "push",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobStartedAt": "2026-12-07T10:31:58Z",
+      "jobCompletedAt": "2026-12-07T10:33:02Z",
+      "nodeGroups": [
+        {
+          "tests": 612,
+          "suites": 0,
+          "pass": 612,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 32338.598782
+        }
+      ],
+      "pythonGroups": [
+        28,
+        15
+      ],
+      "artifacts": 0,
+      "decodedJobLog": {
+        "bytes": 95238,
+        "sha256": "5ce4e6bb738033be6a8aa7e25311ee078bd5ce9bd156cc69f865c3cbc9230e18",
+        "storeKey": "field_observer_native_ci_cycle59_decoded_log"
+      }
+    },
+    {
+      "name": "Verify saved Georgia private preparation",
+      "runId": 47801072269,
+      "runNumber": 55,
+      "jobId": 146566990011,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47801072269",
+      "workflowPath": ".github/workflows/catalog-next-georgia-preparation-ci.yml",
+      "headSha": "ecc11764a36aa61f9961661a98b34d05c2e0b13d",
+      "event": "push",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobStartedAt": "2026-12-07T10:31:57Z",
+      "jobCompletedAt": "2026-12-07T10:34:00Z",
+      "nodeGroups": [
+        {
+          "tests": 289,
+          "suites": 0,
+          "pass": 289,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 11775.17639
+        },
+        {
+          "tests": 19,
+          "suites": 0,
+          "pass": 19,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "duration_ms": 58634.537343
+        }
+      ],
+      "pythonGroups": [],
+      "artifacts": 0,
+      "decodedJobLog": {
+        "bytes": 58046,
+        "sha256": "c4c51d3a690e14c1548034909b2765916b0338404809f02ea0758319906d3775",
+        "storeKey": "field_observer_native_ci_preparation55_decoded_log"
+      }
+    }
+  ],
+  "observer": {
+    "path": "scripts/catalog-next/georgia-field-live.mjs",
+    "bytes": 29577,
+    "sha256": "d846b568f47d787d4d8ad33ea975325c5566a9fe245a39ae5619e29c17e95cad",
+    "gitBlob": "c6f8cd806efe2b9dc30b1611a72c46be801c6d83",
+    "publishedBytesEqualFrozenSource": true,
+    "tests": {
+      "path": "tests/catalog-next-georgia-field-live.test.mjs",
+      "bytes": 29700,
+      "sha256": "5bad3e76848ad54bf2f8a40cbe6d3a1a6cd14a4ccde7f67ce3c25b510a184a35",
+      "nativePassed": 42,
+      "topLevelPassed": 21,
+      "nestedPassed": 21,
+      "failed": 0,
+      "sourceSelectedCaseNamesMatched": true
+    }
+  },
+  "boundaries": {
+    "localInterrupted42Attempt": "NOT VERIFIED",
+    "native42": "PASS",
+    "chromiumInteractionExecutedByTheseCI": false,
+    "productionMarkerDispatchedByAudit": false,
+    "productionRuntimeAcceptanceNotAssessed": true,
+    "storage": "Full API payloads and decoded logs retained in functions store; workspace offline; no local evidence files written"
+  },
+  "localAuditCorrection": {
+    "initialHelperRejectedBySelfTest": true,
+    "cause": "literal K[18] transcription corrected from 0x0fc19dc6f to 0x0fc19dc6 before producing any digest",
+    "nativeFailure": false
+  }
+}
