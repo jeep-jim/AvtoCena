@@ -13,6 +13,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 
 const FILE=fileURLToPath(import.meta.url);
 const RELATIVE='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
@@ -32,7 +33,10 @@ async function checkedRuntime(runtime,market){
   const canonical=await fs.realpath(runtime);
   const git=(...args)=>execFileSync('git',args,{cwd:canonical,encoding:'utf8'}).trim();
   const head=git('rev-parse','HEAD');
-  const pin=market==='georgia'&&head===PINNED.georgiaFilter.revision?PINNED.georgiaFilter
+  const japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
+  const pin=market==='georgia'&&japanSharedLinksBindingReady()&&head===japan.runtimeSha
+    ?{...PINNED.georgiaFilter,revision:japan.runtimeSha,tree:japan.runtimeTree,parent:japan.retainedRuntime}
+    :market==='georgia'&&head===PINNED.georgiaFilter.revision?PINNED.georgiaFilter
     :market==='georgia'&&head===PINNED.georgiaUi.revision?PINNED.georgiaUi
     :market==='georgia'&&head===PINNED.georgiaPresentation.revision?PINNED.georgiaPresentation:PINNED[market];
   assert.deepEqual(git('rev-parse','HEAD','HEAD^{tree}').split('\n'),[pin.revision,pin.tree],'unexpected runtime revision/tree');

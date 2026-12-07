@@ -9,12 +9,13 @@ import * as production from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-complete-source-native.mjs';
 import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
 
-test('Georgia data refresh on exact C7 keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
- const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+test('Georgia data refresh on the exact Japan successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const runtime=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha;
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{
   if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,runtime);
  };
@@ -23,6 +24,14 @@ test('Georgia data refresh on exact C7 keeps its accepted pricing runtime and se
  assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.runtimeSha,f.plan.runtimeSha);
  assert.equal(report.pricingRuntimeSha,f.preparationPlan.runtimeSha);assert.equal(report.preparedGenerations,1);
  assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
+});
+
+test('the active Japan data refresh accepts its exact retained C7 serving predecessor',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+ f.setRuntime(runtime);const report=await run(f);
+ assert.equal(report.completed,true,report.errorCode);assert.equal(report.published,true);assert.equal(report.servingRuntimeSha,runtime);
+ assert.equal(report.runtimeSha,f.plan.runtimeSha);assert.equal(report.pricingRuntimeSha,f.preparationPlan.runtimeSha);
+ assert.equal(report.leaseReleased,true);
 });
 
 const galleryUrl='https://autopapa.ge/en/usd/chevrolet/equinox/900410';

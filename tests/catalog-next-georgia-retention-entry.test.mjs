@@ -8,6 +8,7 @@ import {createGeorgiaRetentionPinReader} from '../scripts/catalog-next/georgia-r
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import {GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 
 const fixture=(t,options={})=>georgiaEntryFixture(t,{retention:true,generations:3,...options});
 const run=(f,overrides={})=>f.retention.runGeorgiaNativeRetention({root:f.root,environment:f.environment,...f.deps,...overrides});
@@ -35,7 +36,7 @@ test('retention removes only the retired generation and its complete two-provide
  assert.equal(again.hostSessions,0);assert.equal(again.deletedObjects,0);assert.equal(again.enqueue.completedReceiptsSkipped,1);
 });
 
-for(const [name,successor]of [['C4',null],['C5',GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]])
+for(const [name,successor]of [['C4',null],['C5',GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha],['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]])
 test('retention continues on accepted '+name+' and binds every later cleanup observation to that runtime',async t=>{
  const f=await fixture(t),runtime=successor??f.plan.runtimeSha,observations=[];
  const beforeAccepted=await f.state.read('accepted'),beforeIntent=await f.state.read('intent');
@@ -43,7 +44,7 @@ test('retention continues on accepted '+name+' and binds every later cleanup obs
  const report=await run(f);
  assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,'complete');assert.equal(report.collected,1);
  assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.leaseReleased,true);
- assert.deepEqual(observations[0],{runtimeShas:[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]});
+ assert.deepEqual(observations[0],{runtimeShas:[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]});
  assert(observations.length>=2);for(const parameters of observations.slice(1))assert.deepEqual(parameters,{runtimeSha:runtime});
  assert.deepEqual([...f.retired],[f.references[0].generationId]);assert(report.deletedObjects>0);
  assert.equal((await f.state.read('accepted')).sha256,beforeAccepted.sha256);
@@ -52,7 +53,8 @@ test('retention continues on accepted '+name+' and binds every later cleanup obs
 });
 
 test('foreign or malformed serving observations cannot reach reader pins or retirement',async t=>{
- for(const patch of [{version:2},{kind:'green-host-observation-v1'},{runtimeSha:'f'.repeat(40)},{runtimeSha:null}])await t.test(JSON.stringify(patch),async t=>{
+ for(const patch of [{version:2},{kind:'green-host-observation-v1'},{runtimeSha:'f'.repeat(40)},{runtimeSha:null},
+  {runtimeSha:'763093f8051af92d5cfb98b400006ca1548c386a'}])await t.test(JSON.stringify(patch),async t=>{
   const f=await fixture(t);
   f.hooks.observe=()=>({version:1,kind:'georgia-host-observation-v1',runtimeSha:GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,
    pointer:f.pointer(),pointerSha256:'e'.repeat(64),...patch});
@@ -65,7 +67,8 @@ test('foreign or malformed serving observations cannot reach reader pins or reti
 });
 
 for(const [name,runtime,previous]of [['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],
- ['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]])
+ ['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],
+ ['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]])
 test('a serving '+name+' runtime change after selection stops the collector before host or REG deletion',async t=>{
  const f=await fixture(t);f.setRuntime(runtime);let observations=0;
  f.hooks.host=method=>{if(method==='observe'&&++observations===2)f.setRuntime(previous);};

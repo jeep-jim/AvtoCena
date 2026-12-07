@@ -43,6 +43,10 @@ GREEN_UI_SERVING_CHAIN = ('b638952e1c32255b2aa44999894c4712532cdafb',
     '21abbc5081cfda6175d237fd3a3b11c0d6b7194b','c57909c8456dfd81ce7175f9e7bf59d4190bf2f3','6e493dd3c8ddf86dc44904391ca69cd9454d39c5')
 GREEN_FILTER_SERVING_CHAIN = GREEN_UI_SERVING_CHAIN + ('4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e',)
 GEORGIA_FILTER_SERVING_CHAIN = GREEN_FILTER_SERVING_CHAIN[1:]
+# Japan preserves the exact C6 -> C7 chain before its own runtime.
+JAPAN_SHARED_LINKS_RUNTIME = 'eaf038b01410a29b6f209473ce8eec7b06fd3130'
+GREEN_JAPAN_SERVING_CHAIN = GREEN_FILTER_SERVING_CHAIN + (JAPAN_SHARED_LINKS_RUNTIME,)
+GEORGIA_JAPAN_SERVING_CHAIN = GREEN_JAPAN_SERVING_CHAIN[1:]
 
 def need(value, code):
     if not value:
@@ -281,10 +285,13 @@ class Session:
         need(set(params) in ({'runtimeSha'},{'runtimeShas'}),'observe_input')
         allowed = [params['runtimeSha']] if 'runtimeSha' in params else params['runtimeShas']
         filter_chain = GEORGIA_FILTER_SERVING_CHAIN if MARKET == 'georgia' else GREEN_FILTER_SERVING_CHAIN
+        japan_chain = GEORGIA_JAPAN_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_SERVING_CHAIN
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
-             or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed == list(filter_chain))
+             or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
+             or allowed == list(japan_chain)) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain)))
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed == list(japan_chain))
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

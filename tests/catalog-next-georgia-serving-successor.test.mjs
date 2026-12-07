@@ -1,4 +1,4 @@
-import {GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_EXACT_SOURCE_PROOF,GEORGIA_FILTER_CODE_PATHS} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {GEORGIA_UI_RETAINED_SERVING_PLAN,GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import test from 'node:test';
@@ -198,11 +198,15 @@ test('C6 UI adds one exact serving successor while every accepted pricing plan a
 
 test('C7 extends only the exact C6 serving chains while all historical prefixes and pricing plans remain intact',async t=>{
  const frozen=await frozenServingRoot(t,GEORGIA_FILTER_RETAINED_SERVING_PLAN);
+ const historical=await frozenServingRoot(t,{...GEORGIA_FILTER_RETAINED_SERVING_PLAN,
+  runtimeSha:GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeTree,
+  retainedRuntime:GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,runtimeDiffSha256:GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeDiffSha256,
+  runtimeFiles:[...GEORGIA_FILTER_CODE_PATHS]});
  const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,ui=GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha;
  const filters=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
  for(const [reader,choices]of [[readKoreaPlans,[korea,uae,green,georgia,presentation,ui,filters]],
   [readUaePlans,[uae,green,georgia,presentation,ui,filters]],[readGreenCyclePlans,[green,georgia,presentation,ui,filters]]]){
-  const before=await reader(frozen),after=await reader(ROOT);
+  const before=await reader(frozen),after=await reader(historical);
   assert.deepEqual(after.servingRuntimeShas,choices);assert.deepEqual(after.plan,before.plan);
   if(reader===readGreenCyclePlans)assert.deepEqual(after.preparationPlan,before.preparationPlan);
  }

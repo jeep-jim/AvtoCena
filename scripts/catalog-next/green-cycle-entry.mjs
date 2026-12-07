@@ -1,4 +1,5 @@
 import {isGeorgiaFilterProfile,GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
+import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -103,7 +104,8 @@ export async function readGreenCyclePlans(root=ROOT){
  const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
  need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
  const servingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
- const filterSuccessor=isGeorgiaFilterProfile(servingCodePlan),successor=filterSuccessor||isGeorgiaLocalProfile(servingCodePlan);
+ const filterSuccessor=isGeorgiaFilterProfile(servingCodePlan),japanSuccessor=isJapanSharedLinksProfile(servingCodePlan);
+ const successor=japanSuccessor||filterSuccessor||isGeorgiaLocalProfile(servingCodePlan);
  const greenPlan=successor?GEORGIA_LOCAL_RETAINED_SERVING_PLAN:servingCodePlan;
  need(isGreenLocalProfile(greenPlan)&&greenPlan.version===1&&greenPlan.market==='china'&&greenPlan.minimumYear===2014
   &&greenPlan.runtimeSha===plan.runtimeSha&&greenPlan.runtimeTree===plan.runtimeTree
@@ -113,10 +115,10 @@ export async function readGreenCyclePlans(root=ROOT){
  if(successor)need(servingCodePlan.version===1&&servingCodePlan.market==='china'&&servingCodePlan.minimumYear===2014
   &&servingCodePlan.pricingRuntimeSha===greenPlan.pricingRuntimeSha&&servingCodePlan.pricingRuntimeTree===greenPlan.pricingRuntimeTree
   &&same(servingCodePlan.encyclopedia,greenPlan.encyclopedia),'serving_plan_binding');
- const uiSuccessor=filterSuccessor||isGeorgiaUiProfile(servingCodePlan),presentationSuccessor=uiSuccessor||isGeorgiaPresentationProfile(servingCodePlan);
+ const uiSuccessor=japanSuccessor||filterSuccessor||isGeorgiaUiProfile(servingCodePlan),presentationSuccessor=uiSuccessor||isGeorgiaPresentationProfile(servingCodePlan);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('green',plan,successor?[plan.runtimeSha,
   ...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-  ...(filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]:[plan.runtimeSha]);
+  ...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]:[plan.runtimeSha]);
  return {plan,preparationPlan,servingCodePlan,servingRuntimeShas};
 }
 
@@ -285,7 +287,7 @@ function pickCycleResult(value){
  for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed'])if(typeof value[key]==='boolean')result[key]=value[key];
  if(['not_due','awaiting_initial_publication','prepared_for_code_release','awaiting_initial_finalization','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
  for(const key of ['sourceRows','rows'])if(natural(value[key]))result[key]=value[key];
- if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  if(/^gen_green_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];

@@ -1,4 +1,5 @@
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -135,7 +136,8 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
-  georgiaFilterBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]
+  japanSharedLinksBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]
+   :georgiaFilterBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
  return {plan,preparationPlan,servingRuntimeShas};
@@ -460,7 +462,7 @@ function pickCycleResult(value){
  if(/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
- if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;

@@ -1,3 +1,6 @@
+import {isJapanSharedLinksProfile,japanSharedLinksIdentity,japanSharedLinksReceipt,japanSharedLinksSourceProofPassed,verifyJapanSharedLinksReviewedSource,
+ verifyJapanSharedLinksPricingProjection,japanSharedLinksPricingProofPassed,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,JAPAN_SHARED_LINKS_CODE_PATHS,
+ JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN,JAPAN_SHARED_LINKS_RETAINED_IMAGE} from './japan-shared-links-code-scope.mjs';
 import {isGeorgiaFilterProfile,georgiaFilterIdentity,georgiaFilterReceipt,georgiaFilterSourceProofPassed,verifyGeorgiaFilterReviewedSource,
  verifyGeorgiaFilterPricingProjection,georgiaFilterPricingProofPassed,GEORGIA_FILTER_EXACT_SOURCE_PROOF,GEORGIA_FILTER_CODE_PATHS,
  GEORGIA_FILTER_RETAINED_SERVING_PLAN,GEORGIA_FILTER_RETAINED_IMAGE} from './georgia-filter-code-scope.mjs';
@@ -61,6 +64,7 @@ export function georgiaLocalBindingReady() {
 }
 
 export function isGeorgiaLocalProfile(plan) {
+  if(isJapanSharedLinksProfile(plan))return true;
   if(isGeorgiaFilterProfile(plan))return true;
   if(isGeorgiaUiProfile(plan))return true;
   if(isGeorgiaPresentationProfile(plan))return true;
@@ -75,6 +79,7 @@ export function isGeorgiaLocalProfile(plan) {
 }
 
 export function georgiaLocalSourceProofPassed(proof, plan) {
+  if(isJapanSharedLinksProfile(plan))return japanSharedLinksSourceProofPassed(proof,plan);
   if(isGeorgiaFilterProfile(plan))return georgiaFilterSourceProofPassed(proof,plan);
   if(isGeorgiaUiProfile(plan))return georgiaUiSourceProofPassed(proof,plan);
   if(isGeorgiaPresentationProfile(plan))return georgiaPresentationSourceProofPassed(proof,plan);
@@ -86,6 +91,7 @@ export function georgiaLocalSourceProofPassed(proof, plan) {
 }
 
 export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
+  if(isJapanSharedLinksProfile(plan))return verifyJapanSharedLinksReviewedSource({git,plan});
   if(isGeorgiaFilterProfile(plan))return verifyGeorgiaFilterReviewedSource({git,plan});
   if(isGeorgiaUiProfile(plan))return verifyGeorgiaUiReviewedSource({git,plan});
   if(isGeorgiaPresentationProfile(plan))return verifyGeorgiaPresentationReviewedSource({git,plan});
@@ -109,6 +115,7 @@ export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
 }
 
 export function georgiaLocalIdentity(plan) {
+  if(japanSharedLinksIdentity(plan))return true;
   if(georgiaFilterIdentity(plan))return true;
   if(georgiaUiIdentity(plan))return true;
   if(georgiaPresentationIdentity(plan))return true;
@@ -118,6 +125,7 @@ export function georgiaLocalIdentity(plan) {
     && plan.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY && plan.countAcceptance === undefined;
 }
 export function georgiaLocalReceipt(receipt) {
+  if(japanSharedLinksReceipt(receipt))return true;
   if(georgiaFilterReceipt(receipt))return true;
   if(georgiaUiReceipt(receipt))return true;
   if(georgiaPresentationReceipt(receipt))return true;
@@ -144,7 +152,7 @@ export function checkedGeorgiaBundledKnowledgeProof(value) {
     && value.version === 1 && value.kind === 'georgia-accepted-bundled-knowledge-v1'
     && value.runtimeSha === '1d5bb7455c162a65bf06e1b20f392122badfad66'
     && value.runtimeTree === '7cd6380a11f4daf812974b06b44cc3aa0cb81248'
-    && [GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE].includes(value.imageId)
+    && [GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE].includes(value.imageId)
     && value.gitInventorySha256 === '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393'
     && digest(value.receiptSha256) && value.files === 250 && value.verifiedArchiveFiles === 270
     && value.archivesRead === 7 && Number.isSafeInteger(value.bytes) && value.bytes > 0
@@ -191,6 +199,7 @@ export function verifyGeorgiaLocalPricingBytes({file,original,after}) {
   need(projected===original&&hash(original)===GEORGIA_LOCAL_PRICING_ORIGINALS[file],'pricing_projection');return true;
 }
 export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
+  if(isJapanSharedLinksProfile(plan))return verifyJapanSharedLinksPricingProjection({git,plan});
   if(isGeorgiaFilterProfile(plan))return verifyGeorgiaFilterPricingProjection({git,plan});
   if(isGeorgiaUiProfile(plan))return verifyGeorgiaUiPricingProjection({git,plan});
   if(isGeorgiaPresentationProfile(plan))return verifyGeorgiaPresentationPricingProjection({git,plan});
@@ -211,6 +220,7 @@ export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
     chinaPricingUnchanged:true,koreaPricingUnchanged:true,uaePricingUnchanged:true,greenPricingUnchanged:true,encyclopediaBytesPreserved:true});
 }
 export function georgiaLocalPricingProofPassed(proof,plan) {
+  if(japanSharedLinksIdentity(plan))return japanSharedLinksPricingProofPassed(proof,plan);
   if(georgiaFilterIdentity(plan))return georgiaFilterPricingProofPassed(proof,plan);
   if(georgiaUiIdentity(plan))return georgiaUiPricingProofPassed(proof,plan);
   if(georgiaPresentationIdentity(plan))return georgiaPresentationPricingProofPassed(proof,plan);
@@ -230,10 +240,10 @@ export function georgiaLocalPricingProofPassed(proof,plan) {
 
 // Resolve only the separately frozen C4, C5, C6 and C7 profiles. Exported C4 constants above
 // continue to validate historical receipts, cleanup and its B5 predecessor.
-export const georgiaLocalExactSourceProof=plan=>georgiaFilterIdentity(plan)?GEORGIA_FILTER_EXACT_SOURCE_PROOF:georgiaUiIdentity(plan)?GEORGIA_UI_EXACT_SOURCE_PROOF:georgiaPresentationIdentity(plan)
+export const georgiaLocalExactSourceProof=plan=>japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF:georgiaFilterIdentity(plan)?GEORGIA_FILTER_EXACT_SOURCE_PROOF:georgiaUiIdentity(plan)?GEORGIA_UI_EXACT_SOURCE_PROOF:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF:GEORGIA_LOCAL_EXACT_SOURCE_PROOF;
-export const georgiaLocalCodePaths=plan=>georgiaFilterIdentity(plan)?GEORGIA_FILTER_CODE_PATHS:georgiaUiIdentity(plan)?GEORGIA_UI_CODE_PATHS:georgiaPresentationIdentity(plan)
+export const georgiaLocalCodePaths=plan=>japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:georgiaFilterIdentity(plan)?GEORGIA_FILTER_CODE_PATHS:georgiaUiIdentity(plan)?GEORGIA_UI_CODE_PATHS:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_CODE_PATHS:GEORGIA_LOCAL_CODE_PATHS;
-export const georgiaLocalRetainedServingPlan=plan=>georgiaFilterIdentity(plan)?GEORGIA_FILTER_RETAINED_SERVING_PLAN:georgiaUiIdentity(plan)?GEORGIA_UI_RETAINED_SERVING_PLAN:georgiaPresentationIdentity(plan)
+export const georgiaLocalRetainedServingPlan=plan=>japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN:georgiaFilterIdentity(plan)?GEORGIA_FILTER_RETAINED_SERVING_PLAN:georgiaUiIdentity(plan)?GEORGIA_UI_RETAINED_SERVING_PLAN:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN:GEORGIA_LOCAL_RETAINED_SERVING_PLAN;
-export const georgiaLocalProtectedExceptions=plan=>(georgiaFilterIdentity(plan)||georgiaUiIdentity(plan)||georgiaPresentationIdentity(plan))?[]:GEORGIA_LOCAL_PROTECTED_EXCEPTIONS;
+export const georgiaLocalProtectedExceptions=plan=>(japanSharedLinksIdentity(plan)||georgiaFilterIdentity(plan)||georgiaUiIdentity(plan)||georgiaPresentationIdentity(plan))?[]:GEORGIA_LOCAL_PROTECTED_EXCEPTIONS;

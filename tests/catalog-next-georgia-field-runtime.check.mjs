@@ -1,3 +1,4 @@
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 // This explicit post-checkout integration check is deliberately not a *.test.mjs:
 // the controller test job runs before the pinned application checkout exists.
 // Missing or changed C7 sources are an error, never a skipped success.
@@ -39,13 +40,18 @@ async function exactRuntime(directory){
   assert.equal(typeof directory,'string','an explicit pinned C7 runtime directory is required');
   assert.ok(path.isAbsolute(directory));assert.equal(await fs.realpath(directory),directory);
   const git=async args=>(await execute('git',['-C',directory,...args],{maxBuffer:1024*1024})).stdout.trim();
-  assert.equal(await git(['rev-parse',RUNTIME+'^{tree}']),TREE);
-  assert.equal(await git(['show','-s','--format=%P',RUNTIME]),PARENT);
+  const head=await git(['rev-parse','HEAD']),japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
+  const successor=japanSharedLinksBindingReady()&&head===japan.runtimeSha&&japan.retainedRuntime===RUNTIME;
+  const revision=successor?japan.runtimeSha:RUNTIME,tree=successor?japan.runtimeTree:TREE,parent=successor?RUNTIME:PARENT;
+  assert.equal(await git(['rev-parse',revision+'^{tree}']),tree);
+  assert.equal(await git(['show','-s','--format=%P',revision]),parent);
+  report.runtimeSha=revision;report.runtimeTree=tree;
+  if(successor)report.retainedRuntimeSha=RUNTIME;
   // Local preparation may have C6 HEAD with exactly C7's two reviewed files.
   // All relevant tracked source bytes, not just the HEAD label, must equal C7.
-  await git(['diff','--quiet','--no-ext-diff',RUNTIME,'--','apps','packages','scripts','tests','package.json','package-lock.json']);
+  await git(['diff','--quiet','--no-ext-diff',revision,'--','apps','packages','scripts','tests','package.json','package-lock.json']);
   assert.equal(hash(await fs.readFile(path.join(directory,'apps/web/lib/catalog/georgia-local-reader.ts'))),READER_SHA);
-  return {head:await git(['rev-parse','HEAD']),tree:TREE,sourceBytesMatch:true,readerSha256:READER_SHA};
+  return {head,tree,sourceBytesMatch:true,readerSha256:READER_SHA};
 }
 
 function privateTransport(){

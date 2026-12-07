@@ -1,3 +1,5 @@
+import {japanSharedLinksReceipt} from './japan-shared-links-code-scope.mjs';
+import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, georgiaLocalBindingReady, georgiaLocalReceipt, georgiaObservedTiming, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof} from './georgia-local-code-scope.mjs';
 import {georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_TIMING_POLICY, GREEN_LOCAL_EXACT_SOURCE_PROOF, greenLocalBindingReady, greenLocalReceipt, greenObservedTiming, checkedGreenLocalTarget, checkedGreenBundledKnowledgeProof} from './green-local-code-scope.mjs';
@@ -677,6 +679,16 @@ function acceptanceProof(candidate, intent, evidence) {
       && equal(checkedGreenLocalTarget(details.preservedGreenTarget),checkedGreenLocalTarget(receipt.preservedGreenTarget))
       && details.georgiaReport === evidence.browserSpeedBytes.toString('base64')
       && details.georgiaReportSha256 === receipt.browser.speedReportSha256, 'georgia_timing_report_binding');
+    if(japanSharedLinksReceipt(receipt)){
+      need(details.japanSharedLinksRequired===true&&typeof details.japanSharedLinksReport==='string'
+        &&/^[A-Za-z0-9+/]+={0,2}$/.test(details.japanSharedLinksReport),'japan_shared_links_report');
+      const raw=Buffer.from(details.japanSharedLinksReport,'base64');
+      need(raw.length>0&&raw.length<=128*1024&&raw.toString('base64')===details.japanSharedLinksReport
+        &&hash(raw)===details.japanSharedLinksReportSha256,'japan_shared_links_report_hash');
+      need(japanSharedLinksLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+        generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
+        startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'japan_shared_links_report_binding');
+    }
   }
   if (greenPolicy) {
     need(greenObservedTiming(details) && details.retainedChinaOraclePassed === true

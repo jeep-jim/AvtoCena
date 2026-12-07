@@ -1,3 +1,5 @@
+import {isJapanSharedLinksProfile} from './japan-shared-links-code-scope.mjs';
+import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, isGeorgiaLocalProfile, georgiaLocalSourceProofPassed, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof, checkedGeorgiaServerTimingObservation} from './georgia-local-code-scope.mjs';
 import {readGeorgiaLocalFixtures, georgiaLocalFixtureProofPassed, georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_TIMING_POLICY, isGreenLocalProfile, greenLocalSourceProofPassed, checkedGreenLocalTarget, checkedGreenBundledKnowledgeProof, checkedGreenServerTimingObservation} from './green-local-code-scope.mjs';
@@ -716,8 +718,22 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               generationManifestSha256:candidate.generationManifestSha256,oracleSha256,georgiaTarget:plan.georgiaTarget,
               startedAt,finishedAt:new Date().toISOString()}), 'georgia_live_binding');
             await progress('code_georgia_browser_passed');
+            let japanSharedLinksEvidence={};
+            if(isJapanSharedLinksProfile(servingPlan)){
+              await activeGuard();await progress('code_japan_shared_links_browser');
+              const japanOutput=path.join(browserDirectory,'japan-shared-links-browser.json'),japanStartedAt=new Date().toISOString();
+              const japanExit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/japan-shared-links-live.mjs'),
+                args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,
+                  VERIFICATION_NONCE:nonce,OUTPUT:japanOutput}});
+              const japanRaw=await fs.readFile(japanOutput);need(japanRaw.length>0&&japanRaw.length<=128*1024,'japan_shared_links_live_size');
+              await fs.writeFile(path.join(root,'catalog-next-japan-shared-links-browser.json'),japanRaw,{flag:'wx',mode:0o600});
+              need(japanExit===0&&japanSharedLinksLiveAcceptancePassed(JSON.parse(japanRaw),{runtimeSha:candidate.runtimeSha,nonce,
+                generationManifestSha256:candidate.generationManifestSha256,oracleSha256,
+                startedAt:japanStartedAt,finishedAt:new Date().toISOString()}),'japan_shared_links_live_binding');
+              japanSharedLinksEvidence={japanSharedLinksRequired:true,japanSharedLinksReport:japanRaw.toString('base64'),japanSharedLinksReportSha256:hash(japanRaw)};
+            }
             speedRaw=raw;
-            detailsRaw=Buffer.from(JSON.stringify({...details,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
+            detailsRaw=Buffer.from(JSON.stringify({...details,...japanSharedLinksEvidence,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
               preservedKoreaTarget:plan.preservedKoreaTarget,preservedUaeTarget:plan.preservedUaeTarget,
               preservedGreenTarget:plan.preservedGreenTarget,
               retainedKoreaPointerPassed:true,retainedUaePointerPassed:true,retainedGreenPointerPassed:true,

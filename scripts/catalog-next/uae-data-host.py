@@ -31,6 +31,9 @@ UAE_REVIEWED_GEORGIA_SERVING_CHAIN = UAE_REVIEWED_SERVING_PAIR + ('21abbc5081cfd
 UAE_REVIEWED_PRESENTATION_SERVING_CHAIN = UAE_REVIEWED_GEORGIA_SERVING_CHAIN + ('c57909c8456dfd81ce7175f9e7bf59d4190bf2f3',)
 UAE_REVIEWED_UI_SERVING_CHAIN = UAE_REVIEWED_PRESENTATION_SERVING_CHAIN + ('6e493dd3c8ddf86dc44904391ca69cd9454d39c5',)
 UAE_REVIEWED_FILTER_SERVING_CHAIN = UAE_REVIEWED_UI_SERVING_CHAIN + ('4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e',)
+# Japan directly preserves the C7 chain. A missing exact pin admits nothing.
+JAPAN_SHARED_LINKS_RUNTIME = 'eaf038b01410a29b6f209473ce8eec7b06fd3130'
+UAE_REVIEWED_JAPAN_SERVING_CHAIN = UAE_REVIEWED_FILTER_SERVING_CHAIN + (JAPAN_SHARED_LINKS_RUNTIME,)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -272,12 +275,13 @@ class Session:
 
     def observe(self,params):
         if set(params) == {'runtimeShas'}:
+            japan = params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_SERVING_CHAIN)
             filters = params['runtimeShas'] == list(UAE_REVIEWED_FILTER_SERVING_CHAIN)
             ui = params['runtimeShas'] == list(UAE_REVIEWED_UI_SERVING_CHAIN)
             presentation = params['runtimeShas'] == list(UAE_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(UAE_REVIEWED_GEORGIA_SERVING_CHAIN)
-            allowed = UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
-            count = 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
+            allowed = UAE_REVIEWED_JAPAN_SERVING_CHAIN if japan else UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
+            count = 7 if japan else 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

@@ -1,4 +1,5 @@
 import {isGeorgiaFilterProfile,GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
+import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -34,8 +35,8 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readUaePlans(root) {
   const [plan,servingCodePlan] = await Promise.all(['uae-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const filterSuccessor=isGeorgiaFilterProfile(servingCodePlan);
-  const georgiaSuccessor = filterSuccessor||isGeorgiaLocalProfile(servingCodePlan);
+  const filterSuccessor=isGeorgiaFilterProfile(servingCodePlan),japanSuccessor=isJapanSharedLinksProfile(servingCodePlan);
+  const georgiaSuccessor = japanSuccessor||filterSuccessor||isGeorgiaLocalProfile(servingCodePlan);
   const greenServingPlan = georgiaSuccessor ? GEORGIA_LOCAL_RETAINED_SERVING_PLAN : servingCodePlan;
   if (georgiaSuccessor) need(servingCodePlan.version === 1 && servingCodePlan.market === 'china'
     && servingCodePlan.minimumYear === 2014
@@ -56,17 +57,22 @@ export async function readUaePlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateUaeCompleteSourceReference(plan.bootstrapSourceArchive);
   // Only the serving process may move to the reviewed Green successor. The
   // accepted UAE pricing runtime and its source/settings inputs remain exact.
-  const uiSuccessor=filterSuccessor||isGeorgiaUiProfile(servingCodePlan);
+  const uiSuccessor=japanSuccessor||filterSuccessor||isGeorgiaUiProfile(servingCodePlan);
   const presentationSuccessor=uiSuccessor||isGeorgiaPresentationProfile(servingCodePlan);
-  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
+  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   return {plan,codePlan,servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 6
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 7
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.length === 7){
+    need(japanSharedLinksBindingReady()&&runtimeShas[6]===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha
+      &&runtimeShas[5]===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,6));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.length === 6){
     need(georgiaFilterBindingReady()&&runtimeShas[5]===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha
       &&runtimeShas[4]===GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

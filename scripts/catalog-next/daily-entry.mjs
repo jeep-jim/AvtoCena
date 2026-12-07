@@ -1,3 +1,4 @@
+import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN} from './japan-shared-links-code-scope.mjs';
 import {isGeorgiaFilterProfile,GEORGIA_FILTER_RETAINED_SERVING_PLAN} from './georgia-filter-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_RETAINED_SERVING_PLAN} from './georgia-ui-code-scope.mjs';
 import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN} from './georgia-presentation-code-scope.mjs';
@@ -119,10 +120,13 @@ export async function readChinaDailyPlans(root = ROOT) {
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const georgia = codePlan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
-  const georgiaFilter = isGeorgiaFilterProfile(codePlan);
+  const japanSharedLinks = isJapanSharedLinksProfile(codePlan);
+  if(japanSharedLinks)need(isGeorgiaFilterProfile(JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN)
+    &&codePlan.retainedRuntime===JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN.runtimeSha,'japan_shared_links_predecessor');
+  const georgiaFilter = japanSharedLinks || isGeorgiaFilterProfile(codePlan);
   if(georgiaFilter)need(isGeorgiaUiProfile(GEORGIA_FILTER_RETAINED_SERVING_PLAN)
-    &&codePlan.retainedRuntime===GEORGIA_FILTER_RETAINED_SERVING_PLAN.runtimeSha,'georgia_filter_predecessor');
-  const georgiaUi = georgiaFilter || isGeorgiaUiProfile(codePlan);
+    &&(japanSharedLinks?JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN:codePlan).retainedRuntime===GEORGIA_FILTER_RETAINED_SERVING_PLAN.runtimeSha,'georgia_filter_predecessor');
+  const georgiaUi = japanSharedLinks || georgiaFilter || isGeorgiaUiProfile(codePlan);
   if(georgiaUi)need(isGeorgiaPresentationProfile(GEORGIA_UI_RETAINED_SERVING_PLAN)
     &&(georgiaFilter?GEORGIA_FILTER_RETAINED_SERVING_PLAN:codePlan).retainedRuntime===GEORGIA_UI_RETAINED_SERVING_PLAN.runtimeSha,'georgia_ui_predecessor');
   const georgiaPresentation = georgiaUi || isGeorgiaPresentationProfile(codePlan);
@@ -186,7 +190,8 @@ export async function readChinaDailyPlans(root = ROOT) {
     ...(green ? [GREEN_LOCAL_RETAINED_SERVING_PLAN] : []), ...(georgia ? [GEORGIA_LOCAL_RETAINED_SERVING_PLAN] : []),
     ...(georgiaPresentation ? [GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN] : []),
     ...(georgiaUi ? [GEORGIA_UI_RETAINED_SERVING_PLAN] : []),
-    ...(georgiaFilter ? [GEORGIA_FILTER_RETAINED_SERVING_PLAN] : [])];
+    ...(georgiaFilter ? [GEORGIA_FILTER_RETAINED_SERVING_PLAN] : []),
+    ...(japanSharedLinks ? [JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

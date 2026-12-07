@@ -9,13 +9,15 @@ import {execFileSync} from 'node:child_process';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import {GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {checkedGeorgiaLiveSearch,georgiaLiveSourceId,georgiaLiveSavedRub,
  georgiaLiveDetailPriceMatches,georgiaLiveUnpricedDetailMatches} from '../scripts/catalog-next/georgia-local-live.mjs';
 const runtimeRoot=path.resolve(process.argv[2]||''),controllerRoot=fileURLToPath(new URL('..',import.meta.url));
 assert.equal(await fs.realpath(runtimeRoot),runtimeRoot);
 const checkedIdentity=execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],{cwd:runtimeRoot,encoding:'utf8'}).trim().split('\n');
 const runtimeProof=[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF]:[]),
- ...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF]:[])]
+ ...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF]:[]),
+ ...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF]:[])]
  .find(proof=>proof.runtimeSha===checkedIdentity[0]);
 assert(runtimeProof,'exact reviewed Georgia runtime required');
 assert.deepEqual(checkedIdentity,[runtimeProof.runtimeSha,runtimeProof.runtimeTree]);

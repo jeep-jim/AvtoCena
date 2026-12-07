@@ -1,3 +1,5 @@
+import {isJapanSharedLinksProfile,buildJapanSharedLinksGeorgiaRuntimeProof,japanSharedLinksGeorgiaRuntimeProofPassed} from './japan-shared-links-code-scope.mjs';
+import {readJapanSharedLinksFixtures,japanSharedLinksFixtureProofPassed} from './japan-shared-links-code-browser.mjs';
 import {isGeorgiaFilterProfile,buildGeorgiaFilterRuntimeProof,georgiaFilterFixtureProofPassed} from './georgia-filter-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_FIXTURE_FLAGS} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -18,8 +20,11 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
     && value.runtimeSha === plan.runtimeSha && value.runtimeTree === plan.runtimeTree
     && value.reviewedManifestSha256 === georgiaLocalExactSourceProof(plan).manifestSha256
     && value.passed === true && digest(value.reportSha256) && value.cases === 6
-    && (!isGeorgiaUiProfile(plan) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>value[key]===true))
+    && (!(isJapanSharedLinksProfile(plan)||isGeorgiaUiProfile(plan)) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>value[key]===true))
     && (!isGeorgiaFilterProfile(plan) || georgiaFilterFixtureProofPassed(value,plan))
+    && (!isJapanSharedLinksProfile(plan) || japanSharedLinksFixtureProofPassed(value.japanSharedLinksFixtures,plan)
+      &&japanSharedLinksGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan)
+      &&value.budgetAliasPageApiCountsPassed===true&&value.filterQueryMatrixPassed===true)
     && Array.isArray(value.screenshots) && value.screenshots.length === 4
     && value.screenshots.every((row,i) => object(row) && row.name === GEORGIA_FIXTURE_SCREENSHOTS[i]
       && digest(row.sha256) && Number.isSafeInteger(row.bytes) && row.bytes > 24);
@@ -41,7 +46,7 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
     && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed','minimumYearPassed','unknownPreserved',
       'identityPassed','generationPinnedPassed','backNavigationPassed','overflowPassed','ssrBuildPassed']
       .every(key => report[key] === true)
-    && (!(isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan)) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>report[key]===true)), 'report');
+    && (!(isJapanSharedLinksProfile(plan)||isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan)) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>report[key]===true)), 'report');
   const screenshots=[];
   for (const name of GEORGIA_FIXTURE_SCREENSHOTS) {
     const bytes = await read(name, 8*1024**2);
@@ -50,13 +55,16 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
       && bytes.readUInt32BE(20) > 0, 'screenshot');
     screenshots.push({name,sha256:hash(bytes),bytes:bytes.length});
   }
-  const filterRuntimeProof=isGeorgiaFilterProfile(plan)
-    ?buildGeorgiaFilterRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan}):null;
+  const filterRuntimeProof=isJapanSharedLinksProfile(plan)
+    ?buildJapanSharedLinksGeorgiaRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan})
+    :isGeorgiaFilterProfile(plan)?buildGeorgiaFilterRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan}):null;
+  const japanSharedLinksFixtures=isJapanSharedLinksProfile(plan)?await readJapanSharedLinksFixtures({runtimeRoot,plan}):null;
   const proof={version:1,kind:'georgia-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
     reviewedManifestSha256:georgiaLocalExactSourceProof(plan).manifestSha256,
     passed:true,reportSha256:hash(raw),cases:6,screenshots,
-    ...((isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan))?Object.fromEntries(GEORGIA_UI_FIXTURE_FLAGS.map(key=>[key,report[key]])): {}),
+    ...((isJapanSharedLinksProfile(plan)||isGeorgiaUiProfile(plan)||isGeorgiaFilterProfile(plan))?Object.fromEntries(GEORGIA_UI_FIXTURE_FLAGS.map(key=>[key,report[key]])): {}),
+    ...(japanSharedLinksFixtures?{japanSharedLinksFixtures}:{}),
     ...(filterRuntimeProof?{filterRuntimeProof,budgetAliasPageApiCountsPassed:filterRuntimeProof.budgetAliasPageApiCountsPassed,
       filterQueryMatrixPassed:filterRuntimeProof.filterQueryMatrixPassed}:{})};
   need(georgiaLocalFixtureProofPassed(proof,plan),'proof'); return proof;

@@ -2131,6 +2131,172 @@ def uae_live_passed(report,plan,oracle_sha):
 
 
 
+# Exact Japan shared-link successor of the installed C7 runtime. These pins
+# bind the reviewed direct successor without rewriting historical profiles.
+JAPAN_SHARED_LINKS_RETAINED = '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e'
+JAPAN_SHARED_LINKS_RETAINED_IMAGE = 'sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0'
+JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'japan-shared-links-source-v1', 'retainedRuntime': '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e', 'runtimeSha': 'eaf038b01410a29b6f209473ce8eec7b06fd3130', 'runtimeTree': '358db8b28d51a9e68facba50bca653b08200d5f6', 'runtimeDiffSha256': '2650cf139f7f016f82025323d3d207d1f344bd3febf9818bbe5becf2ac2c8842', 'manifestSha256': '10ab7df123548e450125f8c57d125980628734cce0f636e05e389bfe3bfdf635', 'files': 33}
+JAPAN_SHARED_LINKS_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': 'e0c6a27bc0caa5ccb524ea318e2b5741a6d934d33935b7e9970e388379f72831', 'afterMode': '100644', 'afterSha256': 'b43c14087dcc2b012ebeba3c08e5ab438d9bf308ab4578dc4048c095c31e6cde'}, {'path': 'apps/web/app/catalog-filter-compact.css', 'beforeMode': '100644', 'beforeSha256': 'eb0565dff2498dc2ef45ae4d89433fe675028ef5458ddc7cf901879abf542383', 'afterMode': '100644', 'afterSha256': '247555ab1f4df1cc90bb04dad9dc9c50a035ecf1101af1d80c419cf85c88019f'}, {'path': 'apps/web/components/catalog/AjesCatalog.tsx', 'beforeMode': '100644', 'beforeSha256': 'f653d4cc03f49185ad5f6b5b91ecac292c9f9d9f0162255ee4b951d6e9d287ae', 'afterMode': '100644', 'afterSha256': 'ed4fe424f42ef21fe24b8bddf12e35274082e4d1839e7814d7a5c60ed1849156'}, {'path': 'apps/web/components/catalog/CatalogChassisSelect.tsx', 'beforeMode': '100644', 'beforeSha256': '5d18a436c19abee6bc3ca0c91a79751109c797ee83543cf60fdb3378c8406d06', 'afterMode': '100644', 'afterSha256': '157fe1a83d10d3d62217d5120e99d5b1bec7d97731345965d3a71bb68b1d5fdf'}, {'path': 'apps/web/components/catalog/CatalogFilters.tsx', 'beforeMode': '100644', 'beforeSha256': 'f46bba2ef0f7f174011edd2d82b42c66cf8da1d576c8a05db4333c16e9c75d07', 'afterMode': '100644', 'afterSha256': '0ca8ce9074fb17b4515bffc3adfda7dc0ecd86673871c1d60a0ac9c0fb5907e4'}, {'path': 'apps/web/lib/catalog/ajes-catalog.ts', 'beforeMode': '100644', 'beforeSha256': 'df024f761c24611532d19168dd7dcf339428d54bc2edcc17a6c42fcf784e48af', 'afterMode': '100644', 'afterSha256': 'bde3c06cc1e538aafc29a9a49baa2b15356c627196b29ca684b923e6f901588a'}, {'path': 'apps/web/lib/catalog/ajes-census.ts', 'beforeMode': '100644', 'beforeSha256': '21b937da0e7c8e87d16f3f36cb1680730ec8454c6380137d411fb998a92bfe91', 'afterMode': '100644', 'afterSha256': '99d5a3ad868f935d2a62f8d46661e43343a8acd38ff136405b50dc8e63ed973e'}, {'path': 'apps/web/lib/catalog/ajes-query.ts', 'beforeMode': '100644', 'beforeSha256': '3ed88e159948ec0c825f34a7c21bcf92d92faa53dad308e0406383aee07a1191', 'afterMode': '100644', 'afterSha256': '91f70519d5a1ff04045b76c1b241ea0e020b395b2f241967a85c38c4a28452bb'}, {'path': 'apps/web/lib/catalog/ajes-result-filter.ts', 'beforeMode': '100644', 'beforeSha256': 'c415f6cb843f64e53942a7b4583e62a77146004ef152c55b11554d05d197538b', 'afterMode': '100644', 'afterSha256': '0016240f47e85805b89cc56d95d7099e3e1a3a9b4b1e003bb7f8dc112a7dd54e'}, {'path': 'apps/web/lib/catalog/ajes-saved-search.ts', 'beforeMode': '100644', 'beforeSha256': '50c1f72da31587c15087c1898381e11e5a6820bd81d8caf7d3181fd5fa8ff431', 'afterMode': '100644', 'afterSha256': 'a1eda7a7fdd5d826f0a6de9249096898c3d8c7fd93c8f6390db2303c32a711da'}, {'path': 'apps/web/lib/catalog/auction-grade-filter.ts', 'beforeMode': '100644', 'beforeSha256': '344c2f2c1d7860d1b97954e310efc29a45f2f2aca3944e6c0fe19c461eb3a5a9', 'afterMode': '100644', 'afterSha256': '4fa5e3d14fa9a27e1ac0db7fd982ad7f19dc87545a23df2ce096031bd96c6d9a'}, {'path': 'apps/web/lib/catalog/catalog-filter-query.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '3b0bc109ad7da787829202780d192e5fc9b550870182dc5f2ad3a266b536a75c'}, {'path': 'apps/web/lib/catalog/catalog-routes.ts', 'beforeMode': '100644', 'beforeSha256': '98ed8292a3312c12781d21a1f47ca91c6cd5e557310b583d5574c686fda32824', 'afterMode': '100644', 'afterSha256': '9855c39b63d4650ee34d72662dc7bf6c6f23c447e14b3a6f0a1471f053c62b0b'}, {'path': 'apps/web/lib/dealers/selection-share.ts', 'beforeMode': '100644', 'beforeSha256': 'bffc265e7ea3c4bcf34cd46f37a2047cb7c9d95b73b332fe76433f6ad769fe87', 'afterMode': '100644', 'afterSha256': '0610ff2b94ef4449d8c9b8c3a925e63793249093a79004a8ba1c873a0bd71801'}, {'path': 'tests/ajes-admitted-pricing.test.ts', 'beforeMode': '100644', 'beforeSha256': '29bcbd4b4dde8ab21e5d74c84ed3e9a6eec344d95833796306d8116529cc98db', 'afterMode': '100644', 'afterSha256': '4815c4c693b7686aa29b7f87c7daa8b13cd6675de4514d76c72b898dd96d3af0'}, {'path': 'tests/ajes-catalog-count-continuation.test.ts', 'beforeMode': '100644', 'beforeSha256': 'de625c7bc8a99b48d347d00f4f0452a2e4631752a88b71a64d3a56be22834bf4', 'afterMode': '100644', 'afterSha256': '4a3ee246386a99c4e0561bc5315778d0170846e99cc97a4e1f3d310ae74bf372'}, {'path': 'tests/ajes-catalog-failure-diagnostic.test.ts', 'beforeMode': '100644', 'beforeSha256': '887faf5b0f880c3a093f4c27ed0e24bcbd06252a44a32e186f28804c4e42cf5d', 'afterMode': '100644', 'afterSha256': '34cba0375b623065e9b5da850c6350693f0069bc49a0093ad7c1db9f12e2b3b2'}, {'path': 'tests/ajes-catalog-progressive.test.ts', 'beforeMode': '100644', 'beforeSha256': 'e82833c018df8cb666d2b71d0cd27a4701e133112e2eb5c6a596137e29589b7f', 'afterMode': '100644', 'afterSha256': 'e13de94f7371e053a50f90a2e3040c97454514c14cd1eea852b8f736ec465576'}, {'path': 'tests/ajes-model-cursor-continuity.test.ts', 'beforeMode': '100644', 'beforeSha256': 'fe1598063916f94745fbda69a501c9873a25715ff9a0751156ba1d110a29dc77', 'afterMode': '100644', 'afterSha256': 'e8390fe42fb42c2ab14645f079d3e8a1d9c549808c404357a0ae2bfeb6ad08a6'}, {'path': 'tests/ajes-model-recovery.test.ts', 'beforeMode': '100644', 'beforeSha256': '2cb3af1be7b89c2ce5f90a727049ed5db6d778339e6d91f769a9b603b5275d26', 'afterMode': '100644', 'afterSha256': '2a183a903b8edca3cf6c77cb112d293827b3162c80519fc9e7934de4951be526'}, {'path': 'tests/ajes-pricing-read-recovery.test.ts', 'beforeMode': '100644', 'beforeSha256': '7ff70da558caaac060fe100c95f43f2d55fafe01685ea492cbb5d34bed717191', 'afterMode': '100644', 'afterSha256': '2db128329527451d5009332aec7030cc8a3a81f0fda61b85a562adb524f413f7'}, {'path': 'tests/ajes-query-stability.test.ts', 'beforeMode': '100644', 'beforeSha256': '57cf12c432cdc4275af36d156efd51d6f7caa5e6f56e122799b9a0ed50311390', 'afterMode': '100644', 'afterSha256': '109e54b3704adb5face7fe7d200895ca775a2904973c7540e096f5c72eecf85d'}, {'path': 'tests/ajes-source-count.test.ts', 'beforeMode': '100644', 'beforeSha256': 'eb3edd867e15ffcfa793ec1a338c22e6e7b043dbf0f9e1ef82947662d68c855f', 'afterMode': '100644', 'afterSha256': '26a561f321f6fa9c6ca462acf4c01b92254f0a6a9298747632f6ada86765d342'}, {'path': 'tests/browser/japan-chassis-reliability.mjs', 'beforeMode': '100644', 'beforeSha256': 'aaa6cbaa53e3b6606c14708ceeb73e5df60ee6ce9f80f18e41592d98dd1627c7', 'afterMode': '100644', 'afterSha256': '44559531a69febb8cf29ad721ad5855d04cfaf012641c6532adde752953c4833'}, {'path': 'tests/browser/japan-shared-links-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '243c4f390d1b1b560639c119b00e251489ffcd83dab57723ead4b45d2e52c8a9'}, {'path': 'tests/browser/japan-shared-links.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '6c387180b18c39521ae0f9e319ebbc714eac628a843f1801cb86d3d825278bb4'}, {'path': 'tests/catalog-japan-filter-rail.test.ts', 'beforeMode': '100644', 'beforeSha256': 'a5e29c255b11ce9bb4330c9906342d6f5dd9db40d557dd025307dcf2f49929a1', 'afterMode': '100644', 'afterSha256': 'b495ff02788e31a121cbdeaf128d680c7eaf1ec0611f08c9e9fa9ea0c5af37b3'}, {'path': 'tests/catalog-japan-redirect.test.ts', 'beforeMode': '100644', 'beforeSha256': 'fed50d0c76f4094094e9d8adb702d846ab315bf4a220522bdc9326d187163f00', 'afterMode': '100644', 'afterSha256': '6cd8d3b7015d44b9ba4943330ec25092a3f044b8e25bb09f9a905103eace12a8'}, {'path': 'tests/japan-model-directory-metadata.test.ts', 'beforeMode': '100644', 'beforeSha256': '33391ad07130b44a39317c1cc9adc206c1f4c5a4af402083beb4c53224301221', 'afterMode': '100644', 'afterSha256': '36ca0ba9cb96a3f8373658ea6e52b07da3671a0101e5b771dad0a4ddb4f8b81a'}, {'path': 'tests/japan-multi-chassis.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'd65483537adfc8b5d1c87f5eaf6130b8538c22037f9db3ee67212c830fa6d421'}, {'path': 'tests/japan-recommendations.test.ts', 'beforeMode': '100644', 'beforeSha256': 'ce41955934466d2b71f9b4fe5772fe9058137e1428b384ea11cc770f69f9c27d', 'afterMode': '100644', 'afterSha256': '9f14252dda8b2eb79eca0250c221222af920a2d3cb0820161c74e2ee782ce48a'}, {'path': 'tests/japan-shared-links-routing.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '060d3ed6ef077d38d8bcc00a34bde45bc98150e5dd8770ee51cac9ba6f9f109e'}, {'path': 'tests/japan-shared-query.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '1fc550fc41a71c1d8f7e57023e7b3c47e55035089049f30708d869b591ef8753'}]
+JAPAN_SHARED_LINKS_CODE_FILES = {row['path'] for row in JAPAN_SHARED_LINKS_REVIEWED_FILES}
+JAPAN_SHARED_LINKS_REQUIRED_FILES = set(['apps/web/app/(public)/api/catalog/search/route.ts', 'apps/web/app/catalog-filter-compact.css', 'apps/web/components/catalog/AjesCatalog.tsx', 'apps/web/components/catalog/CatalogChassisSelect.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/lib/catalog/ajes-catalog.ts', 'apps/web/lib/catalog/ajes-census.ts', 'apps/web/lib/catalog/ajes-query.ts', 'apps/web/lib/catalog/ajes-result-filter.ts', 'apps/web/lib/catalog/ajes-saved-search.ts', 'apps/web/lib/catalog/auction-grade-filter.ts', 'apps/web/lib/catalog/catalog-filter-query.ts', 'apps/web/lib/catalog/catalog-routes.ts', 'apps/web/lib/dealers/selection-share.ts', 'tests/ajes-admitted-pricing.test.ts', 'tests/ajes-catalog-count-continuation.test.ts', 'tests/ajes-catalog-failure-diagnostic.test.ts', 'tests/ajes-catalog-progressive.test.ts', 'tests/ajes-model-cursor-continuity.test.ts', 'tests/ajes-model-recovery.test.ts', 'tests/ajes-pricing-read-recovery.test.ts', 'tests/ajes-query-stability.test.ts', 'tests/ajes-source-count.test.ts', 'tests/browser/japan-chassis-reliability.mjs', 'tests/browser/japan-shared-links-fixture.tsx', 'tests/browser/japan-shared-links.mjs', 'tests/catalog-japan-filter-rail.test.ts', 'tests/catalog-japan-redirect.test.ts', 'tests/japan-model-directory-metadata.test.ts', 'tests/japan-multi-chassis.test.ts', 'tests/japan-recommendations.test.ts', 'tests/japan-shared-links-routing.test.ts', 'tests/japan-shared-query.test.ts'])
+JAPAN_SHARED_LINKS_PRICING_ORIGINALS = GEORGIA_UI_PRICING_ORIGINALS
+JAPAN_SHARED_LINKS_RETAINED_PRICING_DIFF = '0f90460c5e971250c8fdccc11bb90620a64483a635aa9f3f0eefcab049568fe4'
+JAPAN_SHARED_LINKS_FIXTURE_FLAGS = ('legacyUrl','canonicalUrl','filterRoundTrip','grades','city','selectionTarget','multiValueFilters','filterTextContrast','multiChassis')
+JAPAN_SHARED_LINKS_SCREENSHOTS = ['legacy-restored-390.png','canonical-recipient-390.png','legacy-restored-1280.png','canonical-recipient-1280.png','filters-light-390.png','filters-dark-390.png','filters-light-1280.png','filters-dark-1280.png']
+JAPAN_SHARED_LINKS_LEGACY_URL = 'https://avtocena.com/cars/japan/Honda/STEP%20WAGON?chassis=RP7&auctionGrade=3.5%257C4%257C5%257C4.5&mileageTo=60000&engineTo=1500&sort=totalRub&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA'
+JAPAN_SHARED_LINKS_CANONICAL_URL = JAPAN_SHARED_LINKS_LEGACY_URL.replace('3.5%257C4%257C5%257C4.5','3.5%7C4%7C5%7C4.5')
+JAPAN_SHARED_LINKS_MULTI_CHASSIS = ['RP6','RP7']
+JAPAN_SHARED_LINKS_MULTI_LEGACY_URL = JAPAN_SHARED_LINKS_LEGACY_URL.replace('chassis=RP7','chassis=RP6%257CRP7')
+JAPAN_SHARED_LINKS_MULTI_CANONICAL_URL = JAPAN_SHARED_LINKS_CANONICAL_URL.replace('chassis=RP7','chassis=RP6%7CRP7')
+JAPAN_SHARED_LINKS_MULTI_CASE_FLAGS = ('dropdownStayedOpen','searchPreserved','individuallyRemoved','clearRestoresAny',
+    'manualEntryPreserved','unfinishedManualEditNotSubmitted','sourceCaseNormalized','chipRemovesOnlyOne','anonymousRecipient','sharedSelection','scopePreserved','passed')
+
+
+def japan_shared_links_binding_ready():
+    proof,rows=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,JAPAN_SHARED_LINKS_REVIEWED_FILES
+    if not (isinstance(JAPAN_SHARED_LINKS_RETAINED_IMAGE,str) and re.fullmatch(r'sha256:[a-f0-9]{64}',JAPAN_SHARED_LINKS_RETAINED_IMAGE)
+            and isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'japan-shared-links-source-v1'
+            and proof.get('retainedRuntime') == JAPAN_SHARED_LINKS_RETAINED and type(proof.get('files')) is int and proof['files'] > 0 and len(rows) == proof['files']
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != proof['retainedRuntime']
+            and re.fullmatch(r'[a-f0-9]{64}',proof.get('runtimeDiffSha256',''))
+            and JAPAN_SHARED_LINKS_CODE_FILES and JAPAN_SHARED_LINKS_CODE_FILES == JAPAN_SHARED_LINKS_REQUIRED_FILES
+            and len(JAPAN_SHARED_LINKS_CODE_FILES) == len(rows)):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))
+                and row['beforeSha256'] != row['afterSha256']
+                and row['afterMode'] == '100644' and re.fullmatch(r'[a-f0-9]{64}',row.get('afterSha256',''))
+                and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
+                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']))):
+            return False
+    return [row['path'] for row in rows] == sorted(JAPAN_SHARED_LINKS_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+def japan_shared_links_identity(plan):
+    return japan_shared_links_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and all(plan.get(key) == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+def japan_shared_links_plan(plan):
+    return japan_shared_links_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and len(plan['runtimeFiles']) == len(JAPAN_SHARED_LINKS_CODE_FILES) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) and set(plan['runtimeFiles']) == JAPAN_SHARED_LINKS_CODE_FILES
+
+def japan_shared_links_pricing_passed(proof,plan):
+    p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    if japan_shared_links_identity(plan):
+        return isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'japan-shared-links-pricing-projection-v1' \
+            and p.get('runtimeSha') == plan.get('runtimeSha') and p.get('retainedRuntime') == JAPAN_SHARED_LINKS_RETAINED \
+            and p.get('reviewedManifestSha256') == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == JAPAN_SHARED_LINKS_PRICING_ORIGINALS \
+            and all(p.get(key) is True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+            and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+            and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+            and proof.get('retainedPricingToServingDiffSha256') == JAPAN_SHARED_LINKS_RETAINED_PRICING_DIFF \
+            and 'sharedPricingExportOnly' not in proof
+    return False
+
+def japan_shared_links_receipt(receipt):
+    return japan_shared_links_binding_ready() and isinstance(receipt,dict) and receipt.get('release') == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['runtimeSha'] \
+        and receipt.get('transition') == 'code-update' and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == JAPAN_SHARED_LINKS_RETAINED and receipt.get('retainedImageId') == JAPAN_SHARED_LINKS_RETAINED_IMAGE
+
+
+def japan_shared_links_georgia_runtime_passed(value,plan):
+    fields={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','reportSha256','tests','passed',
+        'failures','cancelled','skipped','todo','testNames','budgetAliasPageApiCountsPassed','filterQueryMatrixPassed'}
+    return japan_shared_links_plan(plan) and isinstance(value,dict) and set(value) == fields \
+        and type(value.get('version')) is int and value['version'] == 1 and value.get('kind') == 'japan-shared-links-georgia-runtime-tests-v1' \
+        and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') \
+        and value.get('reviewedManifestSha256') == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and type(value.get('tests')) is int and value['tests'] == len(GEORGIA_FILTER_RUNTIME_TEST_NAMES) and value.get('passed') is True \
+        and all(type(value.get(key)) is int and value[key] == 0 for key in ('failures','cancelled','skipped','todo')) \
+        and value.get('testNames') == GEORGIA_FILTER_RUNTIME_TEST_NAMES \
+        and value.get('budgetAliasPageApiCountsPassed') is True and value.get('filterQueryMatrixPassed') is True
+
+
+def japan_shared_links_multi_chassis_fixture_passed(value):
+    return isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1 \
+        and value.get('kind') == 'japan-multi-chassis-fixtures-v1' and type(value.get('cases')) is int and value['cases'] == 4 \
+        and value.get('selectedCodes') == JAPAN_SHARED_LINKS_MULTI_CHASSIS and value.get('canonicalValue') == 'RP6|RP7' \
+        and value.get('displayValue') == 'RP6, RP7' and all(value.get(key) is True for key in JAPAN_SHARED_LINKS_MULTI_CASE_FLAGS) \
+        and type(value.get('labelMeasurements')) is int and value['labelMeasurements'] == 8 \
+        and type(value.get('minimumLabelContrast')) in (int,float) and math.isfinite(value['minimumLabelContrast']) \
+        and 4.5 <= value['minimumLabelContrast'] <= 21
+
+
+def japan_shared_links_fixture_passed(value,plan):
+    return japan_shared_links_plan(plan) and isinstance(value,dict) and value.get('version') == 1 \
+        and value.get('kind') == 'japan-shared-links-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' \
+        and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') \
+        and value.get('reviewedManifestSha256') == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and value.get('runtimeDirty') is False and value.get('passed') is True \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and type(value.get('cases')) is int and value['cases'] == 10 and type(value.get('externalRequests')) is int and value['externalRequests'] == 0 \
+        and value.get('viewports') == [390,1280] and value.get('themes') == ['light','dark'] \
+        and isinstance(value.get('checks'),dict) and all(value['checks'].get(key) is True for key in JAPAN_SHARED_LINKS_FIXTURE_FLAGS) \
+        and japan_shared_links_multi_chassis_fixture_passed(value.get('multiChassisProof')) \
+        and isinstance(value.get('screenshots'),list) and len(value['screenshots']) == len(JAPAN_SHARED_LINKS_SCREENSHOTS) \
+        and all(isinstance(row,dict) and row.get('name') == JAPAN_SHARED_LINKS_SCREENSHOTS[index] \
+            and isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) \
+            and type(row.get('bytes')) is int and row['bytes'] > 24 for index,row in enumerate(value['screenshots']))
+
+
+def japan_shared_links_multi_chassis_live_passed(value):
+    return isinstance(value,dict) and value.get('chassisCodes') == JAPAN_SHARED_LINKS_MULTI_CHASSIS \
+        and value.get('legacyUrl') == JAPAN_SHARED_LINKS_MULTI_LEGACY_URL and value.get('canonicalUrl') == JAPAN_SHARED_LINKS_MULTI_CANONICAL_URL \
+        and all(value.get(key) is True for key in ('legacyApiPassed','canonicalApiPassed','equalResultsPassed','countSemanticsPassed',
+            'cardsPassed','filterStatePassed','cityPassed','paginationQueryPassed')) \
+        and type(value.get('firstPageRows')) is int and 0 < value['firstPageRows'] <= 24 \
+        and isinstance(value.get('firstPageIdsSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['firstPageIdsSha256']) \
+        and value.get('sourceState') in ('complete','source_incomplete') \
+        and (value.get('countCase') == 'unknown_preserved' and value.get('total') is None and value.get('sourceState') == 'source_incomplete' \
+             or value.get('countCase') == 'same_numeric_total' and type(value.get('total')) is int and value['total'] >= value['firstPageRows']) \
+        and isinstance(value.get('browserObservations'),list) and len(value['browserObservations']) == 2 \
+        and all(isinstance(row,dict) and type(row.get('width')) is int and row['width'] == [390,1280][index] \
+            and type(row.get('rows')) is int and row['rows'] == value['firstPageRows'] and row.get('idsSha256') == value['firstPageIdsSha256'] \
+            and row.get('displayValue') == 'RP6, RP7' \
+            and row.get('countStatus') in ('exact','stale','bounded','source','partial','pending') \
+            for index,row in enumerate(value['browserObservations']))
+
+
+def japan_shared_links_live_passed(report,plan,oracle_sha):
+    try:
+        digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+        checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
+        pagination=(report.get('paginationCase') == 'next_page' and report.get('nextPagePassed') is True
+            and type(report.get('secondPageRows')) is int and 0 < report['secondPageRows'] <= 24 and digest(report.get('secondPageIdsSha256'))) or (
+            report.get('paginationCase') == 'complete_single_page' and report.get('sourceState') == 'complete'
+            and report.get('nextPagePassed') is None and report.get('secondPageRows') == 0) or (
+            report.get('paginationCase') == 'source_incomplete' and report.get('sourceState') == 'source_incomplete'
+            and report.get('nextPagePassed') is None and report.get('secondPageRows') is None)
+        return japan_shared_links_identity(plan) and isinstance(report,dict) and report.get('version') == 1 \
+            and report.get('kind') == 'japan-shared-links-live-v1' and report.get('passed') is True \
+            and report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce'] \
+            and report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha and digest(oracle_sha) \
+            and report.get('legacyUrl') == JAPAN_SHARED_LINKS_LEGACY_URL and report.get('canonicalUrl') == JAPAN_SHARED_LINKS_CANONICAL_URL \
+            and report.get('city') == 'Владивосток' and report.get('grades') == ['3.5','4','4.5','5'] and report.get('viewports') == [390,1280] \
+            and all(report.get(key) is True for key in ('legacyApiPassed','canonicalApiPassed','equalResultsPassed','countSemanticsPassed',
+                'cardsPassed','filterStatePassed','cityPassed','paginationQueryPassed','backNavigationPassed','lightThemePassed','readOnlyBrowserFence','multiChassisPassed')) \
+            and japan_shared_links_multi_chassis_live_passed(report.get('multiChassis')) \
+            and type(report.get('firstPageRows')) is int and 0 < report['firstPageRows'] <= 24 and digest(report.get('firstPageIdsSha256')) \
+            and report.get('sourceState') in ('complete','source_incomplete') and pagination and valid_time \
+            and all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) \
+            and type(report.get('apiRequests')) is int and 10 <= report['apiRequests'] <= 40 \
+            and type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 320 \
+            and type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 180000
+    except (ReleaseError,KeyError,TypeError,ValueError,AttributeError):
+        return False
+
+
 def georgia_filter_binding_ready():
     proof,rows=GEORGIA_FILTER_EXACT_SOURCE_PROOF,GEORGIA_FILTER_REVIEWED_FILES
     if not (isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
@@ -2260,18 +2426,21 @@ def georgia_presentation_plan(plan):
 
 
 def georgia_profile_source(plan):
+    if japan_shared_links_identity(plan):return JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
     if georgia_filter_identity(plan):return GEORGIA_FILTER_EXACT_SOURCE_PROOF
     if georgia_ui_identity(plan):return GEORGIA_UI_EXACT_SOURCE_PROOF
     return GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF if georgia_presentation_identity(plan) else GEORGIA_LOCAL_EXACT_SOURCE_PROOF
 
 
 def georgia_profile_retained_image(plan):
+    if japan_shared_links_identity(plan):return JAPAN_SHARED_LINKS_RETAINED_IMAGE
     if georgia_filter_identity(plan):return GEORGIA_FILTER_RETAINED_IMAGE
     if georgia_ui_identity(plan):return GEORGIA_UI_RETAINED_IMAGE
     return GEORGIA_PRESENTATION_RETAINED_IMAGE if georgia_presentation_identity(plan) else GEORGIA_LOCAL_RETAINED_IMAGE
 
 
 def georgia_receipt_identity(receipt):
+    if japan_shared_links_receipt(receipt):return True
     if isinstance(receipt,dict) and receipt.get('release') == GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha']:
         return georgia_filter_binding_ready() and receipt.get('transition') == 'code-update' \
             and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY \
@@ -2320,6 +2489,7 @@ def georgia_local_binding_ready():
 
 
 def georgia_local_identity(plan):
+    if japan_shared_links_identity(plan):return True
     if georgia_filter_identity(plan):return True
     if georgia_ui_identity(plan):return True
     if georgia_presentation_identity(plan):return True
@@ -2330,6 +2500,7 @@ def georgia_local_identity(plan):
 
 
 def georgia_local_plan(plan):
+    if japan_shared_links_identity(plan):return japan_shared_links_plan(plan)
     if georgia_filter_identity(plan):return georgia_filter_plan(plan)
     if georgia_ui_identity(plan):return georgia_ui_plan(plan)
     if georgia_presentation_identity(plan):return georgia_presentation_plan(plan)
@@ -2383,8 +2554,11 @@ def georgia_local_fixture_passed(value,plan):
         value.get('kind') == 'georgia-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
         value.get('reviewedManifestSha256') == georgia_profile_source(plan)['manifestSha256'] and value.get('passed') is True and \
         isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
-        (not georgia_ui_identity(plan) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
+        (not (japan_shared_links_identity(plan) or georgia_ui_identity(plan)) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
         (not georgia_filter_identity(plan) or georgia_filter_fixture_passed(value,plan)) and \
+        (not japan_shared_links_identity(plan) or japan_shared_links_fixture_passed(value.get('japanSharedLinksFixtures'),plan)
+         and japan_shared_links_georgia_runtime_passed(value.get('filterRuntimeProof'),plan)
+         and all(value.get(key) is True for key in GEORGIA_FILTER_FIXTURE_FLAGS)) and \
         isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
             isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
             for index,row in enumerate(value['screenshots']))
@@ -2752,7 +2926,7 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
              and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
              and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
              'georgia_'+market+'_mount')
-    if georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan):
+    if japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan):
         retained=[row for row in mounts if row.get('Destination') == GEORGIA_LOCAL_MOUNT or row.get('Source') == str(GEORGIA_LOCAL_ROOT)]
         need(env.get('CATALOG_GEORGIA_LOCAL_ROOT') == GEORGIA_LOCAL_MOUNT and len(retained) == 1
              and retained[0].get('Type') == 'bind' and retained[0].get('Source') == str(GEORGIA_LOCAL_ROOT)
@@ -2788,6 +2962,7 @@ def georgia_ui_pricing_passed(proof,plan):
 
 
 def georgia_local_pricing_passed(proof,plan):
+    if japan_shared_links_identity(plan):return japan_shared_links_pricing_passed(proof,plan)
     if georgia_filter_identity(plan):return georgia_filter_pricing_passed(proof,plan)
     if georgia_ui_identity(plan):return georgia_ui_pricing_passed(proof,plan)
     p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
@@ -2824,7 +2999,7 @@ def georgia_local_image_passed(image,plan):
         and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
         and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
             'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
-        and image.get('protectedPathExceptions') == ([] if georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
+        and image.get('protectedPathExceptions') == ([] if japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
         and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
         and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
         and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
@@ -2884,7 +3059,7 @@ def checked_georgia_bundled_knowledge(proof):
     need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
          and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
          and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
-         and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE)
+         and isinstance(proof.get('imageId'),str) and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE)
          and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
          and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
          and type(proof.get('files')) is int and proof['files'] == 250
@@ -2934,7 +3109,7 @@ def verify_georgia_bundled_knowledge(container):
     Whole chunk directories prove absence of extra reader-matching filenames."""
     readonly=georgia_knowledge_mount_guard(container)
     retained_image=container.get('Image')
-    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED}
+    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED,**({JAPAN_SHARED_LINKS_RETAINED_IMAGE:JAPAN_SHARED_LINKS_RETAINED} if japan_shared_links_binding_ready() else {})}
     need(retained_image in retained_runtimes
          and env_map(container).get('AVTOCENA_RELEASE_SHA') == retained_runtimes[retained_image]
          and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
@@ -8121,7 +8296,9 @@ class Host:
         image = json.loads(image_raw)
         scope = code_scope(self.plan)
         required_code_files = CODE_SCOPE_FILES[scope]
-        if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_filter_identity(self.plan):
+        if scope == GEORGIA_LOCAL_CODE_SCOPE and japan_shared_links_identity(self.plan):
+            required_code_files=JAPAN_SHARED_LINKS_CODE_FILES
+        elif scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_filter_identity(self.plan):
             required_code_files=GEORGIA_FILTER_CODE_FILES
         elif scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_ui_identity(self.plan):
             required_code_files=GEORGIA_UI_CODE_FILES
@@ -8986,6 +9163,10 @@ class Host:
                  and checked_korea_target(details.get('preservedKoreaTarget')) == self.plan['preservedKoreaTarget']
                  and checked_uae_target(details.get('preservedUaeTarget')) == self.plan['preservedUaeTarget']
                  and checked_green_target(details.get('preservedGreenTarget')) == self.plan['preservedGreenTarget'], 'georgia_browser_binding')
+            if japan_shared_links_identity(self.plan):
+                japan_raw,japan_report=decode_report(details.get('japanSharedLinksReport'),128*1024)
+                need(details.get('japanSharedLinksRequired') is True and details.get('japanSharedLinksReportSha256') == sha(japan_raw)
+                     and japan_shared_links_live_passed(japan_report,self.plan,file_sha(self.directory / 'acceptance.json')), 'japan_shared_links_browser_binding')
             regular(self.directory / 'SERVER_TIMING.json',16*1024)
             need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'georgia_server_timing_binding')
         if green:

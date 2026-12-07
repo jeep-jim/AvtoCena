@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "kind": "japan-shared-links-repair",
+  "status": "prepared_not_installed",
+  "ownerScope": {
+    "market": "japan",
+    "repairPreviouslySharedLinks": true,
+    "repairNewSelectionLinks": true,
+    "readableCatalogFiltersInLightTheme": true,
+    "stockButtonIsNotReportedBug": true,
+    "multipleChassisCodeSelection": true
+  },
+  "source": {
+    "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+    "soleParent": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "changedFiles": 33,
+    "commitUrl": "https://github.com/jeep-jim/AvtoCena/commit/eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "preservedParentChanges": [
+      "Georgia budget upper-bound alias",
+      "Inherited Georgia filter query matrix tests"
+    ]
+  },
+  "confirmedDefects": [
+    {
+      "case": "owner Honda STEP WAGON RP7 selection",
+      "cause": "Double-encoded pipe separators reached strict Japan query parsing as literal %7C; UI and query paths did not restore the same selections.",
+      "observedLegacyStatus": 400,
+      "observedLegacyError": "invalid_japan_query",
+      "canonicalStatus": 200,
+      "canonicalRows": 24,
+      "inventoryTotal": null
+    },
+    {
+      "case": "all available auction grades",
+      "cause": "UI exposes 31 accepted grades, while query selection bound was 20.",
+      "beforeMaximumSelections": 20,
+      "afterMaximumSelections": 31
+    },
+    {
+      "case": "light theme chassis input",
+      "cause": "Global white input color overrode the inherited light-theme color in the nested chassis input.",
+      "repair": "Scoped catalogue text, WebKit text fill, caret and placeholder colors use existing theme tokens."
+    }
+  ],
+  "repair": {
+    "listDecoding": "Only known Japan categorical delimiters, at most four encoding layers; repeated categorical values are merged before strict validation.",
+    "entryPoints": [
+      "canonical catalogue URL",
+      "SSR filters",
+      "Japan search API",
+      "query and local result filters",
+      "cache and count query identity",
+      "dealer selection target"
+    ],
+    "preserved": [
+      "strict query validation",
+      "private cursor and token bytes",
+      "non-Japan query interpretation",
+      "Green stock behavior",
+      "company permissions",
+      "pricing formulas",
+      "supplier access and cache limits"
+    ],
+    "multipleChassis": {
+      "meaning": "OR across exact source codes",
+      "example": [
+        "RP6",
+        "RP7"
+      ],
+      "visibleText": "RP6, RP7",
+      "serializedValue": "RP6|RP7",
+      "maximumCodes": 20,
+      "sameSelectionIdentityForOrderAndDuplicates": true,
+      "individualCheckboxesAndChips": true,
+      "manualInputAndScopedDirectoryPreserved": true,
+      "incompleteManualEntryNotSubmitted": true
+    }
+  },
+  "verification": {
+    "targetedRuntimeTests": {
+      "tests": 138,
+      "passed": 138,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "1f5380529b0101d11978f9eb3cdaa618218b05f8084a294f7c87cdbb3bf6ffe6"
+    },
+    "typechecks": {
+      "web": "passed",
+      "engine": "passed",
+      "logSha256": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290"
+    },
+    "browser": {
+      "kind": "japan-shared-links-browser-v1",
+      "mode": "controlled-runtime-fixture",
+      "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+      "runtimeDirty": false,
+      "passed": true,
+      "cases": 10,
+      "screenshots": 8,
+      "viewports": [
+        390,
+        1280
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "checks": {
+        "legacyUrl": true,
+        "canonicalUrl": true,
+        "filterRoundTrip": true,
+        "grades": true,
+        "city": true,
+        "selectionTarget": true,
+        "multiValueFilters": true,
+        "filterTextContrast": true,
+        "multiChassis": true
+      },
+      "externalRequests": 0,
+      "reportSha256": "b4c242e3219b267c5b92af25b73313ced7bd76dc4d81375b5ee86bd9e5ccdc94",
+      "baselineC6LegacyGradesFailed": true,
+      "contrastMeasurements": 44
+    },
+    "productionInstallation": null,
+    "productionAcceptance": null,
+    "selectedNativeTests": {
+      "testFiles": 123,
+      "tests": 1224,
+      "passed": 1224,
+      "failed": 0,
+      "skipped": 0,
+      "sourceTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+      "remoteTreeVerifiedIdentical": true,
+      "logSha256": "3e3102f577e1cff8581094a000d6ac89a34dbfdbb6da31a702185794d314db57"
+    },
+    "fixtureRepairs": {
+      "productionCodeChanged": false,
+      "testFiles": 5,
+      "priorMissingExportsReproducedOnC6": true,
+      "priorEmptyFooterContradictionReproducedOnC6": true,
+      "assertionsPreservedAcrossEmptyAndPopulatedCases": true
+    },
+    "deploymentBase": {
+      "releaseRun": 47778167653,
+      "status": "accepted",
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "retainedImage": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+      "completed": true,
+      "published": true,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-07T08:37:55.788Z",
+      "artifactSha256": "67a43684ca5d71384bf598ea1fdef59eac251b57886c3dd1a8f7de9944588c5b"
+    },
+    "localControllerTests": {
+      "tests": 7075,
+      "verifiedPassed": 7042,
+      "skipped": 33,
+      "firstRunFailures": 101,
+      "failureCause": "The local temporary filesystem was below the unchanged 2 GiB free-space requirement.",
+      "failedSuitesRechecked": 2,
+      "retryTests": 202,
+      "retryPassed": 202,
+      "retryFailed": 0,
+      "guardsChanged": false
+    },
+    "inheritedNativeChecks": {
+      "layoutAndLeaf": "passed",
+      "georgiaDtoProjection": "passed",
+      "georgiaObserverFlow": "passed",
+      "georgiaSavedFieldRoundTrip": "passed"
+    },
+    "chassisReliabilityBrowser": {
+      "cases": 12,
+      "screenshots": 4,
+      "passed": true,
+      "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
+    }
+  },
+  "limitations": [
+    "Local browser fixture uses controlled transport; it does not prove production supplier inventory or messenger delivery.",
+    "An incomplete source count is not converted to zero or claimed as a complete inventory.",
+    "Production installation and release-bound live checks remain required."
+  ]
+}
