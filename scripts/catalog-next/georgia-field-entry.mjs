@@ -1,0 +1,228 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
+import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
+import {parserMarketScope} from './parser-market-scope.mjs';
+import {parserMarketStateModel} from './parser-market-state.mjs';
+import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
+import {restorePrivateParserGeneration,savePrivateParserGeneration} from './parser-market-private-generation.mjs';
+import {georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
+import {openVerifiedGeorgiaSavedFields} from './georgia-saved-fields.mjs';
+import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof} from './georgia-field-generation.mjs';
+
+const ROOT=fileURLToPath(new URL('../../',import.meta.url));
+export const GEORGIA_FIELD_PLAN='.github/operations/catalog-next/georgia-field-plan.json';
+export const GEORGIA_FIELD_MARKER='.github/market-runs/catalog-next-georgia-fields.json';
+export const GEORGIA_FIELD_OPERATION='prepare-georgia-saved-fields-v1';
+export const GEORGIA_FIELD_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-fields.yml@refs/heads/main';
+export const GEORGIA_FIELD_REPORT='catalog-next-georgia-field-report.json';
+export const GEORGIA_FIELD_PARENT_FILES=Object.freeze(['DISPOSITIONS.ndjson','FILTER_SEMANTICS.json','FX_RECEIPT.json',
+ 'GENERATION.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz','RECONCILIATION.json','RUNTIME_CONTEXT.json','SOURCE.json',
+ 'details.sqlite','query.sqlite','PRESENTATION.json','GALLERY_SOURCE.ndjson']);
+const need=(value,code)=>{if(!value)throw Error('georgia_field_native_'+code);};
+const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
+const same=(a,b)=>model.digest(a)===model.digest(b),object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const natural=value=>Number.isSafeInteger(value)&&value>=0;
+const fieldNames=['mileageKm','bodyType','transmission','drive'];
+const fieldStatuses=['exact','missing','ambiguous','conflict'];
+const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...names].sort());
+const safe=error=>/^(?:georgia_|parser_|readonly_invocation_)[a-z0-9_:-]{1,150}$/.test(error?.message??'')?error.message:'georgia_field_native_failed';
+const model=parserMarketStateModel('georgia');
+const freeze=value=>{if(object(value)||Array.isArray(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
+export const GEORGIA_FIELD_PARENT=freeze({"generationId":"gen_georgia_47739901226_1","manifestSha256":"0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759","sourceObservedAt":"2026-12-06T10:42:25.698Z","pricingAsOf":"2026-12-06T11:22:14.100Z","sourceRoot":"catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/","receiptSha256":"ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918","runtimeSha":"1d5bb7455c162a65bf06e1b20f392122badfad66","sourceReceiptSha256":"529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a","owner":{"runId":"47739901226","attempt":"1","revision":"36c3030930bc5bb9a3032b4751d83d8e112176c8"}});
+
+export function validateGeorgiaFieldPlan(value){
+ need(object(value)&&Object.keys(value).sort().join(',')==='kind,market,parent,version'&&value.version===1
+  &&value.kind==='georgia-saved-field-plan-v1'&&value.market==='georgia','plan');
+ model.validateReference(value.parent);need(same(value.parent,GEORGIA_FIELD_PARENT),'parent_reference');
+ return freeze(structuredClone(value));
+}
+export async function readGeorgiaFieldPlan(root=ROOT){
+ const filename=path.join(root,GEORGIA_FIELD_PLAN),before=await fs.lstat(filename);
+ need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1&&before.size>0&&before.size<=32768,'plan_file');
+ const bytes=await fs.readFile(filename),after=await fs.lstat(filename);
+ need(before.dev===after.dev&&before.ino===after.ino&&before.size===after.size&&before.mtimeMs===after.mtimeMs
+  &&before.ctimeMs===after.ctimeMs&&bytes.length===before.size,'plan_changed');
+ return validateGeorgiaFieldPlan(JSON.parse(bytes));
+}
+export function verifyGeorgiaFieldInvocation({root=ROOT,environment=process.env}={}){
+ need(environment.GITHUB_WORKFLOW_REF===GEORGIA_FIELD_WORKFLOW&&environment.GITHUB_JOB==='prepare'
+  &&environment.GITHUB_EVENT_NAME==='push'&&/^[1-9]\d*$/.test(environment.GITHUB_RUN_ID??''),'workflow');
+ return verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_FIELD_MARKER,operation:GEORGIA_FIELD_OPERATION});
+}
+export async function readGeorgiaFieldParent({restored,reference}){
+ const receipt=restored?.receipt;
+ need(object(receipt)&&digest(receipt)===reference.receiptSha256&&same(receipt.owner,reference.owner)
+  &&receipt.kind==='georgia-private-generation-v1'&&receipt.market==='georgia'&&receipt.published===false
+  &&receipt.liveCatalogWrites===0&&receipt.deletions===0
+  &&same(receipt.files.map(row=>row.name).sort(),[...GEORGIA_FIELD_PARENT_FILES].sort())
+  &&receipt.binding?.generationId===reference.generationId&&receipt.binding.generationManifestSha256===reference.manifestSha256
+  &&receipt.binding.runtimeSha===reference.runtimeSha,'parent_receipt');
+ const manifestBytes=await fs.readFile(restored.paths['GENERATION.json']),sourceBytes=await fs.readFile(restored.paths['SOURCE.json']);
+ need(hash(manifestBytes)===reference.manifestSha256&&hash(sourceBytes)===receipt.binding.sourceDescriptorSha256,'parent_checksums');
+ const manifest=JSON.parse(manifestBytes),source=georgiaProviderPreservingDescriptor(JSON.parse(sourceBytes));
+ need(manifest.kind==='georgia-local-generation-v1'&&manifest.market==='georgia'&&manifest.minimumYear===2015
+  &&manifest.generationId===reference.generationId&&manifest.sourceRows===14600&&manifest.rows===14600
+  &&manifest.sourceObservedAt===reference.sourceObservedAt&&manifest.pricingAsOf===reference.pricingAsOf
+  &&manifest.pricingRuntimeSha===reference.runtimeSha&&same(manifest.source,source)
+  &&source.sourceRoot===reference.sourceRoot&&source.sourceCollectionSha===reference.sourceReceiptSha256
+  &&source.sourceCount===manifest.sourceRows&&source.sourceObservedAt===reference.sourceObservedAt
+  &&manifest.files.source.sha256===hash(sourceBytes)&&manifest.files.source.bytes===sourceBytes.length
+  &&manifest.fieldEnrichment===undefined&&object(manifest.presentationEnrichment),'parent_manifest');
+ return {manifest,source};
+}
+
+/** Immutable preparation from the accepted saved source. This entry has no
+ * supplier/FX request, host, activation, state writer or deletion capability.
+ * Every candidate PUT is create-only and rechecks the exact accepted parent.
+ * The independent install marker is the only path that may later publish it. */
+export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.env,clock=()=>new Date().toISOString(),
+ createStorage=createParserMarketRegStorage,assertEnabled,restore=restorePrivateParserGeneration,readParent=readGeorgiaFieldParent,
+ openFields=openVerifiedGeorgiaSavedFields,build=buildGeorgiaFieldGeneration,resultProof=georgiaFieldGenerationProof,
+ save=savePrivateParserGeneration,onProgress=async()=>{}}={}){
+ const invocation=verifyGeorgiaFieldInvocation({root,environment}),plan=await readGeorgiaFieldPlan(root),parent=plan.parent;
+ const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
+ const scope=parserMarketScope('georgia'),ownRoot=scope.generationRoot(owner),parentRoot=scope.generationRoot(parent.owner);
+ need(owner.runId!==parent.owner.runId,'owner_scope');
+ const report={version:1,kind:'georgia-native-private-field-preparation-v1',market:'georgia',invocation,owner,parent,
+  passed:false,completed:false,status:'starting',phase:'owner_controls',sourceRequests:0,officialFxRequests:0,
+  pricingCalculations:0,storageReadCalls:0,storageWriteCalls:0,privacyChecks:0,marketStateWrites:0,hostRequests:0,
+  deletions:0,published:false,activated:false,runtimeChanged:false,power160Changed:false};
+ let ownerFailure,directory;
+ try{
+  need(path.isAbsolute(environment.RUNNER_TEMP)&&await fs.realpath(environment.RUNNER_TEMP)===environment.RUNNER_TEMP,'workspace');
+  const original=createStorage({market:'georgia',environment});
+  const privacy=async()=>{report.privacyChecks++;return original.assertPrivateBucket();};
+  need((await privacy())?.verified===true,'private_bucket');
+  let enabled;
+  if(assertEnabled)enabled=()=>assertEnabled('autopapa_georgia_open');
+  else{
+   const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
+    import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
+   enabled=async()=>collectionEnabled(validateCollectionControls(await original.readControls()),'autopapa_georgia_open');
+  }
+  const state=model.createState({storage:{read:async key=>{need(key===model.keys.accepted,'state_read_scope');
+   report.storageReadCalls++;return original.read(key);},
+   write:async()=>{throw Error('georgia_field_native_state_write_forbidden');}},now:clock});
+  const guard=async()=>{
+   if(ownerFailure)throw ownerFailure;
+   try{
+    need(same(invocation,verifyGeorgiaFieldInvocation({root,environment})),'source_changed');
+    need(same(plan,await readGeorgiaFieldPlan(root)),'plan_changed');
+    need(await enabled()!==false,'owner_disabled');
+    const accepted=await state.read('accepted');need(accepted.found&&same(accepted.value.current,parent),'accepted_changed');
+   }catch(error){ownerFailure=error;throw error;}
+  };
+  await guard();
+  const allowedSourceRoots=new Set([parent.sourceRoot]);
+  const storage={market:'georgia',root:scope.root,assertPrivateBucket:privacy,
+   read:async(key,options)=>{
+    scope.key(key);need([parentRoot,ownRoot].some(base=>key.startsWith(base+'/'))
+     ||[...allowedSourceRoots].some(base=>key.startsWith(base)),'storage_read_scope');
+    report.storageReadCalls++;return original.read(key,options);
+   },
+   write:async(key,bytes,condition,options)=>{
+    scope.immutable(key);need(key.startsWith(ownRoot+'/')&&condition?.ifNoneMatch==='*'
+     &&Object.keys(condition).length===1,'storage_write_scope');
+    await guard();report.storageWriteCalls++;return original.write(key,bytes,condition,options);
+   }};
+  directory=await fs.mkdtemp(path.join(environment.RUNNER_TEMP,'georgia-fields-'));
+  const progress=async value=>{
+   if(typeof value?.phase==='string'&&/^[a-z_]{1,100}$/.test(value.phase))report.phase=value.phase;
+   await onProgress({phase:report.phase,storageReadCalls:report.storageReadCalls,storageWriteCalls:report.storageWriteCalls,
+    ...Object.fromEntries(['sourceRows','rows','processedRows','changedRows','sequence','pageNumber','parts','totalParts']
+     .filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),sourceRequests:0,officialFxRequests:0});
+  };
+  report.phase='restore_parent';
+  const restored=await restore({market:'georgia',owner:parent.owner,expectedReceiptSha256:parent.receiptSha256,
+   storage:createPrivateParserGenerationStorage({market:'georgia',owner:parent.owner,storage}),
+   outputDirectory:path.join(directory,'parent'),names:GEORGIA_FIELD_PARENT_FILES,onProgress:progress});
+  await guard();const checked=await readParent({restored,reference:parent}),source=checked.source;
+  need(source.market==='georgia'&&source.sourceCount===14600&&source.sourceRoot===parent.sourceRoot
+   &&source.sourceCollectionSha===parent.sourceReceiptSha256&&source.providerReferences.length===1,'source_scope');
+  const provider=source.providerReferences[0];need(provider.sourceId==='autopapa_georgia_open'
+   &&provider.sourceRoot.startsWith(scope.root+'runs/')&&provider.sourceRoot.endsWith('/source/providers/autopapa_georgia_open/'),'provider_scope');
+  allowedSourceRoots.add(provider.sourceRoot);
+  const sourceReader=sourceRoot=>Object.freeze({root:sourceRoot,assertPrivateBucket:privacy,
+   read:async key=>{need(typeof key==='string'&&key.startsWith(sourceRoot),'source_read_scope');
+    const result=await storage.read(key);return result.found?result.data:null;}});
+  report.phase='replay_saved_source';
+  const fields=await openFields({source,storage:sourceReader(source.sourceRoot),
+   openProviderStorage:async ref=>{need(same(ref,provider),'provider_reference');return sourceReader(ref.sourceRoot);},
+   assertAuthority:guard,onProgress:progress});
+  report.phase='build_field_derivative';
+  const generation=await build({parentDirectory:path.join(directory,'parent'),parentReceipt:restored.receipt,
+   expectedParentReference:parent,generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,
+   outputDirectory:path.join(directory,'generation'),fieldRecords:fields.records,assertAuthority:guard,onProgress:progress});
+  const proof=resultProof(generation),completion=fields.getCompletion(),manifest=generation.manifest,enrichment=manifest?.fieldEnrichment;
+  need(proof?.version===1&&proof.kind==='georgia-field-generation-proof-v1'
+   &&proof.generationId===generation.manifest.generationId&&proof.directory===path.join(directory,'generation')
+   &&proof.manifestSha256===generation.manifestSha256&&proof.fieldEvidenceSha256===manifest.files.fieldEnrichment.sha256
+   &&same(proof.parent,parent)&&completion!==null&&completion!==undefined,'complete_proof');
+  need(keys(completion,['version','kind','replayComplete','sourceRows','rows','retainedRows','sourceCollectionSha256',
+    'providerCollectionSha256','recordsSha256','fields','publicationAuthority'])
+   &&completion.version===1&&completion.kind==='georgia-saved-fields-completion-v1'&&completion.replayComplete===true
+   &&completion.sourceRows===source.sourceCount&&completion.rows===14600&&completion.retainedRows===0
+   &&completion.sourceRows===completion.rows+completion.retainedRows
+   &&completion.sourceCollectionSha256===source.sourceCollectionSha
+   &&completion.providerCollectionSha256===provider.collectionSha256
+   &&/^[a-f0-9]{64}$/.test(completion.recordsSha256??'')&&completion.publicationAuthority===false
+   &&keys(completion.fields,fieldNames),'replay_completion');
+  const coverage=generation.fieldEvidence?.coverage,evidenceSource=generation.fieldEvidence?.source;
+  need(coverage?.eligibleRows===completion.rows&&coverage.verifiedRows===completion.rows
+   &&natural(coverage.changedRows)&&natural(coverage.unchangedRows)
+   &&coverage.changedRows+coverage.unchangedRows===completion.rows&&keys(coverage.fields,fieldNames)
+   &&evidenceSource?.sourceDescriptorSha256===restored.receipt.binding.sourceDescriptorSha256
+   &&evidenceSource.sourceCollectionSha256===completion.sourceCollectionSha256
+   &&evidenceSource.providerCollectionSha256===completion.providerCollectionSha256
+   &&evidenceSource.sourceObservedAt===parent.sourceObservedAt,'replay_coverage');
+  for(const field of fieldNames){const counts=completion.fields[field],savedCounts=coverage.fields[field];
+   need(keys(counts,fieldStatuses)&&fieldStatuses.every(status=>natural(counts[status]))
+    &&fieldStatuses.reduce((sum,status)=>sum+counts[status],0)===completion.rows
+    &&object(savedCounts)&&fieldStatuses.every(status=>savedCounts[status]===counts[status]),'replay_field_counts');
+  }
+  need(manifest.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&manifest.rows===14600&&manifest.sourceRows===14600
+   &&manifest.sourceObservedAt===parent.sourceObservedAt&&manifest.pricingAsOf===parent.pricingAsOf
+   &&manifest.pricingRuntimeSha===parent.runtimeSha&&same(manifest.source,source)
+   &&enrichment?.version===1&&enrichment.kind==='georgia-saved-field-derivative-v1'
+   &&same(enrichment.parent,{generationId:parent.generationId,manifestSha256:parent.manifestSha256,receiptSha256:parent.receiptSha256})
+   &&enrichment.policy==='fill_missing_preserve_existing_v1'
+   &&['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved']
+     .every(key=>enrichment[key]===true)
+   &&same(Object.keys(generation.files).sort(),[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'derivative_result');
+  await guard();report.phase='save_derivative';
+  const saved=await save({market:'georgia',owner,storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),
+   files:generation.files,binding:{market:'georgia',generationId:manifest.generationId,runtimeSha:parent.runtimeSha,
+    sourceDescriptorSha256:restored.receipt.binding.sourceDescriptorSha256,generationManifestSha256:generation.manifestSha256},
+   assertAuthority:guard,onProgress:progress});
+  need(saved.receipt?.published===false&&saved.receipt.liveCatalogWrites===0&&saved.receipt.deletions===0
+   &&same(saved.receipt.owner,owner)&&digest(saved.receipt)===saved.receiptSha256
+   &&same(saved.receipt.files.map(file=>file.name).sort(),[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'private_result');
+  await guard();need((await privacy())?.verified===true,'final_privacy');
+  const reference={...parent,generationId:manifest.generationId,manifestSha256:generation.manifestSha256,
+   receiptSha256:saved.receiptSha256,owner};model.validateReference(reference);
+  Object.assign(report,{passed:true,completed:true,status:'prepared',phase:'complete',reference,
+   sourceRows:manifest.sourceRows,rows:manifest.rows,sourceObservedAt:manifest.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,
+   fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),privateFiles:saved.receipt.files.length,
+   privateParts:saved.receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
+   privateRawBytes:saved.receipt.totalBytes,privateStoredBytes:saved.receipt.storedBytes});
+ }catch(error){report.status='failed';report.errorCode=safe(error);}
+ finally{if(directory)await fs.rm(directory,{recursive:true,force:true});}
+ report.finishedAt=clock();return report;
+}
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ need(process.argv.length===3&&['--verify','--prepare'].includes(process.argv[2]),'mode');
+ if(process.argv[2]==='--verify'){
+  const invocation=verifyGeorgiaFieldInvocation(),plan=await readGeorgiaFieldPlan();
+  process.stdout.write(JSON.stringify({verified:true,invocation,parent:plan.parent})+'\n');
+ }else{
+  const report=await runGeorgiaFieldPreparation({onProgress:value=>process.stdout.write(JSON.stringify(value)+'\n')});
+  const bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');need(bytes.length<=65536,'report_size');
+  await fs.writeFile(GEORGIA_FIELD_REPORT,bytes,{flag:'wx',mode:0o600});
+  await fs.writeFile(GEORGIA_FIELD_REPORT+'.sha256',hash(bytes)+'  '+GEORGIA_FIELD_REPORT+'\n',{flag:'wx',mode:0o600});
+  process.stdout.write(JSON.stringify(report)+'\n');if(!report.passed)process.exitCode=1;
+ }
+}

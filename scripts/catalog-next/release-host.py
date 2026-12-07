@@ -2503,6 +2503,53 @@ def checked_georgia_provider_preserving_source(source,manifest):
     return source
 
 
+def checked_georgia_field_enrichment(manifest,target):
+    """Validate only the explicit saved-field derivative and inherited evidence.
+    This metadata does not authorize source, pricing, host or pointer writes.
+    The serving files still pass the complete original manifest checks."""
+    target=checked_georgia_target(target)
+    digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+    generation=lambda value:isinstance(value,str) and re.fullmatch(r'gen_georgia_[1-9]\d*_[1-9]\d*',value)
+    fields={'version','kind','parent','evidence','sourceDescriptorSha256','providerCollectionSha256','policy','inheritedPresentation',
+            'monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved'}
+    need(isinstance(manifest,dict) and isinstance(manifest.get('fieldEnrichment'),dict),'georgia_field_manifest')
+    value=manifest['fieldEnrichment'];parent=value.get('parent');files=manifest.get('files');source=manifest.get('source')
+    need(set(value) == fields and type(value.get('version')) is int and value['version'] == 1
+         and value.get('kind') == 'georgia-saved-field-derivative-v1'
+         and value.get('policy') == 'fill_missing_preserve_existing_v1'
+         and all(value.get(key) is True for key in ('monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved',
+                                                   'galleriesPreserved','pricingInputsPreserved')),
+         'georgia_field_manifest')
+    need(isinstance(parent,dict) and set(parent) == {'generationId','manifestSha256','receiptSha256'}
+         and generation(parent.get('generationId')) and parent['generationId'] != target['generationId']
+         and digest(parent.get('manifestSha256')) and parent['manifestSha256'] != target['manifestSha256']
+         and digest(parent.get('receiptSha256')),'georgia_field_parent')
+    need(isinstance(files,dict) and isinstance(files.get('source'),dict) and isinstance(files.get('fieldEnrichment'),dict)
+         and value.get('evidence') == files['fieldEnrichment'] and files['fieldEnrichment'].get('name') == 'FIELD_ENRICHMENT.json'
+         and digest(value.get('sourceDescriptorSha256')) and value['sourceDescriptorSha256'] == files['source'].get('sha256')
+         and isinstance(source,dict) and source.get('version') == 2 and source.get('kind') == 'georgia-provider-preserving-source-v2'
+         and isinstance(source.get('providerReferences'),list) and len(source['providerReferences']) == 1
+         and isinstance(source['providerReferences'][0],dict)
+         and source['providerReferences'][0].get('sourceId') == 'autopapa_georgia_open'
+         and digest(value.get('providerCollectionSha256'))
+         and value['providerCollectionSha256'] == source['providerReferences'][0].get('collectionSha256'),
+         'georgia_field_source')
+    inherited=value['inheritedPresentation'];presentation=manifest.get('presentationEnrichment')
+    if presentation is None:
+        need(inherited is None,'georgia_field_inherited_absent')
+    else:
+        expected={'generationId','manifestSha256','enrichmentSha256','evidence'}
+        if 'gallerySource' in files:expected.add('gallerySource')
+        if 'retainedGallerySource' in files:expected.add('retainedGallerySource')
+        need(isinstance(inherited,dict) and set(inherited) == expected
+             and inherited.get('generationId') == parent['generationId'] and inherited.get('manifestSha256') == parent['manifestSha256']
+             and inherited.get('enrichmentSha256') == sha(json_bytes(presentation))
+             and inherited.get('evidence') == files.get('presentation')
+             and all(inherited.get(key) == files[key] for key in ('gallerySource','retainedGallerySource') if key in files),
+             'georgia_field_inherited_binding')
+    return value
+
+
 def checked_georgia_manifest(manifest,target):
     """Bind a complete two-provider source or a proven provider-preserving assembly.
     Both schemas reconcile canonical IDs, chronology and immutable references
@@ -2625,6 +2672,9 @@ def checked_georgia_manifest(manifest,target):
         required['presentation']='PRESENTATION.json'
         if 'gallerySource' in enrichment:required['gallerySource']='GALLERY_SOURCE.ndjson'
         if 'retainedGalleries' in enrichment:required['retainedGallerySource']='RETAINED_GALLERY_SOURCE.ndjson'
+    if 'fieldEnrichment' in manifest:
+        checked_georgia_field_enrichment(manifest,target)
+        required['fieldEnrichment']='FIELD_ENRICHMENT.json'
     need(isinstance(files,dict) and set(files) == set(required),'georgia_manifest_files')
     for key,name in required.items():
         row=files[key]

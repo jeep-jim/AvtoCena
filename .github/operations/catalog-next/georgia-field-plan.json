@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kind": "georgia-saved-field-plan-v1",
+  "market": "georgia",
+  "parent": {
+    "generationId": "gen_georgia_47739901226_1",
+    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47739901226",
+      "attempt": "1",
+      "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+    }
+  }
+}

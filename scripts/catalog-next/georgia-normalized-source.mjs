@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {extractGeorgiaSavedFields} from './georgia-saved-field-values.mjs';
 
 export const GEORGIA_OWN_SOURCE_IDS=Object.freeze(['autopapa_georgia_open','myauto_georgia_list']);
 export const GEORGIA_RAW_ROW_KIND='georgia-observed-listing-row-v1';
@@ -122,6 +123,24 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=raw.sourceId;}
   if(date(value('sourcePublishedAt')))offer.operational.sourcePublishedAt=value('sourcePublishedAt');
   const preservation=preserve(offer,baselineOffer,observedAt);
+  // Saved HTML is supplemental evidence after the original receipt's raw-row
+  // replay. Never change the parser's historical facts or raw-row digest.
+  // Existing exact values remain authoritative; an unknown or conflicting
+  // saved-card field cannot become a guessed specification.
+  if(raw.sourceId==='autopapa_georgia_open'&&raw.rawCard!==undefined){
+    const savedFields=extractGeorgiaSavedFields(raw),applied={};
+    for(const key of ['mileageKm','bodyType','transmission','drive']){
+      const saved=savedFields[key];if(offer[key]!==undefined&&offer[key]!==null||saved.status!=='exact')continue;
+      const witness=saved.witness,rawValue=witness?.kind==='autopapa_saved_card_primary_km_v1'
+        ?witness.primary.numberToken+' '+witness.primary.unit:witness?.originalToken;
+      need(typeof rawValue==='string'&&rawValue.length>0,'saved_field_evidence');
+      offer[key]=saved.value;applied[key]=structuredClone(saved);
+      offer.operational.semanticEvidence[key]={status:'exact',value:saved.value,rawValues:[rawValue],
+        savedCardSha256:raw.rawCard.sha256,witness:structuredClone(witness)};
+    }
+    if(Object.keys(applied).length)offer.operational.savedFieldEvidence={version:1,kind:'georgia-normalized-saved-fields-v1',
+      rawCardSha256:raw.rawCard.sha256,policy:'fill_missing_preserve_existing_v1',fields:applied};
+  }
   if(!offer.make)reasons.push('unknown_make');if(!offer.model)reasons.push('unknown_model');
   if(year===null)reasons.push(sourceYear===null?'unknown_year':'invalid_year');else if(year<2015)reasons.push('below_owner_year_scope');
   if(!currency)reasons.push('unknown_currency');else if(!CURRENCIES.has(currency))reasons.push('unsupported_currency');

@@ -75,3 +75,37 @@ for(const market of ['green','georgia']) {
     assert.equal(f.objects.has(f.scope.generationRoot(owner)+'/complete.json'),false);
   }));
 }
+
+test('Georgia field evidence is privately saved and restored with unchanged base files and checksum enforcement',async()=>fixture('georgia',async f=>{
+  const name='FIELD_ENRICHMENT.json',bytes=Buffer.from(JSON.stringify({version:1,kind:'georgia-saved-field-evidence-v1',synthetic:true})+'\n');
+  f.files[name]=path.join(f.directory,name);await fs.writeFile(f.files[name],bytes);
+  const saved=await savePrivateParserGeneration({market:'georgia',owner,storage:f.storage,files:f.files,binding:f.binding});
+  const pin=saved.receipt.files.find(row=>row.name===name);assert.equal(pin.sha256,digest(bytes));assert.equal(pin.bytes,bytes.length);
+  const restored=await restorePrivateParserGeneration({market:'georgia',owner,storage:f.storage,
+    expectedReceiptSha256:saved.receiptSha256,outputDirectory:path.join(f.directory,'field-restored'),names:[...names,name]});
+  for(const file of [...names,name])assert.deepEqual(await fs.readFile(restored.paths[file]),await fs.readFile(f.files[file]));
+  assert.ok(f.writes.every(key=>key.startsWith(f.scope.generationRoot(owner)+'/')));
+  const part=pin.parts[0];f.objects.set(part.key,Buffer.from('corrupt field evidence'));
+  await assert.rejects(restorePrivateParserGeneration({market:'georgia',owner,storage:f.storage,
+    expectedReceiptSha256:saved.receiptSha256,outputDirectory:path.join(f.directory,'field-corrupted'),names:[name]}),/part_checksum/);
+}));
+
+test('Green cannot write, select or hide Georgia-only field evidence in an otherwise valid private receipt',async()=>fixture('green',async f=>{
+  const name='FIELD_ENRICHMENT.json',bytes=Buffer.from('{}'),file=path.join(f.directory,name);
+  await fs.writeFile(file,bytes);
+  await assert.rejects(savePrivateParserGeneration({market:'green',owner,storage:f.storage,
+    files:{...f.files,[name]:file},binding:f.binding}),/file_set/);assert.equal(f.writes.length,0);
+  const key=f.scope.generationRoot(owner)+'/files/'+name+'/0-'+digest(bytes);
+  assert.throws(()=>f.scope.key(key),/scope_key/);
+  let reads=0;f.hooks.onRead=()=>{reads++;};
+  await assert.rejects(restorePrivateParserGeneration({market:'green',owner,storage:f.storage,
+    expectedReceiptSha256:'a'.repeat(64),outputDirectory:path.join(f.directory,'foreign-selected'),names:[name]}),/restore_names/);
+  assert.equal(reads,0);
+  const saved=await savePrivateParserGeneration({market:'green',owner,storage:f.storage,files:f.files,binding:f.binding});
+  const receipt=structuredClone(saved.receipt);
+  receipt.files.push({name,bytes:bytes.length,sha256:digest(bytes),parts:[{key,bytes:bytes.length,sha256:digest(bytes),
+    encoding:'identity',rawBytes:bytes.length,rawSha256:digest(bytes)}]});receipt.totalBytes+=bytes.length;receipt.storedBytes+=bytes.length;
+  const altered=Buffer.from(JSON.stringify(receipt));f.objects.set(f.scope.generationRoot(owner)+'/complete.json',altered);
+  await assert.rejects(restorePrivateParserGeneration({market:'green',owner,storage:f.storage,
+    expectedReceiptSha256:digest(altered),outputDirectory:path.join(f.directory,'foreign-hidden'),names:['SOURCE.json']}),/receipt_identity/);
+}));

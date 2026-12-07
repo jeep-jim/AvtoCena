@@ -42,7 +42,8 @@ async function parallel(count, task) {
  * hashes are checked after a private readback. No pointer is published here. */
 export async function savePrivateParserGeneration({market,storage, owner, files, binding, onProgress = () => {}, assertAuthority = () => {}, deadlineAt}) {
   const root = parserGenerationRoot(market,owner), names = Object.keys(files ?? {}).sort();
-  need(names.length > 0 && names.every(name => PARSER_GENERATION_FILES.includes(name)) && required.every(name => names.includes(name)), 'file_set');
+  need(names.length > 0 && names.every(name => PARSER_GENERATION_FILES.includes(name)) && required.every(name => names.includes(name))
+    && (!names.includes('FIELD_ENRICHMENT.json') || market === 'georgia'), 'file_set');
   need(binding?.market === market && binding.generationId === `gen_${market}_${owner.runId}_${owner.attempt}` &&
     /^[a-f0-9]{40}$/.test(binding.runtimeSha ?? '') && SHA.test(binding.sourceDescriptorSha256 ?? '') &&
     SHA.test(binding.generationManifestSha256 ?? ''), 'binding');
@@ -111,7 +112,8 @@ export async function restorePrivateParserGeneration({market,storage, owner, exp
   const root = parserGenerationRoot(market,owner);
   need(SHA.test(expectedReceiptSha256 ?? '') && path.isAbsolute(outputDirectory) &&
     path.normalize(outputDirectory) === outputDirectory && await fs.realpath(path.dirname(outputDirectory)) === path.dirname(outputDirectory), 'restore_arguments');
-  need(Array.isArray(names) && names.length > 0 && new Set(names).size === names.length && names.every(name => PARSER_GENERATION_FILES.includes(name)), 'restore_names');
+  need(Array.isArray(names) && names.length > 0 && new Set(names).size === names.length && names.every(name => PARSER_GENERATION_FILES.includes(name))
+    && (!names.includes('FIELD_ENRICHMENT.json') || market === 'georgia'), 'restore_names');
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const complete = await storage.getBinary(root + '/complete.json');
   need(Buffer.isBuffer(complete?.data) && hash(complete.data) === expectedReceiptSha256, 'receipt_checksum');
@@ -121,7 +123,8 @@ export async function restorePrivateParserGeneration({market,storage, owner, exp
     ['runId','attempt','revision'].every(field => receipt.owner[field] === owner[field]) &&
     receipt.published === false && receipt.liveCatalogWrites === 0 && receipt.deletions === 0 &&
     Array.isArray(receipt.files) && new Set(receipt.files.map(f => f.name)).size === receipt.files.length &&
-    receipt.files.every(f => PARSER_GENERATION_FILES.includes(f.name)) && required.every(name => receipt.files.some(f => f.name === name)), 'receipt_identity');
+    receipt.files.every(f => PARSER_GENERATION_FILES.includes(f.name) && (f.name !== 'FIELD_ENRICHMENT.json' || market === 'georgia'))
+    && required.every(name => receipt.files.some(f => f.name === name)), 'receipt_identity');
   need(receipt.binding?.market === market && receipt.binding.generationId === `gen_${market}_${owner.runId}_${owner.attempt}`
     && /^[a-f0-9]{40}$/.test(receipt.binding.runtimeSha ?? ''), 'receipt_owner_binding');
   let totalBytes = 0, storedBytes = 0;
