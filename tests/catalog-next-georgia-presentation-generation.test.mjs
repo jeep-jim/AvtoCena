@@ -4,11 +4,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import {DatabaseSync} from 'node:sqlite';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
 import {buildGeorgiaPresentationGeneration,buildGeorgiaPreparedPresentationGeneration,
   buildGeorgiaPriceComparisonGeneration,buildGeorgiaPreparedPriceComparisonGeneration,
-  verifyGeorgiaPreparedPresentationInput} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
+  buildGeorgiaPartialPresentationGeneration,verifyGeorgiaPreparedPresentationInput} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {captureGeorgiaPresentationSources,georgiaSavedGalleryAccessRefusal,
   isVerifiedGeorgiaGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
@@ -425,4 +426,68 @@ test('price-only paths retain parent, prepared-brand, FX and refusal authority w
       await assert.rejects(build(args),/georgia_(?:presentation|generation)_/);
       await assert.rejects(fs.stat(path.join(args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
     });
+});
+
+async function partialArgs(f){
+  const raw=[f.raw[0]],record=replay(raw[0]),gallerySourceFile=await writeJournal(f,raw);
+  const bytes=await fs.readFile(f.journal),packed=gzipSync(bytes,{level:6}),encoding=packed.length<bytes.length?'gzip':'identity';
+  const encoded=encoding==='gzip'?packed:bytes,sha256=hash(encoded);
+  gallerySourceFile.parts=[{key:'catalog/market-rebuild/v1/georgia/runs/72/1/generation/files/GALLERY_SOURCE.ndjson/0-'+sha256,
+    bytes:encoded.length,sha256,encoding,rawBytes:bytes.length,rawSha256:hash(bytes)}];
+  const expectedGallery={sourceId:auto,sourceOfferId:record.sourceOfferId,offerId:record.offerId,sourceUrl:record.sourceUrl,
+    observedAt:record.observedAt,body:record.body,imageCount:18,gallerySha256:record.gallery.gallerySha256};
+  return {...f.args,galleryRecords:[record],gallerySourceFile,expectedGallery};
+}
+
+test('a single explicitly selected saved gallery remains partial and preserves all real photos, money, rows and dates',async t=>{
+  const f=await setup(t),before=await snapshots(f.args.parentDirectory),args=await partialArgs(f);
+  const result=await buildGeorgiaPartialPresentationGeneration(args);
+  assert.deepEqual(await snapshots(f.args.parentDirectory),before);
+  assert.equal(result.manifest.presentationEnrichment.scope,'partial_saved_gallery');
+  assert.deepEqual(result.presentation.gallery.coverage,{eligibleRows:5,attemptedRows:1,completeRows:1,retainedRows:4,
+    httpUnavailableRows:0,parseFailureRows:0,images:18,galleryComplete:false,status:'partial_saved_import',
+    selectedRows:1,unattemptedRows:4,fullCensus:false});
+  assert.deepEqual(result.presentation.expectedGallery,args.expectedGallery);
+  assert.equal(result.presentation.gallery.records.length,1);
+  assert.equal(result.manifest.sourceObservedAt,at);assert.equal(result.manifest.pricingAsOf,at);
+  assert.equal(result.manifest.source.marketCoverageComplete,f.built.manifest.source.marketCoverageComplete);
+  assert.equal(result.manifest.published,false);assert.equal(result.manifest.activationAuthorized,false);
+  assert.equal(result.queryIndex.frozenPricesSha256,f.built.queryIndex.frozenPricesSha256);
+  const old=open(f.built.paths.details),next=open(result.paths.details);
+  try{for(const saved of old.prepare('SELECT * FROM offers').iterate()){
+    const a=JSON.parse(saved.full_json),changed=next.prepare('SELECT * FROM offers WHERE id=?').get(saved.id),b=JSON.parse(changed.full_json);
+    assert.equal(changed.canonical_ordinal,saved.canonical_ordinal);assert.equal(changed.admitted,saved.admitted);
+    assert.equal(b.totalRub,a.totalRub);assert.equal(b.sellerPriceRub,a.sellerPriceRub);assert.equal(b.updatedAt,a.updatedAt);
+    assert.deepEqual(b.operational,a.operational);assert.equal(b.calculationSnapshot.currencyRate.previousEffectiveRate,82.3782);
+    assert.deepEqual(next.prepare('SELECT * FROM city_ledgers WHERE id=?').get(saved.id),old.prepare('SELECT * FROM city_ledgers WHERE id=?').get(saved.id));
+    if(saved.id===args.expectedGallery.offerId){assert.equal(b.images.length,18);assert.equal(JSON.parse(changed.projection_json).images.length,18);}
+    else assert.deepEqual(b.images,a.sourceId===auto?a.images.filter(image=>image.url!==flag):a.images);
+  }}finally{old.close();next.close();}
+  for(const name of ['SOURCE.json','FX_RECEIPT.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz'])
+    assert.deepEqual(await fs.readFile(result.files[name]),await fs.readFile(path.join(f.args.parentDirectory,name)));
+});
+
+test('the ordinary full builder still rejects the very same one-row partial import',async t=>{
+  const f=await setup(t),args=await partialArgs(f);
+  await assert.rejects(buildGeorgiaPresentationGeneration(args),/gallery_census/);
+  await assert.rejects(fs.stat(path.join(args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+});
+
+test('partial correction requires exact selected identity, hash, genuine parsed gallery and own immutable raw parts',async t=>{
+  for(const mode of ['missing','duplicate','other_target','body_hash','gallery_hash','image_count','date','serialized','part_owner','part_hash','authority'])await t.test(mode,async t=>{
+    const f=await setup(t),args=await partialArgs(f);
+    if(mode==='missing')args.galleryRecords=[];
+    if(mode==='duplicate')args.galleryRecords.push(args.galleryRecords[0]);
+    if(mode==='other_target')args.expectedGallery={...args.expectedGallery,sourceOfferId:'951653',offerId:f.raw[1].offerId,sourceUrl:f.raw[1].sourceUrl};
+    if(mode==='body_hash')args.expectedGallery={...args.expectedGallery,body:{...args.expectedGallery.body,sha256:'0'.repeat(64)}};
+    if(mode==='gallery_hash')args.expectedGallery={...args.expectedGallery,gallerySha256:'0'.repeat(64)};
+    if(mode==='image_count')args.expectedGallery={...args.expectedGallery,imageCount:17};
+    if(mode==='date')args.expectedGallery={...args.expectedGallery,observedAt:at};
+    if(mode==='serialized')args.galleryRecords[0].gallery=structuredClone(args.galleryRecords[0].gallery);
+    if(mode==='part_owner')args.gallerySourceFile.parts[0].key=args.gallerySourceFile.parts[0].key.replace('/72/','/73/');
+    if(mode==='part_hash')args.gallerySourceFile.parts[0].rawSha256='0'.repeat(64);
+    if(mode==='authority')args.assertAuthority=async()=>false;
+    await assert.rejects(buildGeorgiaPartialPresentationGeneration(args),/georgia_presentation_generation_/);
+    await assert.rejects(fs.stat(path.join(args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+  });
 });

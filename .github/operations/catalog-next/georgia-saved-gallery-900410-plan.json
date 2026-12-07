@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "market": "georgia",
+  "input": {
+    "owner": {
+      "runId": "47738932984",
+      "attempt": "1",
+      "revision": "c42361f71011bf6a3b73f9699cbeee4e657dc9db"
+    },
+    "key": "catalog/market-rebuild/v1/georgia/runs/47738932984/1/source/raw/autopapa-detail/900410.bin"
+  }
+}

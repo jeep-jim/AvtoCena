@@ -204,6 +204,28 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
   return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress});
 }
 
+/** An explicitly selected, hash-pinned saved gallery is a partial correction,
+ * never a successful full gallery census. The ordinary builder above still
+ * requires every eligible AutoPapa row. No provider or pricing capability is
+ * available here; unchanged rows retain their real photos (flags are removed).
+ */
+export async function buildGeorgiaPartialPresentationGeneration({parentDirectory,parentReceipt,expectedParentReference,
+  generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,expectedGallery,
+  assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  const input=authenticatedParentInput({parentDirectory,parentReceipt,expectedParentReference,generationId});
+  need(object(expectedGallery)&&same(Object.keys(expectedGallery).sort(),
+    ['sourceId','sourceOfferId','offerId','sourceUrl','observedAt','body','imageCount','gallerySha256'].sort())
+    &&expectedGallery.sourceId===AUTO&&/^[1-9]\d*$/.test(expectedGallery.sourceOfferId??'')
+    &&expectedGallery.offerId===hash(AUTO+':'+expectedGallery.sourceOfferId).slice(0,24)
+    &&typeof expectedGallery.sourceUrl==='string'&&iso(expectedGallery.observedAt)
+    &&object(expectedGallery.body)&&same(Object.keys(expectedGallery.body).sort(),['bytes','sha256'])
+    &&natural(expectedGallery.body.bytes)&&expectedGallery.body.bytes>0&&SHA.test(expectedGallery.body.sha256??'')
+    &&Number.isSafeInteger(expectedGallery.imageCount)&&expectedGallery.imageCount>0
+    &&SHA.test(expectedGallery.gallerySha256??''),'partial_target');
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,
+    partialGallery:structuredClone(expectedGallery),assertAuthority,onProgress});
+}
+
 /** Add only the three display comparison fields to a saved generation. A
  * gallery is not required or implied. A genuine captured refusal may accompany
  * this operation solely to retain its raw evidence under the new generation. */
@@ -273,7 +295,7 @@ export async function buildGeorgiaPreparedPriceComparisonGeneration({preparedGen
 }
 
 async function buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,
-  galleryAccessRefusal,priceComparisonOnly=false,assertAuthority,onProgress}){
+  galleryAccessRefusal,priceComparisonOnly=false,partialGallery,assertAuthority,onProgress}){
   const parentDirectory=input.directory,expected=input.expected;
   need(path.isAbsolute(parentDirectory)&&path.normalize(parentDirectory)===parentDirectory
     &&await fs.realpath(parentDirectory)===parentDirectory&&path.isAbsolute(outputDirectory)
@@ -349,6 +371,12 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     }
     const attempts=new Map(),summaries=[],coverage={eligibleRows:expected.size,attemptedRows:0,completeRows:0,retainedRows:0,
       httpUnavailableRows:0,parseFailureRows:0,images:0,galleryComplete:false};
+    if(partialGallery){
+      const target=expected.get(partialGallery.offerId);
+      need(!priceComparisonOnly&&target&&target.sourceOfferId===partialGallery.sourceOfferId
+        &&target.sourceUrl===partialGallery.sourceUrl,'partial_parent_target');
+      await checkedRefusalArchiveParts(sourcePin,generationId);
+    }
     if(priceComparisonOnly){
       Object.assign(coverage,{status:'not_requested',retainedRows:expected.size,unattemptedRows:expected.size});
       if(galleryAccessRefusal)await checkedRefusalRecords({proof:galleryAccessRefusal,sourcePin,expected,generationId,coverage,summaries,check});
@@ -359,6 +387,11 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
         &&iso(record.observedAt)&&Number.isInteger(record.httpStatus)&&record.httpStatus>=0&&record.httpStatus<=599
         &&object(record.body)&&natural(record.body.bytes)&&SHA.test(record.body.sha256??''),'gallery_record');
       const gallery=record.gallery;
+      if(partialGallery)need(gallery&&record.offerId===partialGallery.offerId
+        &&record.sourceOfferId===partialGallery.sourceOfferId&&record.sourceUrl===partialGallery.sourceUrl
+        &&record.observedAt===partialGallery.observedAt&&same(record.body,partialGallery.body)
+        &&gallery.images?.length===partialGallery.imageCount&&gallery.gallerySha256===partialGallery.gallerySha256,
+        'partial_record');
       if(gallery){
         need(isVerifiedAutoPapaGallery(gallery)&&gallery.galleryComplete===true&&gallery.sourceId===AUTO
           &&gallery.offerId===record.offerId&&gallery.sourceOfferId===record.sourceOfferId&&gallery.sourceUrl===record.sourceUrl
@@ -375,7 +408,13 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       summaries.push(summary);attempts.set(record.offerId,gallery||null);coverage.attemptedRows++;
       if(coverage.attemptedRows%250===0){await check();await onProgress({phase:'georgia_presentation_gallery_verified',...coverage});}
     }
-    need(attempts.size===expected.size,'gallery_census');coverage.galleryComplete=coverage.completeRows===coverage.eligibleRows;
+    if(partialGallery){
+      need(attempts.size===1&&coverage.completeRows===1,'partial_census');
+      Object.assign(coverage,{status:'partial_saved_import',selectedRows:1,retainedRows:expected.size-1,
+        unattemptedRows:expected.size-1,galleryComplete:false,fullCensus:false});
+    }else{
+      need(attempts.size===expected.size,'gallery_census');coverage.galleryComplete=coverage.completeRows===coverage.eligibleRows;
+    }
     }
     // The native producer supplies a finished, immutable raw journal. A second
     // seal after consuming its replay catches an overlapping writer or swap.
@@ -459,7 +498,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     const files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
       reconciliation:await writeJson(paths.reconciliation,nextReconciliation),dispositions:await sealFile(paths.dispositions)};
     const presentation={version:1,kind:'georgia-saved-presentation-evidence-v1',market:'georgia',generationId,
-      ...input.evidence,...(priceComparisonOnly?{scope:'price_comparison_only'}:{}),historicalFx:fxProof,
+      ...input.evidence,...(priceComparisonOnly?{scope:'price_comparison_only'}:partialGallery?{scope:'partial_saved_gallery',expectedGallery:partialGallery}:{}),historicalFx:fxProof,
       gallery:{...(sourcePin?{sourceFile:galleryFile,archiveParts:sourcePin.parts,durableReadbackVerified:true}:{}),
         coverage,records:summaries,...(galleryAccessRefusal?{accessRefusal:{kind:galleryAccessRefusal.kind,census:galleryAccessRefusal.census,
           attemptedRows:galleryAccessRefusal.attemptedRows,refusedRows:galleryAccessRefusal.refusedRows,unattemptedRows:galleryAccessRefusal.unattemptedRows,
@@ -470,7 +509,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       changes:{galleryRows:changedGalleryRows,currencyRateObjects:changedRateObjects},published:false};
     files.presentation=await writeJson(paths.presentation,presentation);if(galleryFile)files.gallerySource=galleryFile;
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
-      presentationEnrichment:{...input.enrichment,...(priceComparisonOnly?{scope:'price_comparison_only'}:{}),parentFxReceiptSha256:fx.receiptSha256,
+      presentationEnrichment:{...input.enrichment,...(priceComparisonOnly?{scope:'price_comparison_only'}:partialGallery?{scope:'partial_saved_gallery'}:{}),parentFxReceiptSha256:fx.receiptSha256,
         normalizedHistoricalRates:verifiedFx.previousRates,gallery:coverage,evidence:files.presentation,...(galleryFile?{gallerySource:galleryFile}:{}),
         monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true}};
     await check();await checkParentIdentity();await checkRaw();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
