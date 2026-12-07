@@ -10,7 +10,7 @@ import {parserMarketScope} from './parser-market-scope.mjs';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
 import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic} from './georgia-source-immutable-write.mjs';
-import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
+import {runParserMarketCycle,createParserMarketLeaseManager,checkedParserServingRuntimeChoices,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {RETAINED_GALLERY_READ_FILES} from './georgia-retained-gallery.mjs';
@@ -130,7 +130,10 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  const preparationPlan=await readGeorgiaPreparationPlan(root),filename=path.join(root,GEORGIA_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
- return {plan,preparationPlan};
+ const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
+  georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
+   :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
+ return {plan,preparationPlan,servingRuntimeShas};
 }
 
 /** Legacy publication is retired before staging the native pointer. Keeping an
@@ -198,7 +201,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  capture=collectGeorgiaCycleSourceOnHost,createInputReader=createGeorgiaRuntimeReader,
  assertEnabled=assertGeorgiaCollectionEnabled,request=globalThis.fetch,onProgress=async()=>{}}={}){
  const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
- const {plan,preparationPlan}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
+ const {plan,preparationPlan,servingRuntimeShas}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const replacement=invocation.action==='install-presentation'
   ?await readGeorgiaPresentationInstallPlan({root,plan,preparationPlan}):null;
  const preserving=preparationPlan.sourceMode==='provider-preserving',enabledSourceIds=preserving?[GEORGIA_PREPARATION_SOURCE_IDS[0]]:GEORGIA_PREPARATION_SOURCE_IDS;
@@ -406,8 +409,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    await unchanged();await assertAuthority();report.preparedGenerations++;
    report.presentationPrepared=result.presentationPrepared;report.presentationStatus=emptyPresentation?'not_applicable_empty_source':'prepared';return result;
   };
-  const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,
-   servingRuntimeShas:georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha],
+  const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,servingRuntimeShas,
    restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
    ...(replacement?{savedReplacement:replacement}:{}),
    onProgress:value=>onProgress(georgiaCycleProgress(value))});

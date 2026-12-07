@@ -5,6 +5,8 @@ import path from 'node:path';
 import {georgiaEntryFixture,pair} from './helpers/georgia-entry-fixture.mjs';
 import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {createGeorgiaRetentionPinReader} from '../scripts/catalog-next/georgia-retention-entry.mjs';
+import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
+import {GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 
 const fixture=(t,options={})=>georgiaEntryFixture(t,{retention:true,generations:3,...options});
 const run=(f,overrides={})=>f.retention.runGeorgiaNativeRetention({root:f.root,environment:f.environment,...f.deps,...overrides});
@@ -32,6 +34,45 @@ test('retention removes only the retired generation and its complete two-provide
  assert.equal(again.hostSessions,0);assert.equal(again.deletedObjects,0);assert.equal(again.enqueue.completedReceiptsSkipped,1);
 });
 
+for(const [name,successor]of [['C4',null],['C5',GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]])
+test('retention continues on accepted '+name+' and binds every later cleanup observation to that runtime',async t=>{
+ const f=await fixture(t),runtime=successor??f.plan.runtimeSha,observations=[];
+ const beforeAccepted=await f.state.read('accepted'),beforeIntent=await f.state.read('intent');
+ f.setRuntime(runtime);f.hooks.host=(method,params)=>{if(method==='observe')observations.push(structuredClone(params));};
+ const report=await run(f);
+ assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,'complete');assert.equal(report.collected,1);
+ assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.leaseReleased,true);
+ assert.deepEqual(observations[0],{runtimeShas:[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]});
+ assert(observations.length>=2);for(const parameters of observations.slice(1))assert.deepEqual(parameters,{runtimeSha:runtime});
+ assert.deepEqual([...f.retired],[f.references[0].generationId]);assert(report.deletedObjects>0);
+ assert.equal((await f.state.read('accepted')).sha256,beforeAccepted.sha256);
+ assert.equal((await f.state.read('intent')).sha256,beforeIntent.sha256);
+ assert.equal(report.providerRequests+report.applicationBuilds+report.acceptedStateWrites+report.intentStateWrites,0);
+});
+
+test('foreign or malformed serving observations cannot reach reader pins or retirement',async t=>{
+ for(const patch of [{version:2},{kind:'green-host-observation-v1'},{runtimeSha:'f'.repeat(40)},{runtimeSha:null}])await t.test(JSON.stringify(patch),async t=>{
+  const f=await fixture(t);
+  f.hooks.observe=()=>({version:1,kind:'georgia-host-observation-v1',runtimeSha:GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,
+   pointer:f.pointer(),pointerSha256:'e'.repeat(64),...patch});
+  const report=await run(f);
+  assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
+  assert.equal(report.errorCode,'georgia_retention_native_serving_runtime_observation');
+  assert.equal(report.leaseReleased,true);assert.equal(f.deleted.length,0);assert.equal(f.retired.size,0);
+  assert(!f.events.some(event=>event.kind==='host'&&['pins','retire'].includes(event.method)));
+ });
+});
+
+test('a serving runtime change after selection stops the collector before host or REG deletion',async t=>{
+ const f=await fixture(t);f.setRuntime(GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha);let observations=0;
+ f.hooks.host=method=>{if(method==='observe'&&++observations===2)f.setRuntime(GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha);};
+ const beforeAccepted=await f.state.read('accepted'),report=await run(f);
+ assert.equal(observations,2);assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
+ assert.equal(report.leaseReleased,true);assert.equal(f.deleted.length,0);assert.equal(f.retired.size,0);
+ assert.equal((await f.state.read('accepted')).sha256,beforeAccepted.sha256);
+ assert.equal(report.completionReceiptsWritten??0,0);
+});
+
 test('absence, a pending publication and no retired rollback do not open the host',async t=>{
  for(const mode of ['absent','pending','nothing'])await t.test(mode,async t=>{
   const f=await fixture(t,{generations:mode==='absent'?0:1});
@@ -51,9 +92,11 @@ test('pinned readers, failed pin observations, foreign IDs and pointer disagreem
   if(mode==='pinned')f.hooks.pins=()=>({version:1,kind:'georgia-reader-pins-v1',generations:[f.references[0].generationId]});
   if(mode==='failed')f.hooks.pins=()=>{throw Error('parser_host_reader_pins_unavailable');};
   if(mode==='foreign')f.hooks.pins=()=>({version:1,kind:'georgia-reader-pins-v1',generations:['gen_green_1_1']});
-  if(mode==='mismatch')f.hooks.observe=()=>({pointer:{current:pair(f.references[0]),rollback:null}});
+  if(mode==='mismatch')f.hooks.observe=()=>({version:1,kind:'georgia-host-observation-v1',runtimeSha:f.plan.runtimeSha,
+   pointer:{current:pair(f.references[0]),rollback:null}});
   const report=await run(f);assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
   assert.equal(f.deleted.length,0);assert.equal(f.retired.size,0);assert.equal(report.leaseReleased,true);
+  if(mode==='mismatch')assert.equal(report.errorCode,'georgia_retention_native_host_accepted');
  });
 });
 
