@@ -20,6 +20,7 @@ export const OPERATION='inspect-georgia-saved-field-context';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-saved-field-context.yml@refs/heads/main';
 export const MAX_GETS=64,MAX_ELAPSED_MS=180000,MAX_RESPONSE_BYTES=16*1024**2;
 export const MAX_CARDS=20,MAX_CARD_BYTES=128*1024,MAX_NODES=2048,MAX_REPORT_NODES=160;
+export const MAX_BODY_LEAVES=8;
 
 /** The existing receipt/source/raw verifier remains unchanged. This narrower
  * facade additionally forbids NORMALIZED/query/other generation part reads and
@@ -69,6 +70,32 @@ const MILEAGE=/\b\d[\d ,.'\u00a0]{0,24}\s*(?:K\.\s*km|km|kms|kilomet(?:er|re)s?|
 const WORD=/\b(?:suv|sedan|hatchback|wagon|estate|coupe|convertible|cabriolet|minivan|pickup|crossover|mpv|automatic|manual|cvt|dct|tiptronic|front[- ]wheel(?:\s+drive)?|rear[- ]wheel(?:\s+drive)?|all[- ]wheel(?:\s+drive)?|four[- ]wheel(?:\s+drive)?|fwd|rwd|awd|4wd|4x4|black|white|silver|grey|gray|red|blue|green|yellow|orange|brown|beige|gold|purple)\b/gi;
 const UNIT=/\b(?:K\.\s*km|km|kms|kilomet(?:er|re)s?|miles?|mi|км)\b/gi;
 const attributeNames=new Set(['data-mileage','data-odometer','data-body','data-body-type','data-transmission','data-gearbox','data-drive','data-color','data-colour']);
+const BODY_WORDS=new Set(['suv','sedan','hatchback','wagon','estate','coupe','convertible','cabriolet','minivan','pickup','crossover','mpv']);
+const BODY_PRIVATE_CLASS=/(?:^|[\s_-])(?:price|cost|amount|contact|contacts|phone|seller|location|city)(?:$|[\s_-])/i;
+const BODY_TITLE_CLASS=/(?:^|[\s_-])title(?:$|[\s_-])/i;
+function bodyLeafContext(nodes,suppressed,selected){
+  const result=[];
+  for(const node of nodes){
+    if(node.children.length!==0)continue;
+    // Only one complete allowlisted word may leave a suppressed subtree.
+    // Vehicle titles, labelled phrases, numbers and partial word matches do not
+    // qualify. These are structural diagnostics, never normalized body facts.
+    const token=plain(node.direct.join(' '));if(!BODY_WORDS.has(token.toLowerCase()))continue;
+    const chain=[];for(let p=node;p&&p.id>=0;p=p.parent)chain.push(p);
+    if(chain.some(p=>BODY_PRIVATE_CLASS.test(p.attrs.class??'')||['footer','nav','address','button'].includes(p.tag)))continue;
+    const insideHeader=chain.some(p=>p.tag==='header'),insideHeading=chain.some(p=>/^h[1-6]$/.test(p.tag)),
+      insideTitle=chain.some(p=>p.tag==='title'||BODY_TITLE_CLASS.test(p.attrs.class??'')),insideLink=chain.some(p=>p.tag==='a');
+    const suppressionReasons=[...(insideHeader?['header']:[]),...(insideHeading?['heading']:[]),
+      ...(insideTitle?['title']:[]),...(insideLink?['link']:[])];
+    result.push({node:node.id,parent:node.parent?.id??-1,token,ancestry:chain.toReversed().map(p=>p.id),
+      insideHeader,insideHeading,insideTitle,insideLink,genericSuppressed:suppressed.has(node.id),suppressionReasons,
+      diagnosticOnly:true,normalizedValuesProduced:false});
+    need(result.length<=MAX_BODY_LEAVES,'body_leaf_bound');
+    for(const p of chain)selected.add(p.id);
+    for(const sibling of node.parent?.children??[])selected.add(sibling.id);
+  }
+  return result;
+}
 function tokens(text){
   if(!text)return null;
   // Never emit values from contact/currency/URL text, even if it also contains
@@ -127,6 +154,7 @@ export function projectGeorgiaRawFieldContext(row){
     // while their nontechnical text and attribute values remain absent.
     for(const sibling of node.parent?.children??[])selected.add(sibling.id);
   }
+  const bodyLeafContexts=bodyLeafContext(nodes,suppressed,selected);
   need(selected.size<=MAX_REPORT_NODES,'report_node_bound');
   const output=nodes.filter(node=>selected.has(node.id)).map(node=>{
     const classes=(node.attrs.class??'').split(/\s+/).filter(Boolean),allowed=classes.filter(safeClass);let insideLink=false;
@@ -135,7 +163,8 @@ export function projectGeorgiaRawFieldContext(row){
       omittedClasses:classes.length-allowed.length,insideLink,suppressed:suppressed.has(node.id),technical:projected.get(node.id)??null};
   });
   return {boundary:'single_id_article',rawCardSha256:row.rawCard.sha256,rawCardBytes:Buffer.byteLength(row.rawCard.html),
-    totalNodes:nodes.length,suppressedNodes:suppressed.size,technicalNodes:projected.size,nodes:output,normalizedValuesProduced:false};
+    totalNodes:nodes.length,suppressedNodes:suppressed.size,technicalNodes:projected.size,nodes:output,
+    bodyLeafContexts,normalizedValuesProduced:false};
 }
 
 async function checkedInputs(restored,p){
@@ -153,6 +182,7 @@ export async function readGeorgiaSavedFieldContext({reader,temporaryRoot=os.tmpd
     generationId:p.generation.generationId,manifestSha256:p.generation.manifestSha256,receiptSha256:p.generation.receiptSha256,
     scope:{maximumGets:MAX_GETS,maximumResponseBytes:MAX_RESPONSE_BYTES,maximumElapsedMs:MAX_ELAPSED_MS,
       selectedGenerationFiles:NAMES,maximumSavedPages:5,maximumCards:MAX_CARDS,maximumCardBytes:MAX_CARD_BYTES,maximumReportNodesPerCard:MAX_REPORT_NODES,
+      maximumBodyLeavesPerCard:MAX_BODY_LEAVES,
       listRequests:0,sourceRequests:0,hostRequests:0,stateReads:0,controlReads:0,remoteWrites:0,fullSourceReplay:false,
       sourceCompleteness:false,marketCoverageComplete:false,normalizedValuesProduced:false,publicationAuthority:false}};
   let temporary=null,phase='bucket_privacy';

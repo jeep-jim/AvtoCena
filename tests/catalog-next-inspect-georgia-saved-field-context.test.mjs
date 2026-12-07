@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {SAVED_FIELD_PINS} from '../scripts/catalog-next/inspect-georgia-saved-fields.mjs';
-import {MARKER,OPERATION,WORKFLOW,MAX_GETS,MAX_RESPONSE_BYTES,MAX_CARDS,MAX_CARD_BYTES,
+import {MARKER,OPERATION,WORKFLOW,MAX_GETS,MAX_RESPONSE_BYTES,MAX_CARDS,MAX_CARD_BYTES,MAX_BODY_LEAVES,
   createGeorgiaSavedFieldContextReader,projectGeorgiaRawFieldContext,readGeorgiaSavedFieldContext,
   verifyGeorgiaSavedFieldContextInvocation,georgiaSavedFieldContextMain} from '../scripts/catalog-next/inspect-georgia-saved-field-context.mjs';
 import {collectAutoPapaProviderSource} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
@@ -65,6 +65,54 @@ test('title, price and contact classes are suppressed regardless of their case',
     +'<div class="Contact">666 Miles</div><span>Body Type: sedan</span><span>123 km</span></div>');
   assert.deepEqual(values(out),['123 km']);const encoded=JSON.stringify(out);
   for(const token of ['SUV','444 Miles','555 Miles','666 Miles'])assert.equal(encoded.includes(token),false);
+});
+
+test('a separate body-only header leaf exposes ancestry while the vehicle title remains suppressed',()=>{
+  const out=project('<header class="header"><h2 class="title"><a href="/en/usd/toyota/camry/900410">'+CANARY+' Sedan 2022</a></h2>'
+    +'<span class="body">SUV</span></header>');
+  assert.equal(out.technicalNodes,0);assert.equal(out.bodyLeafContexts.length,1);
+  const leaf=out.bodyLeafContexts[0];assert.equal(leaf.token,'SUV');assert.equal(leaf.insideHeader,true);
+  for(const flag of ['insideHeading','insideTitle','insideLink'])assert.equal(leaf[flag],false);
+  assert.equal(leaf.genericSuppressed,true);assert.deepEqual(leaf.suppressionReasons,['header']);
+  assert.equal(leaf.diagnosticOnly,true);assert.equal(leaf.normalizedValuesProduced,false);
+  const ancestry=leaf.ancestry.map(id=>out.nodes.find(node=>node.node===id));
+  assert.deepEqual(ancestry.map(node=>node.tag),['article','header','span']);assert.deepEqual(ancestry.at(-1).classes,['body']);
+  assert.ok(out.nodes.some(node=>node.tag==='h2'&&node.classes.includes('title')&&node.technical===null));
+  assert.equal(JSON.stringify(out).includes(CANARY),false);assert.equal(JSON.stringify(out).includes('Sedan'),false);
+});
+test('body-only title, heading and link leaves retain explicit exclusion flags without becoming facts',()=>{
+  const out=project('<header><h2 class="Title"><a href="/en/usd/toyota/camry/900410">Sedan</a></h2></header>'
+    +'<span class="body">hatchback</span>');
+  assert.equal(out.bodyLeafContexts.length,2);const [title,field]=out.bodyLeafContexts;
+  assert.equal(title.token,'Sedan');for(const flag of ['insideHeader','insideHeading','insideTitle','insideLink','genericSuppressed'])assert.equal(title[flag],true);
+  assert.deepEqual(title.suppressionReasons,['header','heading','title','link']);
+  assert.equal(field.token,'hatchback');for(const flag of ['insideHeader','insideHeading','insideTitle','insideLink','genericSuppressed'])assert.equal(field[flag],false);
+  for(const leaf of out.bodyLeafContexts){assert.equal(leaf.diagnosticOnly,true);assert.equal(leaf.normalizedValuesProduced,false);
+    assert.ok(leaf.ancestry.every(id=>out.nodes.some(node=>node.node===id)));}
+  assert.equal(out.nodes.find(node=>node.node===title.node).technical,null);
+});
+test('body diagnostics never select substrings, numeric values, labels, arbitrary text or private classes',()=>{
+  const excluded=['Toyota Sedan','Sedan 2022','SUV 777 Miles','Body Type: sedan','https://private.example/suv','sedan@example.invalid',
+    'SUV '+CANARY,'sedans','Sedan / coupe','123'];
+  const out=project('<header>'+excluded.map(text=>'<span>'+text+'</span>').join('')
+    +'<div class="PRICE"><span>SUV</span></div><div class="Contact"><span>sedan</span></div>'
+    +'<address><span>coupe</span></address><button>minivan</button></header>');
+  assert.deepEqual(out.bodyLeafContexts,[]);assert.equal(out.technicalNodes,0);
+  const projected=JSON.stringify({nodes:out.nodes,bodyLeafContexts:out.bodyLeafContexts});
+  for(const value of [CANARY,'private.example','777','123','2022','https:','@'])assert.equal(projected.includes(value),false,value);
+});
+test('body diagnostic classes and attributes remain allowlisted metadata rather than source text',()=>{
+  const out=project('<header class="header '+CANARY+'"><span class="body '+CANARY+'" data-body="'+CANARY+'" title="'+CANARY+'">coupe</span></header>');
+  assert.deepEqual(out.bodyLeafContexts.map(leaf=>leaf.token),['coupe']);assert.equal(JSON.stringify(out).includes(CANARY),false);
+  const node=out.nodes.find(node=>node.node===out.bodyLeafContexts[0].node);
+  assert.deepEqual(node.classes,['body']);assert.equal(node.omittedClasses,1);assert.equal(node.technical,null);
+});
+test('body leaf and shared ancestry output stay within the existing finite card budget',()=>{
+  assert.throws(()=>project('<header>'+'<span>sedan</span>'.repeat(MAX_BODY_LEAVES+1)+'</header>'),/body_leaf_bound/);
+  const out=project('<header>'+'<span>sedan</span>'.repeat(MAX_BODY_LEAVES)+'</header>');
+  assert.equal(out.bodyLeafContexts.length,MAX_BODY_LEAVES);assert.ok(out.nodes.length<=160);
+  const long='<div>'.repeat(30)+'<span>sedan</span>'+'</div>'.repeat(30);
+  assert.throws(()=>project('<header>'+long.repeat(6)+'</header>'),/report_node_bound/);
 });
 
 test('reports cannot include arbitrary text, classes, attribute values, URLs, money or contact payloads',()=>{
