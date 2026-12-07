@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-shared-links-repair",
-  "status": "observer_navigation_correction_verified_required_ci_pending",
+  "status": "release123_in_progress",
   "ownerScope": {
     "market": "japan",
     "repairPreviouslySharedLinks": true,
@@ -178,24 +178,28 @@
       "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
     },
     "requiredCi": {
-      "runId": 47797970874,
-      "runNumber": 337,
+      "runId": 47812308787,
+      "runNumber": 338,
       "attempt": 1,
-      "controllerSha": "e04283cfb6cad017b13f47ee1a3ccc3dfe921b77",
+      "jobId": 146605597525,
+      "controllerSha": "c7406ba0e9835b4c8b386ae927c0855b4f765689",
+      "controllerTree": "a2e3be8c7a76ad4db658761df87fd32d93de8608",
       "conclusion": "success",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47797970874",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47812308787",
       "controllerTests": {
-        "tests": 7094,
-        "passed": 7061,
+        "tests": 7106,
+        "passed": 7073,
         "skipped": 33,
-        "failed": 0
+        "failed": 0,
+        "durationMs": 205636.844071
       },
       "nativeTests": {
         "testFiles": 123,
         "tests": 1224,
         "passed": 1224,
         "skipped": 0,
-        "failed": 0
+        "failed": 0,
+        "durationMs": 72552.626845
       },
       "webTypecheck": "passed",
       "engineTypecheck": "passed",
@@ -205,7 +209,65 @@
       "exactSourceTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
       "compatibilityPatchApplied": false,
       "runtimeRestored": true,
-      "hostContacted": false
+      "hostContacted": false,
+      "pressureRegression": {
+        "passed": true,
+        "scenarios": [
+          {
+            "name": "baseline_exhausts_existing_budget",
+            "passed": true,
+            "siteRequests": 320,
+            "observations": 5
+          },
+          {
+            "name": "paired_viewports_preserve_all_checks",
+            "passed": true,
+            "siteRequests": 291,
+            "observations": 10
+          },
+          {
+            "name": "overload_fails_with_explicit_budget",
+            "passed": true,
+            "siteRequests": 320,
+            "observations": 6
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "id": 16057422062,
+          "name": "georgia-local-code-evidence",
+          "zipBytes": 1622716,
+          "digest": "sha256:0b61fd5cd23ecd931723f96be11a5e166979edcbbeee74c0c3674a043600f0f3",
+          "workflowRunId": 47812308787,
+          "headSha": "c7406ba0e9835b4c8b386ae927c0855b4f765689"
+        },
+        {
+          "id": 16057216611,
+          "name": "japan-shared-links-code-evidence",
+          "zipBytes": 549252,
+          "digest": "sha256:e4af08724b9cd24e927c630a2a8b9e6d0b4164f8be2b87dba2fb0def0bba8de5",
+          "workflowRunId": 47812308787,
+          "headSha": "c7406ba0e9835b4c8b386ae927c0855b4f765689"
+        }
+      ],
+      "japanArtifactIndependentlyVerified": {
+        "passed": true,
+        "artifactId": 16057216611,
+        "zipBytes": 549252,
+        "zipSha256": "e4af08724b9cd24e927c630a2a8b9e6d0b4164f8be2b87dba2fb0def0bba8de5",
+        "nativeCases": 10,
+        "decodedPngs": 8,
+        "contrastMeasurements": 44,
+        "minimumControlContrast": 10.843375923218721,
+        "minimumSelectedLabelContrast": 12.582754107955978,
+        "pressureReportSha256": "9f4c9bb670cd69d048f7fce159e841b81e8f7a5337f4c60c7906afa61ec2abc8",
+        "networkIsolationVerified": true,
+        "rootVisualInspection": [
+          "filters-light-390.png",
+          "filters-dark-1280.png"
+        ]
+      }
     },
     "releaseAttempts": [
       {
@@ -473,6 +535,36 @@
         "nativeTestsExecuted": false,
         "typechecksExecuted": false,
         "cause": "A historical privacy-canary regex matched 56.7 inside finishedAt=2026-12-07T10:01:56.778Z; the two failures are the child and its parent."
+      },
+      {
+        "runId": 47797970874,
+        "runNumber": 337,
+        "attempt": 1,
+        "controllerSha": "e04283cfb6cad017b13f47ee1a3ccc3dfe921b77",
+        "conclusion": "success",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47797970874",
+        "controllerTests": {
+          "tests": 7094,
+          "passed": 7061,
+          "skipped": 33,
+          "failed": 0
+        },
+        "nativeTests": {
+          "testFiles": 123,
+          "tests": 1224,
+          "passed": 1224,
+          "skipped": 0,
+          "failed": 0
+        },
+        "webTypecheck": "passed",
+        "engineTypecheck": "passed",
+        "productionBuildExecuted": false,
+        "japanControlledBrowserStep": "passed",
+        "georgiaControlledBrowserStep": "passed",
+        "exactSourceTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "hostContacted": false
       }
     ],
     "historicalTestClockCorrection": {
@@ -488,7 +580,7 @@
       "ambientRegressionPassed": 5
     },
     "releaseObserverNavigationCorrection": {
-      "status": "offline_asset_pressure_regression_passed_required_ci_pending",
+      "status": "required_ci338_passed_release123_in_progress",
       "nativeRuntimeUnchanged": true,
       "evidence": {
         "releaseRun": 47800132520,
@@ -832,6 +924,23 @@
         "requestAccounting": "Observer admission counts and actual loopback HTTP counts remain separate; the successful run observed291 admitted/293 loopback requests including2 redirects.",
         "mandatoryInRequiredCiAndRelease": true
       }
+    },
+    "activeRelease": {
+      "runId": 47814430893,
+      "runNumber": 123,
+      "attempt": 1,
+      "workflowId": 430265945,
+      "jobId": 146612860557,
+      "markerCommit": "f2b446635d2b4623005712ba43f16073554580e7",
+      "markerTree": "953c6e091b12da81f5fe11699a85ae2b5535c446",
+      "approvedController": "c7406ba0e9835b4c8b386ae927c0855b4f765689",
+      "approvedControllerTree": "a2e3be8c7a76ad4db658761df87fd32d93de8608",
+      "approvedCiRunId": 47812308787,
+      "status": "in_progress",
+      "conclusion": null,
+      "startedAt": "2026-12-07T11:52:53Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47814430893",
+      "productionAcceptanceConfirmed": false
     }
   },
   "limitations": [
