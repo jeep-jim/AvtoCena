@@ -25,7 +25,11 @@ const MiB=1024**2,PART=8*MiB,BUCKET='/avtocena-staging-8120751',PREFIX='migratio
 const selectedNames=['GENERATION.json','SOURCE.json','NORMALIZED.json','query.sqlite'];
 const generationNames=['DISPOSITIONS.ndjson','FILTER_SEMANTICS.json','FX_RECEIPT.json','GENERATION.json','NORMALIZED.json',
   'PRICING_CONTEXT.tar.gz','RECONCILIATION.json','RUNTIME_CONTEXT.json','SOURCE.json','details.sqlite','query.sqlite','PRESENTATION.json','GALLERY_SOURCE.ndjson'];
-const fileLimits={'GENERATION.json':MiB,'SOURCE.json':MiB,'NORMALIZED.json':64*MiB,'query.sqlite':128*MiB};
+// Native saved-gallery import1 (47739901226) recorded these exact private
+// totals. A single selected file cannot exceed the known complete generation;
+// no individual query-file size is inferred from that aggregate proof.
+const PINNED_RAW_BYTES=313603349,PINNED_STORED_BYTES=79463469,PINNED_PARTS=47;
+const fileLimits={'GENERATION.json':MiB,'SOURCE.json':MiB,'NORMALIZED.json':64*MiB,'query.sqlite':PINNED_RAW_BYTES};
 const fields=['mileageKm','bodyType','transmission','drive'];
 export const MARKER='.github/market-runs/georgia-saved-field-census-readonly.json';
 export const OPERATION='inspect-georgia-saved-field-census';
@@ -37,6 +41,7 @@ export const SAVED_FIELD_PINS=freeze({
     receiptSha256:'ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918',
     manifestSha256:'0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759',
     runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',rows:14600,
+    totalBytes:PINNED_RAW_BYTES,storedBytes:PINNED_STORED_BYTES,parts:PINNED_PARTS,
     sourceObservedAt:'2026-12-06T10:42:25.698Z',pricingAsOf:'2026-12-06T11:22:14.100Z'},
   source:{identity:{runId:'47640686836',attempt:'1',revision:'4b8d1f81be392735e444c8f64413c273af6d671d'},
     root:'catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/',
@@ -56,6 +61,12 @@ function checkedPins(input){
     &&g.rows===14600&&g.sourceObservedAt===SAVED_FIELD_PINS.generation.sourceObservedAt&&g.pricingAsOf===SAVED_FIELD_PINS.generation.pricingAsOf
     &&same(p.targets,SAVED_FIELD_PINS.targets),'pin_scope');
   for(const value of [g.receiptSha256,g.manifestSha256,p.source.collectionSha256,p.provider.collectionSha256])need(SHA.test(value??''),'pin_digest');
+  need(natural(g.totalBytes)&&g.totalBytes>0&&g.totalBytes<=PINNED_RAW_BYTES&&natural(g.storedBytes)&&g.storedBytes>0
+    &&g.storedBytes<=PINNED_STORED_BYTES&&natural(g.parts)&&g.parts>0&&g.parts<=PINNED_PARTS,'pin_totals');
+  // Smaller synthetic totals are accepted only with different fixture hashes.
+  // The native receipt always requires its independently recorded exact totals.
+  if(g.receiptSha256===SAVED_FIELD_PINS.generation.receiptSha256)need(g.totalBytes===PINNED_RAW_BYTES
+    &&g.storedBytes===PINNED_STORED_BYTES&&g.parts===PINNED_PARTS,'native_total_pin');
   return freeze(p);
 }
 // Fixed quantiles of response sequence, including first/last. This sample is
@@ -68,7 +79,7 @@ export function sampledSequences(count){need(natural(count)&&count>0,'response_c
  * collection, then only five selected receipts and their immutable raw bodies.
  * The transport has no LIST, HEAD, state, host, supplier, write or retry path. */
 export function createGeorgiaSavedFieldReader({environment=process.env,fetcher=fetch,clock=Date.now,pins=SAVED_FIELD_PINS}={}){
-  const p=checkedPins(pins),allowed=new Map(),active=new Map(),started=clock();let receipt=null,source=null,collection=null;
+  const p=checkedPins(pins),allowed=new Map(),active=new Map(),started=clock();let receipt=null,source=null,collection=null,descriptors=null;
   let totalGets=0,responseBytes=0,bucketMetadataGets=0,objectGetsIncludingAcl=0;const httpStatuses={};
   const authorize=pin=>{need(object(pin)&&typeof pin.key==='string'&&SHA.test(pin.sha256??'')
     &&(pin.bytes===null||natural(pin.bytes)&&pin.bytes<=32*MiB),'object_pin');
@@ -105,15 +116,28 @@ export function createGeorgiaSavedFieldReader({environment=process.env,fetcher=f
       &&same(r.owner,g.owner)&&r.root===g.root&&r.binding?.generationId===g.generationId
       &&r.binding?.generationManifestSha256===g.manifestSha256&&r.binding?.runtimeSha===g.runtimeSha
       &&Array.isArray(r.files)&&same(r.files.map(f=>f.name).sort(),[...generationNames].sort())
-      &&natural(r.totalBytes)&&r.totalBytes<=512*MiB&&natural(r.storedBytes)&&r.storedBytes<=256*MiB,'receipt_scope');
+      &&r.totalBytes===g.totalBytes&&r.storedBytes===g.storedBytes&&r.files.every(file=>Array.isArray(file.parts))
+      &&r.files.reduce((count,file)=>count+file.parts.length,0)===g.parts,'receipt_scope');
+    descriptors={receiptSha256:g.receiptSha256,verified:false,files:r.files.length,parts:g.parts,totalBytes:r.totalBytes,storedBytes:r.storedBytes,
+      maximumSelectedDecodedBytes:g.totalBytes,selectedDecodedBytes:null,selected:selectedNames.map(name=>{const file=r.files.find(row=>row.name===name);
+        return {name,bytes:natural(file?.bytes)?file.bytes:null,partCount:Array.isArray(file?.parts)?file.parts.length:null,
+          sha256:SHA.test(file?.sha256??'')?file.sha256:null,maximumBytes:Math.min(fileLimits[name],g.totalBytes)};})};
+    const checked=(condition,name,predicate,code='file_scope')=>{if(!condition){descriptors.failure={name,predicate};need(false,code);}};
+    const pending=[];let selectedBytes=0;
     for(const name of selectedNames){const file=r.files.find(row=>row.name===name);
-      need(file&&natural(file.bytes)&&file.bytes>0&&file.bytes<=fileLimits[name]&&SHA.test(file.sha256??'')
-        &&Array.isArray(file.parts)&&file.parts.length===Math.ceil(file.bytes/PART),'file_scope');
+      checked(file&&natural(file.bytes)&&file.bytes>0,name,'positive_integer_bytes');
+      checked(file.bytes<=Math.min(fileLimits[name],g.totalBytes),name,'decoded_bytes_bound');
+      checked(SHA.test(file.sha256??''),name,'sha256');
+      checked(Array.isArray(file.parts)&&file.parts.length===Math.ceil(file.bytes/PART),name,'part_count');
+      selectedBytes+=file.bytes;
       for(const [index,part]of file.parts.entries()){
-        need(part.key===g.root+'/files/'+name+'/'+index+'-'+part.sha256&&natural(part.bytes)&&part.bytes>0&&part.bytes<=PART,'part_scope');
-        authorize({key:part.key,bytes:part.bytes,sha256:part.sha256});
+        checked(part.key===g.root+'/files/'+name+'/'+index+'-'+part.sha256&&natural(part.bytes)&&part.bytes>0&&part.bytes<=PART
+          &&SHA.test(part.sha256??''),name,'part_path_size_sha256','part_scope');
+        pending.push({key:part.key,bytes:part.bytes,sha256:part.sha256});
       }
-    }receipt=r;
+    }
+    descriptors.selectedDecodedBytes=selectedBytes;checked(natural(selectedBytes)&&selectedBytes<=g.totalBytes,null,'selected_decoded_total');
+    for(const pin of pending)authorize(pin);descriptors.verified=true;receipt=r;
   }
   function authorizeSource(bytes){
     need(receipt&&Buffer.isBuffer(bytes)&&hash(bytes)===receipt.binding.sourceDescriptorSha256,'source_descriptor_pin');
@@ -161,6 +185,7 @@ export function createGeorgiaSavedFieldReader({environment=process.env,fetcher=f
     }finally{active.delete(key);}};
   return Object.freeze({pins:p,assertPrivateBucket:privacy,read,authorizeSource,
     generationStorage:Object.freeze({root:p.generation.root,assertPrivateBucket:privacy,getBinary:async key=>({data:await read(key)})}),
+    selectedFileDescriptors:()=>descriptors?structuredClone(descriptors):null,
     counts:()=>({totalGets,bucketMetadataGets,objectGetsIncludingAcl,responseBytes,httpStatuses:{...httpStatuses}})});
 }
 
@@ -303,6 +328,7 @@ export async function readGeorgiaSavedFieldCensus({reader,temporaryRoot=os.tmpdi
     need((await reader.assertPrivateBucket())?.verified===true&&clock()-started<MAX_ELAPSED_MS,'final_privacy');report.completed=true;
   }catch(error){report.failure={phase,errorCode:safe(error)};}
   finally{if(temporary)await fs.rm(temporary,{recursive:true,force:true});}
+  report.selectedFileDescriptors=reader.selectedFileDescriptors();
   report.observedAt=new Date(clock()).toISOString();report.elapsedMs=clock()-started;report.requests=reader.counts();return report;
 }
 export function verifyGeorgiaSavedFieldInvocation({root=ROOT,environment=process.env}={}){

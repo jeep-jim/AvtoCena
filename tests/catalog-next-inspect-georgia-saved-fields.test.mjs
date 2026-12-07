@@ -98,6 +98,7 @@ async function fixture(){
       sourceDescriptorSha256:hash(buffers.get('SOURCE.json')),generationManifestSha256:pins.generation.manifestSha256},files,
     totalBytes:files.reduce((n,f)=>n+f.bytes,0),storedBytes:files.flatMap(f=>f.parts).reduce((n,p)=>n+p.bytes,0),published:false,liveCatalogWrites:0,deletions:0};
   const bytes=json(receipt);pins.generation.receiptSha256=hash(bytes);objects.set(pins.generation.root+'/complete.json',bytes);
+  pins.generation.totalBytes=receipt.totalBytes;pins.generation.storedBytes=receipt.storedBytes;pins.generation.parts=files.reduce((n,file)=>n+file.parts.length,0);
   return {pins,objects,receipt,manifest,rows,source,collection,htmls,buffers};
 }
 let shared;
@@ -122,9 +123,12 @@ function repinReceipt(f,mutate){const key=f.pins.generation.root+'/complete.json
 test('current accepted generation, source and provider pins cannot be repointed by caller scope',async()=>{
   assert.equal(SAVED_FIELD_PINS.generation.manifestSha256,'0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759');
   assert.equal(SAVED_FIELD_PINS.generation.receiptSha256,'ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918');
+  assert.equal(SAVED_FIELD_PINS.generation.totalBytes,313603349);assert.equal(SAVED_FIELD_PINS.generation.storedBytes,79463469);assert.equal(SAVED_FIELD_PINS.generation.parts,47);
   assert.equal(Object.isFrozen(SAVED_FIELD_PINS.provider.identity),true);
   for(const change of [p=>p.generation.owner.runId='99',p=>p.provider.root=p.source.root,p=>p.generation.rows=1,p=>p.targets.push('99999')]){
     const pins=structuredClone(SAVED_FIELD_PINS);change(pins);assert.throws(()=>createGeorgiaSavedFieldReader({pins,environment}),/pin_/);}
+  for(const key of ['totalBytes','storedBytes','parts']){const pins=structuredClone(SAVED_FIELD_PINS);pins.generation[key]--;
+    assert.throws(()=>createGeorgiaSavedFieldReader({pins,environment}),/native_total_pin/);}
 });
 test('full saved coverage separates missing body from SUV and numeric zero from missing/string mileage',async()=>{
   const f=await setup(),result=await readGeorgiaSavedFieldCensus({reader:f.reader,clock});
@@ -135,6 +139,8 @@ test('full saved coverage separates missing body from SUV and numeric zero from 
   assert.equal(result.preparedProjection.fields.bodyType.known,100);assert.equal(result.queryIndex.mileage.filterKnown,2);
   assert.equal(result.queryIndex.mileage.sortKnown,3);assert.equal(result.queryIndex.mileage.zero,1);
   assert.equal(result.targetRows.length,6);assert.deepEqual(result.missingTargetIds,[]);
+  assert.equal(result.selectedFileDescriptors.verified,true);assert.equal(result.selectedFileDescriptors.files,13);
+  assert.ok(result.selectedFileDescriptors.selectedDecodedBytes<=f.pins.generation.totalBytes);
   const target=result.targetRows.find(row=>row.sourceOfferId==='900410');assert.equal(target.normalized.mileageKm.status,'missing');
   assert.equal(target.projection.mileageKm.status,'missing');assert.equal(target.index.bodyType,'suv');
   const sample=result.savedListingSample;assert.deepEqual(sample.sequences,[1,2,3,4,5]);assert.equal(sample.sampledRows,10);
@@ -171,6 +177,7 @@ test('an all-unknown prepared mileage index reports integer zero, without invent
     receipt.binding.generationManifestSha256=manifestPin.sha256;f.pins.generation.manifestSha256=manifestPin.sha256;
     receipt.totalBytes=receipt.files.reduce((n,file)=>n+file.bytes,0);receipt.storedBytes=receipt.files.flatMap(file=>file.parts).reduce((n,part)=>n+part.bytes,0);
     const bytes=json(receipt);f.pins.generation.receiptSha256=hash(bytes);f.objects.set(f.pins.generation.root+'/complete.json',bytes);
+    f.pins.generation.totalBytes=receipt.totalBytes;f.pins.generation.storedBytes=receipt.storedBytes;f.pins.generation.parts=receipt.files.reduce((n,file)=>n+file.parts.length,0);
   }});
   const report=await readGeorgiaSavedFieldCensus({reader:f.reader,clock});assert.equal(report.completed,true,JSON.stringify(report.failure));
   assert.deepEqual(report.queryIndex.mileage,{rows:14600,filterKnown:0,sortKnown:0,zero:0,filterUnknown:14600,sortUnknown:14600});
@@ -186,12 +193,46 @@ test('unreferenced files, mutable state and raw pages before their receipt canno
     'catalog/market-rebuild/v1/georgia/accepted.json','catalog/operations/collection-controls-v1.json'])await assert.rejects(f.reader.read(key),/unreferenced_key/);
   assert.equal(f.calls.length,before);assert.equal('write' in f.reader,false);assert.equal('list' in f.reader,false);
 });
+test('a query descriptor above the old 128MiB limit fits the exact aggregate without allocating or fetching its parts',async()=>{
+  const f=await setup({change:f=>repinReceipt(f,r=>{
+    const query=r.files.find(file=>file.name==='query.sqlite'),template=query.parts[0];query.bytes=128*1024**2+1;
+    query.parts=Array.from({length:Math.ceil(query.bytes/PART)},(_,index)=>({...template,
+      key:f.pins.generation.root+'/files/query.sqlite/'+index+'-'+template.sha256,rawBytes:Math.min(PART,query.bytes-index*PART)}));
+    r.totalBytes=r.files.reduce((n,file)=>n+file.bytes,0);r.storedBytes=r.files.flatMap(file=>file.parts).reduce((n,part)=>n+part.bytes,0);
+    f.pins.generation.totalBytes=r.totalBytes;f.pins.generation.storedBytes=r.storedBytes;f.pins.generation.parts=r.files.reduce((n,file)=>n+file.parts.length,0);
+  })});
+  await f.reader.assertPrivateBucket();await f.reader.read(f.pins.generation.root+'/complete.json');
+  const proof=f.reader.selectedFileDescriptors(),query=proof.selected.find(file=>file.name==='query.sqlite');
+  assert.equal(proof.verified,true);assert.ok(query.bytes>128*1024**2);assert.ok(query.bytes<=query.maximumBytes);
+  assert.ok(proof.selectedDecodedBytes<=proof.maximumSelectedDecodedBytes);assert.equal(query.partCount,17);
+  assert.deepEqual([...f.bodyCounts.keys()],[f.pins.generation.root+'/complete.json']);
+});
+test('selected decoded sum cannot exceed the pinned aggregate even when each file fits its individual bound',async()=>{
+  const f=await setup({change:f=>repinReceipt(f,r=>{
+    r.totalBytes=r.files.filter(file=>['GENERATION.json','SOURCE.json','NORMALIZED.json','query.sqlite'].includes(file.name)).reduce((n,file)=>n+file.bytes,0)-1;
+    f.pins.generation.totalBytes=r.totalBytes;
+  })}),report=await readGeorgiaSavedFieldCensus({reader:f.reader,clock});
+  assert.equal(report.completed,false);assert.equal(report.selectedFileDescriptors.verified,false);
+  assert.deepEqual(report.selectedFileDescriptors.failure,{name:null,predicate:'selected_decoded_total'});
+  assert.deepEqual([...f.bodyCounts.keys()],[f.pins.generation.root+'/complete.json']);
+});
+test('verified descriptor failures expose a safe exact file, size, count and predicate before any part GET',async()=>{
+  const f=await setup({change:f=>repinReceipt(f,r=>{r.files.find(file=>file.name==='query.sqlite').bytes=SAVED_FIELD_PINS.generation.totalBytes+1;})});
+  const report=await readGeorgiaSavedFieldCensus({reader:f.reader,clock}),proof=report.selectedFileDescriptors;
+  assert.equal(report.completed,false);assert.equal(proof.verified,false);assert.deepEqual(proof.failure,{name:'query.sqlite',predicate:'decoded_bytes_bound'});
+  assert.equal(proof.selected.find(file=>file.name==='query.sqlite').bytes,313603350);
+  assert.equal(JSON.stringify(proof).includes(CANARY),false);assert.equal(JSON.stringify(proof).includes('catalog/'),false);
+  assert.deepEqual([...f.bodyCounts.keys()],[f.pins.generation.root+'/complete.json']);
+});
 for(const [name,change]of [
   ['wrong owner',r=>r.owner={...r.owner,revision:'e'.repeat(40)}],
   ['wrong manifest',r=>r.binding.generationManifestSha256='f'.repeat(64)],
   ['extra arbitrary file',r=>r.files.push({...r.files[0],name:'secret.json'})],
+  ['changed exact raw total',r=>r.totalBytes++],
+  ['changed exact stored total',r=>r.storedBytes++],
+  ['changed exact part total',r=>r.files.find(file=>file.name==='query.sqlite').parts.pop()],
   ['part path escape',r=>r.files.find(f=>f.name==='NORMALIZED.json').parts[0].key='catalog/market-rebuild/v1/georgia/accepted.json'],
-  ['oversize query',r=>r.files.find(f=>f.name==='query.sqlite').bytes=129*1024**2],
+  ['query larger than exact generation total',r=>r.files.find(f=>f.name==='query.sqlite').bytes=SAVED_FIELD_PINS.generation.totalBytes+1],
   ['boolean byte count',r=>r.files.find(f=>f.name==='NORMALIZED.json').parts[0].bytes=true],
   ['decoded hash corruption',r=>r.files.find(f=>f.name==='NORMALIZED.json').parts[0].rawSha256='f'.repeat(64)],
 ])test('rejects '+name+' before a usable census',async()=>{
