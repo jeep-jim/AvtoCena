@@ -1,0 +1,953 @@
+{
+  "version": 1,
+  "kind": "code120-market-followers-native-evidence-v1",
+  "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+  "compatibilityAudit": {
+    "version": 1,
+    "kind": "code120-other-market-compatibility-readonly-audit-v1",
+    "mainSha": "d2ee5bde42d61b03689e853a986c86198381d0eb",
+    "mainTree": "ac942c4e518d548dacdc7b5eb58a121e7e14e9a0",
+    "nativeFollowersSourceSha": "b35cc2540896c611a73b2a8648cdbd39cf2761cf",
+    "nativeFollowersSourceTree": "f452e35f37ebe5519b3129fb7857fe0d06198749",
+    "currentMainOnlyDocumentationDelta": [
+      "docs/markets/2026-12-07-georgia-filters-and-data.md",
+      "docs/markets/current.md",
+      "docs/operations/2026-12-07-georgia-ci332.json",
+      "docs/operations/2026-12-07-georgia-code120.json"
+    ],
+    "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "planAdmission": {
+      "version": 1,
+      "kind": "c7-other-market-plan-admission-readonly-v1",
+      "nativeSourceSha": "b35cc2540896c611a73b2a8648cdbd39cf2761cf",
+      "nativeSourceTree": "f452e35f37ebe5519b3129fb7857fe0d06198749",
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "uae": {
+        "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "choices": {
+          "runtimeShas": [
+            "1d5bb7455c162a65bf06e1b20f392122badfad66",
+            "b638952e1c32255b2aa44999894c4712532cdafb",
+            "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+            "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+            "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+            "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e"
+          ]
+        }
+      },
+      "korea": {
+        "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "choices": {
+          "runtimeShas": [
+            "a2305966a5144be2aa3410a3826520bc63b785d4",
+            "1d5bb7455c162a65bf06e1b20f392122badfad66",
+            "b638952e1c32255b2aa44999894c4712532cdafb",
+            "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+            "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+            "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+            "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e"
+          ]
+        }
+      },
+      "green": {
+        "pricingRuntimeSha": "b638952e1c32255b2aa44999894c4712532cdafb",
+        "choices": [
+          "b638952e1c32255b2aa44999894c4712532cdafb",
+          "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+          "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+          "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+          "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e"
+        ]
+      },
+      "china": {
+        "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "selectedRuntime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "servingPlanCount": 12
+      },
+      "networkRequests": 0,
+      "hostRequests": 0,
+      "sourceMutations": 0
+    },
+    "sourcePins": [
+      {
+        "path": "scripts/catalog-next/uae-prepare.mjs",
+        "sha256": "1ab449d18cd37e16a160b32ba42d3097209235b17f4fe126cfcf157873ffa979"
+      },
+      {
+        "path": "scripts/catalog-next/uae-cycle-entry.mjs",
+        "sha256": "2954a432142945264ce809fa34e8dab7bba837803013a40bb37ad4830806b2ab"
+      },
+      {
+        "path": "scripts/catalog-next/uae-retention-entry.mjs",
+        "sha256": "2a317d8fa2ff63a63cad6697cdbbdaba40ad2f27e4f01cd4ccf8a9196b34d17b"
+      },
+      {
+        "path": "scripts/catalog-next/uae-data-host.py",
+        "sha256": "93e42fed8644a1a41a6b186dee049c604e9d0639571d92be6452764d4d491a24"
+      },
+      {
+        "path": "scripts/catalog-next/uae-data-ssh.mjs",
+        "sha256": "d5c7f95327ed2a1b44f3d22dedb3af48cc6d1188a5015bd595ba627fc660972a"
+      },
+      {
+        "path": "scripts/catalog-next/korea-prepare.mjs",
+        "sha256": "c479c998eda8770d6aef625c9ab9f6e89e867c9d731a7bad26cc5060ffa56d52"
+      },
+      {
+        "path": "scripts/catalog-next/korea-cycle-entry.mjs",
+        "sha256": "ab686adf34fc30170d024b9125b0463fb51c0a9d4e71243352c3d133603fef1b"
+      },
+      {
+        "path": "scripts/catalog-next/korea-retention-entry.mjs",
+        "sha256": "6968af5e0f7620d152cdaa0c743ae9476c21e0cbfec1b1a8f0c888d211e69599"
+      },
+      {
+        "path": "scripts/catalog-next/korea-data-host.py",
+        "sha256": "32962c7d5aa7bb37ea0cc0b55cd520bc6754a76b7fad813f39be2252f39f5a7a"
+      },
+      {
+        "path": "scripts/catalog-next/green-cycle-entry.mjs",
+        "sha256": "ed176000d991035934f2873978f2781a9000fd3d687d6df0c5aa50ae76874ecd"
+      },
+      {
+        "path": "scripts/catalog-next/green-retention-entry.mjs",
+        "sha256": "c7fd6184315332d26ac9eae6d710de57d2fbc1946202be96c0bbca3273f4a3f7"
+      },
+      {
+        "path": "scripts/catalog-next/parser-market-cycle.mjs",
+        "sha256": "d7c26b18be0d3499cbe42e478ebd5d8dc842c56fd9d970ded513c692b544f185"
+      },
+      {
+        "path": "scripts/catalog-next/parser-market-data-host.py",
+        "sha256": "d46883d999dfaa697b41188919008bd1f9db424e8c060bd895ba51eebf87d14a"
+      },
+      {
+        "path": "scripts/catalog-next/parser-market-state.mjs",
+        "sha256": "ce9667ccef56f7da419412501a5dda50b0d4a502b3973eba484832bdd3887690"
+      },
+      {
+        "path": "scripts/catalog-next/parser-market-scope.mjs",
+        "sha256": "07de69d1c1411621ffb812242eeec25d654ce00f3969051924e9a12fbe85b1fb"
+      },
+      {
+        "path": "scripts/catalog-next/daily-entry.mjs",
+        "sha256": "d523a02b9a4e68631ba362001bdff54413227e8d10090b58bb4fbb71a302d271"
+      },
+      {
+        "path": "scripts/catalog-next/daily-controller.mjs",
+        "sha256": "44f49550a6fde177d159ed637fe15e77a0b97cfe0a256e2c1e311afbc23147bc"
+      },
+      {
+        "path": "scripts/catalog-next/china-retention-entry.mjs",
+        "sha256": "a0cbf1264832465ee1d96db2f3649b5f528da39597bb9a88dd1576b06d1eeeeb"
+      },
+      {
+        "path": "scripts/catalog-next/china-state.mjs",
+        "sha256": "86be1a8cdd981edabac783c78d6b52285f71dee8b2f4e817f6f71cde85037ebe"
+      },
+      {
+        "path": "scripts/catalog-next/code-controller.mjs",
+        "sha256": "ae28baf37f57dad38f772adbbd05b1ee570cd497777bb5b3f7f4270645d48738"
+      },
+      {
+        "path": "scripts/catalog-next/japan-cache-compaction-entry.mjs",
+        "sha256": "3c2b5d624b11b31f36df12b757cf9be4285a15c05cd5656177a0694f21f708dd"
+      },
+      {
+        "path": "scripts/catalog-next/japan-cache-compaction.mjs",
+        "sha256": "379e065d7d3c3e1ca22237fca9927dafcf82132e4988532eb6de9c46e74b40df"
+      },
+      {
+        "path": "scripts/catalog-next/japan-cached-detail-refresh-entry.mjs",
+        "sha256": "ae832d59459802f353428dd7c009b520478086b9eba83db975b59183b9bb53cc"
+      },
+      {
+        "path": "scripts/catalog-next/japan-cached-detail-refresh.mjs",
+        "sha256": "f5010dc95594af675badb43f1b6fd55003873d40c14a1df10b7b0f1583d64d8b"
+      },
+      {
+        "path": ".github/workflows/catalog-next-uae-cycle.yml",
+        "sha256": "b820f137cc2bbb52e7bef2e34f42dd278a235cb0ba06b960c8e0929ee663fba0"
+      },
+      {
+        "path": ".github/workflows/catalog-next-uae-retention.yml",
+        "sha256": "871cd7147ecab516fcc34ec9918252c467bcb9f55c4bf9b5626a3663179381df"
+      },
+      {
+        "path": ".github/workflows/catalog-next-korea-cycle.yml",
+        "sha256": "4840f63a40497c753f98a8a50acf1637c3fec1dbe3d8b90466ffa527038d0cbd"
+      },
+      {
+        "path": ".github/workflows/catalog-next-korea-retention.yml",
+        "sha256": "64a066d857d634228f4078577db234bab03200c07058acd607d7609cbd143d5b"
+      },
+      {
+        "path": ".github/workflows/catalog-next-green-cycle.yml",
+        "sha256": "059f9fc20a0c7c3ac6f82873c6186d9e10f042bfb88e47dc663e6499b23dea8e"
+      },
+      {
+        "path": ".github/workflows/catalog-next-green-retention.yml",
+        "sha256": "8f34f427f12abb93778d52e178111a0bc134a29d32ebc6c542c4493d11cbc383"
+      },
+      {
+        "path": ".github/workflows/catalog-next-georgia-cycle.yml",
+        "sha256": "1010406dbe7720b74ede309ddc1284f599381125f36dce7fca1212306697ff68"
+      },
+      {
+        "path": ".github/workflows/catalog-next-georgia-retention.yml",
+        "sha256": "a54ca5103d77376fb8689a8c87d3ab4a893c05bf006ab41ad9f22366a699f751"
+      },
+      {
+        "path": ".github/workflows/catalog-next-china-daily.yml",
+        "sha256": "54198182b961879d959013b0afba05b99cbf12b843adaa736d783f1535928983"
+      },
+      {
+        "path": ".github/workflows/catalog-next-china-retention.yml",
+        "sha256": "6fdfd2a6ca060ab7784c7543f854d16130bd545fdcd11c037b01087ec7cdd95a"
+      },
+      {
+        "path": ".github/workflows/catalog-next-china-photo-release.yml",
+        "sha256": "f8d57dd10c617cbb1c0aac728a819dc81574ca4eda5f82f59457708073ef9567"
+      },
+      {
+        "path": ".github/workflows/japan-cached-detail-refresh.yml",
+        "sha256": "2927f4ea0f91479056371b09ac205bc7934374055d28ac032a0b5a93f6c049c3"
+      },
+      {
+        "path": ".github/workflows/japan-cache-compaction.yml",
+        "sha256": "a16f6e12711dac1d6b7a20a91305c63928686c0c743cafed25011e3e26da5208"
+      }
+    ],
+    "followers": [
+      {
+        "runId": 47782197343,
+        "runNumber": 26,
+        "workflowPath": ".github/workflows/catalog-next-uae-cycle.yml",
+        "jobId": 146503611151,
+        "conclusion": "success",
+        "completedAt": "2026-12-07T08:39:52Z",
+        "artifactId": 16043371184,
+        "reportSha256": "c88afe2c1ee7de74dc2d95eb6bbfd7abab0adcbebc470ed28580ef2a8b870923",
+        "report": {
+          "version": 1,
+          "kind": "uae-cycle-report-v1",
+          "market": "uae",
+          "minimumYear": null,
+          "intervalHours": 48,
+          "completed": true,
+          "published": false,
+          "status": "already_accepted",
+          "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "leaseReleased": true,
+          "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "generationId": "gen_uae_47744373918_1",
+          "manifestSha256": "8cdc37ffcdd81205df85f22bc43f9fb1d673fc621241f5fff2c42bc4fea279bb",
+          "sourceObservedAt": "2026-12-07T04:00:14.239Z",
+          "pricingAsOf": "2026-12-07T04:01:00.840Z",
+          "retention": {
+            "completed": true,
+            "cleanupPending": false,
+            "enqueued": 0,
+            "pending": 0,
+            "completedReceiptsSkipped": 0,
+            "acceptedStateWrites": 0
+          },
+          "finishedAt": "2026-12-07T08:39:48.669Z"
+        }
+      },
+      {
+        "runId": 47782197279,
+        "runNumber": 48,
+        "workflowPath": ".github/workflows/catalog-next-korea-cycle.yml",
+        "jobId": 146503610749,
+        "conclusion": "success",
+        "completedAt": "2026-12-07T08:40:06Z",
+        "artifactId": 16043315901,
+        "reportSha256": "68877faff8445ecf87d2dc6b67c01f0d4bc77ca8ea10c4da65b0d325f4e010cf",
+        "report": {
+          "version": 1,
+          "kind": "korea-cycle-report-v1",
+          "market": "korea",
+          "minimumYear": 2015,
+          "intervalHours": 48,
+          "completed": true,
+          "published": false,
+          "status": "already_accepted",
+          "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+          "leaseReleased": true,
+          "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+          "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "generationId": "gen_korea_47646496901_1",
+          "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+          "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+          "pricingAsOf": "2026-12-06T13:16:31.326Z",
+          "retention": {
+            "completed": true,
+            "cleanupPending": false,
+            "enqueued": 0,
+            "pending": 0,
+            "completedReceiptsSkipped": 0,
+            "acceptedStateWrites": 0
+          },
+          "finishedAt": "2026-12-07T08:40:02.692Z"
+        }
+      },
+      {
+        "runId": 47782457461,
+        "runNumber": 30,
+        "workflowPath": ".github/workflows/catalog-next-uae-retention.yml",
+        "jobId": 146504476435,
+        "conclusion": "failure",
+        "completedAt": "2026-12-07T08:41:48Z",
+        "artifactId": 16042782065,
+        "reportSha256": "8b01f9b031042814c5b1a52d50fc0ae28d4465747227a4bce9a71895699b755d",
+        "report": {
+          "version": 1,
+          "kind": "uae-retention-report-v1",
+          "market": "uae",
+          "completed": false,
+          "status": "needs_reconciliation",
+          "published": false,
+          "errorCode": "uae_host_failed",
+          "leaseReleased": true,
+          "enqueue": {
+            "completed": true,
+            "enqueued": 0,
+            "pending": 0,
+            "completedReceiptsSkipped": 0
+          },
+          "finishedAt": "2026-12-07T08:41:45.392Z"
+        }
+      },
+      {
+        "runId": 47782487755,
+        "runNumber": 54,
+        "workflowPath": ".github/workflows/catalog-next-korea-retention.yml",
+        "jobId": 146504574203,
+        "conclusion": "success",
+        "completedAt": "2026-12-07T08:42:18Z",
+        "artifactId": 16042658022,
+        "reportSha256": "fb84fcce57640c18456180528a8c6b340b0f1fdf5e00e23d6c1861d719acaaaf",
+        "report": {
+          "version": 1,
+          "kind": "korea-retention-report-v1",
+          "market": "korea",
+          "completed": true,
+          "status": "nothing_to_retire",
+          "published": false,
+          "pending": 0,
+          "collected": 0,
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 0,
+          "completionReceiptsWritten": 0,
+          "completionReceiptsReused": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+          "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "failedSourceCleanup": {
+            "version": 1,
+            "kind": "korea-failed-source-retention-report-v1",
+            "market": "korea",
+            "reviewedSources": 2,
+            "completed": true,
+            "status": "already_empty",
+            "deletedObjects": 0,
+            "deletedBytes": 0,
+            "alreadyAbsentObjects": 0,
+            "remainingObjects": 0,
+            "acceptedStateWrites": 0,
+            "intentStateWrites": 0,
+            "providerRequests": 0,
+            "applicationBuilds": 0,
+            "hostWrites": 0,
+            "sources": [
+              {
+                "version": 1,
+                "kind": "korea-failed-source-retention-report-v1",
+                "market": "korea",
+                "sourceRunId": "47243798125",
+                "sourceAttempt": "1",
+                "completed": true,
+                "status": "already_empty",
+                "deletedObjects": 0,
+                "deletedBytes": 0,
+                "alreadyAbsentObjects": 0,
+                "remainingObjects": 0,
+                "acceptedStateWrites": 0,
+                "intentStateWrites": 0,
+                "providerRequests": 0,
+                "applicationBuilds": 0,
+                "hostWrites": 0
+              },
+              {
+                "version": 1,
+                "kind": "korea-failed-source-retention-report-v1",
+                "market": "korea",
+                "sourceRunId": "47247511352",
+                "sourceAttempt": "1",
+                "completed": true,
+                "status": "already_empty",
+                "deletedObjects": 0,
+                "deletedBytes": 0,
+                "alreadyAbsentObjects": 0,
+                "remainingObjects": 0,
+                "acceptedStateWrites": 0,
+                "intentStateWrites": 0,
+                "providerRequests": 0,
+                "applicationBuilds": 0,
+                "hostWrites": 0
+              }
+            ]
+          },
+          "abandonedGenerationCleanup": {
+            "version": 1,
+            "kind": "korea-abandoned-generation-retention-report-v1",
+            "market": "korea",
+            "reviewedGenerations": 2,
+            "completed": true,
+            "status": "already_empty",
+            "deletedObjects": 0,
+            "deletedBytes": 0,
+            "alreadyAbsentObjects": 0,
+            "remainingObjects": 0,
+            "sourceWrites": 0,
+            "acceptedStateWrites": 0,
+            "intentStateWrites": 0,
+            "providerRequests": 0,
+            "applicationBuilds": 0,
+            "hostWrites": 0,
+            "generations": [
+              {
+                "version": 1,
+                "kind": "korea-abandoned-generation-retention-report-v1",
+                "market": "korea",
+                "generationId": "gen_korea_47272826473_1",
+                "manifestSha256": "b24e917435f2ac278322d30160d92ccbb7766d49df07cdb2fe6fb46ec728103c",
+                "completed": true,
+                "status": "already_empty",
+                "deletedObjects": 0,
+                "deletedBytes": 0,
+                "alreadyAbsentObjects": 0,
+                "remainingObjects": 0,
+                "sourceWrites": 0,
+                "acceptedStateWrites": 0,
+                "intentStateWrites": 0,
+                "providerRequests": 0,
+                "applicationBuilds": 0,
+                "hostWrites": 0
+              },
+              {
+                "version": 1,
+                "kind": "korea-abandoned-generation-retention-report-v1",
+                "market": "korea",
+                "generationId": "gen_korea_47317488081_1",
+                "manifestSha256": "f68bdbf232691d653a987ede40014230294556be6557053060661c951814756a",
+                "completed": true,
+                "status": "already_empty",
+                "deletedObjects": 0,
+                "deletedBytes": 0,
+                "alreadyAbsentObjects": 0,
+                "remainingObjects": 0,
+                "sourceWrites": 0,
+                "acceptedStateWrites": 0,
+                "intentStateWrites": 0,
+                "providerRequests": 0,
+                "applicationBuilds": 0,
+                "hostWrites": 0
+              }
+            ]
+          },
+          "leaseReleased": true,
+          "enqueue": {
+            "completed": true,
+            "enqueued": 0,
+            "pending": 0,
+            "completedReceiptsSkipped": 0
+          },
+          "finishedAt": "2026-12-07T08:42:16.580Z"
+        }
+      }
+    ],
+    "findings": {
+      "c7RuntimeAdmissionBlockerFound": false,
+      "uaeRetentionUnresolved": true,
+      "uaeFailureCode": "uae_host_failed",
+      "uaeFailurePhaseBound": "host observe or initial pins, before generation collector; exact underlying exception not retained",
+      "uaeQueuePending": 0,
+      "uaeLeaseReleased": true,
+      "koreaCycleAndRetentionConfirmedC7": true,
+      "uaeCycleConfirmedC7": true,
+      "perMarketWorkflowGroupsSeparate": [
+        "catalog-next-georgia-state",
+        "catalog-next-green",
+        "catalog-next-uae",
+        "catalog-next-korea",
+        "catalog-next-china"
+      ],
+      "cancelInProgressForThoseGroups": false,
+      "japanExistingDetailRefreshGroup": "japan-cached-detail-refresh",
+      "japanCompactionMaintenanceGroup": "catalog-next-china",
+      "japanCompactionFence": "read-only China accepted/intent/lease anchor, used for both shared app publication and ordinary China generation publication; rejects held lease and unresolved publication before cache mutation",
+      "japanDataPublicationBlockageEstablished": false,
+      "guardsChanged": false,
+      "hostProbes": 0,
+      "siteProbes": 0,
+      "nativeRunsLaunched": 0
+    },
+    "limitations": [
+      "Native workflow_run and verified configured source workflow/timing establish automatic follower observations; exact upstream release run ID is not exported by these artifacts.",
+      "UAE retention original exception is collapsed by existing host main handler; no timeout, transport or C7 incompatibility cause is asserted.",
+      "Current Green/China/Japan code compatibility or maintenance inspection is not a new native refresh acceptance for those markets.",
+      "Shared app installation and destructive cache maintenance fences are distinct from independent market data publication and cancellation."
+    ],
+    "evidence": {
+      "artifact-audit.json": {
+        "bytes": 9398,
+        "sha256": "a2cd8b50a3d076251234d1bfc28e5c0d57767a757e206643ece64415a42fd64b"
+      },
+      "plan-admission.json": {
+        "bytes": 1829,
+        "sha256": "6c3c213283705f6cf0ab2028d8396db0793286c55a56e10f5a106b7f111e2e56"
+      },
+      "terminal-native-api.json": {
+        "bytes": 98962,
+        "sha256": "bc826a40c014ae713fce878982adf6cad3f1cca86dbb19c4315119a07a964a35"
+      }
+    }
+  },
+  "actualFollowers": [
+    {
+      "runId": 47782197343,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47782197343",
+      "report": {
+        "version": 1,
+        "kind": "uae-cycle-report-v1",
+        "market": "uae",
+        "minimumYear": null,
+        "intervalHours": 48,
+        "completed": true,
+        "published": false,
+        "status": "already_accepted",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "leaseReleased": true,
+        "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "generationId": "gen_uae_47744373918_1",
+        "manifestSha256": "8cdc37ffcdd81205df85f22bc43f9fb1d673fc621241f5fff2c42bc4fea279bb",
+        "sourceObservedAt": "2026-12-07T04:00:14.239Z",
+        "pricingAsOf": "2026-12-07T04:01:00.840Z",
+        "retention": {
+          "completed": true,
+          "cleanupPending": false,
+          "enqueued": 0,
+          "pending": 0,
+          "completedReceiptsSkipped": 0,
+          "acceptedStateWrites": 0
+        },
+        "finishedAt": "2026-12-07T08:39:48.669Z"
+      },
+      "bytes": 856,
+      "sha256": "c88afe2c1ee7de74dc2d95eb6bbfd7abab0adcbebc470ed28580ef2a8b870923"
+    },
+    {
+      "runId": 47782197279,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47782197279",
+      "report": {
+        "version": 1,
+        "kind": "korea-cycle-report-v1",
+        "market": "korea",
+        "minimumYear": 2015,
+        "intervalHours": 48,
+        "completed": true,
+        "published": false,
+        "status": "already_accepted",
+        "runtimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "leaseReleased": true,
+        "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "generationId": "gen_korea_47646496901_1",
+        "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88",
+        "sourceObservedAt": "2026-12-06T13:06:35.594Z",
+        "pricingAsOf": "2026-12-06T13:16:31.326Z",
+        "retention": {
+          "completed": true,
+          "cleanupPending": false,
+          "enqueued": 0,
+          "pending": 0,
+          "completedReceiptsSkipped": 0,
+          "acceptedStateWrites": 0
+        },
+        "finishedAt": "2026-12-07T08:40:02.692Z"
+      },
+      "bytes": 862,
+      "sha256": "68877faff8445ecf87d2dc6b67c01f0d4bc77ca8ea10c4da65b0d325f4e010cf"
+    },
+    {
+      "runId": 47782487755,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47782487755",
+      "report": {
+        "version": 1,
+        "kind": "korea-retention-report-v1",
+        "market": "korea",
+        "completed": true,
+        "status": "nothing_to_retire",
+        "published": false,
+        "pending": 0,
+        "collected": 0,
+        "deletedObjects": 0,
+        "deletedBytes": 0,
+        "alreadyAbsentObjects": 0,
+        "completionReceiptsWritten": 0,
+        "completionReceiptsReused": 0,
+        "acceptedStateWrites": 0,
+        "intentStateWrites": 0,
+        "providerRequests": 0,
+        "applicationBuilds": 0,
+        "pricingRuntimeSha": "a2305966a5144be2aa3410a3826520bc63b785d4",
+        "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "failedSourceCleanup": {
+          "version": 1,
+          "kind": "korea-failed-source-retention-report-v1",
+          "market": "korea",
+          "reviewedSources": 2,
+          "completed": true,
+          "status": "already_empty",
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 0,
+          "remainingObjects": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "hostWrites": 0,
+          "sources": [
+            {
+              "version": 1,
+              "kind": "korea-failed-source-retention-report-v1",
+              "market": "korea",
+              "sourceRunId": "47243798125",
+              "sourceAttempt": "1",
+              "completed": true,
+              "status": "already_empty",
+              "deletedObjects": 0,
+              "deletedBytes": 0,
+              "alreadyAbsentObjects": 0,
+              "remainingObjects": 0,
+              "acceptedStateWrites": 0,
+              "intentStateWrites": 0,
+              "providerRequests": 0,
+              "applicationBuilds": 0,
+              "hostWrites": 0
+            },
+            {
+              "version": 1,
+              "kind": "korea-failed-source-retention-report-v1",
+              "market": "korea",
+              "sourceRunId": "47247511352",
+              "sourceAttempt": "1",
+              "completed": true,
+              "status": "already_empty",
+              "deletedObjects": 0,
+              "deletedBytes": 0,
+              "alreadyAbsentObjects": 0,
+              "remainingObjects": 0,
+              "acceptedStateWrites": 0,
+              "intentStateWrites": 0,
+              "providerRequests": 0,
+              "applicationBuilds": 0,
+              "hostWrites": 0
+            }
+          ]
+        },
+        "abandonedGenerationCleanup": {
+          "version": 1,
+          "kind": "korea-abandoned-generation-retention-report-v1",
+          "market": "korea",
+          "reviewedGenerations": 2,
+          "completed": true,
+          "status": "already_empty",
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 0,
+          "remainingObjects": 0,
+          "sourceWrites": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "hostWrites": 0,
+          "generations": [
+            {
+              "version": 1,
+              "kind": "korea-abandoned-generation-retention-report-v1",
+              "market": "korea",
+              "generationId": "gen_korea_47272826473_1",
+              "manifestSha256": "b24e917435f2ac278322d30160d92ccbb7766d49df07cdb2fe6fb46ec728103c",
+              "completed": true,
+              "status": "already_empty",
+              "deletedObjects": 0,
+              "deletedBytes": 0,
+              "alreadyAbsentObjects": 0,
+              "remainingObjects": 0,
+              "sourceWrites": 0,
+              "acceptedStateWrites": 0,
+              "intentStateWrites": 0,
+              "providerRequests": 0,
+              "applicationBuilds": 0,
+              "hostWrites": 0
+            },
+            {
+              "version": 1,
+              "kind": "korea-abandoned-generation-retention-report-v1",
+              "market": "korea",
+              "generationId": "gen_korea_47317488081_1",
+              "manifestSha256": "f68bdbf232691d653a987ede40014230294556be6557053060661c951814756a",
+              "completed": true,
+              "status": "already_empty",
+              "deletedObjects": 0,
+              "deletedBytes": 0,
+              "alreadyAbsentObjects": 0,
+              "remainingObjects": 0,
+              "sourceWrites": 0,
+              "acceptedStateWrites": 0,
+              "intentStateWrites": 0,
+              "providerRequests": 0,
+              "applicationBuilds": 0,
+              "hostWrites": 0
+            }
+          ]
+        },
+        "leaseReleased": true,
+        "enqueue": {
+          "completed": true,
+          "enqueued": 0,
+          "pending": 0,
+          "completedReceiptsSkipped": 0
+        },
+        "finishedAt": "2026-12-07T08:42:16.580Z"
+      },
+      "bytes": 4078,
+      "sha256": "fb84fcce57640c18456180528a8c6b340b0f1fdf5e00e23d6c1861d719acaaaf"
+    },
+    {
+      "runId": 47782457461,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47782457461",
+      "report": {
+        "version": 1,
+        "kind": "uae-retention-report-v1",
+        "market": "uae",
+        "completed": false,
+        "status": "needs_reconciliation",
+        "published": false,
+        "errorCode": "uae_host_failed",
+        "leaseReleased": true,
+        "enqueue": {
+          "completed": true,
+          "enqueued": 0,
+          "pending": 0,
+          "completedReceiptsSkipped": 0
+        },
+        "finishedAt": "2026-12-07T08:41:45.392Z"
+      },
+      "bytes": 372,
+      "sha256": "8b01f9b031042814c5b1a52d50fc0ae28d4465747227a4bce9a71895699b755d"
+    }
+  ],
+  "uaeRecovery": {
+    "version": 1,
+    "kind": "uae-retention30-recovery-actual-audit-v1",
+    "passed": true,
+    "maintenanceClosureConfirmed": true,
+    "marker": {
+      "version": 1,
+      "passed": true,
+      "nativeCommitSha": "ba156ca0a7b930e149cd4de4262837ddb7dbed62",
+      "nativeTree": "5e042f0472cc6763db5e20014c092004cf41d387",
+      "approvedParentSha": "d2ee5bde42d61b03689e853a986c86198381d0eb",
+      "approvedParentTree": "ac942c4e518d548dacdc7b5eb58a121e7e14e9a0",
+      "markerPath": ".github/market-runs/catalog-next-uae-cycle.json",
+      "marker": {
+        "version": 1,
+        "operation": "refresh-uae-local-catalog",
+        "approvedSourceSha": "d2ee5bde42d61b03689e853a986c86198381d0eb"
+      },
+      "markerBytes": 130,
+      "markerSha256": "fcc13a43ea7a0d79d2d240fb31fd69b7535797c5a13f2ce0c140aadb60c62362",
+      "onlyChangedPath": true,
+      "regularFile": true,
+      "codeUnchanged": true,
+      "nativeCommitProvenance": "github-git-api",
+      "baselineFailureRun": 47782457461,
+      "baselineFailureCode": "uae_host_failed",
+      "originalCauseKnown": false
+    },
+    "runs": [
+      {
+        "runId": 47784050335,
+        "runNumber": 27,
+        "jobId": 146509732019,
+        "workflowPath": ".github/workflows/catalog-next-uae-cycle.yml",
+        "event": "push",
+        "conclusion": "success",
+        "startedAt": "2026-12-07T08:50:17Z",
+        "completedAt": "2026-12-07T08:51:57Z",
+        "actualReport": {
+          "version": 1,
+          "kind": "uae-cycle-report-v1",
+          "market": "uae",
+          "minimumYear": null,
+          "intervalHours": 48,
+          "completed": true,
+          "published": false,
+          "status": "not_due",
+          "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "leaseReleased": true,
+          "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "nextDueAt": "2026-12-09T04:00:14.239Z",
+          "finishedAt": "2026-12-07T08:51:51.566Z"
+        },
+        "reportSha256": "cfdec9250ea2e7d4ed53689d2b60cad86ed16caf60d5a30dd062380d95a85b69",
+        "artifactId": 16042519627,
+        "artifactBytes": 461,
+        "artifactSha256": "0891a4ca002b5f160552d936f1fb027ed78fac4c1234e1563684aa6c04ef3690",
+        "artifactNativeSizeDigestCrcVerified": true,
+        "nativeLogMatchesReport": true,
+        "nativeLog": {
+          "bytes": 67017,
+          "sha256": "b1f005d940d2870510825e17a768aebfce398e2014900fecfc89187713549b08"
+        },
+        "javascript": [
+          {
+            "at": "2026-12-07T08:50:51.2170876Z",
+            "tests": 357,
+            "pass": 356,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 1,
+            "todo": 0
+          },
+          {
+            "at": "2026-12-07T08:51:41.6618351Z",
+            "tests": 1,
+            "pass": 1,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        ],
+        "pythonPassed": [
+          16
+        ],
+        "explicitPreCheckoutSkips": [
+          "﹣ complete saved UAE source becomes real all-years priced city indexes consumed without supplier, FX or mutable storage reads (0.523525ms) # SKIP"
+        ],
+        "mandatoryRuntimeIntegrationPassedAfterCheckout": true
+      },
+      {
+        "runId": 47784334483,
+        "runNumber": 31,
+        "jobId": 146510679041,
+        "workflowPath": ".github/workflows/catalog-next-uae-retention.yml",
+        "event": "workflow_run",
+        "conclusion": "success",
+        "startedAt": "2026-12-07T08:52:07Z",
+        "completedAt": "2026-12-07T08:52:49Z",
+        "actualReport": {
+          "version": 1,
+          "kind": "uae-retention-report-v1",
+          "market": "uae",
+          "completed": true,
+          "status": "nothing_to_retire",
+          "published": false,
+          "pending": 0,
+          "collected": 0,
+          "deletedObjects": 0,
+          "deletedBytes": 0,
+          "alreadyAbsentObjects": 0,
+          "completionReceiptsWritten": 0,
+          "completionReceiptsReused": 0,
+          "acceptedStateWrites": 0,
+          "intentStateWrites": 0,
+          "providerRequests": 0,
+          "applicationBuilds": 0,
+          "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "leaseReleased": true,
+          "enqueue": {
+            "completed": true,
+            "enqueued": 0,
+            "pending": 0,
+            "completedReceiptsSkipped": 0
+          },
+          "finishedAt": "2026-12-07T08:52:47.146Z"
+        },
+        "reportSha256": "3f09b7e38de971713841f1986912246cb3ea670cb68bcc10a4ceef0f8ffd1543",
+        "artifactId": 16042869061,
+        "artifactBytes": 569,
+        "artifactSha256": "a9ee48e434c4fac06d8efc2a862175fca27150a461976e841fdff60c8ecbb57f",
+        "artifactNativeSizeDigestCrcVerified": true,
+        "nativeLogMatchesReport": true,
+        "nativeLog": {
+          "bytes": 33121,
+          "sha256": "0f075e8d57b26ff9ed43d455d8efd011d5c1bcc109e930a0437dfc9f2bfc8155"
+        },
+        "javascript": [
+          {
+            "at": "2026-12-07T08:52:39.8100897Z",
+            "tests": 85,
+            "pass": 85,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          }
+        ],
+        "pythonPassed": [
+          16
+        ],
+        "explicitPreCheckoutSkips": [],
+        "mandatoryRuntimeIntegrationPassedAfterCheckout": false
+      }
+    ],
+    "historicalFailure": {
+      "runId": 47782457461,
+      "runNumber": 30,
+      "errorCode": "uae_host_failed",
+      "status": "needs_reconciliation",
+      "originalCauseKnown": false,
+      "historyPreserved": true
+    },
+    "meaning": {
+      "currentMaintenanceComplete": true,
+      "newDeletionClaimed": false,
+      "newDataPublication": false,
+      "newSourceCaptureByNotDueBranch": false,
+      "pricingRuntimeUnchanged": true,
+      "c7ServingObserved": true,
+      "retentionGuardsChanged": false,
+      "newAttemptPolicy": false,
+      "georgiaWorkflowTouched": false
+    },
+    "limitations": [
+      "Retention31 confirms a subsequent successful host/pin maintenance observation with an empty queue; it does not identify the original retention30 exception.",
+      "No obsolete object was newly deleted: the actual queue was empty.",
+      "The automatic retention link is established by the configured workflow_run source, successful native invocation and immediate run timing; upstream run ID is not exported in the report.",
+      "The broad cycle suite has one expected runtime-integration skip before checkout; the same mandatory integration test subsequently passed with the verified runtime root."
+    ]
+  },
+  "boundaries": [
+    "Observed UAE/Korea acceptance on C7 is distinct from new supplier collection.",
+    "A not_due cycle and empty retention queue do not prove new deletion.",
+    "UAE retention30 underlying failure cause remains unknown after successful retention31.",
+    "Japan cache compaction is separate maintenance with a shared app/China fence; ordinary Japan publication blockage is not established.",
+    "Georgia preparation and publication retain their own state and queue."
+  ]
+}
