@@ -1,0 +1,818 @@
+{
+  "version": 1,
+  "kind": "georgia-gallery-price-published-followup-v1",
+  "checkpointAt": "2026-12-07T03:29:40.449Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "request": {
+    "market": "georgia",
+    "fixes": [
+      "complete source gallery instead of listing cover and decorative flag",
+      "saved price movement indicator instead of waiting for a disabled live-rate subscription"
+    ],
+    "mainAndPublicationAuthorized": true
+  },
+  "outcome": {
+    "priceIndicator": "published_and_browser_verified",
+    "sampleGallery": "published_and_browser_verified",
+    "allMarketGalleriesComplete": false,
+    "futureGalleryRetention": "implemented_reviewed_pending_native_ci"
+  },
+  "servingRuntime": {
+    "sha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "tree": "e0e9b5b8bfe91c698cf834fe818948ba98651007",
+    "imageId": "sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b",
+    "retainedRuntimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
+  },
+  "reference": {
+    "generationId": "gen_georgia_47739901226_1",
+    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47739901226",
+      "attempt": "1",
+      "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+    }
+  },
+  "parent": {
+    "generationId": "gen_georgia_47642613918_1",
+    "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "561ee6a488706efca86094eb43beaaa540d90d3829a82d89611a0d49f50dbc0c",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47642613918",
+      "attempt": "1",
+      "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+    }
+  },
+  "causes": {
+    "gallery": "The listing source supplied a single car cover and a decorative flag; the complete detail gallery was not included in the prepared generation.",
+    "indicator": "Prepared Georgia disables live FX subscriptions, but PriceTrend still waited for a live rate. The frozen generation also lacked previous official-rate metadata.",
+    "scope": "Changes affect gallery presentation and three saved comparison fields; monetary values and calculation inputs are preserved."
+  },
+  "codePublication": {
+    "runId": 47738208329,
+    "jobId": 146363126439,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47738208329",
+    "markerSha": "424f15dfb732fd53a59d4675ce76a127ec783671",
+    "controllerSha": "75cd9c9bb7c1ffdc339ab4ea336b1fd2662fd0c2",
+    "result": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "retainedRuntime": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "codeScope": "catalog-georgia-local-v1",
+      "acceptancePolicy": "georgia-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "retentionPreserved": true,
+      "finishedAt": "2026-12-07T03:15:05.313Z",
+      "acceptedGenerationId": "gen_china_47597744314_1",
+      "acceptedRuntimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "imageId": "sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b",
+      "sourceObservedAt": "2026-12-06T04:48:46.294Z",
+      "sourceCursor": 13604947,
+      "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+      "leaseReleased": true
+    },
+    "auditSha256": "555c6889f2c0c5bf2761a6d84bec298a920afa415e7262a8ad9bce0182fd8bb2"
+  },
+  "preparation": {
+    "runId": 47739901226,
+    "jobId": 146368465479,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47739901226",
+    "report": {
+      "version": 1,
+      "kind": "georgia-native-saved-single-gallery-v1",
+      "market": "georgia",
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "36c3030930bc5bb9a3032b4751d83d8e112176c8",
+        "approvedSourceSha": "e66d98726f45521b0740febc7a9823c25128f535",
+        "markerPath": ".github/market-runs/catalog-next-georgia-saved-gallery.json"
+      },
+      "owner": {
+        "runId": "47739901226",
+        "attempt": "1",
+        "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+      },
+      "parent": {
+        "generationId": "gen_georgia_47642613918_1",
+        "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "pricingAsOf": "2026-12-06T11:22:14.100Z",
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+        "receiptSha256": "561ee6a488706efca86094eb43beaaa540d90d3829a82d89611a0d49f50dbc0c",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+        "owner": {
+          "runId": "47642613918",
+          "attempt": "1",
+          "revision": "e6a54de75f4af4f883b795117e976da8e613c5f5"
+        }
+      },
+      "input": {
+        "owner": {
+          "runId": "47738932984",
+          "attempt": "1",
+          "revision": "c42361f71011bf6a3b73f9699cbeee4e657dc9db"
+        },
+        "key": "catalog/market-rebuild/v1/georgia/runs/47738932984/1/source/raw/autopapa-detail/900410.bin"
+      },
+      "inputBody": {
+        "bytes": 54708,
+        "sha256": "97915100374c2adbd4648c870a5102ddd6d980b2cacd7059831a65d107f7789b"
+      },
+      "inputObservedAt": "2026-12-07T01:24:11.350Z",
+      "historicalFxReusedFrom": {
+        "reference": {
+          "generationId": "gen_georgia_47737103368_1",
+          "manifestSha256": "124b058deece29f43fc21b9fb706b2e358762a479bd5fe6c221316b4df06e5b9",
+          "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+          "pricingAsOf": "2026-12-06T11:22:14.100Z",
+          "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+          "receiptSha256": "0af0f5d07cfac41b6a3b9d22f33aaabe35f102c17f256a470e695024287209ab",
+          "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+          "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+          "owner": {
+            "runId": "47737103368",
+            "attempt": "1",
+            "revision": "b29affe7286c036390c2bda9fb072fd08ec23d8d"
+          }
+        },
+        "file": {
+          "name": "PRESENTATION.json",
+          "bytes": 15006,
+          "sha256": "c24dd3343fab633f67c20a3850b82da48c8003b74237cb19b9a7bd061e8ca691"
+        }
+      },
+      "passed": true,
+      "completed": true,
+      "status": "prepared",
+      "phase": "complete",
+      "sourceRequests": 0,
+      "historicalFxRequests": 0,
+      "pricingCalculations": 0,
+      "storageReadCalls": 398,
+      "storageWriteCalls": 49,
+      "privacyChecks": 11,
+      "marketStateWrites": 0,
+      "hostRequests": 0,
+      "deletions": 0,
+      "published": false,
+      "activated": false,
+      "runtimeChanged": false,
+      "galleryMarketCoverageComplete": false,
+      "reference": {
+        "generationId": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "pricingAsOf": "2026-12-06T11:22:14.100Z",
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+        "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+        "owner": {
+          "runId": "47739901226",
+          "attempt": "1",
+          "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+        }
+      },
+      "inputReadbackVerified": true,
+      "sourceRows": 14600,
+      "rows": 14600,
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "presentation": {
+        "version": 1,
+        "kind": "georgia-saved-presentation-derivative-v1",
+        "parent": {
+          "generationId": "gen_georgia_47642613918_1",
+          "manifestSha256": "653b5cd7bebd519f1899c1438b8671ee1471fa4c6372f9c69da745256b4ee35f"
+        },
+        "scope": "partial_saved_gallery",
+        "parentFxReceiptSha256": "ec1015653bd5e8c3651c542b6ea56cc1a6da508276d0c56386ec0374f9f4aace",
+        "normalizedHistoricalRates": {
+          "EUR": {
+            "currency": "EUR",
+            "cbrRate": 89.9289,
+            "nominal": 1,
+            "effectiveRate": 89.9289,
+            "rateDate": "2026-12-04",
+            "rateSource": "cbr"
+          },
+          "USD": {
+            "currency": "USD",
+            "cbrRate": 82.838,
+            "nominal": 1,
+            "effectiveRate": 82.838,
+            "rateDate": "2026-12-04",
+            "rateSource": "cbr"
+          }
+        },
+        "gallery": {
+          "eligibleRows": 14600,
+          "attemptedRows": 1,
+          "completeRows": 1,
+          "retainedRows": 14599,
+          "httpUnavailableRows": 0,
+          "parseFailureRows": 0,
+          "images": 18,
+          "galleryComplete": false,
+          "status": "partial_saved_import",
+          "selectedRows": 1,
+          "unattemptedRows": 14599,
+          "fullCensus": false
+        },
+        "evidence": {
+          "name": "PRESENTATION.json",
+          "bytes": 16568,
+          "sha256": "cf82f34bbe76449c62506afbebac2e7635c2f3748acd2a7cd52f5c362c2f3927"
+        },
+        "gallerySource": {
+          "name": "GALLERY_SOURCE.ndjson",
+          "bytes": 73371,
+          "sha256": "d5c127778abad086d526db39275ef5d0604a43c6552f0c94d399fa3191b97845"
+        },
+        "monetaryFieldsPreserved": true,
+        "cityLedgersPreserved": true,
+        "sourceAndPricingDatesPreserved": true
+      },
+      "importedRows": 1,
+      "imageCount": 18,
+      "gallerySha256": "ed7970a33ac5322f44340c224cfc64aac20a65d56d20788a94cb76c7794558a8",
+      "privateFiles": 13,
+      "privateParts": 47,
+      "privateRawBytes": 313603349,
+      "privateStoredBytes": 79463469,
+      "finishedAt": "2026-12-07T03:14:09.553Z"
+    },
+    "reportBytes": 5833,
+    "reportSha256": "e9745f9765fa38d1b8e4945fcfcf291e21415359f66c49048693e39679f02ce7",
+    "artifactId": 16025223402,
+    "artifactBytes": 2473,
+    "artifactSha256": "0f86d8ab20c6de3673d6558bfd545ad73555358f36fe9077cee46972b1542774",
+    "artifactAuditPassed": true,
+    "nativeTests": {
+      "passed": 135,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "installation": {
+    "runId": 47741394795,
+    "jobId": 146373163411,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47741394795",
+    "report": {
+      "version": 1,
+      "kind": "georgia-native-cycle-report-v1",
+      "market": "georgia",
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "c13af8f3996dd88ab96003a2a05d78dd178b3fe1",
+        "approvedSourceSha": "80a618aa9283f82d6aa1537201e0b474a47ebda7",
+        "markerPath": ".github/market-runs/catalog-next-georgia-cycle.json",
+        "action": "install-presentation"
+      },
+      "owner": {
+        "runId": "47741394795",
+        "attempt": "1",
+        "revision": "c13af8f3996dd88ab96003a2a05d78dd178b3fe1"
+      },
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "sourceRequests": 0,
+      "officialFxRequests": 0,
+      "galleryRequests": 0,
+      "historicalFxRequests": 0,
+      "presentationPrepared": false,
+      "presentationStatus": "not_requested",
+      "pricingInputReads": 0,
+      "restoredGenerations": 1,
+      "preparedGenerations": 0,
+      "hostSessions": 3,
+      "sourceSshSessions": 0,
+      "sourceProviderSessions": 0,
+      "sourceLeaseChecks": 0,
+      "runtimeChanged": false,
+      "leaseReleased": true,
+      "sourceRows": 14600,
+      "rows": 14600,
+      "generationId": "gen_georgia_47739901226_1",
+      "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+      "servingRuntimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "retention": {
+        "completed": true,
+        "cleanupPending": false,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0
+      },
+      "finishedAt": "2026-12-07T03:22:05.189Z"
+    },
+    "reportBytes": 1693,
+    "reportSha256": "e2f8f2066d448512fc3c49f717fbc3e45a88b18872d8ae7a3f10491e71ccb7e4",
+    "artifactId": 16026097183,
+    "artifactBytes": 1265,
+    "artifactSha256": "e307132e65c1e4937a86f5519fc49b40571a1c17927c4896d0105f673f264053",
+    "artifactAuditPassed": true,
+    "nativeTests": {
+      "javascriptPassed": 142,
+      "pythonPassed": 28,
+      "failed": 0,
+      "skipped": 0
+    },
+    "runtimeFieldMeaning": "runtimeSha is the compatible plan; servingRuntimeSha is the actual installed application."
+  },
+  "requiredCi": {
+    "runId": 47739863718,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47739863718",
+    "controllerSha": "e66d98726f45521b0740febc7a9823c25128f535",
+    "conclusion": "success",
+    "controllerTests": {
+      "total": 6569,
+      "passed": 6536,
+      "failed": 0,
+      "historicalSkipped": 33
+    },
+    "runtimeTestsPassed": 333,
+    "webAndEngineTypesPassed": true,
+    "controlledBrowserCases": 6,
+    "decodedScreenshots": 4,
+    "productionAcceptance": false,
+    "artifactId": 16025049087,
+    "artifactBytes": 282941,
+    "artifactSha256": "ba5b692c9fd38db0630de9f08182c396074fe5bdddfed143fc50859d8a17f9a4"
+  },
+  "publicHttp": {
+    "startedAt": "2026-12-07T03:25:23.808101+00:00",
+    "finishedAt": "2026-12-07T03:25:36.508447+00:00",
+    "requests": [
+      {
+        "name": "health.json",
+        "url": "https://avtocena.com/api/health",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:25:23.808198+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:25:29.024529+00:00",
+        "bytes": 217,
+        "sha256": "01c39316b60a00ffd92bb0d9484dedd9bc7d51deb21f131d80c1227c9ab42aec",
+        "headers": {
+          "date": "Mon, 07 Dec 2026 03:25:28 GMT",
+          "content-type": "application/json"
+        }
+      },
+      {
+        "name": "catalog.json",
+        "url": "https://avtocena.com/api/catalog/georgia?market=georgia&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&pageSize=6&page=1&preparedCut=gen_georgia_47739901226_1",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:25:29.026446+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:25:32.712221+00:00",
+        "bytes": 35124,
+        "sha256": "d15299b18b22b984a98a2838e4d62f7b56e59ddd0c0216324fade4e7aff529b9",
+        "headers": {
+          "date": "Mon, 07 Dec 2026 03:25:32 GMT",
+          "content-type": "application/json",
+          "cache-control": "private, no-store",
+          "x-avtocena-georgia-generation": "gen_georgia_47739901226_1",
+          "x-avtocena-georgia-manifest": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+        }
+      },
+      {
+        "name": "detail-900410.html",
+        "url": "https://avtocena.com/cars/offer/e9d3c1484e17b816f8a8be2a/chevrolet-trail-blazer-trailblazer-2022?market=georgia&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:25:32.715651+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:25:36.481077+00:00",
+        "bytes": 325066,
+        "sha256": "026e2ffcdf8a49720ae5493a782a399e876d82fe6ea48fa447637bfa879dcf9b",
+        "headers": {
+          "date": "Mon, 07 Dec 2026 03:25:35 GMT",
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "private, no-cache, no-store, max-age=0, must-revalidate"
+        }
+      }
+    ],
+    "passed": true,
+    "runtimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "generationId": "gen_georgia_47739901226_1",
+    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+    "total": 14600,
+    "comparedOffers": [
+      {
+        "id": "e46172f48368291200902cbf",
+        "totalRub": 4840133,
+        "sourcePrice": 34500,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      },
+      {
+        "id": "d246982d6b2ab62fdcfc98c8",
+        "totalRub": 4840133,
+        "sourcePrice": 34500,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      },
+      {
+        "id": "88d7f9ae8fe13a660c7d627c",
+        "totalRub": 4840133,
+        "sourcePrice": 34500,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      },
+      {
+        "id": "b9a04df210914a01d83e0e09",
+        "totalRub": 4840133,
+        "sourcePrice": 34500,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      },
+      {
+        "id": "e9d3c1484e17b816f8a8be2a",
+        "totalRub": 2124947,
+        "sourcePrice": 16500,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      },
+      {
+        "id": "5081f861acdaef9b64ec7591",
+        "totalRub": 2014388,
+        "sourcePrice": 15200,
+        "currency": "USD",
+        "currentRate": 83.3782,
+        "previousRate": 82.838,
+        "rateDelta": 0.5402000000000129,
+        "monetaryAndDatedFieldsEqual": true
+      }
+    ],
+    "sourceAndPricingDatesPreserved": true,
+    "retries": 0,
+    "redirects": 0,
+    "mutations": 0,
+    "directSupplierRequests": 0
+  },
+  "liveBrowser": {
+    "finishedAt": "2026-12-07T03:29:40.449Z",
+    "passed": true,
+    "catalogUrl": "https://avtocena.com/cars/georgia?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1&page=1",
+    "detailUrl": "https://avtocena.com/cars/offer/e9d3c1484e17b816f8a8be2a/chevrolet-trail-blazer-trailblazer-2022?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "finalUrl": "https://avtocena.com/cars/offer/e9d3c1484e17b816f8a8be2a/chevrolet-trail-blazer-trailblazer-2022?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "catalogPrices": [
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+18,6K",
+        "href": "/cars/offer/e46172f48368291200902cbf/mazda-cx-5-2026?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "4 940 133₽"
+      },
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+18,6K",
+        "href": "/cars/offer/d246982d6b2ab62fdcfc98c8/mazda-cx-5-2026?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "4 940 133₽"
+      },
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+18,6K",
+        "href": "/cars/offer/88d7f9ae8fe13a660c7d627c/mazda-cx-5-2026?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "4 940 133₽"
+      },
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+18,6K",
+        "href": "/cars/offer/b9a04df210914a01d83e0e09/mazda-cx-5-2026?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "4 940 133₽"
+      },
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+8,9K",
+        "href": "/cars/offer/e9d3c1484e17b816f8a8be2a/chevrolet-trail-blazer-trailblazer-2022?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "2 224 947₽"
+      },
+      {
+        "color": "rgb(239, 51, 64)",
+        "delta": "+8,2K",
+        "href": "/cars/offer/5081f861acdaef9b64ec7591/chevrolet-trail-blazer-trailblazer-2022?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "price": "2 114 388₽"
+      }
+    ],
+    "detailInitial": {
+      "price": "2 224 947₽",
+      "color": "rgb(239, 51, 64)",
+      "counter": "1 / 18",
+      "thumbnailButtons": 18
+    },
+    "firstPhoto": [
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, фото 1",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      }
+    ],
+    "secondPhoto": [
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, фото 2",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      }
+    ],
+    "lastPhoto": [
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, фото 18",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      }
+    ],
+    "lastPhotoCounter": "18 / 18",
+    "thumbnails": [
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 1",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 2",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 3",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 4",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 5",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 6",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 7",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 8",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 9",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 10",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 11",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 12",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 13",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 14",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 15",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 16",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 17",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      },
+      {
+        "alt": "Chevrolet Trail Blazer Trailblazer, миниатюра 18",
+        "complete": true,
+        "width": 1620,
+        "height": 1080
+      }
+    ],
+    "fullGalleryPhotos": 18,
+    "fullGalleryDecoded": 18,
+    "backUrl": "https://avtocena.com/cars/georgia?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1&page=1",
+    "sameCityAndCutBack": true,
+    "screenshots": [
+      {
+        "path": "docs/operations/2026-12-07-georgia-presentation-images/catalog.jpg",
+        "bytes": 145134,
+        "sha256": "572016dd3b4116d5a6eb43690ce4ef307b58fc51ad554ea493d4319fd2c02005",
+        "gitBlobSha": "73245f9b98ab8a83726efa0772d3e637a471b12e"
+      },
+      {
+        "path": "docs/operations/2026-12-07-georgia-presentation-images/detail-first.jpg",
+        "bytes": 149205,
+        "sha256": "da4a70bee0fa35dcaf20fc6d2a68f1b309c278a6f6fef368ee64a4fdc983b269",
+        "gitBlobSha": "cf2a2f2145437e3c48a7c541af14b0e0dc22c244"
+      },
+      {
+        "path": "docs/operations/2026-12-07-georgia-presentation-images/detail-last.jpg",
+        "bytes": 152185,
+        "sha256": "eb8313c5decb039ed2d035f84f4f13b984dce9c7f084257701b78b4e45917987",
+        "gitBlobSha": "4b3a88c49a4a7a4f836d186ab32e0710fab2ac2c"
+      }
+    ],
+    "networkTraceCaptured": false,
+    "unrelatedPreexistingRecommendationErrorRepaired": false
+  },
+  "exampleAmounts": {
+    "city": "Новокузнецк",
+    "chevroletBaseRub": 2124947,
+    "chevroletWithCityRub": 2224947,
+    "mazdaBaseRub": 4840133,
+    "mazdaWithCityRub": 4940133,
+    "preserved": true,
+    "indicator": {
+      "currentUsdRub": 83.3782,
+      "currentDate": "2026-12-05",
+      "previousUsdRub": 82.838,
+      "previousDate": "2026-12-04",
+      "deltaFormula": "Math.round(sourcePrice * (83.3782 - 82.838))",
+      "chevroletSourceUsd": 16500,
+      "chevroletDeltaRub": 8913,
+      "chevroletDisplayedDelta": "+8,9K",
+      "mazdaSourceUsd": 34500,
+      "mazdaDeltaRub": 18637,
+      "mazdaDisplayedDelta": "+18,6K",
+      "direction": "up",
+      "priceColor": "rgb(239, 51, 64)",
+      "changesSavedTotal": false
+    }
+  },
+  "coverageLimit": {
+    "nativeCaptureRunId": 47732495393,
+    "savedInspectorRunId": 47734892852,
+    "dispatchedSupplierRequests": 4,
+    "savedStatuses": [
+      403,
+      403,
+      403,
+      200
+    ],
+    "three403BodiesContainedChallengeTitleAndScript": true,
+    "freshGalleryCensusComplete": false,
+    "currentInstalledCompleteGalleryRows": 1,
+    "eligibleRows": 14600,
+    "unattemptedInInstalledPartialCorrection": 14599,
+    "oldArchiveGalleriesSubstituted": false,
+    "laterSupplierRetriesOrRouteChangesPerformed": false
+  },
+  "preservedNeighbors": {
+    "koreaFollower": {
+      "runId": 47741118247,
+      "status": "already_accepted",
+      "generationId": "gen_korea_47646496901_1",
+      "published": false,
+      "leaseReleased": true,
+      "servingRuntimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3"
+    },
+    "uaeFollower": {
+      "runId": 47741118243,
+      "status": "already_accepted",
+      "generationId": "gen_uae_47459875082_1",
+      "published": false,
+      "leaseReleased": true,
+      "servingRuntimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3"
+    },
+    "noNewNeighborPublicCensus": true
+  },
+  "schedule": {
+    "intervalHours": 48,
+    "unchangedSourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "nextDueAt": "2026-12-08T10:42:25.698Z",
+    "nextDueLocal": "2026-12-08 17:42:25.698 Asia/Krasnoyarsk",
+    "futureExecutionObserved": false
+  },
+  "boundaryNotes": [
+    "The user screenshot URL pins the previous immutable generation; the verified new links use gen_georgia_47739901226_1.",
+    "No full-gallery success is claimed for the other 14599 rows.",
+    "Green/down rendering is covered by tests; the live examples are red/up because their saved USD comparison is positive.",
+    "The browser observation is real production; controlled Chromium and synthetic flow results remain separate.",
+    "Raw source HTML, private input capabilities, private keys, nonces and signed media URLs are not included in this public record."
+  ],
+  "futureGalleryRetention": {
+    "sourceCommit": "c8471b09ff49d47810233b6c7d46d9e48faf596c",
+    "sourceTree": "21585ab5ff4e942931b91f21a5f423bb0ac51061",
+    "sourceParent": "36c3030930bc5bb9a3032b4751d83d8e112176c8",
+    "files": 8,
+    "runtimeOrHostChanged": false,
+    "newSupplierOrFxRequests": false,
+    "offlineTests": {
+      "passed": 162,
+      "failed": 0,
+      "skipped": 0,
+      "logBytes": 13376,
+      "logSha256": "6854a3064707f11299e31333656b21635b1d8a90c08f45fae16fe2ee8371dabd"
+    },
+    "oldCodeNegativeControl": {
+      "source": "36c3030930bc5bb9a3032b4751d83d8e112176c8",
+      "observedFailure": "2 !== 18",
+      "logSha256": "a5340ccf910db85c7f0cc754a1d35cbc7e03fea0ab031a458faa21dbbc3fffaf"
+    },
+    "proofs": [
+      "Only a genuine durably recorded current401/403 refusal enables accepted-gallery reuse.",
+      "Exact accepted private receipt, manifest, normalized source, presentation metadata and original raw are verified.",
+      "Stable offer/source IDs, exact sourceURL and original listing cover must match.",
+      "Current valid200 takes priority; old photo observedAt remains old when reused.",
+      "Selected original raw is retained in the new generation own14th immutable file; future replay does not read deleted predecessor objects.",
+      "New monetary values, city ledgers and source/pricing dates are unchanged.",
+      "The supplied normalized snapshot is copied and frozen before firstawait, pinned at start and checked at end.",
+      "Corrupt claimed gallery evidence fails closed; absence of any valid predecessor gallery leaves prior behavior intact."
+    ],
+    "independentSourceReview": "passed",
+    "futureScheduledExecutionObserved": false,
+    "nativeCi": "pending"
+  }
+}

@@ -12,6 +12,7 @@ import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic}
 import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
+import {RETAINED_GALLERY_READ_FILES} from './georgia-retained-gallery.mjs';
 import {GEORGIA_PRESENTATION_INSTALL_OPERATION,readGeorgiaPresentationInstallPlan,assertGeorgiaPresentationCandidate}
  from './georgia-presentation-install.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
@@ -371,8 +372,22 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     await assertAuthority();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
    };
    const requestPresentation=createGeorgiaCyclePresentationRequest({request,unchanged,assertAuthority,report,sourceCount:sourceReference.sourceCount});
+   // The optional predecessor capability is read-only and fixed to the actual
+   // accepted reference observed under this cycle's lease. It cannot read old
+   // source roots, other generations, settings or state, and has no PUT API.
+   const previousReference=Object.freeze(structuredClone(accepted.value.current));
+   if(previousReference.owner)Object.freeze(previousReference.owner);
+   const previousRoot=parserMarketStateModel('georgia').generationRoot(previousReference).slice(0,-1);
+   const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
+    Object.freeze({reference:previousReference,storage:Object.freeze({market:'georgia',
+    assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return storage.assertPrivateBucket();},
+    read:async(key,...args)=>{
+     scope.key(key);need(key===previousRoot+'/complete.json'
+      ||RETAINED_GALLERY_READ_FILES.some(name=>key.startsWith(previousRoot+'/files/'+name+'/')),'presentation_previous_read_scope');
+     await unchanged();await assertAuthority();return storage.read(key,...args);
+    }})});
    const result=await prepare({root,runtimeRoot:georgiaPricingRuntimeDirectory(runnerTemp),runnerTemp,plan:preparationPlan,owner,
-    storage:generationStorage,sourceReference,assertAuthority,onProgress:progress,environment,readObject,requestFx,requestPresentation,now:clock});
+    storage:generationStorage,sourceReference,previousGeneration,assertAuthority,onProgress:progress,environment,readObject,requestFx,requestPresentation,now:clock});
    const reference=result?.reference;
    const emptyPresentation=result?.sourceRows===0&&result?.rows===0&&sourceReference.sourceCount===0;
    need(natural(result?.galleryRequests)&&result.galleryRequests===report.galleryRequests

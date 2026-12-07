@@ -11,6 +11,7 @@ import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
 import {isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
+import {RETAINED_GALLERY_FILE,checkedGeorgiaRetainedGalleries} from './georgia-retained-gallery.mjs';
 import {preparedCurrencyRateComparison} from '../../apps/web/lib/catalog/prepared-price-comparison.ts';
 
 const SHA=/^[a-f0-9]{64}$/,GEN=/^gen_georgia_[1-9]\d*_1$/,AUTO='autopapa_georgia_open';
@@ -26,7 +27,7 @@ const copyNames=['FILTER_SEMANTICS.json','FX_RECEIPT.json','NORMALIZED.json','PR
 const names={details:'details.sqlite',query:'query.sqlite',semantics:'FILTER_SEMANTICS.json',fx:'FX_RECEIPT.json',
   context:'RUNTIME_CONTEXT.json',source:'SOURCE.json',normalized:'NORMALIZED.json',reconciliation:'RECONCILIATION.json',
   dispositions:'DISPOSITIONS.ndjson',manifest:'GENERATION.json',pricingContext:'PRICING_CONTEXT.tar.gz',
-  presentation:'PRESENTATION.json',gallerySource:'GALLERY_SOURCE.ndjson'};
+  presentation:'PRESENTATION.json',gallerySource:'GALLERY_SOURCE.ndjson',retainedGallerySource:RETAINED_GALLERY_FILE};
 const statEqual=(a,b)=>a.ino===b.ino&&a.dev===b.dev&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
 const rateKeys=['currency','cbrRate','nominal','effectiveRate','rateDate','rateSource'];
 const comparisonKeys=['previousEffectiveRate','previousRateDate','rateDelta'];
@@ -257,7 +258,8 @@ async function preparedInput({preparedGeneration,pricingContextArchive,context,s
       'PRICING_CONTEXT.tar.gz':pricingContextArchive},
     expected:{generationId,manifestSha256:proof.manifestSha256,runtimeSha:parent.pricingRuntimeSha,
       sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,sourceRoot:sourceDescriptor.sourceRoot,
-      sourceReceiptSha256:sourceDescriptor.sourceCollectionSha,sourceDescriptorSha256:proof.sourceDescriptorSha256},
+      sourceReceiptSha256:sourceDescriptor.sourceCollectionSha,sourceDescriptorSha256:proof.sourceDescriptorSha256,
+      sourceSnapshotSha256:parent.sourceSnapshotSha256},
     evidence:{preparedInput:binding},enrichment:{version:1,kind:'georgia-prepared-presentation-completion-v1',preparedInput:binding},
     assertInput:()=>{georgiaPreparedGenerationProof(preparedGeneration);
       need(digest(context)===contextDigest&&digest(georgiaSourceDescriptor(source))===sourceDigest,'prepared_inputs_changed');}};
@@ -287,15 +289,15 @@ export async function buildGeorgiaPreparedPresentationGeneration({preparedGenera
 /** The same display-only transformation for a real, unpublished preparation.
  * Its genuine WeakMap proof and all existing source/context guards still apply. */
 export async function buildGeorgiaPreparedPriceComparisonGeneration({preparedGeneration,pricingContextArchive,context,source,
-  generationId,outputDirectory,historicalFx,galleryAccessRefusal,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  generationId,outputDirectory,historicalFx,galleryAccessRefusal,retainedGalleries,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
   need(await assertAuthority()!==false,'authority');
   const input=await preparedInput({preparedGeneration,pricingContextArchive,context,source,generationId});
-  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,historicalFx,galleryAccessRefusal,
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,historicalFx,galleryAccessRefusal,retainedGalleries,
     priceComparisonOnly:true,assertAuthority,onProgress});
 }
 
 async function buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,
-  galleryAccessRefusal,priceComparisonOnly=false,partialGallery,assertAuthority,onProgress}){
+  galleryAccessRefusal,priceComparisonOnly=false,partialGallery,retainedGalleries,assertAuthority,onProgress}){
   const parentDirectory=input.directory,expected=input.expected;
   need(path.isAbsolute(parentDirectory)&&path.normalize(parentDirectory)===parentDirectory
     &&await fs.realpath(parentDirectory)===parentDirectory&&path.isAbsolute(outputDirectory)
@@ -306,6 +308,11 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
   if(galleryAccessRefusal!==undefined)need(priceComparisonOnly&&isVerifiedGeorgiaGalleryAccessRefusal(galleryAccessRefusal)
     &&galleryAccessRefusal.kind==='georgia-saved-gallery-access-refusal-v1'
     &&same(galleryAccessRefusal.historicalFx,fxProof),'gallery_refusal_authority');
+  if(retainedGalleries!==undefined)need(priceComparisonOnly&&input.enrichment.kind==='georgia-prepared-presentation-completion-v1'
+    &&galleryAccessRefusal!==undefined,'retained_gallery_scope');
+  const retained=retainedGalleries===undefined?null:await checkedGeorgiaRetainedGalleries(retainedGalleries,{refusal:galleryAccessRefusal,generationId,
+    sourceSnapshotSha256:input.expected.sourceSnapshotSha256});
+  const retainedById=new Map(retained?.records.map(record=>[record.offerId,record.gallery])??[]);
   const sourcePin=structuredClone(priceComparisonOnly?galleryAccessRefusal?.gallerySourceFile:gallerySourceFile);
   const check=async()=>{need(await assertAuthority()!==false,'authority');input.assertInput?.();};
   await check();const parentPins={},parentIdentities={};
@@ -420,28 +427,36 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     // seal after consuming its replay catches an overlapping writer or swap.
     await checkRaw();await checkParentIdentity();await check();
     await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'output_directory');
-    const paths=Object.fromEntries(Object.entries(names).filter(([key])=>key!=='gallerySource'||sourcePin).map(([key,name])=>[key,path.join(outputDirectory,name)]));
+    const paths=Object.fromEntries(Object.entries(names).filter(([key])=>(key!=='gallerySource'||sourcePin)
+      &&(key!=='retainedGallerySource'||retained)).map(([key,name])=>[key,path.join(outputDirectory,name)]));
     for(const name of copyNames){await fs.copyFile(input.paths[name],path.join(outputDirectory,name),constants.COPYFILE_EXCL);
       await checkedFile(outputDirectory,parentPins[name]);}
     let galleryFile;
     if(sourcePin){await fs.copyFile(sourcePin.filename,paths.gallerySource,constants.COPYFILE_EXCL);
       galleryFile=await sealFile(paths.gallerySource);need(galleryFile.bytes===rawPin.bytes&&galleryFile.sha256===rawPin.sha256,'gallery_copy');}
+    let retainedFile;
+    if(retained){await fs.copyFile(retained.filename,paths.retainedGallerySource,constants.COPYFILE_EXCL);
+      retainedFile=await checkedPath(paths.retainedGallerySource,retained.file);}
     await fs.copyFile(path.join(parentDirectory,'details.sqlite'),paths.details,constants.COPYFILE_EXCL);await fs.chmod(paths.details,0o600);
     db=new DatabaseSync(paths.details,{allowExtension:false});db.exec('PRAGMA trusted_schema=OFF;PRAGMA journal_mode=DELETE;BEGIN;');
     const setOffer=db.prepare('UPDATE offers SET full_json=?,full_sha256=?,projection_json=?,projection_sha256=? WHERE id=?');
     const getCalculation=parentDb.prepare('SELECT json,sha256 FROM calculations WHERE id=?'),setCalculation=db.prepare('UPDATE calculations SET json=?,sha256=? WHERE id=?');
     const getCities=parentDb.prepare('SELECT prices_gzip,sha256 FROM city_ledgers WHERE id=?');
-    const hashes=new Map();let changedRateObjects=0,changedGalleryRows=0,rows=0;
+    const hashes=new Map();let changedRateObjects=0,changedGalleryRows=0,retainedApplied=0,rows=0;
     for(const saved of parentDb.prepare('SELECT * FROM offers ORDER BY id').iterate()){
       need(hash(saved.full_json)===saved.full_sha256&&hash(saved.projection_json)===saved.projection_sha256,'parent_offer_checksum');
       const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),oldFull=structuredClone(full),oldProjection=structuredClone(projection);
       need(full.id===saved.id&&projection.id===saved.id,'offer_identity');
-      if(!priceComparisonOnly&&full.sourceId===AUTO){const gallery=attempts.get(saved.id);updateImages(full,gallery);updateImages(projection,gallery);
+      const imagesAllowed=!priceComparisonOnly||retainedById.has(saved.id);
+      if(imagesAllowed&&full.sourceId===AUTO){const gallery=retainedById.get(saved.id)??attempts.get(saved.id);
+        if(retainedById.has(saved.id)){need(gallery.offerId===full.id&&gallery.sourceOfferId===full.sourceOfferId
+          &&gallery.sourceUrl===parentSourceUrl(full),'retained_offer_binding');retainedApplied++;}
+        updateImages(full,gallery);updateImages(projection,gallery);
         if(!same(full.images,oldFull.images)||full.cardImageUrl!==oldFull.cardImageUrl)changedGalleryRows++;}
       changedRateObjects+=enrichRates(full,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
       changedRateObjects+=enrichRates(projection,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
-      need(same(stripped(full,offerRatePaths,!priceComparisonOnly),stripped(oldFull,offerRatePaths,!priceComparisonOnly))
-        &&same(stripped(projection,offerRatePaths,!priceComparisonOnly),stripped(oldProjection,offerRatePaths,!priceComparisonOnly)),'offer_mutation');
+      need(same(stripped(full,offerRatePaths,imagesAllowed),stripped(oldFull,offerRatePaths,imagesAllowed))
+        &&same(stripped(projection,offerRatePaths,imagesAllowed),stripped(oldProjection,offerRatePaths,imagesAllowed)),'offer_mutation');
       const fullJson=JSON.stringify(full),projectionJson=JSON.stringify(projection),fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       hashes.set(saved.id,{previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha});
@@ -457,7 +472,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       }
       rows++;if(rows%250===0){db.exec('COMMIT;BEGIN;');await check();}
     }
-    need(rows===parent.sourceRows,'row_cardinality');db.exec('COMMIT;');
+    need(rows===parent.sourceRows&&retainedApplied===retainedById.size,'row_cardinality');db.exec('COMMIT;');
     ledger=await fs.open(paths.dispositions,'wx',0o600);const seen=new Set();
     for await(const line of lines(path.join(parentDirectory,'DISPOSITIONS.ndjson'))){
       const row=JSON.parse(line),pin=hashes.get(row.id);
@@ -497,8 +512,12 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     const nextReconciliation={...reconciliation,generationId};
     const files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
       reconciliation:await writeJson(paths.reconciliation,nextReconciliation),dispositions:await sealFile(paths.dispositions)};
+    const scope=retained?'price_comparison_with_retained_galleries':priceComparisonOnly?'price_comparison_only':partialGallery?'partial_saved_gallery':undefined;
+    const retainedEvidence=retained?{...retained.evidence,file:retainedFile}:undefined;
+    const retainedManifest=retainedEvidence?Object.fromEntries(Object.entries(retainedEvidence).filter(([key])=>key!=='records')):undefined;
     const presentation={version:1,kind:'georgia-saved-presentation-evidence-v1',market:'georgia',generationId,
-      ...input.evidence,...(priceComparisonOnly?{scope:'price_comparison_only'}:partialGallery?{scope:'partial_saved_gallery',expectedGallery:partialGallery}:{}),historicalFx:fxProof,
+      ...input.evidence,...(scope?{scope}:{}),...(partialGallery?{expectedGallery:partialGallery}:{}),historicalFx:fxProof,
+      ...(retainedEvidence?{retainedGalleries:retainedEvidence}:{}),
       gallery:{...(sourcePin?{sourceFile:galleryFile,archiveParts:sourcePin.parts,durableReadbackVerified:true}:{}),
         coverage,records:summaries,...(galleryAccessRefusal?{accessRefusal:{kind:galleryAccessRefusal.kind,census:galleryAccessRefusal.census,
           attemptedRows:galleryAccessRefusal.attemptedRows,refusedRows:galleryAccessRefusal.refusedRows,unattemptedRows:galleryAccessRefusal.unattemptedRows,
@@ -508,11 +527,16 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
         sourceFilesPreserved:true,cityLedgersPreserved:true,monetaryFieldsPreserved:true,canonicalOrderPreserved:true},
       changes:{galleryRows:changedGalleryRows,currencyRateObjects:changedRateObjects},published:false};
     files.presentation=await writeJson(paths.presentation,presentation);if(galleryFile)files.gallerySource=galleryFile;
+    if(retainedFile)files.retainedGallerySource=retainedFile;
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
-      presentationEnrichment:{...input.enrichment,...(priceComparisonOnly?{scope:'price_comparison_only'}:partialGallery?{scope:'partial_saved_gallery'}:{}),parentFxReceiptSha256:fx.receiptSha256,
+      presentationEnrichment:{...input.enrichment,...(scope?{scope}:{}),parentFxReceiptSha256:fx.receiptSha256,
+        ...(retainedManifest?{retainedGalleries:retainedManifest}:{}),
         normalizedHistoricalRates:verifiedFx.previousRates,gallery:coverage,evidence:files.presentation,...(galleryFile?{gallerySource:galleryFile}:{}),
         monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true}};
-    await check();await checkParentIdentity();await checkRaw();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
+    await check();await checkParentIdentity();await checkRaw();
+    if(retained)await checkedGeorgiaRetainedGalleries(retained,{refusal:galleryAccessRefusal,generationId,
+      sourceSnapshotSha256:parent.sourceSnapshotSha256});
+    for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
     for(const name of copyNames)await checkedFile(outputDirectory,parentPins[name]);
     for(const file of Object.values(files)){await checkedFile(outputDirectory,file);await fs.chmod(path.join(outputDirectory,file.name),0o400);}
     await fs.chmod(paths.pricingContext,0o400);await check();

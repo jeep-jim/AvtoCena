@@ -78,6 +78,32 @@ test('a preparer cannot invent presentation requests or mark an empty source as 
   });
 });
 
+test('accepted gallery reads are bound to one prior archive and recheck the native invocation and owner before transport',async t=>{
+ for(const change of ['none','invocation','owner'])await t.test(change,async t=>{
+  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=await f.state.read('accepted');
+  const previousRoot=f.scope.generationRoot(f.prior.reference.owner),key=previousRoot+'/complete.json';let archiveReads=0;
+  const read=f.storage.read;f.storage.read=async(...args)=>{if(args[0]===key)archiveReads++;return read(...args);};
+  const result=await run(f,{prepare:async args=>{
+   const previous=args.previousGeneration;assert.deepEqual(previous.reference,before.value.current);
+   assert.deepEqual(Object.keys(previous.storage).sort(),['assertPrivateBucket','market','read']);
+   assert.equal((await previous.storage.read(key)).found,true);assert.equal(archiveReads,1);
+   for(const bad of [f.scope.root+'accepted.json',f.prior.reference.sourceRoot+'collection.json',
+    previousRoot+'/files/SOURCE.json/0-'+'a'.repeat(64),f.scope.generationRoot(args.owner)+'/complete.json',
+    previousRoot.replace('/71/','/999/')+'/complete.json'])
+    await assert.rejects(previous.storage.read(bad),/presentation_previous_read_scope/);
+   assert.equal(archiveReads,1);
+   if(change==='none')return f.deps.prepare(args);
+   if(change==='invocation')await fs.appendFile(path.join(f.root,'reviewed.txt'),'changed before previous-gallery read\n');
+   if(change==='owner')f.setEnabled(false);
+   await assert.rejects(previous.storage.read(key),change==='owner'?/collection_disabled/:/git_unverified/);
+   assert.equal(archiveReads,1);throw Error('georgia_cycle_native_expected_previous_guard');
+  }});
+  if(change==='none')assert.equal(result.status,'accepted',result.errorCode);
+  else{assert.equal(result.completed,false);assert.equal(result.preparedGenerations,0);assert.equal(result.officialFxRequests,0);
+   assert.deepEqual(await f.state.read('accepted'),before);assert.equal(result.leaseReleased,true);}
+ });
+});
+
 test('the cycle default root reaches the native source guard while noncanonical paths still fail',async t=>{
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-cycle-root-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
  const identity={runId:'77',attempt:'1',revision:'a'.repeat(40)};let reached=false;

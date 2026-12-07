@@ -6,12 +6,14 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
-import {buildGeorgiaPreparedPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
+import {buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration,buildGeorgiaPartialPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {completeGeorgiaPreparedPresentation} from '../scripts/catalog-next/georgia-prepared-presentation.mjs';
-import {captureGeorgiaPresentationSources} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
+import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords,georgiaSavedGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
 import {historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
+import {RETAINED_GALLERY_FILE,retainAcceptedGeorgiaGalleries,checkedGeorgiaRetainedGalleries} from '../scripts/catalog-next/georgia-retained-gallery.mjs';
+import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
 
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
@@ -25,12 +27,15 @@ const image=url=>({id:hash(url),url,objectKey:'',checksum:'',size:0,mimeType:''}
 
 // Pricing amounts and the pagination proof below are explicit offline inputs.
 // Actual builders, SQLite, gallery replay and private part writer are exercised.
-function inputs({empty=false}={}){
-  const row={id:hash(AUTO+':'+sourceOfferId).slice(0,24),sourceId:AUTO,sourceOfferId,market:'georgia',offerType:'fixed',status:'active',
+function inputs({empty=false,count:inputCount=1,sourceObservedAt:updatedAt=sourceAt,pricingAsOf:calculatedAt=pricedAt,
+  rawId=sourceOfferId,rawUrl=sourceUrl,cover=medium,base=1234567.4}={}){
+  const row={id:hash(AUTO+':'+rawId).slice(0,24),sourceId:AUTO,sourceOfferId:rawId,market:'georgia',offerType:'fixed',status:'active',
     make:'Chevrolet',model:'Trailblazer',year:2022,fuel:'petrol',engineCc:1300,powerHp:155,mileageKm:60000,
-    sourcePrice:16500,sourceCurrency:'USD',updatedAt:sourceAt,firstSeenAt:sourceAt,images:[image(medium),image(flag)],cardImageUrl:medium,
-    operational:{sourceUrl,raw:{unchanged:'synthetic pricing input with real gallery identity'}}};
-  const count=empty?0:1;
+    sourcePrice:16500,sourceCurrency:'USD',updatedAt,firstSeenAt:updatedAt,images:[image(cover),image(flag)],cardImageUrl:cover,
+    operational:{sourceUrl:rawUrl,raw:{unchanged:'synthetic pricing input with real gallery identity'}}};
+  const count=empty?0:inputCount,rows=Array.from({length:count},(_,index)=>{
+    const id=String(Number(rawId)+index);return {...row,id:hash(AUTO+':'+id).slice(0,24),sourceOfferId:id,
+      operational:{...row.operational,sourceUrl:rawUrl.replace(/\d+$/,id)}};});
   const paginationProof={version:1,kind:'autopapa-observed-next-chain-proof-v1',scopeSha256:'a'.repeat(64),pageCount:1,
     rawRows:count,uniqueSourceIds:count,duplicateRows:0,firstPage:1,terminalPage:1,terminalReceiptSha256:'b'.repeat(64),
     fixedRequestScope:true,continuousObservedNext:true,terminalPagerProven:true,allCanonicalRowsAccountedFor:true,
@@ -38,17 +43,17 @@ function inputs({empty=false}={}){
   const providers=[{sourceId:AUTO,status:'captured_complete',sourceCount:count,pageCount:1,rawRows:count,paginationProof},
     {sourceId:MY,status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null}];
   const source={identity:{runId:'90',attempt:'1',revision:'d'.repeat(40)},sourceRoot:'catalog/market-rebuild/v1/georgia/runs/90/1/source/',
-    collection:{key:'collection.json',bytes:1000,sha256:'c'.repeat(64)},sourceStartedAt:sourceAt,sourceObservedAt:sourceAt,sourceFinishedAt:sourceAt,
+    collection:{key:'collection.json',bytes:1000,sha256:'c'.repeat(64)},sourceStartedAt:updatedAt,sourceObservedAt:updatedAt,sourceFinishedAt:updatedAt,
     sourceCount:count,captureComplete:true,marketCoverageComplete:false,requiredSourceIds:[AUTO,MY],providers,
     paginationProof:{version:1,kind:'georgia-provider-pagination-proof-v1',scopeSha256:'f'.repeat(64),rawRows:count,uniqueSourceIds:count,providers}};
-  const normalizedSnapshot={version:1,updatedAt:sourceAt,sourceCount:count,items:empty?[]:[row]},semanticModels=[{make:row.make,model:row.model,aliases:[],makeAliases:[]}];
+  const normalizedSnapshot={version:1,updatedAt,sourceCount:count,items:rows},semanticModels=[{make:row.make,model:row.model,aliases:[],makeAliases:[]}];
   const rate={currency:'USD',cbrRate:83.3782,nominal:1,effectiveRate:83.3782,rateDate:'2026-12-05',rateSource:'cbr_live'};
-  const fxReceipt={version:1,market:'georgia',runId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',pricingAsOf:pricedAt,observedAt:pricedAt,rates:{USD:rate}};
+  const fxReceipt={version:1,market:'georgia',runId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',pricingAsOf:calculatedAt,observedAt:calculatedAt,rates:{USD:rate}};
   const fxBatch={receipt:fxReceipt,receiptSha256:digest(fxReceipt)};
-  const receipt={version:1,kind:'georgia-pricing-context-v1',market:'georgia',pricingMarket:'georgia',runtimeSha,sourceObservedAt:sourceAt,pricingAsOf:pricedAt,
+  const receipt={version:1,kind:'georgia-pricing-context-v1',market:'georgia',pricingMarket:'georgia',runtimeSha,sourceObservedAt:updatedAt,pricingAsOf:calculatedAt,
     sourceBinding:{sourceCollectionSha:source.collection.sha256,sourceDescriptorSha256:digest(georgiaSourceDescriptor(source))},
     sourceSnapshotSha256:digest(normalizedSnapshot),semanticModelsSha256:digest(semanticModels),counts:{sourceOffers:count},fxBatch};
-  const context={receipt,receiptSha256:digest(receipt)},base=1234567.4,currencyRate={...rate,sourcePrice:row.sourcePrice,sourcePriceRub:1375740};
+  const context={receipt,receiptSha256:digest(receipt)},currencyRate={...rate,sourcePrice:row.sourcePrice,sourcePriceRub:1375740};
   const preparedRow={...row,totalRub:base,sellerPriceRub:1375740,catalogPricingMode:'seller',calculationStatus:'needs_data',
     calculationSnapshot:{currencyRate},savedCalculationPreview:{version:'offline',totalRub:base,currencyRate:{...currencyRate},deliveryCity:''}};
   const prices={baseRub:base,values:{},quoteStatuses:{},patches:{}};
@@ -56,41 +61,232 @@ function inputs({empty=false}={}){
     prices.values[key]=totalRub;prices.quoteStatuses[key]=quote.status;prices.patches[key]={totalRub,deliveryQuote:quote,
       breakdownPatch:{replace:[{id:'rf-delivery',amountRub:quote.amountRub,amountType:'fixed'}],order:['car','rf-delivery']}};}
   const preparedBatch={version:1,kind:'georgia-pricing-batch-v1',completed:true,market:'georgia',pricingMarket:'georgia',
-    contextReceiptSha256:context.receiptSha256,sourceCollectionSha:source.collection.sha256,runtimeSha,sourceObservedAt:sourceAt,pricingAsOf:pricedAt,
+    contextReceiptSha256:context.receiptSha256,sourceCollectionSha:source.collection.sha256,runtimeSha,sourceObservedAt:updatedAt,pricingAsOf:calculatedAt,
     networkAttempts:0,storageWrites:0,unsealedReads:0,deliveryCities:[city],deliveryTariffVersion:DELIVERY_TARIFF_VERSION,
-    deliveryQuoteStatuses:{[city]:quoteCityDelivery(city,'georgia').status},offers:[preparedRow],
-    dispositions:[{id:row.id,sourceOfferId,admitted:true,state:'priced',reason:'saved_scenario',missing:[]}],cityPrices:{[row.id]:prices},
-    calculations:{[row.id]:{path:'saved_scenario',parameters:{year:2022,fuel:'petrol',engineCc:1300,powerHp:155},
+    deliveryQuoteStatuses:{[city]:quoteCityDelivery(city,'georgia').status},offers:rows.map(value=>({...preparedRow,...value})),
+    dispositions:rows.map(value=>({id:value.id,sourceOfferId:value.sourceOfferId,admitted:true,state:'priced',reason:'saved_scenario',missing:[]})),
+    cityPrices:Object.fromEntries(rows.map(value=>[value.id,structuredClone(prices)])),
+    calculations:Object.fromEntries(rows.map(value=>[value.id,{path:'saved_scenario',parameters:{year:2022,fuel:'petrol',engineCc:1300,powerHp:155},
       calculation:{totalRub:base,currencyRate:{...currencyRate},deliveryQuote:quoteCityDelivery('','georgia'),warnings:[],
-        breakdown:[{id:'car',amountRub:base,amountType:'fixed'},{id:'rf-delivery',amountRub:0,amountType:'fixed'}]}}}};
-  if(empty){preparedBatch.offers=[];preparedBatch.dispositions=[];preparedBatch.cityPrices={};preparedBatch.calculations={};}
+        breakdown:[{id:'car',amountRub:base,amountType:'fixed'},{id:'rf-delivery',amountRub:0,amountType:'fixed'}]}}]))};
   return {source,context,normalizedSnapshot,semanticModels,fxBatch,preparedBatch};
 }
-async function fixture(t,{galleryStatus=200,empty=false}={}){
+async function fixture(t,{galleryStatus=200,empty=false,owner:selectedOwner=owner,objects:sharedObjects,inputOptions={},now=observedAt}={}){
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-prepared-presentation-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
-  const input=inputs({empty}),generation=await buildGeorgiaGeneration({...input,generationId,outputDirectory:path.join(root,'generation')});
+  const generationId='gen_georgia_'+selectedOwner.runId+'_'+selectedOwner.attempt;
+  const input=inputs({...inputOptions,empty}),generation=await buildGeorgiaGeneration({...input,generationId,outputDirectory:path.join(root,'generation')});
   const pricingContextArchive=path.join(root,'PRICING_CONTEXT.tar.gz');
   await fs.writeFile(pricingContextArchive,'explicit offline archive bytes; the actual native archiver has separate replay tests');
   const prepared={...input,generation,paths:{directory:root,generation:path.join(root,'generation')}};
-  const objects=new Map(),events=[],requests=[];
+  const objects=sharedObjects??new Map(),events=[],requests=[];
   const rawStorage={market:'georgia',assertPrivateBucket:async()=>({verified:true}),
     read:async key=>{events.push({kind:'read',key});return objects.has(key)?{found:true,data:Buffer.from(objects.get(key))}:{found:false,data:null};},
     write:async(key,bytes,condition)=>{assert.deepEqual(condition,{ifNoneMatch:'*'});assert.equal(objects.has(key),false);
       events.push({kind:'write',key});objects.set(key,Buffer.from(bytes));}};
-  const storage=createPrivateParserGenerationStorage({market:'georgia',owner,storage:rawStorage});
+  const storage=createPrivateParserGenerationStorage({market:'georgia',owner:selectedOwner,storage:rawStorage});
   const html=await fs.readFile(new URL('./fixtures/catalog-next/autopapa-gallery-900410.html',import.meta.url));
   const historical=historicalGeorgiaFxRequest(input.fxBatch);
+  const targets=new Map(input.normalizedSnapshot.items.map(row=>[row.operational.sourceUrl,row]));
   const request=async(url,options)=>{requests.push({url,method:options.method});
-    assert.ok(url===sourceUrl||url===historical.requestUrl,'no source listing/current FX/other target');
-    const response=new Response(url===sourceUrl?(galleryStatus===200?html:'source unavailable'):fxXml,
-      {status:url===sourceUrl?galleryStatus:200,headers:{'content-type':url===sourceUrl?'text/html':'application/xml'}});
+    assert.ok(targets.has(url)||url===historical.requestUrl,'no source listing/current FX/other target');
+    const status=targets.has(url)?(typeof galleryStatus==='function'?galleryStatus(targets.get(url)):galleryStatus):200;
+    const response=new Response(targets.has(url)?(status===200?html.toString().replaceAll('900410',targets.get(url).sourceOfferId):'source unavailable'):fxXml,
+      {status,headers:{'content-type':targets.has(url)?'text/html':'application/xml'}});
     Object.defineProperty(response,'url',{value:url});return response;};
-  return {root,input,prepared,pricingContextArchive,objects,events,requests,storage,rawStorage,historical,
-    args:{prepared,pricingContextArchive,owner,storage,assertAuthority:async()=>true,request,now:()=>observedAt}};
+  return {root,input,prepared,pricingContextArchive,objects,events,requests,storage,rawStorage,historical,owner:selectedOwner,
+    args:{prepared,pricingContextArchive,owner:selectedOwner,storage,assertAuthority:async()=>true,request,now:()=>now}};
 }
 const connect=filename=>new DatabaseSync(filename,{readOnly:true,allowExtension:false});
 async function fileHashes(directory){return Object.fromEntries(await Promise.all((await fs.readdir(directory)).map(async name=>
   [name,hash(await fs.readFile(path.join(directory,name)))])));}
+async function saveGeneration(f,generation){
+  const files=generation.files?.['GENERATION.json']?generation.files:{
+    ...Object.fromEntries(Object.values(generation.manifest.files).map(pin=>[pin.name,path.join(f.prepared.paths.generation,pin.name)])),
+    'GENERATION.json':generation.manifestPath,'PRICING_CONTEXT.tar.gz':f.pricingContextArchive};
+  const manifest=generation.manifest,saved=await savePrivateParserGeneration({market:'georgia',owner:f.owner,storage:f.storage,files,
+    binding:{market:'georgia',generationId:manifest.generationId,runtimeSha,sourceDescriptorSha256:manifest.files.source.sha256,
+      generationManifestSha256:generation.manifestSha256}});
+  const reference={generationId:manifest.generationId,manifestSha256:generation.manifestSha256,
+    sourceObservedAt:manifest.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,runtimeSha,owner:f.owner,
+    sourceRoot:manifest.source.sourceRoot,sourceReceiptSha256:manifest.source.sourceCollectionSha,receiptSha256:saved.receiptSha256};
+  return {...saved,reference,previousGeneration:{reference,storage:{market:'georgia',read:f.rawStorage.read,
+    assertPrivateBucket:f.rawStorage.assertPrivateBucket}}};
+}
+function detail(generation,id){const db=connect(generation.paths.details);try{return JSON.parse((id
+  ?db.prepare('SELECT full_json FROM offers WHERE id=?').get(id):db.prepare('SELECT full_json FROM offers ORDER BY id').get()).full_json);}finally{db.close();}}
+async function acceptedGallery(t,{partial=false}={}){
+  const f=await fixture(t,{inputOptions:{count:partial?2:1}});
+  if(!partial){const result=await completeGeorgiaPreparedPresentation(f.args);return {f,generation:result.generation,...await saveGeneration(f,result.generation)};}
+  const base=await fixture(t,{owner:{...owner,runId:'90'},inputOptions:{count:2},objects:f.objects});
+  const saved=await saveGeneration(base,base.prepared.generation);
+  await fs.copyFile(base.pricingContextArchive,path.join(base.prepared.paths.generation,'PRICING_CONTEXT.tar.gz'));
+  const directory=path.join(f.root,'partial-source');await fs.mkdir(directory);
+  const captured=await captureGeorgiaPresentationSources({offers:base.input.normalizedSnapshot.items.slice(0,1),currentFxBatch:base.input.fxBatch,
+    directory,storage:f.storage,assertAuthority:async()=>true,request:f.args.request,now:()=>observedAt});
+  const records=[];for await(const record of verifiedGeorgiaGalleryRecords(captured.gallerySourceFile))records.push(record);
+  const row=records[0],expectedGallery={sourceId:AUTO,sourceOfferId:row.sourceOfferId,offerId:row.offerId,sourceUrl:row.sourceUrl,
+    observedAt:row.observedAt,body:row.body,imageCount:row.gallery.images.length,gallerySha256:row.gallery.gallerySha256};
+  const generation=await buildGeorgiaPartialPresentationGeneration({parentDirectory:base.prepared.paths.generation,parentReceipt:saved.receipt,
+    expectedParentReference:saved.reference,generationId,outputDirectory:path.join(f.root,'partial-generation'),galleryRecords:records,
+    gallerySourceFile:captured.gallerySourceFile,historicalFx:captured.historicalFx,expectedGallery});
+  return {f,generation,...await saveGeneration(f,generation)};
+}
+
+test('a genuine later refusal preserves a previously imported gallery, its old date and its own raw proof while keeping new prices',async t=>{
+  const prior=await acceptedGallery(t,{partial:true});
+  assert.equal(prior.generation.presentation.scope,'partial_saved_gallery');
+  assert.equal(prior.generation.presentation.gallery.coverage.completeRows,1);
+  const f=await fixture(t,{galleryStatus:403,objects:prior.f.objects,owner:{...owner,runId:'92'},
+    now:'2026-12-08T11:30:00.000Z',inputOptions:{count:2,sourceObservedAt:'2026-12-08T10:42:25.698Z',pricingAsOf:'2026-12-08T11:22:14.100Z',base:2345678.25}});
+  const before=await fileHashes(f.prepared.paths.generation);
+  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration});
+  const next=result.generation,proof=next.presentation.retainedGalleries;
+  assert.equal(detail(next,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18,'the previously accepted gallery must survive the later source refusal');
+  assert.equal(proof.retainedRows,1);assert.equal(proof.currentCaptureRows,0);assert.equal(proof.records.length,1);
+  assert.equal(proof.records[0].observedAt,observedAt);assert.equal(proof.records[0].imageCount,18);
+  assert.equal(proof.records[0].origin.reference.generationId,generationId);
+  assert.equal(next.manifest.sourceObservedAt,f.input.source.sourceObservedAt);assert.equal(next.manifest.pricingAsOf,f.input.context.receipt.pricingAsOf);
+  assert.equal(next.manifest.presentationEnrichment.gallery.galleryComplete,false);assert.equal(next.manifest.presentationEnrichment.gallery.completeRows,0);
+  assert.equal(result.presentationStatus,'price_comparison_with_retained_galleries_after_refusal');
+  assert.equal(result.galleryRequests,2);assert.equal(result.historicalFxRequests,1);assert.equal(f.requests.length,3);
+  const db=connect(next.paths.details),old=connect(f.prepared.generation.paths.details);
+  try{
+    const rows=db.prepare('SELECT full_json FROM offers ORDER BY id').all().map(row=>JSON.parse(row.full_json));
+    assert.equal(rows.find(row=>row.sourceOfferId===sourceOfferId).images.length,18);
+    assert.deepEqual(rows.find(row=>row.sourceOfferId==='900411').images,f.input.normalizedSnapshot.items[1].images);
+    for(const row of rows)assert.equal(row.totalRub,2345678.25);
+    assert.deepEqual(db.prepare('SELECT * FROM city_ledgers ORDER BY id').all(),old.prepare('SELECT * FROM city_ledgers ORDER BY id').all());
+  }finally{db.close();old.close();}
+  assert.deepEqual(await fileHashes(f.prepared.paths.generation),before);
+  for(const name of ['SOURCE.json','FX_RECEIPT.json','RUNTIME_CONTEXT.json','NORMALIZED.json'])
+    assert.deepEqual(await fs.readFile(next.files[name]),await fs.readFile(path.join(f.prepared.paths.generation,name)));
+  const saved=await saveGeneration(f,next);assert.equal(saved.receipt.files.length,14);
+  const ownRaw=saved.receipt.files.find(file=>file.name===RETAINED_GALLERY_FILE);assert.equal(ownRaw.sha256,proof.file.sha256);
+  assert.ok(ownRaw.parts.every(part=>part.key.startsWith(f.storage.root+'/files/'+RETAINED_GALLERY_FILE+'/')));
+  const restored=await restorePrivateParserGeneration({market:'georgia',owner:f.owner,storage:f.storage,expectedReceiptSha256:saved.receiptSha256,
+    outputDirectory:path.join(f.root,'retained-readback'),names:[RETAINED_GALLERY_FILE]});
+  assert.equal(hash(await fs.readFile(restored.paths[RETAINED_GALLERY_FILE])),proof.file.sha256);
+  // Simulate retirement of every predecessor object. The next cycle may read
+  // only its immediate accepted generation, never the old raw owner again.
+  for(const key of [...f.objects.keys()])if(!key.startsWith(f.storage.root+'/'))f.objects.delete(key);
+  const later=await fixture(t,{galleryStatus:401,objects:f.objects,owner:{...owner,runId:'93'},inputOptions:{count:2,base:3456789.5},now:'2026-12-10T11:30:00.000Z'});
+  const replay=await completeGeorgiaPreparedPresentation({...later.args,previousGeneration:saved.previousGeneration});
+  const record=replay.generation.presentation.retainedGalleries.records[0];
+  assert.equal(record.observedAt,observedAt);assert.equal(record.imageCount,18);
+  assert.equal(record.origin.reference.generationId,generationId);assert.equal(replay.galleryRequests,2);assert.equal(replay.historicalFxRequests,1);
+  assert.ok(f.events.filter(event=>event.kind==='read').some(event=>event.key.includes(RETAINED_GALLERY_FILE)));
+});
+
+test('absence is a no-op only when the accepted receipt and manifest genuinely contain no gallery proof',async t=>{
+  const prior=await fixture(t),saved=await saveGeneration(prior,prior.prepared.generation);
+  const f=await fixture(t,{galleryStatus:403,objects:prior.objects,owner:{...owner,runId:'92'}});
+  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:saved.previousGeneration});
+  assert.equal(result.presentationStatus,'price_comparison_only_gallery_access_refused');
+  assert.deepEqual(detail(result.generation).images,f.input.normalizedSnapshot.items[0].images);
+  assert.equal(result.files[RETAINED_GALLERY_FILE],undefined);
+  assert.ok(prior.events.filter(event=>event.kind==='read').every(event=>!event.key.includes('/PRESENTATION.json/')));
+});
+
+test('a changed offer ID, source URL or original cover does not inherit a previous gallery',async t=>{
+  for(const [label,inputOptions] of Object.entries({id:{rawId:'900411',rawUrl:sourceUrl.replace('900410','900411')},
+    url:{rawUrl:sourceUrl.replace('trailblazer','tahoe')},cover:{cover:medium.replace('613','614')}}))await t.test(label,async t=>{
+    const prior=await acceptedGallery(t),f=await fixture(t,{galleryStatus:403,objects:prior.f.objects,owner:{...owner,runId:'92'},inputOptions});
+    const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration});
+    assert.equal(result.files[RETAINED_GALLERY_FILE],undefined);
+    assert.deepEqual(detail(result.generation).images,f.input.normalizedSnapshot.items[0].images);
+  });
+});
+
+test('a fresh parsed 200 wins without opening the previous archive; a 200 inside a refused batch also wins',async t=>{
+  const prior=await acceptedGallery(t);
+  const success=await fixture(t,{owner:{...owner,runId:'92'},objects:prior.f.objects,now:'2026-12-08T11:30:00.000Z'});
+  const never=()=>assert.fail('a complete fresh gallery needs no previous archive');
+  const fresh=await completeGeorgiaPreparedPresentation({...success.args,previousGeneration:{reference:prior.reference,storage:{read:never,assertPrivateBucket:never}}});
+  assert.equal(fresh.generation.presentation.gallery.records[0].observedAt,'2026-12-08T11:30:00.000Z');
+  assert.equal(fresh.files[RETAINED_GALLERY_FILE],undefined);
+  const mixed=await fixture(t,{owner:{...owner,runId:'93'},objects:prior.f.objects,inputOptions:{count:2},
+    galleryStatus:row=>row.sourceOfferId===sourceOfferId?200:403,now:'2026-12-08T11:40:00.000Z'});
+  const result=await completeGeorgiaPreparedPresentation({...mixed.args,previousGeneration:prior.previousGeneration});
+  const proof=result.generation.presentation.retainedGalleries;
+  assert.equal(proof.retainedRows,0);assert.equal(proof.currentCaptureRows,1);
+  assert.equal(proof.records[0].observedAt,'2026-12-08T11:40:00.000Z');assert.equal(proof.records[0].mode,'current_capture');
+  assert.equal(proof.records[0].origin.kind,'current_capture');assert.equal(proof.records[0].origin.generationId,'gen_georgia_93_1');
+  assert.equal(proof.records[0].imageCount,18);assert.equal(result.galleryRequests,2);assert.equal(result.historicalFxRequests,1);
+});
+
+test('an HTTP 200 challenge in a refused batch cannot become fresh gallery authority or silently revive old photos',async t=>{
+  const prior=await acceptedGallery(t),f=await fixture(t,{owner:{...owner,runId:'92'},objects:prior.f.objects,inputOptions:{count:2},
+    galleryStatus:row=>row.sourceOfferId===sourceOfferId?200:403});
+  const request=async(url,options)=>{const response=await f.args.request(url,options);if(url!==sourceUrl)return response;
+    const challenge=new Response('<html><title>Access check</title></html>',{status:200,headers:{'content-type':'text/html'}});
+    Object.defineProperty(challenge,'url',{value:url});return challenge;};
+  await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request,previousGeneration:prior.previousGeneration}),/autopapa_gallery_/);
+  await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+  assert.equal(f.requests.length,3);assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
+});
+
+test('declared prior proof that is missing, changed, or rebound fails closed instead of silently dropping photos',async t=>{
+  for(const change of ['receipt','presentation_missing','presentation_bytes','normalized_bytes','raw_missing','raw_bytes','reference','authority'])await t.test(change,async t=>{
+    const prior=await acceptedGallery(t),f=await fixture(t,{galleryStatus:403,objects:prior.f.objects,owner:{...owner,runId:'92'}});
+    const ref=structuredClone(prior.reference),part=name=>prior.receipt.files.find(file=>file.name===name).parts[0].key;
+    if(change==='receipt')prior.f.objects.set(prior.f.storage.root+'/complete.json',Buffer.from('{}'));
+    if(change==='presentation_missing')prior.f.objects.delete(part('PRESENTATION.json'));
+    if(change==='presentation_bytes')prior.f.objects.set(part('PRESENTATION.json'),Buffer.from('{}'));
+    if(change==='normalized_bytes')prior.f.objects.set(part('NORMALIZED.json'),Buffer.from('{}'));
+    if(change==='raw_missing')prior.f.objects.delete(part('GALLERY_SOURCE.ndjson'));
+    if(change==='raw_bytes')prior.f.objects.set(part('GALLERY_SOURCE.ndjson'),Buffer.from('{}'));
+    if(change==='reference')ref.manifestSha256='0'.repeat(64);
+    let authorized=true;
+    const storage={...prior.previousGeneration.storage,read:async(...args)=>{const result=await prior.f.rawStorage.read(...args);
+      if(change==='authority')authorized=false;return result;}};
+    await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{reference:ref,storage},assertAuthority:async()=>authorized}),
+      /(?:parser_generation_|parser_private_|georgia_retained_gallery_|georgia_prepared_presentation_authority)/);
+    await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+    assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
+  });
+});
+
+test('retained proof is process-authorized and the extra private object remains Georgia-only',async()=>{
+  await assert.rejects(retainAcceptedGeorgiaGalleries({refusal:{kind:'georgia-saved-gallery-access-refusal-v1'},assertAuthority:async()=>true}),/refusal_authority/);
+  await assert.rejects(checkedGeorgiaRetainedGalleries({records:[]},{refusal:{},generationId}),/proof_authority/);
+  const tail='runs/91/1/generation/files/'+RETAINED_GALLERY_FILE+'/0-'+'a'.repeat(64);
+  assert.equal(parserMarketScope('georgia').key('catalog/market-rebuild/v1/georgia/'+tail),'catalog/market-rebuild/v1/georgia/'+tail);
+  assert.throws(()=>parserMarketScope('green').key('catalog/market-rebuild/v1/green/'+tail),/parser_market_scope_key/);
+});
+
+test('a genuine retained proof cannot be rebound to another prepared snapshot of the same generation and offer',async t=>{
+  const prior=await acceptedGallery(t),selectedOwner={...owner,runId:'92'};
+  const f=await fixture(t,{galleryStatus:403,owner:selectedOwner,objects:prior.f.objects});
+  const other=await fixture(t,{owner:selectedOwner,inputOptions:{cover:medium.replace('613','614')}});
+  await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration,
+    buildComparison:args=>buildGeorgiaPreparedPriceComparisonGeneration({...args,preparedGeneration:other.prepared.generation,
+      context:other.prepared.context,source:other.prepared.source,pricingContextArchive:other.pricingContextArchive,
+      outputDirectory:path.join(other.root,'wrong-snapshot')})}),/georgia_retained_gallery_proof_authority/);
+  await assert.rejects(fs.stat(path.join(other.root,'wrong-snapshot','GENERATION.json')),{code:'ENOENT'});
+  assert.equal(f.requests.length,2);assert.equal(other.requests.length,0);
+});
+
+test('changing the supplied snapshot during the awaited post-cover authority check cannot mint a proof for the changed snapshot',async t=>{
+  const prior=await acceptedGallery(t),f=await fixture(t,{galleryStatus:403,owner:{...owner,runId:'92'},objects:prior.f.objects});
+  const captureDirectory=path.join(f.root,'mutating-capture');await fs.mkdir(captureDirectory);let refusal;
+  try{await captureGeorgiaPresentationSources({offers:f.input.normalizedSnapshot.items,currentFxBatch:f.input.fxBatch,
+    directory:captureDirectory,storage:f.storage,assertAuthority:async()=>true,request:f.args.request,now:()=>observedAt});}
+  catch(error){refusal=georgiaSavedGalleryAccessRefusal(error);}
+  assert.ok(refusal);
+  const snapshot=structuredClone(f.input.normalizedSnapshot),directory=path.join(f.root,'mutating-retained');let mutated=false;
+  await assert.rejects(retainAcceptedGeorgiaGalleries({previous:prior.previousGeneration,refusal,owner:f.owner,snapshot,directory,
+    assertAuthority:async()=>{
+      // This awaited callback runs after the initial matching cover check and
+      // after the output file exists, but before the selected raw is copied.
+      if(!mutated&&await fs.stat(path.join(directory,RETAINED_GALLERY_FILE)).then(()=>true,()=>false)){
+        const row=structuredClone(snapshot.items[0]),cover=medium.replace('613','614');
+        row.cardImageUrl=cover;row.images[0]=image(cover);snapshot.items=[row];mutated=true;
+      }
+      return true;
+    }}),/georgia_retained_gallery_snapshot_changed/);
+  assert.equal(mutated,true);assert.equal(f.requests.length,2);
+  assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
+});
 
 test('a normal preparation captures the complete saved gallery and older comparison before its only private save',async t=>{
   const f=await fixture(t),before=await fileHashes(f.prepared.paths.generation),result=await completeGeorgiaPreparedPresentation(f.args);

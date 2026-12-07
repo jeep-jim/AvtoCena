@@ -7,6 +7,7 @@ import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,verifiedGe
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
+import {retainAcceptedGeorgiaGalleries} from './georgia-retained-gallery.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -21,7 +22,7 @@ const freeze=value=>{if(value&&typeof value==='object'){for(const child of Objec
  * A durably recorded gallery access refusal may still complete the independent
  * historical comparison, retaining every existing image and the refusal raw
  * file. Other failures leave the accepted catalog and cadence untouched. */
-export async function completeGeorgiaPreparedPresentation({prepared,pricingContextArchive,owner,storage,
+export async function completeGeorgiaPreparedPresentation({prepared,pricingContextArchive,owner,storage,previousGeneration,
   assertAuthority,request,now=()=>new Date().toISOString(),onProgress=async()=>{},
   capture=captureGeorgiaPresentationSources,build=buildGeorgiaPreparedPresentationGeneration,
   buildComparison=buildGeorgiaPreparedPriceComparisonGeneration}={}){
@@ -88,8 +89,10 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       &&refusal.unattemptedRows===targets.length-attempts.size&&counts.galleryRequests>=attempts.size,'refusal_result');
     else need(attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
     await check();await verifyUnchanged();
+    const retained=refusal?await retainAcceptedGeorgiaGalleries({previous:previousGeneration,refusal,owner,snapshot,
+      directory:path.join(directory,'retained-galleries'),assertAuthority:check}):null;
     const generation=refusal?await buildComparison({...input,outputDirectory,historicalFx:captured.historicalFx,
-      galleryAccessRefusal:refusal,onProgress}):await build({...input,outputDirectory,
+      galleryAccessRefusal:refusal,...(retained?{retainedGalleries:retained}:{}),onProgress}):await build({...input,outputDirectory,
       galleryRecords:verifiedGeorgiaGalleryRecords(captured.gallerySourceFile),gallerySourceFile:captured.gallerySourceFile,
       historicalFx:captured.historicalFx,onProgress});
     const manifest=generation?.manifest,enrichment=manifest?.presentationEnrichment;
@@ -104,7 +107,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
         contextReceiptSha256:prepared.context.receiptSha256})
       &&enrichment.parent===undefined&&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true
       &&enrichment.sourceAndPricingDatesPreserved===true,'completion_proof');
-    if(refusal)need(enrichment.scope==='price_comparison_only'&&enrichment.gallery?.status==='access_refused'
+    if(refusal)need(enrichment.scope===(retained?'price_comparison_with_retained_galleries':'price_comparison_only')&&enrichment.gallery?.status==='access_refused'
       &&enrichment.gallery.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===refusal.attemptedRows
       &&enrichment.gallery.unattemptedRows===refusal.unattemptedRows&&enrichment.gallery.completeRows===0
       &&enrichment.gallery.galleryComplete===false&&generation.files['GALLERY_SOURCE.ndjson'],'gallery_refusal_result');
@@ -112,7 +115,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       &&natural(enrichment.gallery.completeRows)&&enrichment.gallery.completeRows<=targets.length,'gallery_result');
     await check();await verifyUnchanged();
     return {generation,files:generation.files,presentationPrepared:true,...counts,
-      ...(refusal?{presentationStatus:'price_comparison_only_gallery_access_refused'}:{})};
+      ...(refusal?{presentationStatus:retained?'price_comparison_with_retained_galleries_after_refusal':'price_comparison_only_gallery_access_refused'}:{})};
   }catch(error){
     // Native entry counters independently record every dispatched request,
     // including failures. These aggregates are useful to direct callers too.

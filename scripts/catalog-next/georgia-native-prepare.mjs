@@ -139,7 +139,7 @@ export async function archiveGeorgiaPricingContext({directory,filename,assertAut
  * caller. This wrapper grants no host, pointer, state/CAS, list or delete action.
  * A later cycle supplies its freshly verified sourceReference in the same shape.
  */
-export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,
+export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,previousGeneration,
  assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,
  requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
  validateGeorgiaPreparationPlan(plan);validateGeorgiaSourceReference(sourceReference);parserMarketScope('georgia').generationRoot(owner);
@@ -174,7 +174,7 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
  await archiveGeorgiaPricingContext({directory:prepared.paths.pricingContext,filename,assertAuthority,
   verifyContext:directory=>openGeorgiaPricingContext({directory,runtimeRoot,expectedReceiptSha256:prepared.context.receiptSha256})});
  const privateStorage=createPrivateParserGenerationStorage({market:'georgia',owner,storage});
- const presentation=await completePresentation({prepared,pricingContextArchive:filename,owner,storage:privateStorage,
+ const presentation=await completePresentation({prepared,pricingContextArchive:filename,owner,storage:privateStorage,previousGeneration,
   assertAuthority,request:requestPresentation,now,onProgress});
  const empty=prepared.generation.manifest.sourceRows===0&&prepared.generation.manifest.rows===0;
  need(empty?presentation?.presentationPrepared===false&&presentation.presentationStatus==='not_applicable_empty_source'
