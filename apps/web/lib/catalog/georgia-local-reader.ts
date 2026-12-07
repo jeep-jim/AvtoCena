@@ -290,6 +290,9 @@ function mark<T extends object>(state:State,row:T):T{
 function localFacets(state:State,params:any){const value=state.query.facets(params);return {...value,markets:['georgia'],models:value.models.map(({make,model}:any)=>({make,model}))};}
 function compileRequest(state:State,params:Record<string,any>){
   const normalized={...params};
+  // The filter form sends budget; APIs may already supply budgetTo. Preserve an
+  // explicit canonical bound and validate the alias through the same path.
+  if(normalized.budgetTo===undefined||normalized.budgetTo==='')normalized.budgetTo=normalized.budget;
   for(const field of ['budgetFrom','budgetTo','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','powerFrom','powerTo','page','pageSize']){
     const value=normalized[field];
     if(typeof value==='string'&&value!==''){

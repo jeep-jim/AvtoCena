@@ -168,6 +168,70 @@ test('Georgia SQL budget uses exact saved city money and every supported numeric
  assert.deepEqual(f.reads(),{mutable:0,network:0});
 });
 
+test('Georgia actual filter budget URL selects the same saved city rows in page, APIs, counts and facets',async t=>{
+ const f=await setup(t),city='Москва',id=georgiaFixtureId(4),price=f.preparedBatch.cityPrices[id].values[city];
+ const filters=await renderedModule(t,'apps/web/components/catalog/CatalogFilters.tsx',{expose:'export {draftFromInitial as testDraftFromInitial,catalogQuery as testCatalogQuery};'});
+ const draft=filters.testDraftFromInitial({market:'georgia',budget:String(price)});
+ const serialized=new URLSearchParams(filters.testCatalogQuery(draft,'','asc'));
+ assert.equal(serialized.get('budget'),String(price));assert.equal(serialized.has('budgetTo'),false);
+ const params={...Object.fromEntries(serialized),city,preparedCut:f.manifest.generationId};
+ const expected=[georgiaFixtureId(3),id].sort(),ids=(rows:any[])=>rows.map(row=>row.id).sort();
+ const selected=(await searchLocalGeorgia(params,{marketPage:true,includeFacets:true}))!;
+ assert.equal(selected.total,2);assert.deepEqual(ids(selected.items),expected);
+ assert(selected.items.every(row=>calculatedCatalogPrice(row)<=price&&row.preparedGeorgiaSelection.city===city));
+ assert.equal((await searchLocalGeorgia(params,{countOnly:true}))!.total,2);
+ assert.deepEqual((await localGeorgiaCounts(params))!.counts,{Fixture:2});
+ assert.deepEqual((await localGeorgiaFacets(params))!.counts,{Fixture:2});
+ const page=await renderedModule(t,'apps/web/components/catalog/GeorgiaCatalog.tsx');
+ const content=await page.GeorgiaCatalog({params}),view=elements(content).find(node=>node.type.name==='GeorgiaCatalogView');
+ assert(view);assert.equal(view.props.total,2);assert.deepEqual(ids(view.props.cards.map((node:any)=>node.props.offer)),expected);
+ assert.equal(view.props.initial.budget,String(price));assert.equal(view.props.initial.preparedCut,f.manifest.generationId);
+ for(const [entry,url] of [
+  ['apps/web/app/api/catalog/georgia/route.ts','/api/catalog/georgia'],
+  ['apps/web/app/(public)/api/catalog/search/route.ts','/api/catalog/search'],
+  ['apps/web/app/api/catalog/brand-counts/route.ts','/api/catalog/brand-counts'],
+ ] as const){
+  const {GET}=await api(t,entry),response=await GET(new Request('https://avtocena.com'+url+'?'+new URLSearchParams(params)));
+  assert.equal(response.status,200,url);const body=await response.json();
+  if(url.endsWith('brand-counts')){assert.deepEqual(body.counts,{Fixture:2});assert.equal(body.generationId,f.manifest.generationId);}
+  else {assert.equal(body.total,2,url);assert.deepEqual(ids(body.items),expected,url);assert.equal(body.preparedGeorgia.generationId,f.manifest.generationId);}
+ }
+ assert.deepEqual(ids((await searchLocalGeorgia({...params,budget:String(price-.01)}))!.items),[georgiaFixtureId(3)]);
+ assert.deepEqual(ids((await searchLocalGeorgia({...params,budgetFrom:String(price)}))!.items),[id]);
+ assert.deepEqual(ids((await searchLocalGeorgia({...params,budgetTo:String(price-.01)}))!.items),[georgiaFixtureId(3)],'an explicit canonical upper bound keeps precedence');
+ assert.deepEqual(ids((await searchLocalGeorgia({...params,budgetTo:'',budget:price}))!.items),expected,'empty canonical input uses the form alias');
+ for(const budget of ['',0,'0'])assert.equal((await searchLocalGeorgia({...params,budget}))!.total,38,'empty/zero upper bounds remain unset');
+ for(const budget of ['not-a-number','-1',' ','Infinity'])await assert.rejects(searchLocalGeorgia({...params,budget}),/georgia_local_numeric_query/);
+ await assert.rejects(searchLocalGeorgia({...params,budgetTo:'invalid'}),/georgia_local_numeric_query/);
+ assert.deepEqual(f.reads(),{mutable:0,network:0});
+});
+
+test('Georgia actual filter query names independently select the saved rows and preserve the existing power selection',async t=>{
+ const f=await setup(t),city='Москва',filters=await renderedModule(t,'apps/web/components/catalog/CatalogFilters.tsx',{expose:'export {draftFromInitial as testDraftFromInitial,catalogQuery as testCatalogQuery};'});
+ const admitted=Array.from({length:38},(_,index)=>index+3),even=admitted.filter(n=>n%2===0),price=(n:number)=>String(f.preparedBatch.cityPrices[georgiaFixtureId(n)].values[city]);
+ const cases:Array<[string,string,number[]]>=[
+  ['make','Toyota',[]],['model','Hatch',even],['bodyType','hatchback',even],
+  ['transmission','manual',admitted.filter(n=>n%3===0)],['fuel','diesel',[]],['drive','awd',even],['color','black',even],
+  ['yearFrom','2026',[11,23,35]],['yearTo','2015',[3,4,12,24,36]],
+  ['budgetFrom',price(38),[38,39]],['budget',price(4),[3,4]],
+  ['mileageFrom','195000',[39,40]],['mileageTo','15000',[3]],
+  ['engineFrom','1700',[]],['engineTo','1599',[]],['powerTo','160',admitted.filter(n=>n!==40)],
+ ];
+ for(const [field,value,expected] of cases){
+  const draft=filters.testDraftFromInitial({market:'georgia',[field]:value}),query=new URLSearchParams(filters.testCatalogQuery(draft,'','asc'));
+  assert.equal(query.get(field),value,field);
+  const result=(await searchLocalGeorgia({...Object.fromEntries(query),city,preparedCut:f.manifest.generationId,pageSize:'48'}))!;
+  assert.equal(result.total,expected.length,field);assert.deepEqual(result.items.map(row=>row.id).sort(),expected.map(georgiaFixtureId).sort(),field);
+ }
+ for(const [sort,expected] of [['mileage',admitted],['mileageDesc',[...admitted].reverse()]] as const){
+  const query=new URLSearchParams(filters.testCatalogQuery(filters.testDraftFromInitial({market:'georgia'}),sort,'asc'));
+  assert.equal(query.get('sort'),sort);
+  const result=(await searchLocalGeorgia({...Object.fromEntries(query),city,preparedCut:f.manifest.generationId,pageSize:'48'}))!;
+  assert.deepEqual(result.items.map(row=>row.id),expected.map(georgiaFixtureId),sort);
+ }
+ assert.deepEqual(f.reads(),{mutable:0,network:0});
+});
+
 test('Georgia dictionaries and scoped previews use saved rows and retain the requested generation and city',async t=>{
  const f=await setup(t),id=georgiaFixtureId(4),city='Москва';
  for(const [entry,url,check] of [
