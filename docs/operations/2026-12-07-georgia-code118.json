@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "kind": "georgia-ui-code-release-accepted-v1",
+  "verifiedAt": "2026-12-07T05:33:55.776Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "stage": "published_and_accepted",
+  "sourceEvidence": "docs/operations/2026-12-07-georgia-catalog-style.json",
+  "installerCorrectionEvidence": "docs/operations/2026-12-07-georgia-installer-correction.json",
+  "controller": {
+    "approvedSourceSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "approvedSourceTree": "40eee3a6fc586bd0756e55f0ac7de3641abbc131",
+    "releaseMarkerSha": "8045cfe9aac5a3d68d9a0e3f5b61c0227df98f54",
+    "releaseMarkerTree": "6275f7fdf49e7e192c460174901217fbe627cb07",
+    "markerPath": ".github/market-runs/catalog-next-china-photo-release.json",
+    "markerOnlyCommit": true,
+    "soleParentIsApprovedSource": true,
+    "commitProvenance": "native Git API commit metadata; exact local trees matched native tree identities; no reconstructed commit objects"
+  },
+  "runtime": {
+    "sha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "tree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+    "reviewedFiles": 7,
+    "sourceDiffSha256": "05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce",
+    "reviewedManifestSha256": "3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c",
+    "retainedSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "retainedImageId": "sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b",
+    "acceptedImageId": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5"
+  },
+  "data": {
+    "georgia": {
+      "generationId": "gen_georgia_47739901226_1",
+      "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+    },
+    "georgiaRows": 14600,
+    "georgiaDataChanged": false,
+    "chinaEnvelopeAnchor": {
+      "generationId": "gen_china_47597744314_1",
+      "manifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+      "sourceObservedAt": "2026-12-06T04:48:46.294Z",
+      "sourceCursor": 13604947
+    }
+  },
+  "requiredCI": {
+    "runId": 47752624363,
+    "runNumber": 324,
+    "jobId": 146408721488,
+    "runAttempt": 1,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47752624363",
+    "headSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "conclusion": "success",
+    "jobCompletedAt": "2026-12-07T05:03:35Z",
+    "controllerTests": 6631,
+    "controllerPassed": 6598,
+    "historicalSkips": 33,
+    "failed": 0,
+    "runtimePassed": 333,
+    "layoutPassed": 5,
+    "leafPassed": 7,
+    "preparedReadersPassed": 50,
+    "pythonGroupsPassed": [
+      13,
+      17,
+      40
+    ],
+    "webAndEngineTypechecksPassed": true,
+    "artifact": {
+      "id": 16031016591,
+      "bytes": 1618642,
+      "sha256": "29acb8f0b74ec416ff391e2fc703a414ecd1dde36c555444399eb4784bdf21fc"
+    },
+    "independentAudit": {
+      "bytes": 10709,
+      "sha256": "558769a62c86a15481c5b3ccdb26cf13acc3f808b63ec290a96f95d4253c6f24"
+    }
+  },
+  "release": {
+    "runId": 47753831425,
+    "runNumber": 118,
+    "jobId": 146412567636,
+    "runAttempt": 1,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47753831425",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47753831425/job/146412567636",
+    "headSha": "8045cfe9aac5a3d68d9a0e3f5b61c0227df98f54",
+    "conclusion": "success",
+    "startedAt": "2026-12-07T05:06:22Z",
+    "jobCompletedAt": "2026-12-07T05:32:22Z",
+    "cycleFinishedAt": "2026-12-07T05:31:58.839Z",
+    "cycleFinishedAtLocal": "2026-12-07T12:31:58.839+07:00",
+    "cycleFinishedAtIsNotSeparatelyExportedAcceptedAt": true,
+    "cycleReport": {
+      "bytes": 3011,
+      "sha256": "ce80ea1ab3b761a077cd5863df7b855e36e95cd5ac07a4ab2f51a387b5ca4052"
+    }
+  },
+  "cycle": {
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "codeScope": "catalog-georgia-local-v1",
+    "acceptancePolicy": "georgia-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": true,
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "controlledBrowser": {
+    "cases": 6,
+    "fullyDecodedPngs": 4,
+    "viewports": [
+      390,
+      1440
+    ],
+    "sharedMarketLayoutPassed": true,
+    "brandNavigationPassed": true,
+    "compactChipsPassed": true,
+    "emptyBodyRecoveryPassed": true,
+    "syntheticFlowCases": 99,
+    "syntheticProductionAcceptance": false
+  },
+  "actualGeorgiaLive": {
+    "checkedAt": "2026-12-07T05:30:59.986Z",
+    "checkedAtLocal": "2026-12-07T12:30:59.986+07:00",
+    "reportSha256": "908da25aa848ac0cc94bbb32fdd7caca7b280282cca84aa2c945a34eb712dd5f",
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "target": {
+      "generationId": "gen_georgia_47739901226_1",
+      "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+    },
+    "passed": true,
+    "passedChecks": [
+      "catalog",
+      "filter",
+      "pagination",
+      "sameCityDetail",
+      "identity",
+      "readOnlyBrowserFence",
+      "generationPinned",
+      "backNavigation"
+    ],
+    "detailCase": "priced",
+    "emptyComplete": false,
+    "siteRequests": 89,
+    "apiRequests": 6,
+    "elapsedMs": 15094,
+    "documents": 1,
+    "detailClickAttempts": 2,
+    "detailHttpResponses": 1,
+    "detailHttpFailures": 0,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "emptyFilterNavigation": "not_applicable_populated",
+    "nonceAndChinaEnvelopeBoundToCycle": true,
+    "oracleDigestConsistencyChecked": true,
+    "oracleBytesIndependentlyAvailable": false
+  },
+  "imageProof": {
+    "imageArchiveBytes": 259238912,
+    "imageArchiveSha256": "7edfd2100a2bb8dd0ee6d74894308db577b3e5098eba0b2ce462a45ed8e1872f",
+    "receiptSha256": "ae4778549c058f5f614c48d983bcb19715ab52f54d679a763c8a480531ee050e",
+    "archiveRoundTripVerified": true,
+    "storageProofVerified": true
+  },
+  "cleanup": {
+    "hostCompleted": true,
+    "retiredContainers": 1,
+    "appImageCompleted": true,
+    "appImageStatus": "removed",
+    "imagesRemoved": 1,
+    "removedRuntime": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "removedImage": "sha256:8509f037d29891f4fc2d21f9ce2aa185abb53050ec6fab8d9398a8c2ac1e76c2",
+    "measuredFreeBytesChange": 1194061824,
+    "beforeReserveOldB5Image": "already_absent",
+    "hostCleanupPendingExported": false,
+    "appImageCleanupPendingExported": false,
+    "allHistoricalGenerationGcDrainedProved": false
+  },
+  "artifacts": {
+    "georgia": {
+      "id": 16032910360,
+      "name": "georgia-local-code-evidence",
+      "bytes": 1619571,
+      "sha256": "fabb7d1259f986b1d1d45033182ebe303319b1c227536d8f883267cc5aa7a80a",
+      "files": 10
+    },
+    "release": {
+      "id": 16032650934,
+      "name": "china-photo-code-release-result",
+      "bytes": 8164,
+      "sha256": "1ea858ddb0390014dcba9eb41c0581510a4720545a64287fd508ab5f7abdb167",
+      "files": 3
+    }
+  },
+  "independentVerification": {
+    "passed": true,
+    "report": {
+      "bytes": 20807,
+      "sha256": "3587bb6eb9ca144b0b7fd6bc19fb34ce8e31f545bce5f0891238bab279d2c108"
+    },
+    "nativeCommitAndMarkerBindingPassed": true,
+    "unchangedJavaScriptAndPythonValidatorsPassed": true,
+    "sourcePricingBrowserImageStoragePassed": true,
+    "zipCrcSafePathsExtractedBytesAndPngDecodePassed": true,
+    "nativeLogImageAndCycleBindingPassed": true,
+    "nativeLogSha256": "a8c183bee56b53ae2e7ddd1a293ab40942966712cf86c82472ed2e04e770bd75",
+    "sourcePricingEncyclopediaPreserved": true,
+    "auditorNetworkRequests": 0,
+    "auditorSourceWrites": 0
+  },
+  "historicalFailure": {
+    "evidence": "docs/operations/2026-12-07-georgia-code117.json",
+    "runId": 47749069938,
+    "status": "failed_before_switch",
+    "supersededBySuccessfulNewRun": true,
+    "historyRewritten": false
+  },
+  "limits": {
+    "freshSourceCollectionPerformed": false,
+    "newPriceCalculationPerformed": false,
+    "galleryCoverageEvidence": "docs/operations/2026-12-07-georgia-gallery-price.json",
+    "provedFullGalleries": 1,
+    "marketRows": 14600,
+    "galleryComplete": false,
+    "other14599GalleriesNotProved": true,
+    "scheduledFutureRefreshObservedByThisRelease": false,
+    "nativeEmptyBodyRecoveryScenario": "not_applicable_populated; subsequent direct-entry and SPA native-click checks are recorded in supplementalLiveEvidence",
+    "rawNonceOrPrivateSourcePayloadsIncluded": false,
+    "allSiteRoutesOrAllMarketPricesProved": false
+  },
+  "supplementalLiveEvidence": "docs/operations/2026-12-07-georgia-catalog-live-check.json"
+}

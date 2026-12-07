@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "georgia-catalog-style-followup-v1",
-  "stage": "installer_corrected_native_ci_pending",
+  "stage": "published_and_verified",
   "requestedAt": "2026-12-07T03:51:00Z",
   "displayTimezone": "Asia/Krasnoyarsk",
   "ownerAcceptedPreviousVisualFix": true,
@@ -13,7 +13,7 @@
     "Use consistent compact specification chips and represent missing mileage without inventing a number",
     "Verify filtering and replace misleading empty/all-seen messages with calm guidance and precise filter removal"
   ],
-  "acceptedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+  "acceptedRuntime": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
   "acceptedGeneration": "gen_georgia_47739901226_1",
   "acceptedManifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
   "changesRequireSourceCollection": false,
@@ -206,8 +206,19 @@
     "lastPhase": "code_verify_accepted_host_files",
     "evidencePath": "docs/operations/2026-12-07-georgia-code117.json"
   },
-  "liveVerification": null,
-  "checkpointAt": "2026-12-07T04:47:34Z",
+  "liveVerification": {
+    "nativeGeorgiaLivePassed": true,
+    "nativeGeorgiaLiveCheckedAt": "2026-12-07T05:30:59.986Z",
+    "postReleaseUiEvidence": "docs/operations/2026-12-07-georgia-catalog-live-check.json",
+    "postReleaseUiRecordedAt": "2026-12-07T05:42:46Z",
+    "catalogTotal": 14600,
+    "emptyBodyRecoveryPassed": true,
+    "cityAndGenerationPreserved": true,
+    "controlGalleryPositions": 18,
+    "controlPriceRub": 2224947,
+    "allGalleryCompletenessClaimed": false
+  },
+  "checkpointAt": "2026-12-07T05:42:46Z",
   "localVerification": {
     "evidenceBytes": 3962,
     "evidenceSha256": "54cb2c9a7d0776d42ea5c4314384405b402b7ab810dda7d3d5f2e44c394f799f",
@@ -949,7 +960,7 @@
     "scope": "Six market compatibility runs have completed native-log evidence; selection and WebKit are recorded only at terminal metadata level. No new supplier, FX, host or site request was launched for this audit."
   },
   "installerRecovery": {
-    "status": "in_progress",
+    "status": "completed",
     "scope": "Support the saved Georgia presentation ancillary descriptors in the release host validator without changing the runtime, source, pricing or accepted generation.",
     "controllerBaseSha": "3ce68b6dde983a898bc0a04ebe22d87a22ab4e4d",
     "runtimeCandidateSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
@@ -958,16 +969,142 @@
     "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
     "sourceCollectionRequired": false,
     "pricingRecalculationRequired": false,
-    "requiredNativeCi": "pending",
-    "successorRelease": "pending",
-    "failedReleaseEvidence": "docs/operations/2026-12-07-georgia-code117.json"
+    "requiredNativeCi": "CI324_success_independently_audited",
+    "successorRelease": "CODE118_accepted_and_cleanup_complete",
+    "failedReleaseEvidence": "docs/operations/2026-12-07-georgia-code117.json",
+    "controllerSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "successorReleaseEvidence": "docs/operations/2026-12-07-georgia-code118.json"
   },
   "installerCorrection": {
     "evidencePath": "docs/operations/2026-12-07-georgia-installer-correction.json",
     "verifiedAt": "2026-12-07T04:55:06Z",
     "localTestsPassed": 40,
     "independentReview": "passed",
-    "nativeCi": "pending",
-    "successorRelease": "pending"
+    "nativeCi": "CI324_success_independently_audited",
+    "successorRelease": "CODE118_accepted_and_cleanup_complete"
+  },
+  "previousAcceptedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+  "installerCi": {
+    "runId": 47752624363,
+    "runNumber": 324,
+    "attempt": 1,
+    "jobId": 146408721488,
+    "controllerSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "controllerTree": "40eee3a6fc586bd0756e55f0ac7de3641abbc131",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47752624363",
+    "conclusion": "success",
+    "artifactAuditPassed": true,
+    "nativeTests": [
+      {
+        "at": "2026-12-07T04:59:20.4824767Z",
+        "tests": 6631,
+        "pass": 6598,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 33,
+        "todo": 0
+      },
+      {
+        "at": "2026-12-07T05:01:46.8324812Z",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "at": "2026-12-07T05:01:51.3852856Z",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "at": "2026-12-07T05:02:07.9078435Z",
+        "tests": 50,
+        "pass": 50,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "at": "2026-12-07T05:03:08.4957947Z",
+        "tests": 333,
+        "pass": 333,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    ],
+    "nativeLog": {
+      "bytes": 1050908,
+      "sha256": "13644998ea06e036c3b0b2cf5f442ca4dd9f7f3b195273119ea1c81cdbf31072"
+    },
+    "fixtureProof": {
+      "version": 1,
+      "kind": "georgia-local-fixtures-v1",
+      "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+      "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+      "mode": "controlled-runtime-fixture",
+      "reviewedManifestSha256": "3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c",
+      "passed": true,
+      "reportSha256": "83b9cda91fd7e62c44a243813e1c5b4b242a53f9872a967484f0f51c21cec129",
+      "cases": 6,
+      "screenshots": [
+        {
+          "name": "390-catalog.png",
+          "sha256": "eb3321cd5701b5e662b558ffd5f316dd38a1727c2d23bfea9063a7f6654b2faa",
+          "bytes": 269539
+        },
+        {
+          "name": "390-detail.png",
+          "sha256": "d043e77fe5f77ca9444c94af1fef90d0d984c69d59cc5adbae593114fdf9250d",
+          "bytes": 177037
+        },
+        {
+          "name": "1440-catalog.png",
+          "sha256": "9d30d43a2712d5e985a7870e8e078054a4c3b96acfbe3f2820429e7cf6cc161b",
+          "bytes": 647103
+        },
+        {
+          "name": "1440-detail.png",
+          "sha256": "549b63a64f12f58165c186f2509601cf821fa4a5de7ab35d9414d421d60829b9",
+          "bytes": 552688
+        }
+      ],
+      "sharedMarketLayoutPassed": true,
+      "brandNavigationPassed": true,
+      "compactChipsPassed": true,
+      "emptyBodyRecoveryPassed": true
+    },
+    "independentAudit": {
+      "bytes": 10709,
+      "sha256": "558769a62c86a15481c5b3ccdb26cf13acc3f808b63ec290a96f95d4253c6f24"
+    }
+  },
+  "successorCodePublication": {
+    "runId": 47753831425,
+    "runNumber": 118,
+    "attempt": 1,
+    "jobId": 146412567636,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47753831425",
+    "markerSha": "8045cfe9aac5a3d68d9a0e3f5b61c0227df98f54",
+    "markerTree": "6275f7fdf49e7e192c460174901217fbe627cb07",
+    "approvedSourceSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "acceptedRuntimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "status": "accepted",
+    "completed": true,
+    "published": true,
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "cleanupComplete": true,
+    "finishedAt": "2026-12-07T05:31:58.839Z",
+    "imageId": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5",
+    "evidencePath": "docs/operations/2026-12-07-georgia-code118.json"
   }
 }

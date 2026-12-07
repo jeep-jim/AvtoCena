@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "kind": "georgia-catalog-post-release-ui-observation-v1",
+  "recordedAt": "2026-12-07T05:42:46Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "evidenceMode": "public-live-browser-dom-and-visual-observation",
+  "releaseEvidence": "docs/operations/2026-12-07-georgia-code118.json",
+  "acceptedRuntimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+  "runtimeIdentitySource": "CODE118 independently validated native release artifacts; not inferred from page appearance",
+  "catalog": {
+    "url": "https://avtocena.com/cars/georgia?preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "city": "Новокузнецк",
+    "generationId": "gen_georgia_47739901226_1",
+    "total": 14600,
+    "loadedCards": 24,
+    "sidebarBreadcrumbToolbarVisible": true,
+    "brandLogoRailVisible": true,
+    "allBrandAssetsClaimed": false,
+    "singleMarketCounterBesideFlagAndTitle": true,
+    "unnecessaryMinimumYearSentenceAbsent": true,
+    "compactMileageEnginePowerChipsVisible": true,
+    "unknownMileageShownAsDash": true,
+    "mazdaCardObservedPriceRub": 4940133,
+    "firstScreenshotHadPendingPhotos": true,
+    "subsequentVisibleImageReadback": "All six card images intersecting the viewport were complete with naturalWidth=800; eleven intersecting logo images were complete with naturalWidth=180.",
+    "observedLogoImagesLoaded": [
+      "Toyota",
+      "BMW",
+      "Mercedes-Benz",
+      "Audi",
+      "Volkswagen",
+      "Lexus",
+      "Honda",
+      "Nissan",
+      "Mazda",
+      "Mitsubishi",
+      "Subaru"
+    ]
+  },
+  "bodyFilterRecovery": {
+    "selectedBodyType": "offroad",
+    "filteredTotal": 0,
+    "emptyMessage": "По выбранному кузову автомобилей не найдено. Попробуйте убрать этот фильтр и найти автомобиль по марке или модели.",
+    "actionLabel": "Снять фильтр кузова",
+    "directFilteredPageThenNativeClickPassed": true,
+    "spaSelectionThenNativeClickWithDropdownOpenPassed": true,
+    "resultUrl": "https://avtocena.com/cars/georgia?preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "resultTotal": 14600,
+    "resultControlLabel": "Любой кузов",
+    "bodyTypeRemoved": true,
+    "cityPreserved": true,
+    "generationPreserved": true,
+    "chipRemovalAlsoPassed": true,
+    "initialObservation": "Two earlier Playwright locator clicks produced no visible navigation. Their cause is unestablished. Subsequent native clicks passed both direct-entry and full SPA-selection paths without an application change.",
+    "applicationRegressionEstablished": false,
+    "toolDefectEstablished": false,
+    "followupApplicationPatchApplied": false
+  },
+  "detail": {
+    "url": "https://avtocena.com/cars/offer/e9d3c1484e17b816f8a8be2a/chevrolet-trail-blazer-trailblazer-2022?market=georgia&preparedCut=gen_georgia_47739901226_1&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+    "offerId": "e9d3c1484e17b816f8a8be2a",
+    "title": "Chevrolet Trail Blazer Trailblazer",
+    "year": 2022,
+    "navigation": "Clicked its actual catalog card",
+    "city": "Новокузнецк",
+    "generationId": "gen_georgia_47739901226_1",
+    "priceRub": 2224947,
+    "priceIndicator": "red upward arrow",
+    "displayedFxChange": "+8,9K",
+    "galleryPositions": 18,
+    "clickedPhotoPositions": [
+      2,
+      18
+    ],
+    "allFullSizeGalleryBytesRechecked": false,
+    "loadedFullPhotoPositions": [
+      1,
+      2,
+      18
+    ],
+    "loadedFullPhotoNaturalWidth": 1620
+  },
+  "scopeLimits": [
+    "This desktop live observation supplements the separate controlled Chromium checks at 390 and 1440 pixels and native GeorgiaLive acceptance; these are distinct evidence sources.",
+    "Controlled fixture router navigation reloads the document. The real SPA body-filter recovery was observed separately here.",
+    "The known restored full gallery belongs to one saved vehicle; completeness of all 14600 galleries is not established.",
+    "The ancillary similar-offers block displayed «Не удалось загрузить похожие предложения». Its cause and chronology were not investigated in this catalog-style release; no claim that this block was repaired.",
+    "No source recrawl, price recalculation, user-data mutation, or new application release was performed during these UI observations."
+  ],
+  "finalReviewPage": {
+    "url": "https://avtocena.com/cars/georgia",
+    "title": "Авто из Грузии под заказ — каталог и расчёт цены — АвтоЦена",
+    "total": 14600,
+    "generationQueryRequired": false
+  }
+}

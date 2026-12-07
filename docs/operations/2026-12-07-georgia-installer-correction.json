@@ -1,9 +1,9 @@
 {
   "version": 1,
   "kind": "georgia-presentation-installer-correction-v1",
-  "verifiedAt": "2026-12-07T04:55:06Z",
+  "verifiedAt": "2026-12-07T05:33:55.776Z",
   "displayTimezone": "Asia/Krasnoyarsk",
-  "stage": "locally_verified_native_ci_pending",
+  "stage": "published_and_accepted",
   "baseControllerSha": "3ce68b6dde983a898bc0a04ebe22d87a22ab4e4d",
   "failureEvidence": "docs/operations/2026-12-07-georgia-code117.json",
   "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
@@ -118,5 +118,44 @@
     "runtimeChanged": false,
     "published": false
   },
-  "nextStep": "Required native CI on the new controller, followed by a separate marker-only attempt1 release of the unchanged C6 runtime."
+  "nextStep": "Installer publication is complete. Preserve the ordinary Georgia schedule and the separately recorded limit of one proved full gallery among 14,600 rows.",
+  "localVerifiedAt": "2026-12-07T04:55:06Z",
+  "controllerSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+  "controllerTree": "40eee3a6fc586bd0756e55f0ac7de3641abbc131",
+  "boundariesScope": "original local preparation only; native CI and publication are recorded separately below",
+  "nativeCI": {
+    "evidence": "docs/operations/2026-12-07-georgia-code118.json",
+    "runId": 47752624363,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47752624363",
+    "conclusion": "success",
+    "controllerPass": 6598,
+    "historicalSkips": 33,
+    "failed": 0,
+    "runtimePassed": 333,
+    "georgiaHostPythonPassed": 40,
+    "typechecksPassed": true
+  },
+  "nativePublication": {
+    "evidence": "docs/operations/2026-12-07-georgia-code118.json",
+    "runId": 47753831425,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47753831425",
+    "markerSha": "8045cfe9aac5a3d68d9a0e3f5b61c0227df98f54",
+    "approvedSourceSha": "17a81c329618ed908367f630b98d5a9429e03dba",
+    "cycleFinishedAt": "2026-12-07T05:31:58.839Z",
+    "cycleFinishedAtLocal": "2026-12-07T12:31:58.839+07:00",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "leaseReleased": true,
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "imageId": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5",
+    "samePreparedGeorgiaData": true,
+    "actualGeorgiaLivePassed": true,
+    "sourceRequests": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  }
 }
