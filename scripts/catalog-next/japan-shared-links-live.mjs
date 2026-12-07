@@ -43,6 +43,37 @@ export function japanSharedLinksFilterUrlMatches(value,{page,allowLegacy=false,c
    &&(page===undefined||(p.get('page')||'1')===String(page));
  }catch{return false;}
 }
+export function checkedJapanSharedLinksCardHref(href,expectedId){
+ need(typeof href==='string'&&href.length>0&&href.trim()===href,'card_href');
+ let url;try{url=new URL(href,ORIGIN);}catch{need(false,'card_href');}
+ need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'card_href');
+ const match=url.pathname.match(/^\/cars\/offer\/([^/]+)(?:\/[^/]+)?$/);
+ let id;try{id=match&&decodeURIComponent(match[1]);}catch{need(false,'card_identity');}
+ need(typeof expectedId==='string'&&/^ajes-[a-z0-9]+-[a-zA-Z0-9_-]+$/.test(expectedId)&&id===expectedId,'card_identity');
+ const cities=url.searchParams.getAll('city');
+ need(cities.length===0||cities.length===1&&cities[0]===CITY,'city');
+ return id;
+}
+export function japanSharedLinksStoredCityMatches(value){
+ try{
+  if(value?.storedCity!==CITY||typeof value.cookie!=='string')return false;
+  const cookies=value.cookie.split(';').map(part=>part.trim()).filter(part=>part.startsWith('avtocena_city='));
+  return cookies.length===1&&decodeURIComponent(cookies[0].slice('avtocena_city='.length))===CITY;
+ }catch{return false;}
+}
+export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,now=Date.now}={}){
+ need(Number.isFinite(timeoutMs)&&timeoutMs>0&&timeoutMs<=10000,'city_persistence');
+ const until=now()+timeoutMs;
+ for(;;){
+  const state=await page.evaluate(()=>{
+   try{return {storedCity:localStorage.getItem('avtocena_city'),cookie:document.cookie};}
+   catch{return {storedCity:null,cookie:''};}
+  });
+  if(japanSharedLinksStoredCityMatches(state))return;
+  const remaining=until-now();need(remaining>0,'city_persistence');
+  await page.waitForTimeout(Math.min(100,remaining));
+ }
+}
 /** Public GET/HEAD observations only. No supplier URL, authenticated session,
  * production mutation, or inventory refresh is available to this runner. */
 export async function runJapanSharedLinksLive({environment=process.env,fetcher=globalThis.fetch}={}){
@@ -125,13 +156,21 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first();await list.waitFor({state:'visible'});
    const rows=await list.locator('article.ac-catalog-card').evaluateAll(nodes=>nodes.map(node=>node.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
    need(rows.length===expected.items.length&&Number(await list.getAttribute('data-catalog-loaded-count'))===rows.length,'cards');
-   const observedIds=rows.map(href=>{need(typeof href==='string','city');const url=new URL(href,ORIGIN);
-    need(url.origin===ORIGIN&&url.searchParams.get('city')===CITY,'city');return decodeURIComponent(url.pathname.split('/')[3]);});
+   // Ordinary Japan cards have bare detail URLs. Their delivery city survives
+   // navigation through adoptJapanCatalogCity's cookie and localStorage pair.
+   const observedIds=rows.map((href,index)=>checkedJapanSharedLinksCardHref(href,expected.items[index].id));
    need(same(observedIds,ids(expected)),'cards');
-   const values=await page.locator('form.ac-catalog-filter-panel').evaluate(form=>Object.fromEntries(new FormData(form)));
+   need(Date.now()<deadline,'budget');
+   await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,deadline-Date.now())});
+   if(viewport===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
+   const filterForm=page.locator(viewport===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');
+   await filterForm.waitFor({state:'visible'});
+   const values=await filterForm.evaluate(form=>Object.fromEntries(new FormData(form)));
    need(values.market==='japan'&&values.make?.toUpperCase()==='HONDA'&&values.model==='STEP WAGON'
     &&same(values.chassis?.split('|').sort(),[...chassisCodes].sort())&&same(values.auctionGrade?.split('|').sort(),GRADES)&&values.mileageTo==='60000'&&values.engineTo==='1500','filter_state');
-   need(await page.locator('form.ac-catalog-filter-panel .ac-catalog-city-filter button').first().getAttribute('aria-label')==='Выбрать город. Сейчас: '+CITY,'city_control');
+   const cityControl=filterForm.locator('.ac-catalog-city-filter button').first();await cityControl.waitFor({state:'visible'});
+   need(await cityControl.getAttribute('aria-label')==='Выбрать город. Сейчас: '+CITY&&(await cityControl.innerText()).trim()===CITY,'city_control');
+   if(viewport===390)await filterForm.locator('button[data-ac-mobile-close]').first().click();
    const count=page.locator('[data-japan-count-status]').first();await count.waitFor({state:'attached'});
    need(['exact','stale','bounded','source','partial','pending'].includes(await count.getAttribute('data-japan-count-status'))
     &&Number(await count.getAttribute('data-japan-loaded-count'))===rows.length,'count_ui');
@@ -158,7 +197,11 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
    phase='light_theme';if(width===390){const button=page.locator('button[aria-label="Открыть фильтры"]').first();await button.waitFor({state:'visible'});await button.click();}
    const form=page.locator(width===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');
    const contrast=await form.evaluate(form=>{
-    const rgba=text=>{const value=text.match(/[\d.]+/g)?.map(Number);return value&&value.length>=3?[value[0],value[1],value[2],value[3]??1]:[0,0,0,0];};
+    const rgba=text=>{const srgb=text.match(/^color\(srgb\s+([^)]+)\)$/),match=srgb||text.match(/^rgba?\(([^)]+)\)$/);
+     if(!match)throw Error('japan_shared_links_live_contrast_color');
+     const values=match[1].trim().split(/[\s,/]+/).map(Number),scale=srgb?255:1;
+     if(values.length<3||values.length>4||!values.every(Number.isFinite))throw Error('japan_shared_links_live_contrast_color');
+     return [values[0]*scale,values[1]*scale,values[2]*scale,values[3]??1];};
     const over=(top,bottom)=>[0,1,2].map(i=>top[i]*top[3]+bottom[i]*(1-top[3])).concat(1);
     const luminance=color=>color.slice(0,3).map(value=>{value/=255;return value<=.04045?value/12.92:((value+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
     const controls=[['chassis','input[aria-label="Код кузова"]'],['model','input[aria-label="Модель автомобиля"]'],

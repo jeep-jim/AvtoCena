@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-shared-links-repair",
-  "status": "prepared_not_installed",
+  "status": "observer_corrected_verification_in_progress",
   "ownerScope": {
     "market": "japan",
     "repairPreviouslySharedLinks": true,
@@ -176,6 +176,136 @@
       "screenshots": 4,
       "passed": true,
       "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
+    },
+    "requiredCi": {
+      "runId": 47786580244,
+      "runNumber": 333,
+      "attempt": 1,
+      "controllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47786580244",
+      "controllerTests": {
+        "tests": 7075,
+        "passed": 7042,
+        "skipped": 33,
+        "failed": 0
+      },
+      "nativeTests": {
+        "testFiles": 123,
+        "tests": 1224,
+        "passed": 1224,
+        "skipped": 0,
+        "failed": 0
+      },
+      "webTypecheck": "passed",
+      "engineTypecheck": "passed",
+      "productionBuildExecuted": false,
+      "independentBrowserArtifacts": {
+        "passed": true,
+        "japanCases": 10,
+        "japanScreenshots": 8,
+        "contrastMeasurements": 44,
+        "georgiaCases": 6,
+        "georgiaScreenshots": 4,
+        "inheritedTests": 13,
+        "artifacts": [
+          {
+            "id": 16046191330,
+            "name": "georgia-local-code-evidence",
+            "sha256": "216084ceb6b9ec03addd5bd0242c15d2772af9944f23b0880e1f022dc6d88609"
+          },
+          {
+            "id": 16044503335,
+            "name": "japan-shared-links-code-evidence",
+            "sha256": "0c71a00ea30a8dad7ae24dcb45fa2872f9e78340108f70eab56248d46a5d89fb"
+          }
+        ]
+      }
+    },
+    "releaseAttempts": [
+      {
+        "runId": 47788527036,
+        "runNumber": 121,
+        "attempt": 1,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47788527036",
+        "approvedControllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+        "markerSha": "8e42e8bc095d9ccbd5fdb36e040c8a4d729f2ace",
+        "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+        "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+        "buildAndImageRoundtripPassed": true,
+        "candidateImage": "sha256:ee48e2c1ae449ea4f59d3fbdee28f2e7ae8f3f7d05dafa7e8fc458647002341d",
+        "status": "rolled_back",
+        "completed": false,
+        "published": false,
+        "recovered": true,
+        "retainedRuntime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "retainedImage": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+        "leaseReleased": true,
+        "candidateImageRemoved": true,
+        "dataMutationCountersZero": true,
+        "independentAuditPassed": true,
+        "publicationAccepted": false,
+        "finishedAt": "2026-12-07T09:45:31.338Z",
+        "originalApiPassed": true,
+        "multiChassisApiPassed": true,
+        "japanLivePassed": false,
+        "georgiaLivePassed": true,
+        "failure": {
+          "phase": "first_page_browser",
+          "viewport": 390,
+          "errorCode": "japan_shared_links_live_city"
+        },
+        "artifactDigests": [
+          {
+            "id": 16047077399,
+            "name": "japan-shared-links-code-evidence",
+            "digest": "sha256:72b67cb3522252fe7e81d0d39c433a5aa76bda20be57cd1745abc7aab0ca005f"
+          },
+          {
+            "id": 16047072383,
+            "name": "china-photo-code-release-result",
+            "digest": "sha256:9d6bb9b8fa85498fcf624f9899d3ffc890df9b9b1732e3ef8c96b6b301cd3676"
+          },
+          {
+            "id": 16046393779,
+            "name": "georgia-local-code-evidence",
+            "digest": "sha256:368ddb8190fb0004c5976bfe973031459db83149bd5621e3e22407925ffb6092"
+          }
+        ],
+        "postTerminalHealth": {
+          "observedAt": "2026-12-07T09:46:11.895692+00:00",
+          "ok": true,
+          "releaseSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      }
+    ],
+    "releaseObserverCorrection": {
+      "cause": "The live observer required city in every vehicle href, but the unchanged Japan AJ contract intentionally uses bare vehicle hrefs and preserves the catalogue URL city in cookie/localStorage for details.",
+      "sourceFilesUnchangedFromAcceptedC7": [
+        "apps/web/components/catalog/CatalogCard.tsx",
+        "apps/web/components/catalog/IntentPrefetchLink.tsx",
+        "apps/web/lib/catalog/offer-url.ts",
+        "apps/web/lib/location/selected-city.ts",
+        "tests/japan-catalog-city.test.ts"
+      ],
+      "nativeRuntimeUnchanged": true,
+      "status": "focused_checks_passed_full_dom_and_required_ci_pending",
+      "requirements": [
+        "Same-origin exact vehicle identity remains required.",
+        "An explicit vehicle city must match the selected city.",
+        "Catalogue URL, visible city control, cookie and localStorage must agree.",
+        "All original and multiple-chassis API, filter, count, pagination, Back and theme checks remain required."
+      ],
+      "focusedControllerTests": {
+        "tests": 56,
+        "passed": 56,
+        "failed": 0
+      },
+      "requestAndTimeLimitsChanged": false,
+      "liveReportSchemaChanged": false,
+      "mobileObservation": "Open the actual mobile filter sheet and inspect its visible controls.",
+      "computedColorObservation": "Accept computed rgb/rgba and color(srgb) values using the existing contrast threshold."
     }
   },
   "limitations": [
