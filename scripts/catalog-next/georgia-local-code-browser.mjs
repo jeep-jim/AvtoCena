@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isGeorgiaLocalProfile, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, GEORGIA_LOCAL_CODE_SCOPE,
+import {isGeorgiaLocalProfile, georgiaLocalExactSourceProof, GEORGIA_LOCAL_CODE_SCOPE,
   GEORGIA_LOCAL_TIMING_POLICY, checkedGeorgiaLocalTarget, georgiaObservedTiming} from './georgia-local-code-scope.mjs';
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const need = (value, code) => {if (!value) throw Error('georgia_code_browser_' + code);};
@@ -14,7 +14,7 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
   return isGeorgiaLocalProfile(plan) && object(value) && value.version === 1 && value.kind === 'georgia-local-fixtures-v1'
     && value.mode === 'controlled-runtime-fixture'
     && value.runtimeSha === plan.runtimeSha && value.runtimeTree === plan.runtimeTree
-    && value.reviewedManifestSha256 === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.manifestSha256
+    && value.reviewedManifestSha256 === georgiaLocalExactSourceProof(plan).manifestSha256
     && value.passed === true && digest(value.reportSha256) && value.cases === 6
     && Array.isArray(value.screenshots) && value.screenshots.length === 4
     && value.screenshots.every((row,i) => object(row) && row.name === GEORGIA_FIXTURE_SCREENSHOTS[i]
@@ -47,7 +47,7 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
   }
   const proof={version:1,kind:'georgia-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
-    reviewedManifestSha256:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.manifestSha256,
+    reviewedManifestSha256:georgiaLocalExactSourceProof(plan).manifestSha256,
     passed:true,reportSha256:hash(raw),cases:6,screenshots};
   need(georgiaLocalFixtureProofPassed(proof,plan),'proof'); return proof;
 }

@@ -1,3 +1,4 @@
+import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -109,7 +110,7 @@ export async function readGreenCyclePlans(root=ROOT){
  if(successor)need(servingCodePlan.version===1&&servingCodePlan.market==='china'&&servingCodePlan.minimumYear===2014
   &&servingCodePlan.pricingRuntimeSha===greenPlan.pricingRuntimeSha&&servingCodePlan.pricingRuntimeTree===greenPlan.pricingRuntimeTree
   &&same(servingCodePlan.encyclopedia,greenPlan.encyclopedia),'serving_plan_binding');
- const servingRuntimeShas=checkedParserServingRuntimeChoices('green',plan,successor?[plan.runtimeSha,servingCodePlan.runtimeSha]:[plan.runtimeSha]);
+ const servingRuntimeShas=checkedParserServingRuntimeChoices('green',plan,successor?[plan.runtimeSha,...(isGeorgiaPresentationProfile(servingCodePlan)?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]:[plan.runtimeSha]);
  return {plan,preparationPlan,servingCodePlan,servingRuntimeShas};
 }
 
@@ -278,7 +279,7 @@ function pickCycleResult(value){
  for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed'])if(typeof value[key]==='boolean')result[key]=value[key];
  if(['not_due','awaiting_initial_publication','prepared_for_code_release','awaiting_initial_finalization','accepted','already_accepted','accepted_needs_reconciliation','failed'].includes(value.status))result.status=value.status;
  for(const key of ['sourceRows','rows'])if(natural(value[key]))result[key]=value[key];
- if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if([GREEN_SERVING_RUNTIME_SHA,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  if(/^gen_green_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];

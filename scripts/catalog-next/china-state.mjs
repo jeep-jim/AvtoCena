@@ -216,6 +216,7 @@ function hostProof(value, reference) {
     checkedGreenLocalTarget(receipt.preservedGreenTarget);
     need(Number.isSafeInteger(receipt.georgiaRows) && receipt.georgiaRows >= 0, 'georgia_code_rows');
     checkedGeorgiaBundledKnowledgeProof(receipt.georgiaBundledKnowledge);
+    need(receipt.georgiaBundledKnowledge.imageId===receipt.retainedImageId, 'georgia_knowledge_retained_image');
   }
   if (greenPolicy || receipt.codeScope === GREEN_LOCAL_CODE_SCOPE || receipt.release === GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
     && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']

@@ -229,6 +229,7 @@ export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeM
       && Number.isSafeInteger(row.total) && row.total >= 0 && Array.isArray(row.ids) && row.ids.length <= 24
       && row.ids.every(id => /^[a-f0-9]{24}$/.test(id)) && Array.isArray(row.totalRub)
       && row.totalRub.length === row.ids.length && row.totalRub.every(price => price === null || Number.isFinite(price) && price >= 0)), 'code_oracle');
+  if(includeGeorgia)need(value.georgiaBundledKnowledge?.imageId===current.imageId,'georgia_knowledge_retained_image');
   return {previousPlanSha256: value.previousPlanSha256, previousOracleSha256: value.previousOracleSha256,
     generationBytes: value.generationBytes, availableDiskBytes: value.availableDiskBytes,
     generationFiles: value.generationFiles.map(row => ({...row})), generation,

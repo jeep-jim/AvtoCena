@@ -12,6 +12,9 @@ import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic}
 import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
+import {GEORGIA_PRESENTATION_INSTALL_OPERATION,readGeorgiaPresentationInstallPlan,assertGeorgiaPresentationCandidate}
+ from './georgia-presentation-install.mjs';
+import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
 import {parserProviderSourceRoot} from './parser-source-storage.mjs';
@@ -50,7 +53,7 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
- return typeof message==='string'&&/^(?:georgia_(?:cycle_native|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
+ return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
 const log=value=>process.stdout.write(JSON.stringify(value)+'\n');
@@ -85,8 +88,8 @@ export function verifyGeorgiaNativeHead({root=ROOT,environment=process.env}={}){
  return {version:1,event:environment.GITHUB_EVENT_NAME,sourceSha:environment.GITHUB_SHA,approvedSourceSha:environment.GITHUB_SHA};
 }
 
-/** One fixed marker path; its reviewed operation can only choose normal cycle
- * or finalization. No marker field selects code, URLs, storage or a generation. */
+/** One fixed marker path. A presentation replacement is push-only and obtains
+ * its exact saved references from a separate reviewed plan, never marker data. */
 export function verifyGeorgiaCycleInvocation({root=ROOT,environment=process.env}={}){
  need(environment.GITHUB_WORKFLOW_REF===GEORGIA_CYCLE_WORKFLOW&&environment.GITHUB_JOB==='cycle','workflow');
  const identity=verifyGeorgiaNativeHead({root,environment});
@@ -98,9 +101,10 @@ export function verifyGeorgiaCycleInvocation({root=ROOT,environment=process.env}
  }
  need(environment.GITHUB_EVENT_NAME==='push','event');
  let marker;try{marker=JSON.parse(git(root,['show',identity.sourceSha+':'+GEORGIA_CYCLE_MARKER]));}catch{throw Error('georgia_cycle_native_marker');}
- need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION].includes(marker?.operation),'operation');
+ need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION,GEORGIA_PRESENTATION_INSTALL_OPERATION].includes(marker?.operation),'operation');
  return {...verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_CYCLE_MARKER,operation:marker.operation}),
-  action:marker.operation===GEORGIA_FINALIZE_OPERATION?'finalize':'cycle'};
+  action:marker.operation===GEORGIA_FINALIZE_OPERATION?'finalize'
+   :marker.operation===GEORGIA_PRESENTATION_INSTALL_OPERATION?'install-presentation':'cycle'};
 }
 
 export function validateGeorgiaCyclePlan(plan,preparationPlan){
@@ -191,6 +195,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  assertEnabled=assertGeorgiaCollectionEnabled,request=globalThis.fetch,onProgress=async()=>{}}={}){
  const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
  const {plan,preparationPlan}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
+ const replacement=invocation.action==='install-presentation'
+  ?await readGeorgiaPresentationInstallPlan({root,plan,preparationPlan}):null;
  const preserving=preparationPlan.sourceMode==='provider-preserving',enabledSourceIds=preserving?[GEORGIA_PREPARATION_SOURCE_IDS[0]]:GEORGIA_PREPARATION_SOURCE_IDS;
  const runnerTemp=await fs.realpath(environment.RUNNER_TEMP),scope=parserMarketScope('georgia'),storage=createStorage({market:'georgia',environment});
  const report={version:1,kind:'georgia-native-cycle-report-v1',market:'georgia',invocation,owner,minimumYear:2015,intervalHours:48,
@@ -202,6 +208,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  const unchanged=async()=>{
   need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGeorgiaCyclePlans(root)),'plan_changed');
+  if(replacement)need(same(replacement,await readGeorgiaPresentationInstallPlan({root,plan,preparationPlan})),'presentation_plan_changed');
  };
  const ownerGuard=async()=>{
   if(ownerFailure)throw ownerFailure;
@@ -209,7 +216,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  };
  const restoreSaved=async({reference,assertAuthority=ownerGuard})=>{
   const result=await restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore});
-  temporaryDirectories.push(path.dirname(result.paths['GENERATION.json']));report.restoredGenerations++;return result;
+  temporaryDirectories.push(path.dirname(result.paths['GENERATION.json']));
+  if(replacement)assertGeorgiaPresentationCandidate(result,replacement);
+  report.restoredGenerations++;return result;
  };
  try{
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');await ownerGuard();
@@ -235,6 +244,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     }};
   };
   const prepareGeneration=async({assertAuthority,onProgress:progress})=>{
+   need(invocation.action==='cycle','presentation_preparation_forbidden');
    await unchanged();await assertAuthority();
    const accepted=await parserMarketStateModel('georgia').createState({storage}).read('accepted');
    await assertAuthority();
@@ -370,7 +380,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    await unchanged();await assertAuthority();report.preparedGenerations++;return result;
   };
   const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,
+   servingRuntimeShas:georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha],
    restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
+   ...(replacement?{savedReplacement:replacement}:{}),
    onProgress:value=>onProgress(georgiaCycleProgress(value))});
   await unchanged();
   Object.assign(report,pickCycleResult(result));
@@ -393,6 +405,7 @@ function pickCycleResult(value){
  if(/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
+ if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;
@@ -405,11 +418,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  try{
   need(process.argv.length===3&&['--verify','--checkout','--run'].includes(process.argv[2]),'arguments');
   if(process.argv[2]==='--verify'){
-   const invocation=verifyGeorgiaCycleInvocation(),{plan}=await readGeorgiaCyclePlans();
+   const invocation=verifyGeorgiaCycleInvocation(),{plan,preparationPlan}=await readGeorgiaCyclePlans();
+   if(invocation.action==='install-presentation')await readGeorgiaPresentationInstallPlan({root:ROOT,plan,preparationPlan});
    log({verified:true,invocation,runtimeSha:plan.runtimeSha,bootstrapPinned:plan.bootstrapReference!==null});
   }else if(process.argv[2]==='--checkout'){
    const invocation=verifyGeorgiaCycleInvocation();
-   if(invocation.action==='finalize')log({phase:'georgia_pricing_checkout_not_needed'});
+   if(['finalize','install-presentation'].includes(invocation.action))log({phase:'georgia_pricing_checkout_not_needed'});
    else{const result=await checkoutGeorgiaPricingRuntime({root:ROOT,runnerTemp:process.env.RUNNER_TEMP});
     log({phase:'georgia_pricing_runtime_verified',runtimeSha:result.plan.runtimeSha});}
   }else{

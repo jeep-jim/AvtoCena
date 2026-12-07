@@ -1,4 +1,8 @@
 import {createHash} from 'node:crypto';
+import {isGeorgiaPresentationProfile,georgiaPresentationIdentity,georgiaPresentationReceipt,
+ georgiaPresentationSourceProofPassed,verifyGeorgiaPresentationReviewedSource,verifyGeorgiaPresentationPricingProjection,
+ georgiaPresentationPricingProofPassed,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,GEORGIA_PRESENTATION_CODE_PATHS,
+ GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_PRESENTATION_RETAINED_IMAGE} from './georgia-presentation-code-scope.mjs';
 
 // Exact Georgia C4 successor of the frozen Green runtime. Publication requires its accepted image.
 // Every changed before/after file is bound to the reviewed direct-parent runtime commit.
@@ -51,6 +55,7 @@ export function georgiaLocalBindingReady() {
 }
 
 export function isGeorgiaLocalProfile(plan) {
+  if(isGeorgiaPresentationProfile(plan))return true;
   return georgiaLocalBindingReady()
     && plan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE
     && plan.retainedRuntime === GEORGIA_LOCAL_RETAINED_RUNTIME
@@ -62,6 +67,7 @@ export function isGeorgiaLocalProfile(plan) {
 }
 
 export function georgiaLocalSourceProofPassed(proof, plan) {
+  if(isGeorgiaPresentationProfile(plan))return georgiaPresentationSourceProofPassed(proof,plan);
   const expected = GEORGIA_LOCAL_EXACT_SOURCE_PROOF;
   return isGeorgiaLocalProfile(plan) && object(proof)
     && Object.keys(proof).length === Object.keys(expected).length
@@ -70,6 +76,7 @@ export function georgiaLocalSourceProofPassed(proof, plan) {
 }
 
 export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
+  if(isGeorgiaPresentationProfile(plan))return verifyGeorgiaPresentationReviewedSource({git,plan});
   need(georgiaLocalSourceProofPassed(GEORGIA_LOCAL_EXACT_SOURCE_PROOF, plan), 'reviewed_release');
   need(String(await git(['rev-list','--parents','-n','1',plan.runtimeSha])).trim()
     === plan.runtimeSha + ' ' + plan.retainedRuntime, 'direct_parent');
@@ -90,12 +97,14 @@ export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
 }
 
 export function georgiaLocalIdentity(plan) {
+  if(georgiaPresentationIdentity(plan))return true;
   return georgiaLocalBindingReady() && plan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE
     && plan.retainedRuntime === GEORGIA_LOCAL_RETAINED_RUNTIME
     && ['runtimeSha','runtimeTree','runtimeDiffSha256'].every(key => plan[key] === GEORGIA_LOCAL_EXACT_SOURCE_PROOF[key])
     && plan.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY && plan.countAcceptance === undefined;
 }
 export function georgiaLocalReceipt(receipt) {
+  if(georgiaPresentationReceipt(receipt))return true;
   return georgiaLocalBindingReady() && receipt?.release === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
     && receipt.transition === 'code-update' && receipt.codeScope === GEORGIA_LOCAL_CODE_SCOPE
     && receipt.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY && receipt.countAcceptance === undefined
@@ -119,7 +128,7 @@ export function checkedGeorgiaBundledKnowledgeProof(value) {
     && value.version === 1 && value.kind === 'georgia-accepted-bundled-knowledge-v1'
     && value.runtimeSha === '1d5bb7455c162a65bf06e1b20f392122badfad66'
     && value.runtimeTree === '7cd6380a11f4daf812974b06b44cc3aa0cb81248'
-    && value.imageId === GEORGIA_LOCAL_RETAINED_IMAGE
+    && [GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE].includes(value.imageId)
     && value.gitInventorySha256 === '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393'
     && digest(value.receiptSha256) && value.files === 250 && value.verifiedArchiveFiles === 270
     && value.archivesRead === 7 && Number.isSafeInteger(value.bytes) && value.bytes > 0
@@ -166,6 +175,7 @@ export function verifyGeorgiaLocalPricingBytes({file,original,after}) {
   need(projected===original&&hash(original)===GEORGIA_LOCAL_PRICING_ORIGINALS[file],'pricing_projection');return true;
 }
 export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
+  if(isGeorgiaPresentationProfile(plan))return verifyGeorgiaPresentationPricingProjection({git,plan});
   await verifyGeorgiaLocalReviewedSource({git,plan});
   for(const file of Object.keys(GEORGIA_LOCAL_PRICING_ORIGINALS))
     verifyGeorgiaLocalPricingBytes({file,original:String(await git(['show',plan.retainedRuntime+':'+file])),
@@ -183,6 +193,7 @@ export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
     chinaPricingUnchanged:true,koreaPricingUnchanged:true,uaePricingUnchanged:true,greenPricingUnchanged:true,encyclopediaBytesPreserved:true});
 }
 export function georgiaLocalPricingProofPassed(proof,plan) {
+  if(georgiaPresentationIdentity(plan))return georgiaPresentationPricingProofPassed(proof,plan);
   const p=proof?.georgiaLocalPricingProjection;
   return georgiaLocalIdentity(plan)&&object(p)&&p.version===1&&p.kind==='georgia-local-pricing-projection-v1'
     &&p.runtimeSha===plan.runtimeSha&&p.retainedRuntime===GEORGIA_LOCAL_RETAINED_RUNTIME
@@ -196,3 +207,13 @@ export function georgiaLocalPricingProofPassed(proof,plan) {
     &&proof.retainedPricingToServingDiffSha256===GEORGIA_LOCAL_RETAINED_SERVING_PLAN.pricingToServingDiffSha256
     &&proof.sharedPricingExportOnly===undefined;
 }
+
+// Resolve only the two separately frozen profiles. Exported C4 constants above
+// continue to validate historical receipts, cleanup and its B5 predecessor.
+export const georgiaLocalExactSourceProof=plan=>georgiaPresentationIdentity(plan)
+ ?GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF:GEORGIA_LOCAL_EXACT_SOURCE_PROOF;
+export const georgiaLocalCodePaths=plan=>georgiaPresentationIdentity(plan)
+ ?GEORGIA_PRESENTATION_CODE_PATHS:GEORGIA_LOCAL_CODE_PATHS;
+export const georgiaLocalRetainedServingPlan=plan=>georgiaPresentationIdentity(plan)
+ ?GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN:GEORGIA_LOCAL_RETAINED_SERVING_PLAN;
+export const georgiaLocalProtectedExceptions=plan=>georgiaPresentationIdentity(plan)?[]:GEORGIA_LOCAL_PROTECTED_EXCEPTIONS;

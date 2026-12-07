@@ -8,6 +8,7 @@ on:
       - tests/catalog-next-georgia-*
       - tests/catalog-next-parser-market-*
       - .github/operations/catalog-next/georgia-cycle-plan.json
+      - .github/operations/catalog-next/georgia-presentation-install-plan.json
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
@@ -24,6 +25,7 @@ on:
       - tests/catalog-next-georgia-*
       - tests/catalog-next-parser-market-*
       - .github/operations/catalog-next/georgia-cycle-plan.json
+      - .github/operations/catalog-next/georgia-presentation-install-plan.json
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
@@ -55,6 +57,7 @@ jobs:
         run: |
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
             tests/catalog-next-georgia-cycle-entry.test.mjs \
+            tests/catalog-next-georgia-presentation-install.test.mjs \
             tests/catalog-next-georgia-provider-preserving-source.test.mjs \
             tests/catalog-next-georgia-provider-preserving-entry.test.mjs \
             tests/catalog-next-georgia-provider-preserving-cycle.test.mjs \

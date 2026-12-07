@@ -1,3 +1,4 @@
+import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import {runGeorgiaBoundFixtureTests} from './helpers/georgia-bound-unit-harness.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,8 @@ import {checkedGeorgiaLiveSearch,georgiaLiveDetailPathMatches,georgiaLiveSavedRu
 import {isGreenLocalProfile} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
-const plan=()=>JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url),'utf8'));
+// Historical C4 profile remains independently exercised after the active plan advances.
+const plan=()=>structuredClone(GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN);
 const target={generationId:'gen_georgia_123_1',manifestSha256:'a'.repeat(64)};
 const binding={runtimeSha:'b'.repeat(40),nonce:'c'.repeat(32),generationManifestSha256:'d'.repeat(64),oracleSha256:'e'.repeat(64),georgiaTarget:target};
 function report(){return {version:1,kind:'georgia-local-browser-v1',codeScope:GEORGIA_LOCAL_CODE_SCOPE,release:binding.runtimeSha,

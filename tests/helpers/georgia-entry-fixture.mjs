@@ -166,7 +166,7 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
    async close(){events.push({kind:'host_close'});},async upload(){assert.fail('fixture already staged');},
    async call(method,params){events.push({kind:'host',method});await hooks.host?.(method,params);
     if(method==='observe'){if(hooks.observe)return hooks.observe();assert.ok((params.runtimeShas??[params.runtimeSha]).includes(runtime));
-     return {runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointer?hash(JSON.stringify(pointer)):null};}
+     return {version:1,kind:'georgia-host-observation-v1',runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointer?hash(JSON.stringify(pointer)):null};}
     if(method==='pins')return hooks.pins?hooks.pins():{version:1,kind:'georgia-reader-pins-v1',generations:[]};
     if(method==='retire'){const absent=retired.has(params.generation.generationId);retired.add(params.generation.generationId);return {generation:params.generation,removed:!absent,alreadyAbsent:absent};}
     if(method==='init'){staged=params;return {kind:'georgia-data-stage-ready-v1',generation:params.generation,ready:true};}

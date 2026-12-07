@@ -6,13 +6,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {GEORGIA_LOCAL_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
+import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import {checkedGeorgiaLiveSearch,georgiaLiveSourceId,georgiaLiveSavedRub,
  georgiaLiveDetailPriceMatches,georgiaLiveUnpricedDetailMatches} from '../scripts/catalog-next/georgia-local-live.mjs';
 const runtimeRoot=path.resolve(process.argv[2]||''),controllerRoot=fileURLToPath(new URL('..',import.meta.url));
 assert.equal(await fs.realpath(runtimeRoot),runtimeRoot);
 assert.deepEqual(execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],{cwd:runtimeRoot,encoding:'utf8'}).trim().split('\n'),
- [GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree]);
+ [GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeTree]);
 execFileSync('/usr/bin/git',['diff','--quiet','HEAD','--'],{cwd:runtimeRoot});
 const runtimeFile=name=>pathToFileURL(path.join(runtimeRoot,name)).href,cleanups=[];
 const previousRoot=process.env.CATALOG_GEORGIA_LOCAL_ROOT,previousDirectory=process.cwd(),previousFetch=globalThis.fetch;
@@ -74,7 +74,7 @@ print(len(d['items']))
   {input:JSON.stringify({items:response.items,target}),encoding:'utf8',timeout:30000}));
  assert.equal(pythonRows,response.items.length);assert.equal(mutableReads,0);assert.equal(networkRequests,0);
  const report={version:1,kind:'georgia-live-runtime-projection-v1',mode:'synthetic-offline-runtime-fixture',
-  runtimeSha:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeTree,
+  runtimeSha:GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeTree,
   passed:true,rows:response.items.length,providers:counts,sellerOnly,unknown,actualPublicOffer:true,jsonBoundary:true,
   pythonAdmissionRows:pythonRows,mutableReads,networkRequests};
  if(process.env.GEORGIA_LIVE_RUNTIME_REPORT)await fs.writeFile(process.env.GEORGIA_LIVE_RUNTIME_REPORT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});

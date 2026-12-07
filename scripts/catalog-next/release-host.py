@@ -1395,6 +1395,16 @@ GEORGIA_BUNDLED_GIT_FILES = [{'path': 'data/catalog/knowledge-core/chunks/models
 GEORGIA_BUNDLED_ANCILLARY_GIT_FILES = [{'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/_template.json', 'gitBlobSha1': '2ed27d47e699f2ea9f01ed3f539ff4d967b95631'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/facelifts-0001.json', 'gitBlobSha1': 'afde51b14e0a73faa3a92e61c8be23394192527a'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0001.json', 'gitBlobSha1': '3df2c7baf96ea7fe30eebbe7733bfaac3de8d81e'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0002.json', 'gitBlobSha1': '91da01ab31e472473779b26e76defa43cefb56a8'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0003.json', 'gitBlobSha1': '2d7cd11bd3bc0843d20a86d2b107a97b0c480313'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0004.json', 'gitBlobSha1': '5391ebf246c1bb46c70ba20c0b1922a03c276793'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0005.json', 'gitBlobSha1': '01c732c8aa7a8e3dcade0f056b9a2cea42188adf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/generations-0006.json', 'gitBlobSha1': '071879766116cab0df15e522c35efd61be8a138b'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0001.json', 'gitBlobSha1': 'bcaed994ac437a068c89f4ecadb617854b9a9abf'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/media-0002.json', 'gitBlobSha1': '460b33805445e0121da089de292885fcd26f95d1'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0001.json', 'gitBlobSha1': '473d2194fd8ce6314e5b3a584a0f309b74eab4f3'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0002.json', 'gitBlobSha1': '0618e5d3a7d6a37e5272e040ee086b62e4b6b6a9'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0003.json', 'gitBlobSha1': '92ea05fc55c6cde1e216e4121c61e9411ea633ec'}, {'path': 'data/catalog/vehicle-encyclopedia-v2/chunks/sources-0004.json', 'gitBlobSha1': '0810a0b0d4384f983eec2ce3971141015e9ca171'}, {'path': 'data/catalog/vehicle-knowledge/ATTRIBUTION.md', 'gitBlobSha1': '9d4f6708496ba009a8e862dadb4336b8eb7826cb'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-index.json', 'gitBlobSha1': '9bc20e4251cb8d5d4b7c32745c4df33d5da699e9'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-01.json', 'gitBlobSha1': '9b8ed77c3ae6aac0475a6353580471a9e7713c75'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-02.json', 'gitBlobSha1': '40a12dbe249a7a5d475cf1718396a731aa2821e7'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-03.json', 'gitBlobSha1': '77740589c3798611616fec190a251fccfbcc674c'}, {'path': 'data/catalog/vehicle-knowledge/encyclopedia-verified/verified-corpus-part-04.json', 'gitBlobSha1': '3e13414fc967911d63464d3d065316ce96f3f3e5'}]
 GEORGIA_BUNDLED_GIT_INVENTORY_SHA256 = '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393'
 
+
+# Exact accepted-C4 presentation successor; C4/B5 historical validators remain valid.
+GEORGIA_PRESENTATION_RETAINED = '21abbc5081cfda6175d237fd3a3b11c0d6b7194b'
+GEORGIA_PRESENTATION_RETAINED_IMAGE = 'sha256:8509f037d29891f4fc2d21f9ce2aa185abb53050ec6fab8d9398a8c2ac1e76c2'
+GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-georgia-presentation-source-v1', 'retainedRuntime': '21abbc5081cfda6175d237fd3a3b11c0d6b7194b', 'runtimeSha': 'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3', 'runtimeTree': 'e0e9b5b8bfe91c698cf834fe818948ba98651007', 'runtimeDiffSha256': '1ca83f09c917b3bc5d08033fc658b2eeee415062109f9ac6375e01f2e376a178', 'manifestSha256': '5505a84d08cb00c0b12863ceaa3da9599eba62e7c457c9abb80c3dd99b751792', 'files': 3}
+GEORGIA_PRESENTATION_REVIEWED_FILES = [{'path': 'apps/web/components/catalog/PriceTrend.tsx', 'beforeMode': '100644', 'beforeSha256': 'deb40e0e194d54dbb9885be63df5b058dc5949f034025a5bfc2fae8f4bc78d4d', 'afterMode': '100644', 'afterSha256': '921747ea70550c32319f535f00c00e2d4852842427a6b297f94472cc75306c96'}, {'path': 'apps/web/lib/catalog/prepared-price-comparison.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '24c2910cab78546d6bf57b5a0ba069dd67b23a9d266ca34952c51ae8f828c316'}, {'path': 'tests/georgia-price-trend-render.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '627860bd47567e3b1c0b55113791bbb6fed000d0f8ba1c9c08e4cb40b615473a'}]
+GEORGIA_PRESENTATION_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pricing.ts': '335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430', 'apps/web/lib/catalog/editorial.ts': 'cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff', 'apps/web/lib/encyclopedia/calculation-index.ts': '8e73d1cab3dc53ddbfa4c81a38ff5db3f58eac1af50383e8b4c38a62a847ad89', 'scripts/catalog-next/georgia-generation.mjs': '4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912', 'scripts/catalog-next/georgia-query-index.mjs': '0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135'}
+GEORGIA_PRESENTATION_RETAINED_PRICING_DIFF = 'eca9ca71c2472ba155476b494ce9f08189da97e9072b3e2310da0810d43bb7ea'
+GEORGIA_PRESENTATION_CODE_FILES = {row['path'] for row in GEORGIA_PRESENTATION_REVIEWED_FILES}
+
 CODE_SCOPE_FILES = {GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
@@ -2097,6 +2107,57 @@ def uae_live_passed(report,plan,oracle_sha):
 
 
 
+def georgia_presentation_binding_ready():
+    proof,rows=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,GEORGIA_PRESENTATION_REVIEWED_FILES
+    if not (isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-georgia-presentation-source-v1'
+            and proof.get('retainedRuntime') == GEORGIA_PRESENTATION_RETAINED and proof.get('files') == 3 and len(rows) == 3
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != proof['retainedRuntime']
+            and re.fullmatch(r'[a-f0-9]{64}',proof.get('runtimeDiffSha256',''))
+            and GEORGIA_PRESENTATION_CODE_FILES == {'apps/web/components/catalog/PriceTrend.tsx',
+                'apps/web/lib/catalog/prepared-price-comparison.ts','tests/georgia-price-trend-render.test.ts'}):
+        return False
+    for row in rows:
+        if not (set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and row['afterMode'] == '100644' and re.fullmatch(r'[a-f0-9]{64}',row.get('afterSha256',''))
+                and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
+                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']))):
+            return False
+    return [row['path'] for row in rows] == sorted(GEORGIA_PRESENTATION_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+
+def georgia_presentation_identity(plan):
+    return georgia_presentation_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and all(plan.get(key) == GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def georgia_presentation_plan(plan):
+    return georgia_presentation_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and len(plan['runtimeFiles']) == len(GEORGIA_PRESENTATION_CODE_FILES) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) and set(plan['runtimeFiles']) == GEORGIA_PRESENTATION_CODE_FILES
+
+
+def georgia_profile_source(plan):
+    return GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF if georgia_presentation_identity(plan) else GEORGIA_LOCAL_EXACT_SOURCE_PROOF
+
+
+def georgia_profile_retained_image(plan):
+    return GEORGIA_PRESENTATION_RETAINED_IMAGE if georgia_presentation_identity(plan) else GEORGIA_LOCAL_RETAINED_IMAGE
+
+
+def georgia_receipt_identity(receipt):
+    presentation=isinstance(receipt,dict) and receipt.get('release') == GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha']
+    proof=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF if presentation else GEORGIA_LOCAL_EXACT_SOURCE_PROOF
+    image=GEORGIA_PRESENTATION_RETAINED_IMAGE if presentation else GEORGIA_LOCAL_RETAINED_IMAGE
+    return (georgia_presentation_binding_ready() if presentation else georgia_local_binding_ready()) \
+        and isinstance(receipt,dict) and receipt.get('transition') == 'code-update' and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in receipt \
+        and receipt.get('release') == proof['runtimeSha'] and receipt.get('retainedRuntimeSha') == proof['retainedRuntime'] \
+        and receipt.get('retainedImageId') == image
+
+
 def georgia_local_binding_ready():
     proof, rows = GEORGIA_LOCAL_EXACT_SOURCE_PROOF, GEORGIA_LOCAL_REVIEWED_FILES
     if not (isinstance(proof, dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
@@ -2125,6 +2186,7 @@ def georgia_local_binding_ready():
 
 
 def georgia_local_identity(plan):
+    if georgia_presentation_identity(plan):return True
     return georgia_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and \
         plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and all(plan.get(key) == GEORGIA_LOCAL_EXACT_SOURCE_PROOF[key]
             for key in ('runtimeSha','runtimeTree','runtimeDiffSha256')) and \
@@ -2132,6 +2194,7 @@ def georgia_local_identity(plan):
 
 
 def georgia_local_plan(plan):
+    if georgia_presentation_identity(plan):return georgia_presentation_plan(plan)
     return georgia_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
         len(plan['runtimeFiles']) == len(GEORGIA_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
         set(plan['runtimeFiles']) == GEORGIA_LOCAL_CODE_FILES
@@ -2171,7 +2234,7 @@ def checked_georgia_public_row(row,target):
 
 
 def georgia_local_source_passed(value,plan):
-    exact=GEORGIA_LOCAL_EXACT_SOURCE_PROOF
+    exact=georgia_profile_source(plan)
     return georgia_local_plan(plan) and isinstance(value,dict) and set(value) == set(exact) and all(
         type(value[key]) is type(expected) and value[key] == expected for key,expected in exact.items())
 
@@ -2180,7 +2243,7 @@ def georgia_local_fixture_passed(value,plan):
     names=[str(width)+'-'+kind+'.png' for width in (390,1440) for kind in ('catalog','detail')]
     return georgia_local_plan(plan) and isinstance(value,dict) and value.get('version') == 1 and \
         value.get('kind') == 'georgia-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
-        value.get('reviewedManifestSha256') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and value.get('passed') is True and \
+        value.get('reviewedManifestSha256') == georgia_profile_source(plan)['manifestSha256'] and value.get('passed') is True and \
         isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
         isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
             isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
@@ -2443,6 +2506,16 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
              and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
              and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
              'georgia_'+market+'_mount')
+    if georgia_presentation_identity(plan):
+        retained=[row for row in mounts if row.get('Destination') == GEORGIA_LOCAL_MOUNT or row.get('Source') == str(GEORGIA_LOCAL_ROOT)]
+        need(env.get('CATALOG_GEORGIA_LOCAL_ROOT') == GEORGIA_LOCAL_MOUNT and len(retained) == 1
+             and retained[0].get('Type') == 'bind' and retained[0].get('Source') == str(GEORGIA_LOCAL_ROOT)
+             and retained[0].get('Destination') == GEORGIA_LOCAL_MOUNT and retained[0].get('RW') is False
+             and binds.count(str(GEORGIA_LOCAL_ROOT)+':'+GEORGIA_LOCAL_MOUNT+':ro') == 1
+             and sum(row.split(':',1)[0] == str(GEORGIA_LOCAL_ROOT) for row in binds) == 1
+             and candidate_env.count('CATALOG_GEORGIA_LOCAL_ROOT='+GEORGIA_LOCAL_MOUNT) == 1
+             and sum(row.split('=',1)[0] == 'CATALOG_GEORGIA_LOCAL_ROOT' for row in candidate_env) == 1,'georgia_presentation_mount')
+        return (list(binds),list(candidate_env))
     need('CATALOG_GEORGIA_LOCAL_ROOT' not in env and not any(row.get('Destination') == GEORGIA_LOCAL_MOUNT
          or row.get('Source') == str(GEORGIA_LOCAL_ROOT) for row in mounts)
          and not any(row.split('=',1)[0] == 'CATALOG_GEORGIA_LOCAL_ROOT' for row in candidate_env), 'georgia_mount_collision')
@@ -2452,6 +2525,19 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
 
 def georgia_local_pricing_passed(proof,plan):
     p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    if georgia_presentation_identity(plan):
+        return isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'georgia-presentation-pricing-projection-v1' \
+            and p.get('runtimeSha') == plan.get('runtimeSha') and p.get('retainedRuntime') == GEORGIA_PRESENTATION_RETAINED \
+            and p.get('reviewedManifestSha256') == GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == GEORGIA_PRESENTATION_PRICING_ORIGINALS \
+            and all(p.get(key) is True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+            and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+            and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+            and proof.get('retainedPricingToServingDiffSha256') == GEORGIA_PRESENTATION_RETAINED_PRICING_DIFF \
+            and 'sharedPricingExportOnly' not in proof
     return georgia_local_identity(plan) and isinstance(p,dict) and p.get('version') == 1 \
         and p.get('kind') == 'georgia-local-pricing-projection-v1' and p.get('runtimeSha') == plan.get('runtimeSha') \
         and p.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and p.get('reviewedManifestSha256') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] \
@@ -2472,7 +2558,7 @@ def georgia_local_image_passed(image,plan):
         and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
         and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
             'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
-        and image.get('protectedPathExceptions') == GEORGIA_LOCAL_PROTECTED_EXCEPTIONS \
+        and image.get('protectedPathExceptions') == ([] if georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
         and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
         and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
         and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
@@ -2532,7 +2618,7 @@ def checked_georgia_bundled_knowledge(proof):
     need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
          and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
          and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
-         and proof.get('imageId') == GEORGIA_LOCAL_RETAINED_IMAGE
+         and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE)
          and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
          and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
          and type(proof.get('files')) is int and proof['files'] == 250
@@ -2581,8 +2667,10 @@ def verify_georgia_bundled_knowledge(container):
     Nothing is extracted, executed or written, and no file content is returned.
     Whole chunk directories prove absence of extra reader-matching filenames."""
     readonly=georgia_knowledge_mount_guard(container)
-    need(container.get('Image') == GEORGIA_LOCAL_RETAINED_IMAGE
-         and env_map(container).get('AVTOCENA_RELEASE_SHA') == GEORGIA_LOCAL_RETAINED
+    retained_image=container.get('Image')
+    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED}
+    need(retained_image in retained_runtimes
+         and env_map(container).get('AVTOCENA_RELEASE_SHA') == retained_runtimes[retained_image]
          and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
     inventory=sorted(GEORGIA_BUNDLED_GIT_FILES+GEORGIA_BUNDLED_ANCILLARY_GIT_FILES,key=lambda row:row['path'])
     need(len(inventory) == 270 and len(GEORGIA_BUNDLED_GIT_FILES) == 250
@@ -2652,7 +2740,7 @@ def verify_georgia_bundled_knowledge(container):
         receipt={'version':1,'kind':'georgia-bundled-knowledge-v1','runtimeSha':GEORGIA_BUNDLED_RUNTIME,
                  'runtimeTree':GEORGIA_BUNDLED_RUNTIME_TREE,'files':selected}
         return checked_georgia_bundled_knowledge({'version':1,'kind':'georgia-accepted-bundled-knowledge-v1',
-            'runtimeSha':GEORGIA_BUNDLED_RUNTIME,'runtimeTree':GEORGIA_BUNDLED_RUNTIME_TREE,'imageId':GEORGIA_LOCAL_RETAINED_IMAGE,
+            'runtimeSha':GEORGIA_BUNDLED_RUNTIME,'runtimeTree':GEORGIA_BUNDLED_RUNTIME_TREE,'imageId':retained_image,
             'gitInventorySha256':GEORGIA_BUNDLED_GIT_INVENTORY_SHA256,'receiptSha256':canonical_sha(receipt),
             'files':len(selected),'bytes':sum(row['bytes'] for row in selected),'verifiedArchiveFiles':len(found),
             'verifiedArchiveBytes':sum(row['bytes'] for row in found.values()),'archivesRead':len(GEORGIA_BUNDLED_ARCHIVES),
@@ -5120,15 +5208,12 @@ def accepted_reference_receipt(reference):
              for left, right in bindings.items()), 'predecessor_reference')
     if receipt.get('release') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE:
         if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
-            need(georgia_local_binding_ready() and receipt.get('transition') == 'code-update'
-                 and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY
-                 and 'countAcceptance' not in receipt and receipt.get('release') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
-                 and receipt.get('retainedRuntimeSha') == GEORGIA_LOCAL_RETAINED and receipt.get('retainedImageId') == GEORGIA_LOCAL_RETAINED_IMAGE,
-                 'georgia_code_receipt')
+            need(georgia_receipt_identity(receipt),'georgia_code_receipt')
             checked_georgia_target(receipt.get('georgiaTarget'))
             need(type(receipt.get('georgiaRows')) is int and 0 <= receipt['georgiaRows'] <= 9007199254740991,
                  'georgia_code_receipt')
             checked_georgia_bundled_knowledge(receipt.get('georgiaBundledKnowledge'))
+            need(receipt['georgiaBundledKnowledge']['imageId'] == receipt['retainedImageId'],'georgia_knowledge_retained_image')
             checked_korea_target(receipt.get('preservedKoreaTarget'))
             checked_uae_target(receipt.get('preservedUaeTarget'))
             checked_green_target(receipt.get('preservedGreenTarget'))
@@ -5355,7 +5440,8 @@ def _validate_plan(plan, *, terminal_green=False):
         checked_uae_target(plan.get('preservedUaeTarget'))
         checked_green_target(plan.get('preservedGreenTarget'))
         checked_georgia_bundled_knowledge(plan.get('georgiaBundledKnowledge'))
-        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GEORGIA_LOCAL_RETAINED_IMAGE, 'georgia_retained_image')
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == georgia_profile_retained_image(plan)
+             and plan['georgiaBundledKnowledge']['imageId'] == georgia_profile_retained_image(plan), 'georgia_retained_image')
     elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan or 'georgiaBundledKnowledge' in plan:
         need(False, 'georgia_target_scope')
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
@@ -7722,6 +7808,8 @@ class Host:
         image = json.loads(image_raw)
         scope = code_scope(self.plan)
         required_code_files = CODE_SCOPE_FILES[scope]
+        if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_presentation_identity(self.plan):
+            required_code_files=GEORGIA_PRESENTATION_CODE_FILES
         if scope == JAPAN_STABILITY_CODE_SCOPE:
             required_code_files = checked_japan_stability_image_files(image.get('runtimeFiles'), japan_observed_timing(self.plan),
                                                                       self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))

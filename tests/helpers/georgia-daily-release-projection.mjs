@@ -6,6 +6,11 @@ const changes=Object.freeze([{"before":"import {GREEN_LOCAL_CODE_SCOPE, GREEN_LO
 export function projectGeorgiaDailyRelease(value){
  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
  if(!source.includes("from './georgia-local-code-scope.mjs'"))return Buffer.from(source);
+ const presentationBinding="  if(includeGeorgia)need(value.georgiaBundledKnowledge?.imageId===current.imageId,'georgia_knowledge_retained_image');\n";
+ if(source.includes(presentationBinding)){
+  assert.equal(source.split(presentationBinding).length,2,'exact additive presentation knowledge binding');
+  source=source.replace(presentationBinding,'');
+ }
  for(const {before,after} of changes){
   assert.equal(source.split(after).length,2,'Georgia installer delta must match its exact reviewed bytes');
   source=source.replace(after,before);

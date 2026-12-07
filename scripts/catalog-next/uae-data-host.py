@@ -28,6 +28,7 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # pair only observes which compatible application currently serves its data.
 UAE_REVIEWED_SERVING_PAIR = ('1d5bb7455c162a65bf06e1b20f392122badfad66', 'b638952e1c32255b2aa44999894c4712532cdafb')
 UAE_REVIEWED_GEORGIA_SERVING_CHAIN = UAE_REVIEWED_SERVING_PAIR + ('21abbc5081cfda6175d237fd3a3b11c0d6b7194b',)
+UAE_REVIEWED_PRESENTATION_SERVING_CHAIN = UAE_REVIEWED_GEORGIA_SERVING_CHAIN + ('c57909c8456dfd81ce7175f9e7bf59d4190bf2f3',)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -269,9 +270,10 @@ class Session:
 
     def observe(self,params):
         if set(params) == {'runtimeShas'}:
+            presentation = params['runtimeShas'] == list(UAE_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(UAE_REVIEWED_GEORGIA_SERVING_CHAIN)
-            allowed = UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
-            count = 3 if georgia else 2
+            allowed = UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
+            count = 4 if presentation else 3 if georgia else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

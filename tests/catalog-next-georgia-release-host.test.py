@@ -278,7 +278,9 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         # but the native transport plan intentionally has no runtimeFiles.
         # Explicit synthetic receipt exercises the independent source, fixture
         # and pricing validators. It is never saved or used as native evidence.
-        plan=json.loads((REPOSITORY/'.github/operations/catalog-next/georgia-code-serving-plan.json').read_bytes())
+        plan=json.loads(subprocess.run(['node','--input-type=module','-e',
+            "import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN as p} from './scripts/catalog-next/georgia-presentation-code-scope.mjs';console.log(JSON.stringify(p));"],
+            cwd=REPOSITORY,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True).stdout)
         image={**plan,'protectedPathExceptions':host.GEORGIA_LOCAL_PROTECTED_EXCEPTIONS,
             'georgiaLocalReviewedSource':copy.deepcopy(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF),
             'georgiaLocalFixtures':{'version':1,'kind':'georgia-local-fixtures-v1','mode':'controlled-runtime-fixture',
@@ -313,6 +315,44 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         changed=copy.deepcopy(image);changed['georgiaLocalFixtures']['runtimeTree']='f'*40
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
         changed=copy.deepcopy(image);changed['servingCompatibility']['georgiaLocalPricingProjection']['formulasUnchanged']=False
+        self.assertFalse(host.georgia_local_image_passed(changed,transport))
+
+    def test_presentation_image_transport_requires_exact_new_source_fixture_and_unchanged_accepted_pricing(self):
+        plan=json.loads((REPOSITORY/'.github/operations/catalog-next/georgia-code-serving-plan.json').read_text())
+        self.assertTrue(host.georgia_presentation_plan(plan))
+        exact=host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF
+        projection={'version':1,'kind':'georgia-presentation-pricing-projection-v1',
+            'runtimeSha':plan['runtimeSha'],'retainedRuntime':plan['retainedRuntime'],
+            'reviewedManifestSha256':exact['manifestSha256'],
+            'originalPricingFiles':copy.deepcopy(host.GEORGIA_PRESENTATION_PRICING_ORIGINALS),
+            **{key:True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')}}
+        fixture={'version':1,'kind':'georgia-local-fixtures-v1','mode':'controlled-runtime-fixture',
+            'runtimeSha':plan['runtimeSha'],'runtimeTree':plan['runtimeTree'],'reviewedManifestSha256':exact['manifestSha256'],
+            'passed':True,'reportSha256':'a'*64,'cases':6,'screenshots':[{'name':str(width)+'-'+kind+'.png','sha256':'b'*64,'bytes':100}
+                for width in (390,1440) for kind in ('catalog','detail')]}
+        image={**plan,'protectedPathExceptions':[],'georgiaLocalReviewedSource':copy.deepcopy(exact),
+            'georgiaLocalFixtures':fixture,'servingCompatibility':{
+                'runtimeSha':plan['runtimeSha'],'runtimeTree':plan['runtimeTree'],
+                'pricingRuntimeSha':plan['pricingRuntimeSha'],'pricingRuntimeTree':plan['pricingRuntimeTree'],
+                'retainedPricingToServingDiffSha256':'eca9ca71c2472ba155476b494ce9f08189da97e9072b3e2310da0810d43bb7ea',
+                'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
+                'georgiaLocalPricingProjection':projection}}
+        transport={key:plan[key] for key in ('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')}
+        self.assertNotIn('runtimeFiles',transport)
+        self.assertTrue(host.georgia_local_image_passed(image,transport))
+        for field,value in [('georgiaLocalReviewedSource',host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF),
+                            ('protectedPathExceptions',host.GEORGIA_LOCAL_PROTECTED_EXCEPTIONS),
+                            ('runtimeFiles',host.GEORGIA_LOCAL_CODE_FILES)]:
+            changed=copy.deepcopy(image);changed[field]=copy.deepcopy(value)
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),field)
+        for field,value in [('acceptedPricingPathsUnchanged',False),('originalPricingFiles',{}),
+                            ('retainedRuntime',host.GEORGIA_LOCAL_RETAINED),('encyclopediaBytesPreserved',False)]:
+            changed=copy.deepcopy(image);changed['servingCompatibility']['georgiaLocalPricingProjection'][field]=value
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),field)
+        changed=copy.deepcopy(image);changed['georgiaLocalFixtures']['reviewedManifestSha256']=host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256']
+        self.assertFalse(host.georgia_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['servingCompatibility']['retainedPricingToServingDiffSha256']='f'*64
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
 
     def test_actual_builder_nonempty_and_empty_manifests_source_descriptor_and_zero_dispositions(self):
@@ -567,6 +607,41 @@ const proof=await reader.inventory();console.log(JSON.stringify(proof.receipt.fi
             self.assert_refused(lambda:host.add_georgia_local_mount(bad,env,mounts,binds,entries),'georgia_'+market+'_target_changed')
         self.assert_refused(lambda:host.add_georgia_local_mount(self.plan,{**env,'CATALOG_GEORGIA_LOCAL_ROOT':'other'},mounts,binds,entries),'georgia_mount_collision')
         self.assertEqual((self.georgia_root/'accepted.json').read_bytes(),pointer)
+
+    def test_presentation_profile_reuses_exact_georgia_mount_and_preserves_historical_c4(self):
+        self.assertTrue(host.georgia_local_plan(self.plan))
+        plan={**self.plan,**host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,
+            'runtimeFiles':sorted(host.GEORGIA_PRESENTATION_CODE_FILES),
+            'georgiaBundledKnowledge':{**self.knowledge,'imageId':host.GEORGIA_PRESENTATION_RETAINED_IMAGE}}
+        self.assertTrue(host.georgia_local_plan(plan))
+        self.assertFalse(host.georgia_local_plan({**plan,'runtimeFiles':self.plan['runtimeFiles']}))
+        self.assertTrue(host.georgia_local_source_passed(host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,plan))
+        self.assertFalse(host.georgia_local_source_passed(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF,plan))
+        mounts=[{'Type':'bind','Source':str(root),'Destination':mount,'RW':False} for root,mount in
+            [(host.KOREA_LOCAL_ROOT,host.KOREA_LOCAL_MOUNT),(host.UAE_LOCAL_ROOT,host.UAE_LOCAL_MOUNT),
+             (host.GREEN_LOCAL_ROOT,host.GREEN_LOCAL_MOUNT),(host.GEORGIA_LOCAL_ROOT,host.GEORGIA_LOCAL_MOUNT)]]
+        binds=[row['Source']+':'+row['Destination']+':ro' for row in mounts]
+        env={'CATALOG_'+market+'_LOCAL_ROOT':getattr(host,market+'_LOCAL_MOUNT') for market in ('KOREA','UAE','GREEN','GEORGIA')}
+        entries=[key+'='+value for key,value in env.items()]
+        before=copy.deepcopy((env,mounts,binds,entries))
+        self.assertEqual(host.add_georgia_local_mount(plan,env,mounts,binds,entries),(binds,entries))
+        self.assertEqual(before,(env,mounts,binds,entries))
+        bad=copy.deepcopy(mounts);bad[-1]['RW']=True
+        for broken_mounts,broken_binds,broken_entries in [(bad,binds,entries),(mounts[:-1],binds,entries),
+             (mounts+[mounts[-1]],binds,entries),(mounts,binds+[binds[-1]],entries),(mounts,binds,entries+[entries[-1]])]:
+            self.assert_refused(lambda:host.add_georgia_local_mount(plan,env,broken_mounts,broken_binds,broken_entries),'georgia_presentation_mount')
+        self.assert_refused(lambda:host.add_georgia_local_mount(self.plan,env,mounts,binds,entries),'georgia_mount_collision')
+
+    def test_presentation_receipt_cannot_exchange_the_accepted_c4_and_b5_images(self):
+        common=dict(transition='code-update',codeScope=host.GEORGIA_LOCAL_CODE_SCOPE,acceptancePolicy=host.GEORGIA_LOCAL_TIMING_POLICY)
+        new=dict(common,release=host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha'],
+            retainedRuntimeSha=host.GEORGIA_PRESENTATION_RETAINED,retainedImageId=host.GEORGIA_PRESENTATION_RETAINED_IMAGE)
+        old=dict(common,release=host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha'],
+            retainedRuntimeSha=host.GEORGIA_LOCAL_RETAINED,retainedImageId=host.GEORGIA_LOCAL_RETAINED_IMAGE)
+        self.assertTrue(host.georgia_receipt_identity(new));self.assertTrue(host.georgia_receipt_identity(old))
+        self.assertFalse(host.georgia_receipt_identity(dict(new,retainedImageId=old['retainedImageId'])))
+        self.assertFalse(host.georgia_receipt_identity(dict(old,retainedImageId=new['retainedImageId'])))
+        self.assertFalse(host.georgia_receipt_identity(dict(new,retainedRuntimeSha=old['retainedRuntimeSha'])))
 
     def test_response_headers_must_match_the_georgia_target(self):
         headers={'x-avtocena-georgia-generation':self.target['generationId'],'x-avtocena-georgia-manifest':self.target['manifestSha256']}

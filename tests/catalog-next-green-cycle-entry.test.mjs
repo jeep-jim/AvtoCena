@@ -10,6 +10,7 @@ import {runGreenNativeCycle,verifyGreenCycleInvocation,validateGreenCyclePlan,le
  GREEN_CYCLE_PLAN,GREEN_CYCLE_MARKER,GREEN_CYCLE_OPERATION,GREEN_FINALIZE_OPERATION,GREEN_CYCLE_WORKFLOW} from '../scripts/catalog-next/green-cycle-entry.mjs';
 import {GREEN_PREPARATION_PLAN} from '../scripts/catalog-next/green-native-prepare.mjs';
 import {GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_EXACT_SOURCE_PROOF,GEORGIA_LOCAL_RETAINED_IMAGE,georgiaLocalBindingReady} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
+import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {createParserMarketLeaseManager} from '../scripts/catalog-next/parser-market-cycle.mjs';
@@ -277,13 +278,17 @@ if(!georgiaLocalBindingReady()){
   assert.equal(GEORGIA_LOCAL_RETAINED_IMAGE,null);assert.equal(georgiaLocalBindingReady(),false);
  });
 }else{
-test('Green refresh on the exact Georgia successor preserves its 1d pricing archive and existing market state',async t=>{
+for(const servingPlan of [GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,
+ JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)))])
+test('Green refresh on exact Georgia '+servingPlan.runtimeSha+' preserves its 1d pricing archive and existing market state',async t=>{
  assert.equal(georgiaLocalBindingReady(),true,'actual accepted Green image must be bound before enabling Georgia');
- const servingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
- const f=await fixture(t,{ageHours:73,servingPlan});await f.seed();f.setRuntime(GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha);
+ const f=await fixture(t,{ageHours:73,servingPlan});await f.seed();f.setRuntime(servingPlan.runtimeSha);
  f.hooks.host=(method,params)=>{
   if(method==='observe')assert.deepEqual(params.runtimeShas??[params.runtimeSha],params.runtimeShas
-   ?[f.plan.runtimeSha,servingPlan.runtimeSha]:[servingPlan.runtimeSha]);
+   ?servingPlan.runtimeSha===GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
+    ?[f.plan.runtimeSha,servingPlan.runtimeSha]
+    :[f.plan.runtimeSha,GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha,servingPlan.runtimeSha]
+   :[servingPlan.runtimeSha]);
   if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,servingPlan.runtimeSha);
  };
  const result=await runGreenNativeCycle({root:f.root,environment:f.environment,...f.deps});

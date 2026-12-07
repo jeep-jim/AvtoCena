@@ -1,3 +1,4 @@
+import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -52,15 +53,21 @@ export async function readUaePlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateUaeCompleteSourceReference(plan.bootstrapSourceArchive);
   // Only the serving process may move to the reviewed Green successor. The
   // accepted UAE pricing runtime and its source/settings inputs remain exact.
-  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,servingCodePlan.runtimeSha]
+  const presentationSuccessor=isGeorgiaPresentationProfile(servingCodePlan);
+  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   return {plan,codePlan,servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 3
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 4
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.length === 4){
+    need(georgiaPresentationBindingReady()&&runtimeShas[3]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha
+      &&runtimeShas[2]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,3));return {runtimeShas:[...runtimeShas]};
+  }
   if (runtimeShas.length === 3) {
     need(georgiaLocalBindingReady() && isGreenLocalProfile(GEORGIA_LOCAL_RETAINED_SERVING_PLAN)
       && runtimeShas[2] === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha

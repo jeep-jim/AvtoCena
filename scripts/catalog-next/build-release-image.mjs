@@ -1,4 +1,4 @@
-import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_PROTECTED_EXCEPTIONS, isGeorgiaLocalProfile, verifyGeorgiaLocalReviewedSource, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
+import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalProtectedExceptions, isGeorgiaLocalProfile, verifyGeorgiaLocalReviewedSource, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {readGeorgiaLocalFixtures} from './georgia-local-code-browser.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_PROTECTED_EXCEPTIONS, isGreenLocalProfile, verifyGreenLocalReviewedSource, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {readGreenLocalFixtures} from './green-local-code-browser.mjs';
@@ -148,7 +148,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // removal checks every before/after blob before admitting explicit exceptions.
   if (georgiaLocalReviewedSource) await verifyGeorgiaLocalPricingProjection({git,plan});
   if (greenLocalReviewedSource) await verifyGreenLocalPricingProjection({git,plan});
-  const exceptions = georgiaLocalReviewedSource ? GEORGIA_LOCAL_PROTECTED_EXCEPTIONS
+  const exceptions = georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
@@ -170,7 +170,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(georgiaLocalReviewedSource ? {protectedPathExceptions: [...GEORGIA_LOCAL_PROTECTED_EXCEPTIONS]}
+    ...(georgiaLocalReviewedSource ? {protectedPathExceptions: [...georgiaLocalProtectedExceptions(plan)]}
       : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}
       : privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
       : crm ? {protectedPathExceptions: [...CRM_CHINA_PROTECTED_EXCEPTIONS]} : {})};

@@ -275,7 +275,7 @@ class Session:
     def observe(self,params):
         need(set(params) in ({'runtimeSha'},{'runtimeShas'}),'observe_input')
         allowed = [params['runtimeSha']] if 'runtimeSha' in params else params['runtimeShas']
-        need(isinstance(allowed,list) and 1 <= len(allowed) <= 2 and len(set(allowed)) == len(allowed)
+        need(isinstance(allowed,list) and 1 <= len(allowed) <= 3 and len(set(allowed)) == len(allowed)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

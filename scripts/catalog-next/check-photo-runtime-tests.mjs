@@ -1,4 +1,4 @@
-import {GEORGIA_LOCAL_CODE_SCOPE,GEORGIA_LOCAL_CODE_PATHS,isGeorgiaLocalProfile} from './georgia-local-code-scope.mjs';
+import {GEORGIA_LOCAL_CODE_SCOPE,GEORGIA_LOCAL_CODE_PATHS,georgiaLocalCodePaths,isGeorgiaLocalProfile} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE,GREEN_LOCAL_CODE_PATHS,isGreenLocalProfile} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_CODE_PATHS,isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE,UAE_LOCAL_CODE_PATHS,isUaeLocalProfile} from './uae-local-code-scope.mjs';
@@ -216,6 +216,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       'tests/offer-share.test.ts','tests/short-share.test.ts',
       ...GREEN_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...GEORGIA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...georgiaLocalCodePaths(plan).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...UAE_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
     // Both source contracts must be exercised by the exact reviewed C3 tree;
     // retaining only the v1 suite cannot validate provider-preserving serving.

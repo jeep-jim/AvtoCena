@@ -22,14 +22,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 21abbc5081cfda6175d237fd3a3b11c0d6b7194b
+          ref: c57909c8456dfd81ce7175f9e7bf59d4190bf2f3
           path: runtime
           fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - name: Verify the fixed C4 tree, direct B5 parent and exact reviewed test set
+      - name: Verify the fixed C5 presentation tree, direct accepted C4 parent and exact reviewed test set
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -40,13 +40,13 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const root=path.resolve('../runtime');
           const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-          assert.equal(git('rev-parse','HEAD'),'21abbc5081cfda6175d237fd3a3b11c0d6b7194b');
-          assert.equal(git('rev-parse','HEAD^{tree}'),'6a5af28bd375e828c31255a207c0d2c5fd4419b2');
-          assert.equal(git('rev-parse','HEAD^'),'b638952e1c32255b2aa44999894c4712532cdafb');
+          assert.equal(git('rev-parse','HEAD'),'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
+          assert.equal(git('rev-parse','HEAD^{tree}'),'e0e9b5b8bfe91c698cf834fe818948ba98651007');
+          assert.equal(git('rev-parse','HEAD^'),'21abbc5081cfda6175d237fd3a3b11c0d6b7194b');
           git('diff','--quiet','--no-ext-diff','HEAD','--');
           const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
-          assert.equal(createHash('sha256').update(bytes).digest('hex'),'125f6d3805b7d2df3db34238066850b14bca4c61a25bac1ae437e6c96782ab69');
-          const files=JSON.parse(bytes);assert.equal(files.length,40);assert.equal(new Set(files).size,40);
+          assert.equal(createHash('sha256').update(bytes).digest('hex'),'4721ea777f4ef7a811edfc213f7ec2a2f501a6e8ee5b391fe3ceb68e3dc9d72c');
+          const files=JSON.parse(bytes);assert.equal(files.length,41);assert.equal(new Set(files).size,41);
           for(const file of files){assert.match(file,/^tests\/[a-z0-9-]+\.test\.(?:ts|mjs)$/);git('cat-file','-e','HEAD:'+file);}
           JS
       - name: Install exact runtime dependencies
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$GITHUB_WORKSPACE/runtime" --market georgia | tee "$RUNNER_TEMP/georgia-prepared-layout.log"
-      - name: Run all 40 required runtime test files with the existing offline guard
+      - name: Run all 41 required runtime test files with the existing offline guard
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -84,18 +84,18 @@ jobs:
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const report=JSON.parse(fs.readFileSync('artifacts/georgia-local/report.json','utf8'));
-          assert.equal(report.runtimeSha,'21abbc5081cfda6175d237fd3a3b11c0d6b7194b');
-          assert.equal(report.runtimeTree,'6a5af28bd375e828c31255a207c0d2c5fd4419b2');
+          assert.equal(report.runtimeSha,'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
+          assert.equal(report.runtimeTree,'e0e9b5b8bfe91c698cf834fe818948ba98651007');
           assert.equal(report.mode,'controlled-runtime-fixture');assert.equal(report.passed,true);
           assert.equal(report.cases,6);assert.equal(report.screenshots,4);
           assert.equal(report.externalRequests,0);assert.equal(report.providerAndFxRequests,0);
           execFileSync('git',['diff','--quiet','--no-ext-diff','HEAD','--']);
           JS
-      - name: Preserve actual C4 browser evidence
+      - name: Preserve actual C5 browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-c4-fixed-runtime-browser
+          name: georgia-c5-fixed-runtime-browser
           path: |
             ${{ runner.temp }}/georgia-prepared-layout.log
             runtime/artifacts/georgia-local/report.json

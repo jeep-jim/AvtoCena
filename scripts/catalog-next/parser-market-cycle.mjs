@@ -9,6 +9,7 @@ import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parse
 import {GREEN_LOCAL_EXACT_SOURCE_PROOF} from './green-local-code-scope.mjs';
 import {GEORGIA_LOCAL_EXACT_SOURCE_PROOF,GEORGIA_LOCAL_RETAINED_SERVING_PLAN,
   georgiaLocalBindingReady} from './georgia-local-code-scope.mjs';
+import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 const need=(value,code)=>{if(!value)throw Error('parser_cycle_'+code);};
 const safe=error=>/^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message??'')?error.message:'parser_cycle_failed';
 const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
@@ -21,9 +22,20 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need(Array.isArray(choices)&&choices.length>=1&&choices.length<=2&&choices[0]===plan?.runtimeSha
+ need(Array.isArray(choices)&&choices.length>=1&&choices.length<=3&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if(market==='georgia'&&choices.length>1){
+  need(choices.length===2&&georgiaPresentationBindingReady()
+   &&choices[0]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.retainedRuntime
+   &&choices[1]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
+  return [...choices];
+ }
+ if(choices.length===3){
+  need(market==='green'&&georgiaPresentationBindingReady()&&choices[1]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.retainedRuntime
+   &&choices[2]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,2));return [...choices];
+ }
  if(choices.length===2)need(market==='green'&&georgiaLocalBindingReady()
   &&choices[0]===GREEN_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
   &&choices[0]===GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
@@ -86,13 +98,22 @@ export async function installParserGeneration({market,session,reference,paths,pr
 }
 
 export async function runParserMarketCycle({market,storage,owner,plan,prepareGeneration,restoreGeneration,openHost,
-  servingRuntimeShas,finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
+  servingRuntimeShas,savedReplacement=null,finalize=false,scheduled=false,createManager=createParserMarketLeaseManager,onProgress=()=>{}}={}) {
   const model=parserMarketStateModel(market),retention=parserMarketRetentionModel(market);
   need(storage?.market===market&&plan?.market===market&&plan.intervalHours===PARSER_REFRESH_HOURS[market]
     &&plan.minimumYear===(market==='green'?null:2015)
     &&/^[a-f0-9]{40}$/.test(plan.runtimeSha??'')&&/^[a-f0-9]{40}$/.test(plan.retainedRuntime??'')
     &&typeof prepareGeneration==='function'&&typeof restoreGeneration==='function'&&typeof openHost==='function','arguments');
   const servingChoices=checkedParserServingRuntimeChoices(market,plan,servingRuntimeShas);
+  if(savedReplacement!==null){
+    need(market==='georgia'&&!finalize&&!scheduled&&savedReplacement.version===1
+      &&savedReplacement.kind==='georgia-saved-presentation-install-v1'&&savedReplacement.market===market
+      &&servingChoices.includes(savedReplacement.servingRuntimeSha),'saved_replacement');
+    const previous=model.validateReference(savedReplacement.previous),candidate=model.validateReference(savedReplacement.candidate);
+    need(previous.generationId!==candidate.generationId&&previous.manifestSha256!==candidate.manifestSha256
+      &&['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'].every(key=>
+        previous[key]!==undefined&&candidate[key]===previous[key]),'saved_replacement_reference');
+  }
   const report={version:1,kind:market+'-cycle-report-v1',market,minimumYear:plan.minimumYear,intervalHours:plan.intervalHours,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const log=onProgress;
@@ -104,7 +125,15 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
     manager = await createManager({market,storage,owner});
     const {state,lease,run,assertAuthority} = manager;
     [accepted,intent] = await Promise.all([state.read('accepted'),state.read('intent')]);
-    if(servingChoices.length>1){
+    if(savedReplacement){
+      need(accepted.found&&(model.digest(accepted.value.current)===model.digest(savedReplacement.previous)
+        ||model.digest(accepted.value.current)===model.digest(savedReplacement.candidate)),'saved_replacement_predecessor');
+      if(intent.value?.status==='prepared')need(model.digest(intent.value.candidate)===model.digest(savedReplacement.candidate)
+        &&intent.value.previous.found&&model.digest(intent.value.previous.value.current)===model.digest(savedReplacement.previous),
+      'saved_replacement_pending');
+    }
+    if(servingChoices.length>1&&(market!=='georgia'||accepted.found&&(intent.value?.status==='prepared'||finalize||savedReplacement
+      ||parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value}).due))){
       need(accepted.found,'serving_successor_before_bootstrap');
       session=await openHost();
       const observed=await session.call('observe',{runtimeShas:servingChoices});
@@ -113,6 +142,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       servingRuntimeSha=observed.runtimeSha;report.servingRuntimeSha=servingRuntimeSha;
       await session.close();session=null;
     }
+    if(savedReplacement)need(servingRuntimeSha===savedReplacement.servingRuntimeSha,'saved_replacement_runtime');
     if (intent.value?.status === 'prepared') {
       const bootstrap = !intent.value.previous.found;
       session = await openHost();
@@ -177,14 +207,14 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
       report.status = 'accepted'; report.published = true;
-    } else if (finalize) {
+    } else if (finalize || savedReplacement&&samePair(accepted.value?.current,savedReplacement.candidate)) {
       need(accepted.found,'finalize_missing');
       session = await openHost();
       await session.call('verify_reference',{runtimeSha:servingRuntimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = parserMarketRefreshDecision({market,accepted:accepted.value,intent:intent.value});
-      if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      if (!savedReplacement&&!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && scheduled) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;
@@ -197,7 +227,10 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
-      const prepared = await prepareGeneration({plan,owner,storage,assertAuthority,onProgress:log});
+      const prepared = savedReplacement
+        ?await restoreGeneration({reference:savedReplacement.candidate,storage,assertAuthority})
+        :await prepareGeneration({plan,owner,storage,assertAuthority,onProgress:log});
+      if(savedReplacement)need(model.digest(prepared.reference)===model.digest(savedReplacement.candidate),'saved_replacement_candidate');
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
       const nonce = randomBytes(16).toString('hex');

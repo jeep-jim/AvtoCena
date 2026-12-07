@@ -1,3 +1,4 @@
+import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN} from './georgia-presentation-code-scope.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, isGeorgiaLocalProfile, GEORGIA_LOCAL_RETAINED_SERVING_PLAN} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, isGreenLocalProfile, GREEN_LOCAL_RETAINED_SERVING_PLAN} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_RETAINED_SERVING_PLAN, isKoreaLocalProfile} from './korea-local-code-scope.mjs';
@@ -116,6 +117,9 @@ export async function readChinaDailyPlans(root = ROOT) {
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const georgia = codePlan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
+  const georgiaPresentation = isGeorgiaPresentationProfile(codePlan);
+  if(georgiaPresentation)need(isGeorgiaLocalProfile(GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN)
+    &&codePlan.retainedRuntime===GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN.runtimeSha,'georgia_presentation_predecessor');
   if (georgia) need(isGeorgiaLocalProfile(codePlan) && isGreenLocalProfile(GEORGIA_LOCAL_RETAINED_SERVING_PLAN), 'georgia_plan_profile');
   const green = georgia || codePlan?.codeScope === GREEN_LOCAL_CODE_SCOPE;
   if (green) need(isGreenLocalProfile(georgia ? GEORGIA_LOCAL_RETAINED_SERVING_PLAN : codePlan) && isUaeLocalProfile(GREEN_LOCAL_RETAINED_SERVING_PLAN), 'green_plan_profile');
@@ -171,7 +175,8 @@ export async function readChinaDailyPlans(root = ROOT) {
     ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan]),
     ...(korea ? [KOREA_LOCAL_RETAINED_SERVING_PLAN] : []),
     ...(uae ? [UAE_LOCAL_RETAINED_SERVING_PLAN] : []),
-    ...(green ? [GREEN_LOCAL_RETAINED_SERVING_PLAN] : []), ...(georgia ? [GEORGIA_LOCAL_RETAINED_SERVING_PLAN] : [])];
+    ...(green ? [GREEN_LOCAL_RETAINED_SERVING_PLAN] : []), ...(georgia ? [GEORGIA_LOCAL_RETAINED_SERVING_PLAN] : []),
+    ...(georgiaPresentation ? [GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

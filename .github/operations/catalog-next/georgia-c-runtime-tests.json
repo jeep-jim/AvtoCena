@@ -22,6 +22,7 @@
   "tests/georgia-composite-reader.test.ts",
   "tests/georgia-local-reader.test.ts",
   "tests/georgia-offer-structured-data.test.ts",
+  "tests/georgia-price-trend-render.test.ts",
   "tests/georgia-year-policy.test.ts",
   "tests/green-local-reader.test.ts",
   "tests/green-offer-structured-data.test.ts",

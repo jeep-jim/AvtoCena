@@ -18,6 +18,7 @@ on:
       - .github/operations/catalog-next/runtime-test-compatibility.patch
       - scripts/catalog-next/code-*.mjs
       - scripts/catalog-next/georgia-local-code-*.mjs
+      - scripts/catalog-next/georgia-presentation-code-scope.mjs
       - scripts/catalog-next/georgia-local-live.mjs
       - scripts/catalog-next/parser-market-generation-gc.mjs
       - scripts/catalog-next/georgia-protected-source-references.mjs

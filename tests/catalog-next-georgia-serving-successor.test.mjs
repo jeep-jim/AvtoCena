@@ -1,3 +1,4 @@
+import {GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -20,6 +21,47 @@ const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_
 const green=GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,georgia=GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha;
 const scopeDirectory='.github/operations/catalog-next';
 
+test('presentation successor extends only the exact serving chains and preserves every accepted pricing plan',async()=>{
+ const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha;
+ for(const [reader,choices,pricing] of [[readKoreaPlans,[korea,uae,green,georgia,presentation],korea],
+  [readUaePlans,[uae,green,georgia,presentation],uae],[readGreenCyclePlans,[green,georgia,presentation],green]]){
+  const result=await reader(ROOT);assert.deepEqual(result.servingRuntimeShas,choices);assert.equal(result.plan.runtimeSha,pricing);
+ }
+ for(const [read,choices]of [[koreaServingObservationParameters,[korea,uae,green,georgia,presentation]],
+  [uaeServingObservationParameters,[uae,green,georgia,presentation]]]){
+  assert.deepEqual(read(choices),{runtimeShas:choices});
+  for(const bad of [choices.toReversed(),choices.slice(1),[...choices,'f'.repeat(40)],choices.map((v,i)=>i===choices.length-1?'e'.repeat(40):v)])
+   assert.throws(()=>read(bad),/serving_runtime_choices/);
+ }
+ assert.deepEqual(checkedParserServingRuntimeChoices('green',{runtimeSha:green},[green,georgia,presentation]),[green,georgia,presentation]);
+ assert.deepEqual(checkedParserServingRuntimeChoices('georgia',{runtimeSha:georgia},[georgia,presentation]),[georgia,presentation]);
+ for(const [market,plan,choices]of [['green',{runtimeSha:green},[green,presentation]],['georgia',{runtimeSha:georgia},[presentation,georgia]],
+  ['georgia',{runtimeSha:georgia},[georgia,'f'.repeat(40)]]])assert.throws(()=>checkedParserServingRuntimeChoices(market,plan,choices),/serving_runtime_choices/);
+});
+
+test('Korea and UAE hosts admit the exact new presentation chain while rejecting inserted or reordered runtimes',()=>{
+ const script=String.raw`import importlib.util,json,sys,tempfile,pathlib
+from unittest.mock import patch
+values=json.load(sys.stdin)
+for market in ('korea','uae'):
+ spec=importlib.util.spec_from_file_location('host_'+market,str(pathlib.Path(sys.argv[1])/'scripts/catalog-next'/(market+'-data-host.py')))
+ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+ choices=values[market];assert list(getattr(m,market.upper()+'_REVIEWED_PRESENTATION_SERVING_CHAIN'))==choices
+ with tempfile.TemporaryDirectory() as tmp,patch.object(m,'ROOT',pathlib.Path(tmp)/'absent'):
+  for release in choices:
+   with patch.object(m,'running_runtime',return_value=dict(release=release,port=3004,container='c'*64)):
+    assert m.Session().observe(dict(runtimeShas=choices))['runtimeSha']==release
+  for bad in (choices[::-1],choices[:-1]+['f'*40],choices+['f'*40],[choices[0]]*len(choices)):
+   try:m.Session().observe(dict(runtimeShas=bad))
+   except RuntimeError as e:assert str(e)==market+'_host_observe_input'
+   else:raise AssertionError('accepted foreign runtime')
+print('PASS')`;
+ const presentation=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha;
+ const result=spawnSync('python3',['-I','-B','-c',script,ROOT],{encoding:'utf8',input:JSON.stringify({
+  korea:[korea,uae,green,georgia,presentation],uae:[uae,green,georgia,presentation]})});
+ assert.equal(result.status,0,result.stderr);assert.equal(result.stdout.trim(),'PASS');
+});
+
 test('Georgia serving plans reject an unbound image and preserve all three existing pricing plans when exactly bound',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-serving-successor-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const directory=path.join(root,scopeDirectory);await fs.mkdir(directory,{recursive:true});
@@ -27,7 +69,7 @@ test('Georgia serving plans reject an unbound image and preserve all three exist
  for(const name of ['korea-serving-plan.json','uae-serving-plan.json',path.basename(GREEN_CYCLE_PLAN),path.basename(GREEN_PREPARATION_PLAN)]){
   const raw=await fs.readFile(path.join(ROOT,scopeDirectory,name));plans[name]=JSON.parse(raw);await fs.writeFile(path.join(directory,name),raw);
  }
- const successor=JSON.parse(await fs.readFile(path.join(ROOT,scopeDirectory,'georgia-code-serving-plan.json')));
+ const successor=structuredClone(GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN);
  const write=value=>fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(value));
  await write(successor);
  if(!georgiaLocalBindingReady()){

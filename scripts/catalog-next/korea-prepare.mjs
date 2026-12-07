@@ -1,3 +1,4 @@
+import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -61,16 +62,22 @@ export async function readKoreaPlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateKoreaCompleteSourceReference(plan.bootstrapSourceArchive);
   // Pricing remains on exact accepted a230. Reviewed serving successors admit
   // the same frozen Korea data through byte-identical reader/query modules.
-  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,greenServingPlan.runtimeSha,servingCodePlan.runtimeSha]
+  const presentationSuccessor=isGeorgiaPresentationProfile(servingCodePlan);
+  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : greenSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   return {plan,codePlan,servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 4
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 5
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.length === 5){
+    need(georgiaPresentationBindingReady()&&runtimeShas[4]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha
+      &&runtimeShas[3]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,4));return {runtimeShas:[...runtimeShas]};
+  }
   if (runtimeShas.length === 4) {
     need(georgiaLocalBindingReady() && isGreenLocalProfile(GEORGIA_LOCAL_RETAINED_SERVING_PLAN)
       && runtimeShas[3] === GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha
