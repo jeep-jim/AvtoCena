@@ -510,7 +510,9 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
 
   const pricedOffer = useMemo(() => withLiveRate(offer, liveRate), [offer, liveRate]);
   const greenCorner = isGreenCornerOffer(offer);
-  const waitingForRate = !liveRate && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
+  // Prepared Georgia reads its saved comparison; its rate subscription is
+  // deliberately disabled, so waiting for a live quote would hide that proof.
+  const waitingForRate = !hasPreparedGeorgiaPresentation(offer) && !liveRate && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
   const trend = greenCorner || waitingForRate ? null : resolvePriceTrend(pricedOffer);
   const direction = greenCorner ? "down" : trend?.direction;
   useEffect(() => {
