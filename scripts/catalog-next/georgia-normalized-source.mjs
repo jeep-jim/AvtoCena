@@ -36,11 +36,17 @@ function fact(row,key) {
     &&(value.status==='exact'?value.value!==null&&value.value!==undefined&&value.rawValues.length>0:value.value===null),'fact');
   return value;
 }
-function photo(value,baseline=false) {
+export function isAutoPapaDecorativeImageUrl(value) {
+  if(typeof value!=='string')return false;
+  try {const url=new URL(value);return url.hostname==='autopapa.ge'
+    &&/(?:^|\/)flags(?:\/|$)/i.test(decodeURIComponent(url.pathname));}catch{return false;}
+}
+function photo(value,baseline=false,sourceId=null) {
   if(typeof value!=='string')return false;
   if(baseline&&/^\/api\/(?:site-media|catalog\/images)\/[a-f0-9]{64}$/.test(value))return true;
   try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash
-    &&!url.searchParams.keys().some(key=>/token|signature|credential|key|session|auth/i.test(key));}catch{return false;}
+    &&!url.searchParams.keys().some(key=>/token|signature|credential|key|session|auth/i.test(key))
+    &&!(sourceId==='autopapa_georgia_open'&&isAutoPapaDecorativeImageUrl(value));}catch{return false;}
 }
 function sourceImage(url) {return {id:hash(url),url,objectKey:'',checksum:'',size:0,mimeType:''};}
 function date(value) {
@@ -81,7 +87,7 @@ function preserve(offer,old,observedAt) {
   }
   if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=offer.sourceId;}
   if(!offer.images.length&&Array.isArray(old.images)) {
-    const images=old.images.filter(image=>object(image)&&typeof image.id==='string'&&image.id.length>0&&photo(image.url,true));
+    const images=old.images.filter(image=>object(image)&&typeof image.id==='string'&&image.id.length>0&&photo(image.url,true,offer.sourceId));
     if(images.length){offer.images=structuredClone(images);report.fields.push('images');report.photos='baseline';}
   }
   return report;
@@ -99,7 +105,7 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   const value=key=>facts[key].status==='exact'?facts[key].value:null,reasons=[];
   const sourceYear=value('year'),year=Number.isSafeInteger(sourceYear)&&sourceYear>0&&sourceYear<=Number(observedAt.slice(0,4))+1?sourceYear:null;
   const currency=label(value('sourceCurrency')),sourceAmount=number(value('sourcePrice'));
-  const known=sourceAmount!==null&&CURRENCIES.has(currency),images=[...new Set(raw.imageUrls.filter(url=>photo(url)))].map(sourceImage);
+  const known=sourceAmount!==null&&CURRENCIES.has(currency),images=[...new Set(raw.imageUrls.filter(url=>photo(url,false,raw.sourceId)))].map(sourceImage);
   const sourceFuel=label(value('fuel')),fuel=sourceFuel&&!/^(?:unknown|n\/?a|null|undefined|неизвестн[оыа]?|[-—])$/i.test(sourceFuel)?sourceFuel:null;
   const offer={id:georgiaStableOfferId(raw.sourceId,raw.sourceOfferId),sourceId:raw.sourceId,sourceOfferId:raw.sourceOfferId,
     market:'georgia',offerType:'fixed',status:raw.listingStatus==='present'?'active':raw.listingStatus==='unknown'?'stale':raw.listingStatus,
@@ -121,7 +127,7 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   if(!currency)reasons.push('unknown_currency');else if(!CURRENCIES.has(currency))reasons.push('unsupported_currency');
   if(sourceAmount===null)reasons.push(value('sourcePrice')===null?'unknown_source_price':'invalid_source_price');
   if(!offer.images.length)reasons.push('missing_photos');if(!fuel)reasons.push('unknown_fuel');
-  if(raw.imageUrls.some(url=>!photo(url)))reasons.push('unusable_source_photo_urls');
+  if(raw.imageUrls.some(url=>!photo(url,false,raw.sourceId)))reasons.push('unusable_source_photo_urls');
   if(raw.listingStatus!=='present')reasons.push(raw.listingStatus==='unknown'?'unknown_source_status':'inactive_source_status');
   if(preservation.identityConflicts.length)reasons.push('baseline_identity_conflict');
   return freeze({id:offer.id,sourceId:offer.sourceId,sourceOfferId:offer.sourceOfferId,offer,

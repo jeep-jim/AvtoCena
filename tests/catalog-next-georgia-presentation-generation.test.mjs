@@ -1,0 +1,234 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {createHash} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
+import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
+import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
+import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
+import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
+
+const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
+const auto='autopapa_georgia_open',myauto='myauto_georgia_list',at='2026-12-06T11:22:14.100Z',later='2026-12-07T09:00:00.000Z';
+const runtimeSha='1d5bb7455c162a65bf06e1b20f392122badfad66',generationId='gen_georgia_72_1';
+const cities=['Новокузнецк','Красноярск'],flag='https://autopapa.ge/system/flags/2.jpg';
+const original='https://autopapa.ge/system/car/photos/001/000/001/original.jpg';
+const originalImage={id:hash(original),url:original,objectKey:'',checksum:'',size:0,mimeType:''};
+function generationInput(){
+  const sourceIds=[auto,myauto],sourceOfferIds=['900410','951653','900411','900412','900413','900414'];
+  const items=sourceOfferIds.map((sourceOfferId,index)=>{const sourceId=index===5?myauto:auto;return {
+    id:hash(sourceId+':'+sourceOfferId).slice(0,24),market:'georgia',sourceId,sourceOfferId,offerType:'fixed',status:'active',
+    make:'Fixture',model:'Model',year:index===4?2014:2021,powerHp:100,engineCc:1600,fuel:'petrol',mileageKm:50000,
+    sourcePrice:index===3?null:10000,sourceCurrency:'USD',updatedAt:at,firstSeenAt:at,
+    images:[originalImage,{...originalImage,id:hash(flag),url:flag}],cardImageUrl:original,
+    operational:{sourceUrl:'https://autopapa.ge/en/usd/fixture/model/'+sourceOfferId,raw:{sourcePrice:10000,unchanged:true}},
+  };});
+  const providers=sourceIds.map((sourceId,index)=>{const count=items.filter(row=>row.sourceId===sourceId).length;
+    const reference={sourceId,identity:{runId:String(21+index),attempt:'1',revision:'d'.repeat(40)},
+      sourceRoot:'catalog/market-rebuild/v1/georgia/runs/'+(21+index)+'/1/source/',collectionSha256:String(index+3).repeat(64)};
+    return {sourceId,status:'captured_complete',sourceCount:count,pageCount:1,rawRows:count,providerReference:reference,
+      sourceStartedAt:at,sourceObservedAt:at,sourceFinishedAt:at,
+      paginationProof:{version:1,kind:index?'myauto-synthetic-pagination-proof-v1':'autopapa-observed-next-chain-proof-v1',
+        scopeSha256:String(index+1).repeat(64),pageCount:1,rawRows:count,uniqueSourceIds:count,duplicateRows:0,
+        firstPage:1,terminalPage:1,terminalReceiptSha256:'e'.repeat(64),fixedRequestScope:true,continuousObservedNext:true,
+        terminalPagerProven:true,allCanonicalRowsAccountedFor:true,canonicalSelection:'latest_source_observation',upstreamAtomicSnapshot:false}};});
+  const source={identity:{runId:'31',attempt:'1',revision:'b'.repeat(40)},sourceRoot:'catalog/market-rebuild/v1/georgia/runs/31/1/source/',
+    collection:{key:'collection.json',bytes:1000,sha256:'a'.repeat(64)},sourceStartedAt:at,sourceObservedAt:at,sourceFinishedAt:at,
+    sourceCount:items.length,captureComplete:true,marketCoverageComplete:true,requiredSourceIds:sourceIds,providers,
+    providerReferences:providers.map(row=>row.providerReference),paginationProof:{version:1,kind:'georgia-provider-pagination-proof-v1',
+      scopeSha256:'c'.repeat(64),rawRows:items.length,uniqueSourceIds:items.length,providers}};
+  const normalizedSnapshot={version:1,updatedAt:at,sourceCount:items.length,items};
+  const semanticModels=[{make:'Fixture',model:'Model',aliases:[],makeAliases:[]}];
+  const rate={currency:'USD',cbrRate:83.3782,nominal:1,effectiveRate:83.3782,rateDate:'2026-12-05',rateSource:'cbr_live'};
+  const fxReceipt={version:1,market:'georgia',runId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',pricingAsOf:at,observedAt:at,rates:{USD:rate}};
+  const receipt={version:1,kind:'georgia-pricing-context-v1',market:'georgia',pricingMarket:'georgia',runtimeSha,
+    sourceObservedAt:at,pricingAsOf:at,sourceBinding:{sourceCollectionSha:source.collection.sha256,sourceDescriptorSha256:digest(georgiaSourceDescriptor(source))},
+    sourceSnapshotSha256:digest(normalizedSnapshot),semanticModelsSha256:digest(semanticModels),counts:{sourceOffers:items.length},
+    fxBatch:{receipt:fxReceipt,receiptSha256:digest(fxReceipt)}};
+  const context={receipt,receiptSha256:digest(receipt)},offers=[],dispositions=[],calculations={},cityPrices={};
+  for(const [index,raw] of items.entries()){
+    const priced=[0,1,4].includes(index),base=1000000+index*1000+.4;
+    const currencyRate={...rate,sourcePrice:raw.sourcePrice||0,sourcePriceRub:raw.sourcePrice?833782:0};
+    const row={...raw,totalRub:priced?base:null,sellerPriceRub:raw.sourcePrice?833782:null,catalogPricingMode:'seller',
+      calculationStatus:'needs_data',calculationSnapshot:{currencyRate}};
+    if(priced){row.savedCalculationPreview={version:'fixture-'+index,totalRub:base,currencyRate:{...currencyRate},deliveryCity:''};
+      calculations[row.id]={path:'saved_scenario',parameters:{year:row.year,fuel:'petrol',engineCc:1600,powerHp:100},
+        calculation:{totalRub:base,currencyRate:{...currencyRate},breakdown:[{id:'car',amountRub:base,amountType:'fixed'},
+          {id:'rf-delivery',amountRub:0,amountType:'fixed'}],deliveryQuote:quoteCityDelivery('','georgia'),warnings:[]}};}
+    const prices={baseRub:priced?base:null,values:{},quoteStatuses:{},patches:{}};
+    for(const city of [...cities,'__unquoted__']){const quote=quoteCityDelivery(city,'georgia');
+      const rub=priced?base+quote.amountRub:null;prices.values[city]=rub;prices.quoteStatuses[city]=quote.status;
+      if(priced)prices.patches[city]={totalRub:rub,deliveryQuote:quote,
+        breakdownPatch:{replace:[{id:'rf-delivery',amountRub:quote.amountRub,amountType:'fixed'}],order:['car','rf-delivery']}};}
+    offers.push(row);cityPrices[row.id]=prices;dispositions.push({id:row.id,sourceOfferId:row.sourceOfferId,admitted:row.year>=2015,
+      state:priced?'priced':row.sellerPriceRub?'seller_only':'unpriced',reason:row.year<2015?'before_2015':priced?'saved_scenario':'needs_data',missing:[]});
+  }
+  const preparedBatch={version:1,kind:'georgia-pricing-batch-v1',completed:true,market:'georgia',pricingMarket:'georgia',
+    contextReceiptSha256:context.receiptSha256,sourceCollectionSha:source.collection.sha256,runtimeSha,sourceObservedAt:at,pricingAsOf:at,
+    networkAttempts:0,storageWrites:0,unsealedReads:0,deliveryCities:cities,deliveryTariffVersion:DELIVERY_TARIFF_VERSION,
+    deliveryQuoteStatuses:Object.fromEntries(cities.map(city=>[city,quoteCityDelivery(city,'georgia').status])),
+    offers,dispositions,calculations,cityPrices};
+  return {source,context,normalizedSnapshot,semanticModels,preparedBatch};
+}
+function html(url,count=2){
+  const images=Array.from({length:count},(_,i)=>'https://autopapa.ge/system/car/photos/001/001/'+String(i+1).padStart(3,'0')+'/original.jpg');
+  return '<!DOCTYPE html><html><head><link rel="canonical" href="'+url+'"></head><body><div data-gallery>'
+    +'<span data-gallery-count>1 / '+count+'</span><img data-gallery-main src="'+images[0]+'"><div data-gallery-thumbs>'
+    +images.map((url,i)=>'<button aria-label="'+(i+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')
+    +'</div></div><img src="'+flag+'"></body></html>';
+}
+function rawRecord(row,{count=2,status=200,invalid=false}={}){
+  const bytes=Buffer.from(invalid?'<html><title>Changed layout</title></html>':status===200?html(row.operational.sourceUrl,count):'not available');
+  return {version:1,sourceOfferId:row.sourceOfferId,offerId:row.id,sourceUrl:row.operational.sourceUrl,observedAt:later,
+    responseUrl:row.operational.sourceUrl,httpStatus:status,contentType:'text/html; charset=utf-8',body:{bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')}};
+}
+function replay(raw){
+  const {base64,...body}=raw.body;let gallery=null,errorCode=null;
+  try{gallery=parseAutoPapaSavedGallery({...raw,bytes:Buffer.from(base64,'base64'),expectedBytes:body.bytes,expectedSha256:body.sha256});}
+  catch(error){errorCode=error.message;}
+  return {...raw,body,gallery,errorCode};
+}
+async function writeJournal(f,records){
+  const bytes=Buffer.from(records.map(row=>JSON.stringify(row)+'\n').join(''));
+  await fs.writeFile(f.journal,bytes);return {filename:f.journal,name:'GALLERY_SOURCE.ndjson',bytes:bytes.length,sha256:hash(bytes),parts:[],durableReadbackVerified:true};
+}
+async function setup(t,{failures=true}={}){
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-presentation-generation-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const input=generationInput(),parentDirectory=path.join(root,'parent');
+  const built=await buildGeorgiaGeneration({...input,generationId:'gen_georgia_71_1',outputDirectory:parentDirectory});
+  await fs.writeFile(path.join(parentDirectory,'PRICING_CONTEXT.tar.gz'),Buffer.from('synthetic sealed pricing context bytes'));
+  const owner={runId:'71',attempt:'1',revision:'f'.repeat(40)},files=[];
+  for(const name of (await fs.readdir(parentDirectory)).sort()){const bytes=await fs.readFile(path.join(parentDirectory,name));
+    files.push({name,bytes:bytes.length,sha256:hash(bytes),parts:[]});}
+  const parentReceipt={version:1,kind:'georgia-private-generation-v1',market:'georgia',owner,
+    root:'catalog/market-rebuild/v1/georgia/runs/71/1/generation',binding:{market:'georgia',generationId:built.manifest.generationId,
+      runtimeSha,sourceDescriptorSha256:built.files.source.sha256,generationManifestSha256:built.manifestSha256},
+    files,totalBytes:files.reduce((n,file)=>n+file.bytes,0),storedBytes:0,published:false,liveCatalogWrites:0,deletions:0};
+  const expectedParentReference={generationId:built.manifest.generationId,manifestSha256:built.manifestSha256,
+    sourceObservedAt:at,pricingAsOf:at,sourceRoot:input.source.sourceRoot,receiptSha256:digest(parentReceipt),runtimeSha,
+    sourceReceiptSha256:input.source.collection.sha256,owner};
+  const fx=input.context.receipt.fxBatch,request=historicalGeorgiaFxRequest(fx);
+  const xml=Buffer.from('<ValCurs Date="04.12.2026"><Valute ID="R01235"><CharCode>USD</CharCode><Nominal>1</Nominal><Value>82,3782</Value></Valute></ValCurs>');
+  const historicalFx=createGeorgiaHistoricalFx({currentFxBatch:fx,...request,responseUrl:request.requestUrl,
+    httpStatus:200,contentType:'application/xml',observedAt:later,bytes:xml});
+  const raw=input.preparedBatch.offers.filter(row=>row.sourceId===auto).map((row,index)=>rawRecord(row,
+    {count:index===0?18:2,status:failures&&index===2?404:200,invalid:failures&&index===3}));
+  const f={root,journal:path.join(root,'gallery.ndjson'),input,built,raw};
+  const gallerySourceFile=await writeJournal(f,raw),args={parentDirectory,parentReceipt,expectedParentReference,generationId,
+    outputDirectory:path.join(root,'derivative'),galleryRecords:raw.map(replay),gallerySourceFile,historicalFx};
+  return {...f,args};
+}
+async function snapshots(directory){
+  return Object.fromEntries(await Promise.all((await fs.readdir(directory)).map(async name=>[name,hash(await fs.readFile(path.join(directory,name)))])));
+}
+const open=filename=>new DatabaseSync(filename,{readOnly:true,allowExtension:false});
+
+test('derivative restores complete galleries and saved FX comparison while preserving every row, price, city ledger and source byte',async t=>{
+  const f=await setup(t),before=await snapshots(f.args.parentDirectory),result=await buildGeorgiaPresentationGeneration(f.args);
+  assert.deepEqual(await snapshots(f.args.parentDirectory),before);
+  assert.equal(result.manifest.generationId,generationId);assert.equal(result.manifest.pricingAsOf,at);assert.equal(result.manifest.sourceObservedAt,at);
+  assert.equal(Object.keys(result.files).length,13);
+  assert.equal(result.files['GENERATION.json'],result.manifestPath);
+  assert.equal(result.files['PRICING_CONTEXT.tar.gz'],path.join(f.args.outputDirectory,'PRICING_CONTEXT.tar.gz'));
+  for(const [name,filename] of Object.entries(result.files))assert.equal(path.basename(filename),name);
+  assert.equal(result.queryIndex.frozenPricesSha256,f.built.queryIndex.frozenPricesSha256);
+  assert.deepEqual(result.reconciliation,{...f.built.reconciliation,generationId});
+  for(const name of ['SOURCE.json','FX_RECEIPT.json','RUNTIME_CONTEXT.json','FILTER_SEMANTICS.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz'])
+    assert.deepEqual(await fs.readFile(path.join(f.args.outputDirectory,name)),await fs.readFile(path.join(f.args.parentDirectory,name)));
+  assert.deepEqual(await fs.readFile(result.paths.gallerySource),await fs.readFile(f.journal));
+  const parent=open(f.built.paths.details),next=open(result.paths.details);t.after(()=>{parent.close();next.close();});
+  assert.equal(next.prepare('SELECT COUNT(*) n FROM offers').get().n,6);assert.equal(next.prepare('SELECT COUNT(*) n FROM offers WHERE admitted=0').get().n,1);
+  for(const row of parent.prepare('SELECT * FROM offers').iterate()){
+    const changed=next.prepare('SELECT * FROM offers WHERE id=?').get(row.id),old=JSON.parse(row.full_json),updated=JSON.parse(changed.full_json);
+    assert.equal(changed.canonical_ordinal,row.canonical_ordinal);assert.equal(changed.admitted,row.admitted);
+    assert.equal(updated.totalRub,old.totalRub);assert.equal(updated.sellerPriceRub,old.sellerPriceRub);
+    assert.equal(updated.updatedAt,old.updatedAt);assert.deepEqual(updated.operational,old.operational);
+    assert.equal(updated.calculationSnapshot.currencyRate.effectiveRate,83.3782);
+    assert.equal(updated.calculationSnapshot.currencyRate.previousEffectiveRate,82.3782);
+    assert.equal(updated.calculationSnapshot.currencyRate.rateDelta,1);
+    const oldCity=parent.prepare('SELECT * FROM city_ledgers WHERE id=?').get(row.id),newCity=next.prepare('SELECT * FROM city_ledgers WHERE id=?').get(row.id);
+    assert.deepEqual(newCity,oldCity);
+    const oldCalculation=parent.prepare('SELECT * FROM calculations WHERE id=?').get(row.id),newCalculation=next.prepare('SELECT * FROM calculations WHERE id=?').get(row.id);
+    if(oldCalculation){const a=JSON.parse(oldCalculation.json),b=JSON.parse(newCalculation.json);
+      assert.deepEqual(b.calculation.breakdown,a.calculation.breakdown);assert.equal(b.calculation.totalRub,a.calculation.totalRub);
+      assert.equal(b.calculation.currencyRate.previousRateDate,'2026-12-04');}
+    if(old.sourceOfferId==='900410'){assert.equal(updated.images.length,18);assert.equal(JSON.parse(changed.projection_json).images.length,18);}
+    if(old.sourceOfferId==='900411'||old.sourceOfferId==='900412'){assert.deepEqual(updated.images,[originalImage]);assert.equal(updated.cardImageUrl,original);}
+    if(old.sourceId===myauto)assert.deepEqual(updated.images,old.images);
+  }
+  assert.deepEqual(result.presentation.gallery.coverage,{eligibleRows:5,attemptedRows:5,completeRows:3,retainedRows:2,
+    httpUnavailableRows:1,parseFailureRows:1,images:22,galleryComplete:false});
+  assert.equal(result.manifest.presentationEnrichment.parent.manifestSha256,f.built.manifestSha256);
+  const dispositions=(await fs.readFile(result.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse);
+  for(const row of dispositions){const stored=next.prepare('SELECT * FROM offers WHERE id=?').get(row.id);
+    assert.equal(row.detailSha256,stored.full_sha256);assert.equal(row.projectionSha256,stored.projection_sha256);}
+});
+
+test('a complete gallery census is independent of full-market source coverage and does not alter publication authority',async t=>{
+  const f=await setup(t,{failures:false}),result=await buildGeorgiaPresentationGeneration(f.args);
+  assert.equal(result.presentation.gallery.coverage.galleryComplete,true);assert.equal(result.presentation.gallery.coverage.completeRows,5);
+  assert.equal(result.manifest.source.marketCoverageComplete,f.built.manifest.source.marketCoverageComplete);
+  assert.equal(result.manifest.published,false);assert.equal(result.manifest.activationAuthorized,false);
+});
+
+test('raw journal and verified parser identities must bind, with no missing, duplicate or serialized gallery authority',async t=>{
+  for(const kind of ['raw','missing','duplicate','serialized','parent_identity'])await t.test(kind,async t=>{
+    const f=await setup(t);
+    if(kind==='raw'){const raw=structuredClone(f.raw);raw[0].body.base64=Buffer.from('tampered').toString('base64');f.args.gallerySourceFile=await writeJournal(f,raw);}
+    if(kind==='missing')f.args.galleryRecords=f.args.galleryRecords.slice(1);
+    if(kind==='duplicate')f.args.galleryRecords[1]=f.args.galleryRecords[0];
+    if(kind==='serialized')f.args.galleryRecords[0].gallery=structuredClone(f.args.galleryRecords[0].gallery);
+    if(kind==='parent_identity'){const raw=structuredClone(f.raw);raw[0].sourceUrl=raw[0].sourceUrl.replace('fixture/model','other/model');raw[0].responseUrl=raw[0].sourceUrl;
+      f.args.gallerySourceFile=await writeJournal(f,raw);f.args.galleryRecords=raw.map(replay);}
+    await assert.rejects(buildGeorgiaPresentationGeneration(f.args),/gallery_/);
+    await assert.rejects(fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+  });
+});
+
+test('parent receipt, restored bytes and historical FX bindings are checked before any derivative exposure',async t=>{
+  for(const kind of ['receipt','file','fx_receipt','fx_raw','fx_normalized','authority'])await t.test(kind,async t=>{
+    const f=await setup(t);
+    if(kind==='receipt')f.args.parentReceipt.binding.runtimeSha='c'.repeat(40);
+    if(kind==='file')await fs.appendFile(path.join(f.args.parentDirectory,'PRICING_CONTEXT.tar.gz'),'tampered');
+    if(kind==='fx_receipt')f.args.historicalFx.parentFxReceiptSha256='0'.repeat(64);
+    if(kind==='fx_raw')f.args.historicalFx.observations[0].bodyBase64=Buffer.from('changed').toString('base64');
+    if(kind==='fx_normalized')f.args.historicalFx.previousRates.USD.effectiveRate=82;
+    if(kind==='authority')f.args.assertAuthority=async()=>false;
+    await assert.rejects(buildGeorgiaPresentationGeneration(f.args),/georgia_presentation_/);
+    await assert.rejects(fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+  });
+});
+
+test('late authority loss leaves no completed manifest and never mutates the parent',async t=>{
+  const f=await setup(t),before=await snapshots(f.args.parentDirectory);let calls=0;
+  f.args.assertAuthority=async()=>++calls<5;
+  await assert.rejects(buildGeorgiaPresentationGeneration(f.args),/authority/);
+  assert.deepEqual(await snapshots(f.args.parentDirectory),before);
+  await assert.rejects(fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+});
+
+test('a retry keeps the prior response body and binds it independently to the final gallery',async t=>{
+  const f=await setup(t),body=Buffer.from('synthetic transient failure');
+  f.raw[0].attempts=[{observedAt:'2026-12-07T08:59:00.000Z',responseUrl:f.raw[0].sourceUrl,httpStatus:503,contentType:'text/html',
+    body:{bytes:body.length,sha256:hash(body),base64:body.toString('base64')}}];
+  f.args.gallerySourceFile=await writeJournal(f,f.raw);f.args.galleryRecords=f.raw.map(replay);
+  const result=await buildGeorgiaPresentationGeneration(f.args);
+  assert.equal(result.presentation.gallery.records[0].attemptCount,2);
+  assert.ok((await fs.readFile(result.paths.gallerySource,'utf8')).includes(body.toString('base64')));
+});
+
+test('same-byte parent or raw-journal rewrites during replay still invalidate immutable inputs',async t=>{
+  for(const kind of ['parent','raw'])await t.test(kind,async t=>{
+    const f=await setup(t),records=f.args.galleryRecords;
+    f.args.galleryRecords=(async function*(){
+      const file=kind==='parent'?path.join(f.args.parentDirectory,'PRICING_CONTEXT.tar.gz'):f.journal;
+      await fs.writeFile(file,await fs.readFile(file));
+      yield* records;
+    })();
+    await assert.rejects(buildGeorgiaPresentationGeneration(f.args),kind==='parent'?/parent_file_changed/:/gallery_source_changed/);
+    await assert.rejects(fs.stat(path.join(f.args.outputDirectory,'GENERATION.json')),error=>error.code==='ENOENT');
+  });
+});

@@ -5,6 +5,7 @@ export const PARSER_GENERATION_FILES = Object.freeze([
   'GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json',
   'FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson',
   'RUNTIME_CONTEXT.json','SOURCE.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz',
+  'PRESENTATION.json','GALLERY_SOURCE.ndjson',
 ]);
 const ROUTES = Object.freeze({green:['green-stock','green-calculator','green-payment-rate'],
   georgia:['myauto-list','myauto-detail','autopapa-list','autopapa-detail','retained-myauto']});

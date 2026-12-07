@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "trimmed-real-autopapa-gallery-fixture-v1",
+  "sourceUrl": "https://autopapa.ge/en/usd/chevrolet/trailblazer/900410",
+  "observedAt": "2026-12-07T01:24:11.350Z",
+  "httpStatus": 200,
+  "originalBodyBytes": 54708,
+  "originalBodySha256": "97915100374c2adbd4648c870a5102ddd6d980b2cacd7059831a65d107f7789b",
+  "fixtureBytes": 9412,
+  "fixtureSha256": "5abd1b63ec73cd48127083055e8f5f27fa6a89aaaa0e455c66ac525550ef3af0",
+  "retainedSections": [
+    "exact og:url tag",
+    "exact canonical tag",
+    "exact primary Car/Product JSON-LD",
+    "exact complete data-gallery subtree"
+  ],
+  "outsidePageContentOmitted": true,
+  "galleryCount": 18,
+  "galleryUrlsSha256": "ed7970a33ac5322f44340c224cfc64aac20a65d56d20788a94cb76c7794558a8",
+  "sourceOrMarketPublicationAuthority": false
+}
