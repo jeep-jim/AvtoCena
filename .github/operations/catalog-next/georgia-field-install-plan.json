@@ -17,6 +17,20 @@
       "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
     }
   },
-  "candidate": null,
-  "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e"
+  "candidate": {
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47780624586",
+      "attempt": "1",
+      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+    }
+  },
+  "servingRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
 }

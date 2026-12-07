@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "kind": "georgia-saved-field-japan-successor-compatibility-v1",
+  "status": "prepared_pending_required_ci_and_actual_serving_acceptance",
+  "baseControllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+  "baseMarkerSha": "8e42e8bc095d9ccbd5fdb36e040c8a4d729f2ace",
+  "problem": "The existing ordinary Georgia cycle and retention admit the exact reviewed Japan successor, but the separate saved-field installer still requires the C7 runtime. Its saved-replacement runtime equality correctly prevents installation if the actual application has already advanced.",
+  "change": "Admit only the already reviewed exact Japan successor and the original C7 through the same strict field-plan and candidate validation. Preserve exact equality between the selected plan and observed runtime, the C7 ancestry proof, all generation/reference/checksum/lease guards, and all field evidence validation.",
+  "applicationSourceAndPricingProofs": {
+    "source": {
+      "version": 1,
+      "kind": "japan-shared-links-source-v1",
+      "retainedRuntime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+      "runtimeDiffSha256": "2650cf139f7f016f82025323d3d207d1f344bd3febf9818bbe5becf2ac2c8842",
+      "manifestSha256": "10ab7df123548e450125f8c57d125980628734cce0f636e05e389bfe3bfdf635",
+      "files": 33
+    },
+    "pricing": {
+      "version": 1,
+      "kind": "japan-shared-links-pricing-projection-v1",
+      "retainedRuntime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "reviewedManifestSha256": "10ab7df123548e450125f8c57d125980628734cce0f636e05e389bfe3bfdf635",
+      "originalPricingFiles": {
+        "apps/web/lib/catalog/live-business-pricing.ts": "335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430",
+        "apps/web/lib/catalog/editorial.ts": "cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff",
+        "apps/web/lib/encyclopedia/calculation-index.ts": "8e73d1cab3dc53ddbfa4c81a38ff5db3f58eac1af50383e8b4c38a62a847ad89",
+        "scripts/catalog-next/georgia-generation.mjs": "4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912",
+        "scripts/catalog-next/georgia-query-index.mjs": "0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135"
+      },
+      "acceptedPricingPathsUnchanged": true,
+      "formulasUnchanged": true,
+      "chinaPricingUnchanged": true,
+      "koreaPricingUnchanged": true,
+      "uaePricingUnchanged": true,
+      "greenPricingUnchanged": true,
+      "encyclopediaBytesPreserved": true
+    },
+    "planSha256": "ba508ebef7f4fcd4ec5c682232dd42a16d5cb58e34f55371d1c5b2ce387b34f2",
+    "sourceTree": "5f026ce49d95f8dcf67c31c03195a304f78d9edf"
+  },
+  "nativeRuntimeCommitUrl": "https://github.com/jeep-jim/AvtoCena/commit/eaf038b01410a29b6f209473ce8eec7b06fd3130",
+  "preparationReport": "2026-12-07-georgia-field-preparation3.json",
+  "candidate": {
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47780624586",
+      "attempt": "1",
+      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+    }
+  },
+  "servingRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+  "runtimeCodeChangedByThisController": false,
+  "power160Changed": false,
+  "publishedData": false,
+  "actualServingAcceptanceRequiredBeforeInstallMarker": true,
+  "nativeReleaseUnderObservation": {
+    "runId": 47788527036,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47788527036",
+    "status": "in_progress_when_prepared"
+  },
+  "focusedTests": {
+    "installerAndCycle": {
+      "tests": 57,
+      "passed": 57,
+      "failed": 0,
+      "skipped": 0,
+      "bytes": 10564,
+      "logSha256": "54237a7625fba741f769a4f39fd07f7b0bffc409d093a452645961e95191c247"
+    },
+    "liveBinding": {
+      "tests": 42,
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "bytes": 8333,
+      "logSha256": "476438ee96b2350e83a9e95747bef853897528db9ba1ad74d40441ce4b1a5dd2"
+    },
+    "originalInstallerRejectedNewJ1PositiveCases": true,
+    "productionLiveObserverUnchanged": true,
+    "field160LogicUnchanged": true
+  },
+  "requiredNativeCi": null,
+  "productionFieldInstallation": null,
+  "fieldEvidenceSize": {
+    "bytes": 34384177,
+    "perPartRawMaximum": 8388608,
+    "parts": 5,
+    "wholeFile32MiBCapPresent": false,
+    "limitChanges": false
+  },
+  "limits": [
+    "The reviewed source and passing CI do not by themselves prove that the successor has been accepted on the live host.",
+    "The private candidate remains uninstalled until the native independent Georgia cycle succeeds."
+  ],
+  "localExactPreparedPlanReview": {
+    "status": "PASS",
+    "scope": "local prepared plan only; native runtime acceptance and installation pending",
+    "planSha256": "b2c543c9093979e3395f8afbd5cc8733bfd3388d32c31930151994b83113047c",
+    "candidateEqualsNativePreparationAudit": true,
+    "previousEqualsReviewedPredecessor": true,
+    "closedJ1RuntimeBindingReady": true,
+    "servingRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "preparationRunId": 47780624586,
+    "preparationArtifactId": 16046360615,
+    "preparationZipSha256": "fe29ae0cf05ef7d0ff06a2b2245c872506ceb237d52293a8c909129a3817c1c7",
+    "preparationReportSha256": "363bcc7419cf1c98bdaf760c678b7051b13c52f9c02734a167b3d5417fd57e4e"
+  },
+  "changedSourceFiles": [
+    {
+      "path": "scripts/catalog-next/georgia-field-install.mjs",
+      "bytes": 25100,
+      "sha256": "55ac0387febed3537e8859eead1d3b4ac0668cafd46266f7da33c361bff8c18e"
+    },
+    {
+      "path": "tests/catalog-next-georgia-field-install.test.mjs",
+      "bytes": 19849,
+      "sha256": "5a2f0e130777cec063f6b02ccb3552dbf89792b9b9e8d96782b41c6dd63042f8"
+    },
+    {
+      "path": "tests/catalog-next-georgia-field-cycle.test.mjs",
+      "bytes": 24299,
+      "sha256": "d1b34c888c48f35b8dcd5bc028a9e1ea17dd11cf122ecd23b4b453257ba5c6dc"
+    },
+    {
+      "path": "tests/catalog-next-georgia-field-live.test.mjs",
+      "bytes": 29700,
+      "sha256": "5bad3e76848ad54bf2f8a40cbe6d3a1a6cd14a4ccde7f67ce3c25b510a184a35"
+    }
+  ],
+  "productionLiveObserverSha256": "bfac3370a59b1fb11b3188c49d10399f14e4759130187d74dc10d3cb15778c11",
+  "existingSuccessorNativeCiReview": {
+    "controllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+    "controllerTree": "6ee99e85f33ccd215a134a2dabc35385e8e37279",
+    "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+    "nativeCommitAndLocalObjectsMatch": true,
+    "ci": {
+      "runId": 47786580244,
+      "runNumber": 333,
+      "jobId": 146518170972,
+      "startedAt": "2026-12-07T09:06:17Z",
+      "completedAt": "2026-12-07T09:16:12Z",
+      "groups": [
+        {
+          "at": "2026-12-07T09:10:21.2993101Z",
+          "tests": 7075,
+          "pass": 7042,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 33,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T09:13:53.5009645Z",
+          "tests": 5,
+          "pass": 5,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T09:13:58.2914808Z",
+          "tests": 7,
+          "pass": 7,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T09:14:15.3259909Z",
+          "tests": 13,
+          "pass": 13,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T09:14:17.1062847Z",
+          "tests": 39,
+          "pass": 39,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        {
+          "at": "2026-12-07T09:15:42.8593694Z",
+          "tests": 1224,
+          "pass": 1224,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      ],
+      "pythonGroups": [
+        13,
+        17,
+        40
+      ],
+      "exactJapanRetentionPositiveAndRuntimeChangeNegativeFound": true,
+      "logBytes": 1261402,
+      "logSha256": "6cd1c4b6a884091b8b7ced0a22c031c28effd01ad5228419f8320a64480ee0ed",
+      "artifactAuditPerformedHere": false
+    },
+    "ordinaryGeorgiaRetention": {
+      "admission": "closed_C4_C5_C6_C7_J1_tuple_with_recursive_prefix",
+      "runtimeSelectedThenPinned": true,
+      "hostPythonRequiresExactOrderedTuple": true,
+      "existingLeasePinsCasProviderGuardsUnchanged": true
+    }
+  }
+}

@@ -11,6 +11,7 @@ import {GEORGIA_CYCLE_MARKER,GEORGIA_CYCLE_OPERATION,GEORGIA_CYCLE_WORKFLOW,GEOR
  verifyGeorgiaCycleInvocation} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {GEORGIA_FIELD_INSTALL_PLAN,GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_PREVIOUS} from '../scripts/catalog-next/georgia-field-install.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {GEORGIA_FIELD_LIVE_CITY,GEORGIA_FIELD_LIVE_LIMITS,GEORGIA_FIELD_LIVE_REPORT,readGeorgiaFieldLiveBinding,checkedGeorgiaFieldLiveCycle,
  georgiaFieldLiveRequestAllowed,georgiaFieldLiveCatalogUrlMatches,checkedGeorgiaFieldLiveSearch,
  checkedGeorgiaFieldLiveCard,georgiaFieldLiveCatalogSettled,createGeorgiaFieldLiveReader,loadGeorgiaFieldLiveChromium,runGeorgiaFieldLive} from '../scripts/catalog-next/georgia-field-live.mjs';
@@ -36,15 +37,16 @@ function card(offer){
  return {href:'/cars/offer/'+offer.id+'/test?'+new URLSearchParams({market:'georgia',city:CITY,preparedCut:target.generationId}),
   bodyType:offer.bodyType??null,mileageText:text,mileageAria:known?'Пробег: '+text:'Пробег не указан',mileageTitle:known?'Пробег':'Пробег не указан'};
 }
-function replacement(){
+function replacement(servingRuntimeSha=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha){
  const previous=clone(GEORGIA_FIELD_INSTALL_PREVIOUS),candidate={...previous,...target,receiptSha256:'c'.repeat(64),
   owner:{runId:'987654321',attempt:'1',revision:'a'.repeat(40)}};
- return {version:1,kind:'georgia-saved-field-install-v1',market:'georgia',previous,candidate,servingRuntimeSha:GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha};
+ return {version:1,kind:'georgia-saved-field-install-v1',market:'georgia',previous,candidate,servingRuntimeSha};
 }
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
-async function fixture(t,{operation=GEORGIA_FIELD_INSTALL_OPERATION,extra=false,omitPlan=false}={}){
+async function fixture(t,{operation=GEORGIA_FIELD_INSTALL_OPERATION,extra=false,omitPlan=false,
+ servingRuntimeSha=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha}={}){
  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-live-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
- const root=path.join(directory,'repo'),eventPath=path.join(directory,'event.json'),plan=replacement();
+ const root=path.join(directory,'repo'),eventPath=path.join(directory,'event.json'),plan=replacement(servingRuntimeSha);
  await fs.mkdir(path.join(root,'.github/operations/catalog-next'),{recursive:true});
  await fs.mkdir(path.dirname(path.join(root,GEORGIA_CYCLE_MARKER)),{recursive:true});
  for(const name of ['georgia-cycle-plan.json','georgia-preparation-plan.json']){
@@ -81,6 +83,61 @@ test('eligibility checks the real marker-only native invocation and strict plan 
  await f.saveReport(f.report);const accepted=await readGeorgiaFieldLiveBinding(f);
  assert.equal(accepted.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha);assert.match(accepted.cycleReportSha256,/^[a-f0-9]{64}$/);
  assert.equal(accepted.owner.runId,'77002');
+});
+
+test('the exact reviewed Japan successor binds its real field plan and both accepted outcomes without replacing C7 history',async t=>{
+ const successor=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
+ assert.equal(japanSharedLinksBindingReady(),true);
+ assert.equal(successor.retainedRuntime,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha);
+ const f=await fixture(t,{servingRuntimeSha:successor.runtimeSha});
+ const eligible=await readGeorgiaFieldLiveBinding({...f,requireAccepted:false});
+ assert.equal(eligible.eligible,true);assert.equal(eligible.runtimeSha,successor.runtimeSha);
+ assert.equal(eligible.expectedRows,14600);assert.deepEqual(eligible.target,target);
+ assert.equal(eligible.installPlanSha256,hash(await fs.readFile(path.join(f.root,GEORGIA_FIELD_INSTALL_PLAN))));
+ for(const outcome of [{status:'accepted',published:true},{status:'already_accepted',published:false}]){
+  const report={...f.report,...outcome};await f.saveReport(report);
+  const binding=await readGeorgiaFieldLiveBinding(f);
+  assert.equal(binding.runtimeSha,successor.runtimeSha);assert.deepEqual(binding.target,target);
+  assert.deepEqual(binding.invocation,f.invocation);assert.deepEqual(binding.owner,f.owner);
+  assert.equal(binding.cycleReportSha256,hash(await fs.readFile(path.join(f.root,GEORGIA_CYCLE_REPORT))));
+ }
+});
+
+test('a C7 plan cannot borrow a Japan cycle and a Japan plan cannot borrow C7 or an unknown cycle before any public read',async t=>{
+ const c7=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha;
+ for(const [planned,reported] of [[c7,japan],[japan,c7],[japan,'f'.repeat(40)]]){
+  const f=await fixture(t,{servingRuntimeSha:planned});await f.saveReport({...f.report,servingRuntimeSha:reported});
+  let reads=0;await assert.rejects(runGeorgiaFieldLive({...f,fetcher:async()=>{reads++;throw Error('must_not_dispatch');}}),
+   /georgia_field_live_cycle_report/);
+  assert.equal(reads,0);await assert.rejects(fs.stat(path.join(f.root,GEORGIA_FIELD_LIVE_REPORT)),{code:'ENOENT'});
+ }
+});
+
+test('controlled health responses must match the one runtime selected by the C7 or Japan field plan',async t=>{
+ // Controlled local responses end before catalog/browser work. This proves the
+ // actual health guard, without claiming a live site or Chromium observation.
+ const c7=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha;
+ for(const [planned,healthRuntime] of [[c7,c7],[japan,japan],[c7,japan],[japan,c7]]){
+  const f=await fixture(t,{servingRuntimeSha:planned});await f.saveReport(f.report);const reads=[];
+  const report=await runGeorgiaFieldLive({...f,fetcher:async(url,options)=>{
+   reads.push(url.pathname);assert.equal(url.origin,ORIGIN);assert.equal(options.method,'GET');
+   assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
+   if(reads.length===1)return response({ok:true,releaseSha:healthRuntime,
+    calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'});
+   throw Error('controlled_stop_before_catalog');
+  }});
+  assert.equal(report.runtimeSha,planned);assert.equal(report.passed,false);assert.equal(report.acceptedCycleBound,true);
+  if(planned===healthRuntime){
+   assert.deepEqual(reads,['/api/health','/api/catalog/georgia']);assert.equal(report.failure.phase,'cold_count');
+   assert.equal(report.failure.errorCode,'georgia_field_live_operation_failed');
+   assert.deepEqual(report.checks.map(check=>check.name),['health_before']);
+  }else{
+   assert.deepEqual(reads,['/api/health']);assert.equal(report.failure.phase,'health_before');
+   assert.equal(report.failure.errorCode,'georgia_field_live_health');assert.deepEqual(report.checks,[]);
+  }
+  assert.equal(report.power160Changed,false);assert.equal(report.productionMutations,0);
+  assert.equal(report.directSupplierRequests,0);assert.equal(report.officialFxRequests,0);assert.equal(report.privateStorageRequests,0);
+ }
 });
 
 test('an ordinary cycle is ineligible without reading a nonexistent field plan or report',async t=>{

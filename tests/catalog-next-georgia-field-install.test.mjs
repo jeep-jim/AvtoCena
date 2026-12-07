@@ -11,6 +11,7 @@ import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from '../scripts/catalog-next/georgia-saved-field-values.mjs';
 import {GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_PLAN,GEORGIA_FIELD_INSTALL_PREVIOUS,
   validateGeorgiaFieldInstallPlan,readGeorgiaFieldInstallPlan,assertGeorgiaFieldCandidate} from '../scripts/catalog-next/georgia-field-install.mjs';
@@ -18,10 +19,10 @@ import {GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_PLAN,GEORGIA_FIELD
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const clone=structuredClone,servingRuntimeSha=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
 const plan={market:'georgia',runtimeSha:'21abbc5081cfda6175d237fd3a3b11c0d6b7194b'},preparationPlan={runtimeSha};
-function reviewedPlan(){
+function reviewedPlan(serving=servingRuntimeSha){
   const previous=clone(GEORGIA_FIELD_INSTALL_PREVIOUS),candidate={...clone(previous),generationId:'gen_georgia_987654321_1',
     owner:{runId:'987654321',attempt:'1',revision:'a'.repeat(40)},manifestSha256:'b'.repeat(64),receiptSha256:'c'.repeat(64)};
-  return {version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha,previous,candidate};
+  return {version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha:serving,previous,candidate};
 }
 async function writeFile(filename,bytes){await fs.chmod(filename,0o600);await fs.writeFile(filename,bytes);}
 async function repin(generation,key){
@@ -34,7 +35,7 @@ async function mutateEvidence(generation,mutate){
   const evidence=JSON.parse(await fs.readFile(generation.paths.fieldEnrichment,'utf8'));mutate(evidence);
   await writeFile(generation.paths.fieldEnrichment,JSON.stringify(evidence)+'\n');await repin(generation,'fieldEnrichment');
 }
-async function fixture(t,mutate,{dom=false}={}){
+async function fixture(t,mutate,{dom=false,serving=servingRuntimeSha}={}){
   const f=await setup(t,{presentation:true,dom}),generation=await buildGeorgiaFieldGeneration(f.args);
   // Positive cases use only the actual producer. Negative cases deliberately
   // corrupt that output before the real private saver seals it, so rejection
@@ -54,13 +55,13 @@ async function fixture(t,mutate,{dom=false}={}){
       outputDirectory:path.join(f.root,'restored'),names:Object.keys(generation.files)});
   const previous=f.args.expectedParentReference,candidate={...clone(previous),owner,generationId:f.args.generationId,
     manifestSha256,receiptSha256:saved.receiptSha256};
-  const replacement={version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha,previous,candidate};
+  const replacement={version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha:serving,previous,candidate};
   return {...f,generation,writes,replacement,saved:{...restored,reference:candidate,
     manifest:JSON.parse(await fs.readFile(restored.paths['GENERATION.json'],'utf8')),
     fieldEvidence:JSON.parse(await fs.readFile(restored.paths['FIELD_ENRICHMENT.json'],'utf8'))}};
 }
 
-test('only the exact accepted predecessor and bound C7 runtime arm the strict field-install plan',()=>{
+test('the exact accepted predecessor and bound C7 runtime retain strict field-install plan validation',()=>{
   assert.equal(GEORGIA_FIELD_INSTALL_OPERATION,'install-georgia-saved-fields-v1');
   const input=reviewedPlan(),value=validateGeorgiaFieldInstallPlan(input,{plan,preparationPlan});
   assert.deepEqual(value,input);assert.ok(Object.isFrozen(value)&&Object.isFrozen(value.candidate.owner));
@@ -78,6 +79,23 @@ test('only the exact accepted predecessor and bound C7 runtime arm the strict fi
   for(const change of invalid){const value=reviewedPlan();change(value);assert.throws(()=>validateGeorgiaFieldInstallPlan(value,{plan,preparationPlan}));}
   for(const arguments_ of [{plan:{...plan,market:'green'},preparationPlan},{plan:{...plan,runtimeSha:servingRuntimeSha},preparationPlan},
     {plan,preparationPlan:{runtimeSha:servingRuntimeSha}}])assert.throws(()=>validateGeorgiaFieldInstallPlan(reviewedPlan(),arguments_),/field_install_plan/);
+});
+
+test('the reviewed J1 successor arms the same strict field plan without broadening its data or runtime identities',()=>{
+  const input=reviewedPlan(JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha),
+    value=validateGeorgiaFieldInstallPlan(input,{plan,preparationPlan});
+  assert.deepEqual(value,input);assert.ok(Object.isFrozen(value)&&Object.isFrozen(value.candidate.owner));
+  assert.equal(JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.retainedRuntime,servingRuntimeSha);
+  assert.equal(value.candidate.runtimeSha,GEORGIA_FIELD_INSTALL_PREVIOUS.runtimeSha);
+  assert.deepEqual(value.previous,GEORGIA_FIELD_INSTALL_PREVIOUS);
+  for(const serving of ['a'.repeat(40),plan.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,
+    JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeTree])
+    assert.throws(()=>validateGeorgiaFieldInstallPlan({...input,servingRuntimeSha:serving},{plan,preparationPlan}),/field_install_plan/);
+  for(const change of [v=>{v.previous.manifestSha256='d'.repeat(64);},v=>{v.candidate.sourceObservedAt='2026-01-01T00:00:00.000Z';},
+    v=>{v.candidate.runtimeSha=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha;}]){
+    const invalid=structuredClone(input);change(invalid);
+    assert.throws(()=>validateGeorgiaFieldInstallPlan(invalid,{plan,preparationPlan}),/field_install_(previous_reference|reference)/);
+  }
 });
 
 test('the on-disk plan reader refuses an unarmed plan, links and non-regular files',async t=>{
@@ -133,6 +151,21 @@ test('real captured current DOM primary-km, separate-body-badge and transmission
   assert.equal(winner.record.fields.mileageKm.value,32000);assert.equal(winner.record.fields.mileageKm.witness.primary.numberToken,'32 000');
   assert.equal(winner.record.fields.bodyType.value,'hatchback');assert.equal(winner.record.provenance.sourcePageNumber,2);
   assert.equal(f.saved.fieldEvidence.coverage.verifiedRows,7);assert.equal(f.saved.receipt.files.length,14);
+});
+
+test('J1 serving runtime verifies the real captured and privately restored field derivative with unchanged pricing',async t=>{
+  const f=await fixture(t,undefined,{dom:true,serving:JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha}),
+    before=new Map(await Promise.all(Object.entries(f.saved.paths).map(async([name,file])=>[name,hash(await fs.readFile(file))])));
+  let guards=0;
+  assert.equal(await assertGeorgiaFieldCandidate(f.saved,f.replacement,{assertAuthority:async()=>{guards++;return true;}}),f.saved);
+  assert.equal(guards,2);assert.equal(f.saved.receipt.files.length,14);
+  assert.equal(f.saved.fieldEvidence.coverage.verifiedRows,7);
+  assert.equal(f.saved.manifest.pricingRuntimeSha,runtimeSha);assert.equal(f.replacement.candidate.runtimeSha,runtimeSha);
+  assert.equal(f.saved.fieldEvidence.records.find(row=>row.record.id===id('970001')).record.fields.mileageKm.value,0);
+  assert.equal(f.saved.fieldEvidence.records.find(row=>row.record.id===id('970002')).record.fields.bodyType.value,'hatchback');
+  for(const serving of ['a'.repeat(40),GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeTree])
+    await assert.rejects(assertGeorgiaFieldCandidate(f.saved,{...f.replacement,servingRuntimeSha:serving}),/field_install_replacement/);
+  for(const [name,file]of Object.entries(f.saved.paths))assert.equal(hash(await fs.readFile(file)),before.get(name));
 });
 
 test('sealed receipt, restored object and actual file mismatches are rejected before a candidate can be used',async t=>{

@@ -19,6 +19,7 @@ import {parserMarketRefreshDecision} from '../scripts/catalog-next/parser-market
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
@@ -27,11 +28,11 @@ const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,never=()=>assert.fail
 /** The host below is an explicit protocol double. Source/generation/private
  * transport, state/CAS/lease, conditional restore and field validator are real.
  * The native entry's exact actual predecessor gate is not weakened for tests. */
-async function fixture(t){
+async function fixture(t,{servingRuntimeSha=runtime}={}){
   t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-07T09:00:00.000Z')});
   const f=await setup(t,{presentation:true}),{plan,preparationPlan,servingRuntimeShas}=await readGeorgiaCyclePlans(repo),
     scope=parserMarketScope('georgia'),model=parserMarketStateModel('georgia'),objects=new Map(),events=[],hooks={write:null,host:null,afterPublish:null};
-  let version=0,selectedRuntime=runtime,pointer=null,restores=0,authority=null;
+  let version=0,selectedRuntime=servingRuntimeSha,pointer=null,restores=0,authority=null;
   const neighbours=['china','green','korea'].map(market=>'catalog/market-rebuild/v1/'+market+'/accepted.json');
   for(const key of neighbours)objects.set(key,{etag:'"neighbour"',data:Buffer.from('unchanged accepted '+key)});
   const storage={market:'georgia',assertPrivateBucket:async()=>({verified:true}),
@@ -53,7 +54,7 @@ async function fixture(t){
     previous=await archive(f.parent.directory,f.parent.manifest,{runId:'72',attempt:'1',revision:'e'.repeat(40)});
   const generation=await buildGeorgiaFieldGeneration({...f.args,parentReceipt:previous.receipt,expectedParentReference:previous.reference}),
     candidate=await archive(f.args.outputDirectory,generation.manifest,{runId:'73',attempt:'1',revision:'f'.repeat(40)});
-  const replacement={version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha:runtime,
+  const replacement={version:1,kind:'georgia-saved-field-install-v1',market:'georgia',servingRuntimeSha,
     previous:previous.reference,candidate:candidate.reference},state=model.createState({storage});
   async function accept(reference){
     const manager=await createParserMarketLeaseManager({market:'georgia',storage,owner:reference.owner});
@@ -162,6 +163,37 @@ test('shared field replacement publishes only Georgia with the same cadence, pre
   const beforeSchedule=f.events.length,scheduled=await runParserMarketCycle({...f.input,savedReplacement:null,scheduled:true});
   assert.equal(scheduled.status,'not_due');assert.equal(scheduled.nextDueAt,oldDue.dueAt);assert.equal(f.count(),1);
   assert.equal(f.events.slice(beforeSchedule).some(row=>row.kind==='host_open'||row.kind==='restore'),false);
+});
+
+test('J1 field replacement publishes the exact candidate and repeats idempotently without another restore',async t=>{
+  const servingRuntimeSha=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,f=await fixture(t,{servingRuntimeSha}),
+    oldAccepted=await f.state.read('accepted'),oldDue=parserMarketRefreshDecision({market:'georgia',accepted:oldAccepted.value,
+      intent:(await f.state.read('intent')).value});
+  const result=await runParserMarketCycle(f.input);
+  assert.equal(result.status,'accepted');assert.equal(result.completed,true);assert.equal(result.published,true);
+  assert.equal(result.leaseReleased,true);assert.equal(result.servingRuntimeSha,servingRuntimeSha);assert.equal(f.count(),1);
+  assert.equal(f.events.find(row=>row.kind==='host'&&row.method==='init').params.runtimeSha,servingRuntimeSha);
+  assert.equal(f.events.find(row=>row.kind==='host'&&row.method==='observe').params.runtimeShas.at(-1),servingRuntimeSha);
+  const accepted=await f.state.read('accepted');
+  assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
+  assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});
+  assert.deepEqual(parserMarketRefreshDecision({market:'georgia',accepted:accepted.value,intent:(await f.state.read('intent')).value}),oldDue);
+  const start=f.events.length,repeat=await runParserMarketCycle(f.input);
+  assert.equal(repeat.status,'already_accepted');assert.equal(repeat.completed,true);assert.equal(repeat.leaseReleased,true);
+  assert.equal(repeat.servingRuntimeSha,servingRuntimeSha);assert.equal(f.count(),1);assert.deepEqual(await f.state.read('accepted'),accepted);
+  assert.equal(f.events.slice(start).some(row=>row.kind==='restore'||row.kind==='upload'),false);
+  assert.deepEqual(f.events.slice(start).filter(row=>row.kind==='host').map(row=>row.method),['observe','verify_reference']);
+});
+
+test('C7 and J1 plans cannot be interchanged with the other observed runtime before restoration',async t=>{
+  for(const [planned,observed]of [[runtime,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
+    [JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,runtime]])await t.test(planned===runtime?'C7 plan on J1':'J1 plan on C7',async t=>{
+    const f=await fixture(t,{servingRuntimeSha:planned}),accepted=await f.state.read('accepted');f.setRuntime(observed);
+    await assert.rejects(runParserMarketCycle(f.input),/parser_cycle_saved_replacement_runtime/);
+    assert.equal(f.count(),0);assert.deepEqual(await f.state.read('accepted'),accepted);
+    assert.equal(f.events.some(row=>row.kind==='host'&&['init','publish'].includes(row.method)),false);
+    assert.equal((await f.state.read('lease')).value.status,'released');
+  });
 });
 
 test('wrong predecessor, observed runtime and scheduled replacement fail before any installation',async t=>{

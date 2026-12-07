@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "kind": "georgia-native-saved-field-preparation-audit-v1",
+  "market": "georgia",
+  "status": "prepared_not_installed",
+  "finishedAt": "2026-12-07T09:16:43.758Z",
+  "finishedAtKrasnoyarsk": "2026-12-07T16:16:43.758+07:00",
+  "native": {
+    "repository": "jeep-jim/AvtoCena",
+    "controllerSha": "a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+    "markerSha": "b35cc2540896c611a73b2a8648cdbd39cf2761cf",
+    "runId": 47780624586,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47780624586",
+    "jobId": 146498449540,
+    "attempt": 1,
+    "conclusion": "success",
+    "nativeOfflineTests": 220
+  },
+  "artifact": {
+    "artifactId": 16046360615,
+    "zipBytes": 2309,
+    "zipSha256": "fe29ae0cf05ef7d0ff06a2b2245c872506ceb237d52293a8c909129a3817c1c7",
+    "reportBytes": 6048,
+    "reportSha256": "363bcc7419cf1c98bdaf760c678b7051b13c52f9c02734a167b3d5417fd57e4e",
+    "zipCrcPassed": true,
+    "members": [
+      {
+        "name": "catalog-next-georgia-field-report.json",
+        "bytes": 6048,
+        "crc32": "389c20e4"
+      },
+      {
+        "name": "catalog-next-georgia-field-report.json.sha256",
+        "bytes": 105,
+        "crc32": "3ef9cd18"
+      }
+    ],
+    "deliveryRequests": [
+      {
+        "outcome": "unknown_exec_runtime_replaced",
+        "usableReference": false
+      },
+      {
+        "outcome": "returned_reference",
+        "usableReference": true
+      }
+    ],
+    "actualConnectorDownloadsBeforeRecoveryUnknown": true,
+    "byteFetchesFromDeliveredReference": 1,
+    "downloadedAt": "2026-12-07T09:20:29.186593+00:00",
+    "redirects": 0
+  },
+  "independentAudit": {
+    "status": "PASS",
+    "checks": 153,
+    "sha256": "27126880fccbe3f8f3bfbbcbed918ec463812d9c02de90b579d031cde947344a",
+    "auditorSha256": "84ee99b5cef47c5effb13739daf5c091eacf8bdd617a4bb0f8f8143f41348961",
+    "sourceFilesVerified": 17,
+    "controllerChangedFilesVerified": 12,
+    "zipNativeBinding": true,
+    "zipCrc": true,
+    "sidecar": true,
+    "nativeLogReportEquality": true,
+    "originalPrep2SuccessGateStillRejected": true
+  },
+  "report": {
+    "version": 1,
+    "kind": "georgia-native-private-field-preparation-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "b35cc2540896c611a73b2a8648cdbd39cf2761cf",
+      "approvedSourceSha": "a75146fc3c1cfd952c87670c440dc15bd8dc12b3",
+      "markerPath": ".github/market-runs/catalog-next-georgia-fields.json"
+    },
+    "owner": {
+      "runId": "47780624586",
+      "attempt": "1",
+      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+    },
+    "parent": {
+      "generationId": "gen_georgia_47739901226_1",
+      "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+      "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+      "owner": {
+        "runId": "47739901226",
+        "attempt": "1",
+        "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+      }
+    },
+    "passed": true,
+    "completed": true,
+    "status": "prepared",
+    "phase": "complete",
+    "sourceRequests": 0,
+    "officialFxRequests": 0,
+    "pricingCalculations": 0,
+    "storageReadCalls": 6881,
+    "storageWriteCalls": 53,
+    "privacyChecks": 12,
+    "marketStateWrites": 0,
+    "hostRequests": 0,
+    "sourceReadRetries": 0,
+    "sourceReadsRecovered": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "power160Changed": false,
+    "reference": {
+      "generationId": "gen_georgia_47780624586_1",
+      "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+      "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+      "owner": {
+        "runId": "47780624586",
+        "attempt": "1",
+        "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+      }
+    },
+    "sourceRows": 14600,
+    "rows": 14600,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "fieldEnrichment": {
+      "version": 1,
+      "kind": "georgia-saved-field-derivative-v1",
+      "parent": {
+        "generationId": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918"
+      },
+      "evidence": {
+        "name": "FIELD_ENRICHMENT.json",
+        "bytes": 34384177,
+        "sha256": "8f9087abc5cb278491da54fce4d12b7b15725745ef639d57c44c34504c7e4951"
+      },
+      "sourceDescriptorSha256": "75affb7f9748b1cd3b3960bb85cd16626f72582708f879666bc4f7b28cf11627",
+      "providerCollectionSha256": "5dcc042fd89b45e8740c7295f5daec6947308d76bcfc7ae1edc311f4e888b5bd",
+      "policy": "fill_missing_preserve_existing_v1",
+      "inheritedPresentation": {
+        "generationId": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "enrichmentSha256": "ebfd782db7c5b6de1d3b4236c496d4e68d8185f970d59718eb8856d3c5eb6377",
+        "evidence": {
+          "name": "PRESENTATION.json",
+          "bytes": 16568,
+          "sha256": "cf82f34bbe76449c62506afbebac2e7635c2f3748acd2a7cd52f5c362c2f3927"
+        },
+        "gallerySource": {
+          "name": "GALLERY_SOURCE.ndjson",
+          "bytes": 73371,
+          "sha256": "d5c127778abad086d526db39275ef5d0604a43c6552f0c94d399fa3191b97845"
+        }
+      },
+      "monetaryFieldsPreserved": true,
+      "cityLedgersPreserved": true,
+      "sourceAndPricingDatesPreserved": true,
+      "galleriesPreserved": true,
+      "pricingInputsPreserved": true
+    },
+    "fieldCoverage": {
+      "eligibleRows": 14600,
+      "verifiedRows": 14600,
+      "changedRows": 14599,
+      "unchangedRows": 1,
+      "parentPreviewFields": {
+        "mileageKm": {
+          "absent": 14600,
+          "explicitNull": 0,
+          "nonNull": 0
+        },
+        "bodyType": {
+          "absent": 14224,
+          "explicitNull": 0,
+          "nonNull": 376
+        },
+        "transmission": {
+          "absent": 14208,
+          "explicitNull": 0,
+          "nonNull": 392
+        },
+        "drive": {
+          "absent": 14590,
+          "explicitNull": 0,
+          "nonNull": 10
+        }
+      },
+      "fields": {
+        "mileageKm": {
+          "exact": 14599,
+          "missing": 0,
+          "ambiguous": 1,
+          "conflict": 0,
+          "filled": 14599,
+          "already_equal": 0,
+          "retained_existing_conflict": 0,
+          "retained_index_conflict": 0,
+          "retained_preview_conflict": 0
+        },
+        "bodyType": {
+          "exact": 14318,
+          "missing": 104,
+          "ambiguous": 178,
+          "conflict": 0,
+          "filled": 13938,
+          "already_equal": 371,
+          "retained_existing_conflict": 0,
+          "retained_index_conflict": 4,
+          "retained_preview_conflict": 5
+        },
+        "transmission": {
+          "exact": 14439,
+          "missing": 161,
+          "ambiguous": 0,
+          "conflict": 0,
+          "filled": 14048,
+          "already_equal": 389,
+          "retained_existing_conflict": 0,
+          "retained_index_conflict": 0,
+          "retained_preview_conflict": 2
+        },
+        "drive": {
+          "exact": 0,
+          "missing": 14600,
+          "ambiguous": 0,
+          "conflict": 0,
+          "filled": 0,
+          "already_equal": 0,
+          "retained_existing_conflict": 0,
+          "retained_index_conflict": 0,
+          "retained_preview_conflict": 0
+        }
+      }
+    },
+    "privateFiles": 14,
+    "privateParts": 52,
+    "privateRawBytes": 349070339,
+    "privateStoredBytes": 85342035,
+    "finishedAt": "2026-12-07T09:16:43.758Z"
+  },
+  "interpretation": {
+    "mileageFilled": 14599,
+    "mileageAmbiguous": 1,
+    "bodyFilled": 13938,
+    "transmissionFilled": 14048,
+    "driveNewlyFilled": 0,
+    "fieldExactIsNotTheSameAsFilled": true,
+    "existingConflictsPreserved": true,
+    "primaryKilometresCopiedDirectly": true,
+    "zeroPreservedWhenSourceZero": true,
+    "secondaryRoundedMilesNotConverted": true,
+    "runtimePower160Unchanged": true,
+    "retryRecoveryObservedInThisRun": false,
+    "privateDataNotPublishedByPreparation": true,
+    "nextStep": "Validate the exact saved candidate, install through the independent Georgia cycle after serving runtime compatibility and required CI, then verify actual cards/filters and retention."
+  },
+  "evidenceLimits": {
+    "privateGenerationBytesIndependentlyDownloaded": false,
+    "privateReceiptBytesIndependentlyDownloaded": false,
+    "perRowFieldWitnessesInPublicArtifact": false,
+    "frozenNativeSaverVerifiesPrivateReceiptAndReadback": true,
+    "frozenExtractorPrimaryKmPolicy": "copy_primary_N_K.km_directly_preserve_zero",
+    "milesSecondaryPolicy": "source_display_only_no_conversion_when_primary_present"
+  },
+  "earlierFailures": [
+    "2026-12-07-georgia-field-preparation1.json",
+    "2026-12-07-georgia-field-preparation2.json"
+  ]
+}
