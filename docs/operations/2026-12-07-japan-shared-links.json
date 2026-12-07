@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-shared-links-repair",
-  "status": "observer_corrected_verification_in_progress",
+  "status": "controller_corrections_verified_required_ci_pending",
   "ownerScope": {
     "market": "japan",
     "repairPreviouslySharedLinks": true,
@@ -290,7 +290,7 @@
         "tests/japan-catalog-city.test.ts"
       ],
       "nativeRuntimeUnchanged": true,
-      "status": "focused_checks_passed_full_dom_and_required_ci_pending",
+      "status": "targeted_checks_and_compositional_browser_verification_passed_required_ci_pending",
       "requirements": [
         "Same-origin exact vehicle identity remains required.",
         "An explicit vehicle city must match the selected city.",
@@ -298,14 +298,63 @@
         "All original and multiple-chassis API, filter, count, pagination, Back and theme checks remain required."
       ],
       "focusedControllerTests": {
-        "tests": 56,
-        "passed": 56,
+        "tests": 58,
+        "passed": 58,
         "failed": 0
       },
       "requestAndTimeLimitsChanged": false,
       "liveReportSchemaChanged": false,
       "mobileObservation": "Open the actual mobile filter sheet and inspect its visible controls.",
-      "computedColorObservation": "Accept computed rgb/rgba and color(srgb) values using the existing contrast threshold."
+      "computedColorObservation": "Accept computed rgb/rgba and color(srgb) values using the existing contrast threshold.",
+      "themeInitialization": "Only the catalogue origin may initialize theme storage; opaque/foreign origins are untouched and real target storage errors remain failures.",
+      "offlineBrowserVerification": {
+        "nativeRuntime": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+        "mode": "real_native_components_synthetic_inventory_loopback_transport",
+        "correctedCityObserverFullFlowPassed": true,
+        "correctedCityObserverSha256": "feb6fdba2095b790c368c9629175f0bba177c9a1cb8b547b003b3dad3397015b",
+        "observations": 10,
+        "viewports": [
+          390,
+          1280
+        ],
+        "persistedCityNegativeCasesPassed": 2,
+        "actualExternalRequests": 0,
+        "subsequentOriginGuardVmCasesPassed": 2,
+        "fullBrowserRerunAfterOriginGuard": "not_completed_due_to_renderer_process_termination",
+        "productionAcceptance": false,
+        "composition": "The final initializer preserves the tested target-origin theme action and removes only opaque/foreign-origin storage access. Full production acceptance remains required."
+      }
+    },
+    "requiredCiHistory": [
+      {
+        "runId": 47795473351,
+        "runNumber": 335,
+        "attempt": 1,
+        "headSha": "763c6efb8cabab554376107f55cc04a12d4f0dc6",
+        "conclusion": "failure",
+        "controllerTests": {
+          "tests": 7092,
+          "passed": 7057,
+          "failed": 2,
+          "skipped": 33
+        },
+        "nativeCheckoutExecuted": false,
+        "nativeTestsExecuted": false,
+        "typechecksExecuted": false,
+        "cause": "A historical privacy-canary regex matched 56.7 inside finishedAt=2026-12-07T10:01:56.778Z; the two failures are the child and its parent."
+      }
+    ],
+    "historicalTestClockCorrection": {
+      "file": "tests/catalog-next-green-cycle-entry.test.mjs",
+      "productionCodeChanged": false,
+      "privacyAssertionChanged": false,
+      "reportFieldsRemoved": false,
+      "testScopedDate": "2026-12-07T10:01:00.000Z",
+      "fullFileTests": 26,
+      "fullFilePassed": 26,
+      "ambientFailingTimestamp": "2026-12-07T10:01:56.778Z",
+      "ambientRegressionTests": 5,
+      "ambientRegressionPassed": 5
     }
   },
   "limitations": [

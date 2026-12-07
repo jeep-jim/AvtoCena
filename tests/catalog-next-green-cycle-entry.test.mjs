@@ -164,10 +164,14 @@ test('missing bootstrap proof fails closed before host contact, while scheduled 
 });
 
 test('the accepted source observation controls the 72h cadence and a due cycle composes the real saved collector',async t=>{
+ // Keep the real cadence and report clocks aligned without matching the 56.7
+ // privacy canary inside a wall-clock timestamp such as 10:01:56.778Z.
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-07T10:01:00.000Z')});
  for(const [hours,due]of [[48,false],[71,false],[72,true],[73,true]])await t.test(String(hours),async t=>{
   const f=await fixture(t,{ageHours:hours});await f.seed();f.events.length=0;
   const previous=(await f.state.read('accepted')).value.current,progress=[];
   const result=await runGreenNativeCycle({root:f.root,environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'},...f.deps,onProgress:async value=>progress.push(value)});
+  assert.equal(result.finishedAt,'2026-12-07T10:01:00.000Z');
   assert.equal(result.completed,true,result.errorCode);assert.equal(result.status,due?'accepted':'not_due');
   assert.equal(result.sourceRequests,due?3:0);assert.equal(result.officialFxRequests,due?1:0);assert.equal(result.preparedGenerations,due?1:0);
   assert.equal(result.restoredGenerations,0);assert.equal(await legacyGreenWriterAllowed({createStorage:()=>f.storage}),false);
