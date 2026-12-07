@@ -9,6 +9,7 @@ import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatal
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
+import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
 
 const params={market:'japan',page:'1',pageSize:'24',city:'Новокузнецк'};
@@ -49,6 +50,7 @@ function fixture(){
   applyAjesLotAdmission:()=>{calls.admission++;return hooks.admission();},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
+  normalizeJapanCatalogParams,
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
   ajesResultFilter,
   parseCatalogSort:()=>[],readAjesPublicEvidenceSnapshot:snapshot,
@@ -64,12 +66,25 @@ function fixture(){
   publicOffer:(row:any)=>{calls.projection++;return hooks.projection(row);},japanPowerFilterSummary:()=>({}),
  },'readAjesCatalogPage');
  const route=loadFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
+  japanCatalogSearchParams,
   selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCatalogPage:readPage,
   readAjesCountSummary:()=>hooks.count(),exactAjesCount:(summary:any)=>summary.total,
   ...errors,NextResponse:{json:(body:unknown,init?:ResponseInit)=>hooks.json(body,init)},
  },'GET');
  return {calls,hooks,readPage,readPublic,route};
 }
+
+test('actual Japan API retains repeated grades and legacy separators before the real catalog parser',async()=>{
+ const f=fixture();let captured:any;
+ f.hooks.query=async(key:string)=>{captured=JSON.parse(key);return {query:ajesCatalogQuery(captured),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};};
+ const request=new Request('https://example.test/api/catalog/search?market=japan&make=Honda&model=STEP+WAGON&chassis=RP7&auctionGrade=3.5&auctionGrade=4%257C5%257C4.5&city='+encodeURIComponent('Владивосток'));
+ const response=await f.route(request);
+ assert.equal(response.status,200);
+ assert.equal(captured.auctionGrade,'3.5|4|5|4.5');
+ assert.equal(captured.make,'Honda');assert.equal(captured.model,'STEP WAGON');assert.equal(captured.chassis,'RP7');
+ assert.equal(captured.city,'Владивосток');
+ assert.equal(f.calls.source,1);assert.equal(f.calls.count,0);
+});
 
 test('generic pre-source failure preserves identity and 503 operation_failed while identifying evidence_snapshot',async()=>{
  const f=fixture(),failure=new Error('object_storage_GET_unreachable:private-key:path=secret/path');

@@ -84,17 +84,17 @@ try{
    assert.equal(report.chassisRequests.length,before,'cards must not trigger an extra source request');
    await form.getByRole('button',{name:'Выбрать код кузова'}).click();
    await form.locator('[data-japan-chassis-state="partial"]').waitFor();
-   await form.getByRole('button',{name:'GS6',exact:true}).waitFor();
+   await form.getByRole('checkbox',{name:'GS6',exact:true}).waitFor();
    await form.getByText('Доступны коды из загруженных автомобилей. Полный список может быть шире.',{exact:true}).waitFor();
    await shot(page,'fallback-'+width+'.png');
-   await form.getByRole('button',{name:'GS6',exact:true}).click();
+   await form.getByRole('checkbox',{name:'GS6',exact:true}).click();
    await page.waitForFunction(()=>new URLSearchParams(location.search).get('chassis')==='GS6');
    assert.equal(new URL(page.url()).searchParams.get('city'),'Новокузнецк');
    assert.equal(report.chassisRequests.length,before+1);
    add('visible-card-fallback',{actualCardCodeSelectable:true,noSourceReadOnCardMount:true,refusalKeepsKnownCode:true,partialLabel:true,cityPreserved:true});
 
    mode='hold';await page.clock.install();const delayedBefore=report.chassisRequests.length;form=await open();
-   await form.getByRole('button',{name:'GS6',exact:true}).waitFor();
+   await form.getByRole('checkbox',{name:'GS6',exact:true}).waitFor();
    assert.equal(held.length,1);await page.clock.fastForward(13000);
    assert.equal(await form.locator('[data-japan-chassis-state="loading"]').count(),1);
    assert.equal(await form.getByRole('button',{name:'Не удалось загрузить. Повторить',exact:true}).count(),0);
@@ -105,35 +105,35 @@ try{
    assert.equal(held.length,1);
    assert.equal(report.chassisRequests.length,delayedBefore+1);
    await held.shift()();
-   await form.getByRole('button',{name:'GK5',exact:true}).waitFor();
+   await form.getByRole('checkbox',{name:'GK5',exact:true}).waitFor();
    assert.equal(await form.locator('[data-japan-chassis-state="ready"]').count(),1);
    add('delayed-directory',{validReplyBeyondTwelveSecondsAccepted:true,knownCodeAvailableWhileLoading:true,oneDirectoryRead:true,pendingReopenReusesRequest:true});
 
    mode='fail';form=await open();await form.locator('[data-japan-chassis-state="partial"]').waitFor();
    await changeModel(page,form,width,'N BOX');await form.getByRole('button',{name:'Выбрать код кузова'}).click();
-   await form.getByRole('button',{name:'JF1',exact:true}).waitFor();await form.locator('[data-japan-chassis-state="partial"]').waitFor();
-   assert.equal(await form.getByRole('button',{name:'GS6',exact:true}).count(),0);
+   await form.getByRole('checkbox',{name:'JF1',exact:true}).waitFor();await form.locator('[data-japan-chassis-state="partial"]').waitFor();
+   assert.equal(await form.getByRole('checkbox',{name:'GS6',exact:true}).count(),0);
    await page.evaluate(()=>window.__chassisHideCards());
    await page.waitForFunction(()=>document.querySelector('[data-japan-chassis-state="unavailable"]'));
-   assert.equal(await form.getByRole('button',{name:'JF1',exact:true}).count(),0);
+   assert.equal(await form.getByRole('checkbox',{name:'JF1',exact:true}).count(),0);
    add('scope-and-unmount',{oldModelCodeAbsent:true,currentModelCodePresent:true,unmountedCardsRemoved:true,noCrossModelFallback:true});
 
    mode='fail';form=await open();await form.locator('[data-japan-chassis-state="partial"]').waitFor();
    assert.equal(await page.evaluate(()=>window.__japanChassisPublicOffers.every(offer=>['sourceId','operational','vin','frameNumber'].every(field=>!Object.hasOwn(offer,field)))),true);
-   for(const code of ['JF1','NHP10','FOREIGN','EXPIRED','FUTURE','CHINA','GREEN','UNATTESTED','UNADMITTED','WITHDRAWN','TAMPERED'])assert.equal(await form.getByRole('button',{name:code,exact:true}).count(),0,code);
+   for(const code of ['JF1','NHP10','FOREIGN','EXPIRED','FUTURE','CHINA','GREEN','UNATTESTED','UNADMITTED','WITHDRAWN','TAMPERED'])assert.equal(await form.getByRole('checkbox',{name:code,exact:true}).count(),0,code);
    const cardCount=id=>page.locator('article').filter({has:page.locator('a[href*="/cars/offer/'+id+'/"]')}).count();
    for(const id of ['ajes-stats-unadmitted','jptrade-fixture'])assert.equal(await cardCount(id),0,id+' card must not render');
    for(const id of ['ajes-stats-green','ajes-stats-unattested','ajes-stats-tampered'])assert.equal(await cardCount(id),1,id+' must be rejected by the observation rule, not hidden by the card');
-   assert.equal(await form.getByRole('button',{name:'GS6',exact:true}).count(),1);
+   assert.equal(await form.getByRole('checkbox',{name:'GS6',exact:true}).count(),1);
    add('source-and-age',{japanAuctionOnly:true,otherMakeExcluded:true,otherModelExcluded:true,expiredExcluded:true,futureExcluded:true});
 
    mode='retry';retryCount=0;const retryBefore=report.chassisRequests.length;form=await open();
    await form.getByRole('button',{name:'Загрузить полный список',exact:true}).click();
-   await form.getByRole('button',{name:'GK5',exact:true}).waitFor();
+   await form.getByRole('checkbox',{name:'GK5',exact:true}).waitFor();
    assert.equal(await form.getByText('Доступны коды из загруженных автомобилей. Полный список может быть шире.',{exact:true}).count(),0);
    assert.equal(report.chassisRequests.length,retryBefore+2);
    await shot(page,'ready-'+width+'.png');
-   await form.getByRole('button',{name:'GK5',exact:true}).click();await page.waitForFunction(()=>new URLSearchParams(location.search).get('chassis')==='GK5');
+   await form.getByRole('checkbox',{name:'GK5',exact:true}).click();await page.waitForFunction(()=>new URLSearchParams(location.search).get('chassis')==='GK5');
    assert.equal(new URL(page.url()).searchParams.get('model'),'FIT');
    add('retry-and-full-metadata',{explicitRetryReadsAgain:true,completeDirectoryAddsCodes:true,partialNoticeClears:true,exactCodeApplied:true});
 

@@ -297,7 +297,7 @@ async function realPath(t:any,names=matched,modelDirectoryStale=false,source:{ma
   'ajes-runtime':'export const ajesClient={read:q=>globalThis.__legacyMazda.read(q)};',
   'ajes-public':'export const readAjesPublicEvidenceSnapshot=()=>{globalThis.__legacyMazda.snapshotReads++;return globalThis.__legacyMazda.snapshot;};export const cappedAjesQuery=async q=>q;export const readAjesPublic=q=>globalThis.__legacyMazda.read(q);',
   '../data':'export const getJsonStorage=()=>({readJson:async()=>null,writeJson:async()=>{}});',
-  storage:'export const publicOffer=row=>globalThis.__legacyMazda.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async query=>{globalThis.__legacyMazda.neighborQueries.push(query);return {items:[],total:0};};',
+  storage:'export const publicOffer=row=>globalThis.__legacyMazda.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async query=>{globalThis.__legacyMazda.neighborQueries.push(query);return {items:[],total:0};};export const readSavedNeighborRecommendationCandidates=async()=>{throw Error("unexpected prepared neighbor recommendations");};',
   'collection-controls':'export class CollectionDisabledError extends Error{};export const assertCollectionEnabled=async()=>{};',
   'market-page':'export const sortCatalogRows=x=>x;',
   'live-business-pricing':'export const applyActiveBusinessPricingBatch=async rows=>rows;',
@@ -306,7 +306,7 @@ async function realPath(t:any,names=matched,modelDirectoryStale=false,source:{ma
   'japan-preview-parameters':'export const japanPreviewParameters=()=>{throw Error("not attested");};',
   'offer-page-data':'export const getOfferDetailRecord=async()=>globalThis.__legacyMazda.current;',
   'related-model-family':'export const readRelatedModelFamily=async(_make,model)=>model;',
-  'green-corner':'export const readGreenCorner=async()=>({items:[]});export const publicGreenOffer=x=>x;',
+  'green-corner':'export const readGreenCorner=async()=>({items:[]});export const publicGreenOffer=x=>x;export const readGreenCornerSelection=async()=>{throw Error("unexpected prepared Green selection");};',
   presentation:'export const presentCatalogOffer=row=>({makeLabel:row.make,modelLabel:row.model,marketLabel:row.market});',
   'runtime-config':'export const PUBLIC_CATALOG_MARKETS=["china","japan"];',
  };
@@ -451,9 +451,15 @@ test('actual AjesCatalog labels a source-scoped empty selection without an outag
  assert.doesNotMatch(html,/По выбранным параметрам автомобили не найдены/);
  assert.doesNotMatch(html,/Вы посмотрели все доступные предложения/);
  assert.equal(state.sidebar.resultError,undefined,'a successful source response is not a transport failure');
- assert.match(html,/В этой подборке пока нет автомобилей/);assert.match(html,/Вы просмотрели эту подборку/);
+ assert.match(html,/В этой подборке пока нет автомобилей/);
  assert.doesNotMatch(html,/Полный список пока недоступен|Повторить|Не удалось обновить автомобили/);
  assert.doesNotMatch(html,/data-catalog-market-count="0"/,'a source-scoped empty page does not manufacture exact zero inventory');
+ // The footer is shown after actual cards, while a zero-row selection has its
+ // own empty state. Exercise both real SSR states instead of requiring both at once.
+ const populated=renderToStaticMarkup(await resolveServer(await mod.exports.AjesCatalog({params:{...params,fuel:'petrol'}})));
+ assert.match(populated,/data-catalog-loaded-count="2"/);
+ assert.equal((populated.match(/data-offer-id="/g)||[]).length,2,'the source-scoped footer accompanies the two actual cards');
+ assert.match(populated,/Вы просмотрели эту подборку/);
  const empty=renderToStaticMarkup(await resolveServer(await mod.exports.AjesCatalog({params:{market:'japan',make:'AUDI',model:'UNSEEN MODEL'}})));
  assert.match(empty,/По выбранным параметрам автомобили не найдены/,'a genuinely empty safe scope keeps its definitive empty state');
  assert.equal(state.sidebar.resultError,undefined);

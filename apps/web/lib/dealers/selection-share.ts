@@ -1,4 +1,5 @@
 import {parseCatalogSort} from '../catalog/catalog-sort';
+import {CATALOG_CHASSIS_SELECTION_LIMIT,catalogChassisSelections,normalizeJapanCatalogParams} from '../catalog/catalog-filter-query';
 /** Public catalogue parameters only: never forward editor flags, tokens or lead data. */
 export const SELECTION_TITLE='Подборка вариантов по вашему запросу';
 export const SELECTION_EVENT='avtocena:dealer-selection';
@@ -7,10 +8,16 @@ export const OPEN_SELECTION_FILTERS='avtocena:dealer-selection-filters';
 const textKeys=['salePeriod','q','make','brand','model','market','stock','source','chassis','frameNumber','lotNumber','bodyType','color','transmission','fuel','drive','auctionGrade','city','hasPrice'];
 const numberKeys=['yearFrom','yearTo','budgetFrom','budget','budgetTo','mileageFrom','mileageTo','engineFrom','engineTo','powerFrom','powerTo'];
 export function selectionQuery(input:URLSearchParams,strict=true){
+ const raw=Object.fromEntries([...new Set(input.keys())].map(key=>{
+  const values=input.getAll(key);return [key,values.length===1?values[0]:values];
+ }));
+ const japan=input.get('market')==='japan'&&input.get('stock')!=='green';
+ const fields=japan?normalizeJapanCatalogParams(raw):raw;
+ const valueOf=(key:string)=>{const value=fields[key];return Array.isArray(value)?value[0]:value;};
  const out=new URLSearchParams();
- for(const key of textKeys){const value=input.get(key)?.trim();if(!value)continue;if(value.length>300||/[<>\u0000-\u001f\u007f]/.test(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
- for(const key of numberKeys){const value=input.get(key);if(!value)continue;if(!/^\d{1,9}(?:[.,]\d{1,3})?$/.test(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
- const sort=input.get('sort');if(sort){if(parseCatalogSort(sort)!==null)out.set('sort',sort);else if(strict)throw Error('invalid_selection');}
+ for(const key of textKeys){const value=valueOf(key)?.trim();if(!value)continue;const chassis=japan&&key==='chassis';const limit=chassis?CATALOG_CHASSIS_SELECTION_LIMIT*81-1:300;if(value.length>limit||/[<>\u0000-\u001f\u007f]/.test(value)||chassis&&!catalogChassisSelections(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
+ for(const key of numberKeys){const value=valueOf(key);if(!value)continue;if(!/^\d{1,9}(?:[.,]\d{1,3})?$/.test(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
+ const sort=valueOf('sort');if(sort){if(parseCatalogSort(sort)!==null)out.set('sort',sort);else if(strict)throw Error('invalid_selection');}
  return out;
 }
 export function selectionTarget(dealerId:string,query:string){

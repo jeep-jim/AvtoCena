@@ -1,4 +1,5 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
+import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
 import {createHash} from 'node:crypto';
 import {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION,type AjesExactCountSummary} from './ajes-census';
@@ -48,7 +49,7 @@ async function resolveMake(query:ReturnType<typeof ajesCatalogQuery>){
  }
 }
 const resolvedCatalogQuery=cache(async(key:string)=>{
- const params=JSON.parse(key);
+ const params=normalizeJapanCatalogParams(JSON.parse(key));
  assertAjesJapanMarket(params.market);
  const {query,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));
  return {...await resolveAjesQueryModels(query,()=>readAjesDirectory({market:params.market,make:query.make})),makeDirectoryUnavailable};
@@ -59,11 +60,11 @@ const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
 const countDigest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCountSummary>=>{
- const params=JSON.parse(key);
+ const params=normalizeJapanCatalogParams(JSON.parse(key));
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
  ajesResultFilter(params);
- const resolved=await resolvedCatalogQuery(key);
+ const resolved=await resolvedCatalogQuery(JSON.stringify(params));
  const directoryComplete=!resolved.modelDirectoryUnavailable&&!resolved.makeDirectoryUnavailable;
  const q={...resolved.query};delete q.page;delete q.pageSize;delete q.sort;
  const sourceScopeComplete=directoryComplete&&ajesSourceScopeSupportsExactCount(q);
@@ -103,13 +104,14 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
 export const readAjesCount=cache(async(key='{}'):Promise<number> => (await readAjesCountSummary(key)).total);
 const directories=new DetailReadCache<any>({maxEntries:16,maxBytes:4*1024*1024,ttlMs:30*60000,concurrency:2,shouldCache:value=>!value.stale});
 export const readAjesMakes=cache(async(key='{}')=>{
- const params=JSON.parse(key);assertAjesJapanMarket(params.market);
+ const params=normalizeJapanCatalogParams(JSON.parse(key));assertAjesJapanMarket(params.market);
  const {query:q,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));delete q.page;delete q.pageSize;delete q.sort;
  const result=await readAjesMakeDirectory(ajesClient,await cappedAjesQuery(q),(await headers()).get('x-real-ip')||'');
  return makeDirectoryUnavailable?{...result,stale:true}:result;
 });
 export async function readAjesDirectory(params:Record<string,unknown>={}){
  assertAjesJapanMarket(params.market);
+ params=normalizeJapanCatalogParams(params);
  const {query:q,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));delete q.page;delete q.pageSize;delete q.sort;
  await assertCollectionEnabled('ajes_japan_feed');
  const ip=(await headers()).get('x-real-ip')||'',key=JSON.stringify(q);
@@ -123,6 +125,7 @@ export async function readAjesDirectory(params:Record<string,unknown>={}){
  * available chassis alternatives, and opening other markets never reads AJ. */
 export async function readAjesChassis(params:Record<string,unknown>){
  assertAjesJapanMarket(params.market);
+ params=normalizeJapanCatalogParams(params);
  const selection={market:'japan',make:params.make,model:params.model};
  ajesQuery({...ajesCatalogQuery(selection),aggregate:'chassis'});
  await assertCollectionEnabled('ajes_japan_feed');
@@ -137,6 +140,7 @@ export async function readAjesChassis(params:Record<string,unknown>){
  */
 export async function readAjesResolvedPublic(params:Record<string,unknown>,options:Parameters<typeof readAjesPublic>[1]={}){
  assertAjesJapanMarket(params.market);
+ params=normalizeJapanCatalogParams(params);
  const {query,modelDirectoryUnavailable,makeDirectoryUnavailable}=await resolvedCatalogQuery(JSON.stringify(params));
  const directoryUnavailable=modelDirectoryUnavailable||makeDirectoryUnavailable;
  const result=await readAjesPublic(query,options);
@@ -147,6 +151,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  let pipelineStage:AjesPipelineStage='query_resolution';
  try{
  assertAjesJapanMarket(params.market);
+ params=normalizeJapanCatalogParams(params);
  const resolveStarted=performance.now();
  const filter=ajesResultFilter(params);
  // Japan can order the complete source selection by auction FINISH. The

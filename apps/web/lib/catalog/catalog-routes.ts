@@ -1,4 +1,5 @@
 import {catalogBrandSelections} from './brands';
+import {normalizeCatalogFilterValue} from './catalog-filter-query';
 /** Public catalog URL parsing/presentation; never changes vehicle or calculation facts. */
 export const CATALOG_COUNTRIES: Record<string, string> = {
  china: 'Китая', japan: 'Японии', korea: 'Кореи', uae: 'ОАЭ', europe: 'Европы', georgia: 'Грузии',
@@ -34,6 +35,14 @@ export function canonicalCatalogHref(href: string): string {
  const market = path?.market || url.searchParams.get('market') || '';
  if (!Object.hasOwn(CATALOG_COUNTRIES, market) || (!path && url.searchParams.getAll('market').length !== 1)) return href;
  if (url.searchParams.get('stock') === 'green') return href;
+ // Older shared links can contain an encoded list inside the query value.
+ // Restore its separators before URLSearchParams performs the one URL encoding.
+ // Keep repeated parameters and unrelated values (including city/cursor) intact.
+ if (market === 'japan') {
+  const entries = [...url.searchParams];
+  const normalized = entries.map(([key,value]) => [key,normalizeCatalogFilterValue(key,value)] as [string,string]);
+  if (normalized.some(([,value],index) => value !== entries[index][1])) url.search = new URLSearchParams(normalized).toString();
+ }
  const rawMake = path?.make || url.searchParams.get('make') || url.searchParams.get('brand') || '';
  const make = catalogBrandSelections(rawMake).join(',');
  const model = path?.model || url.searchParams.get('model') || '';

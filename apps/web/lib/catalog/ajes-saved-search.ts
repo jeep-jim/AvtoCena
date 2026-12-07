@@ -16,6 +16,7 @@ export function findSavedAjesSearch(input:AjesQuery,snapshots:Record<string,any>
  const normalized=(v:unknown)=>String(v??'').trim().toUpperCase();
  const makes=(input.resolvedMakes?.exact||input.make?.split(','))?.map(normalized),models=(input.resolvedModels?.exact||input.model?.split('|'))?.map(normalized);
  const families=(input.resolvedModels?.families||input.modelFamilies?.split('|'))?.map(normalized),drives=input.drive?.split('|');
+ const chassis=input.chassis?.split('|').map(normalized);
  const matches=Object.values(snapshots).filter(saved=>{
   const age=now-Date.parse(saved?.observedAt||''),lot=saved?.items?.[0];
   return age>=0&&age<7*86400000&&lot?.table==='stats'&&/^[A-Za-z0-9_-]{1,64}$/.test(lot.id||'')&&lot.make&&lot.model&&lot.year>=JAPAN_MIN_MODEL_YEAR&&lot.year<=new Date(now).getUTCFullYear()+1
@@ -24,7 +25,7 @@ export function findSavedAjesSearch(input:AjesQuery,snapshots:Record<string,any>
    &&(!models&&!families||Boolean(models?.includes(normalized(lot.model)))||Boolean(families?.some(model=>normalized(lot.model).startsWith(model+' '))))
    &&(!drives||drives.includes(enrichJapanDrive({drive:undefined as string|undefined,market:'japan',make:lot.make,model:lot.model,year:lot.year,trim:lot.trim,chassisCode:lot.chassisCode,operational:{raw:{sourceDrive:lot.sourceDrive}}},driveIndex).drive||''))
    &&(input.yearFrom===undefined||lot.year>=input.yearFrom)&&(input.yearTo===undefined||lot.year<=input.yearTo)
-   &&(!input.chassis||normalized(lot.chassisCode)===normalized(input.chassis))
+   &&(!chassis||chassis.includes(normalized(lot.chassisCode)))
    &&(!input.frameNumber||normalized(lot.frameNumber)===normalized(input.frameNumber))
    &&(!input.lotNumber||String(lot.lot).trim()===input.lotNumber.trim());
  });

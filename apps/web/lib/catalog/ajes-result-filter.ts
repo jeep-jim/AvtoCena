@@ -6,8 +6,10 @@ import {AjesInputError} from './ajes-query';
 import {priceCardForCity} from './card-city-delivery';
 import {catalogBodyType} from './pickup-body';
 import {hasModificationSelection} from './modification-contract';
+import {catalogChassisSelections,normalizeJapanCatalogParams} from './catalog-filter-query';
 const scalar=(v:unknown)=>String(Array.isArray(v)?v[0]??'':v??'').trim();
 export function ajesResultFilter(params:Record<string,unknown>){
+ params=normalizeJapanCatalogParams(params);
  const amount=(v:unknown)=>{const s=scalar(v);if(!s)return undefined;const n=Number(s);if(!Number.isSafeInteger(n)||n<0)throw new AjesInputError();return n;};
  const from=amount(params.budgetFrom),to=amount(params.budgetTo||params.budget);
  if(from!==undefined&&to!==undefined&&from>to)throw new AjesInputError();
@@ -16,6 +18,9 @@ export function ajesResultFilter(params:Record<string,unknown>){
  const powerFilter=powerFrom!==undefined||powerTo!==undefined;
  const drive=scalar(params.drive),japanDrive=params.market==='japan'&&Boolean(drive);
  const fuel=scalar(params.fuel),japanFuel=params.market==='japan'&&Boolean(fuel);
+ const chassis=scalar(params.chassis),japanChassis=(params.market===undefined||params.market===null||params.market===''||params.market==='japan')&&params.stock!=='green'&&Boolean(chassis);
+ const selectedChassis=japanChassis?catalogChassisSelections(chassis):[];
+ if(!selectedChassis)throw new AjesInputError();
  const body=scalar(params.bodyType||params.body),hasPrice=scalar(params.hasPrice),city=scalar(params.city);
  if(filterSelections(body).some(value=>!['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'].includes(value)))throw new AjesInputError();
  if(hasPrice&&!['yes','no'].includes(hasPrice))throw new AjesInputError();
@@ -34,7 +39,8 @@ export function ajesResultFilter(params:Record<string,unknown>){
   // The public row and page summary keep that uncertainty visible.
   return japanUnknownPower(offer);
  };
- return {active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel,priceFilter,powerFilter,matchesPower,matches(offer:any){
+ return {active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel||japanChassis,priceFilter,powerFilter,matchesPower,matches(offer:any){
+  if(japanChassis&&!selectedChassis.includes(String(offer.operational?.chassisCode??offer.operational?.raw?.chassisCode??offer.chassisCode??'').trim().toUpperCase()))return false;
   if(japanFuel&&!matchesFilterSelection(offer.fuel,fuel==='electrified'?'hybrid|electric':fuel.replaceAll('electrified','hybrid|electric')))return false;
   if(japanDrive&&!matchesFilterSelection(offer.drive,drive))return false;
   if(!matchesCatalogColor(offer,scalar(params.color)))return false;

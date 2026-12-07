@@ -39,10 +39,10 @@ async function fixture(t:any){
  const data=await compile(['apps/web/app/api/catalog/recommendations/data.ts'],{
   'server-only':'',
   'offer-page-data':'export const getOfferDetailRecord=async()=>globalThis.__japanRecommendations.current;',
-  storage:'export const publicOffer=row=>globalThis.__japanRecommendations.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async(...args)=>{const s=globalThis.__japanRecommendations;s.searches.push(args);return {items:[],total:s.localTotal};};',
+  storage:'export const publicOffer=row=>globalThis.__japanRecommendations.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async(...args)=>{const s=globalThis.__japanRecommendations;s.searches.push(args);return {items:[],total:s.localTotal};};export const readSavedNeighborRecommendationCandidates=async()=>{throw Error("unexpected prepared neighbor recommendations");};',
   'ajes-catalog':'export const readAjesCountSummary=async key=>{const s=globalThis.__japanRecommendations;s.countKeys.push(key);if(s.countFailure)throw Error("source_count_unavailable");return s.japanCount;};export const readAjesResolvedPublic=async query=>{const s=globalThis.__japanRecommendations;s.japanQueries.push(query);if(s.failure)throw Error("source_unavailable");return s.japan;};',
   'related-model-family':'export const readRelatedModelFamily=async()=>globalThis.__japanRecommendations.family;',
-  'green-corner':'export const readGreenCorner=async()=>{const s=globalThis.__japanRecommendations;if(s.greenFailure)throw Error("stock_unavailable");return {items:s.green};};export const publicGreenOffer=row=>globalThis.__japanRecommendations.projectGreen(row);',
+  'green-corner':'export const readGreenCorner=async()=>{const s=globalThis.__japanRecommendations;if(s.greenFailure)throw Error("stock_unavailable");return {items:s.green};};export const publicGreenOffer=row=>globalThis.__japanRecommendations.projectGreen(row);export const readGreenCornerSelection=async()=>{throw Error("unexpected prepared Green selection");};',
   'green-corner-search':'export const filterGreenCorner=(rows,params)=>globalThis.__japanRecommendations.filterGreen(rows,params);',
   'live-business-pricing':'export const applyActiveBusinessPricingBatch=async rows=>rows;',
   'runtime-config':'export const PUBLIC_CATALOG_MARKETS=["china","japan","europe"];export const CATALOG_MARKET_LABELS={china:"Китай",japan:"Япония",europe:"Европа"};',

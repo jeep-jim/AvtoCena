@@ -41,7 +41,8 @@ import { catalogFilterOptions } from "@/lib/catalog/filter-options";
 import { CATALOG_MARKET_LABELS, PUBLIC_CATALOG_MARKETS } from "@/lib/catalog/runtime-config";
 
 import { auctionGradeColorClass } from "@/lib/catalog/auction-grade-color";
-import { auctionGradeSelections } from "@/lib/catalog/auction-grade-filter";
+import { AUCTION_GRADE_VALUES, auctionGradeSelections } from "@/lib/catalog/auction-grade-filter";
+import { normalizeCatalogFilterValue, normalizeJapanCatalogParams } from "@/lib/catalog/catalog-filter-query";
 
 type Option = { value: string; label: string };
 type Facets = { makes: string[]; models: Array<{ make: string; model: string; aliases?: string[] }>; markets?: string[]; bodyTypes?: string[]; fuels?: string[]; transmissions?: string[]; drives?: string[] };
@@ -137,7 +138,7 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   </div>;
 }
 
-const auctionGrades: Option[] = [{ value: "", label: "Любая оценка" }, ...["S", "6", "5.5", "5", "4.5", "4", "3.5", "3", "2", "1", "0", "R", "RA", "RB", "***", "**", "*", "A", "B", "C", "D", "E", "F", "0.5", "1.5", "2.5", "6.5", "7", "8", "9", "10"].map(value => ({ value, label: `Оценка ${value}` }))];
+const auctionGrades: Option[] = [{ value: "", label: "Любая оценка" }, ...AUCTION_GRADE_VALUES.map(value => ({ value, label: `Оценка ${value}` }))];
 
 function AuctionGradeSelect({value, onChange}: {value: string; onChange: (value: string) => void}) {
   const [open, setOpen] = useState(false);
@@ -187,7 +188,7 @@ function initialSort(sort: string): { key: SortKey; direction: SortDir } {
 function catalogQuery(draft: FilterDraft, sortKey: SortKey, sortDirection: SortDir) {
   const params = new URLSearchParams();
   const add = (key: string, value: string) => { if (clean(value)) params.set(key, clean(value)); };
-  if (draft.market === "japan") { add("chassis",draft.chassis);add("frameNumber",draft.frameNumber);add("lotNumber",draft.lotNumber);add("auctionGrade", draft.auctionGrade); add("stock", draft.stock); }
+  if (draft.market === "japan") { add("chassis",draft.stock==='green'?draft.chassis:normalizeCatalogFilterValue('chassis',draft.chassis));add("frameNumber",draft.frameNumber);add("lotNumber",draft.lotNumber);add("auctionGrade", draft.auctionGrade); add("stock", draft.stock); }
   if(filterSelections(draft.market).includes("japan")&&draft.stock!=="green")add("salePeriod",draft.salePeriod);
   add("color", draft.color); add("make", catalogBrandSelections(draft.make).join(',')); add("model", draft.model); add("market", draft.market);
   add("bodyType", draft.bodyType); add("transmission", draft.transmission); add("fuel", draft.fuel); add("drive", draft.drive);
@@ -331,7 +332,8 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 }
 
 
-export function CatalogFilters({ initial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+  const initial=useMemo(()=>rawInitial.market==='japan'&&rawInitial.stock!=='green'?normalizeJapanCatalogParams(rawInitial):rawInitial,[rawInitial]);
   const dealer=useDealerBrowsing();
   const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
   const selectedCity=useSelectedCity(georgiaCatalogCity("/cars",new URLSearchParams(initial).toString())??japanCatalogCity("/cars",new URLSearchParams(initial).toString())??"");
@@ -505,7 +507,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
     if(draft.color) rows.push({key:"color",label:`Цвет: ${draft.color}`});
     if(draft.salePeriod&&filterSelections(draft.market).includes("japan")&&draft.stock!=="green")rows.push({key:"salePeriod",label:filterSelections(draft.salePeriod).map(v=>AUCTION_SALE_PERIODS.find(p=>p.value===v)?.label||v).join(", ")});
     if(draft.market==='japan'&&draft.frameNumber)rows.push({key:'frameNumber',label:`Номер кузова ${draft.frameNumber}`});
-    if(draft.market==='japan'&&draft.chassis)rows.push({key:'chassis',label:`Кузов ${draft.chassis}`});
+    if(draft.market==='japan')filterSelections(draft.chassis).forEach(code=>rows.push({key:`chassis:${code}`,label:`Кузов ${code}`}));
     if(draft.market==='japan'&&draft.lotNumber)rows.push({key:'lotNumber',label:`Лот ${draft.lotNumber}`});
     splitMakeValues(draft.make).forEach((make) => rows.push({ key: `make:${make}`, label: make }));
     if (draft.market === "japan") auctionGradeSelections(draft.auctionGrade).forEach(grade => rows.push({key: `auctionGrade:${grade}`, label: `Оценка ${grade}`, grade}));
@@ -525,6 +527,7 @@ export function CatalogFilters({ initial, facets, resultCount, auctionResults=fa
   }, [draft]);
 
   const removeFilter = (key: string) => {
+    if (key.startsWith("chassis:")) return setField("chassis", filterSelections(draft.chassis).filter(code => code !== key.slice(8)).join("|"));
     if (key.startsWith("market:")) return setField("market", filterSelections(draft.market).filter(market => market !== key.slice(7)).join("|"));
     if (key.startsWith("model:")) return setDraft(current => ({...current,model:current.model.split("|").filter(model => model !== key.slice(6)).join("|"),chassis:""}));
     if (key.startsWith("auctionGrade:")) return setDraft(current => ({...current, auctionGrade: auctionGradeSelections(current.auctionGrade).filter(grade => grade !== key.slice(13)).join("|")}));

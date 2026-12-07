@@ -5,6 +5,7 @@ import {stripTypeScriptTypes} from 'node:module';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {AjesCursorRefreshRequired} from '../apps/web/lib/catalog/ajes-query';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
+import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 
 type Row={id:string;known:boolean;totalRub?:number;operational?:{raw:{finalPriceJpy:number}}};
 type Page={items:Row[];received:number;observedAt:string;partial?:boolean;stale?:boolean};
@@ -20,6 +21,7 @@ function fixture(){
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{})});
  const bindings={
+  normalizeJapanCatalogParams,
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   assertAjesJapanMarket:(market:unknown)=>assert.equal(market,'japan'),
   ajesResultFilter:(params:Record<string,unknown>)=>({active:Boolean(params.powerTo||params.budgetTo),powerFilter:Boolean(params.powerTo),priceFilter:Boolean(params.budgetTo),matchesPower:()=>true,matches:()=>true}),
