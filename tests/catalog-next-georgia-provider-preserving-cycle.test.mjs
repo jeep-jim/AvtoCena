@@ -30,6 +30,16 @@ async function fixture(t,{ageHours=49,seed=true}={}){
  Object.assign(f.environment,{GITHUB_SHA:await git(f.root,'rev-parse','HEAD'),GITHUB_EVENT_NAME:'schedule'});
  if(seed)await f.seedReference(prior.reference);f.events.length=0;
  let sourceRequests=0;
+ // These tests supply synthetic business-generation bytes. Exercise the real
+ // native presentation request boundary as well, without claiming gallery or
+ // historical-rate parser coverage (the prepared-presentation suite owns it).
+ const presentationUrls=['https://www.cbr.ru/scripts/XML_daily.asp?date_req=04%2F12%2F2026',
+  'https://autopapa.ge/en/usd/toyota/camry/70001'],presentationRequests=[];
+ const request=async(url,options)=>{
+  if(!presentationUrls.includes(url))return f.deps.request(url,options);
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  presentationRequests.push(url);return new Response('explicit offline presentation transport');
+ };
  const capture=async args=>{
   assert.equal(args.sourceMode,'provider-preserving');assert.ok(args.cycleLease?.nonce);await args.assertNativeAuthority();
   await assert.rejects(args.createProviderStorage({identity:args.identity,sourceId:MY,
@@ -48,20 +58,24 @@ async function fixture(t,{ageHours=49,seed=true}={}){
   assert.equal(args.sourceReference.kind,'georgia-provider-preserving-reference-v2');assert.equal(args.sourceReference.providerReferences.length,1);
   await args.assertAuthority();await args.readObject({method:'HEAD',key:'markets/markets.json',maxBytes:1024});
   await args.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});
+  for(const url of presentationUrls)await args.requestPresentation(url,{method:'GET',redirect:'error',credentials:'omit'});
   const saved=await openGeorgiaProviderPreservingSource({identity:args.owner,storage:readonly(args.storage,parserSourceRoot('georgia',args.owner)),
    expectedCollectionSha256:args.sourceReference.collectionSha256,openProviderStorage:async ref=>readonly(args.storage,ref.sourceRoot)});
   assert.deepEqual(saved.retainedBaseline,source.retainedBaseline);
   const generation=await f.archive({owner:args.owner,source:saved,selectedStorage:args.storage});
-  return {...generation,prepared:true,published:false,sourceRequests:0,officialFxRequests:1};
+  return {...generation,prepared:true,published:false,sourceRequests:0,officialFxRequests:1,
+   galleryRequests:1,historicalFxRequests:1,presentationPrepared:true};
  };
- const run=overrides=>f.cycle.runGeorgiaNativeCycle({root:f.root,environment:f.environment,...f.deps,capture,prepare,
+ const run=overrides=>f.cycle.runGeorgiaNativeCycle({root:f.root,environment:f.environment,...f.deps,capture,prepare,request,
   assertEnabled:async(storage,ids)=>{assert.deepEqual(ids,[AUTO]);return f.deps.assertEnabled(storage);},...overrides});
- return {...f,old,source,prior,run,sourceRequests:()=>sourceRequests};
+ return {...f,old,source,prior,run,sourceRequests:()=>sourceRequests,presentationRequests,presentationUrls};
 }
 test('a due preserving cycle refreshes only AutoPapa and carries the archived published MyAuto through acceptance',async t=>{
  const f=await fixture(t),previous=(await f.state.read('accepted')).value.current,report=await f.run();
  assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,'accepted');assert.equal(report.sourceProviderSessions,1);
  assert.equal(report.sourceRequests,1);assert.equal(report.officialFxRequests,1);assert.equal(report.preparedGenerations,1);
+ assert.equal(report.galleryRequests,1);assert.equal(report.historicalFxRequests,1);assert.equal(report.presentationPrepared,true);
+ assert.deepEqual(f.presentationRequests,f.presentationUrls);
  const accepted=(await f.state.read('accepted')).value;assert.deepEqual(accepted.rollback,previous);
  const identity={runId:'77',attempt:'1',revision:f.environment.GITHUB_SHA},root=parserSourceRoot('georgia',identity);
  const source=await openGeorgiaProviderPreservingSource({identity,storage:readonly(f.storage,root),

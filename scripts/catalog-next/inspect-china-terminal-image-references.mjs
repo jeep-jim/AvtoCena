@@ -9,6 +9,7 @@ export const OPERATION='inspect-china-terminal-image-references-v1';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-china-terminal-image-references.yml@refs/heads/main';
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const KIND='china-terminal-image-references-readonly-v1';
+const REFERENCE_RULE='pre-green-knowledge-provenance-v1';
 const failureDiagnostics=new WeakMap();
 const need=(ok,code)=>{if(!ok)throw Error('china_image_reference_probe_'+code);};
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
@@ -28,8 +29,9 @@ export function verifyImageReferenceInvocation({root=ROOT,environment=process.en
  return verifyReadonlyInvocation({root,env:environment,markerPath:MARKER,operation:OPERATION});
 }
 
-/** Mirror the existing host reference enumeration and its allowed historical
- * trails only for diagnosis. This module has no host, lease or write API and
+/** Preserve the pre-provenance structural classification for diagnosis. Typed
+ * knowledge receipt eligibility belongs solely to the host validator. This module
+ * has no host, lease or write API and
  * never grants cleanup authority. Unknown private property names are hashed. */
 export function inspectImageReferenceTrails(publication,{mode,targetImageId}){
  need(['retired_predecessor','confirmed_rollback'].includes(mode)&&image(targetImageId),'target');
@@ -58,12 +60,12 @@ export function inspectImageReferenceTrails(publication,{mode,targetImageId}){
     need(image(child),'image');
     if(child===targetImageId){const path=[...trail,key];need(matches.length<512,'reference_budget');
      matches.push({trail:publicTrail?path.join('.'):null,
-      trailSha256:digest(path),allowedByCurrentCleanupRule:allowed(path)});}
+      trailSha256:digest(path),allowedByPreProvenanceCleanupRule:allowed(path)});}
    }else if(child&&typeof child==='object')walk(child,[...trail,key],depth+1,publicTrail&&safeKeys.has(key));
   }
  }
  walk(publication);
- return {matchingReferences:matches.length,rejectedReferences:matches.filter(row=>!row.allowedByCurrentCleanupRule).length,
+ return {referenceRule:REFERENCE_RULE,matchingReferences:matches.length,rejectedReferences:matches.filter(row=>!row.allowedByPreProvenanceCleanupRule).length,
   opaqueTrails:matches.filter(row=>row.trail===null).length,references:matches};
 }
 
@@ -96,7 +98,7 @@ export function projectTerminalImageReferences({accepted,intent,lease,startedAt,
  else need(lease.value===null&&lease.etag===null&&lease.sha256===null,'lease');
  const {mode,target}=publicationStage==='resolved'?terminalTarget(accepted,intent):{mode:'unresolved',target:null};
  const references=target?inspectImageReferenceTrails({accepted,intent},{mode,targetImageId:target.imageId})
-  :{matchingReferences:0,rejectedReferences:0,opaqueTrails:0,references:[]};
+  :{referenceRule:REFERENCE_RULE,matchingReferences:0,rejectedReferences:0,opaqueTrails:0,references:[]};
  return {version:1,kind:KIND,completed:true,startedAt,observedAt,atomicSnapshot:false,publicationStage,mode,
   acceptedRuntime:accepted.value?.current?.runtimeSha??null,intentStatus:intent.value?.status??null,
   target:target?{runtimeSha:target.runtimeSha,imageId:target.imageId}:null,

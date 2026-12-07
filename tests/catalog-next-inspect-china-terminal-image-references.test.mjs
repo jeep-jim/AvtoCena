@@ -54,11 +54,13 @@ print(json.dumps({'trails':['.'.join(p) for p,i in rows if i==x['target']],'reje
  assert.equal(child.status,0,child.stderr);return JSON.parse(child.stdout);
 }
 
-test('decoded receipt trails match the actual unchanged host guard without opening a host session',()=>{
+test('pre-provenance diagnostic retains exact trails while the host still refuses untyped receipts',()=>{
  for(const extra of [{},{greenBundledKnowledge:{imageId:image(1)}}]){
   const input=fixture(extra),publication={accepted:input.accepted,intent:input.intent};
   const actual=hostProjection(publication,image(1)),report=projectTerminalImageReferences(input);
   assert.equal(report.mode,'retired_predecessor');assert.equal(report.target.imageId,image(1));
+  assert.equal(report.referenceRule,'pre-green-knowledge-provenance-v1');
+  assert.ok(report.references.every(row=>!Object.hasOwn(row,'allowedByCurrentCleanupRule')));
   assert.deepEqual(report.references.map(row=>row.trail),actual.trails);
   assert.equal(report.rejectedReferences>0,actual.rejected);
   assert.equal(report.scope.permitsCleanup,false);assert.equal(report.scope.hostRequests,0);
@@ -67,7 +69,7 @@ test('decoded receipt trails match the actual unchanged host guard without openi
  const report=projectTerminalImageReferences(fixture({greenBundledKnowledge:{imageId:image(1)}}));
  assert.equal(report.rejectedReferences,2);
  assert.ok(report.references.some(row=>row.trail==='accepted.value.rollback.proof.hostReceipt.greenBundledKnowledge.imageId'
-  &&row.allowedByCurrentCleanupRule===false));
+  &&row.allowedByPreProvenanceCleanupRule===false));
  for(const secret of [privateText,'private-etag',token(2),'hostReceiptBase64','sourceCursor'])assert.ok(!JSON.stringify(report).includes(secret),secret);
 });
 

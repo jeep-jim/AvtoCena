@@ -5,8 +5,8 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
-import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords,checkedGeorgiaGalleryTarget,
-  exactGeorgiaGalleryQueueResponse} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
+import {captureGeorgiaPresentationSources,captureGeorgiaHistoricalComparison,verifiedGeorgiaGalleryRecords,checkedGeorgiaGalleryTarget,
+  exactGeorgiaGalleryQueueResponse,georgiaSavedGalleryAccessRefusal,isVerifiedGeorgiaGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
 import {isVerifiedAutoPapaGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const id='900410',url='https://autopapa.ge/en/usd/chevrolet/trailblazer/'+id;
@@ -51,8 +51,27 @@ test('a 200 challenge is saved but cannot become a complete gallery',async t=>{
 test('refusals and unknown 503 bodies stop without retries or a successful empty census',async t=>{
   for(const status of [403,429,503])await t.test(String(status),async t=>{
     const args=await setup(t);let requests=0;args.request=async value=>{if(value!==url)return response(fx,value,200,'text/xml');requests++;return response('different refusal',value,status);};
-    await assert.rejects(captureGeorgiaPresentationSources(args),/http_status/);assert.equal(requests,1);assert.equal(args.objects.size,1);
+    let failure;try{await captureGeorgiaPresentationSources(args);assert.fail('refusal must fail the full capture');}catch(error){failure=error;}
+    assert.match(failure.message,/http_status/);assert.equal(requests,1);assert.equal(args.objects.size,1);
+    const proof=georgiaSavedGalleryAccessRefusal(failure);
+    if(status===403){assert.equal(isVerifiedGeorgiaGalleryAccessRefusal(proof),true);assert.equal(proof.attemptedRows,1);
+      assert.equal(proof.refusedRows,1);assert.equal(proof.unattemptedRows,0);assert.equal(Object.isFrozen(proof.historicalFx),true);
+      assert.equal(isVerifiedGeorgiaGalleryAccessRefusal(structuredClone(proof)),false);
+    }else assert.equal(proof,null);
+    assert.equal(georgiaSavedGalleryAccessRefusal(Error(failure.message)),null);
   });
+});
+test('standalone historical comparison performs no supplier or storage requests',async t=>{
+  const args=await setup(t),result=await captureGeorgiaHistoricalComparison(args);
+  assert.equal(result.historicalFxRequests,1);assert.equal(result.sourceRequests,0);assert.equal(args.objects.size,0);
+  assert.deepEqual(args.events.filter(value=>value==='source'||value==='fx'),['fx']);
+  assert.deepEqual(await fs.readFile(path.join(args.directory,'historical-cbr.xml')),fx);
+});
+test('only durable refusal evidence can authorize independent price completion',async t=>{
+  const args=await setup(t);args.request=async value=>value===url?response('refused',value,403):response(fx,value,200,'text/xml');
+  args.storage.putBinary=async()=>{throw Error('private_write_failed');};
+  let failure;try{await captureGeorgiaPresentationSources(args);assert.fail();}catch(error){failure=error;}
+  assert.equal(georgiaSavedGalleryAccessRefusal(failure),null);
 });
 test('only the established exact queue body grants a bounded retry',()=>{
   const record={httpStatus:503,contentType:'text/html; charset=UTF-8',body:{bytes:189,sha256:'f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4'}};

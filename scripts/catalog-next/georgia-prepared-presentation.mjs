@@ -3,9 +3,9 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords}
+import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords,georgiaSavedGalleryAccessRefusal}
   from './georgia-presentation-capture.mjs';
-import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration}
+import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
@@ -18,12 +18,15 @@ const freeze=value=>{if(value&&typeof value==='object'){for(const child of Objec
  * save. There is one current pricing context and no second pricing worker.
  * Only the exact saved source identities and one older official publication
  * authorize requests; raw galleries are privately retained before parsing.
- * A failed completion leaves the accepted catalog and its cadence untouched. */
+ * A durably recorded gallery access refusal may still complete the independent
+ * historical comparison, retaining every existing image and the refusal raw
+ * file. Other failures leave the accepted catalog and cadence untouched. */
 export async function completeGeorgiaPreparedPresentation({prepared,pricingContextArchive,owner,storage,
   assertAuthority,request,now=()=>new Date().toISOString(),onProgress=async()=>{},
-  capture=captureGeorgiaPresentationSources,build=buildGeorgiaPreparedPresentationGeneration}={}){
+  capture=captureGeorgiaPresentationSources,build=buildGeorgiaPreparedPresentationGeneration,
+  buildComparison=buildGeorgiaPreparedPriceComparisonGeneration}={}){
   need(prepared&&typeof assertAuthority==='function'&&typeof request==='function'&&typeof capture==='function'
-    &&typeof build==='function'&&typeof now==='function'&&typeof onProgress==='function','capabilities');
+    &&typeof build==='function'&&typeof buildComparison==='function'&&typeof now==='function'&&typeof onProgress==='function','capabilities');
   need(storage?.root===parserGenerationRoot('georgia',owner)&&typeof storage.assertPrivateBucket==='function'
     &&typeof storage.getBinary==='function'&&typeof storage.putBinary==='function','storage_scope');
   const generationId='gen_georgia_'+owner.runId+'_'+owner.attempt,directory=prepared.paths?.directory;
@@ -72,13 +75,21 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   await check();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   await fs.mkdir(captureDirectory,{mode:0o700});
   try{
-    const captured=await capture({offers:snapshot.items,currentFxBatch:fxBatch,directory:captureDirectory,storage,
-      assertAuthority:check,request:scopedRequest,now,onProgress});
+    let captured,refusal=null;
+    try{captured=await capture({offers:snapshot.items,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+      assertAuthority:check,request:scopedRequest,now,onProgress});}
+    catch(error){
+      refusal=georgiaSavedGalleryAccessRefusal(error);if(!refusal)throw error;
+      captured=refusal;
+    }
     need(captured?.census===targets.length&&captured.sourceRequests===counts.galleryRequests
-      &&captured.historicalFxRequests===1&&counts.historicalFxRequests===1
-      &&attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
+      &&captured.historicalFxRequests===1&&counts.historicalFxRequests===1,'capture_result');
+    if(refusal)need(refusal.attemptedRows===attempts.size&&refusal.refusedRows>0
+      &&refusal.unattemptedRows===targets.length-attempts.size&&counts.galleryRequests>=attempts.size,'refusal_result');
+    else need(attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
     await check();await verifyUnchanged();
-    const generation=await build({...input,outputDirectory,
+    const generation=refusal?await buildComparison({...input,outputDirectory,historicalFx:captured.historicalFx,
+      galleryAccessRefusal:refusal,onProgress}):await build({...input,outputDirectory,
       galleryRecords:verifiedGeorgiaGalleryRecords(captured.gallerySourceFile),gallerySourceFile:captured.gallerySourceFile,
       historicalFx:captured.historicalFx,onProgress});
     const manifest=generation?.manifest,enrichment=manifest?.presentationEnrichment;
@@ -93,10 +104,15 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
         contextReceiptSha256:prepared.context.receiptSha256})
       &&enrichment.parent===undefined&&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true
       &&enrichment.sourceAndPricingDatesPreserved===true,'completion_proof');
-    need(enrichment.gallery?.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===targets.length
+    if(refusal)need(enrichment.scope==='price_comparison_only'&&enrichment.gallery?.status==='access_refused'
+      &&enrichment.gallery.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===refusal.attemptedRows
+      &&enrichment.gallery.unattemptedRows===refusal.unattemptedRows&&enrichment.gallery.completeRows===0
+      &&enrichment.gallery.galleryComplete===false&&generation.files['GALLERY_SOURCE.ndjson'],'gallery_refusal_result');
+    else need(enrichment.gallery?.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===targets.length
       &&natural(enrichment.gallery.completeRows)&&enrichment.gallery.completeRows<=targets.length,'gallery_result');
     await check();await verifyUnchanged();
-    return {generation,files:generation.files,presentationPrepared:true,...counts};
+    return {generation,files:generation.files,presentationPrepared:true,...counts,
+      ...(refusal?{presentationStatus:'price_comparison_only_gallery_access_refused'}:{})};
   }catch(error){
     // Native entry counters independently record every dispatched request,
     // including failures. These aggregates are useful to direct callers too.

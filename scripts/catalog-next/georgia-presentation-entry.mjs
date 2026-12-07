@@ -10,13 +10,14 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration,savePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords,checkedGeorgiaGalleryTarget} from './georgia-presentation-capture.mjs';
-import {buildGeorgiaPresentationGeneration} from './georgia-presentation-generation.mjs';
+import {captureGeorgiaPresentationSources,captureGeorgiaHistoricalComparison,verifiedGeorgiaGalleryRecords,checkedGeorgiaGalleryTarget} from './georgia-presentation-capture.mjs';
+import {buildGeorgiaPresentationGeneration,buildGeorgiaPriceComparisonGeneration} from './georgia-presentation-generation.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const GEORGIA_PRESENTATION_PLAN='.github/operations/catalog-next/georgia-presentation-plan.json';
 export const GEORGIA_PRESENTATION_MARKER='.github/market-runs/catalog-next-georgia-presentation.json';
 export const GEORGIA_PRESENTATION_OPERATION='prepare-georgia-saved-presentation-v1';
+export const GEORGIA_PRICE_COMPARISON_OPERATION='prepare-georgia-saved-price-comparison-v1';
 export const GEORGIA_PRESENTATION_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-presentation.yml@refs/heads/main';
 export const GEORGIA_PRESENTATION_REPORT='catalog-next-georgia-presentation-report.json';
 const PARENT_FILES=['GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json','FX_RECEIPT.json',
@@ -43,7 +44,10 @@ export async function readGeorgiaPresentationPlan(root=ROOT){
 export function verifyGeorgiaPresentationInvocation({root=ROOT,environment=process.env}={}){
   need(environment.GITHUB_WORKFLOW_REF===GEORGIA_PRESENTATION_WORKFLOW&&environment.GITHUB_JOB==='prepare'
     &&environment.GITHUB_EVENT_NAME==='push'&&/^[1-9]\d*$/.test(environment.GITHUB_RUN_ID??''),'workflow');
-  return verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_PRESENTATION_MARKER,operation:GEORGIA_PRESENTATION_OPERATION});
+  for(const operation of [GEORGIA_PRESENTATION_OPERATION,GEORGIA_PRICE_COMPARISON_OPERATION]){
+    try{return {...verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_PRESENTATION_MARKER,operation}),operation};}
+    catch(error){if(operation===GEORGIA_PRICE_COMPARISON_OPERATION||error.message!=='readonly_invocation_marker_contract')throw error;}
+  }
 }
 
 /** Only hash-verified saved identities grant detail-request authority. The
@@ -77,13 +81,16 @@ export async function readGeorgiaPresentationParent({paths,reference,receipt}){
 export async function runGeorgiaPresentationPreparation({root=ROOT,environment=process.env,clock=()=>new Date().toISOString(),
   createStorage=createParserMarketRegStorage,assertEnabled,restore=restorePrivateParserGeneration,
   readParent=readGeorgiaPresentationParent,capture=captureGeorgiaPresentationSources,
-  build=buildGeorgiaPresentationGeneration,save=savePrivateParserGeneration,request=globalThis.fetch,
+  build=buildGeorgiaPresentationGeneration,captureHistorical=captureGeorgiaHistoricalComparison,
+  buildComparison=buildGeorgiaPriceComparisonGeneration,save=savePrivateParserGeneration,request=globalThis.fetch,
   onProgress=async()=>{}}={}){
   const invocation=verifyGeorgiaPresentationInvocation({root,environment}),plan=await readGeorgiaPresentationPlan(root);
+  const priceOnly=invocation.operation===GEORGIA_PRICE_COMPARISON_OPERATION;
   const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
   const scope=parserMarketScope('georgia'),generationRoot=scope.generationRoot(owner),parentRoot=scope.generationRoot(plan.parent.owner);
   const report={version:1,kind:'georgia-native-private-presentation-v1',market:'georgia',invocation,owner,
-    parent:plan.parent,passed:false,completed:false,status:'starting',phase:'owner_controls',
+    parent:plan.parent,presentationScope:priceOnly?'price_comparison_only':'galleries_and_price_comparison',
+    passed:false,completed:false,status:'starting',phase:'owner_controls',
     sourceRequests:0,historicalFxRequests:0,pricingCalculations:0,storageReadCalls:0,storageWriteCalls:0,
     privacyChecks:0,marketStateWrites:0,hostRequests:0,deletions:0,published:false,activated:false,runtimeChanged:false};
   let ownerFailure;
@@ -133,31 +140,35 @@ export async function runGeorgiaPresentationPreparation({root=ROOT,environment=p
     const scopedRequest=async(url,options)=>{
       const headers=new Headers(options?.headers);
       need(typeof url==='string'&&options?.method==='GET'&&options.redirect==='error'&&options.credentials==='omit'
-        &&!headers.has('authorization')&&!headers.has('cookie')&&!headers.has('proxy-authorization'),'request_scope');
+        &&options.body===undefined&&!headers.has('authorization')&&!headers.has('cookie')&&!headers.has('proxy-authorization'),'request_scope');
       await guard();
       if(url===fx.requestUrl){need(report.historicalFxRequests===0,'fx_request_count');report.historicalFxRequests++;}
       else{
-        need(urls.has(url),'source_request_scope');const count=(requestCounts.get(url)??0)+1;
+        need(!priceOnly&&urls.has(url),'source_request_scope');const count=(requestCounts.get(url)??0)+1;
         need(count<=5,'source_request_count');requestCounts.set(url,count);report.sourceRequests++;
       }
       return request(url,options);
     };
-    report.phase='capture_presentation';
-    const captured=await capture({offers:parent.offers,currentFxBatch:parent.currentFxBatch,directory,
-      storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),
-      assertAuthority:guard,request:scopedRequest,now:clock,onProgress:progress});
-    need(captured.census===urls.size&&captured.sourceRequests===report.sourceRequests
-      &&captured.historicalFxRequests===1&&report.historicalFxRequests===1,'capture_result');
+    report.phase=priceOnly?'capture_historical_comparison':'capture_presentation';
+    const captureArgs={currentFxBatch:parent.currentFxBatch,directory,assertAuthority:guard,request:scopedRequest,now:clock};
+    const captured=priceOnly?await captureHistorical(captureArgs):await capture({...captureArgs,offers:parent.offers,
+      storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),onProgress:progress});
+    need((priceOnly?captured.sourceRequests===0&&report.sourceRequests===0:captured.census===urls.size)
+      &&captured.sourceRequests===report.sourceRequests&&captured.historicalFxRequests===1&&report.historicalFxRequests===1,'capture_result');
     report.phase='build_derivative';
-    const generation=await build({parentDirectory:path.join(directory,'parent'),parentReceipt:restored.receipt,
+    const buildArgs={parentDirectory:path.join(directory,'parent'),parentReceipt:restored.receipt,
       expectedParentReference:plan.parent,generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,outputDirectory:path.join(directory,'generation'),
+      historicalFx:captured.historicalFx,assertAuthority:guard,onProgress:progress};
+    const generation=priceOnly?await buildComparison(buildArgs):await build({...buildArgs,
       galleryRecords:verifiedGeorgiaGalleryRecords(captured.gallerySourceFile),gallerySourceFile:captured.gallerySourceFile,
-      historicalFx:captured.historicalFx,assertAuthority:guard,onProgress:progress});
+    });
     const manifest=generation.manifest;
     need(manifest.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&manifest.rows===parent.manifest.rows
       &&manifest.sourceRows===parent.manifest.sourceRows&&manifest.sourceObservedAt===plan.parent.sourceObservedAt
       &&manifest.pricingAsOf===plan.parent.pricingAsOf&&manifest.presentationEnrichment?.parent?.generationId===plan.parent.generationId
       &&manifest.presentationEnrichment?.parent?.manifestSha256===plan.parent.manifestSha256,'derivative_result');
+    if(priceOnly)need(manifest.presentationEnrichment?.scope==='price_comparison_only'
+      &&manifest.presentationEnrichment.gallerySource===undefined&&generation.files['GALLERY_SOURCE.ndjson']===undefined,'comparison_scope');
     report.phase='save_derivative';
     const saved=await save({market:'georgia',owner,storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),
       files:generation.files,binding:{market:'georgia',generationId:manifest.generationId,runtimeSha:plan.parent.runtimeSha,

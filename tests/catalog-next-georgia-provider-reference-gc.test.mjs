@@ -272,6 +272,16 @@ test('a held producer task never blocks two real due cycles, and the follower dr
  await git(f.root,'add','--all');await git(f.root,'commit','-qm','synthetic reviewed preserving due-cycle plan');
  f.environment.GITHUB_SHA=await git(f.root,'rev-parse','HEAD');
  let requests=0;
+ // The source/cycle/GC paths below are real; business-generation payloads and
+ // presentation responses remain explicit offline fixtures. Requests still
+ // cross the actual native capability so its counters cannot be invented.
+ const presentationUrls=['https://www.cbr.ru/scripts/XML_daily.asp?date_req=04%2F12%2F2026',
+  'https://autopapa.ge/en/usd/toyota/camry/70001'],presentationRequests=[];
+ const request=async(url,options)=>{
+  if(!presentationUrls.includes(url))return f.deps.request(url,options);
+  assert.equal(options.method,'GET');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  presentationRequests.push(url);return new Response('explicit offline presentation transport');
+ };
  const capture=async args=>{
   assert.equal(args.sourceMode,'provider-preserving');await args.assertNativeAuthority();
   const sourceRoot=parserProviderSourceRoot('georgia',args.identity,AUTO);
@@ -288,19 +298,23 @@ test('a held producer task never blocks two real due cycles, and the follower dr
  const prepare=async args=>{
   await args.assertAuthority();await args.readObject({method:'HEAD',key:'markets/markets.json',maxBytes:1024});
   await args.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});
+  for(const url of presentationUrls)await args.requestPresentation(url,{method:'GET',redirect:'error',credentials:'omit'});
   const saved=await openGeorgiaProviderPreservingSource({identity:args.owner,storage:scoped(args.storage,parserSourceRoot('georgia',args.owner)),
    expectedCollectionSha256:args.sourceReference.collectionSha256,openProviderStorage:async ref=>scoped(args.storage,ref.sourceRoot)});
   assert.deepEqual(saved.retainedBaseline,source.retainedBaseline);
   const generation=await f.archive({owner:args.owner,source:saved,selectedStorage:args.storage});
-  return {...generation,prepared:true,published:false,sourceRequests:0,officialFxRequests:1};
+  return {...generation,prepared:true,published:false,sourceRequests:0,officialFxRequests:1,
+   galleryRequests:1,historicalFxRequests:1,presentationPrepared:true};
  };
  const due=runId=>f.cycle.runGeorgiaNativeCycle({root:f.root,environment:{...f.environment,GITHUB_RUN_ID:String(runId),
-  GITHUB_WORKFLOW_REF:f.cycle.GEORGIA_CYCLE_WORKFLOW,GITHUB_JOB:'cycle'},...f.deps,capture,prepare,
+  GITHUB_WORKFLOW_REF:f.cycle.GEORGIA_CYCLE_WORKFLOW,GITHUB_JOB:'cycle'},...f.deps,capture,prepare,request,
   assertEnabled:async(storage,ids)=>{assert.deepEqual(ids,[AUTO]);return f.deps.assertEnabled(storage);}});
  const next=await due(77);
  assert.equal(next.completed,true,next.errorCode);assert.equal(next.published,true);assert.equal(next.status,'accepted');
  assert.equal(next.retention.completed,true);assert.equal(next.retention.cleanupPending,true);assert.equal(next.retention.pending,2);
  assert.equal(next.sourceRequests,1);assert.equal(next.officialFxRequests,1);assert.equal(next.leaseReleased,true);
+ assert.equal(next.galleryRequests,1);assert.equal(next.historicalFxRequests,1);assert.equal(next.presentationPrepared,true);
+ assert.deepEqual(presentationRequests,presentationUrls);
  let accepted=(await f.state.read('accepted')).value;
  assert.equal(accepted.current.generationId,'gen_georgia_77_1');assert.deepEqual(accepted.rollback,f.B.reference);
  const stillHeld=await f.run();assert.equal(stillHeld.errorCode,'parser_gc_provider_source_referenced');assert.equal(stillHeld.pending,2);
@@ -310,6 +324,8 @@ test('a held producer task never blocks two real due cycles, and the follower dr
  assert.equal(newer.completed,true,newer.errorCode);assert.equal(newer.published,true);assert.equal(newer.status,'accepted');
  assert.equal(newer.retention.completed,true);assert.equal(newer.retention.cleanupPending,true);assert.equal(newer.retention.pending,3);
  assert.equal(newer.sourceRequests,1);assert.equal(newer.officialFxRequests,1);assert.equal(newer.leaseReleased,true);
+ assert.equal(newer.galleryRequests,1);assert.equal(newer.historicalFxRequests,1);assert.equal(newer.presentationPrepared,true);
+ assert.deepEqual(presentationRequests,[...presentationUrls,...presentationUrls]);
  accepted=(await f.state.read('accepted')).value;
  assert.equal(accepted.current.generationId,'gen_georgia_78_1');assert.equal(accepted.rollback.generationId,'gen_georgia_77_1');
  const acceptedBefore=(await f.state.read('accepted')).sha256,intentBefore=(await f.state.read('intent')).sha256,currentBefore=snapshot(f);

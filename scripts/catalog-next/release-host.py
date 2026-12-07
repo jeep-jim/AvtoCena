@@ -6638,10 +6638,48 @@ class TerminalAppImageCleanup:
                 allowed = trail[:5] == ('intent', 'value', 'previous', 'value', 'rollback') or trail in (
                     ('accepted', 'value', 'rollback', 'proof', 'hostReceipt', 'retainedImageId'),
                     ('intent', 'value', 'previous', 'value', 'current', 'proof', 'hostReceipt', 'retainedImageId'))
+                if not allowed:
+                    allowed = self.retired_bundled_knowledge_reference(trail)
             else:
                 allowed = trail == ('intent', 'value', 'candidate', 'imageId') or trail == (
                     'intent', 'value', 'resolution', 'rollbackProof', 'hostRollback', 'imageId')
             need(allowed, 'app_image_other_reference')
+
+    def retired_bundled_knowledge_reference(self, trail):
+        # The exact B5 and C4 releases copied their verified bundled bytes into
+        # the accepted image. Their hash-bound receipt records where bytes came
+        # from; it is not a live Docker dependency on the retired source image.
+        # Only the two already-authenticated ancestral receipts are eligible.
+        roots = (('accepted', 'value', 'rollback'),
+                 ('intent', 'value', 'previous', 'value', 'current'))
+        families = {
+            'greenBundledKnowledge': (GREEN_LOCAL_EXACT_SOURCE_PROOF['runtimeSha'],
+                                     GREEN_LOCAL_RETAINED, GREEN_LOCAL_CODE_SCOPE, checked_green_bundled_knowledge),
+            'georgiaBundledKnowledge': (GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha'],
+                                       GEORGIA_LOCAL_RETAINED, GEORGIA_LOCAL_CODE_SCOPE, checked_georgia_bundled_knowledge)}
+        field = trail[-2] if len(trail) >= 2 else None
+        if field not in families:
+            return False
+        suffix = ('proof', 'hostReceipt', field, 'imageId')
+        root = next((value for value in roots if trail == value + suffix), None)
+        if self.mode != 'retired_predecessor' or root is None:
+            return False
+        reference = self.publication
+        for key in root:
+            if not isinstance(reference, dict):
+                return False
+            reference = reference.get(key)
+        try:
+            receipt, _ = accepted_reference_receipt(reference)
+            runtime, retained, scope, check = families[field]
+            proof = check(receipt.get(field))
+        except ReleaseError:
+            return False
+        return (receipt.get('release') == runtime and
+                receipt.get('transition') == 'code-update' and receipt.get('codeScope') == scope and
+                receipt.get('retainedRuntimeSha') == retained == self.target.get('runtimeSha') and
+                receipt.get('retainedImageId') == proof['imageId'] == self.target['imageId'] and
+                reference.get('imageId') != self.target['imageId'])
 
     @staticmethod
     def free():

@@ -7,7 +7,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {runGeorgiaPresentationPreparation,GEORGIA_PRESENTATION_PLAN,GEORGIA_PRESENTATION_MARKER,
-  GEORGIA_PRESENTATION_OPERATION,GEORGIA_PRESENTATION_WORKFLOW} from '../scripts/catalog-next/georgia-presentation-entry.mjs';
+  GEORGIA_PRESENTATION_OPERATION,GEORGIA_PRICE_COMPARISON_OPERATION,GEORGIA_PRESENTATION_WORKFLOW} from '../scripts/catalog-next/georgia-presentation-entry.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 const execute=promisify(execFile),model=parserMarketStateModel('georgia');
@@ -17,7 +17,7 @@ const url='https://autopapa.ge/en/usd/chevrolet/trailblazer/900410';
 const offer={id:'e9d3c1484e17b816f8a8be2a',sourceId:'autopapa_georgia_open',sourceOfferId:'900410',operational:{sourceUrl:url}};
 const fxReceipt={market:'georgia',rates:{USD:{currency:'USD',cbrRate:83.3782,nominal:1,effectiveRate:83.3782,rateDate:'2026-12-05',rateSource:'cbr_live'}}};
 const currentFxBatch={receipt:fxReceipt,receiptSha256:hash(JSON.stringify(fxReceipt))};
-async function fixture(t,{extra=false}={}){
+async function fixture(t,{extra=false,operation=GEORGIA_PRESENTATION_OPERATION}={}){
   const directory=await fs.mkdtemp(path.join(os.tmpdir(),'ga-presentation-entry-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
   const root=path.join(directory,'repo'),event=path.join(directory,'event.json');
   const plan=JSON.parse(await fs.readFile(new URL('../'+GEORGIA_PRESENTATION_PLAN,import.meta.url),'utf8'));
@@ -25,7 +25,7 @@ async function fixture(t,{extra=false}={}){
   await fs.writeFile(path.join(root,GEORGIA_PRESENTATION_PLAN),JSON.stringify(plan));
   await git(root,'init','-q','--initial-branch=main');await fs.writeFile(path.join(root,'reviewed.txt'),'reviewed');
   await git(root,'add','--all');await git(root,'commit','-qm','reviewed controller');const parent=await git(root,'rev-parse','HEAD');
-  await fs.writeFile(path.join(root,GEORGIA_PRESENTATION_MARKER),JSON.stringify({version:1,operation:GEORGIA_PRESENTATION_OPERATION,approvedSourceSha:parent}));
+  await fs.writeFile(path.join(root,GEORGIA_PRESENTATION_MARKER),JSON.stringify({version:1,operation,approvedSourceSha:parent}));
   if(extra)await fs.appendFile(path.join(root,'reviewed.txt'),'changed');
   await git(root,'add','--all');await git(root,'commit','-qm','native marker');const revision=await git(root,'rev-parse','HEAD');
   await fs.writeFile(event,JSON.stringify({before:parent,after:revision,ref:'refs/heads/main',created:false,deleted:false,forced:false}));
@@ -57,6 +57,14 @@ async function fixture(t,{extra=false}={}){
       return {manifest:{...parentManifest,generationId:args.generationId,presentationEnrichment:{parent:{generationId:plan.parent.generationId,manifestSha256:plan.parent.manifestSha256}}},
         manifestSha256:'2'.repeat(64),files:{}};
     },
+    captureHistorical:async args=>{calls.push('captureHistorical');await args.assertAuthority();
+      await args.request(historicalGeorgiaFxRequest(currentFxBatch).requestUrl,{method:'GET',redirect:'error',credentials:'omit'});
+      return {sourceRequests:0,historicalFxRequests:1,historicalFx:{}};
+    },
+    buildComparison:async args=>{calls.push('buildComparison');assert.equal(args.galleryRecords,undefined);assert.equal(args.gallerySourceFile,undefined);
+      return {manifest:{...parentManifest,generationId:args.generationId,presentationEnrichment:{scope:'price_comparison_only',
+        parent:{generationId:plan.parent.generationId,manifestSha256:plan.parent.manifestSha256}}},manifestSha256:'2'.repeat(64),files:{}};
+    },
     save:async args=>{calls.push('save');await args.assertAuthority();
       const receipt={published:false,liveCatalogWrites:0,deletions:0,owner,files:[],totalBytes:1,storedBytes:1};
       return {receipt,receiptSha256:hash(JSON.stringify(receipt))};
@@ -71,6 +79,31 @@ test('native preparation preserves the parent dates and pricing runtime and neve
   assert.equal(report.sourceRequests,1);assert.equal(report.historicalFxRequests,1);
   for(const field of ['pricingCalculations','marketStateWrites','hostRequests','deletions'])assert.equal(report[field],0);
   assert.equal(report.published,false);assert.equal(report.runtimeChanged,false);assert.equal(args.calls.some(value=>value.startsWith('write:')),false);
+});
+test('the explicit price-comparison operation has one historical read and no gallery transport or changes',async t=>{
+  const args=await fixture(t,{operation:GEORGIA_PRICE_COMPARISON_OPERATION});
+  args.capture=()=>assert.fail('price-only operation must never capture galleries');args.build=()=>assert.fail('full presentation builder must not run');
+  const report=await runGeorgiaPresentationPreparation(args);
+  assert.equal(report.passed,true);assert.equal(report.presentationScope,'price_comparison_only');
+  assert.equal(report.sourceRequests,0);assert.equal(report.historicalFxRequests,1);assert.equal(report.pricingCalculations,0);
+  assert.equal(report.reference.pricingAsOf,args.plan.parent.pricingAsOf);assert.equal(report.reference.sourceObservedAt,args.plan.parent.sourceObservedAt);
+  assert.ok(args.calls.includes('buildComparison'));assert.equal(args.calls.filter(value=>value.startsWith('request:')).length,1);
+  assert.equal(report.published,false);assert.equal(report.hostRequests,0);assert.equal(report.marketStateWrites,0);
+});
+test('price-only marker cannot acquire even an otherwise valid saved supplier URL or forge a gallery file result',async t=>{
+  for(const kind of ['supplier','count','gallery-file'])await t.test(kind,async t=>{
+    const args=await fixture(t,{operation:GEORGIA_PRICE_COMPARISON_OPERATION});
+    if(kind==='supplier')args.captureHistorical=async({request})=>request(url,{method:'GET',redirect:'error',credentials:'omit'});
+    else if(kind==='count'){const capture=args.captureHistorical;args.captureHistorical=async input=>({...await capture(input),sourceRequests:1});}
+    else{const build=args.buildComparison;args.buildComparison=async input=>{const result=await build(input);result.files['GALLERY_SOURCE.ndjson']='/fake';return result;};}
+    const report=await runGeorgiaPresentationPreparation(args);assert.equal(report.passed,false);assert.equal(report.sourceRequests,0);
+    assert.equal(args.calls.includes('save'),false);
+    if(kind==='supplier')assert.equal(args.calls.some(value=>value.startsWith('request:')),false);
+  });
+});
+test('an unreviewed third presentation operation fails before capabilities',async t=>{
+  const args=await fixture(t,{operation:'prepare-georgia-anything'});
+  await assert.rejects(runGeorgiaPresentationPreparation(args),/readonly_invocation_marker_contract/);assert.equal(args.calls.length,0);
 });
 test('foreign native context and marker-plus-code changes fail before obtaining capabilities',async t=>{
   const args=await fixture(t);

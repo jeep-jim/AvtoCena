@@ -179,13 +179,39 @@ test('each source identity has a bounded retry capability and the older official
   });
 });
 
-test('a refused source is preserved as raw evidence and cannot produce a complete generation or an empty gallery',async t=>{
+test('a saved gallery refusal preserves images and raw evidence while the independent price comparison remains usable',async t=>{
   const f=await fixture(t,{galleryStatus:403});
-  await assert.rejects(completeGeorgiaPreparedPresentation(f.args),/georgia_presentation_capture_http_status/);
+  const result=await completeGeorgiaPreparedPresentation(f.args);
   assert.deepEqual(f.requests.map(row=>row.url),[f.historical.requestUrl,sourceUrl]);
   assert.ok([...f.objects.keys()].some(key=>key.includes('/GALLERY_SOURCE.ndjson/')));
   assert.equal([...f.objects.keys()].some(key=>key.endsWith('/complete.json')),false);
-  await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+  assert.equal(result.presentationPrepared,true);assert.equal(result.presentationStatus,'price_comparison_only_gallery_access_refused');
+  assert.equal(result.galleryRequests,1);assert.equal(result.historicalFxRequests,1);
+  const next=result.generation,coverage=next.manifest.presentationEnrichment.gallery;
+  assert.equal(next.manifest.presentationEnrichment.scope,'price_comparison_only');assert.equal(coverage.status,'access_refused');
+  assert.equal(coverage.attemptedRows,1);assert.equal(coverage.refusedRows,1);assert.equal(coverage.completeRows,0);assert.equal(coverage.galleryComplete,false);
+  const db=connect(next.paths.details),before=connect(f.prepared.generation.paths.details);t.after(()=>{db.close();before.close();});
+  const row=JSON.parse(db.prepare('SELECT full_json FROM offers').get().full_json),old=JSON.parse(before.prepare('SELECT full_json FROM offers').get().full_json);
+  assert.deepEqual(row.images,old.images);assert.equal(row.cardImageUrl,old.cardImageUrl);assert.equal(row.totalRub,old.totalRub);
+  assert.equal(row.calculationSnapshot.currencyRate.previousEffectiveRate,82.3782);
+  assert.deepEqual(db.prepare('SELECT * FROM city_ledgers').all(),before.prepare('SELECT * FROM city_ledgers').all());
+  const saved=await savePrivateParserGeneration({market:'georgia',owner,storage:f.storage,files:next.files,
+    binding:{market:'georgia',generationId,runtimeSha,sourceDescriptorSha256:next.manifest.files.source.sha256,
+      generationManifestSha256:next.manifestSha256}});
+  assert.equal(saved.receipt.files.length,13);
+  const namedRaw=saved.receipt.files.find(file=>file.name==='GALLERY_SOURCE.ndjson');assert.ok(namedRaw);
+  const receiptParts=new Set(saved.receipt.files.flatMap(file=>file.parts.map(part=>part.key)));
+  for(const key of f.objects.keys())if(key.includes('/files/'))assert.equal(receiptParts.has(key),true,'no unreferenced failure raw part');
+});
+
+test('a caller-supplied error or a transient server failure cannot authorize price-only fallback',async t=>{
+  for(const kind of ['forged','server'])await t.test(kind,async t=>{
+    const f=await fixture(t,{galleryStatus:503});
+    const options=kind==='forged'?{capture:async()=>{throw Error('georgia_presentation_capture_http_status');}}:{};
+    await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,...options}),/georgia_presentation_capture_http_status/);
+    await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+    assert.equal([...f.objects.keys()].some(key=>key.endsWith('/complete.json')),false);
+  });
 });
 
 test('an actually unavailable detail preserves old car imagery, rejects flags and reports partial gallery coverage',async t=>{

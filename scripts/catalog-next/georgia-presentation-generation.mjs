@@ -3,13 +3,14 @@ import {constants,createReadStream} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createInterface} from 'node:readline';
-import {gunzipSync} from 'node:zlib';
+import {gzipSync,gunzipSync} from 'node:zlib';
 import {DatabaseSync} from 'node:sqlite';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {georgiaPreparedGenerationProof,georgiaSourceDescriptor} from './georgia-generation.mjs';
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
+import {isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
 import {preparedCurrencyRateComparison} from '../../apps/web/lib/catalog/prepared-price-comparison.ts';
 
 const SHA=/^[a-f0-9]{64}$/,GEN=/^gen_georgia_[1-9]\d*_1$/,AUTO='autopapa_georgia_open';
@@ -30,6 +31,7 @@ const statEqual=(a,b)=>a.ino===b.ino&&a.dev===b.dev&&a.size===b.size&&a.mtimeMs=
 const rateKeys=['currency','cbrRate','nominal','effectiveRate','rateDate','rateSource'];
 const comparisonKeys=['previousEffectiveRate','previousRateDate','rateDelta'];
 const offerRatePaths=[['calculationSnapshot','currencyRate'],['savedCalculationPreview','currencyRate'],['deliveredCalculationPreview','currencyRate']];
+const galleryJournalFields=['version','sourceOfferId','offerId','sourceUrl','observedAt','responseUrl','httpStatus','contentType'];
 
 async function sealFile(filename){
   const before=await fs.lstat(filename);
@@ -54,33 +56,36 @@ async function* lines(filename){
   try{for await(const line of reader){need(line.length>0,'blank_journal_line');yield line;}}
   finally{reader.close();stream.destroy();}
 }
-async function* boundGalleryRecords(records,filename){
-  const raw=lines(filename)[Symbol.asyncIterator]();
-  const fields=['version','sourceOfferId','offerId','sourceUrl','observedAt','responseUrl','httpStatus','contentType'];
+function checkedGalleryJournalRow(line){
   const checkedBody=body=>{
     need(object(body)&&same(Object.keys(body).sort(),['base64','bytes','sha256'])
       &&typeof body.base64==='string'&&natural(body.bytes)&&SHA.test(body.sha256??''),'gallery_journal_shape');
     const bytes=Buffer.from(body.base64,'base64');
     need(bytes.toString('base64')===body.base64&&bytes.length===body.bytes&&hash(bytes)===body.sha256,'gallery_journal_body');
   };
+  const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
+  need(object(row)&&same(Object.keys(row).sort(),[...galleryJournalFields,'body',...extra].sort())&&row.version===1,'gallery_journal_shape');
+  checkedBody(row.body);
+  if(extra.length){
+    need(Array.isArray(row.attempts)&&row.attempts.length>0&&row.attempts.length<=4,'gallery_attempts');
+    let observedAt='';
+    for(const attempt of row.attempts){
+      need(object(attempt)&&same(Object.keys(attempt).sort(),['body','contentType','httpStatus','observedAt','responseUrl'])
+        &&iso(attempt.observedAt)&&attempt.observedAt>=observedAt&&attempt.observedAt<=row.observedAt
+        &&typeof attempt.responseUrl==='string'&&typeof attempt.contentType==='string'
+        &&Number.isInteger(attempt.httpStatus)&&attempt.httpStatus>=0&&attempt.httpStatus<=599
+        &&![401,403,404,410,429].includes(attempt.httpStatus),'gallery_attempts');
+      checkedBody(attempt.body);observedAt=attempt.observedAt;
+    }
+  }
+  return row;
+}
+async function* boundGalleryRecords(records,filename){
+  const raw=lines(filename)[Symbol.asyncIterator](),fields=galleryJournalFields;
   try{
     for await(const record of records){
-      const next=await raw.next();need(!next.done,'gallery_journal_missing');const row=JSON.parse(next.value);
+      const next=await raw.next();need(!next.done,'gallery_journal_missing');const row=checkedGalleryJournalRow(next.value);
       const extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
-      need(object(row)&&same(Object.keys(row).sort(),[...fields,'body',...extra].sort())&&row.version===1,'gallery_journal_shape');
-      checkedBody(row.body);
-      if(extra.length){
-        need(Array.isArray(row.attempts)&&row.attempts.length>0&&row.attempts.length<=4,'gallery_attempts');
-        let observedAt='';
-        for(const attempt of row.attempts){
-          need(object(attempt)&&same(Object.keys(attempt).sort(),['body','contentType','httpStatus','observedAt','responseUrl'])
-            &&iso(attempt.observedAt)&&attempt.observedAt>=observedAt&&attempt.observedAt<=row.observedAt
-            &&typeof attempt.responseUrl==='string'&&typeof attempt.contentType==='string'
-            &&Number.isInteger(attempt.httpStatus)&&attempt.httpStatus>=0&&attempt.httpStatus<=599
-            &&![401,403,404,410,429].includes(attempt.httpStatus),'gallery_attempts');
-          checkedBody(attempt.body);observedAt=attempt.observedAt;
-        }
-      }
       need(object(record)&&same(Object.keys(record).sort(),[...fields,'body','gallery','errorCode',...extra].sort())
         &&fields.every(field=>record[field]===row[field])&&object(record.body)
         &&same(Object.keys(record.body).sort(),['bytes','sha256'])
@@ -90,6 +95,43 @@ async function* boundGalleryRecords(records,filename){
     }
     need((await raw.next()).done,'gallery_journal_extra');
   }finally{await raw.return?.();}
+}
+async function checkedRefusalArchiveParts(sourcePin,generationId){
+  const partSize=8*1024*1024,match=/^gen_georgia_([1-9]\d*)_1$/.exec(generationId);
+  need(match&&sourcePin.bytes>0&&sourcePin.parts.length===Math.ceil(sourcePin.bytes/partSize),'gallery_refusal_parts');
+  const root='catalog/market-rebuild/v1/georgia/runs/'+match[1]+'/1/generation/files/GALLERY_SOURCE.ndjson/';
+  const handle=await fs.open(sourcePin.filename,'r');
+  try{for(const [index,part] of sourcePin.parts.entries()){
+    const length=Math.min(partSize,sourcePin.bytes-index*partSize),raw=Buffer.allocUnsafe(length);let read=0;
+    while(read<length){const result=await handle.read(raw,read,length-read,index*partSize+read);need(result.bytesRead>0,'gallery_refusal_parts');read+=result.bytesRead;}
+    const packed=gzipSync(raw,{level:6}),encoding=packed.length<raw.length?'gzip':'identity',bytes=encoding==='gzip'?packed:raw;
+    need(same(part,{key:root+index+'-'+hash(bytes),bytes:bytes.length,sha256:hash(bytes),encoding,rawBytes:raw.length,rawSha256:hash(raw)}),'gallery_refusal_parts');
+  }}finally{await handle.close();}
+}
+async function checkedRefusalRecords({proof,sourcePin,expected,generationId,coverage,summaries,check}){
+  need(proof.census===expected.size&&natural(proof.attemptedRows)&&proof.attemptedRows>0
+    &&natural(proof.refusedRows)&&proof.refusedRows>0&&proof.refusedRows<=proof.attemptedRows
+    &&natural(proof.unattemptedRows)&&proof.attemptedRows+proof.unattemptedRows===proof.census
+    &&natural(proof.sourceRequests)&&proof.sourceRequests>=proof.attemptedRows
+    &&proof.historicalFxRequests===1,'gallery_refusal_counts');
+  await checkedRefusalArchiveParts(sourcePin,generationId);
+  const seen=new Set();let refused=0,requests=0,unavailable=0;
+  for await(const line of lines(sourcePin.filename)){
+    const row=checkedGalleryJournalRow(line),original=expected.get(row.offerId);
+    need(original&&original.sourceOfferId===row.sourceOfferId&&original.sourceUrl===row.sourceUrl
+      &&row.responseUrl===row.sourceUrl&&!seen.has(row.offerId)&&iso(row.observedAt)
+      &&typeof row.contentType==='string'&&[200,401,403,404,410].includes(row.httpStatus),'gallery_refusal_record');
+    for(const attempt of row.attempts??[])need(attempt.responseUrl===row.sourceUrl&&exactGeorgiaGalleryQueueResponse(attempt),'gallery_refusal_attempt');
+    const attemptCount=1+(row.attempts?.length??0);requests+=attemptCount;seen.add(row.offerId);
+    if([401,403].includes(row.httpStatus))refused++;if(row.httpStatus!==200)unavailable++;
+    summaries.push({offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
+      httpStatus:row.httpStatus,body:{bytes:row.body.bytes,sha256:row.body.sha256},attemptCount,journalLineSha256:hash(line),
+      galleryComplete:false,gallerySha256:null,imageCount:null});
+    if(seen.size%250===0)await check();
+  }
+  need(seen.size===proof.attemptedRows&&refused===proof.refusedRows&&requests===proof.sourceRequests,'gallery_refusal_counts');
+  Object.assign(coverage,{status:'access_refused',attemptedRows:seen.size,refusedRows:refused,
+    unattemptedRows:expected.size-seen.size,httpUnavailableRows:unavailable});
 }
 const fieldAt=(value,parts)=>parts.reduce((current,key)=>current?.[key],value);
 function stripped(value,ratePaths,images=false){
@@ -138,8 +180,7 @@ function unchangedQueryTables(parent,next){
  * There are no source/FX/pricing/storage capabilities here. Raw response journals
  * and historical FX evidence have already been captured by the native caller.
  * The parent is read-only; GENERATION.json is exposed only after all invariants. */
-export async function buildGeorgiaPresentationGeneration({parentDirectory,parentReceipt,expectedParentReference,
-  generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+function authenticatedParentInput({parentDirectory,parentReceipt,expectedParentReference,generationId}){
   const reference=parserMarketStateModel('georgia').validateReference(expectedParentReference);
   need(reference.owner&&SHA.test(reference.receiptSha256??'')&&SHA.test(reference.sourceReceiptSha256??'')
     &&reference.runtimeSha&&iso(reference.pricingAsOf),'parent_reference');
@@ -151,12 +192,26 @@ export async function buildGeorgiaPresentationGeneration({parentDirectory,parent
     &&same(receipt.files.map(file=>file.name).sort(),[...parentNames].sort())
     &&receipt.binding?.generationId===reference.generationId&&receipt.binding.generationManifestSha256===reference.manifestSha256
     &&receipt.binding.runtimeSha===reference.runtimeSha&&receipt.binding.market==='georgia','parent_receipt');
-  const input={directory:parentDirectory,files:receipt.files,
+  return {directory:parentDirectory,files:receipt.files,
     paths:Object.fromEntries(receipt.files.map(pin=>[pin.name,path.join(parentDirectory,pin.name)])),
     expected:{...reference,sourceDescriptorSha256:receipt.binding.sourceDescriptorSha256},
     evidence:{parent:reference},enrichment:{version:1,kind:'georgia-saved-presentation-derivative-v1',
       parent:{generationId:reference.generationId,manifestSha256:reference.manifestSha256}}};
+}
+export async function buildGeorgiaPresentationGeneration({parentDirectory,parentReceipt,expectedParentReference,
+  generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  const input=authenticatedParentInput({parentDirectory,parentReceipt,expectedParentReference,generationId});
   return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress});
+}
+
+/** Add only the three display comparison fields to a saved generation. A
+ * gallery is not required or implied. A genuine captured refusal may accompany
+ * this operation solely to retain its raw evidence under the new generation. */
+export async function buildGeorgiaPriceComparisonGeneration({parentDirectory,parentReceipt,expectedParentReference,
+  generationId,outputDirectory,historicalFx,galleryAccessRefusal,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  const input=authenticatedParentInput({parentDirectory,parentReceipt,expectedParentReference,generationId});
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,historicalFx,galleryAccessRefusal,
+    priceComparisonOnly:true,assertAuthority,onProgress});
 }
 
 async function preparedInput({preparedGeneration,pricingContextArchive,context,source,generationId}){
@@ -207,14 +262,29 @@ export async function buildGeorgiaPreparedPresentationGeneration({preparedGenera
   return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress});
 }
 
-async function buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,assertAuthority,onProgress}){
+/** The same display-only transformation for a real, unpublished preparation.
+ * Its genuine WeakMap proof and all existing source/context guards still apply. */
+export async function buildGeorgiaPreparedPriceComparisonGeneration({preparedGeneration,pricingContextArchive,context,source,
+  generationId,outputDirectory,historicalFx,galleryAccessRefusal,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  need(await assertAuthority()!==false,'authority');
+  const input=await preparedInput({preparedGeneration,pricingContextArchive,context,source,generationId});
+  return buildPresentationFromVerifiedInput({input,generationId,outputDirectory,historicalFx,galleryAccessRefusal,
+    priceComparisonOnly:true,assertAuthority,onProgress});
+}
+
+async function buildPresentationFromVerifiedInput({input,generationId,outputDirectory,galleryRecords,gallerySourceFile,historicalFx,
+  galleryAccessRefusal,priceComparisonOnly=false,assertAuthority,onProgress}){
   const parentDirectory=input.directory,expected=input.expected;
   need(path.isAbsolute(parentDirectory)&&path.normalize(parentDirectory)===parentDirectory
     &&await fs.realpath(parentDirectory)===parentDirectory&&path.isAbsolute(outputDirectory)
     &&path.normalize(outputDirectory)===outputDirectory&&await fs.realpath(path.dirname(outputDirectory))===path.dirname(outputDirectory)
     &&outputDirectory!==parentDirectory&&!outputDirectory.startsWith(parentDirectory+path.sep)
     &&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(generationId??''),'directory_scope');
-  const fxProof=structuredClone(historicalFx),sourcePin=structuredClone(gallerySourceFile);
+  const fxProof=structuredClone(historicalFx);
+  if(galleryAccessRefusal!==undefined)need(priceComparisonOnly&&isVerifiedGeorgiaGalleryAccessRefusal(galleryAccessRefusal)
+    &&galleryAccessRefusal.kind==='georgia-saved-gallery-access-refusal-v1'
+    &&same(galleryAccessRefusal.historicalFx,fxProof),'gallery_refusal_authority');
+  const sourcePin=structuredClone(priceComparisonOnly?galleryAccessRefusal?.gallerySourceFile:gallerySourceFile);
   const check=async()=>{need(await assertAuthority()!==false,'authority');input.assertInput?.();};
   await check();const parentPins={},parentIdentities={};
   for(const pin of input.files){const filename=input.paths[pin.name],before=await fs.lstat(filename);
@@ -250,12 +320,14 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
   need(same(semantics.cityKeys,parent.cityKeys),'city_keys');
   const verifiedFx=verifyGeorgiaHistoricalFx({currentFxBatch:fx,historicalFx:fxProof});
   need(object(verifiedFx?.previousRates),'historical_fx');
-  need(object(sourcePin)&&path.isAbsolute(sourcePin.filename)&&path.normalize(sourcePin.filename)===sourcePin.filename
+  if(sourcePin!==undefined)need(object(sourcePin)&&path.isAbsolute(sourcePin.filename)&&path.normalize(sourcePin.filename)===sourcePin.filename
     &&sourcePin.name==='GALLERY_SOURCE.ndjson'&&natural(sourcePin.bytes)&&SHA.test(sourcePin.sha256??'')
     &&Array.isArray(sourcePin.parts)&&sourcePin.durableReadbackVerified===true,'gallery_source_pin');
-  const rawIdentity=await fs.lstat(sourcePin.filename),rawPin=await sealFile(sourcePin.filename);
-  need(rawPin.bytes===sourcePin.bytes&&rawPin.sha256===sourcePin.sha256,'gallery_source_checksum');
-  const checkRawIdentity=async()=>need(statEqual(rawIdentity,await fs.lstat(sourcePin.filename)),'gallery_source_changed');
+  need(priceComparisonOnly||sourcePin!==undefined,'gallery_source_pin');
+  const rawIdentity=sourcePin?await fs.lstat(sourcePin.filename):null,rawPin=sourcePin?await sealFile(sourcePin.filename):null;
+  if(sourcePin)need(rawPin.bytes===sourcePin.bytes&&rawPin.sha256===sourcePin.sha256,'gallery_source_checksum');
+  const checkRawIdentity=async()=>{if(sourcePin)need(statEqual(rawIdentity,await fs.lstat(sourcePin.filename)),'gallery_source_changed');};
+  const checkRaw=async()=>{await checkRawIdentity();if(sourcePin)need(same(await sealFile(sourcePin.filename),rawPin),'gallery_source_changed');};
   await checkRawIdentity();
   await check();
   const parentDb=new DatabaseSync(path.join(parentDirectory,'details.sqlite'),{readOnly:true,allowExtension:false});
@@ -277,6 +349,10 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     }
     const attempts=new Map(),summaries=[],coverage={eligibleRows:expected.size,attemptedRows:0,completeRows:0,retainedRows:0,
       httpUnavailableRows:0,parseFailureRows:0,images:0,galleryComplete:false};
+    if(priceComparisonOnly){
+      Object.assign(coverage,{status:'not_requested',retainedRows:expected.size,unattemptedRows:expected.size});
+      if(galleryAccessRefusal)await checkedRefusalRecords({proof:galleryAccessRefusal,sourcePin,expected,generationId,coverage,summaries,check});
+    }else{
     for await(const {record,journalLineSha256} of boundGalleryRecords(galleryRecords,sourcePin.filename)){
       const original=expected.get(record?.offerId);
       need(original&&record.sourceOfferId===original.sourceOfferId&&record.sourceUrl===original.sourceUrl&&!attempts.has(record.offerId)
@@ -300,15 +376,17 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       if(coverage.attemptedRows%250===0){await check();await onProgress({phase:'georgia_presentation_gallery_verified',...coverage});}
     }
     need(attempts.size===expected.size,'gallery_census');coverage.galleryComplete=coverage.completeRows===coverage.eligibleRows;
+    }
     // The native producer supplies a finished, immutable raw journal. A second
     // seal after consuming its replay catches an overlapping writer or swap.
-    await checkRawIdentity();await checkParentIdentity();need(same(await sealFile(sourcePin.filename),rawPin),'gallery_source_changed');await check();
+    await checkRaw();await checkParentIdentity();await check();
     await fs.mkdir(outputDirectory,{mode:0o700});need(await fs.realpath(outputDirectory)===outputDirectory,'output_directory');
-    const paths=Object.fromEntries(Object.entries(names).map(([key,name])=>[key,path.join(outputDirectory,name)]));
+    const paths=Object.fromEntries(Object.entries(names).filter(([key])=>key!=='gallerySource'||sourcePin).map(([key,name])=>[key,path.join(outputDirectory,name)]));
     for(const name of copyNames){await fs.copyFile(input.paths[name],path.join(outputDirectory,name),constants.COPYFILE_EXCL);
       await checkedFile(outputDirectory,parentPins[name]);}
-    await fs.copyFile(sourcePin.filename,paths.gallerySource,constants.COPYFILE_EXCL);
-    const galleryFile=await sealFile(paths.gallerySource);need(galleryFile.bytes===rawPin.bytes&&galleryFile.sha256===rawPin.sha256,'gallery_copy');
+    let galleryFile;
+    if(sourcePin){await fs.copyFile(sourcePin.filename,paths.gallerySource,constants.COPYFILE_EXCL);
+      galleryFile=await sealFile(paths.gallerySource);need(galleryFile.bytes===rawPin.bytes&&galleryFile.sha256===rawPin.sha256,'gallery_copy');}
     await fs.copyFile(path.join(parentDirectory,'details.sqlite'),paths.details,constants.COPYFILE_EXCL);await fs.chmod(paths.details,0o600);
     db=new DatabaseSync(paths.details,{allowExtension:false});db.exec('PRAGMA trusted_schema=OFF;PRAGMA journal_mode=DELETE;BEGIN;');
     const setOffer=db.prepare('UPDATE offers SET full_json=?,full_sha256=?,projection_json=?,projection_sha256=? WHERE id=?');
@@ -319,12 +397,12 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       need(hash(saved.full_json)===saved.full_sha256&&hash(saved.projection_json)===saved.projection_sha256,'parent_offer_checksum');
       const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),oldFull=structuredClone(full),oldProjection=structuredClone(projection);
       need(full.id===saved.id&&projection.id===saved.id,'offer_identity');
-      if(full.sourceId===AUTO){const gallery=attempts.get(saved.id);updateImages(full,gallery);updateImages(projection,gallery);
+      if(!priceComparisonOnly&&full.sourceId===AUTO){const gallery=attempts.get(saved.id);updateImages(full,gallery);updateImages(projection,gallery);
         if(!same(full.images,oldFull.images)||full.cardImageUrl!==oldFull.cardImageUrl)changedGalleryRows++;}
       changedRateObjects+=enrichRates(full,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
       changedRateObjects+=enrichRates(projection,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
-      need(same(stripped(full,offerRatePaths,true),stripped(oldFull,offerRatePaths,true))
-        &&same(stripped(projection,offerRatePaths,true),stripped(oldProjection,offerRatePaths,true)),'offer_mutation');
+      need(same(stripped(full,offerRatePaths,!priceComparisonOnly),stripped(oldFull,offerRatePaths,!priceComparisonOnly))
+        &&same(stripped(projection,offerRatePaths,!priceComparisonOnly),stripped(oldProjection,offerRatePaths,!priceComparisonOnly)),'offer_mutation');
       const fullJson=JSON.stringify(full),projectionJson=JSON.stringify(projection),fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       hashes.set(saved.id,{previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha});
@@ -381,19 +459,21 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     const files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
       reconciliation:await writeJson(paths.reconciliation,nextReconciliation),dispositions:await sealFile(paths.dispositions)};
     const presentation={version:1,kind:'georgia-saved-presentation-evidence-v1',market:'georgia',generationId,
-      ...input.evidence,historicalFx:fxProof,gallery:{sourceFile:galleryFile,archiveParts:sourcePin.parts,
-        durableReadbackVerified:true,coverage,records:summaries},
+      ...input.evidence,...(priceComparisonOnly?{scope:'price_comparison_only'}:{}),historicalFx:fxProof,
+      gallery:{...(sourcePin?{sourceFile:galleryFile,archiveParts:sourcePin.parts,durableReadbackVerified:true}:{}),
+        coverage,records:summaries,...(galleryAccessRefusal?{accessRefusal:{kind:galleryAccessRefusal.kind,census:galleryAccessRefusal.census,
+          attemptedRows:galleryAccessRefusal.attemptedRows,refusedRows:galleryAccessRefusal.refusedRows,unattemptedRows:galleryAccessRefusal.unattemptedRows,
+          sourceRequests:galleryAccessRefusal.sourceRequests,historicalFxRequests:galleryAccessRefusal.historicalFxRequests}}:{})},
       invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
         frozenPricesSha256:queryIndex.frozenPricesSha256,sourceRows:parent.sourceRows,admittedRows:parent.rows,
         sourceFilesPreserved:true,cityLedgersPreserved:true,monetaryFieldsPreserved:true,canonicalOrderPreserved:true},
       changes:{galleryRows:changedGalleryRows,currencyRateObjects:changedRateObjects},published:false};
-    files.presentation=await writeJson(paths.presentation,presentation);files.gallerySource=galleryFile;
+    files.presentation=await writeJson(paths.presentation,presentation);if(galleryFile)files.gallerySource=galleryFile;
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
-      presentationEnrichment:{...input.enrichment,parentFxReceiptSha256:fx.receiptSha256,
-        normalizedHistoricalRates:verifiedFx.previousRates,gallery:coverage,evidence:files.presentation,gallerySource:galleryFile,
+      presentationEnrichment:{...input.enrichment,...(priceComparisonOnly?{scope:'price_comparison_only'}:{}),parentFxReceiptSha256:fx.receiptSha256,
+        normalizedHistoricalRates:verifiedFx.previousRates,gallery:coverage,evidence:files.presentation,...(galleryFile?{gallerySource:galleryFile}:{}),
         monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true}};
-    await check();await checkParentIdentity();await checkRawIdentity();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
-    need(same(await sealFile(sourcePin.filename),rawPin),'gallery_source_changed');
+    await check();await checkParentIdentity();await checkRaw();for(const pin of input.files)await checkedPath(input.paths[pin.name],pin);
     for(const name of copyNames)await checkedFile(outputDirectory,parentPins[name]);
     for(const file of Object.values(files)){await checkedFile(outputDirectory,file);await fs.chmod(path.join(outputDirectory,file.name),0o400);}
     await fs.chmod(paths.pricingContext,0o400);await check();
