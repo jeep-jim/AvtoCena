@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "kind": "georgia-field-install8-and-desktop-observer-correction",
+  "date": "2026-12-07",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "data_accepted_full_live_and_retention_pending",
+  "scope": {
+    "power160Changed": false,
+    "applicationRuntimeChangedByFieldInstall": false,
+    "newSupplierCollection": false
+  },
+  "prerequisiteCi": [
+    {
+      "runId": 47791783310,
+      "runNumber": 334,
+      "headSha": "8262df9023696575aeaec91bf8b0da958599ec8a",
+      "conclusion": "success",
+      "controller": {
+        "tests": 7084,
+        "passed": 7051,
+        "skipped": 33,
+        "failed": 0
+      },
+      "runtime": {
+        "tests": 1224,
+        "passed": 1224,
+        "skipped": 0,
+        "failed": 0
+      },
+      "note": "Actual earlier independently audited run; this is not the new observer correction CI."
+    },
+    {
+      "runId": 47794147006,
+      "runNumber": 58,
+      "headSha": "d617eddd773559006af66c629188554e6dd9d934",
+      "conclusion": "success",
+      "javascript": {
+        "tests": 612,
+        "passed": 612,
+        "failed": 0
+      },
+      "python": [
+        28,
+        15
+      ],
+      "note": "Plan-only C7 controller; unchanged source and candidate."
+    }
+  ],
+  "acceptedCycle": {
+    "runId": 47795159906,
+    "jobId": 146546959343,
+    "attempt": 1,
+    "marker": "91b46ec05b2fee0b54ade4501bfde4ef7e6511c2",
+    "controller": "d617eddd773559006af66c629188554e6dd9d934",
+    "workflowConclusion": "failure",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "leaseReleased": true,
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "rows": 14600,
+    "sourceRows": 14600,
+    "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "runtimeChanged": false,
+    "finishedAt": "2026-12-07T10:03:44.543Z",
+    "finishedAtLocal": "2026-12-07T17:03:44.543+07:00",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "restoredGenerations": 1,
+    "preparedGenerations": 0,
+    "hostSessions": 3,
+    "zeroCounters": {
+      "sourceRequests": 0,
+      "officialFxRequests": 0,
+      "galleryRequests": 0,
+      "historicalFxRequests": 0,
+      "pricingInputReads": 0,
+      "sourceSshSessions": 0,
+      "sourceProviderSessions": 0,
+      "sourceLeaseChecks": 0
+    },
+    "retentionEnqueue": {
+      "completed": true,
+      "cleanupPending": true,
+      "enqueued": 1,
+      "pending": 1,
+      "completedReceiptsSkipped": 0
+    },
+    "reportSha256": "388794ae7b973a29b88afbe1f863e81e935009cd7012b4d2cb0d59402a9f38e1",
+    "caveat": "The data was accepted before the separate live step failed. The whole workflow did not pass."
+  },
+  "fieldCoverage": {
+    "report": "2026-12-07-georgia-field-preparation3.json",
+    "rows": 14600,
+    "changedRows": 14599,
+    "filled": {
+      "mileageKm": 14599,
+      "bodyType": 13938,
+      "transmission": 14048,
+      "drive": 0
+    },
+    "ambiguousMileageRows": 1,
+    "preservedExistingDriveRows": 10,
+    "caveat": "Filled counts are not final known-field counts. Ambiguous, missing and conflicting source values are not guessed or overwritten."
+  },
+  "actualLive": {
+    "apiPassed": true,
+    "passed": false,
+    "apiTotal": 14600,
+    "filters": {
+      "sedan": 4439,
+      "automatic": 14349,
+      "fwd": 8
+    },
+    "mileageChecks": [
+      "ascending",
+      "descending",
+      "exact_positive_range_count_and_items"
+    ],
+    "completedViews": [
+      {
+        "width": 390,
+        "height": 1000,
+        "beforeCards": 24,
+        "filteredCards": 24,
+        "restoredCards": 24,
+        "knownMileageEachState": 24,
+        "bodyChecked": 24,
+        "hydratedControl": true,
+        "committedBody": true,
+        "backPassed": true
+      }
+    ],
+    "failure": {
+      "phase": "body_control_1440",
+      "width": 1440,
+      "errorCode": "georgia_field_live_operation_failed"
+    },
+    "desktopCompleted": false,
+    "healthAfterCompleted": false,
+    "fullReadOnlyFenceCompleted": false,
+    "reportSha256": "e02ebb3072ab9889f857dbdb25b9835d18b2a18ce2dd79af9c9f17b70abf96c5",
+    "artifact": {
+      "id": 16049327887,
+      "bytes": 96076,
+      "sha256": "8a95f7fc42103760b29a2ac2aaaca02ffa2cedde378d4eaf10487ada0c15dffd",
+      "files": 5,
+      "decodedPngs": 1
+    },
+    "independentFailureAudit": {
+      "status": "FACTS_VERIFIED",
+      "sha256": "950ad80758a4f00be6b29ed11f4e9a7663a0d07a3be5da6d10d7d89deb95b8e9",
+      "peerReview": "PASS"
+    },
+    "strictSuccessAuditor": {
+      "sha256": "02cb438ffd4a6d55091641f1bee4a6a51e9177b0c24643820e9dd291d74b3d81",
+      "changed": false,
+      "acceptedThisRun": false
+    },
+    "caveats": [
+      "Native failure report did not export the inner exception; its exact timeout substep is not established.",
+      "Images were intentionally blocked by the read-only observer; the screenshot is not a photo-loading test."
+    ]
+  },
+  "automaticRetention11": {
+    "runId": 47796615376,
+    "jobId": 146551848799,
+    "attempt": 1,
+    "headSha": "e272f61a27019ef873655494f6f2ebb5cf6b6469",
+    "conclusion": "skipped",
+    "runnerStarted": false,
+    "steps": 0,
+    "artifacts": 0,
+    "actualCleanupReport": false,
+    "deletedObjects": null,
+    "deletedBytes": null,
+    "pendingAfter": null,
+    "auditSha256": "d2024c8e73f17a69a090c82cf70637aeab8398f45a86a4faa0b0de6de001f962",
+    "note": "The success-only upstream workflow gate is unchanged. Timing correlates with failed install8; available event metadata did not expose the exact upstream run id. No deletion or drained queue is claimed."
+  },
+  "observerCorrection": {
+    "baseController": "e04283cfb6cad017b13f47ee1a3ccc3dfe921b77",
+    "path": "scripts/catalog-next/georgia-field-live.mjs",
+    "beforeSha256": "bfac3370a59b1fb11b3188c49d10399f14e4759130187d74dc10d3cb15778c11",
+    "afterSha256": "d846b568f47d787d4d8ad33ea975325c5566a9fe245a39ae5619e29c17e95cad",
+    "afterGitBlob": "c6f8cd806efe2b9dc30b1611a72c46be801c6d83",
+    "afterBytes": 29577,
+    "sourceBasis": {
+      "runtime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "css": "apps/web/components/catalog/catalog-sidebar.css",
+      "existingBrowserFixture": "tests/browser/georgia-local-reader.mjs"
+    },
+    "change": "Use the visible desktop body selector for readiness and selection; remove the hidden advanced-settings click; add bounded dropdown, option, commit and settlement phases.",
+    "guardsPreserved": [
+      "mobile sequence",
+      "body values",
+      "URL",
+      "city",
+      "generation and manifest",
+      "count and ordered IDs",
+      "mileage cards",
+      "Back",
+      "both viewport sizes",
+      "health",
+      "authority",
+      "request and time budgets",
+      "read-only request fence"
+    ],
+    "localDiffCheck": "passed_before_workspace_disconnect",
+    "localFocused42": "NOT_VERIFIED_workspace_offline",
+    "localChromiumReproduction": false,
+    "nativeCi": "pending",
+    "correctedNativeLive": "pending",
+    "note": "The exact content was recovered from the immutable native baseline and the captured local diff after workspace execution went offline. No local test pass is inferred.",
+    "independentStaticReview": "PASS_exact_reconstructed_bytes_and_guard_preservation"
+  },
+  "next": [
+    "Review and complete native profile CI for the narrow observer correction.",
+    "Use a fresh marker-only attempt1 with the same accepted candidate and exact currently accepted serving runtime.",
+    "Require actual 390 and 1440 body/mileage/Back and health gates, then audit the automatically triggered retention."
+  ],
+  "links": {
+    "install": "https://github.com/jeep-jim/AvtoCena/actions/runs/47795159906",
+    "retention": "https://github.com/jeep-jim/AvtoCena/actions/runs/47796615376",
+    "ci334": "https://github.com/jeep-jim/AvtoCena/actions/runs/47791783310",
+    "ci58": "https://github.com/jeep-jim/AvtoCena/actions/runs/47794147006"
+  }
+}

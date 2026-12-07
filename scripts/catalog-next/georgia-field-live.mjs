@@ -319,20 +319,23 @@ export async function runGeorgiaFieldLive({root=ROOT,environment=process.env,fet
    await authority();const viewStarted=Date.now();phase='catalog_'+width;
    if(width===390){const navigation=await page.goto(catalogUrl,{waitUntil:'domcontentloaded',timeout:remaining()});need(navigation?.status()===200,'catalog');}
    else await page.setViewportSize({width,height:1000});
-   const opening=width===390?'button.ac-filter-more-button[aria-label="Открыть фильтры"]':desktop+' button[aria-label="Расширенные фильтры"]';
-   await hydrated(opening);const before=await settled(first,'');
+   const form=width===390?mobile:desktop,select=form+' input[name="bodyType"] + button';
+   const opening=width===390?'button.ac-filter-more-button[aria-label="Открыть фильтры"]':select;
+   await page.locator(opening).waitFor({state:'visible',timeout:remaining()});await hydrated(opening);const before=await settled(first,'');
    phase='body_control_'+width;
    if(width===390)await page.locator(opening).click();
-   else if(await page.locator(opening).getAttribute('aria-expanded')!=='true')await page.locator(opening).click();
-   const form=width===390?mobile:desktop,select=form+' input[name="bodyType"] + button';
+   phase='body_dropdown_'+width;
    await page.locator(select).waitFor({state:'visible',timeout:remaining()});await hydrated(select);await page.locator(select).click();
    const option=form+' button.ac-filter-option[aria-label="'+BODY_LABELS[bodyType]+'"]';
    const apply=form+' button[data-ac-react-close="1"]:not([data-ac-mobile-close])';
    if(width===390)await hydrated(apply);
+   phase='body_option_'+width;
    await hydrated(option);await page.locator(option).click();
+   phase='body_commit_'+width;
    if(width===390){
     await page.locator(apply).click();await page.locator(mobile).waitFor({state:'hidden',timeout:remaining()});
    }else await page.locator(select).click();
+   phase='body_settlement_'+width;
    const filtered=await settled(body,bodyType);
    need(filtered.mileageKnown>0&&filtered.bodyChecked===filtered.cards,'card');
    phase='screenshot_'+width;await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
