@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "kind": "georgia-saved-field-context-native-evidence-v1",
+  "native": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47770503430",
+    "attempt": 1,
+    "conclusion": "success"
+  },
+  "verification": {
+    "status": "PASS",
+    "operationCompleted": true,
+    "checks": [
+      "native_run",
+      "native_job",
+      "native_steps",
+      "native_tree_parent",
+      "marker_only",
+      "reviewed_native_bytes",
+      "native_tests_29",
+      "artifact_binding",
+      "actual_zip_hash",
+      "actual_zip_crc",
+      "native_report",
+      "read_only",
+      "budget",
+      "time_binding",
+      "same_five_pages",
+      "same_twenty_cards",
+      "safe_report",
+      "unchanged_original_technical_projection",
+      "body_leaf_968503",
+      "body_leaf_969459",
+      "body_leaf_969458",
+      "body_leaf_925074",
+      "body_leaf_890729",
+      "body_leaf_890572",
+      "body_leaf_890509",
+      "body_leaf_890508",
+      "body_leaf_919515",
+      "body_leaf_919513",
+      "body_leaf_919512",
+      "body_leaf_919511",
+      "body_leaf_876257",
+      "body_leaf_875930",
+      "body_leaf_871646",
+      "body_leaf_871470",
+      "body_leaf_937543",
+      "body_leaf_942952",
+      "body_leaf_939884",
+      "body_leaf_954633",
+      "bounded_body_counts"
+    ],
+    "runId": 47770503430,
+    "jobId": 146465571249,
+    "headSha": "b37bb04830f621c9a203d32bb5c76abf5e745aca",
+    "approvedParentSha": "6b0ca93ef49c03ae9f8038b2eba2eb9a8d68dfdf",
+    "artifactId": 16038420599,
+    "zipSha256": "4209bbb96cb7dd48c461b33405a5286b027d09d91a8abd45f776f8cb3d68ef6a",
+    "reportSha256": "6e01ad0e10ab4dab9c5b6bbdc8b71843a0c8bbb22b72b3c922eddfbc194de31a",
+    "observedAt": "2026-12-07T07:17:33.209Z",
+    "savedPages": 5,
+    "boundedCards": 20,
+    "historicalAnalysisVerified": true,
+    "newSourceRequests": 0,
+    "remoteWrites": 0,
+    "sourceSha256": {
+      "scripts/catalog-next/inspect-georgia-saved-field-context.mjs": "8453bc9e5c95897ce00742a0aaeaeaae41524c36e09d13ed88172ba44c4a70b9",
+      "tests/catalog-next-inspect-georgia-saved-field-context.test.mjs": "f493909e81b8cd3451329c9502966de313a94bfafa2cbfe2c5c9692d865cd72c",
+      ".github/workflows/inspect-georgia-saved-field-context.yml": "b84d9f4ccc5b3af174ef82aea177d8331cccf09aa109a3632f534cca21ce32f7"
+    },
+    "boundedBodyCounts": {
+      "hatchback": 4,
+      "suv": 13,
+      "sedan": 3
+    }
+  },
+  "interpretation": {
+    "scope": "20 canonical saved AutoPapa cards on the same five pages; not the full-source field coverage",
+    "mileage": "Direct primary kilometre integer, including grouped spaces and real zero; nested italic Miles is a secondary display witness. No multiplication by 1000 and no conversion of rounded secondary Miles.",
+    "body": "A whole-token leaf span beside the canonical title link in its h3, outside the link, with the same parent technical list. No body inferred from model names.",
+    "knownBodyTokens": [
+      "suv",
+      "hatchback",
+      "sedan"
+    ],
+    "titleGuessing": false,
+    "unknownBodyAliasMapping": false
+  },
+  "boundaries": {
+    "newSupplierRequests": 0,
+    "hostRequests": 0,
+    "remoteWrites": 0,
+    "fullCoverageClaimed": false
+  }
+}

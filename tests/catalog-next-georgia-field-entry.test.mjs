@@ -281,6 +281,88 @@ test('upstream exceptions and progress cannot expose free-text private source da
   assert.deepEqual(progress.map(value=>Object.keys(value).sort()),[['officialFxRequests','phase','rows','sequence','sourceRequests','storageReadCalls','storageWriteCalls'].sort()]);
 });
 
+async function failedSavedRead(t,error){
+  const args=await fixture(t),create=args.createStorage,progress=[];
+  let failedReads=0;
+  args.onProgress=value=>progress.push(value);
+  args.createStorage=options=>{const storage=create(options),read=storage.read;return {...storage,read:async key=>{
+    if(key===provider.sourceRoot+'collection.json'){failedReads++;throw error;}return read(key);
+  }};};
+  args.openFields=async({openProviderStorage,onProgress,assertAuthority})=>{
+    await assertAuthority();await onProgress({phase:'saved_fields_replay',processedRows:14500});
+    const source=await openProviderStorage(provider);await source.read(provider.sourceRoot+'collection.json');
+    assert.fail('a failed read must not continue the preparation');
+  };
+  const report=await runGeorgiaFieldPreparation(args);
+  assert.equal(report.passed,false);assert.equal(report.completed,false);assert.equal(report.status,'failed');
+  assert.equal(report.phase,'saved_fields_replay');assert.equal(report.published,false);assert.equal(report.activated,false);
+  assert.equal(failedReads,1,'observability adds no storage read retry');
+  assert.equal(args.calls.includes('build'),false);assert.equal(args.calls.includes('save'),false);
+  assert.equal(args.written.size,0);assert.equal(report.storageWriteCalls,0);
+  assert.equal(report.marketStateWrites,0);assert.equal(report.hostRequests,0);assert.equal(report.sourceRequests,0);
+  assert.equal(JSON.stringify({report,progress}).includes(CANARY),false);
+  assert.deepEqual((await fs.readdir(args.environment.RUNNER_TEMP)).sort(),['event.json','repo']);
+  return report;
+}
+
+test('failed immutable source reads retain the existing finite transport diagnostic without adding retries',async t=>{
+  for(const [code,diagnostic]of [
+    ['transport',{method:'GET',area:'source',attempts:3,transportCode:'ECONNRESET'}],
+    ['transport',{method:'GET',area:'source',attempts:1,transportCode:'UNCLASSIFIED'}],
+    ['incomplete',{method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'}],
+    ['deadline',{method:'GET',area:'source',attempts:0,transportCode:'DEADLINE'}],
+    ['http',{method:'GET',area:'source',attempts:3,httpStatus:503}],
+    ['object_acl',{method:'GET',area:'source',attempts:1,httpStatus:403}],
+  ])await t.test(code+':'+(diagnostic.transportCode??diagnostic.httpStatus),async t=>{
+    const error=Error('parser_storage_'+code);
+    Object.defineProperty(error,'storageDiagnostic',{value:Object.freeze(diagnostic),enumerable:true});
+    const report=await failedSavedRead(t,error);
+    assert.equal(report.errorCode,'parser_storage_'+code);assert.deepEqual(report.storageDiagnostic,diagnostic);
+    assert.notEqual(report.storageDiagnostic,diagnostic,'the public report receives the sanitizer copy');
+    assert(Object.isFrozen(report.storageDiagnostic));
+  });
+});
+
+test('invalid storage diagnostic schemas are omitted without replacing the original failure',async t=>{
+  const valid={method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'};
+  for(const [name,value]of [
+    ['extra-private-field',{...valid,url:CANARY}],['invalid-method',{...valid,method:'DELETE'}],
+    ['invalid-area',{...valid,area:CANARY}],['too-many-attempts',{...valid,attempts:4}],
+    ['fractional-attempts',{...valid,attempts:1.5}],['negative-attempts',{...valid,attempts:-1}],
+    ['unknown-transport',{...valid,transportCode:CANARY}],['two-outcomes',{...valid,httpStatus:503}],
+    ['no-outcome',{method:'GET',area:'source',attempts:3}],
+    ['invalid-status',{method:'GET',area:'source',attempts:3,httpStatus:600}],
+    ['null',null],['array',[]],['primitive',CANARY],
+  ])await t.test(name,async t=>{
+    const report=await failedSavedRead(t,Object.assign(Error('parser_storage_transport'),{storageDiagnostic:value}));
+    assert.equal(report.errorCode,'parser_storage_transport');assert.equal(Object.hasOwn(report,'storageDiagnostic'),false);
+  });
+});
+
+test('diagnostic accessors, inherited properties and proxies are never evaluated or exported',async t=>{
+  for(const mode of ['error-accessor','inherited','diagnostic-accessor','diagnostic-proxy','error-proxy'])await t.test(mode,async t=>{
+    let observations=0;
+    const observed=()=>{observations++;throw Error(CANARY);};
+    const diagnostic={method:'GET',area:'source',attempts:3,transportCode:'TIMEOUT'};
+    let error=Error('parser_storage_transport');
+    if(mode==='error-accessor')Object.defineProperty(error,'storageDiagnostic',{get:observed});
+    else if(mode==='inherited')Object.setPrototypeOf(error,Object.create(Error.prototype,{storageDiagnostic:{get:observed}}));
+    else if(mode==='diagnostic-accessor'){
+      Object.defineProperty(diagnostic,'transportCode',{get:observed});error.storageDiagnostic=diagnostic;
+    }else if(mode==='diagnostic-proxy')error.storageDiagnostic=new Proxy(diagnostic,{
+      get:observed,getPrototypeOf:observed,ownKeys:observed,getOwnPropertyDescriptor:observed});
+    else error=new Proxy(error,{
+      // The pre-existing error-code formatter reads message. This change only
+      // observes the optional diagnostic; it must not touch any proxy metadata.
+      get:(target,key)=>key==='message'?target.message:observed(),
+      getPrototypeOf:observed,ownKeys:observed,getOwnPropertyDescriptor:observed,
+    });
+    const report=await failedSavedRead(t,error);
+    assert.equal(report.errorCode,'parser_storage_transport');assert.equal(Object.hasOwn(report,'storageDiagnostic'),false);
+    assert.equal(observations,0);
+  });
+});
+
 // This tests parent metadata authentication in isolation. The real existing
 // source assembler produces its schema; counts are then synthetic metadata for
 // this entry's fixed 14,600-row guard. No raw replay is claimed by this fixture.

@@ -259,6 +259,9 @@ jobs:
           node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA" --market georgia | tee "$RUNNER_TEMP/georgia-prepared-layout.log"
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          if [ "$GEORGIA_CODE_SHA" = '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e' ]; then
+            GEORGIA_FIELD_RUNTIME_REPORT="$RUNNER_TEMP/georgia-field-runtime-roundtrip.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-field-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          fi
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-local-reader.test.ts | tee "$RUNNER_TEMP/georgia-filter-runtime-tests.tap"
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-composite-reader.test.ts
@@ -974,6 +977,7 @@ jobs:
             ${{ runner.temp }}/georgia-prepared-layout.log
             ${{ runner.temp }}/georgia-live-runtime-projection.json
             ${{ runner.temp }}/georgia-live-flow-runtime.json
+            ${{ runner.temp }}/georgia-field-runtime-roundtrip.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/runtime-tests.tap
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/*.png

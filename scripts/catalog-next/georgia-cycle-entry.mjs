@@ -17,6 +17,8 @@ import {restorePrivateParserGeneration} from './parser-market-private-generation
 import {RETAINED_GALLERY_READ_FILES} from './georgia-retained-gallery.mjs';
 import {GEORGIA_PRESENTATION_INSTALL_OPERATION,readGeorgiaPresentationInstallPlan,assertGeorgiaPresentationCandidate}
  from './georgia-presentation-install.mjs';
+import {GEORGIA_FIELD_INSTALL_OPERATION,readGeorgiaFieldInstallPlan,assertGeorgiaFieldCandidate}
+ from './georgia-field-install.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
@@ -58,7 +60,7 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
- return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
+ return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|field_install|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
 const log=value=>process.stdout.write(JSON.stringify(value)+'\n');
@@ -93,7 +95,7 @@ export function verifyGeorgiaNativeHead({root=ROOT,environment=process.env}={}){
  return {version:1,event:environment.GITHUB_EVENT_NAME,sourceSha:environment.GITHUB_SHA,approvedSourceSha:environment.GITHUB_SHA};
 }
 
-/** One fixed marker path. A presentation replacement is push-only and obtains
+/** One fixed marker path. A saved replacement is push-only and obtains
  * its exact saved references from a separate reviewed plan, never marker data. */
 export function verifyGeorgiaCycleInvocation({root=ROOT,environment=process.env}={}){
  need(environment.GITHUB_WORKFLOW_REF===GEORGIA_CYCLE_WORKFLOW&&environment.GITHUB_JOB==='cycle','workflow');
@@ -106,10 +108,11 @@ export function verifyGeorgiaCycleInvocation({root=ROOT,environment=process.env}
  }
  need(environment.GITHUB_EVENT_NAME==='push','event');
  let marker;try{marker=JSON.parse(git(root,['show',identity.sourceSha+':'+GEORGIA_CYCLE_MARKER]));}catch{throw Error('georgia_cycle_native_marker');}
- need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION,GEORGIA_PRESENTATION_INSTALL_OPERATION].includes(marker?.operation),'operation');
+ need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION,GEORGIA_PRESENTATION_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_OPERATION].includes(marker?.operation),'operation');
  return {...verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_CYCLE_MARKER,operation:marker.operation}),
   action:marker.operation===GEORGIA_FINALIZE_OPERATION?'finalize'
-   :marker.operation===GEORGIA_PRESENTATION_INSTALL_OPERATION?'install-presentation':'cycle'};
+   :marker.operation===GEORGIA_PRESENTATION_INSTALL_OPERATION?'install-presentation'
+   :marker.operation===GEORGIA_FIELD_INSTALL_OPERATION?'install-fields':'cycle'};
 }
 
 export function validateGeorgiaCyclePlan(plan,preparationPlan){
@@ -157,6 +160,8 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
  need(reference.owner&&sha(reference.receiptSha256)&&reference.runtimeSha===preparationPlan.runtimeSha,'saved_candidate');
  await assertAuthority();
  const outputDirectory=path.join(runnerTemp,'georgia-recover-'+randomBytes(8).toString('hex'));
+ const cleanupDirectories=[outputDirectory];
+ try{
  const result=await restore({market:'georgia',storage:createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage}),
   owner:reference.owner,expectedReceiptSha256:reference.receiptSha256,outputDirectory,names:[...PARSER_INSTALL_FILES,'SOURCE.json']});
  const receipt=result.receipt,binding=receipt?.binding;
@@ -182,7 +187,24 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
   &&source.providerReferences.every((row,index)=>row.sourceId===GEORGIA_PREPARATION_SOURCE_IDS[index]
    &&(preserving||same(row.identity,source.sourceIdentity))&&row.sourceRoot===parserProviderSourceRoot('georgia',row.identity,row.sourceId)
    &&sha(row.collectionSha256)),'restored_provider_roots');
- await assertAuthority();return {...result,reference,sourceRows:manifest.sourceRows,rows:manifest.rows,manifest};
+ const fieldPin=manifest.files.fieldEnrichment,hasField=manifest.fieldEnrichment!==undefined;
+ need(hasField===(fieldPin!==undefined)&&hasField===receipt.files.some(file=>file.name==='FIELD_ENRICHMENT.json'),'restored_field_presence');
+ let fieldEvidence;
+ if(hasField){
+  await assertAuthority();
+  const fieldDirectory=path.join(runnerTemp,'georgia-fields-recover-'+randomBytes(8).toString('hex'));cleanupDirectories.push(fieldDirectory);
+  const fieldResult=await restore({market:'georgia',storage:createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage}),
+   owner:reference.owner,expectedReceiptSha256:reference.receiptSha256,outputDirectory:fieldDirectory,names:['FIELD_ENRICHMENT.json']});
+  need(same(fieldResult.receipt,receipt)&&fieldPin?.name==='FIELD_ENRICHMENT.json'&&sha(fieldPin.sha256)
+   &&Number.isSafeInteger(fieldPin.bytes)&&fieldPin.bytes>0,'restored_field_binding');
+  const bytes=await fs.readFile(fieldResult.paths['FIELD_ENRICHMENT.json']);
+  need(bytes.length===fieldPin.bytes&&hash(bytes)===fieldPin.sha256,'restored_field_checksum');
+  fieldEvidence=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  result.paths={...result.paths,'FIELD_ENRICHMENT.json':fieldResult.paths['FIELD_ENRICHMENT.json']};
+ }
+ await assertAuthority();return {...result,reference,sourceRows:manifest.sourceRows,rows:manifest.rows,manifest,cleanupDirectories,
+  ...(hasField?{fieldEvidence}:{})};
+ }catch(error){for(const directory of cleanupDirectories.reverse())await fs.rm(directory,{recursive:true,force:true}).catch(()=>{});throw error;}
 }
 
 const progressFields=['sourceRows','rows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
@@ -204,8 +226,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  assertEnabled=assertGeorgiaCollectionEnabled,request=globalThis.fetch,onProgress=async()=>{}}={}){
  const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
  const {plan,preparationPlan,servingRuntimeShas}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
- const replacement=invocation.action==='install-presentation'
-  ?await readGeorgiaPresentationInstallPlan({root,plan,preparationPlan}):null;
+ const readReplacement=invocation.action==='install-presentation'?readGeorgiaPresentationInstallPlan
+  :invocation.action==='install-fields'?readGeorgiaFieldInstallPlan:null;
+ const replacement=readReplacement?await readReplacement({root,plan,preparationPlan}):null;
  const preserving=preparationPlan.sourceMode==='provider-preserving',enabledSourceIds=preserving?[GEORGIA_PREPARATION_SOURCE_IDS[0]]:GEORGIA_PREPARATION_SOURCE_IDS;
  const runnerTemp=await fs.realpath(environment.RUNNER_TEMP),scope=parserMarketScope('georgia'),storage=createStorage({market:'georgia',environment});
  const report={version:1,kind:'georgia-native-cycle-report-v1',market:'georgia',invocation,owner,minimumYear:2015,intervalHours:48,
@@ -218,7 +241,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  const unchanged=async()=>{
   need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGeorgiaCyclePlans(root)),'plan_changed');
-  if(replacement)need(same(replacement,await readGeorgiaPresentationInstallPlan({root,plan,preparationPlan})),'presentation_plan_changed');
+  if(replacement)need(same(replacement,await readReplacement({root,plan,preparationPlan})),'saved_replacement_plan_changed');
  };
  const ownerGuard=async()=>{
   if(ownerFailure)throw ownerFailure;
@@ -226,8 +249,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  };
  const restoreSaved=async({reference,assertAuthority=ownerGuard})=>{
   const result=await restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore});
-  temporaryDirectories.push(path.dirname(result.paths['GENERATION.json']));
-  if(replacement)assertGeorgiaPresentationCandidate(result,replacement);
+  temporaryDirectories.push(...(result.cleanupDirectories??[path.dirname(result.paths['GENERATION.json'])]));
+  if(invocation.action==='install-fields')await assertGeorgiaFieldCandidate(result,replacement,{assertAuthority});
+  else if(replacement)assertGeorgiaPresentationCandidate(result,replacement);
   report.restoredGenerations++;return result;
  };
  try{
@@ -451,10 +475,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(process.argv[2]==='--verify'){
    const invocation=verifyGeorgiaCycleInvocation(),{plan,preparationPlan}=await readGeorgiaCyclePlans();
    if(invocation.action==='install-presentation')await readGeorgiaPresentationInstallPlan({root:ROOT,plan,preparationPlan});
+   if(invocation.action==='install-fields')await readGeorgiaFieldInstallPlan({root:ROOT,plan,preparationPlan});
    log({verified:true,invocation,runtimeSha:plan.runtimeSha,bootstrapPinned:plan.bootstrapReference!==null});
   }else if(process.argv[2]==='--checkout'){
    const invocation=verifyGeorgiaCycleInvocation();
-   if(['finalize','install-presentation'].includes(invocation.action))log({phase:'georgia_pricing_checkout_not_needed'});
+   if(['finalize','install-presentation','install-fields'].includes(invocation.action))log({phase:'georgia_pricing_checkout_not_needed'});
    else{const result=await checkoutGeorgiaPricingRuntime({root:ROOT,runnerTemp:process.env.RUNNER_TEMP});
     log({phase:'georgia_pricing_runtime_verified',runtimeSha:result.plan.runtimeSha});}
   }else{

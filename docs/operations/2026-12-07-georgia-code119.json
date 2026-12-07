@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "kind": "georgia-code119-native-evidence-v1",
+  "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+  "retainedRuntime": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+  "runId": 47768381351,
+  "jobId": 146458721387,
+  "nativeConclusion": "failure",
+  "artifactAuditPassed": true,
+  "publicationAccepted": false,
+  "cycle": {
+    "status": "rolled_back",
+    "completed": false,
+    "published": false,
+    "recovered": true,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "errorCode": "china_code_failed",
+    "finishedAt": "2026-12-07T07:28:17.867Z",
+    "candidateImageCleanup": {
+      "completed": true,
+      "status": "removed",
+      "imagesRemoved": 1,
+      "uncertain": false
+    }
+  },
+  "liveObservation": {
+    "passed": true,
+    "catalogPassed": true,
+    "filterPassed": true,
+    "paginationPassed": true,
+    "sameCityDetailPassed": true,
+    "identityPassed": true,
+    "generationPinnedPassed": true,
+    "backNavigationPassed": true,
+    "readOnlyBrowserFence": true,
+    "unexpectedRequests": 0,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "checkedAt": "2026-12-07T07:26:26.971Z",
+    "reportSha256": "8266b3a33bfb6a16a50d6c4ed1b007694ff25a512e2e16b484acd2526c0ea7e1"
+  },
+  "cause": {
+    "established": false,
+    "lastExportedWorkPhase": "code_georgia_browser",
+    "firstLaterExportedPhase": "app_image_cleanup",
+    "lowLevelExceptionExported": false,
+    "postObservationSourceSequence": [
+      "activeGuard",
+      "health(candidate.runtimeSha)",
+      "session.call(browser_evidence)",
+      "session.call(accept)",
+      "receipt validation"
+    ],
+    "source": "exact controller 2f7172a9, scripts/catalog-next/daily-release.mjs and scripts/catalog-next/code-controller.mjs",
+    "limitation": "The generic china_code_failed value and saved reports do not identify which post-observation operation failed. Missing binding fields in the failed cycle are not a failed-browser predicate witness."
+  },
+  "boundaries": {
+    "newNativeRuns": 0,
+    "newPublicRequests": 0,
+    "newHostRequests": 0,
+    "sourceEdits": 0,
+    "rawNonceIncluded": false
+  },
+  "native": {
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47768381351",
+    "headSha": "2f7172a94105839abc86806dd58e34461f3016d2",
+    "approvedParentSha": "a8c78cb40e0bf3fbad6526dc2b987c6b0201230f",
+    "attempt": 1,
+    "conclusion": "failure"
+  },
+  "artifacts": [
+    {
+      "name": "georgia",
+      "id": 16037724852,
+      "zipBytes": 1621704,
+      "zipSha256": "8e8c65df07fe62a78d71e2a63af4d4dbd2da4f2294c553e73ee2b80cdb08d9d1",
+      "crcVerified": true,
+      "files": [
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/1440-catalog.png",
+          "bytes": 647103,
+          "sha256": "9d30d43a2712d5e985a7870e8e078054a4c3b96acfbe3f2820429e7cf6cc161b"
+        },
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/1440-detail.png",
+          "bytes": 552688,
+          "sha256": "549b63a64f12f58165c186f2509601cf821fa4a5de7ab35d9414d421d60829b9"
+        },
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/390-catalog.png",
+          "bytes": 269515,
+          "sha256": "603f2ce34c7935063962f2fac2fdc84e1b73a7f15fd7f65782813a05840e43a2"
+        },
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/390-detail.png",
+          "bytes": 177037,
+          "sha256": "d043e77fe5f77ca9444c94af1fef90d0d984c69d59cc5adbae593114fdf9250d"
+        },
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/report.json",
+          "bytes": 7618,
+          "sha256": "f6ba088a60330c564c9fe0195bbd4e035e26ce8061c4dfa6b567850a20cdcc2b"
+        },
+        {
+          "path": "_temp/china-serving-runtime-4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e/artifacts/georgia-local/runtime-tests.tap",
+          "bytes": 3797,
+          "sha256": "3c3e449da467d7a95676b859a777438b0e5049b223470fa8b97c4e0aa5371139"
+        },
+        {
+          "path": "_temp/georgia-live-flow-runtime.json",
+          "bytes": 114291,
+          "sha256": "6df727cc1e386fa39efefc8c5f63bc5eea9fb95458ecc5b9cacd837235106793"
+        },
+        {
+          "path": "_temp/georgia-live-runtime-projection.json",
+          "bytes": 486,
+          "sha256": "7925949280e9dd9a67a5fb900f5e082e756be01ca18cf6f40c1766392d83ea16"
+        },
+        {
+          "path": "_temp/georgia-local-fixtures.json",
+          "bytes": 2989,
+          "sha256": "c9d048d53d8f79a20374151ae8019dff68ee5f03ce59379e72a03d2465ad5ce4"
+        },
+        {
+          "path": "_temp/georgia-prepared-layout.log",
+          "bytes": 2032,
+          "sha256": "9ae910712b884e628e5e54bf5c49bd528b3c86b8edca2508640443bcc76da1d7"
+        },
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-georgia-local-browser.json",
+          "bytes": 1396,
+          "sha256": "8266b3a33bfb6a16a50d6c4ed1b007694ff25a512e2e16b484acd2526c0ea7e1"
+        }
+      ]
+    },
+    {
+      "name": "release",
+      "id": 16037194755,
+      "zipBytes": 9520,
+      "zipSha256": "317e3f22d0375f0de3fedb440658475d78ce3a84069b757db13cc7ab878e921b",
+      "crcVerified": true,
+      "files": [
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-china-photo-release-report.json",
+          "bytes": 2613,
+          "sha256": "7a9f9b82b9f3ebb02edf622c76f542f5122f7be6fd8ec5185c78a03efd208375"
+        },
+        {
+          "path": "_temp/china-release-build/image-receipt.json",
+          "bytes": 31355,
+          "sha256": "56c026bc5ea65f2d803e05fad225c6d4d21c070ac5b3fd060adb16e73c296c65"
+        },
+        {
+          "path": "AvtoCena/AvtoCena/catalog-next-japan-source-failure-report.json",
+          "bytes": 1210,
+          "sha256": "f9fee5bc5a510321f2b4e71a5a7b4ceeba6d341efd51e6716fb2741fdef35fd2"
+        },
+        {
+          "path": "_temp/china-release-build/image-storage-proof.json",
+          "bytes": 1064,
+          "sha256": "313b1dcd9728062ee1b3ffd80e59331698d8f7658acd452f0fa2aae28e2f5c5f"
+        }
+      ]
+    }
+  ],
+  "currentAfterRecovery": {
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "georgiaGenerationId": "gen_georgia_47739901226_1",
+    "georgiaManifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759"
+  },
+  "limitations": [
+    "The live observation passed; the later failure did not export its original low-level exception.",
+    "Failed cycle omissions are not evidence of a failing browser predicate.",
+    "A new release requires the unchanged functional, authority, receipt and rollback gates."
+  ]
+}

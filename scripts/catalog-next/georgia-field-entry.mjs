@@ -2,8 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {types} from 'node:util';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
+import {safeParserStorageDiagnostic} from './parser-market-immutable-write.mjs';
 import {parserMarketScope} from './parser-market-scope.mjs';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
@@ -208,7 +210,18 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),privateFiles:saved.receipt.files.length,
    privateParts:saved.receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
    privateRawBytes:saved.receipt.totalBytes,privateStoredBytes:saved.receipt.storedBytes});
- }catch(error){report.status='failed';report.errorCode=safe(error);}
+ }catch(error){
+  report.status='failed';report.errorCode=safe(error);
+  // Preserve only the existing bounded transport schema. Observing an error
+  // must not evaluate arbitrary diagnostic accessors or change its outcome.
+  try{
+   const descriptor=error&&typeof error==='object'&&!types.isProxy(error)
+    ?Object.getOwnPropertyDescriptor(error,'storageDiagnostic'):undefined;
+   const storageDiagnostic=descriptor&&Object.hasOwn(descriptor,'value')&&!types.isProxy(descriptor.value)
+    ?safeParserStorageDiagnostic(descriptor.value):null;
+   if(storageDiagnostic)report.storageDiagnostic=storageDiagnostic;
+  }catch{}
+ }
  finally{if(directory)await fs.rm(directory,{recursive:true,force:true});}
  report.finishedAt=clock();return report;
 }

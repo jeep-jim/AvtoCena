@@ -180,10 +180,16 @@ async function runChild({root, script, args = [], env, cwd, timeout = 600000}) {
     child.once('close', code => { clearTimeout(timer); resolve(code); });
   });
 }
-async function health(runtimeSha) {
-  const response = await fetch('https://avtocena.com/api/health', {cache: 'no-store', signal: AbortSignal.timeout(15000)});
-  need(response.ok, 'health_status'); const value = await response.json();
-  need(value.ok === true && value.releaseSha === runtimeSha && value.calculationVersion === CALCULATION, 'health_identity');
+export async function checkedChinaDailyReleaseHealth(runtimeSha) {
+  const signal = AbortSignal.timeout(15000);
+  let response, value;
+  try { response = await fetch('https://avtocena.com/api/health', {cache: 'no-store', signal}); }
+  catch { throw Error('china_daily_release_health_' + (signal.aborted ? 'timeout' : 'transport')); }
+  need(response.ok, 'health_status');
+  try { value = await response.json(); }
+  catch { throw Error('china_daily_release_health_' + (signal.aborted ? 'timeout' : 'json')); }
+  need(value !== null && typeof value === 'object' && !Array.isArray(value)
+    && value.ok === true && value.releaseSha === runtimeSha && value.calculationVersion === CALCULATION, 'health_identity');
 }
 function decode(value, limit = 256 * 1024) {
   need(typeof value === 'string' && value.length <= (limit === 256 * 1024 ? 350000 : 4 * Math.ceil(limit / 3)), 'receipt_size');
@@ -258,7 +264,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     verifyCodeCompatibility: verifyChinaPhotoCodeRuntime,
     generationStorage: owner => createPrivateChinaGenerationStorage({owner, environment}),
     imageStorage: options => createPrivateChinaImageStorage({...options, environment}),
-    openSession: openChinaSshSession, runChild, health, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
+    openSession: openChinaSshSession, runChild, health: checkedChinaDailyReleaseHealth, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
     async inspectSavedActiveStabilityFailure({env}) {
       const {inspectSavedActiveStabilityFailure} = await import('./japan-usability-saved-failure-20261126.mjs');
       return inspectSavedActiveStabilityFailure({env: {
@@ -709,6 +715,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             need(exit === 0 && georgiaLocalLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce,
               generationManifestSha256:candidate.generationManifestSha256,oracleSha256,georgiaTarget:plan.georgiaTarget,
               startedAt,finishedAt:new Date().toISOString()}), 'georgia_live_binding');
+            await progress('code_georgia_browser_passed');
             speedRaw=raw;
             detailsRaw=Buffer.from(JSON.stringify({...details,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
               preservedKoreaTarget:plan.preservedKoreaTarget,preservedUaeTarget:plan.preservedUaeTarget,
@@ -1071,15 +1078,21 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               throw error;
             }
           }
-          await activeGuard(); await use.health(candidate.runtimeSha);
+          if (georgia) await progress('code_post_browser_authority');
+          await activeGuard();
+          if (georgia) await progress('code_post_browser_health');
+          await use.health(candidate.runtimeSha);
+          if (georgia) await progress('code_browser_evidence');
           const saved = await session.call('browser_evidence', {speedBase64: speedRaw.toString('base64'), detailsBase64: detailsRaw.toString('base64')});
           need(saved?.saved === true && saved.speedReportSha256 === hash(speedRaw) && saved.detailsReportSha256 === hash(detailsRaw), 'browser_persistence');
+          if (georgia) await progress('code_browser_accept');
           const outcome = await session.call('accept', {verdict: {release: candidate.runtimeSha, nonce, passed: true,
             functionalPassed: true, speedPassed: observedTiming ? null : true,
             ...(codeUpdate && japanCountAcceptance(servingPlan) !== undefined ? {countAcceptance: japanCountAcceptance(servingPlan)} : {}),
             ...(observedTiming ? {timingPolicy, speedGateRequired: false, timingObserved: true} : {}),
             reportSha256: hash(Buffer.concat([speedRaw, detailsRaw])),
             speedReportSha256: hash(speedRaw), detailsReportSha256: hash(detailsRaw)}});
+          if (georgia) await progress('code_host_receipt_validation');
           need(outcome?.accepted === true && HASH.test(outcome.hostReceiptSha256 ?? '')
             && hash(decode(outcome.hostReceiptBase64)) === outcome.hostReceiptSha256, 'host_acceptance');
           const proof = {kind: 'china-accepted-proof-v1', hostReceiptBase64: outcome.hostReceiptBase64, hostReceiptSha256: outcome.hostReceiptSha256};
@@ -1087,6 +1100,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           const receipt = JSON.parse(decode(outcome.hostReceiptBase64));
           need(receipt.nonce === nonce && receipt.browser.reportSha256 === hash(Buffer.concat([speedRaw, detailsRaw])), 'host_browser_binding');
           acceptedReceiptSha256 = outcome.hostReceiptSha256;
+          if (georgia) await progress('code_host_receipt_validated');
           return {kind: 'accepted', evidence: {...proof, browserSpeedBytes: speedRaw, browserDetailsBytes: detailsRaw}};
         },
         async afterCommit({accepted, intent, assertAuthority: committedAuthority}) {

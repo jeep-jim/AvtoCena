@@ -1,0 +1,260 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {checkedChinaDailyReleaseHealth} from '../scripts/catalog-next/daily-release.mjs';
+import {validateChinaGenerationReference} from '../scripts/catalog-next/china-state.mjs';
+import {georgiaLocalLiveAcceptancePassed} from '../scripts/catalog-next/georgia-local-code-browser.mjs';
+import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
+import {GEORGIA_FILTER_EXACT_SOURCE_PROOF, GEORGIA_FILTER_RETAINED_IMAGE,
+  GEORGIA_FILTER_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
+import {japanCountAcceptance} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
+import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
+
+const CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90';
+const hash = value => createHash('sha256').update(value).digest('hex');
+const runtimeSha = GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
+const healthBody = releaseSha => ({ok: true, releaseSha, calculationVersion: CALCULATION});
+const source = await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
+const phases = ['code_georgia_browser_passed', 'code_post_browser_authority', 'code_post_browser_health',
+  'code_browser_evidence', 'code_browser_accept', 'code_host_receipt_validation', 'code_host_receipt_validated'];
+
+function healthFixture(t, {fetchError, jsonError, aborted = false, body = healthBody(runtimeSha), ok = true} = {}) {
+  const controller = new AbortController();
+  if (aborted) controller.abort();
+  const calls = [];
+  t.mock.method(AbortSignal, 'timeout', milliseconds => {
+    assert.equal(milliseconds, 15000); calls.push('deadline'); return controller.signal;
+  });
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://avtocena.com/api/health');
+    assert.deepEqual(options, {cache: 'no-store', signal: controller.signal});
+    calls.push('fetch');
+    if (fetchError !== undefined) throw fetchError;
+    return {ok, async json() { calls.push('json'); if (jsonError !== undefined) throw jsonError; return body; }};
+  });
+  return {calls, controller};
+}
+
+test('health retains its single no-store GET, owned 15 second deadline and exact release/calculation gates', async t => {
+  const fixture = healthFixture(t);
+  assert.equal(await checkedChinaDailyReleaseHealth(runtimeSha), undefined);
+  assert.deepEqual(fixture.calls, ['deadline', 'fetch', 'json']);
+});
+
+for (const [name, change, code] of [
+  ['HTTP status', {ok: false}, 'health_status'],
+  ['false identity', {body: {...healthBody(runtimeSha), ok: false}}, 'health_identity'],
+  ['other release', {body: healthBody('f'.repeat(40))}, 'health_identity'],
+  ['other calculation', {body: {...healthBody(runtimeSha), calculationVersion: 'e'.repeat(64)}}, 'health_identity'],
+  ['null JSON', {body: null}, 'health_identity'],
+  ['array JSON', {body: []}, 'health_identity'],
+  ['primitive JSON', {body: 'PRIVATE_HEALTH_BODY'}, 'health_identity'],
+]) test('health rejects ' + name + ' without exposing the response', async t => {
+  const fixture = healthFixture(t, change);
+  await assert.rejects(checkedChinaDailyReleaseHealth(runtimeSha), {message: 'china_daily_release_' + code});
+  if (change.ok === false) assert.deepEqual(fixture.calls, ['deadline', 'fetch']);
+});
+
+for (const [stage, aborted, expected] of [
+  ['fetch', false, 'transport'], ['fetch', true, 'timeout'],
+  ['json', false, 'json'], ['json', true, 'timeout'],
+]) test('health maps ' + stage + ' failure using only its owned signal: ' + expected, async t => {
+  let reads = 0;
+  const error = new Proxy({}, {get() { reads++; throw Error('PRIVATE_EXCEPTION_ACCESS'); }});
+  const fixture = healthFixture(t, {[stage + 'Error']: error, aborted});
+  await assert.rejects(checkedChinaDailyReleaseHealth(runtimeSha), error => {
+    assert.equal(error.message, 'china_daily_release_health_' + expected);
+    assert.equal(Object.hasOwn(error, 'cause'), false);
+    assert.doesNotMatch(String(error), /PRIVATE/);
+    return true;
+  });
+  assert.equal(reads, 0, 'no arbitrary exception field, proxy trap or raw text is inspected');
+  assert.equal(fixture.calls.filter(value => value === 'fetch').length, 1, 'no retry is introduced');
+});
+
+for (const stage of ['fetch', 'json']) test('an error named TimeoutError cannot impersonate the owned ' + stage + ' timeout', async t => {
+  healthFixture(t, {[stage + 'Error']: Object.assign(Error('PRIVATE_ENDPOINT_TOKEN'), {name: 'TimeoutError'})});
+  await assert.rejects(checkedChinaDailyReleaseHealth(runtimeSha),
+    {message: 'china_daily_release_health_' + (stage === 'fetch' ? 'transport' : 'json')});
+});
+
+test('a real abort during response-body consumption retains the finite timeout code', async t => {
+  const controller = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', ms => { assert.equal(ms, 15000); return controller.signal; });
+  t.mock.method(globalThis, 'fetch', async (_, {signal}) => {
+    assert.equal(signal, controller.signal);
+    return {ok: true, async json() { controller.abort(); throw Error('PRIVATE_BODY_ABORT'); }};
+  });
+  await assert.rejects(checkedChinaDailyReleaseHealth(runtimeSha), {message: 'china_daily_release_health_timeout'});
+});
+
+function exactBlock(start, end) {
+  assert.equal(source.split(start).length, 2, 'production block must have exactly one start');
+  const offset = source.indexOf(start), finish = source.indexOf(end, offset);
+  assert(finish > offset, 'production block must have its unchanged following boundary');
+  return source.slice(offset, finish);
+}
+// Run the exact production Georgia browser block and final activation tail.
+// The preceding stage/image/SSH startup is deliberately outside this unit fixture.
+// Live report and accepted receipt validators below are real, unchanged imports;
+// only the child/host transport and authority capabilities are local substitutes.
+const browserBlock = exactBlock("          if (georgia) {\n            await activeGuard(); await progress('code_georgia_browser');",
+  '          if (green) {');
+const finalBlock = exactBlock("          if (georgia) await progress('code_post_browser_authority');",
+  '        },\n        async afterCommit(');
+
+async function postBrowserFixture(t, {georgia = true, failure} = {}) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'code-post-browser-'));
+  t.after(() => fs.rm(directory, {recursive: true, force: true}));
+  const browserDirectory = path.join(directory, 'browser'); await fs.mkdir(browserDirectory);
+  const oraclePath = path.join(directory, 'oracle.json'), oracle = Buffer.from('{"syntheticExpectations":true}\n');
+  await fs.writeFile(oraclePath, oracle);
+  const candidate = validateChinaGenerationReference({market: 'china', generationId: 'gen_china_100_1',
+    owner: {runId: '100', attempt: '1', revision: '9'.repeat(40)}, receiptSha256: hash('private receipt fixture'),
+    sourceDescriptorSha256: hash('source fixture'), generationManifestSha256: hash('generation fixture'),
+    sourceCursor: 100, sourceObservedAt: '2026-12-06T10:00:00.000Z',
+    runtimeSha: georgia ? runtimeSha : '2'.repeat(40), pricingRuntimeSha: GEORGIA_FILTER_RETAINED_SERVING_PLAN.pricingRuntimeSha,
+    imageId: 'sha256:' + '5'.repeat(64)});
+  const plan = {codeScope: georgia ? GEORGIA_LOCAL_CODE_SCOPE : 'catalog-photo-recovery-v1',
+    georgiaTarget: {generationId: 'gen_georgia_123_1', manifestSha256: 'a'.repeat(64)},
+    preservedKoreaTarget: {generationId: 'gen_korea_123_1', manifestSha256: 'b'.repeat(64)},
+    preservedUaeTarget: {generationId: 'gen_uae_123_1', manifestSha256: 'c'.repeat(64)},
+    preservedGreenTarget: {generationId: 'gen_green_123_1', manifestSha256: 'd'.repeat(64)}};
+  const nonce = 'a'.repeat(32), events = [], logs = [];
+  let acceptedCalls = 0, authorityCalls = 0;
+  const timingPolicy = GEORGIA_LOCAL_TIMING_POLICY;
+  const healthOptions = failure?.startsWith('health_')
+    ? failure === 'health_json' ? {jsonError: Error('PRIVATE_HEALTH_BODY')}
+      : {fetchError: Error('PRIVATE_HEALTH_ENDPOINT'), aborted: failure === 'health_timeout'} : {};
+  healthFixture(t, {...healthOptions, body: healthBody(candidate.runtimeSha)});
+  const session = {async call(method, args) {
+    events.push('host:' + method);
+    if (method === 'browser_evidence') {
+      const speed = Buffer.from(args.speedBase64, 'base64'), details = Buffer.from(args.detailsBase64, 'base64');
+      if (failure === 'evidence_transport') throw Error('china_ssh_closed');
+      return {saved: true, speedReportSha256: failure === 'persistence' ? 'f'.repeat(64) : hash(speed), detailsReportSha256: hash(details)};
+    }
+    assert.equal(method, 'accept'); acceptedCalls++;
+    if (failure === 'accept') throw Error('china_host_browser_state');
+    const receipt = {version: 1, kind: 'china-host-acceptance-v1', release: candidate.runtimeSha,
+      pricingRuntimeSha: candidate.pricingRuntimeSha, generationId: candidate.generationId,
+      generationManifestSha256: candidate.generationManifestSha256, privateGenerationReceiptSha256: candidate.receiptSha256,
+      sourceDescriptorSha256: candidate.sourceDescriptorSha256, imageId: candidate.imageId,
+      sourceCursor: candidate.sourceCursor, sourceObservedAt: candidate.sourceObservedAt, nonce,
+      acceptedAt: '2026-12-07T07:00:00.000Z', retainedContainerId: '7'.repeat(64), browser: args.verdict,
+      transition: 'code-update', previousAcceptedETag: '"fixture-prior"', previousAcceptedStateSha256: hash('prior'),
+      retainedRuntimeSha: GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime, retainedImageId: GEORGIA_FILTER_RETAINED_IMAGE,
+      ...(georgia ? {codeScope: GEORGIA_LOCAL_CODE_SCOPE, acceptancePolicy: timingPolicy,
+        georgiaTarget: plan.georgiaTarget, preservedKoreaTarget: plan.preservedKoreaTarget,
+        preservedUaeTarget: plan.preservedUaeTarget, preservedGreenTarget: plan.preservedGreenTarget, georgiaRows: 14600,
+        georgiaBundledKnowledge: {version: 1, kind: 'georgia-accepted-bundled-knowledge-v1',
+          runtimeSha: '1d5bb7455c162a65bf06e1b20f392122badfad66', runtimeTree: '7cd6380a11f4daf812974b06b44cc3aa0cb81248',
+          imageId: GEORGIA_FILTER_RETAINED_IMAGE,
+          gitInventorySha256: '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393',
+          receiptSha256: hash('knowledge fixture'), files: 250, bytes: 10000, verifiedArchiveFiles: 270,
+          verifiedArchiveBytes: 20000, archivesRead: 7, rootFilesystemReadOnly: false,
+          mountOverridesPresent: false, filesystemEqualityVerified: true}} : {})};
+    if (failure === 'receipt_identity') receipt.pricingRuntimeSha = 'f'.repeat(40);
+    if (failure === 'receipt_browser') receipt.browser.nonce = receipt.nonce = 'e'.repeat(32);
+    const raw = Buffer.from(JSON.stringify(receipt));
+    return {accepted: true, hostReceiptBase64: raw.toString('base64'),
+      hostReceiptSha256: failure === 'receipt_checksum' ? 'f'.repeat(64) : hash(raw)};
+  }};
+  const use = {async health(release) { events.push('health'); await checkedChinaDailyReleaseHealth(release); },
+    async runChild({script, env}) {
+      assert.equal(path.basename(script), 'georgia-local-live.mjs'); events.push('child:georgia');
+      const report = {version: 1, kind: 'georgia-local-browser-v1', codeScope: GEORGIA_LOCAL_CODE_SCOPE,
+        release: env.EXPECTED_RELEASE_SHA, nonce: env.VERIFICATION_NONCE,
+        generationManifestSha256: candidate.generationManifestSha256, oracleSha256: hash(await fs.readFile(env.ORACLE_PATH)),
+        georgiaTarget: {generationId: env.GEORGIA_GENERATION_ID, manifestSha256: env.GEORGIA_MANIFEST_SHA256},
+        timingPolicy, speedGateRequired: false, speedPassed: null, timingObserved: true, passed: true,
+        catalogPassed: true, filterPassed: failure !== 'browser', paginationPassed: true, sameCityDetailPassed: true,
+        backNavigationPassed: true, emptyComplete: false, detailCase: 'priced', identityPassed: true,
+        readOnlyBrowserFence: true, generationPinnedPassed: true, productionMutations: 0, directSupplierApiRequests: 0,
+        unexpectedRequests: 0, apiRequests: 6, siteRequests: 50, elapsedMs: 1500, checkedAt: new Date().toISOString()};
+      await fs.writeFile(env.OUTPUT, JSON.stringify(report)); return 0;
+    }};
+  const fixture = {fs, path, Buffer, Date, hash, georgia, use, session, plan, servingPlan: plan,
+    root: directory, browserDirectory, browserEnv: {}, oraclePath, candidate, nonce,
+    detailsPath: path.join(browserDirectory, 'details.json'), details: {version: 1, kind: 'georgia-code-browser-details-v1',
+      passed: false, release: candidate.runtimeSha, nonce, generationManifestSha256: candidate.generationManifestSha256,
+      timingPolicy, speedGateRequired: false, speedPassed: null, timingObserved: false,
+      retainedChinaOraclePassed: true, unrelatedBrowserBenchmarksExecuted: false, oracleSha256: hash(oracle)},
+    speedRaw: Buffer.from('existing non-Georgia speed fixture'), detailsRaw: Buffer.from('existing non-Georgia details fixture'),
+    observedTiming: georgia, codeUpdate: true, timingPolicy, acceptedReceiptSha256: undefined,
+    HASH: /^[a-f0-9]{64}$/, georgiaLocalLiveAcceptancePassed, japanCountAcceptance, validateChinaGenerationReference,
+    need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
+    decode(value) {
+      assert.equal(typeof value, 'string'); assert(value.length <= 350000);
+      const raw = Buffer.from(value, 'base64'); assert(raw.length > 0 && raw.length <= 256 * 1024);
+      assert.equal(raw.toString('base64'), value); return raw;
+    },
+    async activeGuard() {
+      authorityCalls++; events.push('guard');
+      if (failure === 'authority' && authorityCalls === 2) throw Error('china_fixture_authority_lost');
+    },
+    async progress(phase) { events.push('phase:' + phase); logs.push({phase, market: 'china', applicationBuilds: 0}); },
+  };
+  const execute = new Function(...Object.keys(fixture), 'return async function() {\n' + browserBlock + finalBlock + '\n};')(...Object.values(fixture));
+  return {execute, events, logs, candidate, acceptedCalls: () => acceptedCalls};
+}
+
+test('exact Georgia post-browser source emits bounded phases in authority, health, evidence, acceptance and receipt order', async t => {
+  const fixture = await postBrowserFixture(t), result = await fixture.execute();
+  assert.equal(result.kind, 'accepted');
+  validateChinaGenerationReference({...fixture.candidate, proof: {
+    kind: result.evidence.kind, hostReceiptBase64: result.evidence.hostReceiptBase64,
+    hostReceiptSha256: result.evidence.hostReceiptSha256}}, {requireAccepted: true});
+  assert.deepEqual(fixture.events, ['guard', 'phase:code_georgia_browser', 'child:georgia',
+    'phase:code_georgia_browser_passed', 'phase:code_post_browser_authority', 'guard',
+    'phase:code_post_browser_health', 'health', 'phase:code_browser_evidence', 'host:browser_evidence',
+    'phase:code_browser_accept', 'host:accept', 'phase:code_host_receipt_validation', 'phase:code_host_receipt_validated']);
+  assert.deepEqual(fixture.logs.map(row => row.phase), ['code_georgia_browser', ...phases]);
+  for (const row of fixture.logs) assert.deepEqual(Object.keys(row).sort(), ['applicationBuilds', 'market', 'phase']);
+  assert.doesNotMatch(JSON.stringify(fixture.logs), /PRIVATE|nonce|https:|receiptSha|sourceDescriptor/);
+});
+
+for (const [failure, lastPhase, code, acceptCalls] of [
+  ['browser', 'code_georgia_browser', 'china_daily_release_georgia_live_binding', 0],
+  ['authority', 'code_post_browser_authority', 'china_fixture_authority_lost', 0],
+  ['health_transport', 'code_post_browser_health', 'china_daily_release_health_transport', 0],
+  ['health_timeout', 'code_post_browser_health', 'china_daily_release_health_timeout', 0],
+  ['health_json', 'code_post_browser_health', 'china_daily_release_health_json', 0],
+  ['evidence_transport', 'code_browser_evidence', 'china_ssh_closed', 0],
+  ['persistence', 'code_browser_evidence', 'china_daily_release_browser_persistence', 0],
+  ['accept', 'code_browser_accept', 'china_host_browser_state', 1],
+  ['receipt_checksum', 'code_host_receipt_validation', 'china_daily_release_host_acceptance', 1],
+  ['receipt_identity', 'code_host_receipt_validation', 'china_state_host_binding', 1],
+  ['receipt_browser', 'code_host_receipt_validation', 'china_daily_release_host_browser_binding', 1],
+]) test('post-browser diagnostic stops at the original failed gate: ' + failure, async t => {
+  const fixture = await postBrowserFixture(t, {failure});
+  await assert.rejects(fixture.execute(), {message: code});
+  assert.equal(fixture.logs.at(-1).phase, lastPhase);
+  assert.equal(fixture.acceptedCalls(), acceptCalls);
+  assert.equal(fixture.logs.some(row => row.phase === 'code_host_receipt_validated'), false);
+  assert.doesNotMatch(JSON.stringify(fixture.logs), /PRIVATE|nonce|https:|receiptSha|sourceDescriptor/);
+});
+
+test('the non-Georgia tail keeps the prior operation order and emits no new phases', async t => {
+  const fixture = await postBrowserFixture(t, {georgia: false}), result = await fixture.execute();
+  assert.equal(result.kind, 'accepted');
+  assert.deepEqual(fixture.events, ['guard', 'health', 'host:browser_evidence', 'host:accept']);
+  assert.deepEqual(fixture.logs, []);
+});
+
+test('reviewed diagnostics reverse exactly while the historical installer and original acceptance gates remain frozen', () => {
+  const expected = '66e7cdf62ba307658a389b9983a9531ea2d71155b2e873f30b63dd70ab881bc9';
+  assert.equal(hash(projectGeorgiaDailyRelease(source)), expected);
+  for (const phase of phases) assert.throws(() => projectGeorgiaDailyRelease(source.replace(phase, phase + '_unreviewed')),
+    /Georgia diagnostics delta must match/);
+  assert.throws(() => projectGeorgiaDailyRelease(source.replace('const signal = AbortSignal.timeout(15000)',
+    'const signal = AbortSignal.timeout(15001)')), /Georgia diagnostics delta must match/);
+  assert.throws(() => projectGeorgiaDailyRelease(source.replace("if (georgia) await progress('code_browser_accept')",
+    "if (true) await progress('code_browser_accept')")), /Georgia diagnostics delta must match/);
+  assert.notEqual(hash(projectGeorgiaDailyRelease(source.replace('need(saved?.saved === true', 'need(true || saved?.saved === true'))), expected);
+  assert.notEqual(hash(projectGeorgiaDailyRelease(source.replace('validateChinaGenerationReference({...candidate, proof}, {requireAccepted: true});',
+    'validateChinaGenerationReference({...candidate, proof});'))), expected);
+});
