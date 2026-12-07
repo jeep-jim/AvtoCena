@@ -1,1 +1,5 @@
-{"version":1,"operation":"prepare-georgia-saved-fields-v1","approvedSourceSha":"963825274a3a931707295ce1f840335d66aae2c6"}
+{
+  "version": 1,
+  "operation": "prepare-georgia-saved-fields-v1",
+  "approvedSourceSha": "a45c5074c42f3c415ba12e7c413c70750df554b3"
+}
