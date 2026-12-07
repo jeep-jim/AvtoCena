@@ -41,7 +41,8 @@ import { catalogFilterOptions } from "@/lib/catalog/filter-options";
 import { CATALOG_MARKET_LABELS, PUBLIC_CATALOG_MARKETS } from "@/lib/catalog/runtime-config";
 
 import { auctionGradeColorClass } from "@/lib/catalog/auction-grade-color";
-import { auctionGradeSelections } from "@/lib/catalog/auction-grade-filter";
+import { AUCTION_GRADE_VALUES, auctionGradeSelections } from "@/lib/catalog/auction-grade-filter";
+import { normalizeJapanCatalogParams } from "@/lib/catalog/catalog-filter-query";
 
 type Option = { value: string; label: string };
 type Facets = { makes: string[]; models: Array<{ make: string; model: string; aliases?: string[] }>; markets?: string[]; bodyTypes?: string[]; fuels?: string[]; transmissions?: string[]; drives?: string[] };
@@ -137,7 +138,7 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   </div>;
 }
 
-const auctionGrades: Option[] = [{ value: "", label: "Любая оценка" }, ...["S", "6", "5.5", "5", "4.5", "4", "3.5", "3", "2", "1", "0", "R", "RA", "RB", "***", "**", "*", "A", "B", "C", "D", "E", "F", "0.5", "1.5", "2.5", "6.5", "7", "8", "9", "10"].map(value => ({ value, label: `Оценка ${value}` }))];
+const auctionGrades: Option[] = [{ value: "", label: "Любая оценка" }, ...AUCTION_GRADE_VALUES.map(value => ({ value, label: `Оценка ${value}` }))];
 
 function AuctionGradeSelect({value, onChange}: {value: string; onChange: (value: string) => void}) {
   const [open, setOpen] = useState(false);
@@ -331,7 +332,8 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 }
 
 
-export function CatalogFilters({ initial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+  const initial=useMemo(()=>rawInitial.market==='japan'&&rawInitial.stock!=='green'?normalizeJapanCatalogParams(rawInitial):rawInitial,[rawInitial]);
   const dealer=useDealerBrowsing();
   const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
   const selectedCity=useSelectedCity(georgiaCatalogCity("/cars",new URLSearchParams(initial).toString())??japanCatalogCity("/cars",new URLSearchParams(initial).toString())??"");

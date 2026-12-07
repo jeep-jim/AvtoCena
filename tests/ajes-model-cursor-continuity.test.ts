@@ -10,6 +10,7 @@ import {resolveAjesQueryModels} from '../apps/web/lib/catalog/ajes-model-resolut
 import {resolveAjesMakeSelection} from '../apps/web/lib/catalog/ajes-make-resolution';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
+import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower,japanPowerFilterSummary} from '../apps/web/lib/catalog/japan-source-power';
 import {createAjesSourceCountSummary} from '../apps/web/lib/catalog/ajes-source-count';
 
@@ -83,6 +84,7 @@ function fixture(t:any,size=96){
   return {...await resolve(query,state.directory,names),makeDirectoryUnavailable:false};
  };
  const bindings={
+  normalizeJapanCatalogParams,
   readAjesSourceSelection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},assertAjesJapanMarket:(market:unknown)=>assert.equal(market,'japan'),
   ajesResultFilter,readAjesPublicEvidenceSnapshot:async()=>snapshot(),

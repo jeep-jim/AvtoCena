@@ -1,4 +1,5 @@
 import {assertAjesJapanMarket} from '@/lib/catalog/ajes-access-policy';
+import {normalizeJapanCatalogParams} from '@/lib/catalog/catalog-filter-query';
 import {catalogSearchHeading} from '@/lib/catalog/catalog-routes';
 import {canonicalCatalogBrand,catalogBrandSelections} from '@/lib/catalog/brands';
 import {Suspense} from 'react';
@@ -22,6 +23,7 @@ import {ajesSsrReadEvidence} from '@/lib/catalog/ajes-ssr-read-evidence';
 import {ajesCountText,ajesVisibleCount,ajesPaginationCountText,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 type Params=Record<string,string|string[]|undefined>;
 export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;embedded?:boolean;dealer?:DealerBrowsingContext|null}){
+ params=normalizeJapanCatalogParams(params);
  const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));assertAjesJapanMarket(initial.market);const market='japan';const label='Япония';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
  if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
  let result:Awaited<ReturnType<typeof readAjesCatalogPage>>|undefined,error='',failedReceipt:unknown,refreshRequired=false;

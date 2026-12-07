@@ -237,7 +237,7 @@ test('the actual catalog dispatch preserves Japanese source params before AJ, le
 
 test('the streamed Japan rail keeps visible makes and reads whole inventory without claiming empty completeness',async()=>{
  const file='apps/web/components/catalog/AjesCatalog.tsx',text=readFileSync(file,'utf8'),stubs:Record<string,string>={};
- const real=new Set(['react','@/lib/catalog/ajes-access-policy','@/lib/catalog/ajes-count-display','@/lib/catalog/ajes-ssr-read-evidence','@/lib/catalog/brands']);
+ const real=new Set(['react','@/lib/catalog/ajes-access-policy','@/lib/catalog/ajes-count-display','@/lib/catalog/ajes-ssr-read-evidence','@/lib/catalog/brands','@/lib/catalog/catalog-filter-query']);
  for(const match of text.matchAll(/import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["']([^"']+)["']/g)){
   if(real.has(match[2]))continue;
   stubs[match[2]]=match[1].split(',').map(name=>name.trim().split(/\s+as\s+/)[0]).filter(Boolean).map(name=>`export function ${name}(){}`).join('\n');

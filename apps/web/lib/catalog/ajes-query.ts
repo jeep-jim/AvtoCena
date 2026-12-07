@@ -12,6 +12,8 @@ import {parseCatalogSort} from './catalog-sort';
 import {JAPAN_MIN_MODEL_YEAR} from './japan-year-policy';
 import {parseEngineCc} from './engine-input';
 import {auctionGradeLabel} from './japan-export-restriction';
+import {AUCTION_GRADE_VALUES} from './auction-grade-filter';
+import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {heavyVehicleSqlExclusion,knownHeavyVehicleFamily} from './heavy-vehicle-families';
 /** Supplier SQL is generated here only; callers cannot supply SQL or column names. */
 export type AjesTable = 'stats' | 'main';
@@ -134,7 +136,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
     const selected=q.auctionGrade.split('|'),grades=selected.map(auctionGradeLabel);
     // Use the same finite source-grade alphabet as the picker, including stars
     // and legacy decimal commas, without relaxing make/model SQL validation.
-    if(selected.length>20||grades.some(grade=>!grade))throw new AjesInputError();
+    if(selected.length>AUCTION_GRADE_VALUES.length||grades.some(grade=>!grade))throw new AjesInputError();
     where.push(`rate in (${[...new Set(grades)].map(grade=>`'${grade}'`).join(',')})`);
   }
 
@@ -291,6 +293,7 @@ export class AjesFilterUnavailable extends Error {constructor(){super('ajes_filt
 const first=(v:unknown)=>Array.isArray(v)?String(v[0]??''):v==null?'':String(v);
 export function ajesCatalogQuery(params:Record<string,unknown>):AjesQuery {
  assertAjesJapanMarket(params.market);
+ params=normalizeJapanCatalogParams(params);
  const q:AjesQuery={table:'stats',page:1,pageSize:24};
  for(const k of ['make','model','color','fuel','transmission','drive','auctionGrade','chassis','frameNumber','lotNumber'] as const){const v=first(params[k]);if(v)q[k]=v;}
  if(q.table==='stats'&&first(params.salePeriod))q.salePeriod=first(params.salePeriod);

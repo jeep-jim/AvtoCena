@@ -190,7 +190,8 @@ test('every displayed auction grade can be queried without relaxing SQL input va
  const grades=['S','6','5.5','5','4.5','4','3.5','3','2','1','0','R','RA','RB','***','**','*','A','B','C','D','E','F','0.5','1.5','2.5','6.5','7','8','9','10'];
  for(const grade of grades)assert.ok(ajesQuery({auctionGrade:grade}).sql.includes(`rate in ('${grade}')`),grade);
  assert.ok(ajesQuery({auctionGrade:'rb|***|4,5|RB'}).sql.includes("rate in ('RB','***','4.5')"));
- for(const auctionGrade of ["5') or 1=1 --",'5;drop','****','11','7.5','5|','|5',Array(21).fill('5').join('|')])assert.throws(()=>ajesQuery({auctionGrade}),/ajes_invalid_query/);
+ assert.ok(ajesQuery({auctionGrade:grades.join('|')}).sql.includes(`rate in (${grades.map(grade=>`'${grade}'`).join(',')})`));
+ for(const auctionGrade of ["5') or 1=1 --",'5;drop','****','11','7.5','5|','|5',Array(32).fill('5').join('|')])assert.throws(()=>ajesQuery({auctionGrade}),/ajes_invalid_query/);
  for(const field of ['make','model','modelFamilies'] as const)assert.throws(()=>ajesQuery({[field]:'*'}),/ajes_invalid_query/);
 });
 

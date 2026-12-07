@@ -584,6 +584,21 @@ html[data-theme="light"] .ac-range-value-option {
 
 /* Shared filter geometry; theme colors are changed only by the light rule above. */
 html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) button.ac-filter-control {padding-right:15px!important}
+
+/* Text fields nested inside a control (notably the chassis picker) must not
+   inherit the global white input text. Set both paints for mobile WebKit. */
+html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet)
+  :is(input.ac-filter-control,input.ac-filter-search,.ac-filter-control > input) {
+  color: var(--ac-text) !important;
+  -webkit-text-fill-color: var(--ac-text) !important;
+  caret-color: var(--ac-text);
+}
+html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet)
+  :is(input.ac-filter-control,input.ac-filter-search,.ac-filter-control > input)::placeholder {
+  color: var(--ac-muted) !important;
+  -webkit-text-fill-color: var(--ac-muted) !important;
+  opacity: 1;
+}
 .ac-filter-leading-icon {flex:none;width:17px;height:17px}
 .ac-filter-color-spectrum {flex:none;width:18px;height:18px;border-radius:50%;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
 @media(min-width:1024px){

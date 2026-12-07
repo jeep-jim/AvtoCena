@@ -12,6 +12,7 @@ import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
 import {ajesErrorResponse,createAjesPipelineFailureDiagnostic,type AjesPipelineFailureDiagnostic} from '@/lib/catalog/ajes-error-response';
 import {readAjesCatalogPage,readAjesCountSummary,withAjesCount} from '@/lib/catalog/ajes-catalog';
+import {japanCatalogSearchParams} from '@/lib/catalog/catalog-filter-query';
 import { readCatalogMarketPage } from "@/lib/catalog/market-page";
 import { PUBLIC_CATALOG_MARKET_SET } from "@/lib/catalog/runtime-config";
 import type { CatalogMarket } from "@/lib/catalog/types";
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
     try{
       const phases=new Map<string,number>();
       const measure=(stage:string,ms:number)=>{if(Number.isFinite(ms)&&ms>=0)phases.set(stage,(phases.get(stage)||0)+ms);};
-      const params=Object.fromEntries(p);
+      const params=japanCatalogSearchParams(p);
       const summary=p.get('countOnly')==='1'?await readAjesCountSummary(JSON.stringify(params)):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
