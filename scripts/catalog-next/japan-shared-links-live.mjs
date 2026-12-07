@@ -79,6 +79,36 @@ export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,
 export function initializeJapanSharedLinksTheme(){
  if(globalThis.location?.origin==='https://avtocena.com')globalThis.localStorage.setItem('avtocena_theme','light');
 }
+export function japanSharedLinksFailureDiagnostic(error,{phase,viewport,budgetExceeded=false}){
+ const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;
+ return {phase,viewport,errorCode:budgetExceeded?'japan_shared_links_live_budget':
+  typeof message==='string'&&/^japan_shared_links_live_[a-z_]+$/.test(message)?message:'japan_shared_links_live_operation_failed'};
+}
+// Routing disables the browser HTTP cache. Observe each loaded document at
+// both widths before the next real navigation, preserving the same request cap.
+export async function observeJapanSharedLinksNavigations({page,observe,checkLightTheme,observeMultiChassis,onPosition}){
+ async function position(phase,viewport){onPosition({phase,viewport});await page.setViewportSize({width:viewport,height:1000});}
+ async function both(phase,check){for(const width of [390,1280]){await position(phase,width);await check(width);}}
+ await position('first_page_browser',390);
+ // Explicit page=1 creates a distinct history entry despite legacy redirects.
+ const firstPageResponse=await page.goto(CANONICAL_URL+'&page=1',{waitUntil:'domcontentloaded'});
+ need(firstPageResponse?.status()===200,'catalog_http');await both('first_page_browser',()=>observe('explicit_first_page'));
+ const previousUrl=page.url();need(new URL(previousUrl).searchParams.get('page')==='1','pagination_query');
+ await position('legacy_browser',390);const legacyResponse=await page.goto(LEGACY_URL,{waitUntil:'domcontentloaded'});
+ need(legacyResponse?.status()===200&&page.url()!==previousUrl,'catalog_http');await both('legacy_browser',()=>observe('legacy'));
+ await position('back',390);await page.goBack({waitUntil:'domcontentloaded'});need(page.url()===previousUrl,'back');
+ await both('back',()=>observe('back'));
+ // This document really starts and hydrates at desktop width before resizing.
+ await position('canonical_browser',1280);const canonicalResponse=await page.goto(CANONICAL_URL,{waitUntil:'domcontentloaded'});
+ need(canonicalResponse?.status()===200,'catalog_http');
+ await page.waitForFunction(()=>document.querySelector('button[aria-label="Открыть фильтры"]')?.disabled===false);
+ await both('canonical_browser',async width=>{
+  await observe('canonical');onPosition({phase:'light_theme',viewport:width});await checkLightTheme(width);
+ });
+ await position('multi_chassis_browser',390);const multiResponse=await page.goto(MULTI_LEGACY_URL,{waitUntil:'domcontentloaded'});
+ need(multiResponse?.status()===200&&japanSharedLinksFilterUrlMatches(page.url(),{page:1,chassisCodes:MULTI_CHASSIS}),'multi_catalog_http');
+ await both('multi_chassis_browser',observeMultiChassis);
+}
 /** Public GET/HEAD observations only. No supplier URL, authenticated session,
  * production mutation, or inventory refresh is available to this runner. */
 export async function runJapanSharedLinksLive({environment=process.env,fetcher=globalThis.fetch}={}){
@@ -186,20 +216,8 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
    const observation={label,width:viewport,rows:rows.length,idsSha256:hash(JSON.stringify(observedIds)),countStatus:await count.getAttribute('data-japan-count-status')};
    report.browserObservations.push(observation);return observation;
   }
-  for(const width of [390,1280]){
-   viewport=width;await page.setViewportSize({width,height:1000});
-   // The legacy URL redirects to the canonical URL. Two visits to that same
-   // destination do not create a distinct history entry in Chromium. Use the
-   // real explicit first-page route, whose filters must survive middleware.
-   phase='first_page_browser';const firstPageResponse=await page.goto(CANONICAL_URL+'&page=1',{waitUntil:'domcontentloaded'});
-   need(firstPageResponse?.status()===200,'catalog_http');await observe('explicit_first_page');
-   const previousUrl=page.url();need(new URL(previousUrl).searchParams.get('page')==='1','pagination_query');
-   phase='legacy_browser';const legacyResponse=await page.goto(LEGACY_URL,{waitUntil:'domcontentloaded'});
-   need(legacyResponse?.status()===200&&page.url()!==previousUrl,'catalog_http');await observe('legacy');
-   phase='back';await page.goBack({waitUntil:'domcontentloaded'});need(page.url()===previousUrl,'back');await observe('back');
-   phase='canonical_browser';const canonicalResponse=await page.goto(CANONICAL_URL,{waitUntil:'domcontentloaded'});
-   need(canonicalResponse?.status()===200,'catalog_http');await observe('canonical');
-   phase='light_theme';if(width===390){const button=page.locator('button[aria-label="Открыть фильтры"]').first();await button.waitFor({state:'visible'});await button.click();}
+  async function checkLightTheme(width){
+   if(width===390){const button=page.locator('button[aria-label="Открыть фильтры"]').first();await button.waitFor({state:'visible'});await button.click();}
    const form=page.locator(width===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');
    const contrast=await form.evaluate(form=>{
     const rgba=text=>{const srgb=text.match(/^color\(srgb\s+([^)]+)\)$/),match=srgb||text.match(/^rgba?\(([^)]+)\)$/);
@@ -223,8 +241,8 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
     return {theme:document.documentElement.dataset.theme,rows};});
    need(contrast.theme==='light'&&contrast.rows.length===8&&contrast.rows.every(row=>row.ratio>=4.5&&row.width>0&&row.height>0&&row.value.length>0),'contrast');
    if(width===390)await form.locator('button[data-ac-mobile-close]').first().click();
-   phase='multi_chassis_browser';const multiResponse=await page.goto(MULTI_LEGACY_URL,{waitUntil:'domcontentloaded'});
-   need(multiResponse?.status()===200&&japanSharedLinksFilterUrlMatches(page.url(),{page:1,chassisCodes:MULTI_CHASSIS}),'multi_catalog_http');
+  }
+  async function observeMultiChassis(width){
    const multiObservation=await observe('multi_chassis',{expected:multiCanonical,chassisCodes:MULTI_CHASSIS});
    if(width===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
    const multiForm=page.locator(width===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');
@@ -233,14 +251,15 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
    if(width===390)await multiForm.locator('button[data-ac-mobile-close]').first().click();
    report.multiChassis.browserObservations.push(multiObservation);
   }
+  await observeJapanSharedLinksNavigations({page,observe,checkLightTheme,observeMultiChassis,
+   onPosition:position=>{phase=position.phase;viewport=position.viewport;}});
   await context.close();phase='final_health';await health();need(!budgetExceeded,'budget');
   for(const key of ['cardsPassed','filterStatePassed','cityPassed','paginationQueryPassed','backNavigationPassed','lightThemePassed','readOnlyBrowserFence'])report[key]=true;
   for(const key of ['cardsPassed','filterStatePassed','cityPassed','paginationQueryPassed'])report.multiChassis[key]=true;
   report.multiChassisPassed=true;
   report.passed=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   need(japanSharedLinksLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report');return report;
- }catch(error){const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;
-  report.failureDiagnostic={phase,viewport,errorCode:typeof message==='string'&&/^japan_shared_links_live_[a-z_]+$/.test(message)?message:'japan_shared_links_live_operation_failed'};throw error;
+ }catch(error){report.failureDiagnostic=japanSharedLinksFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
  }finally{clearTimeout(timer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   if(environment.OUTPUT)await fs.writeFile(environment.OUTPUT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});}
 }

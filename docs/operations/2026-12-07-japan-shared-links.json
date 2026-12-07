@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-shared-links-repair",
-  "status": "controller_corrections_verified_required_ci_pending",
+  "status": "observer_navigation_correction_verified_required_ci_pending",
   "ownerScope": {
     "market": "japan",
     "repairPreviouslySharedLinks": true,
@@ -178,15 +178,15 @@
       "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
     },
     "requiredCi": {
-      "runId": 47786580244,
-      "runNumber": 333,
+      "runId": 47797970874,
+      "runNumber": 337,
       "attempt": 1,
-      "controllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+      "controllerSha": "e04283cfb6cad017b13f47ee1a3ccc3dfe921b77",
       "conclusion": "success",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47786580244",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47797970874",
       "controllerTests": {
-        "tests": 7075,
-        "passed": 7042,
+        "tests": 7094,
+        "passed": 7061,
         "skipped": 33,
         "failed": 0
       },
@@ -200,27 +200,12 @@
       "webTypecheck": "passed",
       "engineTypecheck": "passed",
       "productionBuildExecuted": false,
-      "independentBrowserArtifacts": {
-        "passed": true,
-        "japanCases": 10,
-        "japanScreenshots": 8,
-        "contrastMeasurements": 44,
-        "georgiaCases": 6,
-        "georgiaScreenshots": 4,
-        "inheritedTests": 13,
-        "artifacts": [
-          {
-            "id": 16046191330,
-            "name": "georgia-local-code-evidence",
-            "sha256": "216084ceb6b9ec03addd5bd0242c15d2772af9944f23b0880e1f022dc6d88609"
-          },
-          {
-            "id": 16044503335,
-            "name": "japan-shared-links-code-evidence",
-            "sha256": "0c71a00ea30a8dad7ae24dcb45fa2872f9e78340108f70eab56248d46a5d89fb"
-          }
-        ]
-      }
+      "japanControlledBrowserStep": "passed",
+      "georgiaControlledBrowserStep": "passed",
+      "exactSourceTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true,
+      "hostContacted": false
     },
     "releaseAttempts": [
       {
@@ -278,6 +263,107 @@
           "releaseSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
           "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
         }
+      },
+      {
+        "runId": 47800132520,
+        "runNumber": 122,
+        "attempt": 1,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47800132520",
+        "approvedControllerSha": "e04283cfb6cad017b13f47ee1a3ccc3dfe921b77",
+        "markerSha": "0f222be8cadac400a655f54fc8cf47246a31398b",
+        "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+        "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+        "buildAndImageRoundtripPassed": true,
+        "candidateImage": "sha256:4bbcdadefda9b5a832b7fefc8c0670c59b44580e9de90b61736d9f43c119617e",
+        "status": "rolled_back",
+        "completed": false,
+        "published": false,
+        "recovered": true,
+        "retainedRuntime": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+        "retainedImage": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+        "leaseReleased": true,
+        "candidateImageRemoved": true,
+        "dataMutationCountersZero": true,
+        "independentAuditPassed": true,
+        "publicationAccepted": false,
+        "finishedAt": "2026-12-07T11:03:04.454Z",
+        "originalApiPassed": true,
+        "multiChassisApiPassed": true,
+        "japanLivePassed": false,
+        "georgiaLivePassed": true,
+        "failure": {
+          "phase": "first_page_browser",
+          "viewport": 1280,
+          "errorCode": "japan_shared_links_live_operation_failed"
+        },
+        "successfulBrowserObservations": [
+          {
+            "label": "explicit_first_page",
+            "width": 390,
+            "rows": 24,
+            "countStatus": "source"
+          },
+          {
+            "label": "legacy",
+            "width": 390,
+            "rows": 24,
+            "countStatus": "source"
+          },
+          {
+            "label": "back",
+            "width": 390,
+            "rows": 24,
+            "countStatus": "source"
+          },
+          {
+            "label": "canonical",
+            "width": 390,
+            "rows": 24,
+            "countStatus": "source"
+          },
+          {
+            "label": "multi_chassis",
+            "width": 390,
+            "rows": 24,
+            "countStatus": "source",
+            "displayValue": "RP6, RP7"
+          }
+        ],
+        "requestObservation": {
+          "apiRequests": 10,
+          "siteRequests": 320,
+          "elapsedMs": 42100,
+          "siteRequestLimit": 320,
+          "exactRejectedResourceExported": false
+        },
+        "artifactDigests": [
+          {
+            "name": "china-photo-code-release-result",
+            "id": 16052084566,
+            "zipBytes": 10769,
+            "digest": "sha256:6643e37a9dbb52b5cd960e3aaadd4179cbd8956eb632a1fc0f4b87cfc578b825"
+          },
+          {
+            "name": "japan-shared-links-code-evidence",
+            "id": 16052284105,
+            "zipBytes": 549962,
+            "digest": "sha256:fe1b1790e58ea1ae6eac183b55f1acfd6300d0955fe2fbad1eeffaafc61c0f11"
+          },
+          {
+            "name": "georgia-local-code-evidence",
+            "id": 16052244185,
+            "zipBytes": 1623851,
+            "digest": "sha256:9e9b4df1e21773ce11c69daaf1f34537f9078c223d8116f73b8801e5c00f8422"
+          }
+        ],
+        "postTerminalHealth": {
+          "observedAt": "2026-12-07T11:04:23.832418+00:00",
+          "httpDate": "Mon, 07 Dec 2026 11:04:23 GMT",
+          "status": 200,
+          "ok": true,
+          "releaseSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
       }
     ],
     "releaseObserverCorrection": {
@@ -290,7 +376,7 @@
         "tests/japan-catalog-city.test.ts"
       ],
       "nativeRuntimeUnchanged": true,
-      "status": "targeted_checks_and_compositional_browser_verification_passed_required_ci_pending",
+      "status": "required_ci337_passed_city_checks_confirmed_on_mobile_release122_not_accepted",
       "requirements": [
         "Same-origin exact vehicle identity remains required.",
         "An explicit vehicle city must match the selected city.",
@@ -327,6 +413,51 @@
     },
     "requiredCiHistory": [
       {
+        "runId": 47786580244,
+        "runNumber": 333,
+        "attempt": 1,
+        "controllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
+        "conclusion": "success",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47786580244",
+        "controllerTests": {
+          "tests": 7075,
+          "passed": 7042,
+          "skipped": 33,
+          "failed": 0
+        },
+        "nativeTests": {
+          "testFiles": 123,
+          "tests": 1224,
+          "passed": 1224,
+          "skipped": 0,
+          "failed": 0
+        },
+        "webTypecheck": "passed",
+        "engineTypecheck": "passed",
+        "productionBuildExecuted": false,
+        "independentBrowserArtifacts": {
+          "passed": true,
+          "japanCases": 10,
+          "japanScreenshots": 8,
+          "contrastMeasurements": 44,
+          "georgiaCases": 6,
+          "georgiaScreenshots": 4,
+          "inheritedTests": 13,
+          "artifacts": [
+            {
+              "id": 16046191330,
+              "name": "georgia-local-code-evidence",
+              "sha256": "216084ceb6b9ec03addd5bd0242c15d2772af9944f23b0880e1f022dc6d88609"
+            },
+            {
+              "id": 16044503335,
+              "name": "japan-shared-links-code-evidence",
+              "sha256": "0c71a00ea30a8dad7ae24dcb45fa2872f9e78340108f70eab56248d46a5d89fb"
+            }
+          ]
+        }
+      },
+      {
         "runId": 47795473351,
         "runNumber": 335,
         "attempt": 1,
@@ -355,6 +486,352 @@
       "ambientFailingTimestamp": "2026-12-07T10:01:56.778Z",
       "ambientRegressionTests": 5,
       "ambientRegressionPassed": 5
+    },
+    "releaseObserverNavigationCorrection": {
+      "status": "offline_asset_pressure_regression_passed_required_ci_pending",
+      "nativeRuntimeUnchanged": true,
+      "evidence": {
+        "releaseRun": 47800132520,
+        "successfulMobileObservations": 5,
+        "desktopCompleted": false,
+        "apiRequests": 10,
+        "siteRequests": 320,
+        "browserNonApiRequests": 310,
+        "playwrightVersion": "1.55.0",
+        "interceptionDisablesBrowserHttpCache": true,
+        "source": "https://github.com/microsoft/playwright/blob/v1.55.0/packages/playwright-core/src/server/chromium/crNetworkManager.ts",
+        "oldFixture": "One esbuild fixture bundle and two style resources did not reproduce the production chunk request load.",
+        "exactLastRejectedRequestUnknown": true
+      },
+      "preservedLimits": {
+        "elapsedMs": 180000,
+        "apiRequests": 40,
+        "siteRequests": 320
+      },
+      "requiredChecks": "Old observer must reproduce the capped failure under real Chromium asset pressure; corrected observer must complete all ten observations; explicit overload must still fail.",
+      "implementedCorrection": "Perform each real navigation/Back once and observe both 390/1280 viewports after it; retain all ten DOM observations and a genuine desktop canonical navigation.",
+      "observerSourceBlob": "0e41d80c2406324f0d3765ee104b693c8d1bed05",
+      "observerSourceSha256": "8850bd4d727feeeb5f1304b109707fd924b810f08b57a1e1406b515eb1eec5b4",
+      "focusedControllerTests": {
+        "tests": 70,
+        "passed": 70,
+        "failed": 0,
+        "skipped": 0,
+        "newNavigationTests": 12
+      },
+      "workflowCompatibilityTests": {
+        "tests": 17,
+        "passed": 17,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "8a1119f6da67d91ab2ff9f2a863d5b439decb5282454982aa6ab94442948ea5f"
+      },
+      "assetPressureRegression": {
+        "kind": "japan-shared-links-live-runtime-pressure-v1",
+        "mode": "controlled-native-components-loopback",
+        "passed": true,
+        "productionAcceptance": false,
+        "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+        "runtimeTree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+        "reportSha256": "da0f26a0492886f9183276db5460f117e57873cadff4dc81d994ae3bc6c42426",
+        "baselineSourceBlob": "31aeb8330355ba77549d0437bf1887ec06a03be3",
+        "baselineSourceSha256": "2d0d91ae1ab2df7ec0db6bcb6fc3186575a68c4140e1c4088e8da74b71846e28",
+        "observerSourceBlob": "0e41d80c2406324f0d3765ee104b693c8d1bed05",
+        "observerSourceSha256": "8850bd4d727feeeb5f1304b109707fd924b810f08b57a1e1406b515eb1eec5b4",
+        "externalRequests": 0,
+        "productionMutations": 0,
+        "loopbackProxyRequired": true,
+        "directDnsBlocked": true,
+        "transportPreflight": {
+          "passed": true,
+          "realRedirectPassed": true,
+          "realBackPassed": true,
+          "otherAuthorityRejected": true,
+          "postRejected": true,
+          "browserLoopbackRequests": 4,
+          "proxyDeniedConnections": 1
+        },
+        "finishedAt": "2026-12-07T11:30:55.903Z",
+        "scenarios": [
+          {
+            "name": "baseline_exhausts_existing_budget",
+            "passed": true,
+            "observerPassed": false,
+            "assetsPerDocument": 55,
+            "apiRequests": 10,
+            "siteRequests": 320,
+            "elapsedMs": 23464,
+            "observations": [
+              {
+                "label": "explicit_first_page",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "legacy",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "back",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "canonical",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "multi_chassis",
+                "width": 390,
+                "rows": 24,
+                "displayValue": "RP6, RP7"
+              }
+            ],
+            "lightThemePassed": false,
+            "backNavigationPassed": false,
+            "failureDiagnostic": {
+              "phase": "first_page_browser",
+              "viewport": 1280,
+              "errorCode": "japan_shared_links_live_operation_failed"
+            },
+            "transport": {
+              "browserRequests": 341,
+              "forwarded": 310,
+              "denied": 31,
+              "pressureDenied": 25,
+              "nativeDenied": 1,
+              "unhandledRequests": 0,
+              "networkViolations": 0,
+              "transportFailures": 0,
+              "loopbackRequests": 322,
+              "browserLoopbackRequests": 312,
+              "directApiRequests": 10,
+              "proxyConnections": 30,
+              "proxyDeniedConnections": 0,
+              "proxyDeniedPlainRequests": 0,
+              "rejectedMethods": 0,
+              "pressureAssetRequests": 287,
+              "nativeAssetRequests": 17,
+              "distinctPressureAssets": 52,
+              "documents": 6,
+              "redirects": 2,
+              "unexpectedPaths": 0,
+              "requestTypes": {
+                "document": 6,
+                "stylesheet": 168,
+                "script": 162,
+                "fetch": 5
+              },
+              "forwardedTypes": {
+                "document": 6,
+                "stylesheet": 168,
+                "script": 136
+              },
+              "deniedTypes": {
+                "fetch": 5,
+                "script": 26
+              }
+            },
+            "pageErrorCount": 0
+          },
+          {
+            "name": "paired_viewports_preserve_all_checks",
+            "passed": true,
+            "observerPassed": true,
+            "assetsPerDocument": 55,
+            "apiRequests": 11,
+            "siteRequests": 291,
+            "elapsedMs": 3710,
+            "observations": [
+              {
+                "label": "explicit_first_page",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "explicit_first_page",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "legacy",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "legacy",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "back",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "back",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "canonical",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "canonical",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "multi_chassis",
+                "width": 390,
+                "rows": 24,
+                "displayValue": "RP6, RP7"
+              },
+              {
+                "label": "multi_chassis",
+                "width": 1280,
+                "rows": 24,
+                "displayValue": "RP6, RP7"
+              }
+            ],
+            "lightThemePassed": true,
+            "backNavigationPassed": true,
+            "failureDiagnostic": null,
+            "transport": {
+              "browserRequests": 285,
+              "forwarded": 280,
+              "denied": 5,
+              "pressureDenied": 0,
+              "nativeDenied": 0,
+              "unhandledRequests": 0,
+              "networkViolations": 0,
+              "transportFailures": 0,
+              "loopbackRequests": 293,
+              "browserLoopbackRequests": 282,
+              "directApiRequests": 11,
+              "proxyConnections": 31,
+              "proxyDeniedConnections": 0,
+              "proxyDeniedPlainRequests": 0,
+              "rejectedMethods": 0,
+              "pressureAssetRequests": 260,
+              "nativeAssetRequests": 15,
+              "distinctPressureAssets": 52,
+              "documents": 5,
+              "redirects": 2,
+              "unexpectedPaths": 0,
+              "requestTypes": {
+                "document": 5,
+                "stylesheet": 140,
+                "script": 135,
+                "fetch": 5
+              },
+              "forwardedTypes": {
+                "document": 5,
+                "stylesheet": 140,
+                "script": 135
+              },
+              "deniedTypes": {
+                "fetch": 5
+              }
+            },
+            "pageErrorCount": 0
+          },
+          {
+            "name": "overload_fails_with_explicit_budget",
+            "passed": true,
+            "observerPassed": false,
+            "assetsPerDocument": 93,
+            "apiRequests": 10,
+            "siteRequests": 320,
+            "elapsedMs": 22120,
+            "observations": [
+              {
+                "label": "explicit_first_page",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "explicit_first_page",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "legacy",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "legacy",
+                "width": 1280,
+                "rows": 24
+              },
+              {
+                "label": "back",
+                "width": 390,
+                "rows": 24
+              },
+              {
+                "label": "back",
+                "width": 1280,
+                "rows": 24
+              }
+            ],
+            "lightThemePassed": false,
+            "backNavigationPassed": false,
+            "failureDiagnostic": {
+              "phase": "canonical_browser",
+              "viewport": 1280,
+              "errorCode": "japan_shared_links_live_budget"
+            },
+            "transport": {
+              "browserRequests": 379,
+              "forwarded": 310,
+              "denied": 69,
+              "pressureDenied": 65,
+              "nativeDenied": 1,
+              "unhandledRequests": 0,
+              "networkViolations": 0,
+              "transportFailures": 0,
+              "loopbackRequests": 321,
+              "browserLoopbackRequests": 311,
+              "directApiRequests": 10,
+              "proxyConnections": 44,
+              "proxyDeniedConnections": 0,
+              "proxyDeniedPlainRequests": 0,
+              "rejectedMethods": 0,
+              "pressureAssetRequests": 295,
+              "nativeAssetRequests": 11,
+              "distinctPressureAssets": 90,
+              "documents": 4,
+              "redirects": 1,
+              "unexpectedPaths": 0,
+              "requestTypes": {
+                "document": 4,
+                "stylesheet": 188,
+                "script": 184,
+                "fetch": 3
+              },
+              "forwardedTypes": {
+                "document": 4,
+                "stylesheet": 168,
+                "script": 138
+              },
+              "deniedTypes": {
+                "fetch": 3,
+                "stylesheet": 20,
+                "script": 46
+              }
+            },
+            "pageErrorCount": 0
+          }
+        ],
+        "requestAccounting": "Observer admission counts and actual loopback HTTP counts remain separate; the successful run observed291 admitted/293 loopback requests including2 redirects.",
+        "mandatoryInRequiredCiAndRelease": true
+      }
     }
   },
   "limitations": [

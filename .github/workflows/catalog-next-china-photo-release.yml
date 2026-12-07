@@ -114,6 +114,7 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA"
           node --import tsx tests/browser/japan-shared-links.mjs
           cd "$GITHUB_WORKSPACE"
+          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA" JAPAN_LIVE_PRESSURE_REPORT="$RUNNER_TEMP/japan-shared-links-live-runtime-fixture.json" node scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
           import {readJapanSharedLinksFixtures} from './scripts/catalog-next/japan-shared-links-code-browser.mjs';
@@ -798,6 +799,7 @@ jobs:
           name: japan-shared-links-code-evidence
           path: |
             ${{ runner.temp }}/japan-shared-links-fixtures.json
+            ${{ runner.temp }}/japan-shared-links-live-runtime-fixture.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/*.png
             catalog-next-japan-shared-links-browser.json
