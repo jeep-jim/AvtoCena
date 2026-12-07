@@ -38,6 +38,8 @@ Retention selector опубликован в controller `e9513d933e8ea4afe5e5121
 
 [Совместимость FIELD с параллельным выпуском Японии](../operations/2026-12-07-georgia-field-japan-compatibility.json): обычный Georgia cycle/retention уже допускает exact successor `eaf038b01410a29b6f209473ce8eec7b06fd3130`, непосредственного потомка C7. Отдельный field installer был жёстко C7-only. Допускается только этот проверенный successor с неизменёнными проверками exact runtime, источников, цен, candidate и lease; произвольные будущие версии не разрешаются. Новый runtime/code build для Грузии не нужен. Установка кандидата выполняется после required CI и фактически подтверждённой приёмки выбранного serving runtime; текущий подготовленный план не означает публикацию.
 
+[CODE121](../operations/2026-12-07-georgia-code121-dependency.json), run47788527036, завершился 07.12.2026 в **16:45:31.338, Asia/Krasnoyarsk**: `rolled_back`, `published=false`, `completed=false`, `leaseReleased=true`, `china_daily_release_japan_shared_links_live_binding`. Georgia live прошёл, J1 не принят; native controller сообщил возврат к C7. Частное поколение Грузии не устанавливалось, данные и цены в этом code release не пересоздавались. Для завершения Грузии тот же проверенный candidate закреплён за C7; installer выполнит свежую проверку точного serving runtime. Неуспешный J1 и его подготовленный план не подменяют принятую версию.
+
 ## Установленные факты
 
 | Область | Проверяемое состояние |

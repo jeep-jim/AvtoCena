@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "georgia-saved-field-japan-successor-compatibility-v1",
-  "status": "prepared_pending_required_ci_and_actual_serving_acceptance",
+  "status": "reviewed_c7_plan_pending_native_cycle_ci_and_install",
   "baseControllerSha": "30e51aee10a044823ab9e1ae1ce81c28cbcda977",
   "baseMarkerSha": "8e42e8bc095d9ccbd5fdb36e040c8a4d729f2ace",
   "problem": "The existing ordinary Georgia cycle and retention admit the exact reviewed Japan successor, but the separate saved-field installer still requires the C7 runtime. Its saved-replacement runtime equality correctly prevents installation if the actual application has already advanced.",
@@ -58,7 +58,7 @@
       "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
     }
   },
-  "servingRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+  "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
   "runtimeCodeChangedByThisController": false,
   "power160Changed": false,
   "publishedData": false,
@@ -66,7 +66,12 @@
   "nativeReleaseUnderObservation": {
     "runId": 47788527036,
     "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47788527036",
-    "status": "in_progress_when_prepared"
+    "status": "rolled_back",
+    "published": false,
+    "completed": false,
+    "leaseReleased": true,
+    "retainedRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "errorCode": "china_daily_release_japan_shared_links_live_binding"
   },
   "focusedTests": {
     "installerAndCycle": {
@@ -99,12 +104,13 @@
     "limitChanges": false
   },
   "limits": [
-    "The reviewed source and passing CI do not by themselves prove that the successor has been accepted on the live host.",
-    "The private candidate remains uninstalled until the native independent Georgia cycle succeeds."
+    "CODE121 did not accept J1; its rollback to C7 is reported by the native controller, with no separate host probe at this review step.",
+    "The independent Georgia installer must observe exactly the selected C7 runtime and validate the same private candidate before any installation.",
+    "The saved-field candidate remains uninstalled until the native Georgia cycle and its live checks complete."
   ],
   "localExactPreparedPlanReview": {
     "status": "PASS",
-    "scope": "local prepared plan only; native runtime acceptance and installation pending",
+    "scope": "Historical local J1 plan review on controller8262; selected plan now C7 in selectedPlan.",
     "planSha256": "b2c543c9093979e3395f8afbd5cc8733bfd3388d32c31930151994b83113047c",
     "candidateEqualsNativePreparationAudit": true,
     "previousEqualsReviewedPredecessor": true,
@@ -226,5 +232,18 @@
       "hostPythonRequiresExactOrderedTuple": true,
       "existingLeasePinsCasProviderGuardsUnchanged": true
     }
+  },
+  "supersededUninstalledPlan": {
+    "controllerSha": "8262df9023696575aeaec91bf8b0da958599ec8a",
+    "servingRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "sha256": "b2c543c9093979e3395f8afbd5cc8733bfd3388d32c31930151994b83113047c",
+    "installed": false
+  },
+  "selectedPlan": {
+    "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "sha256": "7820d58c139d4baef8ea61623582fdfbd88f55a9ac197f111ac6a8e9e03ce7f7",
+    "candidateUnchanged": true,
+    "nativeRollbackEvidence": "2026-12-07-georgia-code121-dependency.json",
+    "freshOwnHostObservationRequired": true
   }
 }

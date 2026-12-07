@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "kind": "native-code121-terminal-log-review-v1",
+  "nativeMetadataAndLogBound": true,
+  "artifactAuditPerformed": false,
+  "artifactDownloads": 0,
+  "operationCompleted": false,
+  "publicationAccepted": false,
+  "runId": 47788527036,
+  "jobId": 146524687817,
+  "headSha": "8e42e8bc095d9ccbd5fdb36e040c8a4d729f2ace",
+  "nativeConclusion": "failure",
+  "jobStartedAt": "2026-12-07T09:18:05Z",
+  "jobCompletedAt": "2026-12-07T09:45:49Z",
+  "reportLoggedAt": "2026-12-07T09:45:32.3922963Z",
+  "finishedAt": "2026-12-07T09:45:31.338Z",
+  "status": "rolled_back",
+  "errorCode": "china_daily_release_japan_shared_links_live_binding",
+  "leaseReleased": true,
+  "candidateRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+  "retainedRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+  "rollbackReportedByNativeController": true,
+  "servingRuntimeIndependentlyProbed": false,
+  "japanSuccessorAcceptedDependencyAvailable": false,
+  "appImageCleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "imageId": "sha256:ee48e2c1ae449ea4f59d3fbdee28f2e7ae8f3f7d05dafa7e8fc458647002341d",
+    "witnessSha256": "de20c9c1e5766404a024e7f8c122a313db69ab895184dcf37c0a2155fd1fae5b",
+    "diskFreeBytesBefore": 24385363968,
+    "diskFreeBytesAfter": 25579696128,
+    "measuredFreeBytesChange": 1194332160,
+    "reason": "exact_terminal_image"
+  },
+  "phases": [
+    {
+      "at": "2026-12-07T09:29:43.8254343Z",
+      "phase": "app_image_cleanup"
+    },
+    {
+      "at": "2026-12-07T09:44:05.6928809Z",
+      "phase": "code_georgia_browser"
+    },
+    {
+      "at": "2026-12-07T09:44:19.7518467Z",
+      "phase": "code_georgia_browser_passed"
+    },
+    {
+      "at": "2026-12-07T09:44:21.9747787Z",
+      "phase": "code_japan_shared_links_browser"
+    },
+    {
+      "at": "2026-12-07T09:45:07.1347456Z",
+      "phase": "app_image_cleanup"
+    }
+  ],
+  "actualReportedCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "evidence": {
+    "nativeApi": {
+      "bytes": 39278,
+      "sha256": "001d4da0cba6b122aab3cb45f5b370709d150ee4359254729c57360b5aef44a9"
+    },
+    "fullJobLog": {
+      "bytes": 1157972,
+      "sha256": "d06d598d5c7894bea36d00825d699df990301599d868bf4e427291d410a467e7"
+    },
+    "reportFromLog": {
+      "bytes": 2648,
+      "sha256": "2374aafb05801b33ba2808695f0d08ab5f23ab0438c09d26e9c5248d1dec8a14",
+      "serialization": "parsed actual single-line native log JSON, stored as indent-2 JSON plus LF; not claimed as artifact bytes"
+    }
+  },
+  "nativeArtifactsAvailableNotDownloaded": [
+    {
+      "id": 16047077399,
+      "name": "japan-shared-links-code-evidence",
+      "size_in_bytes": 549146,
+      "digest": "sha256:72b67cb3522252fe7e81d0d39c433a5aa76bda20be57cd1745abc7aab0ca005f",
+      "expired": false
+    },
+    {
+      "id": 16047072383,
+      "name": "china-photo-code-release-result",
+      "size_in_bytes": 10906,
+      "digest": "sha256:9d6bb9b8fa85498fcf624f9899d3ffc890df9b9b1732e3ef8c96b6b301cd3676",
+      "expired": false
+    },
+    {
+      "id": 16046393779,
+      "name": "georgia-local-code-evidence",
+      "size_in_bytes": 1623684,
+      "digest": "sha256:368ddb8190fb0004c5976bfe973031459db83149bd5621e3e22407925ffb6092",
+      "expired": false
+    }
+  ],
+  "failureBoundary": {
+    "sourcePath": "scripts/catalog-next/daily-release.mjs",
+    "exactPredicate": "japanExit === 0 && japanSharedLinksLiveAcceptancePassed(actualJapanReport, exact runtime/nonce/manifest/oracle/time binding)",
+    "innerFailureAvailableInThisEvidence": false,
+    "actualJapanReportArtifactExpected": "japan-shared-links-code-evidence",
+    "causeScope": "Japan observer nonzero exit or rejected live report binding; inner diagnostic must come from actual report, not guessed from outer error"
+  },
+  "boundaries": {
+    "newRuns": 0,
+    "productionChanges": 0,
+    "hostOrSiteProbes": 0,
+    "allMarketStateAudited": false,
+    "futureFieldInstallOrGcAccepted": false,
+    "diskFreeDeltaIsNotAttributedImageDeletionBytes": true
+  },
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47788527036",
+  "scope": "Dependency observation for Georgia saved-field installation; the failed parallel Japan runtime is not accepted.",
+  "installDecision": {
+    "candidateUnchanged": true,
+    "selectRetainedC7ForReviewedPlan": true,
+    "fieldInstallPlanSha256": "7820d58c139d4baef8ea61623582fdfbd88f55a9ac197f111ac6a8e9e03ce7f7",
+    "freshOwnHostRuntimeEqualityRequiredDuringInstallation": true,
+    "newApplicationReleaseRequested": false,
+    "fieldInstallationAlreadyPerformed": false
+  }
+}
