@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "kind": "georgia-catalog-style-followup-v1",
+  "stage": "reviewed_source_prepared_native_ci_pending",
+  "requestedAt": "2026-12-07T03:51:00Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "ownerAcceptedPreviousVisualFix": true,
+  "request": [
+    "Use the existing Europe/common catalog layout for Georgia",
+    "Remove the public 2015+ admission sentence while preserving the admission rule",
+    "Restore the shared brand-logo rail",
+    "Move the numeric count beside the market flag and title above cards",
+    "Use consistent compact specification chips and represent missing mileage without inventing a number",
+    "Verify filtering and replace misleading empty/all-seen messages with calm guidance and precise filter removal"
+  ],
+  "acceptedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+  "acceptedGeneration": "gen_georgia_47739901226_1",
+  "acceptedManifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+  "changesRequireSourceCollection": false,
+  "changesRequirePricingRecalculation": false,
+  "filterBaseline": {
+    "kind": "georgia-ui-filter-baseline-v1",
+    "startedAt": "2026-12-07T03:56:06.639750+00:00",
+    "requests": [
+      {
+        "name": "all",
+        "url": "https://avtocena.com/api/catalog/georgia?market=georgia&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1&page=1&pageSize=1&countOnly=1&includeFacets=1",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:56:06.639832+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:56:12.708571+00:00",
+        "bytes": 18338,
+        "sha256": "d18cde6c82a91c0015a41bdf3340a530d486d8dd722093837db016fdf233bb5a",
+        "generation": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "total": 14600,
+        "itemCount": 0,
+        "facetsSummary": {
+          "bodyTypes": [
+            "suv"
+          ],
+          "transmissions": [
+            "automatic"
+          ],
+          "drives": [
+            "fwd",
+            "rwd"
+          ],
+          "fuels": [
+            "diesel",
+            "electric",
+            "hybrid",
+            "petrol"
+          ]
+        },
+        "makeCount": 44,
+        "modelCount": 452
+      },
+      {
+        "name": "offroad",
+        "url": "https://avtocena.com/api/catalog/georgia?market=georgia&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1&page=1&pageSize=1&countOnly=1&bodyType=offroad",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:56:12.710003+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:56:17.533311+00:00",
+        "bytes": 750,
+        "sha256": "6c90351a04d463bb84e2fda8fca7a7bfa549c7845d354ea56f2c1d582aeb6e4d",
+        "generation": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "total": 0,
+        "itemCount": 0
+      },
+      {
+        "name": "suv",
+        "url": "https://avtocena.com/api/catalog/georgia?market=georgia&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_georgia_47739901226_1&page=1&pageSize=1&countOnly=1&bodyType=suv",
+        "method": "GET",
+        "startedAt": "2026-12-07T03:56:17.534254+00:00",
+        "status": 200,
+        "finishedAt": "2026-12-07T03:56:21.180838+00:00",
+        "bytes": 752,
+        "sha256": "28501029a3583b9c7ade16c37e5ffbfbdd28e715057c70cdd484018aa66d13f3",
+        "generation": "gen_georgia_47739901226_1",
+        "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+        "total": 376,
+        "itemCount": 0
+      }
+    ],
+    "mutations": 0,
+    "directSupplierRequests": 0,
+    "retries": 0,
+    "redirects": 0,
+    "pricingCalculationsRequested": false,
+    "finishedAt": "2026-12-07T03:56:21.181045+00:00",
+    "completed": true
+  },
+  "filterEvidenceLimits": [
+    "offroad and suv remain distinct canonical body choices",
+    "facets labels alone do not prove the count of unknown bodies because catalogBodyType may use editorial/model classification",
+    "zero offroad is not an HTTP error or evidence that all body filtering is unavailable"
+  ],
+  "priorGalleryLimitPreserved": true,
+  "implementation": {
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+    "soleParent": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "sourceBranch": "runtime/georgia-catalog-style-20261207",
+    "localCandidateSha": "df9362c31164d7896d60ace6c0f44b6a28c55a6c",
+    "localCandidateTreeIdentical": true,
+    "sourceFiles": [
+      {
+        "path": "apps/web/components/catalog/CatalogCard.tsx",
+        "bytes": 21575,
+        "sha256": "069afd55a2a8e0eaddfe759bc88b329545dbb81eb74f3c7c37a45259d7be5c20"
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogLoadMore.tsx",
+        "bytes": 13836,
+        "sha256": "d14b4146b314ccd19545766d2f525972f95bdc7e46587ea5127303a21a74942e"
+      },
+      {
+        "path": "apps/web/components/catalog/GeorgiaCatalog.tsx",
+        "bytes": 2314,
+        "sha256": "b60d8101b74477e5d7b2614418a53f749fe6ee84e0488636a7df0ffa1afe6a3b"
+      },
+      {
+        "path": "apps/web/components/catalog/GeorgiaCatalogView.tsx",
+        "bytes": 4312,
+        "sha256": "2f082da08065039263666166879bfc9703270cb9392e6368c7b020eaf12f9623"
+      },
+      {
+        "path": "tests/browser/georgia-local-reader-fixture.tsx",
+        "bytes": 3615,
+        "sha256": "425ff025d80f0d970b37cebc977b994a534a0f2afb405711185bd767135b386e"
+      },
+      {
+        "path": "tests/browser/georgia-local-reader.mjs",
+        "bytes": 29677,
+        "sha256": "40bfab60580032dea27d41b38fab7a3576716985a518a4c1a03b74adda26964f"
+      },
+      {
+        "path": "tests/helpers/georgia-local-reader-fixture.mjs",
+        "bytes": 9553,
+        "sha256": "ba9610c54354f6ba52f0210ffe65b6984c0289b843bbd4ad8d464319d3fe1f04"
+      }
+    ],
+    "independentSourceReview": "passed",
+    "rootSourceReview": "passed",
+    "dataSourceFxPricingReaderChanges": false,
+    "uiDecisions": [
+      "Reuse the existing shared sidebar, breadcrumb, brand-logo rail, toolbar, card and market count components.",
+      "Keep the minimum-year admission rule in data; remove its unnecessary public sentence.",
+      "Show exactly one numeric market count beside the flag/title above the cards.",
+      "Use the shared mileage/engine/power chip order; missing mileage is a dash and an actual finite zero remains 0 km.",
+      "An empty body-filter result receives a calm explanation and an explicit remove-body action; it is never silently ignored.",
+      "Remove-body keeps city, preparedCut, make, model and other filters; it resets bodyType and pagination only.",
+      "Do not show the all-offers-seen message when the loaded item count is zero."
+    ]
+  },
+  "codePublication": null,
+  "liveVerification": null,
+  "checkpointAt": "2026-12-07T04:07:07Z",
+  "localVerification": {
+    "evidenceBytes": 3962,
+    "evidenceSha256": "54cb2c9a7d0776d42ea5c4314384405b402b7ab810dda7d3d5f2e44c394f799f",
+    "webTypesPassed": true,
+    "diffAndJavaScriptSyntaxPassed": true,
+    "ssrAndRealSqliteAndBundlePassed": true,
+    "actualBrowserCases": 0,
+    "actualScreenshots": 0,
+    "browserPassed": false,
+    "browserSetupLimit": "Chromium executable absent; the standard official Playwright installer returned HTTP403.",
+    "nativeBrowserRequiredBeforeRelease": true,
+    "nativeProofContract": {
+      "cases": 6,
+      "screenshots": [
+        "390-catalog.png",
+        "390-detail.png",
+        "1440-catalog.png",
+        "1440-detail.png"
+      ],
+      "requiredAdditionalFlags": [
+        "sharedMarketLayoutPassed",
+        "brandNavigationPassed",
+        "compactChipsPassed",
+        "emptyBodyRecoveryPassed"
+      ]
+    }
+  },
+  "requiredCi": null,
+  "controllerPreparation": {
+    "localSourceSha": "c222b7bc9533fb40640c91dc9d74f053c51b816b",
+    "localSourceTree": "dfabe340f5824674fd2efb104445e6b6a693d158",
+    "base": "4cb164e9f29fb5dea0104434c64fc820fe038bfa",
+    "files": 28,
+    "runtimeProof": {
+      "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+      "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+      "soleParent": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "files": [
+        "apps/web/components/catalog/CatalogCard.tsx",
+        "apps/web/components/catalog/CatalogLoadMore.tsx",
+        "apps/web/components/catalog/GeorgiaCatalog.tsx",
+        "apps/web/components/catalog/GeorgiaCatalogView.tsx",
+        "tests/browser/georgia-local-reader-fixture.tsx",
+        "tests/browser/georgia-local-reader.mjs",
+        "tests/helpers/georgia-local-reader-fixture.mjs"
+      ],
+      "runtimeDiffSha256": "05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce",
+      "reviewedManifestSha256": "3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c",
+      "pricingToServingDiffSha256": "6c8017f92e40fcba42c82cb434ec9dac66e9d1f6aa121c8dc99509d5b05dca83",
+      "requiredTestFiles": 41,
+      "requiredTestsSha256": "4721ea777f4ef7a811edfc213f7ec2a2f501a6e8ee5b391fe3ceb68e3dc9d72c"
+    },
+    "focusedControllerTests": {
+      "pass": 437,
+      "fail": 0,
+      "skip": 0
+    },
+    "focusedControllerLog": {
+      "bytes": 42426,
+      "sha256": "7f7109110d24e19053715ca4aec0641cd36a27f366188b308e2ed008a840db37"
+    },
+    "pythonReleaseHostTests": {
+      "pass": 33,
+      "fail": 0,
+      "skip": 0
+    },
+    "pythonReleaseHostLog": {
+      "bytes": 132,
+      "sha256": "99b07c0422198303885dc64ae5db81728fd1fe166bcce975c7ee604ecd6f6941"
+    },
+    "sourcePricingProjection": {
+      "passed": true,
+      "bytes": 24663,
+      "sha256": "63dd5ee8beb16c6928a1b04fb0600ed2dc5a1302ecac568e9b29fe8236fe6e14"
+    },
+    "historicalC5ScopeUnchanged": true,
+    "evidenceBytes": 2272,
+    "evidenceSha256": "c4b69feb552ffca884d04b60ed2fa201673900758853015e03b0f7b35b62bde5",
+    "publicationMarkerChanged": false
+  }
+}

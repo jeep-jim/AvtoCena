@@ -2,14 +2,18 @@
   "version": 1,
   "market": "china",
   "minimumYear": 2014,
-  "retainedRuntime": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
-  "runtimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
-  "runtimeTree": "e0e9b5b8bfe91c698cf834fe818948ba98651007",
-  "runtimeDiffSha256": "1ca83f09c917b3bc5d08033fc658b2eeee415062109f9ac6375e01f2e376a178",
+  "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+  "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+  "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+  "runtimeDiffSha256": "05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce",
   "runtimeFiles": [
-    "apps/web/components/catalog/PriceTrend.tsx",
-    "apps/web/lib/catalog/prepared-price-comparison.ts",
-    "tests/georgia-price-trend-render.test.ts"
+    "apps/web/components/catalog/CatalogCard.tsx",
+    "apps/web/components/catalog/CatalogLoadMore.tsx",
+    "apps/web/components/catalog/GeorgiaCatalog.tsx",
+    "apps/web/components/catalog/GeorgiaCatalogView.tsx",
+    "tests/browser/georgia-local-reader-fixture.tsx",
+    "tests/browser/georgia-local-reader.mjs",
+    "tests/helpers/georgia-local-reader-fixture.mjs"
   ],
   "source": {
     "owner": {
@@ -25,7 +29,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "5781e81f91adc8c302f2ad892a593f83480eb6969b05861069a5ae92c407a938",
+  "pricingToServingDiffSha256": "6c8017f92e40fcba42c82cb434ec9dac66e9d1f6aa121c8dc99509d5b05dca83",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
@@ -96,6 +100,7 @@
     "apps/web/components/catalog/DeferredOfferRecommendations.tsx",
     "apps/web/components/catalog/FavoriteToggle.tsx",
     "apps/web/components/catalog/GeorgiaCatalog.tsx",
+    "apps/web/components/catalog/GeorgiaCatalogView.tsx",
     "apps/web/components/catalog/GreenCornerCatalog.tsx",
     "apps/web/components/catalog/InlineOfferParameters.tsx",
     "apps/web/components/catalog/JapanAuctionBadges.tsx",

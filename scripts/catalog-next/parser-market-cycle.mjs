@@ -1,3 +1,4 @@
+import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -22,9 +23,14 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need(Array.isArray(choices)&&choices.length>=1&&choices.length<=3&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=4&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if((market==='georgia'&&choices.length===3)||(market==='green'&&choices.length===4)){
+  need(georgiaUiBindingReady()&&choices.at(-1)===GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha
+   &&choices.at(-2)===GEORGIA_UI_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
  if(market==='georgia'&&choices.length>1){
   need(choices.length===2&&georgiaPresentationBindingReady()
    &&choices[0]===GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.retainedRuntime

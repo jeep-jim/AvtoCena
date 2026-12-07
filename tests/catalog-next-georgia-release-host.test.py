@@ -318,7 +318,8 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
 
     def test_presentation_image_transport_requires_exact_new_source_fixture_and_unchanged_accepted_pricing(self):
-        plan=json.loads((REPOSITORY/'.github/operations/catalog-next/georgia-code-serving-plan.json').read_text())
+        plan=json.loads(subprocess.check_output(['node','--input-type=module','-e',
+            "import {GEORGIA_UI_RETAINED_SERVING_PLAN as p} from './scripts/catalog-next/georgia-ui-code-scope.mjs';console.log(JSON.stringify(p));"],cwd=REPOSITORY))
         self.assertTrue(host.georgia_presentation_plan(plan))
         exact=host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF
         projection={'version':1,'kind':'georgia-presentation-pricing-projection-v1',
@@ -354,6 +355,51 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
         changed=copy.deepcopy(image);changed['servingCompatibility']['retainedPricingToServingDiffSha256']='f'*64
         self.assertFalse(host.georgia_local_image_passed(changed,transport))
+
+    def test_ui_image_transport_requires_exact_new_source_fixture_and_unchanged_accepted_pricing(self):
+        plan=json.loads((REPOSITORY/'.github/operations/catalog-next/georgia-code-serving-plan.json').read_text())
+        self.assertTrue(host.georgia_ui_plan(plan))
+        exact=host.GEORGIA_UI_EXACT_SOURCE_PROOF
+        projection={'version':1,'kind':'georgia-ui-pricing-projection-v1',
+            'runtimeSha':plan['runtimeSha'],'retainedRuntime':plan['retainedRuntime'],
+            'reviewedManifestSha256':exact['manifestSha256'],
+            'originalPricingFiles':copy.deepcopy(host.GEORGIA_UI_PRICING_ORIGINALS),
+            **{key:True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')}}
+        fixture={'version':1,'kind':'georgia-local-fixtures-v1','mode':'controlled-runtime-fixture',
+            'runtimeSha':plan['runtimeSha'],'runtimeTree':plan['runtimeTree'],'reviewedManifestSha256':exact['manifestSha256'],
+            'passed':True,'reportSha256':'a'*64,'cases':6,'screenshots':[{'name':str(width)+'-'+kind+'.png','sha256':'b'*64,'bytes':100}
+                for width in (390,1440) for kind in ('catalog','detail')]}
+        fixture.update({key:True for key in host.GEORGIA_UI_FIXTURE_FLAGS})
+        image={**plan,'protectedPathExceptions':[],'georgiaLocalReviewedSource':copy.deepcopy(exact),
+            'georgiaLocalFixtures':fixture,'servingCompatibility':{
+                'runtimeSha':plan['runtimeSha'],'runtimeTree':plan['runtimeTree'],
+                'pricingRuntimeSha':plan['pricingRuntimeSha'],'pricingRuntimeTree':plan['pricingRuntimeTree'],
+                'retainedPricingToServingDiffSha256':host.GEORGIA_UI_RETAINED_PRICING_DIFF,
+                'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
+                'georgiaLocalPricingProjection':projection}}
+        transport={key:plan[key] for key in ('codeScope','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')}
+        self.assertNotIn('runtimeFiles',transport)
+        self.assertTrue(host.georgia_local_image_passed(image,transport))
+        for field,value in [('georgiaLocalReviewedSource',host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF),
+                            ('protectedPathExceptions',host.GEORGIA_LOCAL_PROTECTED_EXCEPTIONS),
+                            ('runtimeFiles',host.GEORGIA_LOCAL_CODE_FILES)]:
+            changed=copy.deepcopy(image);changed[field]=copy.deepcopy(value)
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),field)
+        for field,value in [('acceptedPricingPathsUnchanged',False),('originalPricingFiles',{}),
+                            ('retainedRuntime',host.GEORGIA_LOCAL_RETAINED),('encyclopediaBytesPreserved',False)]:
+            changed=copy.deepcopy(image);changed['servingCompatibility']['georgiaLocalPricingProjection'][field]=value
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),field)
+        changed=copy.deepcopy(image);changed['georgiaLocalFixtures']['reviewedManifestSha256']=host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF['manifestSha256']
+        self.assertFalse(host.georgia_local_image_passed(changed,transport))
+        changed=copy.deepcopy(image);changed['servingCompatibility']['retainedPricingToServingDiffSha256']='f'*64
+        self.assertFalse(host.georgia_local_image_passed(changed,transport))
+
+        for key in host.GEORGIA_UI_FIXTURE_FLAGS:
+            changed=copy.deepcopy(image);del changed['georgiaLocalFixtures'][key]
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),key)
+            changed['georgiaLocalFixtures'][key]=False
+            self.assertFalse(host.georgia_local_image_passed(changed,transport),key)
 
     def test_actual_builder_nonempty_and_empty_manifests_source_descriptor_and_zero_dispositions(self):
         self.assertEqual(host.read_georgia_local_target(),self.target)
@@ -616,6 +662,30 @@ const proof=await reader.inventory();console.log(JSON.stringify(proof.receipt.fi
         self.assertTrue(host.georgia_local_plan(plan))
         self.assertFalse(host.georgia_local_plan({**plan,'runtimeFiles':self.plan['runtimeFiles']}))
         self.assertTrue(host.georgia_local_source_passed(host.GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,plan))
+        self.assertFalse(host.georgia_local_source_passed(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF,plan))
+        mounts=[{'Type':'bind','Source':str(root),'Destination':mount,'RW':False} for root,mount in
+            [(host.KOREA_LOCAL_ROOT,host.KOREA_LOCAL_MOUNT),(host.UAE_LOCAL_ROOT,host.UAE_LOCAL_MOUNT),
+             (host.GREEN_LOCAL_ROOT,host.GREEN_LOCAL_MOUNT),(host.GEORGIA_LOCAL_ROOT,host.GEORGIA_LOCAL_MOUNT)]]
+        binds=[row['Source']+':'+row['Destination']+':ro' for row in mounts]
+        env={'CATALOG_'+market+'_LOCAL_ROOT':getattr(host,market+'_LOCAL_MOUNT') for market in ('KOREA','UAE','GREEN','GEORGIA')}
+        entries=[key+'='+value for key,value in env.items()]
+        before=copy.deepcopy((env,mounts,binds,entries))
+        self.assertEqual(host.add_georgia_local_mount(plan,env,mounts,binds,entries),(binds,entries))
+        self.assertEqual(before,(env,mounts,binds,entries))
+        bad=copy.deepcopy(mounts);bad[-1]['RW']=True
+        for broken_mounts,broken_binds,broken_entries in [(bad,binds,entries),(mounts[:-1],binds,entries),
+             (mounts+[mounts[-1]],binds,entries),(mounts,binds+[binds[-1]],entries),(mounts,binds,entries+[entries[-1]])]:
+            self.assert_refused(lambda:host.add_georgia_local_mount(plan,env,broken_mounts,broken_binds,broken_entries),'georgia_presentation_mount')
+        self.assert_refused(lambda:host.add_georgia_local_mount(self.plan,env,mounts,binds,entries),'georgia_mount_collision')
+
+    def test_ui_profile_reuses_exact_georgia_mount_and_preserves_historical_c4_c5(self):
+        self.assertTrue(host.georgia_local_plan(self.plan))
+        plan={**self.plan,**host.GEORGIA_UI_EXACT_SOURCE_PROOF,
+            'runtimeFiles':sorted(host.GEORGIA_UI_CODE_FILES),
+            'georgiaBundledKnowledge':{**self.knowledge,'imageId':host.GEORGIA_UI_RETAINED_IMAGE}}
+        self.assertTrue(host.georgia_local_plan(plan))
+        self.assertFalse(host.georgia_local_plan({**plan,'runtimeFiles':self.plan['runtimeFiles']}))
+        self.assertTrue(host.georgia_local_source_passed(host.GEORGIA_UI_EXACT_SOURCE_PROOF,plan))
         self.assertFalse(host.georgia_local_source_passed(host.GEORGIA_LOCAL_EXACT_SOURCE_PROOF,plan))
         mounts=[{'Type':'bind','Source':str(root),'Destination':mount,'RW':False} for root,mount in
             [(host.KOREA_LOCAL_ROOT,host.KOREA_LOCAL_MOUNT),(host.UAE_LOCAL_ROOT,host.UAE_LOCAL_MOUNT),

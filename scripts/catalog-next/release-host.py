@@ -1405,6 +1405,18 @@ GEORGIA_PRESENTATION_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pr
 GEORGIA_PRESENTATION_RETAINED_PRICING_DIFF = 'eca9ca71c2472ba155476b494ce9f08189da97e9072b3e2310da0810d43bb7ea'
 GEORGIA_PRESENTATION_CODE_FILES = {row['path'] for row in GEORGIA_PRESENTATION_REVIEWED_FILES}
 
+# Independently reviewed C6 successor; historical C4/C5 profiles remain fixed.
+GEORGIA_UI_RETAINED = 'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3'
+GEORGIA_UI_RETAINED_IMAGE = 'sha256:472e9bb23f67d80fde3f8c97a0919462929124bff5d86d0d0f07693c2400c75b'
+GEORGIA_UI_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-georgia-ui-source-v1', 'retainedRuntime': 'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3', 'runtimeSha': '6e493dd3c8ddf86dc44904391ca69cd9454d39c5', 'runtimeTree': '58589ee12b4b2428706658c8b5e0f509577c2570', 'runtimeDiffSha256': '05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce', 'manifestSha256': '3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c', 'files': 7}
+GEORGIA_UI_REVIEWED_FILES = [{'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': 'c9c0b2f6db1484d7b86210ca8e16f913195db073f668449cbe0d53bef666417f', 'afterMode': '100644', 'afterSha256': '069afd55a2a8e0eaddfe759bc88b329545dbb81eb74f3c7c37a45259d7be5c20'}, {'path': 'apps/web/components/catalog/CatalogLoadMore.tsx', 'beforeMode': '100644', 'beforeSha256': '3d6beaa1d888cf196c1c204856247cd9087cfc6014d9cb2dbd9c16624c108956', 'afterMode': '100644', 'afterSha256': 'd14b4146b314ccd19545766d2f525972f95bdc7e46587ea5127303a21a74942e'}, {'path': 'apps/web/components/catalog/GeorgiaCatalog.tsx', 'beforeMode': '100644', 'beforeSha256': '1ded9574dee2e504e271eed282e47e072eb898f00605624e38c1a05bfd0ebee6', 'afterMode': '100644', 'afterSha256': 'b60d8101b74477e5d7b2614418a53f749fe6ee84e0488636a7df0ffa1afe6a3b'}, {'path': 'apps/web/components/catalog/GeorgiaCatalogView.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '2f082da08065039263666166879bfc9703270cb9392e6368c7b020eaf12f9623'}, {'path': 'tests/browser/georgia-local-reader-fixture.tsx', 'beforeMode': '100644', 'beforeSha256': '8599e5eda6ff76225dca7f6b8cbb842fcd8f30de60fa8dfb1af0db13d0422e4a', 'afterMode': '100644', 'afterSha256': '425ff025d80f0d970b37cebc977b994a534a0f2afb405711185bd767135b386e'}, {'path': 'tests/browser/georgia-local-reader.mjs', 'beforeMode': '100644', 'beforeSha256': 'c5646f3df2f6dbd9ce534b39ef054451e6834aba81af6515202999998bc20c6e', 'afterMode': '100644', 'afterSha256': '40bfab60580032dea27d41b38fab7a3576716985a518a4c1a03b74adda26964f'}, {'path': 'tests/helpers/georgia-local-reader-fixture.mjs', 'beforeMode': '100644', 'beforeSha256': 'a1721f379e0f33ddbaeb07ceac75f021c9c30db0a60a567fb9b32ebbd8536232', 'afterMode': '100644', 'afterSha256': 'ba9610c54354f6ba52f0210ffe65b6984c0289b843bbd4ad8d464319d3fe1f04'}]
+GEORGIA_UI_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pricing.ts': '335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430', 'apps/web/lib/catalog/editorial.ts': 'cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff', 'apps/web/lib/encyclopedia/calculation-index.ts': '8e73d1cab3dc53ddbfa4c81a38ff5db3f58eac1af50383e8b4c38a62a847ad89', 'scripts/catalog-next/georgia-generation.mjs': '4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912', 'scripts/catalog-next/georgia-query-index.mjs': '0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135'}
+GEORGIA_UI_RETAINED_PRICING_DIFF = '5781e81f91adc8c302f2ad892a593f83480eb6969b05861069a5ae92c407a938'
+GEORGIA_UI_REQUIRED_FILES = {'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/CatalogLoadMore.tsx', 'apps/web/components/catalog/GeorgiaCatalog.tsx', 'apps/web/components/catalog/GeorgiaCatalogView.tsx', 'tests/browser/georgia-local-reader-fixture.tsx', 'tests/browser/georgia-local-reader.mjs', 'tests/helpers/georgia-local-reader-fixture.mjs'}
+GEORGIA_UI_CODE_FILES = {row['path'] for row in GEORGIA_UI_REVIEWED_FILES}
+GEORGIA_UI_FIXTURE_FLAGS = ('sharedMarketLayoutPassed','brandNavigationPassed','compactChipsPassed','emptyBodyRecoveryPassed')
+
+
 CODE_SCOPE_FILES = {GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
@@ -2107,6 +2119,37 @@ def uae_live_passed(report,plan,oracle_sha):
 
 
 
+def georgia_ui_binding_ready():
+    proof,rows=GEORGIA_UI_EXACT_SOURCE_PROOF,GEORGIA_UI_REVIEWED_FILES
+    if not (isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-georgia-ui-source-v1'
+            and proof.get('retainedRuntime') == GEORGIA_UI_RETAINED and type(proof.get('files')) is int and proof['files'] > 0 and len(rows) == proof['files']
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != proof['retainedRuntime']
+            and re.fullmatch(r'[a-f0-9]{64}',proof.get('runtimeDiffSha256',''))
+            and GEORGIA_UI_CODE_FILES == GEORGIA_UI_REQUIRED_FILES):
+        return False
+    for row in rows:
+        if not (set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and row['afterMode'] == '100644' and re.fullmatch(r'[a-f0-9]{64}',row.get('afterSha256',''))
+                and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
+                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']))):
+            return False
+    return [row['path'] for row in rows] == sorted(GEORGIA_UI_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+
+def georgia_ui_identity(plan):
+    return georgia_ui_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and all(plan.get(key) == GEORGIA_UI_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def georgia_ui_plan(plan):
+    return georgia_ui_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and len(plan['runtimeFiles']) == len(GEORGIA_UI_CODE_FILES) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) and set(plan['runtimeFiles']) == GEORGIA_UI_CODE_FILES
+
+
 def georgia_presentation_binding_ready():
     proof,rows=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,GEORGIA_PRESENTATION_REVIEWED_FILES
     if not (isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
@@ -2140,14 +2183,21 @@ def georgia_presentation_plan(plan):
 
 
 def georgia_profile_source(plan):
+    if georgia_ui_identity(plan):return GEORGIA_UI_EXACT_SOURCE_PROOF
     return GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF if georgia_presentation_identity(plan) else GEORGIA_LOCAL_EXACT_SOURCE_PROOF
 
 
 def georgia_profile_retained_image(plan):
+    if georgia_ui_identity(plan):return GEORGIA_UI_RETAINED_IMAGE
     return GEORGIA_PRESENTATION_RETAINED_IMAGE if georgia_presentation_identity(plan) else GEORGIA_LOCAL_RETAINED_IMAGE
 
 
 def georgia_receipt_identity(receipt):
+    if isinstance(receipt,dict) and receipt.get('release') == GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha']:
+        return georgia_ui_binding_ready() and receipt.get('transition') == 'code-update' \
+            and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY \
+            and 'countAcceptance' not in receipt and receipt.get('retainedRuntimeSha') == GEORGIA_UI_RETAINED \
+            and receipt.get('retainedImageId') == GEORGIA_UI_RETAINED_IMAGE
     presentation=isinstance(receipt,dict) and receipt.get('release') == GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha']
     proof=GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF if presentation else GEORGIA_LOCAL_EXACT_SOURCE_PROOF
     image=GEORGIA_PRESENTATION_RETAINED_IMAGE if presentation else GEORGIA_LOCAL_RETAINED_IMAGE
@@ -2186,6 +2236,7 @@ def georgia_local_binding_ready():
 
 
 def georgia_local_identity(plan):
+    if georgia_ui_identity(plan):return True
     if georgia_presentation_identity(plan):return True
     return georgia_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE and \
         plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED and all(plan.get(key) == GEORGIA_LOCAL_EXACT_SOURCE_PROOF[key]
@@ -2194,6 +2245,7 @@ def georgia_local_identity(plan):
 
 
 def georgia_local_plan(plan):
+    if georgia_ui_identity(plan):return georgia_ui_plan(plan)
     if georgia_presentation_identity(plan):return georgia_presentation_plan(plan)
     return georgia_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
         len(plan['runtimeFiles']) == len(GEORGIA_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
@@ -2245,6 +2297,7 @@ def georgia_local_fixture_passed(value,plan):
         value.get('kind') == 'georgia-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
         value.get('reviewedManifestSha256') == georgia_profile_source(plan)['manifestSha256'] and value.get('passed') is True and \
         isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
+        (not georgia_ui_identity(plan) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
         isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
             isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
             for index,row in enumerate(value['screenshots']))
@@ -2506,7 +2559,7 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
              and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
              and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
              'georgia_'+market+'_mount')
-    if georgia_presentation_identity(plan):
+    if georgia_ui_identity(plan) or georgia_presentation_identity(plan):
         retained=[row for row in mounts if row.get('Destination') == GEORGIA_LOCAL_MOUNT or row.get('Source') == str(GEORGIA_LOCAL_ROOT)]
         need(env.get('CATALOG_GEORGIA_LOCAL_ROOT') == GEORGIA_LOCAL_MOUNT and len(retained) == 1
              and retained[0].get('Type') == 'bind' and retained[0].get('Source') == str(GEORGIA_LOCAL_ROOT)
@@ -2523,7 +2576,26 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
             list(candidate_env)+['CATALOG_GEORGIA_LOCAL_ROOT='+GEORGIA_LOCAL_MOUNT])
 
 
+def georgia_ui_pricing_passed(proof,plan):
+    p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    if georgia_ui_identity(plan):
+        return isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'georgia-ui-pricing-projection-v1' \
+            and p.get('runtimeSha') == plan.get('runtimeSha') and p.get('retainedRuntime') == GEORGIA_UI_RETAINED \
+            and p.get('reviewedManifestSha256') == GEORGIA_UI_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == GEORGIA_UI_PRICING_ORIGINALS \
+            and all(p.get(key) is True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+            and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+            and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+            and proof.get('retainedPricingToServingDiffSha256') == GEORGIA_UI_RETAINED_PRICING_DIFF \
+            and 'sharedPricingExportOnly' not in proof
+    return False
+
+
 def georgia_local_pricing_passed(proof,plan):
+    if georgia_ui_identity(plan):return georgia_ui_pricing_passed(proof,plan)
     p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
     if georgia_presentation_identity(plan):
         return isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'georgia-presentation-pricing-projection-v1' \
@@ -2558,7 +2630,7 @@ def georgia_local_image_passed(image,plan):
         and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
         and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
             'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
-        and image.get('protectedPathExceptions') == ([] if georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
+        and image.get('protectedPathExceptions') == ([] if georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
         and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
         and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
         and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
@@ -2618,7 +2690,7 @@ def checked_georgia_bundled_knowledge(proof):
     need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
          and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
          and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
-         and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE)
+         and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE)
          and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
          and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
          and type(proof.get('files')) is int and proof['files'] == 250
@@ -2668,7 +2740,7 @@ def verify_georgia_bundled_knowledge(container):
     Whole chunk directories prove absence of extra reader-matching filenames."""
     readonly=georgia_knowledge_mount_guard(container)
     retained_image=container.get('Image')
-    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED}
+    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED}
     need(retained_image in retained_runtimes
          and env_map(container).get('AVTOCENA_RELEASE_SHA') == retained_runtimes[retained_image]
          and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
@@ -6672,6 +6744,9 @@ class TerminalAppImageCleanup:
         try:
             receipt, _ = accepted_reference_receipt(reference)
             runtime, retained, scope, check = families[field]
+            if (field == 'georgiaBundledKnowledge' and georgia_presentation_binding_ready() and
+                    receipt.get('release') == GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha']):
+                runtime, retained = GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF['runtimeSha'], GEORGIA_PRESENTATION_RETAINED
             proof = check(receipt.get(field))
         except ReleaseError:
             return False
@@ -7846,7 +7921,9 @@ class Host:
         image = json.loads(image_raw)
         scope = code_scope(self.plan)
         required_code_files = CODE_SCOPE_FILES[scope]
-        if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_presentation_identity(self.plan):
+        if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_ui_identity(self.plan):
+            required_code_files=GEORGIA_UI_CODE_FILES
+        elif scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_presentation_identity(self.plan):
             required_code_files=GEORGIA_PRESENTATION_CODE_FILES
         if scope == JAPAN_STABILITY_CODE_SCOPE:
             required_code_files = checked_japan_stability_image_files(image.get('runtimeFiles'), japan_observed_timing(self.plan),

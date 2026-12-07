@@ -1,3 +1,4 @@
+import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -406,7 +407,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    report.presentationPrepared=result.presentationPrepared;report.presentationStatus=emptyPresentation?'not_applicable_empty_source':'prepared';return result;
   };
   const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,
-   servingRuntimeShas:georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha],
+   servingRuntimeShas:georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha],
    restoreGeneration:restoreSaved,openHost:nativeHost,finalize:invocation.action==='finalize',scheduled:invocation.event==='schedule',
    ...(replacement?{savedReplacement:replacement}:{}),
    onProgress:value=>onProgress(georgiaCycleProgress(value))});
@@ -431,7 +432,7 @@ function pickCycleResult(value){
  if(/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
- if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;

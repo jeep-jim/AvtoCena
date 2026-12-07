@@ -32,6 +32,7 @@ KOREA_REVIEWED_SERVING_PAIR = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5b
 KOREA_REVIEWED_GREEN_SERVING_CHAIN = ('a2305966a5144be2aa3410a3826520bc63b785d4', '1d5bb7455c162a65bf06e1b20f392122badfad66', 'b638952e1c32255b2aa44999894c4712532cdafb')
 KOREA_REVIEWED_GEORGIA_SERVING_CHAIN = KOREA_REVIEWED_GREEN_SERVING_CHAIN + ('21abbc5081cfda6175d237fd3a3b11c0d6b7194b',)
 KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN = KOREA_REVIEWED_GEORGIA_SERVING_CHAIN + ('c57909c8456dfd81ce7175f9e7bf59d4190bf2f3',)
+KOREA_REVIEWED_UI_SERVING_CHAIN = KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN + ('6e493dd3c8ddf86dc44904391ca69cd9454d39c5',)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -275,11 +276,12 @@ class Session:
         if set(params) == {'runtimeShas'}:
             # Only compiled reviewed chains are accepted, in their exact order.
             # This observes a serving runtime, never selects a pricing context.
+            ui = params['runtimeShas'] == list(KOREA_REVIEWED_UI_SERVING_CHAIN)
             presentation = params['runtimeShas'] == list(KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(KOREA_REVIEWED_GEORGIA_SERVING_CHAIN)
             green = params['runtimeShas'] == list(KOREA_REVIEWED_GREEN_SERVING_CHAIN)
-            allowed = KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
-            count = 5 if presentation else 4 if georgia else 3 if green else 2
+            allowed = KOREA_REVIEWED_UI_SERVING_CHAIN if ui else KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
+            count = 6 if ui else 5 if presentation else 4 if georgia else 3 if green else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

@@ -10,13 +10,17 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
+import {GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {runGeorgiaLocalLive} from '../scripts/catalog-next/georgia-local-live.mjs';
 import {georgiaLocalLiveAcceptancePassed} from '../scripts/catalog-next/georgia-local-code-browser.mjs';
 
 const runtimeRoot=path.resolve(process.argv[2]||''),controllerRoot=fileURLToPath(new URL('..',import.meta.url));
 assert.equal(await fs.realpath(runtimeRoot),runtimeRoot);
-assert.deepEqual(execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],{cwd:runtimeRoot,encoding:'utf8'}).trim().split('\n'),
- [GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeTree]);
+const checkedIdentity=execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],{cwd:runtimeRoot,encoding:'utf8'}).trim().split('\n');
+const runtimeProof=[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF]:[])]
+ .find(proof=>proof.runtimeSha===checkedIdentity[0]);
+assert(runtimeProof,'exact reviewed Georgia runtime required');
+assert.deepEqual(checkedIdentity,[runtimeProof.runtimeSha,runtimeProof.runtimeTree]);
 execFileSync('/usr/bin/git',['diff','--quiet','HEAD','--'],{cwd:runtimeRoot});
 const runtimeFile=name=>pathToFileURL(path.join(runtimeRoot,name)).href,hash=value=>createHash('sha256').update(value).digest('hex');
 const ORIGIN='https://avtocena.com',CITY='Красноярск',KEY=Symbol.for('avtocena.georgia.live.offline-trace.v1');
@@ -54,7 +58,7 @@ try{
  for(const value of [full,empty])await fixture.acceptGeorgiaFixture(value.root,value);
  const moduleFile=path.join(directory,'playwright-offline-trace.mjs');
  await fs.writeFile(moduleFile,"export const chromium={launch:options=>globalThis[Symbol.for('avtocena.georgia.live.offline-trace.v1')].launch(options)};\n");
- const oracle={runtimeSha:GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,generationManifestSha256:'a'.repeat(64)};
+ const oracle={runtimeSha:runtimeProof.runtimeSha,generationManifestSha256:'a'.repeat(64)};
  const oracleBytes=Buffer.from(JSON.stringify(oracle)+'\n'),oraclePath=path.join(directory,'oracle.json');await fs.writeFile(oraclePath,oracleBytes);
 
  async function api(url,scenario){
@@ -483,7 +487,7 @@ print('passed')
  const apiBounded=await runCase('api-budget',{errorCode:'georgia_local_live_budget'});assert.equal(apiBounded.apiRequests,32);
  assert.equal(mutableReads,0);assert.equal(networkRequests,0);
  const report={version:1,kind:'georgia-live-runtime-flow-v1',mode:'synthetic-offline-runtime-fixture',
-  runtimeSha:GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,runtimeTree:GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeTree,passed:true,
+  runtimeSha:runtimeProof.runtimeSha,runtimeTree:runtimeProof.runtimeTree,passed:true,
   actualSavedReader:true,actualPublicOffer:true,jsonBoundary:true,realBrowser:false,productionAcceptance:false,
   actualCanonicalCatalogHelper:true,canonicalCatalogSourceSha256,syntheticInitialMiddlewareRedirect:true,
   syntheticOverlayBackHistory:true,

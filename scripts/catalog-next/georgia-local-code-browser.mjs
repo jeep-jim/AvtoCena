@@ -1,3 +1,4 @@
+import {isGeorgiaUiProfile,GEORGIA_UI_FIXTURE_FLAGS} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -16,6 +17,7 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
     && value.runtimeSha === plan.runtimeSha && value.runtimeTree === plan.runtimeTree
     && value.reviewedManifestSha256 === georgiaLocalExactSourceProof(plan).manifestSha256
     && value.passed === true && digest(value.reportSha256) && value.cases === 6
+    && (!isGeorgiaUiProfile(plan) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>value[key]===true))
     && Array.isArray(value.screenshots) && value.screenshots.length === 4
     && value.screenshots.every((row,i) => object(row) && row.name === GEORGIA_FIXTURE_SCREENSHOTS[i]
       && digest(row.sha256) && Number.isSafeInteger(row.bytes) && row.bytes > 24);
@@ -36,7 +38,8 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
     && report.screenshots === 4 && report.externalRequests === 0 && report.providerAndFxRequests === 0
     && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed','minimumYearPassed','unknownPreserved',
       'identityPassed','generationPinnedPassed','backNavigationPassed','overflowPassed','ssrBuildPassed']
-      .every(key => report[key] === true), 'report');
+      .every(key => report[key] === true)
+    && (!isGeorgiaUiProfile(plan) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>report[key]===true)), 'report');
   const screenshots=[];
   for (const name of GEORGIA_FIXTURE_SCREENSHOTS) {
     const bytes = await read(name, 8*1024**2);
@@ -48,7 +51,8 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
   const proof={version:1,kind:'georgia-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
     reviewedManifestSha256:georgiaLocalExactSourceProof(plan).manifestSha256,
-    passed:true,reportSha256:hash(raw),cases:6,screenshots};
+    passed:true,reportSha256:hash(raw),cases:6,screenshots,
+    ...(isGeorgiaUiProfile(plan)?Object.fromEntries(GEORGIA_UI_FIXTURE_FLAGS.map(key=>[key,report[key]])): {})};
   need(georgiaLocalFixtureProofPassed(proof,plan),'proof'); return proof;
 }
 export function georgiaLocalLiveAcceptancePassed(report, binding) {

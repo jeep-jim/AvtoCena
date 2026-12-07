@@ -22,15 +22,15 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c57909c8456dfd81ce7175f9e7bf59d4190bf2f3
+          ref: 6e493dd3c8ddf86dc44904391ca69cd9454d39c5
           path: runtime
-          # C5 -> C4 -> B5 -> retained1d supplies the unchanged negative-control layout.
-          fetch-depth: 4
+          # C6 -> C5 -> C4 -> B5 -> retained1d supplies the unchanged negative-control layout.
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
-      - name: Verify the fixed C5 presentation tree, direct accepted C4 parent and exact reviewed test set
+      - name: Verify the fixed C6 UI tree, direct accepted C5 parent and exact reviewed test set
         working-directory: controller
         run: |
           node --input-type=module <<'JS'
@@ -41,9 +41,9 @@ jobs:
           import {execFileSync} from 'node:child_process';
           const root=path.resolve('../runtime');
           const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
-          assert.equal(git('rev-parse','HEAD'),'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
-          assert.equal(git('rev-parse','HEAD^{tree}'),'e0e9b5b8bfe91c698cf834fe818948ba98651007');
-          assert.equal(git('rev-parse','HEAD^'),'21abbc5081cfda6175d237fd3a3b11c0d6b7194b');
+          assert.equal(git('rev-parse','HEAD'),'6e493dd3c8ddf86dc44904391ca69cd9454d39c5');
+          assert.equal(git('rev-parse','HEAD^{tree}'),'58589ee12b4b2428706658c8b5e0f509577c2570');
+          assert.equal(git('rev-parse','HEAD^'),'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
           git('cat-file','-e','1d5bb7455c162a65bf06e1b20f392122badfad66:apps/web/app/(public)/cars/offer/[id]/layout.tsx');
           git('diff','--quiet','--no-ext-diff','HEAD','--');
           const bytes=fs.readFileSync('.github/operations/catalog-next/georgia-c-runtime-tests.json');
@@ -86,18 +86,19 @@ jobs:
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           const report=JSON.parse(fs.readFileSync('artifacts/georgia-local/report.json','utf8'));
-          assert.equal(report.runtimeSha,'c57909c8456dfd81ce7175f9e7bf59d4190bf2f3');
-          assert.equal(report.runtimeTree,'e0e9b5b8bfe91c698cf834fe818948ba98651007');
+          assert.equal(report.runtimeSha,'6e493dd3c8ddf86dc44904391ca69cd9454d39c5');
+          assert.equal(report.runtimeTree,'58589ee12b4b2428706658c8b5e0f509577c2570');
           assert.equal(report.mode,'controlled-runtime-fixture');assert.equal(report.passed,true);
           assert.equal(report.cases,6);assert.equal(report.screenshots,4);
+          for(const key of ['sharedMarketLayoutPassed','brandNavigationPassed','compactChipsPassed','emptyBodyRecoveryPassed'])assert.equal(report[key],true);
           assert.equal(report.externalRequests,0);assert.equal(report.providerAndFxRequests,0);
           execFileSync('git',['diff','--quiet','--no-ext-diff','HEAD','--']);
           JS
-      - name: Preserve actual C5 browser evidence
+      - name: Preserve actual C6 browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-c5-fixed-runtime-browser
+          name: georgia-c6-fixed-runtime-browser
           path: |
             ${{ runner.temp }}/georgia-prepared-layout.log
             runtime/artifacts/georgia-local/report.json

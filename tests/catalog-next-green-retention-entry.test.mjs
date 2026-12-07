@@ -198,7 +198,7 @@ if(!georgiaLocalBindingReady()){
   assert.equal(result.servingRuntimeSha,servingPlan.runtimeSha);assert.equal(result.leaseReleased,true);
   const observations=f.events.filter(row=>row.kind==='host'&&row.method==='observe');
   assert.deepEqual(observations[0].params,{runtimeShas:[...new Set([
-   'b638952e1c32255b2aa44999894c4712532cdafb',servingPlan.retainedRuntime,servingPlan.runtimeSha])]});
+   'b638952e1c32255b2aa44999894c4712532cdafb','21abbc5081cfda6175d237fd3a3b11c0d6b7194b',servingPlan.retainedRuntime,servingPlan.runtimeSha])]});
   assert.ok(observations.length>=2);assert.deepEqual(observations[1].params,{runtimeSha:servingPlan.runtimeSha});
   assert.equal((await f.state.read('accepted')).sha256,accepted);
   if(changed){assert.equal(result.completed,false);assert.equal(f.retired.size,0);assert.equal(f.deleted.length,0);}

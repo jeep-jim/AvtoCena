@@ -9,7 +9,9 @@ import {isGeorgiaLocalProfile,georgiaLocalSourceProofPassed,georgiaLocalPricingP
 import {checkedCatalogCodeScope} from '../scripts/catalog-next/photo-code-scope.mjs';
 import {georgiaLocalFixtureProofPassed,GEORGIA_FIXTURE_SCREENSHOTS} from '../scripts/catalog-next/georgia-local-code-browser.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
-const plan=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/georgia-code-serving-plan.json',import.meta.url)));
+// The C5 contract remains frozen when the active plan advances to C6.
+import {GEORGIA_UI_RETAINED_SERVING_PLAN as frozenC5} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
+const plan=structuredClone(frozenC5);
 
 test('presentation successor binds three exact display files and preserves the independently valid C4 predecessor',()=>{
  assert.equal(georgiaPresentationBindingReady(),true);assert.equal(isGeorgiaPresentationProfile(plan),true);
