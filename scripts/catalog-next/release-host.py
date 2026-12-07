@@ -2491,11 +2491,67 @@ def checked_georgia_manifest(manifest,target):
          'georgia_manifest_digest')
     files=manifest.get('files');required={'details':'details.sqlite','query':'query.sqlite','semantics':'FILTER_SEMANTICS.json','fx':'FX_RECEIPT.json',
         'context':'RUNTIME_CONTEXT.json','source':'SOURCE.json','normalized':'NORMALIZED.json','reconciliation':'RECONCILIATION.json','dispositions':'DISPOSITIONS.ndjson'}
+    enrichment=manifest.get('presentationEnrichment')
+    if 'presentationEnrichment' in manifest:
+        # These descriptors bind the private presentation evidence. The data
+        # installer still mirrors only its serving files; do not fetch or copy
+        # raw gallery archives during an application-code release.
+        need(isinstance(enrichment,dict) and type(enrichment.get('version')) is int and enrichment['version'] == 1
+             and enrichment.get('kind') in ('georgia-saved-presentation-derivative-v1','georgia-prepared-presentation-completion-v1')
+             and all(enrichment.get(key) is True for key in ('monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved'))
+             and enrichment.get('parentFxReceiptSha256') == manifest['pricingReceiptSha256']
+             and isinstance(enrichment.get('normalizedHistoricalRates'),dict) and isinstance(enrichment.get('gallery'),dict),
+             'georgia_presentation_manifest')
+        saved=enrichment['kind'] == 'georgia-saved-presentation-derivative-v1'
+        provenance='parent' if saved else 'preparedInput';binding=enrichment.get(provenance)
+        fields={'version','kind',provenance,'parentFxReceiptSha256','normalizedHistoricalRates','gallery','evidence',
+                'monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved'}
+        need(fields <= set(enrichment) <= fields | {'scope','gallerySource','retainedGalleries'}
+             and isinstance(binding,dict) and set(binding) == ({'generationId','manifestSha256'} if saved else
+                 {'generationId','manifestSha256','contextReceiptSha256'})
+             and isinstance(binding.get('generationId'),str) and re.fullmatch(r'gen_georgia_[1-9]\d*_[1-9]\d*',binding['generationId'])
+             and digest(binding.get('manifestSha256'))
+             and (binding['generationId'] != target['generationId'] if saved else
+                 binding['generationId'] == target['generationId'] and binding['contextReceiptSha256'] == manifest['contextReceiptSha256']),
+             'georgia_presentation_binding')
+        scope=enrichment.get('scope')
+        need('scope' not in enrichment or scope in ('partial_saved_gallery','price_comparison_only','price_comparison_with_retained_galleries'),
+             'georgia_presentation_scope')
+        need('gallerySource' in enrichment or scope == 'price_comparison_only','georgia_presentation_scope')
+        need(scope != 'partial_saved_gallery' or saved and 'gallerySource' in enrichment,'georgia_presentation_scope')
+        retained=enrichment.get('retainedGalleries')
+        need(('retainedGalleries' in enrichment) == (scope == 'price_comparison_with_retained_galleries')
+             and ('retainedGalleries' not in enrichment or not saved and isinstance(retained,dict)
+                  and type(retained.get('version')) is int and retained['version'] == 1
+                  and retained.get('kind') == 'georgia-accepted-gallery-retention-v1'
+                  and set(retained) == {'version','kind','previous','sourceSnapshotSha256','file','retainedRows','currentCaptureRows',
+                                       'images','sourceRequests','historicalFxRequests'}
+                  and isinstance(retained.get('previous'),dict) and source_identity(retained['previous'].get('owner'))
+                  and retained['previous'].get('generationId') == 'gen_georgia_'+retained['previous']['owner']['runId']+'_'+retained['previous']['owner']['attempt']
+                  and retained['previous']['generationId'] != target['generationId']
+                  and all(digest(retained['previous'].get(key)) for key in ('manifestSha256','receiptSha256'))
+                  and all(natural(retained.get(key)) for key in ('retainedRows','currentCaptureRows','images','sourceRequests','historicalFxRequests'))
+                  and 0 < retained['retainedRows']+retained['currentCaptureRows'] <= retained['images']
+                  and retained['sourceRequests'] == retained['historicalFxRequests'] == 0
+                  and retained.get('sourceSnapshotSha256') == manifest['sourceSnapshotSha256'] and 'gallerySource' in enrichment),
+             'georgia_presentation_retained_binding')
+        required['presentation']='PRESENTATION.json'
+        if 'gallerySource' in enrichment:required['gallerySource']='GALLERY_SOURCE.ndjson'
+        if 'retainedGalleries' in enrichment:required['retainedGallerySource']='RETAINED_GALLERY_SOURCE.ndjson'
     need(isinstance(files,dict) and set(files) == set(required),'georgia_manifest_files')
     for key,name in required.items():
         row=files[key]
+        empty_gallery=key == 'gallerySource' and 'scope' not in enrichment and enrichment['gallery'].get('galleryComplete') is True and \
+            all(type(enrichment['gallery'].get(field)) is int and enrichment['gallery'][field] == 0
+                for field in ('eligibleRows','attemptedRows','completeRows','retainedRows','httpUnavailableRows','parseFailureRows','images'))
         need(isinstance(row,dict) and set(row) == {'name','bytes','sha256'} and row.get('name') == name and natural(row.get('bytes'))
-             and (row['bytes'] > 0 or name == 'DISPOSITIONS.ndjson' and row['bytes'] == 0 and count == 0) and digest(row.get('sha256')),'georgia_manifest_file')
+             and (row['bytes'] > 0 or row['bytes'] == 0 and (name == 'DISPOSITIONS.ndjson' and count == 0 or
+                  empty_gallery and row.get('sha256') == sha(b''))) and digest(row.get('sha256')),'georgia_manifest_file')
+    if enrichment is not None:
+        need(enrichment['evidence'] == files['presentation']
+             and ('gallerySource' not in enrichment or enrichment['gallerySource'] == files['gallerySource'])
+             and ('retainedGalleries' not in enrichment or enrichment['retainedGalleries'].get('file') == files['retainedGallerySource']),
+             'georgia_presentation_file_binding')
     source_raw=json_bytes(source);need(files['source']['bytes'] == len(source_raw) and files['source']['sha256'] == sha(source_raw),'georgia_source_descriptor')
     if count == 0:need(files['dispositions']['bytes'] == 0 and files['dispositions']['sha256'] == sha(b''),'georgia_empty_dispositions')
     reconciliation=manifest.get('reconciliation');cities=manifest.get('cityKeys')

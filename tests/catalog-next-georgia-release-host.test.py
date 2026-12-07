@@ -29,13 +29,21 @@ host=importlib.util.module_from_spec(spec);spec.loader.exec_module(host)
 BUILDER=r"""
 import fs from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from './scripts/catalog-next/georgia-generation.mjs';
+import {completeGeorgiaPreparedPresentation} from './scripts/catalog-next/georgia-prepared-presentation.mjs';
+import {buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration,buildGeorgiaPriceComparisonGeneration,
+ buildGeorgiaPartialPresentationGeneration} from './scripts/catalog-next/georgia-presentation-generation.mjs';
+import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords} from './scripts/catalog-next/georgia-presentation-capture.mjs';
+import {createPrivateParserGenerationStorage} from './scripts/catalog-next/parser-market-private-storage.mjs';
+import {savePrivateParserGeneration} from './scripts/catalog-next/parser-market-private-generation.mjs';
 const input=JSON.parse(await new Promise(resolve=>{let value='';process.stdin.on('data',part=>value+=part);process.stdin.on('end',()=>resolve(value));}));
 const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 const at='2026-12-05T00:00:00.000Z',runtime='1d5bb7455c162a65bf06e1b20f392122badfad66',collection='a'.repeat(64),sources=['autopapa_georgia_open','myauto_georgia_list'];
+const cover='https://autopapa.ge/system/car/photos/008/613/855/medium.jpg?1749760374';let presentationInput,emptyInput;
 for(const {count,preserving} of [{count:0,preserving:false},{count:2,preserving:false},{count:0,preserving:true},{count:2,preserving:true}]){
- const items=Array.from({length:count},(_,index)=>({id:hash(sources[index]+':'+(index+1)).slice(0,24),sourceOfferId:String(index+1),sourceId:sources[index],
+ const items=Array.from({length:count},(_,index)=>({id:hash(sources[index]+':'+(900410+index)).slice(0,24),sourceOfferId:String(900410+index),sourceId:sources[index],
   market:'georgia',offerType:'fixed',status:'active',make:'Synthetic',model:'Unpriced',year:index?2014:2015,sourcePrice:null,
-  sourceCurrency:null,totalRub:null,catalogPricingMode:'seller',images:[],updatedAt:at,firstSeenAt:at}));
+  sourceCurrency:null,totalRub:null,catalogPricingMode:'seller',images:[{id:hash(cover),url:cover,objectKey:'',checksum:'',size:0,mimeType:''}],
+  cardImageUrl:cover,operational:{sourceUrl:'https://autopapa.ge/en/usd/chevrolet/trailblazer/'+(900410+index)},updatedAt:at,firstSeenAt:at}));
  const identity={runId:'17',attempt:'1',revision:'b'.repeat(40)},root='catalog/market-rebuild/v1/georgia/runs/17/1/source/';
  const providerReferences=sources.map((sourceId,index)=>({sourceId,identity,sourceRoot:root+'providers/'+sourceId+'/',collectionSha256:String(index+3).repeat(64)}));
  const providers=sources.map((sourceId,index)=>{const n=items.filter(row=>row.sourceId===sourceId).length;
@@ -68,7 +76,8 @@ for(const {count,preserving} of [{count:0,preserving:false},{count:2,preserving:
    paginationProof:{version:2,kind:'georgia-provider-preserving-proof-v2',freshProviderProofSha256:hash(fresh.paginationProof),
     retainedBaselineSha256:hash(baseline),sourceCount:count},publicationAuthority:false,withdrawalAuthority:false});
  }
- const snapshot={version:1,updatedAt:at,sourceCount:count,items},fx={version:1,market:'georgia',pricingAsOf:at,observedAt:at,rates:{}},semanticModels=[];
+ const snapshot={version:1,updatedAt:at,sourceCount:count,items},fx={version:1,market:'georgia',pricingAsOf:at,observedAt:at,
+  rates:{USD:{currency:'USD',cbrRate:83.3782,nominal:1,effectiveRate:83.3782,rateDate:'2026-12-05',rateSource:'cbr_live'}}},semanticModels=[];
  const receipt={version:1,kind:'georgia-pricing-context-v1',market:'georgia',pricingMarket:'georgia',runtimeSha:runtime,georgiaBundledKnowledgeReceiptSha256:'a'.repeat(64),
   sourceObservedAt:at,pricingAsOf:at,sourceBinding:{sourceCollectionSha:collection,sourceDescriptorSha256:hash(georgiaSourceDescriptor(source))},sourceSnapshotSha256:hash(snapshot),
   semanticModelsSha256:hash(semanticModels),counts:{sourceOffers:count},fxBatch:{receipt:fx,receiptSha256:hash(fx)}};
@@ -79,8 +88,81 @@ for(const {count,preserving} of [{count:0,preserving:false},{count:2,preserving:
   deliveryCities:['Красноярск'],deliveryTariffVersion:'synthetic-schema-fixture',deliveryQuoteStatuses:{'Красноярск':'estimated'},offers:items,
   dispositions:items.map((row,index)=>({id:row.id,sourceOfferId:row.sourceOfferId,state:'unpriced',admitted:index===0,
    reason:index===0?'needs_data':'before_2015',missing:['source_price']})),cityPrices,calculations:{}};
- await buildGeorgiaGeneration({source,context,normalizedSnapshot:snapshot,semanticModels,generationId:'gen_georgia_'+(count+(preserving?110:10))+'_1',outputDirectory:path.join(input.directory,(preserving?'preserving-':'')+count),preparedBatch:batch});
+ const args={source,context,normalizedSnapshot:snapshot,semanticModels,preparedBatch:batch};
+ const generation=await buildGeorgiaGeneration({...args,generationId:'gen_georgia_'+(count+(preserving?110:10))+'_1',outputDirectory:path.join(input.directory,(preserving?'preserving-':'')+count)});
+ if(preserving&&count===2)presentationInput={args,generation,fxBatch:receipt.fxBatch};
+ if(!preserving&&count===0)emptyInput={args,generation,fxBatch:receipt.fxBatch};
 }
+// Real production producers, genuine refusal/retention proofs and SQLite are
+// exercised with explicit offline HTTP responses and private in-memory bytes.
+const objects=new Map(),rawStorage={market:'georgia',assertPrivateBucket:async()=>({verified:true}),
+ read:async key=>objects.has(key)?{found:true,data:Buffer.from(objects.get(key))}:{found:false,data:null},
+ write:async(key,bytes,condition)=>{if(condition.ifNoneMatch!=='*'||objects.has(key))throw Error('fixture_immutable');objects.set(key,Buffer.from(bytes));}};
+const html=await fs.readFile('tests/fixtures/catalog-next/autopapa-gallery-900410.html');
+const xml='<ValCurs Date="04.12.2026"><Valute ID="R01235"><CharCode>USD</CharCode><Nominal>1</Nominal><Value>82,3782</Value></Valute></ValCurs>';
+const now=()=> '2026-12-07T00:00:00.000Z',assertAuthority=async()=>true;
+const request=status=>async url=>{const gallery=url.startsWith('https://autopapa.ge/');
+ const response=new Response(gallery?(status===200?html:'source unavailable'):xml,{status:gallery?status:200,
+  headers:{'content-type':gallery?'text/html':'application/xml'}});Object.defineProperty(response,'url',{value:url});return response;};
+async function fixture(runId,generation,selected=presentationInput){
+ const directory=path.join(input.directory,'work-'+runId);await fs.mkdir(directory);
+ const owner={runId:String(runId),attempt:'1',revision:'b'.repeat(40)};
+ generation??=await buildGeorgiaGeneration({...selected.args,generationId:'gen_georgia_'+runId+'_1',outputDirectory:path.join(directory,'base')});
+ const pricingContextArchive=path.join(directory,'PRICING_CONTEXT.tar.gz');await fs.writeFile(pricingContextArchive,'explicit offline archive bytes');
+ const prepared={...selected.args,generation,fxBatch:selected.fxBatch,
+  paths:{directory,generation:path.dirname(generation.manifestPath)}};
+ const storage=createPrivateParserGenerationStorage({market:'georgia',owner,storage:rawStorage});
+ return {prepared,pricingContextArchive,owner,storage,assertAuthority,now};
+}
+async function save(f,generation,files){
+ const saved=await savePrivateParserGeneration({market:'georgia',owner:f.owner,storage:f.storage,files,
+  binding:{market:'georgia',generationId:generation.manifest.generationId,runtimeSha:runtime,
+   sourceDescriptorSha256:generation.manifest.files.source.sha256,generationManifestSha256:generation.manifestSha256}});
+ const m=generation.manifest,reference={generationId:m.generationId,manifestSha256:generation.manifestSha256,runtimeSha:runtime,
+  sourceObservedAt:m.sourceObservedAt,pricingAsOf:m.pricingAsOf,sourceRoot:m.source.sourceRoot,
+  sourceReceiptSha256:m.source.sourceCollectionSha,receiptSha256:saved.receiptSha256,owner:f.owner};
+ return {...saved,reference,previousGeneration:{reference,storage:rawStorage}};
+}
+const fullFixture=await fixture(112,presentationInput.generation);
+const full=await completeGeorgiaPreparedPresentation({...fullFixture,request:request(200)});
+await fs.cp(path.dirname(full.generation.manifestPath),path.join(input.directory,'presentation-full'),{recursive:true});
+const saved=await save(fullFixture,full.generation,full.files);
+const retainedFixture=await fixture(113);
+const retained=await completeGeorgiaPreparedPresentation({...retainedFixture,request:request(403),previousGeneration:saved.previousGeneration});
+await fs.cp(path.dirname(retained.generation.manifestPath),path.join(input.directory,'presentation-retained'),{recursive:true});
+const base=fullFixture.prepared.generation,historicalFx=full.generation.presentation.historicalFx;
+const comparison=await buildGeorgiaPreparedPriceComparisonGeneration({preparedGeneration:base,pricingContextArchive:fullFixture.pricingContextArchive,
+ context:fullFixture.prepared.context,source:fullFixture.prepared.source,generationId:base.manifest.generationId,
+ outputDirectory:path.join(input.directory,'presentation-price'),historicalFx});
+const baseFiles=Object.fromEntries(Object.values(base.manifest.files).map(pin=>[pin.name,path.join(fullFixture.prepared.paths.generation,pin.name)]));
+baseFiles['GENERATION.json']=base.manifestPath;baseFiles['PRICING_CONTEXT.tar.gz']=fullFixture.pricingContextArchive;
+// The base has not been privately saved under run112, whose completed derivative
+// already owns that prefix; this exact local parent receipt is the builder input.
+const basePins=await Promise.all(Object.entries(baseFiles).map(async([name,file])=>{const bytes=await fs.readFile(file);return {name,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),parts:[]};}));
+const parentReceipt={version:1,kind:'georgia-private-generation-v1',market:'georgia',owner:fullFixture.owner,
+ root:fullFixture.storage.root,binding:{market:'georgia',generationId:base.manifest.generationId,runtimeSha:runtime,
+  sourceDescriptorSha256:base.files.source.sha256,generationManifestSha256:base.manifestSha256},files:basePins,
+ totalBytes:basePins.reduce((sum,pin)=>sum+pin.bytes,0),storedBytes:0,published:false,liveCatalogWrites:0,deletions:0};
+const expectedParentReference={...saved.reference,manifestSha256:base.manifestSha256,receiptSha256:hash(parentReceipt)};
+await fs.copyFile(fullFixture.pricingContextArchive,path.join(fullFixture.prepared.paths.generation,'PRICING_CONTEXT.tar.gz'));
+const derivativeArgs={parentDirectory:fullFixture.prepared.paths.generation,parentReceipt,expectedParentReference,historicalFx};
+await buildGeorgiaPriceComparisonGeneration({...derivativeArgs,generationId:'gen_georgia_114_1',outputDirectory:path.join(input.directory,'presentation-saved-price')});
+const partialFixture=await fixture(115),captureDirectory=path.join(partialFixture.prepared.paths.directory,'capture');await fs.mkdir(captureDirectory);
+const captured=await captureGeorgiaPresentationSources({offers:partialFixture.prepared.normalizedSnapshot.items,currentFxBatch:presentationInput.fxBatch,
+ directory:captureDirectory,storage:partialFixture.storage,assertAuthority,request:request(200),now});
+const records=[];for await(const record of verifiedGeorgiaGalleryRecords(captured.gallerySourceFile))records.push(record);
+const row=records[0],expectedGallery={sourceId:sources[0],sourceOfferId:row.sourceOfferId,offerId:row.offerId,sourceUrl:row.sourceUrl,
+ observedAt:row.observedAt,body:row.body,imageCount:row.gallery.images.length,gallerySha256:row.gallery.gallerySha256};
+await buildGeorgiaPartialPresentationGeneration({...derivativeArgs,generationId:'gen_georgia_115_1',outputDirectory:path.join(input.directory,'presentation-partial'),
+ galleryRecords:records,gallerySourceFile:captured.gallerySourceFile,expectedGallery});
+const emptyFixture=await fixture(116,null,emptyInput),emptyDirectory=path.join(emptyFixture.prepared.paths.directory,'capture');await fs.mkdir(emptyDirectory);
+const emptyJournal=path.join(emptyDirectory,'GALLERY_SOURCE.ndjson');await fs.writeFile(emptyJournal,'');
+// The low-level producer accepts an empty, sealed full census. The ordinary
+// capture path refuses an empty census and the cycle skips empty sources.
+const emptySource={filename:emptyJournal,name:'GALLERY_SOURCE.ndjson',bytes:0,sha256:hash(''),parts:[],durableReadbackVerified:true};
+await buildGeorgiaPreparedPresentationGeneration({preparedGeneration:emptyFixture.prepared.generation,pricingContextArchive:emptyFixture.pricingContextArchive,
+ context:emptyFixture.prepared.context,source:emptyFixture.prepared.source,generationId:'gen_georgia_116_1',
+ outputDirectory:path.join(input.directory,'presentation-empty'),galleryRecords:[],gallerySourceFile:emptySource,historicalFx});
 console.log('built');
 """
 
@@ -411,6 +493,121 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
         self.assertEqual((manifest['rows'],manifest['sourceRows']),(0,0))
         self.assertEqual((self.georgia_root/'generations'/empty['generationId']/'DISPOSITIONS.ndjson').read_bytes(),b'')
         self.assertEqual(manifest['files']['dispositions']['sha256'],host.sha(b''))
+
+    def presentation_manifest(self,name='full'):
+        raw=(Path(self.builder_temp.name)/('presentation-'+name)/'GENERATION.json').read_bytes()
+        manifest=json.loads(raw)
+        return manifest,{'generationId':manifest['generationId'],'manifestSha256':host.sha(raw)}
+
+    def test_real_presentation_builders_pass_the_code_release_manifest_contract(self):
+        expected={'full':11,'retained':12,'price':10,'saved-price':10,'partial':11,'empty':11}
+        for name,count in expected.items():
+            with self.subTest(name=name):
+                manifest,target=self.presentation_manifest(name)
+                self.assertEqual(len(manifest['files']),count)
+                self.assertEqual(host.checked_georgia_manifest(manifest,target),manifest)
+                self.assertEqual(manifest['presentationEnrichment']['evidence'],manifest['files']['presentation'])
+                if name!='empty':
+                    self.assertEqual(manifest['source'],self.preserving_manifest()[0]['source'])
+                    self.assertEqual((manifest['rows'],manifest['sourceRows']),(1,2))
+        # The host installs only its existing serving subset, not private raw
+        # gallery evidence. Manifest acceptance must also work through the
+        # repeated pointer/knowledge/mount checks used by the real release.
+        for name in ['full','partial','retained','empty']:
+            target,manifest=self.install('presentation-'+name)
+            self.assertEqual(host.read_georgia_local_target(),target)
+            self.assertEqual(host.read_georgia_generation_manifest(target),manifest)
+            directory=self.georgia_root/'generations'/target['generationId']
+            self.assertFalse((directory/'PRESENTATION.json').exists())
+            self.assertFalse((directory/'GALLERY_SOURCE.ndjson').exists())
+
+    def test_presentation_file_set_remains_closed_and_bound_to_enrichment(self):
+        original,target=self.presentation_manifest()
+        for name in ['presentation','gallerySource','source']:
+            bad=copy.deepcopy(original);del bad['files'][name]
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_files')
+        for name in ['unexpected','pricingContext','retainedGallerySource']:
+            bad=copy.deepcopy(original);bad['files'][name]=bad['files']['presentation']
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_files')
+        bad=copy.deepcopy(original);del bad['presentationEnrichment']
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_files')
+        bad=copy.deepcopy(original);del bad['presentationEnrichment']['gallerySource'];del bad['files']['gallerySource']
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_scope')
+        for name in ['presentation','gallerySource']:
+            bad=copy.deepcopy(original);bad['files'][name]['sha256']='f'*64
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_file_binding')
+
+    def test_presentation_descriptors_reject_paths_types_sizes_and_hashes(self):
+        original,target=self.presentation_manifest()
+        changes=[('name','../PRESENTATION.json'),('name','/PRESENTATION.json'),('name','PRESENTATION.json/extra'),
+                 ('bytes',False),('bytes',True),('bytes',-1),('bytes',0),('bytes',1.5),('bytes',9007199254740992),
+                 ('bytes','10'),('sha256','f'*63),('sha256','F'*64),('sha256',None)]
+        for field,value in changes:
+            with self.subTest(field=field,value=value):
+                bad=copy.deepcopy(original);bad['files']['presentation'][field]=value
+                bad['presentationEnrichment']['evidence']=copy.deepcopy(bad['files']['presentation'])
+                self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_file')
+        bad=copy.deepcopy(original);bad['files']['gallerySource']['key']='private/extra'
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_file')
+
+    def test_presentation_kind_provenance_scope_and_preservation_are_required(self):
+        original,target=self.presentation_manifest('partial')
+        for field,value in [('version',True),('version',2),('kind','unverified'),('monetaryFieldsPreserved',False),
+                            ('cityLedgersPreserved',False),('sourceAndPricingDatesPreserved',False),
+                            ('parentFxReceiptSha256','f'*64),('gallery',None),('normalizedHistoricalRates',[])]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment'][field]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_manifest')
+        for field,value in [('parent',None),('parent',target),('preparedInput',{}),('unexpected',True)]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment'][field]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_binding')
+        for value in [None,'arbitrary',False]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment']['scope']=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_scope')
+        original,target=self.presentation_manifest('full')
+        for field,value in [('generationId','gen_georgia_999_1'),('manifestSha256','bad'),('contextReceiptSha256','f'*64)]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment']['preparedInput'][field]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_binding')
+        bad=copy.deepcopy(original);bad['presentationEnrichment']['scope']='partial_saved_gallery'
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_scope')
+        bad=copy.deepcopy(original);bad['files']['source']['sha256']='f'*64
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_source_descriptor')
+
+    def test_retained_gallery_evidence_cannot_be_orphaned_or_relabelled(self):
+        original,target=self.presentation_manifest('retained')
+        for value in [None,{},[],False]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment']['retainedGalleries']=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_retained_binding')
+        for field,value in [('version',True),('kind','unknown'),('sourceSnapshotSha256','f'*64),('retainedRows',-1),
+                            ('currentCaptureRows',True),('sourceRequests',1),('historicalFxRequests',False),('previous',{})]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment']['retainedGalleries'][field]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_retained_binding')
+        bad=copy.deepcopy(original);bad['presentationEnrichment']['scope']='price_comparison_only'
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_retained_binding')
+        bad=copy.deepcopy(original);bad['presentationEnrichment']['retainedGalleries']['file']['sha256']='f'*64
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_presentation_file_binding')
+
+    def test_zero_raw_gallery_requires_the_real_empty_full_census_and_empty_digest(self):
+        original,target=self.presentation_manifest('empty')
+        self.assertEqual(original['files']['gallerySource']['bytes'],0)
+        self.assertEqual(original['files']['gallerySource']['sha256'],host.sha(b''))
+        self.assertNotIn('scope',original['presentationEnrichment'])
+        self.assertTrue(original['presentationEnrichment']['gallery']['galleryComplete'])
+        self.assertEqual(host.checked_georgia_manifest(original,target),original)
+        for field,value in [('eligibleRows',1),('attemptedRows',False),('completeRows',1),('images',1),('galleryComplete',False)]:
+            bad=copy.deepcopy(original);bad['presentationEnrichment']['gallery'][field]=value
+            self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_file')
+        bad=copy.deepcopy(original);bad['files']['gallerySource']['sha256']='f'*64
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_file')
+        bad=copy.deepcopy(original);bad['presentationEnrichment']['scope']='price_comparison_only'
+        self.assert_refused(lambda:host.checked_georgia_manifest(bad,target),'georgia_manifest_file')
+
+    def test_presentation_manifest_bytes_remain_hash_pinned_before_metadata_validation(self):
+        target,manifest=self.install('presentation-partial')
+        filename=self.georgia_root/'generations'/target['generationId']/'GENERATION.json'
+        filename.chmod(0o600)
+        with filename.open('ab') as stream:stream.write(b' ')
+        filename.chmod(0o400)
+        self.assert_refused(lambda:host.read_georgia_generation_manifest(target),'georgia_manifest_hash')
 
     def preserving_manifest(self,count=2):
         manifest=json.loads((Path(self.builder_temp.name)/('preserving-'+str(count))/'GENERATION.json').read_bytes())

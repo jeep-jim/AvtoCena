@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "kind": "georgia-presentation-installer-correction-v1",
+  "verifiedAt": "2026-12-07T04:55:06Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "stage": "locally_verified_native_ci_pending",
+  "baseControllerSha": "3ce68b6dde983a898bc0a04ebe22d87a22ab4e4d",
+  "failureEvidence": "docs/operations/2026-12-07-georgia-code117.json",
+  "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+  "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+  "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+  "generationId": "gen_georgia_47739901226_1",
+  "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+  "changedExecutableFunction": "checked_georgia_manifest",
+  "changedTopLevelNodes": 1,
+  "totalTopLevelNodes": 554,
+  "allowedAdditionalFiles": {
+    "presentation": "PRESENTATION.json",
+    "gallerySource": "GALLERY_SOURCE.ndjson",
+    "retainedGallerySource": "RETAINED_GALLERY_SOURCE.ndjson"
+  },
+  "sourceFiles": [
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "sha256": "223bdb5a1eadce7a6faf22bc1915d9be9387cbad3ceec45b869218c9d40696fa",
+      "bytes": 825048
+    },
+    {
+      "path": "tests/catalog-next-georgia-release-host.test.py",
+      "sha256": "a77f7dac9f44d3c0a5a0e4601714d1a22a6bed02c9e9b13fc391d98505391080",
+      "bytes": 93776
+    }
+  ],
+  "localValidation": {
+    "command": "python3 tests/catalog-next-georgia-release-host.test.py",
+    "passed": 40,
+    "failed": 0,
+    "independentlyRepeated": true,
+    "independentSourceReview": "passed",
+    "rootSourceReview": "passed",
+    "gitDiffCheck": "passed",
+    "actualProducerRegression": [
+      {
+        "fixture": "full",
+        "kind": "georgia-prepared-presentation-completion-v1",
+        "scope": null,
+        "files": 11,
+        "manifestSha256": "e7c56cbe9ac14a70b13dcda9523439d2cd62d4dc22996bc4ee8cbdf563c10904",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      },
+      {
+        "fixture": "retained",
+        "kind": "georgia-prepared-presentation-completion-v1",
+        "scope": "price_comparison_with_retained_galleries",
+        "files": 12,
+        "manifestSha256": "062032a63342327df1375bb9267214c865548469061fddc0636e03ba4c9cc866",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      },
+      {
+        "fixture": "price",
+        "kind": "georgia-prepared-presentation-completion-v1",
+        "scope": "price_comparison_only",
+        "files": 10,
+        "manifestSha256": "0d34cc83978dcf09bfa65a605a43587b5a5ebe6a1baaba34822633566462718b",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      },
+      {
+        "fixture": "saved-price",
+        "kind": "georgia-saved-presentation-derivative-v1",
+        "scope": "price_comparison_only",
+        "files": 10,
+        "manifestSha256": "7b59486a01e40447452d93b9db61c5c4ae879b43d7d1285b637d13c7a233e05d",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      },
+      {
+        "fixture": "partial",
+        "kind": "georgia-saved-presentation-derivative-v1",
+        "scope": "partial_saved_gallery",
+        "files": 11,
+        "manifestSha256": "ce092b59db8c579fb055c67162eb6eb495d436d3a783160ef4cd8f2a61aa907b",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      },
+      {
+        "fixture": "empty",
+        "kind": "georgia-prepared-presentation-completion-v1",
+        "scope": null,
+        "files": 11,
+        "manifestSha256": "2515f35f03f593f0bb9b595f84bccab047ef823ed8750d28d00aadd051d744f7",
+        "before": "china_host_georgia_manifest_files",
+        "afterPassed": true
+      }
+    ],
+    "legacyUnchanged": [
+      "0",
+      "2",
+      "preserving-0",
+      "preserving-2"
+    ]
+  },
+  "preserved": {
+    "baseNineDescriptors": true,
+    "manifestHashOwnershipModeChecks": true,
+    "runtimeSourceAndPricingPins": true,
+    "leaseCasRollback": true,
+    "existingServingFileSet": true,
+    "publicDataAndPricing": true
+  },
+  "boundaries": {
+    "newRawGalleryDownloads": false,
+    "hostRequests": 0,
+    "providerRequests": 0,
+    "privateStorageRequests": 0,
+    "runtimeChanged": false,
+    "published": false
+  },
+  "nextStep": "Required native CI on the new controller, followed by a separate marker-only attempt1 release of the unchanged C6 runtime."
+}

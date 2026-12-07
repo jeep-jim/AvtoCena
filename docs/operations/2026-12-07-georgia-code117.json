@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "kind": "georgia-code117-failed-release-v1",
+  "recordedAt": "2026-12-07T04:47:34Z",
+  "displayTimezone": "Asia/Krasnoyarsk",
+  "stage": "failed_before_activation_installer_correction_pending",
+  "native": {
+    "runId": 47749069938,
+    "runNumber": 117,
+    "attempt": 1,
+    "event": "push",
+    "controllerSha": "3ce68b6dde983a898bc0a04ebe22d87a22ab4e4d",
+    "controllerTree": "546979424e00b958d39fa6417f58782815c4b6b7",
+    "status": "completed",
+    "conclusion": "failure",
+    "createdAt": "2026-12-07T04:24:38Z",
+    "updatedAt": "2026-12-07T04:35:08Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47749069938",
+    "jobId": 146397485730,
+    "approvedParent": "f66cd3edd2ad6e2340bf91d5bcfc59ce76456ccd",
+    "terminalMetadataObservedAt": "2026-12-07T04:40:18.229Z",
+    "failedStep": {
+      "number": 39,
+      "name": "Publish the code with existing China bytes and automatic rollback"
+    },
+    "successfulStages": [
+      "prehost_contracts",
+      "controlled_georgia_browser",
+      "image_build_and_archive_roundtrip"
+    ]
+  },
+  "cycle": {
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "codeScope": "catalog-georgia-local-v1",
+    "acceptancePolicy": "georgia-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": false,
+    "retentionPreserved": true,
+    "errorCode": "china_host_georgia_manifest_files",
+    "finishedAt": "2026-12-07T04:34:55.180Z",
+    "leaseReleased": true,
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "phaseAtFailure": "code_verify_accepted_host_files",
+  "candidateImage": {
+    "imageId": "sha256:45efced42e5d4d2543eb3ff20c810e8f00bd81508e86de039a3b1ad3c6b4ade4",
+    "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+    "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "archiveRoundTripVerified": true,
+    "bytes": 259239936,
+    "sha256": "3eed931b8c4015678aff1f6b4657643a59f12fd71adc04ae5e93e797e341452f",
+    "receiptBytes": 29371,
+    "receiptSha256": "206e7e2adebb655707fef8ad580e735680ddf3a3df3c236745d4a5ff1d34cc1c",
+    "storageProofVerified": true,
+    "accepted": false
+  },
+  "previouslyAcceptedGeorgia": {
+    "runtimeSha": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+    "generationId": "gen_georgia_47739901226_1",
+    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
+    "independentlyReadAfterFailure": false
+  },
+  "verification": {
+    "auditedAt": "2026-12-07T04:39:53.608Z",
+    "artifactAuditPassed": true,
+    "nativeCycleEqualsArtifact": true,
+    "imageBuildSummaryMatchesArtifact": true,
+    "pythonValidation": {
+      "georgia_local_image_passed": true,
+      "georgia_local_pricing_passed": true
+    },
+    "sourceProof": {
+      "version": 1,
+      "kind": "catalog-georgia-ui-source-v1",
+      "retainedRuntime": "c57909c8456dfd81ce7175f9e7bf59d4190bf2f3",
+      "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+      "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+      "runtimeDiffSha256": "05678f68a3484cb8db87831198ada0a2f498aea8f75244b2b058aa66c439e4ce",
+      "manifestSha256": "3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c",
+      "files": 7
+    },
+    "controlledFixture": {
+      "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+      "runtimeTree": "58589ee12b4b2428706658c8b5e0f509577c2570",
+      "mode": "controlled-runtime-fixture",
+      "reviewedManifestSha256": "3d14a205447802638773bc2adc6ad15ac231d04ebd75a043f716dcb030035d1c",
+      "passed": true,
+      "reportSha256": "385cec4a42ec2374c5bc1df0afba11391e7a3345a2de83a2ed5d20a45c435abf",
+      "cases": 6,
+      "sharedMarketLayoutPassed": true,
+      "brandNavigationPassed": true,
+      "compactChipsPassed": true,
+      "emptyBodyRecoveryPassed": true
+    },
+    "controlledScreenshots": 4,
+    "releaseArtifact": {
+      "artifactId": 16030021326,
+      "bytes": 8294,
+      "sha256": "2ce12c1c90229fd71adc45dbaeef2f4d25faec96b8375904769f68b936b220ae",
+      "apiDigestMatched": true,
+      "zipCrcVerified": true,
+      "safePathsVerified": true
+    },
+    "georgiaArtifact": {
+      "artifactId": 16030215527,
+      "artifactBytes": 1618633,
+      "artifactSha256": "aec06f98ef4f1244f31ef138fc61e66e39d1c6e2ee72e614136dd45072fae426",
+      "apiDigestMatches": true,
+      "crcPassed": true,
+      "safePathsPassed": true
+    },
+    "nativeLog": {
+      "bytes": 1071351,
+      "sha256": "e874645e1ce91b4df9749e389842bc59504bdebaa88bdd7c8af64a9d84a20102"
+    },
+    "cycleReport": {
+      "bytes": 1502,
+      "sha256": "cd1e6f5b38a3f065b41aacf6037a26239dd56041011f0d799fda5b8b6cc8df53"
+    }
+  },
+  "boundaries": {
+    "publicRequestsByAuditor": 0,
+    "hostRequestsByAuditor": 0,
+    "sourceRequestsByAuditor": 0,
+    "privateStorageRequestsByAuditor": 0,
+    "newLaunches": 0,
+    "liveReportPresent": false,
+    "productionAcceptanceProved": false,
+    "actualAcceptedStateNotIndependentlyRead": true,
+    "postPublicationC4CleanupNotRun": true,
+    "rollbackNotReported": true,
+    "retentionPreservedDoesNotProveAllGenerationGcDrained": true
+  },
+  "installerContract": {
+    "path": "scripts/catalog-next/release-host.py",
+    "function": "checked_georgia_manifest",
+    "observedGuard": "The validator requires exactly nine base keys in manifest.files; the saved presentation generation has additional gallery and price comparison descriptors.",
+    "requiredCorrection": "Recognize only the established presentation descriptors with full contract checks while preserving every mandatory base descriptor, immutable target binding and existing source/pricing/lease/rollback guards.",
+    "implementationStage": "locally_verified",
+    "newNativeCi": "pending",
+    "successorRelease": "pending",
+    "correctionEvidence": "docs/operations/2026-12-07-georgia-installer-correction.json"
+  },
+  "nextStep": "Review and test the narrow installer correction, pass required CI on its exact native controller, then use a separate marker-only attempt1 release for the unchanged C6 runtime."
+}
