@@ -12,6 +12,7 @@ import * as business from '../apps/web/lib/business-settings';
 import * as logistics from '../apps/web/lib/catalog/market-logistics';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import * as query from '../apps/web/lib/catalog/ajes-query';
+import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import * as paging from '../apps/web/lib/catalog/ajes-filtered-page';
 import * as power from '../apps/web/lib/catalog/japan-source-power';
 import {applyAjesLotAdmission} from '../apps/web/lib/catalog/ajes-admission';
@@ -157,7 +158,7 @@ const pageBody=stripTypeScriptTypes(pageSource.slice(start,end).replace(/^export
 async function nativePage(changedEpoch=false){
  let diagnostic:any,failure:unknown;
  const original={editorial:emptyEditorial(),calculationIndex:null};
- const bindings={...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
+ const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
   assertAjesJapanMarket:(market:string)=>assert.equal(market,'japan'),parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>{state.snapshotCalls++;return changedEpoch&&state.snapshotCalls>=3
    ?{...original,editorial:{...original.editorial,revision:'changed'}}:original;},

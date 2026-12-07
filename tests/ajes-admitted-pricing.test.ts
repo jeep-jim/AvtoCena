@@ -15,6 +15,7 @@ import {applyAjesLotAdmission} from '../apps/web/lib/catalog/ajes-admission';
 import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 import * as display from '../apps/web/lib/catalog/display-identity';
 import * as query from '../apps/web/lib/catalog/ajes-query';
+import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import * as power from '../apps/web/lib/catalog/japan-source-power';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import * as paging from '../apps/web/lib/catalog/ajes-filtered-page';
@@ -109,7 +110,7 @@ const pageBody=stripTypeScriptTypes(pageSource.slice(start,end).replace(/^export
 async function nativePage(fixture,price){
  let diagnostic;
  const snapshot={editorial:fixture.editorial,calculationIndex:fixture.index};
- const bindings={...errors,...query,...paging,...power,assertAjesJapanMarket:market=>assert.equal(market,'japan'),ajesResultFilter,parseCatalogSort:()=>[],
+ const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,assertAjesJapanMarket:market=>assert.equal(market,'japan'),ajesResultFilter,parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>snapshot,captureAjesCountPricingContext:()=>assert.fail('no budget in ordinary fixture'),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async key=>({query:query.ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),

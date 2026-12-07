@@ -7,6 +7,7 @@ import {safePublicPricing} from './safe-public-pricing';
 import {ajesResultFilter} from './ajes-result-filter';
 import {japanUnknownPower} from './japan-source-power';
 import type {CurrencyRateSnapshot} from './rates';
+import {normalizeJapanCatalogParams} from './catalog-filter-query';
 
 export const AJES_CENSUS_PREDICATE_VERSION='japan-admitted-census-zero-v2';
 import type {AjesCensusGroup} from './ajes-census-protocol';
@@ -20,6 +21,7 @@ const fresh=(value:any,now:number)=>!value?.stale&&!value?.partial&&!value?.uppe
 /** Public query binding can be independently reproduced by browser acceptance.
  * Source aliases have an additional private binding in countProof.queryHash. */
 export function ajesRequestedCountQuery(params:Record<string,unknown>){
+ params=normalizeJapanCatalogParams(params);
  const ignored=new Set(['sort','page','pageSize','after','view','marketPage','countOnly','source']);
  const normalized:Record<string,string>={};
  for(const [key,input] of Object.entries(params)){

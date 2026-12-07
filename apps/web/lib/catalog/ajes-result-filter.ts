@@ -6,8 +6,10 @@ import {AjesInputError} from './ajes-query';
 import {priceCardForCity} from './card-city-delivery';
 import {catalogBodyType} from './pickup-body';
 import {hasModificationSelection} from './modification-contract';
+import {normalizeJapanCatalogParams} from './catalog-filter-query';
 const scalar=(v:unknown)=>String(Array.isArray(v)?v[0]??'':v??'').trim();
 export function ajesResultFilter(params:Record<string,unknown>){
+ params=normalizeJapanCatalogParams(params);
  const amount=(v:unknown)=>{const s=scalar(v);if(!s)return undefined;const n=Number(s);if(!Number.isSafeInteger(n)||n<0)throw new AjesInputError();return n;};
  const from=amount(params.budgetFrom),to=amount(params.budgetTo||params.budget);
  if(from!==undefined&&to!==undefined&&from>to)throw new AjesInputError();
