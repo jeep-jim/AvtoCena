@@ -74,6 +74,11 @@ export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,
   await page.waitForTimeout(Math.min(100,remaining));
  }
 }
+// Playwright also runs init scripts in the initial opaque about:blank page.
+// Only the catalog origin owns this preference; storage failures there remain errors.
+export function initializeJapanSharedLinksTheme(){
+ if(globalThis.location?.origin==='https://avtocena.com')globalThis.localStorage.setItem('avtocena_theme','light');
+}
 /** Public GET/HEAD observations only. No supplier URL, authenticated session,
  * production mutation, or inventory refresh is available to this runner. */
 export async function runJapanSharedLinksLive({environment=process.env,fetcher=globalThis.fetch}={}){
@@ -141,7 +146,7 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
   phase='browser';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block',colorScheme:'light'});
-  await context.addInitScript(()=>localStorage.setItem('avtocena_theme','light'));
+  await context.addInitScript(initializeJapanSharedLinksTheme);
   await context.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),api=url.pathname.startsWith('/api/');
    const permittedApi=['/api/catalog/search','/api/catalog/brand-counts','/api/catalog/models','/api/catalog/colors','/api/catalog/source-models','/api/catalog/source-chassis'].includes(url.pathname)
     &&url.searchParams.get('market')==='japan';

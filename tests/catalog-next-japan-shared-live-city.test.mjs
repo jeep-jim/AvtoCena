@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkedJapanSharedLinksCardHref,japanSharedLinksStoredCityMatches,waitForJapanSharedLinksCityAdoption} from '../scripts/catalog-next/japan-shared-links-live.mjs';
+import {runInNewContext} from 'node:vm';
+import {checkedJapanSharedLinksCardHref,japanSharedLinksStoredCityMatches,waitForJapanSharedLinksCityAdoption,initializeJapanSharedLinksTheme} from '../scripts/catalog-next/japan-shared-links-live.mjs';
 import {JAPAN_SHARED_LINKS_CITY as city} from '../scripts/catalog-next/japan-shared-links-code-browser.mjs';
 
 const id='ajes-stats-abc_123--opaque',bare='/cars/offer/'+id;
@@ -67,5 +68,25 @@ test('the adoption helper cannot extend its maximum wait or accept invalid budge
   const b=browserState([stored()]);
   await assert.rejects(waitForJapanSharedLinksCityAdoption(b.page,{timeoutMs,now:b.now}),/japan_shared_links_live_city_persistence/);
   assert.equal(b.reads(),0);
+ }
+});
+
+test('serialized theme initialization never accesses storage on opaque or foreign origins',()=>{
+ const source='('+initializeJapanSharedLinksTheme.toString()+')()';
+ for(const origin of ['null','https://example.com','http://avtocena.com']){
+  let reads=0;const context={location:{origin},onStorageRead:()=>reads++};
+  runInNewContext("Object.defineProperty(globalThis,'localStorage',{get(){onStorageRead();throw Error('opaque storage must not be accessed');}});"+source,context);
+  assert.equal(reads,0);
+ }
+});
+
+test('serialized theme initialization writes light on the target origin and preserves its storage errors',()=>{
+ const source='('+initializeJapanSharedLinksTheme.toString()+')()',writes=[];
+ runInNewContext(source,{location:{origin:'https://avtocena.com'},localStorage:{setItem:(...args)=>writes.push(args)}});
+ assert.deepEqual(writes,[['avtocena_theme','light']]);
+ for(const phase of ['access','write']){
+  const failure=Error('target storage failure'),context={location:{origin:'https://avtocena.com'},failure,phase};
+  const storage="Object.defineProperty(globalThis,'localStorage',{get(){if(phase==='access')throw failure;return {setItem(){throw failure;}};}});";
+  assert.throws(()=>runInNewContext(storage+source,context),error=>error===failure);
  }
 });
