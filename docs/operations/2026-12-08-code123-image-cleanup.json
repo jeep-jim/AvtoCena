@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "code123-image-cleanup-operation-v1",
   "date": "2026-12-08",
-  "status": "prepared_awaiting_required_ci",
+  "status": "complete",
   "ownerAuthorized": true,
   "originalAcceptance": {
     "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
@@ -17,7 +17,9 @@
     "baselineSha": "900b5a5a80d467daf90b2424c8c6d41aebf658da",
     "baselineTree": "85bee87aa7307525744cbd38dfff5be36d13f991",
     "hostBeforeSha256": "0ace87fdb480ffa770370a62b5a243fa89fda8d30ac9724e454848c439aab84d",
-    "hostAfterSha256": "83e4306ce01dd77fe285bb84818082b9883cd9fb9c7d29dcb50daf1b48d5c5d2"
+    "hostAfterSha256": "83e4306ce01dd77fe285bb84818082b9883cd9fb9c7d29dcb50daf1b48d5c5d2",
+    "commitSha": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
+    "treeSha": "2e4fc2ef86bf4f6b21cd4c48c027d59d8bd4b70d"
   },
   "freshReferenceObservation": {
     "runId": "47956542394",
@@ -125,7 +127,101 @@
     "bulkFileDeletions": 0,
     "permissions": "A fresh maintenance lease and exact accepted/committed-intent witness are rechecked before the existing single-image retirement capability; no prune, forced image removal, source refresh or application activation."
   },
-  "completion": null,
-  "physicalRemovalConfirmed": false,
-  "measuredFreeBytesChange": null
+  "completion": {
+    "version": 1,
+    "kind": "code123-cleanup-independent-completion-audit",
+    "passed": true,
+    "actualZipVerified": true,
+    "actualNativeLogMatchesArtifact": true,
+    "runId": "47959342198",
+    "jobId": "147117352037",
+    "attempt": 1,
+    "markerSha": "865210fae5c6b01fac114a9ef05227b27fd96cf6",
+    "approvedSourceSha": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
+    "completed": true,
+    "status": "complete",
+    "appImageCleanupPending": false,
+    "originalRelease123PendingReceiptPreserved": true,
+    "leaseReleased": true,
+    "obsoleteRuntime": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "obsoleteImage": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5",
+    "imagesRemoved": 1,
+    "protected": {
+      "currentRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "currentImageId": "sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60",
+      "rollbackRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "rollbackImageId": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+      "generationId": "gen_china_47597744314_1",
+      "generationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+      "rollbackGenerationId": "gen_china_47597744314_1",
+      "rollbackGenerationManifestSha256": "dc7c5f2467c93542885b48175fc2697ab06e7b0465a3cc36c8fda84398c09c88",
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "sourceCursor": 13604947,
+      "sourceObservedAt": "2026-12-06T04:48:46.294Z"
+    },
+    "protectedStateFingerprintsUnchanged": true,
+    "zeroMutationCounters": {
+      "sourceRequests": 0,
+      "sourcePreparations": 0,
+      "applicationBuilds": 0,
+      "publicationReservations": 0,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "generationWrites": 0,
+      "otherMarketWrites": 0,
+      "encyclopediaWrites": 0,
+      "containerRemovals": 0,
+      "bulkFileDeletions": 0
+    },
+    "diskFreeBytesBefore": 24351899648,
+    "diskFreeBytesAfter": 25546059776,
+    "measuredFreeBytesChange": 1194160128,
+    "diskMeasurementInterpretation": "Observed filesystem free-space difference around exact image removal; not image Size and not an attribution excluding unrelated concurrent writes.",
+    "reportSha256": "e410d61c71a0d189bfc09de677a0914a73bd49d280a581e62d74a8a3c5f9c09b",
+    "reportBytes": 8156,
+    "startedAt": "2026-12-08T01:04:46.691Z",
+    "finishedAt": "2026-12-08T01:05:24.469Z",
+    "hostOperationsByAuditor": 0,
+    "publicSiteRequestsByAuditor": 0,
+    "rawPrivateHostReceiptIndependentlyDownloaded": false,
+    "artifactId": "16122606843",
+    "artifactBytes": 2832,
+    "artifactSha256": "1fa910a8c4aedde0f32812ec8feed1adc65562439d4e29992ee4bc10cc264c2f",
+    "reportName": "release123-cleanup-completion.json",
+    "rootIndependentZipSizeDigestCrcAndStateAudit": true,
+    "actualCleanupStatus": "removed"
+  },
+  "physicalRemovalConfirmed": true,
+  "measuredFreeBytesChange": 1194160128,
+  "requiredCi": {
+    "frozenController": {
+      "runId": "47812308787",
+      "jobId": "146605597525",
+      "sourceSha": "c7406ba0e9835b4c8b386ae927c0855b4f765689",
+      "attempt": 1,
+      "conclusion": "success",
+      "artifact": {
+        "id": "16057216611",
+        "name": "japan-shared-links-code-evidence",
+        "bytes": 549252,
+        "digest": "sha256:e4af08724b9cd24e927c630a2a8b9e6d0b4164f8be2b87dba2fb0def0bba8de5"
+      }
+    },
+    "focused": {
+      "runId": "47957374747",
+      "jobId": "147110665969",
+      "workflow": ".github/workflows/verify-china-release123-cleanup.yml",
+      "sourceSha": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
+      "attempt": 1,
+      "conclusion": "success"
+    },
+    "currentCode": {
+      "runId": "47957374725",
+      "jobId": "147110666157",
+      "workflow": ".github/workflows/verify-china-photo-code.yml",
+      "sourceSha": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
+      "attempt": 1,
+      "conclusion": "success"
+    }
+  }
 }
