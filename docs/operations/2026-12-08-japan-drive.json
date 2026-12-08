@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-operation-v1",
   "date": "2026-12-08",
-  "status": "v5_prepared_awaiting_exact_controller_ci_and_one_guarded_release",
+  "status": "v5_code126_queued_after_ci352_awaiting_release_acceptance",
   "ownerAuthorized": true,
   "request": {
     "globalJapanDriveFilterWithoutChassis": true,
@@ -128,8 +128,90 @@
       "candidateRuntimeSha": "8f3d234952bc832bbf9327f154d4c9bd2791814b",
       "acceptedBaselineRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130"
     },
-    "requiredControllerCi": null,
-    "actualRelease": null,
+    "requiredControllerCi": {
+      "runId": "47985661182",
+      "runNumber": 352,
+      "attempt": 1,
+      "workflow": ".github/workflows/verify-china-photo-code.yml",
+      "sourceSha": "b6604414344dc9a61b1c76716c66334e02d24083",
+      "status": "completed",
+      "conclusion": "success",
+      "workflowUpdatedAt": "2026-12-08T04:41:23Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47985661182",
+      "controller": {
+        "tests": 7731,
+        "passed": 7698,
+        "failed": 0,
+        "skipped": 33
+      },
+      "native": {
+        "tests": 1260,
+        "passed": 1260,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webTypecheck": true,
+      "engineTypecheck": true,
+      "actualArtifacts": {
+        "archives": 4,
+        "files": 32,
+        "pngsDecoded": 18,
+        "sizeDigestCrcPathsPassed": true,
+        "existingSourceReadersPassed": 4,
+        "fixtureReconstructionExact": true,
+        "allExistingPredicatesPassed": true,
+        "checkedAt": "2026-12-08T04:53:04.269Z",
+        "zipAuditSha256": "9d9522d762bbd607c3169d62f39fca638e486b6ad87ad7ef24881f613da5dbde",
+        "sourceReaderAuditSha256": "c6d44030d774a8601453e97f783ee58d1863f527d0ce12fc6c589bea18d31d57",
+        "archivesEvidence": [
+          {
+            "name": "japan-drive-code-evidence",
+            "id": 16136345253,
+            "bytes": 119631,
+            "sha256": "3d447c89d475581dd89d2760ec2475f79ff8b5433c3637d992cb27048832b589"
+          },
+          {
+            "name": "georgia-recommendations-code-evidence",
+            "id": 16136135996,
+            "bytes": 1085933,
+            "sha256": "30cd44470218f782e8977be3658e6cf88a1186444afc2d88d1813be98b65af46"
+          },
+          {
+            "name": "japan-shared-links-code-evidence",
+            "id": 16135409747,
+            "bytes": 549251,
+            "sha256": "52714d32861622b4dfa108284eb5d84c04e965b579d97d61be9e6550f75b6283"
+          },
+          {
+            "name": "georgia-local-code-evidence",
+            "id": 16134954064,
+            "bytes": 1623793,
+            "sha256": "acde43bac5ed3a78944afd1863ef375acaa12344b6e1b48a8e75840f816962a7"
+          }
+        ],
+        "productionAcceptance": false
+      }
+    },
+    "actualRelease": {
+      "runId": "47990010228",
+      "runNumber": 126,
+      "attempt": 1,
+      "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47990010228",
+      "markerSha": "3f6f22cb5db5b74a6eb0df2887b045298d7678f0",
+      "approvedSourceSha": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7",
+      "markerOnlyDiffVerified": true,
+      "singleParentVerified": true,
+      "observedAt": "2026-12-08T04:55:26.770873+00:00",
+      "status": "pending",
+      "conclusion": null,
+      "createdAt": "2026-12-08T04:53:43Z",
+      "workflowUpdatedAt": "2026-12-08T04:53:44Z",
+      "statusScope": "Official GitHub run snapshot; pending in the shared catalog-next-china queue. This is not a completed cycle report.",
+      "actualCycleReport": null,
+      "productionAcceptance": false,
+      "remainingEvidence": "The already-created CODE126 attempt has not completed. Its actual cycle, live observations, lease, rollback/retention and cleanup evidence remain pending."
+    },
     "actualPublicAcceptance": null,
     "nativeCi": {
       "runId": "47983013737",
@@ -421,7 +503,23 @@
       "pricingProjectionExactEdits": 3,
       "proofSha256": "18628166a8ebc6add1576a20aeaccb012992790ee17e58e8eac3805ee11ee925"
     },
-    "boundContinuity": null,
+    "boundContinuity": {
+      "verifiedControllerSha": "b6604414344dc9a61b1c76716c66334e02d24083",
+      "reviewedReleaseParentSha": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7",
+      "markerSha": "3f6f22cb5db5b74a6eb0df2887b045298d7678f0",
+      "nativeRuntimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
+      "nativeRuntimeTree": "a7e004403909abf75a71e80781f97bc9dd18af53",
+      "sourceManifestSha256": "7df1f12b491a14265f60f2c49664713d80d1cc178e043c3a4438662490160cf0",
+      "releaseWorkflowAndPlanUnchanged": true,
+      "sourcePricingRuntimeAndBrowserInputsUnchanged": true,
+      "codeEntryControllerBuildHostAndObserversUnchanged": true,
+      "reviewedLiteralDependencyClosureFiles": 188,
+      "changedProductionClosureFiles": 0,
+      "separateGeorgiaCaptureChangesPreserved": true,
+      "controllerTestCoverageChanged": true,
+      "controllerTestsRunAgainByReleaseBeforeHostContact": true,
+      "scope": "CI352 proves its exact b660 source. Read-only Git comparison established unchanged production code-release inputs through467; new independent Georgia capture test inputs are checked by the ordinary release preflight. This does not claim a separate successful CI on467 or production acceptance."
+    },
     "terminalHistory": {
       "activeRuntimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
       "node": {
