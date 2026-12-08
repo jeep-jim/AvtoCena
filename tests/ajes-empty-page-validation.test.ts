@@ -346,11 +346,11 @@ test('two failed count checks can recover saved rows without holding visitor rec
  assert.ok(results.every(result=>result.stale&&result.items[0].id==='retained'));assert.ok(peak<=2);
 });
 
-test('verification reuses the original query index and cannot silently change its drive WHERE',async()=>{
+test('source empty-page verification is invariant to local drive evidence and reuses the captured query',async()=>{
  const makeIndex=(drive:string):CalculationIndex=>{const models={alto:compileModelFacts({id:'alto',make:'Suzuki',model:'Alto',revision:drive,variants:[{id:drive,year:2023,trim:'L',status:'observed',markets:['china'],chassisCode:'HA37S',drive}]})};return {version:1,digest:checksum(models),manifestDigest:drive,createdAt:'now',models};};
  const original=makeIndex('fwd'),changed=makeIndex('awd');let current=original,indexReads=0;
  const input:AjesQuery={table:'stats',drive:'fwd'},requests:string[]=[];
- assert.notEqual(ajesQuery({...input,aggregate:'count'},original).sql,ajesQuery({...input,aggregate:'count'},changed).sql);
+ assert.equal(ajesQuery({...input,aggregate:'count'},original).sql,ajesQuery({...input,aggregate:'count'},changed).sql,'local classification changes do not alter the raw candidate scope');
  const client=createAjesClient({...base,calculationIndex:()=>{indexReads++;return current;},fetcher:async url=>{const sql=sqlOf(url);requests.push(sql);current=changed;return Response.json(isCount(sql)?[{total:0}]:[]);}});
  assert.deepEqual((await client.read(input,ip)).items,[]);assert.equal(indexReads,1);
  assert.deepEqual(requests,[ajesQuery(input,original).sql,ajesQuery({...input,aggregate:'count'},original).sql]);
@@ -402,7 +402,7 @@ test('public empty responses omit internal verification and source evidence',asy
   './ajes-runtime':'export const ajesClient={read:async()=>globalThis.__emptyPageFixture};',
   './editorial':'export const readCatalogEditorial=async()=>({});export const editorialHidden=()=>false;export const applyCatalogEditorial=x=>x;',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
-  './japan-drive':'export const enrichJapanDrive=x=>x;export const japanDriveSql=()=>"";',
+  './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',
   '../encyclopedia/japan-fuel-reference':'export const applyJapanFactoryFuel=x=>x;',
   '../encyclopedia/calculation-index':'export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;',
   './rates':'export const convertToRub=()=>{throw Error("empty response must not request currency");};',

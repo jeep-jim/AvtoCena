@@ -2,7 +2,7 @@ import type {CalculationIndex} from '../encyclopedia/calculation-index';
 import {pickupSourceCandidateSql} from './pickup-body';
 import {japanSourceHeavyCandidateSql,japanSourceSelectionSql,japanLiteralSourceSelectionSql,japanBodyPrioritySql,japanBodyPartitionSql,JapanSourceSelectionTooLarge,type AjesSourceBodyPriority,type AjesSourceBodyPartition,type AjesSourceBodyPartitionLane} from './japan-source-selection-sql';
 import type {AjesSourceSelection} from './japan-source-selection';
-import {japanDriveSql} from './japan-drive';
+import {validateJapanDriveSelection} from './japan-drive';
 import {auctionSaleRange} from "./auction-sale-period";
 import {japanMakeSqlExclusion,japanVehicleTypeExcluded,japanVehicleFamilySqlExclusion,japanVehicleFamilyCacheSqlExclusion,japanHeavyVehicleSqlExclusion} from './japan-vehicle-policy';
 import {assertAjesJapanMarket} from './ajes-access-policy';
@@ -56,7 +56,7 @@ function name(value: unknown) {
   if (typeof value !== 'string' || !/^[\p{L}\p{N} .+()&/-]{1,80}$/u.test(value.trim())) throw new AjesInputError();
   return value.trim().toUpperCase();
 }
-export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) {
+export function ajesQuery(input: unknown,_driveIndex:CalculationIndex|null=null) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k=>!keys.has(k))) throw new AjesInputError();
   const q = input as AjesQuery;
   const table = q.table ?? 'stats';
@@ -115,10 +115,10 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   }
   if (table==='stats') where.push("status='Sold'",'finish>0');
   where.push("marka_name!=''","model_name!=''");
-  // Plain and explicit-drive queries retain their established wire predicates.
+  // Drive filtering is local; its source SQL is the ordinary catalog query.
   // Internal selections use an inexpensive exact-name candidate exclusion;
   // full local admission still rejects every suffixed heavy vehicle family.
-  where.push(q.sourceModelCandidates?japanSourceHeavyCandidateSql():q.drive?heavyVehicleSqlExclusion(false,false,true):q.sourceSelection?japanSourceHeavyCandidateSql():japanHeavyVehicleSqlExclusion(),motorcycleSqlExclusion());
+  where.push(q.sourceModelCandidates?japanSourceHeavyCandidateSql():q.sourceSelection?japanSourceHeavyCandidateSql():japanHeavyVehicleSqlExclusion(),motorcycleSqlExclusion());
   where.push(japanMakeSqlExclusion(),japanVehicleFamilySqlExclusion());
   for(const [column,parts] of [['marka_name',makes]] as const){if(parts.length===1)where.push(`${column}='${parts[0]}'`);else if(parts.length)where.push(`${column} in (${parts.map(v=>`'${v}'`).join(',')})`);}
   const exactModels=models.length>1?`model_name in (${models.map(v=>`'${v}'`).join(',')})`:models.length?`model_name='${models[0]}'`:null;
@@ -129,7 +129,7 @@ export function ajesQuery(input: unknown,driveIndex:CalculationIndex|null=null) 
   coded(q.fuel,'time',{petrol:['P'],diesel:['D'],electric:['E'],electrified:['E','H','HE'],hybrid:['H','HE'],lpg:['L'],cng:['C']});
   if(q.fuel?.split('|').includes('petrol')){const fuelClause=where.pop()!;where.push(`(${fuelClause} or time is null or time='')`);}
   coded(q.transmission,'kpp',{automatic:['AT'],manual:['MT'],cvt:['CVT'],dct:['DCT']});
-  if(q.drive)where.push(japanDriveSql(q.drive,driveIndex));
+  if(q.drive)validateJapanDriveSelection(q.drive);
   if(q.pickup!==undefined){if(q.pickup!==true)throw new AjesInputError();where.push(pickupSourceCandidateSql(false));}
   if(q.auctionGrade){
     if(typeof q.auctionGrade!=='string')throw new AjesInputError();

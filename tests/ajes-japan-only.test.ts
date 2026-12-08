@@ -109,7 +109,7 @@ test('public direct AJ IDs and retired queries stop before saved details, rates 
   './rates':'export const convertToRub=()=>{throw Error("must not read rates");};',
   './editorial':'export const applyCatalogEditorial=()=>{};export const editorialHidden=()=>{};export const matchingEditorial=()=>{throw Error("must not read editorial");};export const readCatalogEditorial=()=>{throw Error("must not read editorial");};',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
-  './japan-drive':'export const enrichJapanDrive=x=>x;export const japanDriveSql=()=>"";',
+  './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',
   '../encyclopedia/japan-fuel-reference':'export const applyJapanFactoryFuel=x=>x;',
   '../encyclopedia/calculation-index':'export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;',
  });

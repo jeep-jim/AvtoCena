@@ -30,8 +30,8 @@ test('non-drive searches restore grouped =/LIKE grammar within the existing URI 
  assert.notEqual(ajesQueryCacheLocation(count).key,ajesQueryCacheLocation(ajesSourceCacheSql(ajesQuery({aggregate:'count',make:'MAZDA'}).sql)).key);
 });
 
-test('wire compatibility keeps the reviewed canonical hashes and the old failed plain request maps to the same rows',()=>{
- // Hashes captured from 92b520d before the wire change. Normalize only its
+test('plain wire compatibility keeps reviewed hashes while local drive selections share exact ordinary source cache',()=>{
+ // Non-drive hashes captured from 92b520d before the wire change. Normalize only its
  // calendar admission ceiling so this compatibility fixture survives January.
  const hash=(sql:string)=>createHash('sha256').update(sql.replace(/year<=\d{4}/,'year<=2027')).digest('hex');
  const cases:Array<[AjesQuery,string]>=[
@@ -42,7 +42,8 @@ test('wire compatibility keeps the reviewed canonical hashes and the old failed 
   [{aggregate:'makes'},'24d314a1297d2b4868f9fb3769112b883ac4f55f79392afa5cf9c58f623547f3'],
   [{aggregate:'models',make:'MAZDA'},'787a56c6e9cd4abc05741028b56d07ca286f4e157c7ea5eb1f3fea3ef3b411a1'],
   [{aggregate:'colors'},'748d20463637efdda65962e0df32d7297715161cfa3f2e362e16cba00c441a36'],
-  [{drive:'fwd'},'f79137d44d492c9f6bcbbe9b43236270f1320a95718dde55b08ab6d8230e716c'],
+  // Local drive candidates reuse the ordinary raw cache, never an old narrow drive page.
+  [{drive:'fwd'},'5bfd43524f9b1eb82c7537f4d56c4ee0820122836cae0f738ef01a55a6da5b43'],
  ];
  for(const [input,expected] of cases){
   const wire=ajesQuery(input).sql,previousWire=wire.replace(japanHeavyVehicleSqlExclusion(),heavyVehicleSqlExclusion(false,false,true))
@@ -50,6 +51,12 @@ test('wire compatibility keeps the reviewed canonical hashes and the old failed 
   assert.equal(hash(ajesSourceCacheSql(wire)),expected,JSON.stringify(input));
   assert.equal(ajesSourceCacheSql(previousWire),ajesSourceCacheSql(wire));
  }
+ assert.notEqual(hash(ajesSourceCacheSql(ajesQuery({drive:'fwd'}).sql)),
+  'f79137d44d492c9f6bcbbe9b43236270f1320a95718dde55b08ab6d8230e716c');
+ assert.notEqual(hash(ajesSourceCacheSql(ajesQuery({drive:'fwd'}).sql)),
+  '28df8c47bd088cafade400d1b222f1eead8c3ef1b245bc589387035d7ff3ce6f','ordinary candidates cannot reuse the normalized PRIV cache');
+ assert.notEqual(hash(ajesSourceCacheSql(ajesQuery({drive:'fwd'}).sql)),
+  'd4d1d840ab40cc40f6c026593d133f4bb453d4221b85f7b448b5ac9091c41aae','ordinary candidates cannot reuse the narrower plain PRIV cache');
  const previousPlain=ajesQuery({}).sql.replace(japanHeavyVehicleSqlExclusion(),heavyVehicleSqlExclusion(false,false,true))
   .replace(japanVehicleFamilySqlExclusion(),japanVehicleFamilyCacheSqlExclusion());
  assert.equal(hash(previousPlain),'f2295e1764a0e8049475c136f267b7ed76e7aed28c7db686a1fc5c7b2d99fd73');
@@ -71,10 +78,11 @@ test('grouped Japan heavy-family LIKE selects the same rows as the existing expa
  }finally{db.close();}
 });
 
-test('explicit drive keeps its prior compact heavy form and URI guard, while Japan-only families use LIKE',()=>{
+test('local drive uses ordinary heavy policy and keeps the URI guard and Japan-only families',()=>{
  for(const drive of ['awd','fwd','rwd']){
   const sql=ajesQuery({drive}).sql;
-  assert.ok(sql.includes(heavyVehicleSqlExclusion(false,false,true)));
+  assert.equal(sql,ajesQuery({}).sql);
+  assert.ok(sql.includes(japanHeavyVehicleSqlExclusion()));
   assert.ok(sql.includes(japanVehicleFamilySqlExclusion()));
   assert.ok(!sql.includes(japanVehicleFamilyCacheSqlExclusion()));
   assert.ok(new URLSearchParams({sql}).toString().length<6000);
@@ -98,8 +106,8 @@ test('internal heavy candidates retain a distinct cache scope and identical LIST
   assert.notEqual(canonical,ajesSourceCacheSql(narrow),'old narrow pages cannot satisfy the new wider source selection');
   assert.equal(ajesSourceCacheSql(canonical),canonical);
   const drive=ajesQuery({...scope,drive:'fwd'}).sql;
-  assert(drive.includes(heavyVehicleSqlExclusion(false,false,true)),'the explicit-drive heavy branch remains unchanged');
-  assert(!drive.includes(heavy));
+  assert.equal(drive,ajesQuery(scope).sql,'local drive preserves the selected internal source scope');
+  assert(drive.includes(heavy));
  }
 });
 
@@ -293,4 +301,20 @@ test('compact exact-model IN and unchanged family LIKE have the same SQL result 
   }
   assert.match(ajesQuery({model:'A4'}).sql,/\(model_name='A4'\)/,'a singleton keeps its old SQL/cache identity');
  }finally{db.close();}
+});
+
+test('every drive selection preserves wire SQL and cache identity only for identical ordinary source inputs',()=>{
+ for(const table of ['stats','main'] as const)for(const aggregate of [undefined,'count','models','makes','colors'] as const)
+ for(const filters of [{},{make:'HONDA',model:'CR-V',yearFrom:2015,yearTo:2024,fuel:'petrol',transmission:'automatic',auctionGrade:'5'}]){
+  const ordinary={table,aggregate,...filters},sql=ajesQuery(ordinary).sql;
+  for(const drive of ['awd','fwd','rwd','awd|fwd','fwd|rwd','awd|fwd|rwd']){
+   assert.equal(ajesQuery({...ordinary,drive}).sql,sql);
+   assert.equal(ajesSourceCacheSql(ajesQuery({...ordinary,drive}).sql),ajesSourceCacheSql(sql));
+  }
+ }
+ const ordinary=ajesQuery({}).sql;
+ for(const drive of ['',null,undefined])assert.equal(ajesQuery({drive} as any).sql,ordinary);
+ assert.equal(ajesQuery({drive:'awd'}).sql,ordinary,'drive does not silently add a default fuel');
+ assert.notEqual(ajesSourceCacheSql(ajesQuery({drive:'awd',page:2}).sql),ajesSourceCacheSql(ordinary));
+ assert.notEqual(ajesSourceCacheSql(ajesQuery({drive:'awd',fuel:'petrol'}).sql),ajesSourceCacheSql(ordinary));
 });
