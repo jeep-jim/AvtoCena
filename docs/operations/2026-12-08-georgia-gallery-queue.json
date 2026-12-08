@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "kind": "georgia-gallery-queue-and-schedule-observation-v1",
+  "repository": "jeep-jim/AvtoCena",
+  "observedAt": "2026-12-08T05:02:55.000Z",
+  "userTimezone": "Asia/Krasnoyarsk",
+  "mode": "read_only",
+  "externalWrites": 0,
+  "sourceGetRequests": 0,
+  "runs": [
+    {
+      "label": "China daily40",
+      "runId": 47978517328,
+      "workflowId": 429950403,
+      "headSha": "aab34821b795f8006fd9e52a7767b24344109d91",
+      "status": "in_progress",
+      "createdAt": "2026-12-08T03:24:11Z",
+      "group": "catalog-next-china",
+      "queue": "max",
+      "cancelInProgress": false,
+      "jobId": 147183787757,
+      "jobStartedAt": "2026-12-08T03:28:48Z",
+      "jobTimeoutMinutes": 360,
+      "nominalJobTimeoutAt": "2026-12-08T09:28:48Z",
+      "activeStep": {
+        "number": 8,
+        "name": "Refresh accepted China and replace only its data generation",
+        "startedAt": "2026-12-08T03:37:19Z"
+      },
+      "workflowPath": ".github/workflows/catalog-next-china-daily.yml",
+      "workflowSha256": "54198182b961879d959013b0afba05b99cbf12b843adaa736d783f1535928983"
+    },
+    {
+      "label": "China daily41",
+      "runId": 47986106006,
+      "workflowId": 429950403,
+      "headSha": "b6604414344dc9a61b1c76716c66334e02d24083",
+      "status": "pending",
+      "createdAt": "2026-12-08T04:22:54Z",
+      "group": "catalog-next-china",
+      "queue": "max",
+      "cancelInProgress": false,
+      "observedJobCount": 0,
+      "jobStartedAt": null,
+      "jobTimeoutMinutes": 360,
+      "nominalJobTimeoutAt": null,
+      "workflowPath": ".github/workflows/catalog-next-china-daily.yml",
+      "workflowSha256": "54198182b961879d959013b0afba05b99cbf12b843adaa736d783f1535928983"
+    },
+    {
+      "label": "Japan V5 code release",
+      "runId": 47990010228,
+      "workflowId": 430265945,
+      "headSha": "3f6f22cb5db5b74a6eb0df2887b045298d7678f0",
+      "status": "pending",
+      "createdAt": "2026-12-08T04:53:43Z",
+      "group": "catalog-next-china",
+      "queue": "max",
+      "cancelInProgress": false,
+      "jobStartedAt": null,
+      "jobTimeoutMinutes": 360,
+      "nominalJobTimeoutAt": null,
+      "workflowPath": ".github/workflows/catalog-next-china-photo-release.yml",
+      "workflowSha256": "e4adfa7acaa6d904a7e1342b5ccdf42e9c6ad4a1ef83c37de7d9ff66aba1e86c"
+    },
+    {
+      "label": "Georgia photo continuation",
+      "runId": 47988378886,
+      "workflowId": 445044104,
+      "headSha": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7",
+      "status": "in_progress",
+      "createdAt": "2026-12-08T04:40:38Z",
+      "group": "catalog-next-georgia-gallery-host-continuation",
+      "queue": "max",
+      "cancelInProgress": false,
+      "jobId": 147214303046,
+      "jobStartedAt": "2026-12-08T04:40:43Z",
+      "jobTimeoutMinutes": 360,
+      "nominalJobTimeoutAt": "2026-12-08T10:40:43Z",
+      "activeStep": {
+        "number": 7,
+        "name": "Continue only the remaining bound source galleries into private immutable evidence",
+        "startedAt": "2026-12-08T04:41:37Z"
+      },
+      "workflowPath": ".github/workflows/catalog-next-georgia-gallery-host-continuation.yml",
+      "workflowSha256": "c8ae32518b845e38e69735b8fa936ef4d78c57ec865e902a28b9975e85b43f64"
+    }
+  ],
+  "apiEvidence": {
+    "inProgressTotalCount": 2,
+    "pendingTotalCount": 2,
+    "urls": [
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=in_progress&per_page=20",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs?status=pending&per_page=20",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47978517328/jobs?per_page=10",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47986106006/jobs?per_page=10",
+      "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/47988378886/jobs?per_page=10"
+    ],
+    "limitation": "Connector rejects workflow/{id}/runs. Documented repository run collections were read and filtered; both complete lists fit one page."
+  },
+  "queueFinding": "China daily40 occupies the same catalog-next-china group as pending daily41 and V5. Georgia capture uses a separate group; capture SSH/Python contains no runtime/data flock.",
+  "timeoutMeaning": "360 minutes is each job's execution timeout after its actual job start. Pending run_started_at is not an observed job start. Repository workflows establish no finite queue-wait deadline. Computed active-job timeout means cancellation threshold, not successful finish, cleanup, artifact upload or immediate admission of the next queued run.",
+  "georgiaSchedule": {
+    "acceptedGenerationId": "gen_georgia_47780624586_1",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "intervalHours": 48,
+    "dueAt": "2026-12-08T10:42:25.698Z",
+    "cron": "43 * * * *",
+    "firstConfiguredWakeAtOrAfterDue": "2026-12-08T10:43:00Z",
+    "dueAtKrasnoyarsk": "2026-12-08T17:42:25.698+07:00",
+    "firstConfiguredWakeKrasnoyarsk": "2026-12-08T17:43:00+07:00",
+    "cycleAndPreparationGroup": "catalog-next-georgia-state",
+    "captureNominalTimeoutBeforeDueSeconds": 102.698,
+    "captureNominalTimeoutBeforeFirstWakeSeconds": 137,
+    "caveat": "Cron eligibility is not guaranteed runner start. Gallery preparation/installation preserves the original source date; it does not move the 48-hour due time.",
+    "sources": [
+      "scripts/catalog-next/parser-market-cadence.mjs",
+      ".github/workflows/catalog-next-georgia-cycle.yml",
+      ".github/workflows/catalog-next-georgia-gallery-preparation.yml"
+    ]
+  },
+  "captureBudget": {
+    "softSourceMinutes": 330,
+    "workflowJobMinutes": 360,
+    "softStart": "After parent/prefix restoration and SSH setup; exact current timestamp is unavailable from the in-progress API.",
+    "currentSourceCount": null,
+    "currentSourceCountReason": "The available live job metadata exposes step status, not aggregate counts. No supplier probe was made."
+  },
+  "priorCaptureTiming": {
+    "runId": 47981168741,
+    "jobId": 147190564066,
+    "finalRequests": 828,
+    "http200": 827,
+    "http302": 1,
+    "firstDispatchLogAt": "2026-12-08T03:46:07.1889050Z",
+    "completed100At": "2026-12-08T03:47:50.3354181Z",
+    "completed800At": "2026-12-08T04:01:05.5650565Z",
+    "completedDelta": 700,
+    "elapsedMinutes": 13.253833333333333,
+    "rowsPerMinute": 52.81490889428216,
+    "remainingRows": 13772,
+    "inferredMinutesAtSameRate": 260.7597038095238,
+    "caveat": "Historical extrapolation only, not current progress or a promised ETA.",
+    "evidenceUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47981168741/job/147190564066"
+  },
+  "parentGuard": {
+    "source": "scripts/catalog-next/georgia-gallery-host-continuation-entry.mjs",
+    "predicate": "Exact accepted.current equals compiled FIELD parent; fresh check before every source batch and private PUT.",
+    "onChange": "accepted_changed is sticky; no further source dispatch or private write.",
+    "durabilityLimit": "An accepted-parent change can prevent final incomplete receipt sealing. Already written raw parts may remain without a usable final receipt. Timeout/transport partial sealing requires continuing authority.",
+    "preparation": "Preparation also requires exact FIELD parent. Install keeps exact previous/candidate, observed serving runtime, lease/CAS and rollback."
+  },
+  "safeCompletionRoute": [
+    "Verify actual terminal capture artifact owner, SHA, counts, sealed raw journal and private readback; never rerun inherited 828 URLs.",
+    "Pin actual native capture in the preparation plan and invoke prepare-georgia-saved-galleries-preserve-fields-v1 while FIELD remains current; no source or FX work.",
+    "Verify actual 16-file derivative, unchanged non-image FIELD fields, prices, IDs and dates; pin actual candidate and actually serving reviewed runtime.",
+    "Invoke install-georgia-saved-galleries-v1 in the existing Georgia cycle group. Accepted f0 supports compatible saved data before UI release; waiting for V5 is unnecessary for data installation.",
+    "Verify accepted generation/photo counts and separately decoded gallery/UI behavior. Unknown source rows retain prior photos; full census and full gallery coverage are different.",
+    "If a partial capture has no refusal/challenge and the parent remains current, further source continuation needs a newly reviewed exact input pin. A changed parent cannot be bypassed or silently repinned."
+  ],
+  "limitations": [
+    "Preparation/install plans remain unarmed until actual native references exist.",
+    "No existing automatic workflow_run follower arms unknown future digests.",
+    "No workflow, cron, controls, jobs or host state changed."
+  ],
+  "officialDocumentation": [
+    "https://docs.github.com/en/actions/reference/limits",
+    "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency"
+  ]
+}

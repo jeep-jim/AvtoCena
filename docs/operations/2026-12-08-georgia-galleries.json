@@ -3,7 +3,7 @@
   "kind": "georgia-full-gallery-recovery-v1",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "reg_continuation_running_photo_publication_pending",
+  "status": "gallery_capture_running_runtime_controller_preserved_unbound",
   "completed": false,
   "authorization": {
     "allAvailableGeorgiaPhotos": true,
@@ -231,8 +231,40 @@
       "nativeRuntimeObjectCreated": true,
       "installed": false,
       "acceptedParentObserved": false,
-      "controllerRebaseStatus": "preparing",
-      "boundary": "An exact source candidate only. It must not be bound to an image or installed until the retained parent is actually accepted and the combined release gates pass."
+      "controllerRebaseStatus": "saved_as_unbound_remote_draft",
+      "boundary": "An exact source candidate only. It must not be bound to an image or installed until the retained parent is actually accepted and the combined release gates pass.",
+      "controllerDraft": {
+        "branch": "work/georgia-gallery-v5-controller-20261208",
+        "commit": "5ed6aed7303fee0e9748483602f323b71c72ea3c",
+        "tree": "455148ef0306aa0ff57285c879730767db91ee90",
+        "parent": "30be63af712e3a5d13ef59e3eaa8904868a0f7e2",
+        "files": 43,
+        "publishedToMain": false,
+        "retainedImageId": null,
+        "publicationReady": false,
+        "contains": "All 40 rebased runtime controller files plus the two reviewed finite-compatible installer files. The inherited Japan V5 source and all current continuation/FIELD proof gates remain intact.",
+        "sourceFiles": 42,
+        "sourceCommit": "c4619b95cfa470cfd7c4eb8c9b3530c8912f5532",
+        "runbookPath": "docs/operations/2026-12-08-georgia-gallery-v5-controller.md",
+        "runbookSha256": "43f29a44a8968d85f354f0d936958a56e4f65f3308fe0259adb9792f959d7e67"
+      },
+      "exactNativeLocalGalleryTests": {
+        "runtimeSha": "d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef",
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "sourceOrMutableReads": 0,
+        "boundary": "Controlled fixtures cover saved37/41-image galleries; this is not actual live-source gallery evidence."
+      },
+      "controlledBrowser": {
+        "status": "pending_native_ci",
+        "passed": false,
+        "reason": "The executable is absent. One normal Playwright Chromium download returned HTTP403 from its standard CDN; zero browser cases completed. This is not a supplier-source observation. Required native browser evidence remains pending.",
+        "completedLocalCases": 0,
+        "normalInstallationAttempts": 1,
+        "installationHttpStatus": 403,
+        "installationLogSha256": "2c0e84e5819a41b9dd81cb617d438a9b15d7162efc339713e1f17c6afb90df4c"
+      }
     },
     "historicalTopLevelCandidate": "The older top-level 28beb327/6596 candidate is retained as uninstalled history; currentCandidate records the V5 successor source."
   },
@@ -623,6 +655,62 @@
       "jobId": 147207870072,
       "sourceCommit": "b6604414344dc9a61b1c76716c66334e02d24083",
       "status": "success"
+    },
+    "compatibleReaderInstallGate": {
+      "sourceCommit": "30be63af712e3a5d13ef59e3eaa8904868a0f7e2",
+      "sourceTree": "a35ae0e27d34eff4cd09d8b47dcaf48d86ea7d1b",
+      "publishedToMain": true,
+      "planCandidate": null,
+      "shippedServingRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "finiteReviewedRuntimeShas": [
+        "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+        "82ae8799aaca9152a588c0abd8a71c2f7318c327"
+      ],
+      "savedReaderModulesEqual": 37,
+      "sourceCompatibilityIsRuntimeAcceptance": false,
+      "actualObservedRuntimeStillRequiredBeforeRestoreAndInstall": true,
+      "rootTests": {
+        "passed": 55,
+        "failed": 0,
+        "skipped": 0
+      },
+      "nativeCycle": {
+        "runId": 47991372506,
+        "jobId": 147224162068,
+        "conclusion": "success",
+        "nodePassed": 803,
+        "georgiaPythonPassed": 28,
+        "greenPythonPassed": 15,
+        "failed": 0,
+        "skipped": 0
+      },
+      "nativePreparation": {
+        "runId": 47991372522,
+        "jobId": 147224161934,
+        "conclusion": "success",
+        "nodePassed": 448,
+        "runtimePassed": 19,
+        "failed": 0,
+        "skipped": 0
+      },
+      "requiredController": {
+        "runId": 47991372556,
+        "jobId": 147224162208,
+        "sourceSha": "30be63af712e3a5d13ef59e3eaa8904868a0f7e2",
+        "status": "completed",
+        "conclusion": "success",
+        "completedAt": "2026-12-08T05:16:18Z",
+        "controllerTests": 7834,
+        "controllerPassed": 7801,
+        "controllerFailed": 0,
+        "controllerSkipped": 33,
+        "nativeRuntimeTests": 1260,
+        "nativeRuntimePassed": 1260,
+        "nativeRuntimeFailed": 0,
+        "nativeRuntimeSkipped": 0,
+        "boundary": "Source-only compatible-reader change. This does not accept Japan V5 or the d4 gallery UI."
+      },
+      "boundary": "No publication occurred. Verified photo data can be prepared and installed on an actually accepted compatible f0 runtime independently of the queued gallery UI release."
     }
   },
   "captureContinuation": {
@@ -694,16 +782,79 @@
       "pythonPassed": 20,
       "failed": 0,
       "skipped": 0
+    },
+    "requiredControllerCi": {
+      "runId": 47988342637,
+      "jobId": 147214608683,
+      "sourceSha": "3bb672d66ac4514158aca1f0255424ea94223e76",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47988342637",
+      "status": "completed",
+      "conclusion": "success",
+      "completedAt": "2026-12-08T04:57:31Z",
+      "controllerTests": 7833,
+      "controllerPassed": 7800,
+      "controllerFailed": 0,
+      "controllerSkipped": 33,
+      "nativeRuntimeTests": 1260,
+      "nativeRuntimePassed": 1260,
+      "nativeRuntimeFailed": 0,
+      "nativeRuntimeSkipped": 0,
+      "boundary": "The tested controller still uses Japan V5. This is not acceptance or browser evidence for the unbound Georgia gallery successor."
+    },
+    "freshnessBoundary": {
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "cadenceHours": 48,
+      "dueAt": "2026-12-08T10:42:25.698Z",
+      "dueAtUserTime": "2026-12-08T17:42:25.698+07:00",
+      "cycleCronMinute": 43,
+      "timezone": "Asia/Krasnoyarsk",
+      "dueIsAcceptanceChange": false,
+      "safeWhileFullAcceptedReferenceUnchanged": true,
+      "rejectAfterActualAcceptedReferenceChanges": true,
+      "oldCaptureRebaseOntoNewParentAlreadySupported": false,
+      "existingRetentionBoundary": "A verified already-accepted photo generation can retain galleries into the next ordinary refresh. That does not transplant an unaccepted capture onto another parent.",
+      "guardCodes": [
+        "accepted_changed",
+        "parser_cycle_saved_replacement_predecessor"
+      ],
+      "boundary": "Do not edit the fixed parent/receipt to bypass these checks. After actual parent replacement, verify the new manifest subtype and design/review a separate truthful saved-photo transplant before any publication."
     }
   },
-  "currentPending": "The source-only continuation is running. Native photo preparation and data installation remain unarmed until its actual sealed capture is verified.",
+  "currentPending": "Source-only continuation remains running. Its final aggregate count is unknown. Prepare and install only after verifying actual sealed evidence and the unchanged FIELD parent. The full UI controller is saved in an unbound draft; Japan V5 remains queued and unaccepted.",
   "completionMonitoring": {
     "configured": true,
     "timezone": "Asia/Krasnoyarsk",
     "firstCheck": "2026-12-08T12:30:00+07:00",
     "intervalHours": 1,
-    "maximumChecks": 8,
+    "maximumChecks": 24,
     "scope": "Continue this authorized gallery task after checking existing runs; no duplicate capture, no new automation, no retry across a source refusal. Verify actual receipts before preparing/installing, preserve all other data, and stop after the verified final result.",
-    "completionObserved": false
+    "completionObserved": false,
+    "configurationUpdatedAt": "2026-12-08T05:16:51.145132+00:00",
+    "completedResultOnlyDisablesMonitor": true
+  },
+  "runtimeReleaseQueue": {
+    "observedAt": "2026-12-08T05:02:55Z",
+    "evidence": "2026-12-08-georgia-gallery-queue.json",
+    "evidenceSha256": "3987c8d9bd69fb8b5a8fb3f5b6f196a665ffd28716cfac210585edc35992154a",
+    "occupiedGroup": "catalog-next-china",
+    "runningChinaDaily": 47978517328,
+    "pendingChinaDaily": 47986106006,
+    "pendingJapanV5Release": 47990010228,
+    "captureUsesSeparateGroup": true,
+    "captureWaitsForRuntimeRelease": false,
+    "acceptedParentImageBound": false,
+    "boundary": "Observed statuses are a snapshot, not a queue-order or completion-time guarantee. No jobs or schedules were changed."
+  },
+  "latestPublicHealth": {
+    "url": "https://avtocena.com/api/health",
+    "requestStartedAt": "2026-12-08T05:17:43.334723Z",
+    "responseObservedAt": "2026-12-08T05:17:47.728863Z",
+    "httpStatus": 200,
+    "ok": true,
+    "service": "avtocena-web",
+    "catalogProjectionParts": "scoped-v1",
+    "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "boundary": "A direct health observation, not gallery publication or decoded-image acceptance."
   }
 }
