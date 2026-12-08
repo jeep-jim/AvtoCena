@@ -55,6 +55,8 @@ jobs:
             tests/catalog-next-georgia-presentation-install.test.mjs \
             tests/catalog-next-georgia-field-install.test.mjs \
             tests/catalog-next-georgia-field-cycle.test.mjs \
+            tests/catalog-next-georgia-gallery-install.test.mjs \
+            tests/catalog-next-georgia-gallery-cycle.test.mjs \
             tests/catalog-next-georgia-field-live.test.mjs \
             tests/catalog-next-georgia-provider-preserving-source.test.mjs \
             tests/catalog-next-georgia-provider-preserving-cycle.test.mjs \

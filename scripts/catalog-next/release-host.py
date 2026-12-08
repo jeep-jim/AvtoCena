@@ -3082,6 +3082,61 @@ def checked_georgia_field_enrichment(manifest,target):
     return value
 
 
+def checked_georgia_gallery_enrichment(manifest,target):
+    """Admit the explicit photo derivative without rebasing its FIELD evidence.
+    The controller verifies the raw journal and reversible FIELD bridge before
+    installation. This serving-metadata gate binds that proof to its exact
+    historical FIELD parent; it neither restores raw data nor authorizes writes.
+    """
+    target=checked_georgia_target(target)
+    digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+    natural=lambda value:type(value) is int and 0 <= value <= 9007199254740991
+    fields={'version','kind','parent','evidence','photoSource','coverage','fieldGenerationId','fieldEvidence',
+            'inheritedFieldSha256','inheritedPresentationSha256','allNonImageFieldsPreserved',
+            'pricingInputsPreserved','sourceAndPricingDatesPreserved'}
+    value=manifest.get('galleryEnrichment');files=manifest.get('files');field=manifest.get('fieldEnrichment')
+    need(isinstance(value,dict) and set(value) == fields and type(value.get('version')) is int and value['version'] == 1
+         and value.get('kind') == 'georgia-saved-gallery-derivative-v1'
+         and all(value.get(key) is True for key in ('allNonImageFieldsPreserved','pricingInputsPreserved','sourceAndPricingDatesPreserved'))
+         and isinstance(field,dict) and field.get('kind') == 'georgia-saved-field-derivative-v1', 'georgia_gallery_manifest')
+    parent=value.get('parent');owner=parent.get('owner') if isinstance(parent,dict) else None
+    need(isinstance(parent,dict) and set(parent) == {'generationId','manifestSha256','sourceObservedAt','pricingAsOf','runtimeSha',
+                                                   'sourceRoot','receiptSha256','sourceReceiptSha256','owner'}
+         and isinstance(owner,dict) and set(owner) == {'runId','attempt','revision'}
+         and all(isinstance(owner.get(key),str) and re.fullmatch(r'[1-9][0-9]*',owner[key]) for key in ('runId','attempt'))
+         and isinstance(owner.get('revision'),str) and re.fullmatch(r'[a-f0-9]{40}',owner['revision'])
+         and parent.get('generationId') == 'gen_georgia_'+owner['runId']+'_'+owner['attempt']
+         and parent['generationId'] != target['generationId'] and value.get('fieldGenerationId') == parent['generationId']
+         and all(digest(parent.get(key)) for key in ('manifestSha256','receiptSha256','sourceReceiptSha256'))
+         and parent['manifestSha256'] != target['manifestSha256']
+         and parent.get('sourceObservedAt') == manifest.get('sourceObservedAt') and parent.get('pricingAsOf') == manifest.get('pricingAsOf')
+         and parent.get('runtimeSha') == manifest.get('pricingRuntimeSha')
+         and isinstance(manifest.get('source'),dict) and parent.get('sourceRoot') == manifest['source'].get('sourceRoot')
+         and parent['sourceReceiptSha256'] == manifest['source'].get('sourceCollectionSha'), 'georgia_gallery_parent')
+    need(isinstance(files,dict) and isinstance(files.get('galleryEnrichment'),dict) and isinstance(files.get('photoGallerySource'),dict)
+         and value.get('evidence') == files['galleryEnrichment'] and files['galleryEnrichment'].get('name') == 'GALLERY_ENRICHMENT.json'
+         and value.get('photoSource') == files['photoGallerySource'] and files['photoGallerySource'].get('name') == 'PHOTO_GALLERY_SOURCE.ndjson'
+         and value.get('fieldEvidence') == files.get('fieldEnrichment') and value['fieldEvidence'] == field.get('evidence')
+         and value.get('inheritedFieldSha256') == sha(json_bytes(field))
+         and value.get('inheritedPresentationSha256') == sha(json_bytes(manifest.get('presentationEnrichment'))),
+         'georgia_gallery_inherited_binding')
+    coverage=value.get('coverage')
+    counts={'eligibleRows','attemptedRows','completeRows','unavailableRows','transportFailureRows','challengeRows','httpFailureRows',
+            'parseFailureRows','unattemptedRows',
+            'changedRows','retainedRows','images'}
+    need(isinstance(coverage,dict) and set(coverage) == counts | {'fullCensus','galleryCoverageComplete'}
+         and all(natural(coverage.get(key)) for key in counts)
+         and coverage['eligibleRows'] <= manifest['sourceRows']
+         and coverage['attemptedRows']+coverage['unattemptedRows'] == coverage['eligibleRows']
+         and sum(coverage[key] for key in ('completeRows','unavailableRows','transportFailureRows','challengeRows','httpFailureRows','parseFailureRows')) == coverage['attemptedRows']
+         and coverage['retainedRows'] == coverage['eligibleRows']-coverage['completeRows']
+         and coverage['changedRows'] <= coverage['completeRows'] <= coverage['images']
+         and type(coverage['fullCensus']) is bool and (not coverage['fullCensus'] or coverage['attemptedRows'] == coverage['eligibleRows'])
+         and coverage['galleryCoverageComplete'] is (coverage['fullCensus'] and coverage['completeRows'] == coverage['eligibleRows']),
+         'georgia_gallery_coverage')
+    return value
+
+
 def checked_georgia_manifest(manifest,target):
     """Bind a complete two-provider source or a proven provider-preserving assembly.
     Both schemas reconcile canonical IDs, chronology and immutable references
@@ -3207,6 +3262,10 @@ def checked_georgia_manifest(manifest,target):
     if 'fieldEnrichment' in manifest:
         checked_georgia_field_enrichment(manifest,target)
         required['fieldEnrichment']='FIELD_ENRICHMENT.json'
+    if 'galleryEnrichment' in manifest:
+        checked_georgia_gallery_enrichment(manifest,target)
+        required['galleryEnrichment']='GALLERY_ENRICHMENT.json'
+        required['photoGallerySource']='PHOTO_GALLERY_SOURCE.ndjson'
     need(isinstance(files,dict) and set(files) == set(required),'georgia_manifest_files')
     for key,name in required.items():
         row=files[key]

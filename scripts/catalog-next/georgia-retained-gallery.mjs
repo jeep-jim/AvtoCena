@@ -10,10 +10,12 @@ import {createPrivateParserGenerationStorage,parserGenerationRoot} from './parse
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
+import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from './georgia-gallery-derivative.mjs';
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
- 'GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE,'FIELD_ENRICHMENT.json','details.sqlite']);
+ 'GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE,'FIELD_ENRICHMENT.json','details.sqlite','query.sqlite','DISPOSITIONS.ndjson',
+ GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE]);
 const AUTO='autopapa_georgia_open',SHA=/^[a-f0-9]{64}$/,verified=new WeakMap();
 const model=parserMarketStateModel('georgia'),hash=value=>createHash('sha256').update(value).digest('hex');
 const digest=value=>hash(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -177,7 +179,7 @@ function inheritedGalleryParts(presentation,archived,field){
   key:root+'/files/GALLERY_SOURCE.ndjson/'+index+'-'+part.sha256})));
 }
 
-async function checkFieldGalleryRows({field,manifest,restored,prior,guard}){
+async function checkFieldGalleryRows({field,manifest,restored,prior,guard,photoLayer}){
  const filename=restored.paths['details.sqlite'];need(same(await seal(filename),manifest.files.details),'field_details');
  const db=new DatabaseSync(filename,{readOnly:true,allowExtension:false});
  try{
@@ -190,9 +192,11 @@ async function checkFieldGalleryRows({field,manifest,restored,prior,guard}){
   let checked=0;
   for(const [id,value]of prior){
    const entry=field.records.get(id),saved=get.get(id);
-   need(entry&&saved&&hash(saved.full_json)===saved.full_sha256&&saved.full_sha256===entry.hashes.full
-    &&hash(saved.projection_json)===saved.projection_sha256&&saved.projection_sha256===entry.hashes.projection,'field_row_binding');
-   const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),summary=value.summary;
+   need(entry&&saved&&hash(saved.full_json)===saved.full_sha256
+    &&hash(saved.projection_json)===saved.projection_sha256,'field_row_binding');
+   const inherited=photoLayer?.parentOffer(saved),full=inherited?.full??JSON.parse(saved.full_json),
+    projection=inherited?.projection??JSON.parse(saved.projection_json),summary=value.summary;
+   need(digest(full)===entry.hashes.full&&digest(projection)===entry.hashes.projection,'field_row_binding');
    need(full.id===id&&projection.id===id&&full.sourceId===AUTO&&full.sourceOfferId===summary.sourceOfferId
     &&full.operational?.sourceUrl===summary.sourceUrl&&full.sourceOfferId===entry.record.sourceOfferId
     &&full.operational.sourceUrl===entry.record.sourceUrl,'field_row_binding');
@@ -262,7 +266,8 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&byName.has('PRESENTATION.json')&&byName.has('NORMALIZED.json')&&same(enrichment.evidence,manifest.files.presentation),'presentation_binding');
  let field=fieldPresentationInheritance(manifest,reference,byName);
  const names=['PRESENTATION.json','NORMALIZED.json',...['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>byName.has(name)),
-  ...(field?['FIELD_ENRICHMENT.json','details.sqlite']:[])];
+  ...(field?['FIELD_ENRICHMENT.json','details.sqlite']:[]),
+  ...(manifest.galleryEnrichment?[GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']:[])];
  need(names.every(name=>allowed.has(name)),'read_scope');
  const restored=await restorePrivateParserGeneration({market:'georgia',storage,owner:reference.owner,
   expectedReceiptSha256:reference.receiptSha256,outputDirectory:path.join(directory,'proof'),names});
@@ -283,7 +288,9 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&same(presentation.gallery?.coverage,enrichment.gallery)&&presentation.scope===enrichment.scope,'presentation_binding');
  const oldRows=new Map(oldSnapshot.items.map(row=>[row.id,row]));
  need(oldRows.size===oldSnapshot.items.length&&Array.isArray(snapshot?.items),'rows');
- if(field)field=await checkedFieldEvidence({field,manifest,reference,restored,byName,oldRows});
+ const photoLayer=manifest.galleryEnrichment?await verifyGeorgiaGalleryInheritance({manifest,reference,
+  paths:{...restored.paths,'GENERATION.json':metadata.paths['GENERATION.json']},assertAuthority:guard}):null;
+ if(field)field=await checkedFieldEvidence({field,manifest,reference:photoLayer?.parentReference??reference,restored,byName,oldRows});
  const prior=new Map(),rawSummaries=new Map();
  need(Array.isArray(presentation.gallery.records),'gallery_records');
  for(const summary of presentation.gallery.records){
@@ -332,12 +339,26 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   }
   need(seen.size===summaries.size,'retained_missing');
  }else need(enrichment.retainedGalleries===undefined&&!byName.has(RETAINED_GALLERY_FILE),'retained_binding');
- if(field)await checkFieldGalleryRows({field,manifest,restored,prior,guard});
+ if(field)await checkFieldGalleryRows({field,manifest,restored,prior,guard,photoLayer});
+ if(photoLayer){
+  need(field,'gallery_field_parent');
+  for(const [id,value]of photoLayer.observations){
+   if(!value.gallery)continue;
+   const old=oldRows.get(id),summary=value.summary;
+   need(old?.sourceId===AUTO&&old.sourceOfferId===summary.sourceOfferId
+    &&checkedGeorgiaGalleryTarget(old).sourceUrl===summary.sourceUrl,'photo_identity');
+   prior.set(id,{summary,gallery:value.gallery,position:value.position,filename:restored.paths[GEORGIA_PHOTO_SOURCE_FILE],wrapped:false,
+    cover:georgiaOriginalListingCover(old),origin:{kind:'accepted_generation',reference}});
+  }
+ }
  const verifyUnchanged=async()=>{
   for(const name of ['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>restored.paths[name]))
    need(same(await seal(restored.paths[name]),manifest.files[name==='GALLERY_SOURCE.ndjson'?'gallerySource':'retainedGallerySource']),'file_changed');
   if(field)for(const name of ['PRESENTATION.json','NORMALIZED.json','FIELD_ENRICHMENT.json','details.sqlite']){
    const pin=byName.get(name);need(same(await seal(restored.paths[name]),{name,bytes:pin.bytes,sha256:pin.sha256}),'field_file_changed');
+  }
+  if(photoLayer)for(const name of [GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']){
+   const pin=byName.get(name);need(same(await seal(restored.paths[name]),{name,bytes:pin.bytes,sha256:pin.sha256}),'photo_file_changed');
   }
   await guard();need(digest(snapshot)===sourceSnapshotSha256&&digest(suppliedSnapshot)===sourceSnapshotSha256,'snapshot_changed');
  };

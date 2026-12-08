@@ -6,6 +6,7 @@ export const PARSER_GENERATION_FILES = Object.freeze([
   'FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson',
   'RUNTIME_CONTEXT.json','SOURCE.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz',
   'PRESENTATION.json','GALLERY_SOURCE.ndjson','RETAINED_GALLERY_SOURCE.ndjson','FIELD_ENRICHMENT.json',
+  'GALLERY_ENRICHMENT.json','PHOTO_GALLERY_SOURCE.ndjson',
 ]);
 const ROUTES = Object.freeze({green:['green-stock','green-calculator','green-payment-rate'],
   georgia:['myauto-list','myauto-detail','autopapa-list','autopapa-detail','retained-myauto']});
@@ -38,7 +39,7 @@ export function parserMarketScope(market) {
       if (run[4] === 'complete.json') return value;
       const part = /^files\/([^/]+)\/(0|[1-9]\d*)-[a-f0-9]{64}$/.exec(run[4]);
       need(part && PARSER_GENERATION_FILES.includes(part[1]) && Number.isSafeInteger(Number(part[2]))
-        &&(!['RETAINED_GALLERY_SOURCE.ndjson','FIELD_ENRICHMENT.json'].includes(part[1])||market==='georgia'),'key');
+        &&(!['RETAINED_GALLERY_SOURCE.ndjson','FIELD_ENRICHMENT.json','GALLERY_ENRICHMENT.json','PHOTO_GALLERY_SOURCE.ndjson'].includes(part[1])||market==='georgia'),'key');
     }
     return value;
   }

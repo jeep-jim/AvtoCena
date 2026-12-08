@@ -137,7 +137,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
   const servingChoices=checkedParserServingRuntimeChoices(market,plan,servingRuntimeShas);
   if(savedReplacement!==null){
     need(market==='georgia'&&!finalize&&!scheduled&&savedReplacement.version===1
-      &&['georgia-saved-presentation-install-v1','georgia-saved-field-install-v1'].includes(savedReplacement.kind)
+      &&['georgia-saved-presentation-install-v1','georgia-saved-field-install-v1','georgia-saved-gallery-install-v1'].includes(savedReplacement.kind)
       &&savedReplacement.market===market
       &&servingChoices.includes(savedReplacement.servingRuntimeSha),'saved_replacement');
     const previous=model.validateReference(savedReplacement.previous),candidate=model.validateReference(savedReplacement.candidate);

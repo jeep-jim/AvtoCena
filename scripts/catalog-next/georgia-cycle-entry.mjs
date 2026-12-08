@@ -22,6 +22,8 @@ import {GEORGIA_PRESENTATION_INSTALL_OPERATION,readGeorgiaPresentationInstallPla
  from './georgia-presentation-install.mjs';
 import {GEORGIA_FIELD_INSTALL_OPERATION,readGeorgiaFieldInstallPlan,assertGeorgiaFieldCandidate}
  from './georgia-field-install.mjs';
+import {GEORGIA_GALLERY_INSTALL_OPERATION,readGeorgiaGalleryInstallPlan,restoreGeorgiaGalleryInstallEvidence}
+ from './georgia-gallery-install.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
@@ -63,7 +65,7 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
- return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|field_install|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
+ return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|field_install|gallery_install|gallery_derivative|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
 const log=value=>process.stdout.write(JSON.stringify(value)+'\n');
@@ -111,11 +113,12 @@ export function verifyGeorgiaCycleInvocation({root=ROOT,environment=process.env}
  }
  need(environment.GITHUB_EVENT_NAME==='push','event');
  let marker;try{marker=JSON.parse(git(root,['show',identity.sourceSha+':'+GEORGIA_CYCLE_MARKER]));}catch{throw Error('georgia_cycle_native_marker');}
- need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION,GEORGIA_PRESENTATION_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_OPERATION].includes(marker?.operation),'operation');
+ need([GEORGIA_CYCLE_OPERATION,GEORGIA_FINALIZE_OPERATION,GEORGIA_PRESENTATION_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_GALLERY_INSTALL_OPERATION].includes(marker?.operation),'operation');
  return {...verifyReadonlyInvocation({root,env:environment,markerPath:GEORGIA_CYCLE_MARKER,operation:marker.operation}),
   action:marker.operation===GEORGIA_FINALIZE_OPERATION?'finalize'
    :marker.operation===GEORGIA_PRESENTATION_INSTALL_OPERATION?'install-presentation'
-   :marker.operation===GEORGIA_FIELD_INSTALL_OPERATION?'install-fields':'cycle'};
+   :marker.operation===GEORGIA_FIELD_INSTALL_OPERATION?'install-fields'
+   :marker.operation===GEORGIA_GALLERY_INSTALL_OPERATION?'install-galleries':'cycle'};
 }
 
 export function validateGeorgiaCyclePlan(plan,preparationPlan){
@@ -161,7 +164,7 @@ export async function assertGeorgiaCollectionEnabled(storage,sourceIds=GEORGIA_P
 }
 
 export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority=async()=>{},
- restore=restorePrivateParserGeneration}={}){
+ restore=restorePrivateParserGeneration,galleryReplacement,assertGalleryCandidate}={}){
  parserMarketStateModel('georgia').validateReference(reference);
  need(reference.owner&&sha(reference.receiptSha256)&&reference.runtimeSha===preparationPlan.runtimeSha,'saved_candidate');
  await assertAuthority();
@@ -193,6 +196,13 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
   &&source.providerReferences.every((row,index)=>row.sourceId===GEORGIA_PREPARATION_SOURCE_IDS[index]
    &&(preserving||same(row.identity,source.sourceIdentity))&&row.sourceRoot===parserProviderSourceRoot('georgia',row.identity,row.sourceId)
    &&sha(row.collectionSha256)),'restored_provider_roots');
+ const galleryPin=manifest.files.galleryEnrichment,hasGallery=manifest.galleryEnrichment!==undefined;
+ need(hasGallery===(galleryPin!==undefined)&&hasGallery===receipt.files.some(file=>file.name==='GALLERY_ENRICHMENT.json')
+  &&hasGallery===(manifest.files.photoGallerySource!==undefined)
+  &&hasGallery===receipt.files.some(file=>file.name==='PHOTO_GALLERY_SOURCE.ndjson'),'restored_gallery_presence');
+ if(hasGallery)return await restoreGeorgiaGalleryInstallEvidence({saved:{...result,reference,manifest,
+  sourceRows:manifest.sourceRows,rows:manifest.rows,cleanupDirectories},storage,runnerTemp,
+  replacement:galleryReplacement,assertAuthority,restore,assertCandidate:assertGalleryCandidate});
  const fieldPin=manifest.files.fieldEnrichment,hasField=manifest.fieldEnrichment!==undefined;
  need(hasField===(fieldPin!==undefined)&&hasField===receipt.files.some(file=>file.name==='FIELD_ENRICHMENT.json'),'restored_field_presence');
  let fieldEvidence;
@@ -233,7 +243,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
  const {plan,preparationPlan,servingRuntimeShas}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const readReplacement=invocation.action==='install-presentation'?readGeorgiaPresentationInstallPlan
-  :invocation.action==='install-fields'?readGeorgiaFieldInstallPlan:null;
+  :invocation.action==='install-fields'?readGeorgiaFieldInstallPlan
+  :invocation.action==='install-galleries'?readGeorgiaGalleryInstallPlan:null;
  const replacement=readReplacement?await readReplacement({root,plan,preparationPlan}):null;
  const preserving=preparationPlan.sourceMode==='provider-preserving',enabledSourceIds=preserving?[GEORGIA_PREPARATION_SOURCE_IDS[0]]:GEORGIA_PREPARATION_SOURCE_IDS;
  const runnerTemp=await fs.realpath(environment.RUNNER_TEMP),scope=parserMarketScope('georgia'),storage=createStorage({market:'georgia',environment});
@@ -254,10 +265,15 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   try{await assertEnabled(storage,enabledSourceIds);return true;}catch(error){ownerFailure=error;throw error;}
  };
  const restoreSaved=async({reference,assertAuthority=ownerGuard})=>{
-  const result=await restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore});
+  const result=await restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore,
+   ...(invocation.action==='install-galleries'?{galleryReplacement:replacement}:{})});
   temporaryDirectories.push(...(result.cleanupDirectories??[path.dirname(result.paths['GENERATION.json'])]));
   if(invocation.action==='install-fields')await assertGeorgiaFieldCandidate(result,replacement,{assertAuthority});
-  else if(replacement)assertGeorgiaPresentationCandidate(result,replacement);
+  else if(invocation.action==='install-presentation')assertGeorgiaPresentationCandidate(result,replacement);
+  if(invocation.action==='install-galleries'){
+   need(result.manifest.galleryEnrichment?.kind==='georgia-saved-gallery-derivative-v1','saved_gallery_missing');
+   report.galleryEvidenceVerified=true;report.galleryCoverage=structuredClone(result.manifest.galleryEnrichment.coverage);
+  }
   report.restoredGenerations++;return result;
  };
  try{
@@ -482,10 +498,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    const invocation=verifyGeorgiaCycleInvocation(),{plan,preparationPlan}=await readGeorgiaCyclePlans();
    if(invocation.action==='install-presentation')await readGeorgiaPresentationInstallPlan({root:ROOT,plan,preparationPlan});
    if(invocation.action==='install-fields')await readGeorgiaFieldInstallPlan({root:ROOT,plan,preparationPlan});
+   if(invocation.action==='install-galleries')await readGeorgiaGalleryInstallPlan({root:ROOT,plan,preparationPlan});
    log({verified:true,invocation,runtimeSha:plan.runtimeSha,bootstrapPinned:plan.bootstrapReference!==null});
   }else if(process.argv[2]==='--checkout'){
    const invocation=verifyGeorgiaCycleInvocation();
-   if(['finalize','install-presentation','install-fields'].includes(invocation.action))log({phase:'georgia_pricing_checkout_not_needed'});
+   if(['finalize','install-presentation','install-fields','install-galleries'].includes(invocation.action))log({phase:'georgia_pricing_checkout_not_needed'});
    else{const result=await checkoutGeorgiaPricingRuntime({root:ROOT,runnerTemp:process.env.RUNNER_TEMP});
     log({phase:'georgia_pricing_runtime_verified',runtimeSha:result.plan.runtimeSha});}
   }else{
