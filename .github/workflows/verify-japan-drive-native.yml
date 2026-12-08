@@ -1,0 +1,59 @@
+name: Verify Japan drive candidate with actual browser components
+on:
+  push:
+    branches: [work/japan-drive-20261208-v4]
+permissions:
+  contents: read
+concurrency:
+  group: verify-japan-drive-native
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/work/japan-drive-20261208-v4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check Japan classification, admission, pagination and pricing
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive*.test.ts tests/japan-chassis-drive.test.ts tests/ajes-admitted-pricing.test.ts tests/ajes-empty-page-validation.test.ts tests/ajes-query-stability.test.ts tests/ajes-saved-source-fields.test.ts tests/japan-default-fuel.test.ts tests/catalog-multiselect.test.ts
+      - name: Keep source count failures separate from available Japan cards
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-count-unavailable.test.ts tests/ajes-source-count.test.ts tests/ajes-catalog-failure-diagnostic.test.ts
+      - name: Reproduce the reviewed chassis reference without network access
+        run: |
+          python3 -I -B scripts/encyclopedia/build-japan-drive-reference-20261208.py --check
+          python3 -I -B scripts/encyclopedia/test-japan-drive-reference-20261208.py
+      - name: Check both TypeScript workspaces without changing tracked cache files
+        run: |
+          npm --workspace=@avtocena/web exec tsc -- --noEmit --incremental false
+          npm --workspace=@avtocena/engine exec tsc -- --noEmit --incremental false
+      - name: Prepare the runner browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/japan-drive-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/japan-drive-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Check global drive selection, shared URL and browser Back
+        run: node tests/browser/japan-drive.mjs
+      - name: Preserve Japan shared links, chassis multiselect and both filter themes
+        run: node tests/browser/japan-shared-links.mjs
+      - name: Upload exact candidate browser reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-native-browser-evidence
+          path: |
+            artifacts/japan-drive/**
+            artifacts/japan-shared-links/**
+          if-no-files-found: error
+          retention-days: 14

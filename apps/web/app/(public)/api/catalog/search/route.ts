@@ -9,6 +9,7 @@ import {selectedCatalogMarkets,marketSelectionUrl} from "@/lib/catalog/market-se
 import {readGreenCornerSelection} from '@/lib/catalog/green-corner';
 import {GET as greenSearch} from "@/app/api/catalog/green/route";
 import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
+import {unavailableAjesCountResult} from '@/lib/catalog/ajes-count-unavailable';
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
 import {ajesErrorResponse,createAjesPipelineFailureDiagnostic,type AjesPipelineFailureDiagnostic} from '@/lib/catalog/ajes-error-response';
 import {readAjesCatalogPage,readAjesCountSummary,withAjesCount} from '@/lib/catalog/ajes-catalog';
@@ -68,12 +69,18 @@ export async function GET(request: Request) {
       const phases=new Map<string,number>();
       const measure=(stage:string,ms:number)=>{if(Number.isFinite(ms)&&ms>=0)phases.set(stage,(phases.get(stage)||0)+ms);};
       const params=japanCatalogSearchParams(p);
-      const summary=p.get('countOnly')==='1'?await readAjesCountSummary(JSON.stringify(params)):null;
+      const countOnly=p.get('countOnly')==='1';
+      let countUnavailable:ReturnType<typeof unavailableAjesCountResult>=null;
+      const summary=countOnly?await readAjesCountSummary(JSON.stringify(params)).catch(error=>{
+        countUnavailable=unavailableAjesCountResult(error);
+        if(!countUnavailable)throw error;
+        return null;
+      }):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
-      const result=summary?{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}:await readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
+      const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}:await readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
       projecting=true;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
+      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
     }catch(e){const failure=ajesErrorResponse(e,pipelineFailureDiagnostic??(projecting?createAjesPipelineFailureDiagnostic('projection',e):undefined));return NextResponse.json(failure.body,{status:failure.status,headers:{'Cache-Control':'no-store'}});}
   }
     return null;

@@ -16,6 +16,7 @@ export const CALCULATION_INDEX_PATH='knowledge/encyclopedia/calculation-v1.json'
 export const factFields=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','power30MinKw','transmission','drive','bodyType','engineCode','grossVehicleWeightKg'] as const;
 type Field=typeof factFields[number];
 type Source={kind:'manufacturer'|'official_registry'|'manual'|'owner_reference';url?:string;batchId?:string;markets?:string[]};
+const evidenceMarkets=new Set(['japan','china','korea','uae','europe','georgia']);
 export type CalculationFact={make?:string;model?:string;chassisDriveComplete?:boolean;modelId:string;variantId:string;revision:string;year:number;trims:string[];constraints:Record<string,any>;values:Partial<Record<Field,any>>;sources:Partial<Record<Field,Source>>};
 export type CalculationIndex={version:1;digest:string;manifestDigest:string;createdAt:string;models:Record<string,CalculationFact[]>};
 export const token=(v:unknown)=>String(v??'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
@@ -55,7 +56,11 @@ export function compileModelFacts(record:any,ancestors:any[]=[]):CalculationFact
    }
    for(const field of factFields)if(!sources[field]&&e.fields?.includes(field)&&exists(v[field])&&JSON.stringify(v[field])===JSON.stringify(e.values?.[field])){
     if(field==='power30MinKw'&&!(isOwnerConfirmedEvidence(e.source)||e.source.certificationDocument))continue;
-    values[field]=v[field];sources[field]={kind:isOwnerConfirmedEvidence(e.source)?'manual':e.source.type,url:e.source.url,batchId:e.batchId};
+    const markets=field==='drive'?e.source.markets:undefined;
+    const scoped=Array.isArray(markets)&&markets.length>0&&markets.length<=evidenceMarkets.size
+     &&new Set(markets).size===markets.length&&markets.every((market:unknown)=>typeof market==='string'&&evidenceMarkets.has(market));
+    values[field]=v[field];sources[field]={kind:isOwnerConfirmedEvidence(e.source)?'manual':e.source.type,url:e.source.url,batchId:e.batchId,
+     ...(scoped?{markets:[...markets]}:{})};
    }
    if(e.originalTrim)trims.add(token(e.originalTrim));
   }
@@ -233,6 +238,10 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  if(!candidates.length)return refinementBase;
  const next:any={...offer},applied:any={},provenance:any={},filledFields:string[]=[],semantic={...offer.operational?.semanticEvidence};
  for(const field of factFields){
+  // AJ drive is resolved from the listing and Japan-scoped chassis evidence.
+  // A later generic enrichment (including public/pricing replay) must not
+  // bypass that resolver with a foreign or ambiguous annual specification.
+  if(field==='drive'&&offer.market==='japan'&&offer.sourceId==='ajes_japan_feed')continue;
   // Certification belongs to an exact modification; a code-only bridge is not sufficient.
   if((technicalMatch||ordinarySpecificationMatch)&&field==='power30MinKw')continue;
   if(specificationMatch&&field==='power30MinKw'&&candidates.some(v=>!compatible(v)))continue;

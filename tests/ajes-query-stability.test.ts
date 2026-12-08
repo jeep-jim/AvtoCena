@@ -30,8 +30,8 @@ test('non-drive searches restore grouped =/LIKE grammar within the existing URI 
  assert.notEqual(ajesQueryCacheLocation(count).key,ajesQueryCacheLocation(ajesSourceCacheSql(ajesQuery({aggregate:'count',make:'MAZDA'}).sql)).key);
 });
 
-test('wire compatibility keeps the reviewed canonical hashes and the old failed plain request maps to the same rows',()=>{
- // Hashes captured from 92b520d before the wire change. Normalize only its
+test('plain wire compatibility keeps reviewed hashes while broader drive candidates use a distinct cache identity',()=>{
+ // Non-drive hashes captured from 92b520d before the wire change. Normalize only its
  // calendar admission ceiling so this compatibility fixture survives January.
  const hash=(sql:string)=>createHash('sha256').update(sql.replace(/year<=\d{4}/,'year<=2027')).digest('hex');
  const cases:Array<[AjesQuery,string]>=[
@@ -42,7 +42,8 @@ test('wire compatibility keeps the reviewed canonical hashes and the old failed 
   [{aggregate:'makes'},'24d314a1297d2b4868f9fb3769112b883ac4f55f79392afa5cf9c58f623547f3'],
   [{aggregate:'models',make:'MAZDA'},'787a56c6e9cd4abc05741028b56d07ca286f4e157c7ea5eb1f3fea3ef3b411a1'],
   [{aggregate:'colors'},'748d20463637efdda65962e0df32d7297715161cfa3f2e362e16cba00c441a36'],
-  [{drive:'fwd'},'f79137d44d492c9f6bcbbe9b43236270f1320a95718dde55b08ab6d8230e716c'],
+  // The broader source candidates must never alias the old narrow drive cache.
+  [{drive:'fwd'},'28df8c47bd088cafade400d1b222f1eead8c3ef1b245bc589387035d7ff3ce6f'],
  ];
  for(const [input,expected] of cases){
   const wire=ajesQuery(input).sql,previousWire=wire.replace(japanHeavyVehicleSqlExclusion(),heavyVehicleSqlExclusion(false,false,true))
@@ -50,6 +51,8 @@ test('wire compatibility keeps the reviewed canonical hashes and the old failed 
   assert.equal(hash(ajesSourceCacheSql(wire)),expected,JSON.stringify(input));
   assert.equal(ajesSourceCacheSql(previousWire),ajesSourceCacheSql(wire));
  }
+ assert.notEqual(hash(ajesSourceCacheSql(ajesQuery({drive:'fwd'}).sql)),
+  'f79137d44d492c9f6bcbbe9b43236270f1320a95718dde55b08ab6d8230e716c');
  const previousPlain=ajesQuery({}).sql.replace(japanHeavyVehicleSqlExclusion(),heavyVehicleSqlExclusion(false,false,true))
   .replace(japanVehicleFamilySqlExclusion(),japanVehicleFamilyCacheSqlExclusion());
  assert.equal(hash(previousPlain),'f2295e1764a0e8049475c136f267b7ed76e7aed28c7db686a1fc5c7b2d99fd73');

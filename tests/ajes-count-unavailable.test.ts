@@ -1,0 +1,190 @@
+import './helpers/server-only-hook.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import {createAjesClient,AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
+import {assertAjesJapanMarket} from '../apps/web/lib/catalog/ajes-access-policy';
+import {readAjesScalarCount,unavailableAjesCountResult} from '../apps/web/lib/catalog/ajes-count-unavailable';
+import {DetailReadCache} from '../apps/web/lib/catalog/detail-read-cache';
+import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery,ajesQuery} from '../apps/web/lib/catalog/ajes-query';
+import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
+import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
+import {ajesPowerEvidenceEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
+import * as census from '../apps/web/lib/catalog/ajes-census';
+import * as sourceCounts from '../apps/web/lib/catalog/ajes-source-count';
+import {exactAjesCount,ajesVisibleCount} from '../apps/web/lib/catalog/ajes-count-display';
+import * as errors from '../apps/web/lib/catalog/ajes-error-response';
+import {CollectionDisabledError} from '../apps/web/lib/catalog/collection-controls';
+import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
+import {cachedJapanCountSummary,japanCountQueryKey,readJapanCountSummary,rememberJapanCountSummary} from '../apps/web/components/catalog/japan-count-request';
+
+const selection={market:'japan',make:'Honda',model:'STEP WAGON',chassis:'RP7',auctionGrade:'3.5|4|5|4.5',city:'Владивосток'};
+const tick=()=>new Promise<void>(resolve=>setImmediate(resolve));
+const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
+function sourceFunction(file:string,start:string,end:string|undefined,bindings:Record<string,unknown>,name:string){
+ const source=readFileSync(new URL('../'+file,import.meta.url),'utf8'),from=source.indexOf(start),to=end?source.indexOf(end,from):source.length;
+ assert(from>=0&&to>from);
+ const body=stripTypeScriptTypes(source.slice(from,to),{mode:'transform'}).replace(/^export /gm,'');
+ return new Function(...Object.keys(bindings),body+'\nreturn '+name+';')(...Object.values(bindings));
+}
+
+/** Real supplier parser -> real scalar reader/cache -> real API function.
+ * Only transport, storage, framework context and directory IO are local. */
+function fixture(){
+ const calls={supplier:0,scalar:0,list:0,snapshots:0,writes:[] as any[],diagnostics:[] as any[]};
+ const state={body:[] as unknown,status:200,saved:null as any,enabled:true,password:'fixture-private-password',ip:'203.0.113.10',
+  resolutionError:null as unknown,snapshotError:null as unknown,cappedError:null as unknown};
+ const enabled=async()=>{if(!state.enabled)throw new CollectionDisabledError('ajes_japan_feed');};
+ const client=createAjesClient({password:()=>state.password,assertEnabled:enabled,reserve:async()=>{},
+  endpoint:()=> 'https://fixture-private-provider.invalid/api',readQuery:async()=>state.saved,
+  saveQuery:async(sql,value)=>{calls.writes.push({sql,value});},saveRequestFailure:async value=>{calls.diagnostics.push(value);},
+  fetcher:async()=>{calls.supplier++;return typeof state.body==='string'?new Response(state.body,{status:state.status}):Response.json(state.body,{status:state.status});}});
+ const read=sourceFunction('apps/web/lib/catalog/ajes-catalog.ts','type AjesAvailableCountSummary=','export const readAjesCount=',{
+  ...census,...sourceCounts,normalizeJapanCatalogParams,assertAjesJapanMarket,assertCollectionEnabled:enabled,ajesResultFilter,
+  DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
+  resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
+  readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},
+  ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
+  headers:async()=>new Map([['x-real-ip',state.ip]]),
+  cappedAjesQuery:async(q:unknown)=>{if(state.cappedError)throw state.cappedError;return q;},
+  ajesClient:{read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
+ },'readAjesCountSummary');
+ const route=sourceFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
+  ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,
+  selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCountSummary:read,
+  readAjesCatalogPage:async()=>{calls.list++;return {items:[{id:'unchanged-list-car'}],total:null,countSummary:null};},
+  NextResponse:{json:(body:unknown,init?:ResponseInit)=>Response.json(body,init)},
+ },'GET');
+ return {state,calls,read:(params:Record<string,unknown>=selection)=>read(JSON.stringify(params)),
+  response:(params:Record<string,string>=selection,countOnly=true)=>route(new Request('https://fixture.test/api/catalog/search?'+new URLSearchParams({...params,...(countOnly?{countOnly:'1'}:{})}))),route};
+}
+
+test('legacy and canonical shared links keep HTTP 200 empty scalar rejected but return uncached unknown without a LIST or invented date',async t=>{
+ let now=Date.now();t.mock.method(Date,'now',()=>now);
+ const canonical={...selection,mileageTo:'60000',engineTo:'1500',sort:'totalRub'};
+ const legacy={...canonical,auctionGrade:'3.5%7C4%7C5%7C4.5'};
+ assert.match(new URLSearchParams(legacy).toString(),/auctionGrade=3\.5%257C4%257C5%257C4\.5/);
+ const f=fixture(),response=await f.response(legacy),result=await response.json();await tick();
+ assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.deepEqual({ok:result.ok,total:result.total,countSummary:result.countSummary,countIncomplete:result.countIncomplete,items:result.items},
+  {ok:true,total:null,countSummary:null,countIncomplete:true,items:[]});
+ assert.equal(result.reason,'invalid_response');assert.equal(result.sourceReceipt.kind,'count');
+ assert.equal(result.sourceReceipt.outcome,'unavailable');assert.equal(result.sourceReceipt.supplierAttempted,true);
+ assert.equal(result.sourceReceipt.queryHash,digest(ajesQuery({...ajesCatalogQuery(canonical),page:undefined,pageSize:undefined,sort:undefined,aggregate:'count'}).sql));
+ for(const key of ['observedAt','stale','countProof','sourceCountProof','loadedCount','error'])assert.equal(Object.hasOwn(result,key),false,key);
+ assert.equal(Object.hasOwn(result.sourceReceipt,'observedAt'),false);
+ assert.equal(f.calls.supplier,1);assert.equal(f.calls.scalar,1);assert.equal(f.calls.list,0);assert.equal(f.calls.writes.length,0);
+ assert.equal(f.calls.diagnostics.length,1);assert.equal(f.calls.diagnostics[0].responseValidation.phase,'aggregate_shape');
+ assert.equal(f.calls.diagnostics[0].responseValidation.code,'count_row_count');
+ assert.doesNotMatch(JSON.stringify(result),/fixture-private|203\.0\.113|select |responseValidation|count_row_count/);
+ const canonicalResponse=await f.response(canonical),cooldown=await canonicalResponse.json();
+ assert.equal(canonicalResponse.status,200);assert.equal(canonicalResponse.headers.get('cache-control'),'no-store');
+ assert.equal(cooldown.sourceReceipt.queryHash,result.sourceReceipt.queryHash,'legacy and canonical counts retain the exact same supplier selection');
+ assert.equal(cooldown.countIncomplete,true);assert.deepEqual(cooldown.items,[]);
+ assert.equal(cooldown.total,null);assert.equal(cooldown.sourceReceipt.stage,'cooldown');assert.equal(cooldown.sourceReceipt.supplierAttempted,false);
+ assert.equal(f.calls.supplier,1,'the fallback does not retry or bypass the existing source cooldown');assert.equal(f.calls.scalar,2);
+ assert.equal(f.calls.list,0);assert.equal(f.calls.writes.length,0);
+ const page=await (await f.response(selection,false)).json();assert.equal(page.items[0].id,'unchanged-list-car');assert.equal(f.calls.list,1);assert.equal(f.calls.scalar,2);
+ now+=31_000;f.state.body=[{TOTAL:'48'}];
+ const recovered=await (await f.response(canonical)).json();
+ assert.equal(recovered.countSummary.total,48);assert.equal(recovered.total,null);assert.equal(recovered.countIncomplete,true);
+ assert.equal(recovered.countSummary.upperBound,true);assert.equal(recovered.countSummary.stale,false);
+ assert.equal(f.calls.supplier,2,'unknown was never put into the scalar success cache');
+ const warm=await (await f.response({...canonical,page:'2',sort:'year'})).json();
+ assert.deepEqual(warm.countSummary,recovered.countSummary);assert.equal(f.calls.scalar,3);assert.equal(f.calls.supplier,2);
+});
+
+test('a fresh proven zero and a retained source count preserve their own observation/proof instead of becoming unknown',async()=>{
+ const zero=fixture();zero.state.body=[{TOTAL:'0'}];const empty=await (await zero.response()).json();
+ assert.equal(empty.total,0);assert.equal(empty.countIncomplete,false);assert.equal(empty.countSummary.countProof.complete,true);
+ assert.equal(empty.countSummary.upperBound,false);assert.equal(zero.calls.list,0);
+ const f=fixture(),observedAt=new Date(Date.now()-3_600_000).toISOString();
+ f.state.saved={items:[],total:72,page:1,pageSize:1,received:1,observedAt,stale:false};
+ const response=await f.response(),retained=await response.json();
+ assert.equal(response.status,200);assert.equal(retained.total,null);assert.equal(retained.countIncomplete,true);
+ assert.equal(retained.countSummary.total,72);assert.equal(retained.countSummary.stale,true);assert.equal(retained.countSummary.observedAt,observedAt);
+ assert.equal(retained.countSummary.sourceCountProof.sourceObservedAt,observedAt);assert.equal(f.calls.list,0);assert.equal(f.calls.supplier,1);
+ const next=await (await f.response()).json();assert.deepEqual(next.countSummary,retained.countSummary);
+ assert.equal(f.calls.scalar,2,'retained summaries do not enter the fresh scalar cache');assert.equal(f.calls.supplier,1);
+});
+
+test('scalar unavailability does not soften invalid input, access, owner disable, resolution or evidence failures',async()=>{
+ for(const [key,setup,status,reason] of [
+  ['disabled',(f:any)=>{f.state.enabled=false;},503,'source_disabled'],
+  ['ip',(f:any)=>{f.state.ip='';},503,'client_ip_missing'],
+  ['configuration',(f:any)=>{f.state.password='';},503,'not_configured'],
+  ['query',(f:any)=>{f.state.resolutionError=new AjesInputError();},400,undefined],
+  ['filter',(f:any)=>{f.state.resolutionError=new AjesFilterUnavailable();},400,undefined],
+  ['epoch',(f:any)=>{f.state.snapshotError=new AjesCursorRefreshRequired();},409,undefined],
+  ['storage',(f:any)=>{f.state.snapshotError=Error('object_storage_not_configured');},503,'operation_failed'],
+  ['programmer',(f:any)=>{f.state.snapshotError=new TypeError('fixture-private bug');},503,'operation_failed'],
+ ] as const){
+  const f=fixture();setup(f);const response=await f.response(),body=await response.json();
+  assert.equal(response.status,status,key);assert.equal(body.ok,false,key);assert.equal(body.reason,reason,key);
+  assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(Object.hasOwn(body,'total'),false);
+  assert.equal(f.calls.supplier,0);assert.equal(f.calls.list,0);
+ }
+ const invalid=fixture();assert.equal((await invalid.response({...selection,engineTo:'garbage'})).status,400);assert.equal(invalid.calls.scalar,0);
+ for(const status of [400,401,403,429,500,503]){
+  const f=fixture();f.state.status=status;f.state.body='access denied fixture-private-password';
+  const response=await f.response(),body=await response.json();assert.equal(response.status,503);assert.equal(body.ok,false);assert.equal(body.reason,`http_${status}`);
+  assert.equal(f.calls.supplier,1);assert.equal(f.calls.list,0);assert.equal(Object.hasOwn(body,'total'),false);
+ }
+ const restricted=fixture();restricted.state.body='bot fixture-private-password';
+ const denied=await (await restricted.response()).json();assert.equal(denied.ok,false);assert.equal(denied.reason,'visitor_restricted');
+});
+
+function sourceFailure(reason='invalid_response',patch:Record<string,unknown>={}){
+ const receipt=finishAjesReadReceipt({...startAjesReadTrace(),stage:'supplier',supplierAttempted:true,reason,
+  query:{queryHash:'a'.repeat(64),table:'stats',kind:'count',page:1,pageSize:1}})!;
+ return Object.assign(new AjesUnavailable(reason),{sourceReceipt:{...receipt,...patch}});
+}
+const countBinding={queryHash:'a'.repeat(64),table:'stats' as const};
+test('only the exact scalar boundary marks known source failures; another count-like failure remains an error',async()=>{
+ for(const reason of ['invalid_response','empty_response','request_failed','request_timeout','connect_timeout','quota_exhausted','quota_busy','local_busy']){
+  const error=sourceFailure(reason),before=Object.keys(error);let wrapped:unknown;
+  await assert.rejects(readAjesScalarCount(async()=>{throw error;},countBinding),value=>{wrapped=value;return value instanceof AjesUnavailable&&value.reason===reason;});
+  assert.equal(unavailableAjesCountResult(wrapped)?.reason,reason);assert.equal((wrapped as any).cause,error);
+  assert.deepEqual(Object.keys(error),before,'the source error/diagnostic is not mutated');assert.equal(unavailableAjesCountResult(error),null);
+ }
+ for(const patch of [{kind:'models'},{kind:'list'},{kind:'chassis'},{stage:'access'},{stage:'query'},{stage:'empty_verification'},
+  {queryHash:'b'.repeat(64)},{table:'main'},{outcome:'stale'},{page:2},{pageSize:24},{reason:'empty_response'},
+  {observedAt:new Date().toISOString()},{queryHash:'invalid'}]){
+  const error=sourceFailure('invalid_response',patch);
+  await assert.rejects(readAjesScalarCount(async()=>{throw error;},countBinding),value=>value===error);
+ }
+ for(const reason of ['not_configured','client_ip_missing','visitor_restricted','market_not_supported','quota_invalid','identity_mismatch','query_too_large','response_too_large','directory_unavailable','census_source_count_unavailable','http_429','http_503']){
+  const error=sourceFailure(reason);await assert.rejects(readAjesScalarCount(async()=>{throw error;},countBinding),value=>value===error);
+ }
+ for(const error of [new AjesUnavailable('invalid_response'),new TypeError('private source failure'),new CollectionDisabledError('ajes_japan_feed')])
+  await assert.rejects(readAjesScalarCount(async()=>{throw error;},countBinding),value=>value===error);
+ let getterCalls=0;const hostile=Object.defineProperty(new AjesUnavailable('invalid_response'),'sourceReceipt',{get(){getterCalls++;throw Error('private getter');}});
+ await assert.rejects(readAjesScalarCount(async()=>{throw hostile;},countBinding),value=>value===hostile);assert.equal(getterCalls,0);
+ for(const stage of ['cooldown','storage','queue']){
+  const error=sourceFailure(stage==='queue'?'local_busy':'invalid_response',{stage,supplierAttempted:false});let wrapped:unknown;
+  await assert.rejects(readAjesScalarCount(async()=>{throw error;},countBinding),value=>{wrapped=value;return true;});
+  assert.equal(unavailableAjesCountResult(wrapped)?.total,null,'a coalesced/cooldown scalar failure remains unknown');
+ }
+ const directory=fixture(),failure=sourceFailure();directory.state.resolutionError=failure;
+ const rejected=await directory.response();assert.equal(rejected.status,503);assert.equal(directory.calls.scalar,0);
+ const capped=fixture();capped.state.cappedError=failure;assert.equal((await capped.response()).status,503);assert.equal(capped.calls.scalar,0);
+});
+
+test('a scalar caller still rejects and an explicit unknown response does not renew client counts or trigger automatic work',async t=>{
+ const f=fixture();await assert.rejects(f.read(),error=>error instanceof AjesUnavailable&&error.reason==='invalid_response');
+ const cold={market:'japan',city:'cold-count-only-fixture'},key=japanCountQueryKey(cold);let reads=0;
+ t.mock.method(globalThis,'fetch',async()=>{reads++;return Response.json({ok:true,total:null,countSummary:null,countIncomplete:true,items:[]});});
+ await assert.rejects(readJapanCountSummary(cold),/japan_count_unavailable/);assert.equal(cachedJapanCountSummary(key),null);
+ assert.equal(ajesVisibleCount(null,24).total,undefined);assert.equal(ajesVisibleCount(null,24).status,'partial');
+ const warm={market:'japan',city:'retained-count-only-fixture'},warmKey=japanCountQueryKey(warm),observedAt=new Date(Date.now()-3_600_000).toISOString();
+ const retained=sourceCounts.createAjesSourceCountSummary({total:96,stale:true,observedAt},
+  {requestedQueryHash:digest(warmKey),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
+ rememberJapanCountSummary(warmKey,retained);
+ await assert.rejects(readJapanCountSummary(warm),/japan_count_unavailable/);
+ assert.deepEqual(cachedJapanCountSummary(warmKey),retained);assert.equal(ajesVisibleCount(retained,24).status,'stale');
+ await tick();await tick();assert.equal(reads,2,'unknown does not create recursive refreshes or list requests');
+ t.mock.method(Date,'now',()=>Date.parse(observedAt)+7*24*3_600_000);
+ assert.equal(cachedJapanCountSummary(warmKey),null);assert.equal(ajesVisibleCount(null,24).total,undefined);
+});
