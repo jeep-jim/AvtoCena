@@ -49,7 +49,7 @@ async function fixture(t,{operation=GEORGIA_FIELD_INSTALL_OPERATION,extra=false,
  const root=path.join(directory,'repo'),eventPath=path.join(directory,'event.json'),plan=replacement(servingRuntimeSha);
  await fs.mkdir(path.join(root,'.github/operations/catalog-next'),{recursive:true});
  await fs.mkdir(path.dirname(path.join(root,GEORGIA_CYCLE_MARKER)),{recursive:true});
- for(const name of ['georgia-cycle-plan.json','georgia-preparation-plan.json']){
+ for(const name of ['georgia-cycle-plan.json','georgia-preparation-plan.json','china-code-serving-plan.json']){
   const bytes=await fs.readFile(new URL('../.github/operations/catalog-next/'+name,import.meta.url));
   await fs.writeFile(path.join(root,'.github/operations/catalog-next',name),bytes);
  }

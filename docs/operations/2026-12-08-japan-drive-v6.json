@@ -151,6 +151,40 @@
       "reviewManifestSha256": "49af2901b427ccd832a38f8c8831012022245f2aaf8b113b46a74c3646611678",
       "productionAcceptance": false
     },
-    "localPreparationHistory": "Two earlier focused attempts each passed150/151 and failed only because check-photo-runtime-tests.mjs was missing from the selective local snapshot. Its exact Git blob d775ff3ef970d5eda2ff0a067d93d032d2671813 was restored before the successful unchanged151/151 run. The second failure log is retained; the first raw log was overwritten by the premature repeat."
+    "localPreparationHistory": "Two earlier focused attempts each passed150/151 and failed only because check-photo-runtime-tests.mjs was missing from the selective local snapshot. Its exact Git blob d775ff3ef970d5eda2ff0a067d93d032d2671813 was restored before the successful unchanged151/151 run. The second failure log is retained; the first raw log was overwritten by the premature repeat.",
+    "previousRequiredCi": {
+      "controllerSha": "0abc59ad6330d521ca647b6d7d087b1b42683346",
+      "runId": "48030847134",
+      "runNumber": 361,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48030847134",
+      "conclusion": "failure",
+      "updatedAt": "2026-12-08T09:40:04Z",
+      "tests": 7943,
+      "passed": 7903,
+      "failed": 7,
+      "skipped": 33,
+      "failedFile": "tests/catalog-next-georgia-field-live.test.mjs",
+      "failure": "All seven failures were the absent mandatory active serving plan in this independent synthetic repository; two negative assertions were masked by the earlier ENOENT. Candidate and browser stages were not reached.",
+      "artifacts": 0,
+      "terminalSummarySha256": "b7e461e6ad3be62549ee55611c5ac4bbc0fc655c8d825327648e9cb977ac61c0",
+      "jobLogSha256": "4289439a73ad2de00727a6cadf4040ebf134f9dd16cbf4ffb73da2537d83da1f"
+    },
+    "fieldLiveFixtureCorrection": {
+      "scope": "Copy the existing selected serving plan into the independent synthetic repository before its reviewed commit and marker.",
+      "productionSourceChanges": false,
+      "sourcePredicatesChanged": false,
+      "assertionsWeakened": false,
+      "productionControllerInputsUnchangedFrom": "0abc59ad6330d521ca647b6d7d087b1b42683346",
+      "focusedVerification": {
+        "tests": 42,
+        "passed": 42,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "2da572938df5d8b4f0bafe8c71ffec9177bc3f5d7940c47769e5f45ecb42c642"
+      },
+      "patchSha256": "f7c244332c6ca535af7286c2a3cd50264f32b2cff1e722c05997a8d4ce8963c9",
+      "reviewSha256": "36384daa441b7f33d2d61d72307f79ec469bd849563ec43dbdbc1d56e7b7aebc",
+      "assertionsByteIdentical": true
+    }
   }
 }
