@@ -3,7 +3,7 @@
   "kind": "georgia-full-gallery-recovery-v1",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "gallery_capture_running_runtime_controller_preserved_unbound",
+  "status": "complete_saved_capture_undergoing_photo_only_preparation",
   "completed": false,
   "authorization": {
     "allAvailableGeorgiaPhotos": true,
@@ -606,9 +606,9 @@
     "sourceCommit": "b6604414344dc9a61b1c76716c66334e02d24083",
     "sourceTree": "d92a033b04cfb077f9a41968841e21d541be3062",
     "implemented": true,
-    "nativePreparationExecuted": false,
+    "nativePreparationExecuted": true,
     "nativeInstallationExecuted": false,
-    "capturePlanArmed": false,
+    "capturePlanArmed": true,
     "candidatePlanArmed": false,
     "servingRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
     "nativeCi": [
@@ -711,10 +711,22 @@
         "boundary": "Source-only compatible-reader change. This does not accept Japan V5 or the d4 gallery UI."
       },
       "boundary": "No publication occurred. Verified photo data can be prepared and installed on an actually accepted compatible f0 runtime independently of the queued gallery UI release."
+    },
+    "preparation": {
+      "sourceSha": "3317a11ddd63ec14db4d7208bd70c5e847e68675",
+      "markerSha": "57ccc2d505d9423cff6b5e3b68da866279ff119b",
+      "runId": 48010990342,
+      "jobId": 147288620498,
+      "sourceStepStartedAt": "2026-12-08T07:29:43Z",
+      "status": "in_progress",
+      "conclusion": null,
+      "sourceRequests": 0,
+      "pricingCalculations": 0,
+      "boundary": "The existing saved-only preparation is active; its native result and immutable candidate reference are not available yet."
     }
   },
   "captureContinuation": {
-    "status": "running",
+    "status": "captured",
     "executed": true,
     "prefixRows": 828,
     "remainingRows": 13772,
@@ -736,9 +748,23 @@
     "jobId": 147214303046,
     "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47988378886",
     "sourceStepStartedAt": "2026-12-08T04:41:37Z",
-    "captureCompleted": false,
-    "newRequestCountObserved": null,
-    "latestAggregateReceipt": null,
+    "captureCompleted": true,
+    "newRequestCountObserved": 13772,
+    "latestAggregateReceipt": {
+      "owner": {
+        "runId": "47988378886",
+        "attempt": "1",
+        "revision": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7"
+      },
+      "manifestSha256": "270dc4eb2c683346e1bf4419076d5b82a384b9682dbd53d6c1b3004812132dd3",
+      "manifestBytes": 53006,
+      "completed": true,
+      "rawJournalSha256": "d4d0fa8af957256c12d7103f71551769f40fad4b54d6cc43fa29876d25c0f26a",
+      "rawBytes": 1011436886,
+      "storedBytes": 267264772,
+      "parts": 121,
+      "durableReadbackVerified": true
+    },
     "sourceBudgetMinutes": 330,
     "workflowLimitMinutes": 360,
     "sourcePlanPrefixRows": 828,
@@ -818,9 +844,37 @@
         "parser_cycle_saved_replacement_predecessor"
       ],
       "boundary": "Do not edit the fixed parent/receipt to bypass these checks. After actual parent replacement, verify the new manifest subtype and design/review a separate truthful saved-photo transplant before any publication."
+    },
+    "totalSourceRequests": 14600,
+    "finishedAt": "2026-12-08T07:18:25.372Z",
+    "completedNativeConclusion": "success",
+    "actualCoverage": {
+      "attemptedRows": 14600,
+      "unattemptedRows": 0,
+      "refusedRows": 0,
+      "challengeRows": 0,
+      "httpStatuses": {
+        "200": 14590,
+        "302": 10
+      },
+      "http200Rows": 14590,
+      "unavailableRows": 0,
+      "httpFailureRows": 10,
+      "transportFailureRows": 0,
+      "verifiedGalleryRows": 14498,
+      "verifiedImages": 209252,
+      "unverifiedGalleryRows": 92
+    },
+    "fullCensus": true,
+    "galleryCoverageComplete": false,
+    "artifact": {
+      "id": 16144930959,
+      "zipBytes": 2110,
+      "zipSha256": "ae5c9dcc5a372c985417bf8551d1a013a9a0cb130ae83fe76a7a2e9ce7caf6bd",
+      "reportSha256": "037e92aeef39385db8a5fa5fdedbbc49b51ad79d3e0564429f072c97c8e25462"
     }
   },
-  "currentPending": "Source-only continuation remains running. Its final aggregate count is unknown. Prepare and install only after verifying actual sealed evidence and the unchanged FIELD parent. The full UI controller is saved in an unbound draft; Japan V5 remains queued and unaccepted.",
+  "currentPending": "Native preparation48010990342 is building a photo-only successor from completed saved evidence. Install immediately after actual candidate verification on the observed compatible runtime; do not wait for a gallery UI rewrite. Determine the actual maximum gallery count before deciding whether the existing30-image UI limit affects this data.",
   "completionMonitoring": {
     "configured": true,
     "timezone": "Asia/Krasnoyarsk",
@@ -830,7 +884,9 @@
     "scope": "Continue this authorized gallery task after checking existing runs; no duplicate capture, no new automation, no retry across a source refusal. Verify actual receipts before preparing/installing, preserve all other data, and stop after the verified final result.",
     "completionObserved": false,
     "configurationUpdatedAt": "2026-12-08T05:16:51.145132+00:00",
-    "completedResultOnlyDisablesMonitor": true
+    "completedResultOnlyDisablesMonitor": true,
+    "enabled": false,
+    "pauseReason": "Manual restoration is active after the user correction; avoid an independent scheduled run acting concurrently."
   },
   "runtimeReleaseQueue": {
     "observedAt": "2026-12-08T05:02:55Z",
@@ -856,5 +912,63 @@
     "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
     "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
     "boundary": "A direct health observation, not gallery publication or decoded-image acceptance."
+  },
+  "historicalGalleryAudit": {
+    "checkedOn": "2026-12-08",
+    "oldCensusRunId": 47737108869,
+    "oldCensusReportSha256": "8e07e808abac440d052096040ec9aff7570c27c52f645c661b119d7c74e9ec67",
+    "legacyRows": 1123,
+    "legacyRowsWithMultipleCarPhotoUrls": 1123,
+    "legacyPhotoObservationDate": null,
+    "legacyFullGalleryCompletenessProven": false,
+    "newNormalizedRows": 14600,
+    "newNormalizedImageCountDistribution": {
+      "0": 13,
+      "1": 14587
+    },
+    "normalizedIsFullDetailCensus": false,
+    "currentFullDetailCensusRunId": 47981633402,
+    "currentFullDetailReportSha256": "fcd1e0c92163309df19a6bc0f6b55266ac8182f494ee708c6f7fba779faac57c",
+    "currentFieldFullDetailImageCountDistribution": {
+      "0": 13,
+      "1": 14586,
+      "18": 1
+    },
+    "strictLegacyCandidates": 578,
+    "additionalLegacyPhotoFamilies": 7735,
+    "earlierTransferDefect": {
+      "sourceSha": "e6a54de75f4af4f883b795117e976da8e613c5f5",
+      "path": "scripts/catalog-next/georgia-normalized-source.mjs",
+      "condition": "old.images is inherited only when offer.images is empty",
+      "mechanism": "A new listing already containing a cover/decorative image does not inherit the richer legacy image array."
+    },
+    "fieldProofMeaning": "galleriesPreserved proves that FIELD did not change its parent image arrays; it does not prove full galleries for all14600 vehicles.",
+    "fieldLiveObserverActuallyLoadedImages": false,
+    "code124RemovedGalleryEvidenceFound": false,
+    "currentPublicReadback": {
+      "observedAt": "2026-12-08T07:22:39Z",
+      "runtimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "userOfferId": "50439415c87c1577babe20ab",
+      "userVehicleGalleryPropImages": 1,
+      "referenceOfferId": "e9d3c1484e17b816f8a8be2a",
+      "referenceVehicleGalleryPropImages": 18
+    },
+    "boundary": "The archive and early normalization defect are real. Exact loss time of each prior full-detail row, including a historical full gallery for the screenshot vehicle, is not established. Previous broad preservation wording did not prove completeness."
+  },
+  "futureRefreshAudit": {
+    "sourceSha": "3317a11ddd63ec14db4d7208bd70c5e847e68675",
+    "verifiedPhotoLayerRead": [
+      "GALLERY_ENRICHMENT.json",
+      "PHOTO_GALLERY_SOURCE.ndjson"
+    ],
+    "retainedGalleryAppliedDespiteListingCover": true,
+    "unverifiedRegressionRejected": true,
+    "requiresPresentationCompletion": true,
+    "tests": {
+      "passed": 70,
+      "failed": 0,
+      "skipped": 0
+    },
+    "futureProductionRefreshObserved": false
   }
 }
