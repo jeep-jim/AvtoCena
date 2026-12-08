@@ -11,11 +11,17 @@ import {restorePrivateParserGeneration} from './parser-market-private-generation
 import {isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from './georgia-gallery-derivative.mjs';
+import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
+import {verifyGeorgiaGalleryRepairInheritance,GEORGIA_GALLERY_REPAIR_PRIVATE_FILES} from './georgia-gallery-repair.mjs';
+import {GEORGIA_GALLERY_V2_SELECTION_SHA256,checkedGeorgiaGalleryV2ReplayPlan} from './inspect-georgia-gallery-v2-replay.mjs';
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
  'GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE,'FIELD_ENRICHMENT.json','details.sqlite','query.sqlite','DISPOSITIONS.ndjson',
  GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE]);
+// Only the exact repair-v2 branch restores this complete existing private file
+// set. Historical V1 branches retain their original smaller read capability.
+const REPAIR_READ_FILES=GEORGIA_GALLERY_REPAIR_PRIVATE_FILES;
 const AUTO='autopapa_georgia_open',SHA=/^[a-f0-9]{64}$/,verified=new WeakMap();
 const model=parserMarketStateModel('georgia'),hash=value=>createHash('sha256').update(value).digest('hex');
 const digest=value=>hash(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -26,6 +32,26 @@ const exactKeys=(value,keys)=>object(value)&&same(Object.keys(value).sort(),[...
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const freeze=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
 const sameStat=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
+const sameIdentity=(a,b)=>object(a)&&object(b)&&model.digest(a)===model.digest(b);
+const repairKind='georgia-saved-gallery-repair-v2';
+const mediaFields=['photoCount','mediaCount','videoCount','declaredMediaCount','countKind','videoBinding'];
+async function repairSelection(){
+ return checkedGeorgiaGalleryV2ReplayPlan(JSON.parse(await fs.readFile(new URL('../../.github/operations/catalog-next/georgia-gallery-v2-replay-plan.json',import.meta.url),'utf8')));
+}
+function checkedParser(parser,plan){
+ need(exactKeys(parser,['version','kind','format','selectionPlanSha256','repairReference'])&&parser.version===2
+  &&parser.kind==='autopapa-saved-gallery-v2'&&['photo-video-tail-v1','counterless-single-photo-v1'].includes(parser.format)
+  &&parser.selectionPlanSha256===GEORGIA_GALLERY_V2_SELECTION_SHA256&&plan&&model.digest(plan)===parser.selectionPlanSha256,'v2_parser');
+ const reference=model.validateReference(parser.repairReference),parent=plan.generation;
+ need(reference.owner&&SHA.test(reference.receiptSha256??'')&&reference.generationId!==parent.generationId
+  &&reference.manifestSha256!==parent.manifestSha256&&reference.receiptSha256!==parent.receiptSha256
+  &&['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'].every(key=>reference[key]===parent[key]),'v2_origin');
+ return parser;
+}
+function checkedV2Origin(parser,origin){
+ need(origin?.kind==='accepted_generation'&&sameIdentity(origin.reference,parser.repairReference),'v2_origin');
+}
+function v2Summary(gallery,parser){return {parser:structuredClone(parser),...Object.fromEntries(mediaFields.map(key=>[key,structuredClone(gallery[key])]))};}
 
 export function georgiaOriginalListingCover(row){
  const candidates=[row?.cardImageUrl,...(Array.isArray(row?.images)?row.images.map(image=>typeof image==='string'?image:image?.url):[])];
@@ -83,11 +109,23 @@ function rawBody(row){
  need(bytes.toString('base64')===row.body.base64&&bytes.length===row.body.bytes&&hash(bytes)===row.body.sha256,'raw_hash');
  return bytes;
 }
-function parsed(row,summary){
+function parsed(row,summary,selection){
  const bytes=rawBody(row);
  need(row.httpStatus===200&&summary.offerId===row.offerId&&summary.sourceOfferId===row.sourceOfferId
   &&summary.sourceUrl===row.sourceUrl&&summary.observedAt===row.observedAt
   &&same(summary.body,{bytes:row.body.bytes,sha256:row.body.sha256}),'record_binding');
+ if(summary.parser!==undefined){
+  checkedParser(summary.parser,selection);
+  const pin=selection.candidates.find(value=>value.offerId===row.offerId);
+  need(pin&&pin.sourceOfferId===row.sourceOfferId&&pin.observedAt===row.observedAt&&same(pin.body,summary.body)
+   &&pin.journalLineSha256===digest(row)&&pin.format===summary.parser.format,'v2_selection');
+  const gallery=parseAutoPapaSavedGalleryV2({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});
+  need(isVerifiedAutoPapaGalleryV2(gallery)&&!isVerifiedAutoPapaGallery(gallery)
+   &&gallery.gallerySha256===summary.gallerySha256&&gallery.images.length===summary.imageCount
+   &&['format','photoCount','mediaCount','videoCount','declaredMediaCount','gallerySha256'].every(key=>gallery[key]===pin[key])
+   &&mediaFields.every(key=>same(summary[key],gallery[key])),'v2_gallery_pin');
+  return gallery;
+ }
  const gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});
  need(isVerifiedAutoPapaGallery(gallery)&&gallery.gallerySha256===summary.gallerySha256
   &&gallery.images.length===summary.imageCount,'gallery_pin');
@@ -100,10 +138,11 @@ function checkedOrigin(origin){
   &&SHA.test(origin.gallerySourceSha256??''),'origin');
  return origin;
 }
-function summaryFor(row,gallery,mode,cover,origin){
+function summaryFor(row,gallery,mode,cover,origin,parser){
+ if(parser!==undefined){need(mode==='retained'&&isVerifiedAutoPapaGalleryV2(gallery),'v2_authority');checkedV2Origin(parser,origin);}
  return {offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
   body:{bytes:row.body.bytes,sha256:row.body.sha256},gallerySha256:gallery.gallerySha256,imageCount:gallery.images.length,
-  mode,listingCoverUrl:cover,origin:structuredClone(origin)};
+  mode,listingCoverUrl:cover,origin:structuredClone(origin),...(parser===undefined?{}:v2Summary(gallery,parser))};
 }
 
 function fieldPresentationInheritance(manifest,reference,byName){
@@ -233,7 +272,7 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  const storage=createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage:{
   market:'georgia',assertPrivateBucket:async()=>{await guard();return previous.storage.assertPrivateBucket();},
   read:async(key,options)=>{
-   need(key===root+'/complete.json'||RETAINED_GALLERY_READ_FILES.some(name=>key.startsWith(root+'/files/'+name+'/')),'read_scope');
+   need(key===root+'/complete.json'||[...allowed].some(name=>key.startsWith(root+'/files/'+name+'/')),'read_scope');
    await guard();return previous.storage.read(key,options);
   }}});
  need(path.isAbsolute(directory)&&path.normalize(directory)===directory&&await fs.realpath(path.dirname(directory))===path.dirname(directory),'directory');
@@ -248,6 +287,8 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&manifest.pricingRuntimeSha===reference.runtimeSha&&manifest.sourceObservedAt===reference.sourceObservedAt
   &&manifest.pricingAsOf===reference.pricingAsOf&&manifest.source?.sourceRoot===reference.sourceRoot
   &&manifest.source.sourceCollectionSha===reference.sourceReceiptSha256&&natural(manifest.sourceRows)&&natural(manifest.rows),'manifest_binding');
+ const repaired=manifest.galleryEnrichment?.version===2&&manifest.galleryEnrichment.kind===repairKind;
+ if(repaired)for(const name of REPAIR_READ_FILES)allowed.add(name);
  for(const pin of Object.values(manifest.files??{})){
   const file=byName.get(pin.name);need(file&&same(pin,{name:file.name,bytes:file.bytes,sha256:file.sha256}),'manifest_file');
  }
@@ -265,7 +306,7 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true&&enrichment.sourceAndPricingDatesPreserved===true
   &&byName.has('PRESENTATION.json')&&byName.has('NORMALIZED.json')&&same(enrichment.evidence,manifest.files.presentation),'presentation_binding');
  let field=fieldPresentationInheritance(manifest,reference,byName);
- const names=['PRESENTATION.json','NORMALIZED.json',...['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>byName.has(name)),
+ const names=repaired?REPAIR_READ_FILES.filter(name=>name!=='GENERATION.json'):['PRESENTATION.json','NORMALIZED.json',...['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>byName.has(name)),
   ...(field?['FIELD_ENRICHMENT.json','details.sqlite']:[]),
   ...(manifest.galleryEnrichment?[GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']:[])];
  need(names.every(name=>allowed.has(name)),'read_scope');
@@ -288,8 +329,16 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&same(presentation.gallery?.coverage,enrichment.gallery)&&presentation.scope===enrichment.scope,'presentation_binding');
  const oldRows=new Map(oldSnapshot.items.map(row=>[row.id,row]));
  need(oldRows.size===oldSnapshot.items.length&&Array.isArray(snapshot?.items),'rows');
- const photoLayer=manifest.galleryEnrichment?await verifyGeorgiaGalleryInheritance({manifest,reference,
-  paths:{...restored.paths,'GENERATION.json':metadata.paths['GENERATION.json']},assertAuthority:guard}):null;
+ let photoLayer=null,selection=null;
+ if(manifest.galleryEnrichment){
+  const paths={...restored.paths,'GENERATION.json':metadata.paths['GENERATION.json']};
+  if(repaired){
+   const evidence=await checkedJson(paths[GEORGIA_GALLERY_EVIDENCE_FILE],byName.get(GEORGIA_GALLERY_EVIDENCE_FILE));
+   selection=checkedGeorgiaGalleryV2ReplayPlan(evidence.selectionPlan);
+   photoLayer=await verifyGeorgiaGalleryRepairInheritance({manifest,reference,paths,expectedParentReference:selection.generation,
+    selectionPlan:selection,selectionPlanSha256:GEORGIA_GALLERY_V2_SELECTION_SHA256,assertAuthority:guard});
+  }else photoLayer=await verifyGeorgiaGalleryInheritance({manifest,reference,paths,assertAuthority:guard});
+ }
  if(field)field=await checkedFieldEvidence({field,manifest,reference:photoLayer?.parentReference??reference,restored,byName,oldRows});
  const prior=new Map(),rawSummaries=new Map();
  need(Array.isArray(presentation.gallery.records),'gallery_records');
@@ -327,15 +376,21 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   need(summaries.size===retained.records.length,'duplicate_gallery');
   const seen=new Set();
   for await(const {row:saved,position} of lines(restored.paths[RETAINED_GALLERY_FILE])){
-   need(saved?.version===1&&saved.kind==='georgia-retained-gallery-record-v1','retained_record');
+   const v2=saved?.version===2&&saved.kind==='georgia-retained-gallery-record-v2';
+   need(v2||saved?.version===1&&saved.kind==='georgia-retained-gallery-record-v1'&&saved.parser===undefined,'retained_record');
    const row=saved.observation,summary=summaries.get(row?.offerId);
    need(summary&&!seen.has(row.offerId)&&!prior.has(row.offerId)
     &&saved.listingCoverUrl===summary.listingCoverUrl&&saved.mode===summary.mode&&same(saved.origin,summary.origin),'retained_record');
-   const gallery=parsed(row,summary),old=oldRows.get(row.offerId);
+   if(v2){selection??=await repairSelection();checkedParser(saved.parser,selection);checkedV2Origin(saved.parser,saved.origin);
+    need(exactKeys(saved,['version','kind','mode','listingCoverUrl','origin','parser','observation'])
+     &&exactKeys(summary,['offerId','sourceOfferId','sourceUrl','observedAt','body','gallerySha256','imageCount','mode','listingCoverUrl','origin','parser',...mediaFields])
+     &&same(saved.parser,summary.parser)&&saved.mode==='retained','retained_record');}
+   else need(summary.parser===undefined,'retained_record');
+   const gallery=parsed(row,summary,v2?selection:undefined),old=oldRows.get(row.offerId);
    need(old?.sourceId===AUTO&&old.sourceOfferId===row.sourceOfferId&&checkedGeorgiaGalleryTarget(old).sourceUrl===row.sourceUrl
     &&georgiaOriginalListingCover(old)===saved.listingCoverUrl,'old_identity');
    prior.set(row.offerId,{summary,gallery,position,filename:restored.paths[RETAINED_GALLERY_FILE],wrapped:true,
-    cover:saved.listingCoverUrl,origin:checkedOrigin(saved.origin)});seen.add(row.offerId);
+    cover:saved.listingCoverUrl,origin:checkedOrigin(saved.origin),...(v2?{parser:saved.parser,selection}: {})});seen.add(row.offerId);
   }
   need(seen.size===summaries.size,'retained_missing');
  }else need(enrichment.retainedGalleries===undefined&&!byName.has(RETAINED_GALLERY_FILE),'retained_binding');
@@ -347,8 +402,15 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
    const old=oldRows.get(id),summary=value.summary;
    need(old?.sourceId===AUTO&&old.sourceOfferId===summary.sourceOfferId
     &&checkedGeorgiaGalleryTarget(old).sourceUrl===summary.sourceUrl,'photo_identity');
-   prior.set(id,{summary,gallery:value.gallery,position:value.position,filename:restored.paths[GEORGIA_PHOTO_SOURCE_FILE],wrapped:false,
-    cover:georgiaOriginalListingCover(old),origin:{kind:'accepted_generation',reference}});
+   let parser;
+   if(isVerifiedAutoPapaGalleryV2(value.gallery)){
+    need(repaired&&selection&&summary.parser?.version===2,'v2_authority');
+    parser=checkedParser({version:2,kind:'autopapa-saved-gallery-v2',format:value.gallery.format,
+     selectionPlanSha256:GEORGIA_GALLERY_V2_SELECTION_SHA256,repairReference:reference},selection);
+   }else need(isVerifiedAutoPapaGallery(value.gallery)&&summary.parser===undefined,'gallery_authority');
+   prior.set(id,{summary:parser?{...summary,...v2Summary(value.gallery,parser)}:summary,gallery:value.gallery,position:value.position,
+    filename:restored.paths[GEORGIA_PHOTO_SOURCE_FILE],wrapped:false,cover:georgiaOriginalListingCover(old),origin:{kind:'accepted_generation',reference},
+    ...(parser?{parser,selection}:{})});
   }
  }
  const verifyUnchanged=async()=>{
@@ -360,6 +422,8 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   if(photoLayer)for(const name of [GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']){
    const pin=byName.get(name);need(same(await seal(restored.paths[name]),{name,bytes:pin.bytes,sha256:pin.sha256}),'photo_file_changed');
   }
+  if(repaired)for(const name of REPAIR_READ_FILES){const pin=byName.get(name),filename=name==='GENERATION.json'?metadata.paths[name]:restored.paths[name];
+   need(pin&&same(await seal(filename),{name,bytes:pin.bytes,sha256:pin.sha256}),'repair_file_changed');}
   await guard();need(digest(snapshot)===sourceSnapshotSha256&&digest(suppliedSnapshot)===sourceSnapshotSha256,'snapshot_changed');
  };
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
@@ -411,14 +475,14 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
   for(const id of ids){
    const previousRow=prior.get(id),next=currentRows.get(id);
    if(next?.sourceId!==AUTO||previousRow&&next.sourceOfferId!==previousRow.summary.sourceOfferId)continue;
-   await guard();let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover;
+   await guard();let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover,parser=previousRow?.parser;
    const observed=current.get(id);
    if(observed?.httpStatus===200){
     row=await readPosition(refusal.gallerySourceFile.filename,observed.position);const bytes=rawBody(row);
     need(row.offerId===id&&row.sourceOfferId===next.sourceOfferId&&row.sourceUrl===next.operational.sourceUrl,'current_identity');
     gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:bytes.length,expectedSha256:row.body.sha256});
     cover=georgiaOriginalListingCover(next);need(cover,'unverified_gallery_regression');
-    mode='current_capture';origin={kind:'current_capture',generationId,gallerySourceSha256:refusal.gallerySourceFile.sha256};
+    mode='current_capture';origin={kind:'current_capture',generationId,gallerySourceSha256:refusal.gallerySourceFile.sha256};parser=undefined;
    }else{
     // A changed listing identity or cover cannot authorize copying old photos,
     // but dropping them is not a safe fallback either. Keep the accepted
@@ -427,11 +491,11 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
      &&next.operational?.sourceUrl===previousRow.summary.sourceUrl&&cover
      &&georgiaOriginalListingCover(next)===cover,'unverified_gallery_regression');
     const saved=await readPosition(previousRow.filename,previousRow.position);row=previousRow.wrapped?saved.observation:saved;
-    gallery=parsed(row,previousRow.summary);
+    gallery=parsed(row,previousRow.summary,previousRow.selection);
    }
-   const summary=summaryFor(row,gallery,mode,cover,origin);
-   await handle.writeFile(JSON.stringify({version:1,kind:'georgia-retained-gallery-record-v1',mode,
-    listingCoverUrl:cover,origin,observation:row})+'\n');
+   const summary=summaryFor(row,gallery,mode,cover,origin,parser);
+   await handle.writeFile(JSON.stringify(parser?{version:2,kind:'georgia-retained-gallery-record-v2',mode,listingCoverUrl:cover,origin,parser,observation:row}:
+    {version:1,kind:'georgia-retained-gallery-record-v1',mode,listingCoverUrl:cover,origin,observation:row})+'\n');
    records.push({gallery,...summary});summaries.push(summary);
    if(mode==='retained')retainedRows++;else currentCaptureRows++;
   }
@@ -455,7 +519,13 @@ export async function checkedGeorgiaRetainedGalleries(proof,{refusal,generationI
   &&SHA.test(sourceSnapshotSha256??'')&&authority.sourceSnapshotSha256===sourceSnapshotSha256
   &&isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&proof.records.length>0,'proof_authority');
  need(same(await seal(proof.filename),proof.file),'file_changed');
- for(const row of proof.records)need(isVerifiedAutoPapaGallery(row.gallery)
-  &&row.gallery.gallerySha256===row.gallerySha256&&row.gallery.images.length===row.imageCount,'gallery_authority');
+ let selection;
+ for(const row of proof.records){
+  if(row.parser!==undefined){selection??=await repairSelection();checkedParser(row.parser,selection);checkedV2Origin(row.parser,row.origin);
+   need(isVerifiedAutoPapaGalleryV2(row.gallery)&&!isVerifiedAutoPapaGallery(row.gallery)&&row.mode==='retained'
+    &&row.gallery.format===row.parser.format&&mediaFields.every(key=>same(row[key],row.gallery[key])),'v2_authority');}
+  else need(isVerifiedAutoPapaGallery(row.gallery),'gallery_authority');
+  need(row.gallery.gallerySha256===row.gallerySha256&&row.gallery.images.length===row.imageCount,'gallery_authority');
+ }
  return proof;
 }

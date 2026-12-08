@@ -1,0 +1,59 @@
+name: Prepare reviewed saved Georgia gallery format repair
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-georgia-gallery-repair-preparation.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-georgia-state
+  cancel-in-progress: false
+  queue: max
+jobs:
+  prepare:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Verify the reviewed format selection and accepted gallery parent before credentials
+        run: node --import tsx scripts/catalog-next/georgia-gallery-repair-preparation-entry.mjs --verify
+      - name: Verify photo derivation and immutable storage offline
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+            tests/catalog-next-georgia-gallery-repair.test.mjs \
+            tests/catalog-next-georgia-autopapa-gallery-v2-controls.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-retention.test.mjs \
+            tests/catalog-next-georgia-gallery-preparation-capture.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-preparation-entry.test.mjs \
+            tests/catalog-next-parser-market-private-generation.test.mjs \
+            tests/readonly-marker-invocation.test.mjs
+      - name: Prepare the immutable gallery repair from saved evidence
+        env:
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/georgia-gallery-repair-preparation-entry.mjs --prepare
+      - name: Preserve aggregate photo coverage and the immutable generation reference
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-georgia-gallery-repair-preparation
+          path: |
+            catalog-next-georgia-gallery-repair-preparation-report.json
+            catalog-next-georgia-gallery-repair-preparation-report.json.sha256
+          if-no-files-found: ignore
+          retention-days: 14
