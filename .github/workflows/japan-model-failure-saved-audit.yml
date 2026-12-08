@@ -1,3 +1,4 @@
+# 2026-12-08: inspect saved COUNT/model refusal after CODE125 rollback; no supplier requests or state changes.
 name: Japan model filter saved failure audit
 on:
   workflow_dispatch:
