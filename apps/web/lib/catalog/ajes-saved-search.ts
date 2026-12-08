@@ -23,7 +23,7 @@ export function findSavedAjesSearch(input:AjesQuery,snapshots:Record<string,any>
    &&/^sold$/i.test(lot.status||'')&&lot.finalPriceJpy>0&&!knownHeavyVehicleFamily(lot.make,lot.model)
    &&(!makes||makes.includes(normalized(lot.make)))
    &&(!models&&!families||Boolean(models?.includes(normalized(lot.model)))||Boolean(families?.some(model=>normalized(lot.model).startsWith(model+' '))))
-   &&(!drives||drives.includes(enrichJapanDrive({drive:undefined as string|undefined,market:'japan',make:lot.make,model:lot.model,year:lot.year,trim:lot.trim,chassisCode:lot.chassisCode,operational:{raw:{sourceDrive:lot.sourceDrive}}},driveIndex).drive||''))
+   &&(!drives||drives.includes(enrichJapanDrive({drive:undefined as string|undefined,market:'japan',make:lot.make,model:lot.model,year:lot.year,trim:lot.trim,chassisCode:lot.chassisCode,sourceTitle:[lot.make,lot.model,lot.trim].filter(Boolean).join(' '),operational:{sourceDescription:lot.info,raw:{sourceDrive:lot.sourceDrive}}},driveIndex).drive||''))
    &&(input.yearFrom===undefined||lot.year>=input.yearFrom)&&(input.yearTo===undefined||lot.year<=input.yearTo)
    &&(!chassis||chassis.includes(normalized(lot.chassisCode)))
    &&(!input.frameNumber||normalized(lot.frameNumber)===normalized(input.frameNumber))
