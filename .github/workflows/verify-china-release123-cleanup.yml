@@ -29,10 +29,34 @@ jobs:
           node-version: '24.22.3'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Verify exact reviewed source delta and actual CI338 and CODE123 provenance
+      - name: Audit frozen cleanup source and original CI338 and CODE123 provenance
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node --import tsx scripts/catalog-next/release123-cleanup-entry.mjs --verify-source
+        run: |
+          node --import tsx --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {RELEASE123_CLEANUP_PINS as pins, verifyRelease123FrozenSource,
+            verifyRelease123OriginalAuthority} from './scripts/catalog-next/release123-cleanup-entry.mjs';
+          assert.equal(process.env.GITHUB_REPOSITORY, pins.repository);
+          assert.equal(process.env.GITHUB_REPOSITORY_ID, String(pins.repositoryId));
+          assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
+          assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1');
+          assert.equal(process.env.GITHUB_EVENT_NAME, 'push');
+          const approvedSourceSha = '7832560ec12f8c52b0a4a3600ec885c2eb5c917f';
+          const checkoutSha = process.env.GITHUB_SHA;
+          // Replay the completed operation's immutable source proof from this
+          // real checkout. A newer controller receives no cleanup authority.
+          const frozen = verifyRelease123FrozenSource({approvedSourceSha, checkoutSha});
+          if (checkoutSha !== approvedSourceSha) {
+            assert.throws(() => verifyRelease123FrozenSource({approvedSourceSha: checkoutSha, checkoutSha}),
+              {message: 'release123_cleanup_source'});
+          }
+          const authority = await verifyRelease123OriginalAuthority();
+          console.log(JSON.stringify({version: 1, kind: 'release123-cleanup-historical-source-audit-v1',
+            historicalOnly: true, permitsCleanup: false, checkoutSha,
+            currentSourceAdmission: checkoutSha === approvedSourceSha ? 'historical-approved-source' : 'rejected',
+            ...frozen, ...authority}));
+          JS
       - name: Check exact cleanup admission and fail-closed continuation
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-release123-cleanup-entry.test.mjs tests/catalog-next-release123-image-provenance.test.mjs
       - name: Preserve existing lease, host retirement and terminal image protections

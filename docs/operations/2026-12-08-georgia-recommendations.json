@@ -43,6 +43,27 @@
       "powerHp": 155,
       "city": "Владивосток",
       "savedTotalRub": 2520980
+    },
+    "matchingScreenshotUnpinnedRecommendations": {
+      "response": {
+        "url": "https://avtocena.com/api/catalog/recommendations?kind=related&id=50439415c87c1577babe20ab&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 01:28:18 GMT",
+        "bytes": 56433,
+        "sha256": "fde0cc4a9dd4a4d7b0883e1c033b0229fce5e312b15c3c1c98af5d8b115b484a",
+        "elapsedMs": 5500
+      },
+      "sameModelCount": 4,
+      "sameMarketCount": 4,
+      "otherMarkets": [
+        {
+          "market": "uae",
+          "count": 4,
+          "model": "Trailblazer"
+        }
+      ],
+      "partial": true,
+      "scope": "Bounded public saved-data read without optional cut establishes inventory availability; it does not prove that the broken pinned page or new runtime is installed."
     }
   },
   "runtime": {
@@ -134,7 +155,25 @@
   "controller": {
     "baseMain": "bb9526629c74b1875c077a9596ddfa5777befb7d",
     "approvedSource": null,
-    "requiredCi": null
+    "requiredCi": null,
+    "initialSource": "341c5f091818890cfc245355543b8e88789681b2",
+    "initialTree": "9f6e978035b128754388f906a12aabb44fa7e81a",
+    "initialRequiredCi": {
+      "runId": 47962494792,
+      "runNumber": 340,
+      "status": "in_progress_at_followup_preparation"
+    },
+    "historicalCleanupCiCorrection": {
+      "failedRun": 47962494837,
+      "failedJob": 147128145242,
+      "head": "341c5f091818890cfc245355543b8e88789681b2",
+      "failure": "release123_cleanup_source",
+      "cause": "The historical verification workflow passed current GITHUB_SHA as approved source of the already completed dated cleanup. Its strict frozen delta and host hashes correctly reject the Georgia successor.",
+      "change": "Verification audits the unchanged frozen approved783 with the real checkout SHA; current regression tests remain. The production entry, pins, marker and workflow are unchanged.",
+      "frozenApprovedSource": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
+      "newFullCiRequired": true,
+      "deploymentAttempted": false
+    }
   },
   "installation": null,
   "actualAfter": null,

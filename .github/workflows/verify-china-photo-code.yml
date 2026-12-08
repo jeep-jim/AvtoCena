@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/verify-china-photo-code.yml
+      - .github/workflows/verify-china-release123-cleanup.yml
       - .github/workflows/catalog-next-china-photo-release.yml
       - .github/workflows/catalog-next-resource-snapshot-post98.yml
       - scripts/catalog-next/resource-snapshot-post98-entry.mjs
