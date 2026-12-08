@@ -187,13 +187,20 @@ test('absence is a no-op only when the accepted receipt and manifest genuinely c
   assert.ok(prior.events.filter(event=>event.kind==='read').every(event=>!event.key.includes('/PRESENTATION.json/')));
 });
 
-test('a changed offer ID, source URL or original cover does not inherit a previous gallery',async t=>{
+test('a different offer cannot inherit old photos and an unverified changed listing cannot silently drop its gallery',async t=>{
   for(const [label,inputOptions] of Object.entries({id:{rawId:'900411',rawUrl:sourceUrl.replace('900410','900411')},
     url:{rawUrl:sourceUrl.replace('trailblazer','tahoe')},cover:{cover:medium.replace('613','614')}}))await t.test(label,async t=>{
     const prior=await acceptedGallery(t),f=await fixture(t,{galleryStatus:403,objects:prior.f.objects,owner:{...owner,runId:'92'},inputOptions});
-    const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration});
-    assert.equal(result.files[RETAINED_GALLERY_FILE],undefined);
-    assert.deepEqual(detail(result.generation).images,f.input.normalizedSnapshot.items[0].images);
+    const args={...f.args,previousGeneration:prior.previousGeneration};
+    if(label==='id'){
+      const result=await completeGeorgiaPreparedPresentation(args);
+      assert.equal(result.files[RETAINED_GALLERY_FILE],undefined);
+      assert.deepEqual(detail(result.generation).images,f.input.normalizedSnapshot.items[0].images);
+    }else{
+      await assert.rejects(completeGeorgiaPreparedPresentation(args),/georgia_retained_gallery_unverified_gallery_regression/);
+      await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+      assert.equal(detail(prior.generation).images.length,18);
+    }
   });
 });
 
@@ -441,4 +448,31 @@ test('altered capture counts or a changed prepared input cannot reach the fresh 
     /georgia_(?:prepared_presentation_(?:capture_result|prepared_input_changed)|presentation_generation_file_checksum)/);
     assert.equal(builds,0);assert.equal([...f.objects.keys()].some(key=>key.endsWith('/complete.json')),false);
   });
+});
+
+
+test('unavailable details in a refused batch retain verified old galleries and their original observation dates',async t=>{
+  for(const status of [404,410])await t.test(String(status),async t=>{
+    const prior=await acceptedGallery(t,{partial:true});
+    const f=await fixture(t,{owner:{...owner,runId:'92'},objects:prior.f.objects,inputOptions:{count:2},
+      galleryStatus:row=>row.sourceOfferId===sourceOfferId?status:403,now:'2026-12-08T11:40:00.000Z'});
+    const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration});
+    assert.equal(detail(result.generation,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18);
+    const proof=result.generation.presentation.retainedGalleries;
+    assert.equal(proof.retainedRows,1);assert.equal(proof.currentCaptureRows,0);
+    assert.equal(proof.records[0].observedAt,observedAt);assert.equal(proof.records[0].mode,'retained');
+    assert.equal(proof.records[0].origin.reference.generationId,prior.reference.generationId);
+    assert.equal(result.generation.presentation.gallery.coverage.galleryComplete,false);
+  });
+});
+
+test('a complete current gallery in a refused batch may verify a changed listing cover',async t=>{
+  const prior=await acceptedGallery(t),cover=medium.replace('613','614');
+  const f=await fixture(t,{owner:{...owner,runId:'92'},objects:prior.f.objects,inputOptions:{count:2,cover},
+    galleryStatus:row=>row.sourceOfferId===sourceOfferId?200:403,now:'2026-12-08T11:40:00.000Z'});
+  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:prior.previousGeneration});
+  const proof=result.generation.presentation.retainedGalleries;
+  assert.equal(proof.retainedRows,0);assert.equal(proof.currentCaptureRows,1);
+  assert.equal(proof.records[0].listingCoverUrl,cover);assert.equal(proof.records[0].observedAt,'2026-12-08T11:40:00.000Z');
+  assert.equal(detail(result.generation,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18);
 });

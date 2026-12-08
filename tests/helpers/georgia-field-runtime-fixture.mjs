@@ -54,14 +54,14 @@ function sourceHtml(rows,page,last,{dom=false}={}){
     return article.replace('</article>',layout+'</article>');
   });
 }
-async function capturedSource({shift=0,dom=false}={}){
+async function capturedSource({shift=0,dom=false,sourceHtmlTransform=value=>value}={}){
   const seed=await preservingFixture(),identity={runId:'103',attempt:'1',revision:'c'.repeat(40)},
     provider=preservingMemory(parserProviderSourceRoot('georgia',identity,AUTO));
   let tick=Date.parse('2026-12-06T06:01:00.000Z')+shift,requests=0;
   const saved=await collectAutoPapaQueueProviderSource({identity,storage:provider,assertAuthority:async()=>true,
     now:()=>new Date(tick++).toISOString(),pause:async()=>{},request:async()=>{
       const page=++requests,rows=page===1?specifications:[{id:'970002',mileage:32000,body:'hatchback'}];
-      assert.ok(page<=2);return new Response(sourceHtml(rows,page,2,{dom}),{headers:{'content-type':'text/html'}});
+      assert.ok(page<=2);return new Response(sourceHtmlTransform(sourceHtml(rows,page,2,{dom})),{headers:{'content-type':'text/html'}});
     }});
   const owner={runId:'104',attempt:'1',revision:'d'.repeat(40)},storage=preservingMemory(parserSourceRoot('georgia',owner));
   const reference={sourceId:AUTO,identity,sourceRoot:provider.root,collectionSha256:saved.collection.sha256};
@@ -158,9 +158,9 @@ async function presentationParent(root,input,base){
   const result=await buildGeorgiaPresentationGeneration({...args,generationId:'gen_georgia_72_1',outputDirectory:directory,
     galleryRecords,gallerySourceFile,historicalFx});return {...result,directory};
 }
-export async function setup(t,{presentation=false,dom=false}={}){
+export async function setup(t,{presentation=false,dom=false,sourceHtmlTransform}={}){
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-generation-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
-  const saved=await capturedSource({dom}),input=preparationInput(saved.source,saved.items),directory=path.join(root,'base');
+  const saved=await capturedSource({dom,sourceHtmlTransform}),input=preparationInput(saved.source,saved.items),directory=path.join(root,'base');
   const base={...await buildGeorgiaGeneration({...input,generationId:'gen_georgia_71_1',outputDirectory:directory}),directory};
   await fs.writeFile(path.join(directory,'PRICING_CONTEXT.tar.gz'),Buffer.from('synthetic exact saved pricing-context archive'));
   const parent=presentation?await presentationParent(root,input,base):base;

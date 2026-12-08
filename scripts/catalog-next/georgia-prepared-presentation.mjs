@@ -3,11 +3,11 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords,georgiaSavedGalleryAccessRefusal}
+import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
-import {retainAcceptedGeorgiaGalleries} from './georgia-retained-gallery.mjs';
+import {retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -93,7 +93,9 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       directory:path.join(directory,'retained-galleries'),assertAuthority:check}):null;
     const generation=refusal?await buildComparison({...input,outputDirectory,historicalFx:captured.historicalFx,
       galleryAccessRefusal:refusal,...(retained?{retainedGalleries:retained}:{}),onProgress}):await build({...input,outputDirectory,
-      galleryRecords:verifiedGeorgiaGalleryRecords(captured.gallerySourceFile),gallerySourceFile:captured.gallerySourceFile,
+      galleryRecords:checkedGeorgiaRefreshGalleryRecords({previous:previousGeneration,owner,snapshot,
+        directory:path.join(directory,'previous-gallery-check'),assertAuthority:check,gallerySourceFile:captured.gallerySourceFile}),
+      gallerySourceFile:captured.gallerySourceFile,
       historicalFx:captured.historicalFx,onProgress});
     const manifest=generation?.manifest,enrichment=manifest?.presentationEnrichment;
     need(manifest?.generationId===generationId&&manifest.prepared===true&&manifest.published===false&&manifest.activationAuthorized===false

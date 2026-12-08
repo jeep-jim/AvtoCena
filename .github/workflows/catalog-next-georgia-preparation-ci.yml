@@ -39,6 +39,7 @@ jobs:
             tests/catalog-next-georgia-presentation-capture.test.mjs \
             tests/catalog-next-georgia-presentation-generation.test.mjs \
             tests/catalog-next-georgia-prepared-presentation.test.mjs \
+            tests/catalog-next-georgia-retained-gallery-fields.test.mjs \
             tests/catalog-next-georgia-presentation-entry.test.mjs \
             tests/catalog-next-georgia-runtime-context.test.mjs \
             tests/catalog-next-georgia-query-index.test.mjs \
