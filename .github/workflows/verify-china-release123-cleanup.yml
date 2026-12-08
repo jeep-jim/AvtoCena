@@ -1,0 +1,41 @@
+name: Verify exact release123 cleanup continuation
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-china-release123-cleanup.yml
+      - .github/workflows/china-release123-cleanup.yml
+      - scripts/catalog-next/release123-cleanup-entry.mjs
+      - tests/catalog-next-release123-cleanup-entry.test.mjs
+      - tests/catalog-next-release123-image-provenance.test.mjs
+      - scripts/catalog-next/release-host.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact reviewed source delta and actual CI338 and CODE123 provenance
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node --import tsx scripts/catalog-next/release123-cleanup-entry.mjs --verify-source
+      - name: Check exact cleanup admission and fail-closed continuation
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-release123-cleanup-entry.test.mjs tests/catalog-next-release123-image-provenance.test.mjs
+      - name: Preserve existing lease, host retirement and terminal image protections
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-app-image-retirement.test.mjs tests/catalog-next-app-image-knowledge-reference.test.mjs tests/catalog-next-generation-update-host.test.mjs tests/catalog-next-china-state.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-name-pattern='terminal|queued retirement|daily image' tests/catalog-next-code-release.test.mjs tests/catalog-next-release-ssh.test.mjs tests/catalog-next-daily-release.test.mjs

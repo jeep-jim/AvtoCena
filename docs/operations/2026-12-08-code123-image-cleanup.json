@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "kind": "code123-image-cleanup-operation-v1",
+  "date": "2026-12-08",
+  "status": "prepared_awaiting_required_ci",
+  "ownerAuthorized": true,
+  "originalAcceptance": {
+    "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "imageId": "sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60",
+    "controllerSha": "c7406ba0e9835b4c8b386ae927c0855b4f765689",
+    "runId": "47814430893",
+    "originalResultArtifactId": "16060070827",
+    "originalResultArtifactSha256": "c41b71b250f8a79a81e4934af2aad4af12f7f9c670572713e51bade1d47b6c2c",
+    "originalCleanupPendingPreserved": true
+  },
+  "reviewedSource": {
+    "baselineSha": "900b5a5a80d467daf90b2424c8c6d41aebf658da",
+    "baselineTree": "85bee87aa7307525744cbd38dfff5be36d13f991",
+    "hostBeforeSha256": "0ace87fdb480ffa770370a62b5a243fa89fda8d30ac9724e454848c439aab84d",
+    "hostAfterSha256": "83e4306ce01dd77fe285bb84818082b9883cd9fb9c7d29dcb50daf1b48d5c5d2"
+  },
+  "freshReferenceObservation": {
+    "runId": "47956542394",
+    "jobId": "147107841818",
+    "attempt": 1,
+    "sourceSha": "900b5a5a80d467daf90b2424c8c6d41aebf658da",
+    "artifactId": "16120792705",
+    "bytes": 1169,
+    "zipSha256": "996c362578d887a99338ba000caa31ad2d7f8a90595b349bdf5337cbe113152b",
+    "reportSha256": "deaebeedc038aa67fac1078baaefc7b80c918251b73ac5a03aed81e605e3e8eb",
+    "independentBytesAndCrcVerified": true,
+    "report": {
+      "version": 1,
+      "kind": "china-terminal-image-references-readonly-v1",
+      "completed": true,
+      "startedAt": "2026-12-08T00:45:26.320Z",
+      "observedAt": "2026-12-08T00:45:29.116Z",
+      "atomicSnapshot": false,
+      "publicationStage": "resolved",
+      "mode": "retired_predecessor",
+      "acceptedRuntime": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "intentStatus": "committed",
+      "target": {
+        "runtimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+        "imageId": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5"
+      },
+      "protectedCurrentOrRollback": false,
+      "lease": {
+        "found": true,
+        "status": "released",
+        "ownerRunId": "47830014818",
+        "expired": null
+      },
+      "referenceRule": "pre-green-knowledge-provenance-v1",
+      "matchingReferences": 6,
+      "rejectedReferences": 2,
+      "opaqueTrails": 0,
+      "references": [
+        {
+          "trail": "accepted.value.rollback.proof.hostReceipt.retainedImageId",
+          "trailSha256": "ff645155c3b056596d9f807b982254f2f67b9c19a00aea1bd702578560636c12",
+          "allowedByPreProvenanceCleanupRule": true
+        },
+        {
+          "trail": "accepted.value.rollback.proof.hostReceipt.georgiaBundledKnowledge.imageId",
+          "trailSha256": "0d5164755dc375d4ccb2a02bb39da33d293995f9b0515cec47b62e665e0ecdc4",
+          "allowedByPreProvenanceCleanupRule": false
+        },
+        {
+          "trail": "intent.value.previous.value.current.proof.hostReceipt.retainedImageId",
+          "trailSha256": "41d9368f103754a582f98b9aac3bef09da903ceba4a3b0f324c52982fc2c924a",
+          "allowedByPreProvenanceCleanupRule": true
+        },
+        {
+          "trail": "intent.value.previous.value.current.proof.hostReceipt.georgiaBundledKnowledge.imageId",
+          "trailSha256": "fc4fbfcfffb4e190a2e28b7a7f6ad2b1abbdb94ab501ac6821c3e88cdebbdde5",
+          "allowedByPreProvenanceCleanupRule": false
+        },
+        {
+          "trail": "intent.value.previous.value.rollback.imageId",
+          "trailSha256": "6eeb948790be416a8a15f3edbfa1e4f2c59e569ca0d45ebc0d064fc06304d807",
+          "allowedByPreProvenanceCleanupRule": true
+        },
+        {
+          "trail": "intent.value.previous.value.rollback.proof.hostReceipt.imageId",
+          "trailSha256": "636936d56ac00fbab59ec6bc73514cb4ed3b645eec2f6e185f556b7349fa17a6",
+          "allowedByPreProvenanceCleanupRule": true
+        }
+      ],
+      "scope": {
+        "stateDocumentGets": 3,
+        "metadataGets": 5,
+        "totalGets": 8,
+        "writes": 0,
+        "hostRequests": 0,
+        "sourceRequests": 0,
+        "dockerReferencesObserved": false,
+        "hostPlanRead": false,
+        "hostPhaseProven": false,
+        "permitsCleanup": false,
+        "permitsLeaseMutation": false
+      }
+    }
+  },
+  "continuationScope": {
+    "operation": "finish-release123-terminal-image-cleanup",
+    "targetDerivedFrom": "committed-intent.previous.rollback",
+    "targetRuntimeSha": "6e493dd3c8ddf86dc44904391ca69cd9454d39c5",
+    "targetImageId": "sha256:008d83ce10722a9d23013de15f4ca66906078c83381f9459bf454278a1da8ab5",
+    "protectedCurrentRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "protectedCurrentImageId": "sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60",
+    "protectedRollbackRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+    "protectedRollbackImageId": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+    "hostChange": "Admit only the two authenticated ancestral C7 georgiaBundledKnowledge image provenance references for the exact accepted C7 image; all current/rollback/container/mount/label/unknown-reference protections remain.",
+    "originalReceiptNeverRewritten": true,
+    "sourceRequests": 0,
+    "applicationBuilds": 0,
+    "publicationReservations": 0,
+    "acceptedStateWrites": 0,
+    "intentStateWrites": 0,
+    "generationWrites": 0,
+    "otherMarketWrites": 0,
+    "encyclopediaWrites": 0,
+    "containerRemovals": 0,
+    "bulkFileDeletions": 0,
+    "permissions": "A fresh maintenance lease and exact accepted/committed-intent witness are rechecked before the existing single-image retirement capability; no prune, forced image removal, source refresh or application activation."
+  },
+  "completion": null,
+  "physicalRemovalConfirmed": false,
+  "measuredFreeBytesChange": null
+}

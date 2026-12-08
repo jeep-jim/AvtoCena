@@ -7088,8 +7088,8 @@ class TerminalAppImageCleanup:
 
     def retired_bundled_knowledge_reference(self, trail):
         # The exact accepted B5 and Georgia C4/C5/C6 releases copied verified
-        # bundled bytes into their images. C6 was accepted by CODE118 on
-        # 2026-12-07; C7 is not part of this provenance-only retirement scope.
+        # bundled bytes into their images. CODE120 also accepted the exact C7
+        # image pinned below; unknown C7 images remain outside this scope.
         # Their hash-bound receipt records where bytes came
         # from; it is not a live Docker dependency on the retired source image.
         # Only the two already-authenticated ancestral receipts are eligible.
@@ -7122,6 +7122,11 @@ class TerminalAppImageCleanup:
                     receipt.get('release') == GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha'] and
                     receipt.get('retainedImageId') == GEORGIA_UI_RETAINED_IMAGE):
                 runtime, retained = GEORGIA_UI_EXACT_SOURCE_PROOF['runtimeSha'], GEORGIA_UI_RETAINED
+            elif (field == 'georgiaBundledKnowledge' and georgia_filter_binding_ready() and
+                    receipt.get('release') == GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha'] and
+                    receipt.get('imageId') == 'sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0' and
+                    receipt.get('retainedImageId') == GEORGIA_FILTER_RETAINED_IMAGE):
+                runtime, retained = GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha'], GEORGIA_FILTER_RETAINED
             proof = check(receipt.get(field))
         except ReleaseError:
             return False
