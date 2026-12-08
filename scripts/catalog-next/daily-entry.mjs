@@ -1,3 +1,4 @@
+import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_RETAINED_SERVING_PLAN} from './georgia-gallery-code-scope.mjs';
 import {isGeorgiaRecommendationsProfile,GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN} from './georgia-recommendations-code-scope.mjs';
 import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN} from './japan-shared-links-code-scope.mjs';
 import {isJapanDriveProfile,JAPAN_DRIVE_RETAINED_SERVING_PLAN} from './japan-drive-code-scope.mjs';
@@ -122,12 +123,16 @@ export async function readChinaDailyPlans(root = ROOT) {
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const georgia = codePlan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
-  const japanDrive=isJapanDriveProfile(codePlan);
+  const gallery=isGeorgiaGalleryProfile(codePlan);
+  if(gallery)need(isGeorgiaRecommendationsProfile(GEORGIA_GALLERY_RETAINED_SERVING_PLAN)
+    &&codePlan.retainedRuntime===GEORGIA_GALLERY_RETAINED_SERVING_PLAN.runtimeSha,'georgia_gallery_predecessor');
+  const drivePlan=gallery?GEORGIA_GALLERY_RETAINED_SERVING_PLAN:codePlan;
+  const japanDrive=isJapanDriveProfile(drivePlan);
   if(japanDrive)need(isGeorgiaRecommendationsProfile(JAPAN_DRIVE_RETAINED_SERVING_PLAN)
-    &&codePlan.retainedRuntime===JAPAN_DRIVE_RETAINED_SERVING_PLAN.runtimeSha,'japan_drive_predecessor');
-  const recommendations=japanDrive||isGeorgiaRecommendationsProfile(codePlan);
+    &&drivePlan.retainedRuntime===JAPAN_DRIVE_RETAINED_SERVING_PLAN.runtimeSha,'japan_drive_predecessor');
+  const recommendations=gallery||japanDrive||isGeorgiaRecommendationsProfile(codePlan);
   if(recommendations)need(isJapanSharedLinksProfile(GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN)
-    &&(japanDrive?JAPAN_DRIVE_RETAINED_SERVING_PLAN:codePlan).retainedRuntime===GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN.runtimeSha,'georgia_recommendations_predecessor');
+    &&(japanDrive?JAPAN_DRIVE_RETAINED_SERVING_PLAN:gallery?GEORGIA_GALLERY_RETAINED_SERVING_PLAN:codePlan).retainedRuntime===GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN.runtimeSha,'georgia_recommendations_predecessor');
   const japanSharedLinks = recommendations || isJapanSharedLinksProfile(codePlan);
   if(japanSharedLinks)need(isGeorgiaFilterProfile(JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN)
     &&(recommendations?GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN:codePlan).retainedRuntime===JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN.runtimeSha,'japan_shared_links_predecessor');
@@ -201,7 +206,8 @@ export async function readChinaDailyPlans(root = ROOT) {
     ...(georgiaFilter ? [GEORGIA_FILTER_RETAINED_SERVING_PLAN] : []),
     ...(japanSharedLinks ? [JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN] : []),
     ...(recommendations ? [GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN] : []),
-    ...(japanDrive ? [JAPAN_DRIVE_RETAINED_SERVING_PLAN] : [])];
+    ...(japanDrive ? [JAPAN_DRIVE_RETAINED_SERVING_PLAN] : []),
+    ...(gallery ? [GEORGIA_GALLERY_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))
     && servingPlans.every(plan => plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014

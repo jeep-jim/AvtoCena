@@ -39,6 +39,8 @@ UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN = UAE_REVIEWED_JAPAN_SERVING_CHAIN + 
 # Bind only after the exact recommendations predecessor is actually accepted.
 JAPAN_DRIVE_RUNTIME = '5788e08b3ac622c5eca4344fe0d2e17834ace2a1'
 UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN = UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (JAPAN_DRIVE_RUNTIME,)
+GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
+UAE_REVIEWED_GALLERY_SERVING_CHAIN = UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -280,6 +282,7 @@ class Session:
 
     def observe(self,params):
         if set(params) == {'runtimeShas'}:
+            gallery = isinstance(GEORGIA_GALLERY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_GALLERY_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_GALLERY_SERVING_CHAIN)
             drive = isinstance(JAPAN_DRIVE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN)
             recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN)
             japan = params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_SERVING_CHAIN)
@@ -287,8 +290,8 @@ class Session:
             ui = params['runtimeShas'] == list(UAE_REVIEWED_UI_SERVING_CHAIN)
             presentation = params['runtimeShas'] == list(UAE_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(UAE_REVIEWED_GEORGIA_SERVING_CHAIN)
-            allowed = UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else UAE_REVIEWED_JAPAN_SERVING_CHAIN if japan else UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
-            count = 9 if drive else 8 if recommendations else 7 if japan else 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
+            allowed = UAE_REVIEWED_GALLERY_SERVING_CHAIN if gallery else UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else UAE_REVIEWED_JAPAN_SERVING_CHAIN if japan else UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
+            count = 9 if gallery else 9 if drive else 8 if recommendations else 7 if japan else 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

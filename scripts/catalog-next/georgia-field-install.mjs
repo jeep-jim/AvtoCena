@@ -1,3 +1,4 @@
+import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -27,6 +28,8 @@ const reviewedServingRuntime=runtime=>georgiaFilterBindingReady()&&(runtime===GE
     &&(runtime===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha
       ||georgiaRecommendationsBindingReady()&&GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.retainedRuntime===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha
         &&(runtime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
+          ||georgiaGalleryBindingReady()&&GEORGIA_GALLERY_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
+            &&runtime===GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha
           ||japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
             &&runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha)));
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt','sourceReceiptSha256','sourceRoot'];

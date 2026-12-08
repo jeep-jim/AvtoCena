@@ -1,3 +1,4 @@
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -88,7 +89,7 @@ test('Georgia scheduled choices use the direct Japan branch only after binding a
  const reviewedJapan=[...prefixes.georgia,...(ready?[exact.runtimeSha]:[])];
  assert.deepEqual(result.servingRuntimeShas,[...reviewedJapan,
   ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-  ...(japanDriveBindingReady()?[drive.runtimeSha]:[])]);
+  ...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[drive.runtimeSha]:[])]);
  assert.deepEqual(result.servingRuntimeShas.slice(0,reviewedJapan.length),reviewedJapan);
  assert.equal(result.plan.runtimeSha,georgia);
  if(ready)for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){

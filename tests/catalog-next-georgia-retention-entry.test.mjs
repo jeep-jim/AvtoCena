@@ -1,3 +1,4 @@
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -41,7 +42,8 @@ test('retention removes only the retired generation and its complete two-provide
 
 for(const [name,successor]of [['C4',null],['C5',GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha],['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ...(recommendations?[['Georgia recommendations',recommendations]]:[]),
- ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
+ ...(!georgiaGalleryBindingReady()&&japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
+ ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[])])
 test('retention continues on accepted '+name+' and binds every later cleanup observation to that runtime',async t=>{
  const f=await fixture(t),runtime=successor??f.plan.runtimeSha,observations=[];
  const beforeAccepted=await f.state.read('accepted'),beforeIntent=await f.state.read('intent');
@@ -50,12 +52,23 @@ test('retention continues on accepted '+name+' and binds every later cleanup obs
  assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,'complete');assert.equal(report.collected,1);
  assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.leaseReleased,true);
  assert.deepEqual(observations[0],{runtimeShas:[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,
-  ...(recommendations?[recommendations]:[]),...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]});
+  ...(recommendations?[recommendations]:[]),...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]});
  assert(observations.length>=2);for(const parameters of observations.slice(1))assert.deepEqual(parameters,{runtimeSha:runtime});
  assert.deepEqual([...f.retired],[f.references[0].generationId]);assert(report.deletedObjects>0);
  assert.equal((await f.state.read('accepted')).sha256,beforeAccepted.sha256);
  assert.equal((await f.state.read('intent')).sha256,beforeIntent.sha256);
  assert.equal(report.providerRequests+report.applicationBuilds+report.acceptedStateWrites+report.intentStateWrites,0);
+});
+
+test('standalone gallery retention refuses the unselected drive sibling before pins or deletions',
+ {skip:!georgiaGalleryBindingReady()},async t=>{
+ const f=await fixture(t),beforeAccepted=await f.state.read('accepted'),beforeIntent=await f.state.read('intent');
+ f.setRuntime(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha);const report=await run(f);
+ assert.equal(report.completed,false);assert.equal(report.status,'needs_reconciliation');
+ assert.equal(report.leaseReleased,true);assert.equal(f.deleted.length,0);assert.equal(f.retired.size,0);
+ assert(!f.events.some(event=>event.kind==='host'&&['pins','retire'].includes(event.method)));
+ assert.equal((await f.state.read('accepted')).sha256,beforeAccepted.sha256);
+ assert.equal((await f.state.read('intent')).sha256,beforeIntent.sha256);
 });
 
 test('foreign or malformed serving observations cannot reach reader pins or retirement',async t=>{
@@ -78,7 +91,8 @@ for(const [name,runtime,previous]of [['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtime
  ['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],
  ['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha],
  ...(recommendations?[['Georgia recommendations',recommendations,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
- ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
+ ...(!georgiaGalleryBindingReady()&&japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
+ ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
 test('a serving '+name+' runtime change after selection stops the collector before host or REG deletion',async t=>{
  const f=await fixture(t);f.setRuntime(runtime);let observations=0;
  f.hooks.host=method=>{if(method==='observe'&&++observations===2)f.setRuntime(previous);};

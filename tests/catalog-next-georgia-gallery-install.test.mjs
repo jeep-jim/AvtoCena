@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
 import {galleryInstallFixture} from './helpers/georgia-gallery-install-fixture.mjs';
 import {GEORGIA_GALLERY_INSTALL_OPERATION,GEORGIA_GALLERY_INSTALL_PLAN,GEORGIA_GALLERY_INSTALL_PREVIOUS,
  GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,GEORGIA_GALLERY_INSTALL_FILES,validateGeorgiaGalleryInstallPlan,
@@ -11,7 +12,8 @@ import {GEORGIA_GALLERY_INSTALL_OPERATION,GEORGIA_GALLERY_INSTALL_PLAN,GEORGIA_G
 import {restoreGeorgiaCycleGeneration,readGeorgiaCyclePlans} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {parserMarketInstallFiles} from '../scripts/catalog-next/parser-market-cycle.mjs';
-import {JAPAN_DRIVE_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 const repo=fileURLToPath(new URL('../',import.meta.url)),plan={market:'georgia',runtimeSha:'21abbc5081cfda6175d237fd3a3b11c0d6b7194b'},
  preparationPlan={runtimeSha:GEORGIA_GALLERY_INSTALL_PREVIOUS.runtimeSha};
 function reviewedPlan(){const previous=structuredClone(GEORGIA_GALLERY_INSTALL_PREVIOUS);return {version:1,
@@ -41,20 +43,85 @@ test('only exact FIELD predecessor, distinct sealed candidate and an explicitly 
   assert.throws(()=>validateGeorgiaGalleryInstallPlan(reviewedPlan(),options),/gallery_install_plan/);
 });
 
-test('saved photo data admits only the reviewed exact Japan V5 successor in addition to f0',()=>{
- const japan='82ae8799aaca9152a588c0abd8a71c2f7318c327';
- assert.equal(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,japan);
- assert.equal(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeTree,'a7e004403909abf75a71e80781f97bc9dd18af53');
+test('saved photo data admits only an independently reviewed parent and the selected exact bound gallery profile',()=>{
+ const japan='82ae8799aaca9152a588c0abd8a71c2f7318c327',galleryCandidates=[
+  {runtimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef',runtimeTree:'f3c2ca0c3de8e3a29eb124ef7c09d0dba98da9c2',retainedRuntime:japan},
+  {runtimeSha:'41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3',runtimeTree:'840c8e784f27b1a85a3145fccfe83570fca38e4f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},
+ ];
+ const japanAdmitted=japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha===japan
+  &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeTree==='a7e004403909abf75a71e80781f97bc9dd18af53'
+  &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME;
+ const child=georgiaGalleryBindingReady()?galleryCandidates.find(pin=>Object.entries(pin).every(([key,value])=>
+  GEORGIA_GALLERY_EXACT_SOURCE_PROOF[key]===value)&&(pin.retainedRuntime===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME||japanAdmitted)):null;
  const choices=georgiaGalleryInstallServingRuntimeShas();
- assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,japan]);assert.ok(Object.isFrozen(choices));
+ assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(japanAdmitted?[japan]:[]),...(child?[child.runtimeSha]:[])]);
+ if(!japanAdmitted)assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha:JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha},{plan,preparationPlan}),/gallery_install_plan/);
+ assert.ok(Object.isFrozen(choices));
  for(const servingRuntimeSha of choices){
-  const checked=validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha},{plan,preparationPlan});
+  const input={...reviewedPlan(),servingRuntimeSha},checked=validateGeorgiaGalleryInstallPlan(input,{plan,preparationPlan});
   assert.equal(checked.servingRuntimeSha,servingRuntimeSha);assert.equal(checked.candidate.runtimeSha,GEORGIA_GALLERY_INSTALL_PREVIOUS.runtimeSha);
   assert.equal(checked.candidate.pricingAsOf,GEORGIA_GALLERY_INSTALL_PREVIOUS.pricingAsOf);
   assert.deepEqual(checked.previous,GEORGIA_GALLERY_INSTALL_PREVIOUS);
  }
- assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),
-  servingRuntimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef'},{plan,preparationPlan}),/gallery_install_plan/);
+ for(const candidate of galleryCandidates)if(candidate.runtimeSha!==child?.runtimeSha)
+  assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha:candidate.runtimeSha},{plan,preparationPlan}),/gallery_install_plan/);
+});
+
+test('an isolated synthetic profile proves that readiness cannot admit a different child SHA, tree or predecessor',async t=>{
+ // Only the install module's imported readiness/proof is replaced in this
+ // offline bundle. No retained image or production profile file is modified.
+ const filename=path.join(repo,'scripts/catalog-next/georgia-gallery-install.mjs'),original=await fs.readFile(filename,'utf8'),
+  temporary=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-gallery-install-runtime-'));
+ t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
+ const expected={runtimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef',runtimeTree:'f3c2ca0c3de8e3a29eb124ef7c09d0dba98da9c2',
+  retainedRuntime:'82ae8799aaca9152a588c0abd8a71c2f7318c327'},standalone={
+  runtimeSha:'41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3',runtimeTree:'840c8e784f27b1a85a3145fccfe83570fca38e4f',
+  retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},reviewedJapan={runtimeSha:expected.retainedRuntime,
+  runtimeTree:'a7e004403909abf75a71e80781f97bc9dd18af53',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME};
+ for(const [index,entry]of [
+  {name:'exact bound V5 child',proof:expected,ready:true,admitted:expected.runtimeSha},
+  {name:'exact bound f0 child',proof:standalone,ready:true,admitted:standalone.runtimeSha},
+  {name:'pending V5 child',proof:expected,ready:false,admitted:null},
+  {name:'pending f0 child',proof:standalone,ready:false,admitted:null},
+  {name:'different child',proof:{...expected,runtimeSha:'a'.repeat(40)},ready:true,admitted:null},
+  {name:'different tree',proof:{...expected,runtimeTree:'a'.repeat(40)},ready:true,admitted:null},
+  {name:'V5 child with wrong predecessor',proof:{...expected,retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},ready:true,admitted:null},
+  {name:'f0 child with wrong predecessor',proof:{...standalone,retainedRuntime:expected.retainedRuntime},ready:true,admitted:null},
+  {name:'new unreviewed Japan source cannot authorize the old V5 child',proof:expected,ready:true,admitted:null,
+   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
+  {name:'standalone child does not depend on an unreviewed Japan sibling',proof:standalone,ready:true,admitted:standalone.runtimeSha,
+   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
+ ].entries())await t.test(entry.name,async()=>{
+  let rewrites=0;
+  const bundled=await build({entryPoints:[filename],bundle:true,platform:'node',format:'esm',target:'node24',write:false,
+   packages:'external',logLevel:'silent',plugins:[{name:'synthetic-install-profile-only',setup(builder){
+    builder.onLoad({filter:/georgia-gallery-install\.mjs$/},args=>{
+     assert.equal(args.path,filename);rewrites++;
+     assert.equal(original.split("'./georgia-gallery-code-scope.mjs'").length,2);
+     assert.equal(original.split("'./japan-drive-code-scope.mjs'").length,2);
+     return {contents:original.replace("'./georgia-gallery-code-scope.mjs'","'synthetic-gallery-reader-binding'")
+      .replace("'./japan-drive-code-scope.mjs'","'synthetic-japan-reader-binding'"),
+      loader:'js',resolveDir:path.dirname(filename)};
+    });
+    builder.onResolve({filter:/^synthetic-japan-reader-binding$/},()=>({path:'japan-profile',namespace:'synthetic-japan-binding'}));
+    builder.onLoad({filter:/.*/,namespace:'synthetic-japan-binding'},()=>({contents:
+     'export const JAPAN_DRIVE_EXACT_SOURCE_PROOF=Object.freeze('+JSON.stringify(entry.japanProof??reviewedJapan)+');\n'
+     +'export const japanDriveBindingReady=()=>true;\n',loader:'js'}));
+    builder.onResolve({filter:/^synthetic-gallery-reader-binding$/},()=>({path:'profile',namespace:'synthetic-binding'}));
+    builder.onLoad({filter:/.*/,namespace:'synthetic-binding'},()=>({contents:
+     'export const GEORGIA_GALLERY_EXACT_SOURCE_PROOF=Object.freeze('+JSON.stringify(entry.proof)+');\n'
+     +'export const georgiaGalleryBindingReady=()=>'+JSON.stringify(entry.ready)+';\n',loader:'js'}));
+   }}]});
+  assert.equal(rewrites,1);const output=path.join(temporary,'profile-'+index+'.mjs');await fs.writeFile(output,bundled.outputFiles[0].contents);
+  const runtime=await import(pathToFileURL(output).href),choices=runtime.georgiaGalleryInstallServingRuntimeShas();
+  assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(entry.japanAdmitted===false?[]:[expected.retainedRuntime]),...(entry.admitted?[entry.admitted]:[])]);
+  for(const candidate of [expected,standalone]){
+   const value={...reviewedPlan(),servingRuntimeSha:candidate.runtimeSha};
+   if(entry.admitted===candidate.runtimeSha)assert.equal(runtime.validateGeorgiaGalleryInstallPlan(value,{plan,preparationPlan}).servingRuntimeSha,candidate.runtimeSha);
+   else assert.throws(()=>runtime.validateGeorgiaGalleryInstallPlan(value,{plan,preparationPlan}),/gallery_install_plan/);
+  }
+ });
+ assert.equal(await fs.readFile(filename,'utf8'),original);
 });
 
 test('the shipped plan has a real FIELD parent and no unreviewed candidate; the reader rejects unsafe input',async t=>{

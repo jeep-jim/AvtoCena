@@ -1,3 +1,4 @@
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -18,7 +19,8 @@ const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overri
 
 for(const [name,runtime]of [['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ['Georgia recommendations',GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha],
- ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
+ ...(!georgiaGalleryBindingReady()&&japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
+ ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[])])
 test('Georgia data refresh on the exact '+name+' successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{
@@ -29,6 +31,17 @@ test('Georgia data refresh on the exact '+name+' successor keeps its accepted pr
  assert.equal(report.servingRuntimeSha,runtime);assert.equal(report.runtimeSha,f.plan.runtimeSha);
  assert.equal(report.pricingRuntimeSha,f.preparationPlan.runtimeSha);assert.equal(report.preparedGenerations,1);
  assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
+});
+
+test('standalone gallery choices refuse the unselected Japan drive sibling before source or data writes',
+ {skip:!georgiaGalleryBindingReady()},async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
+ const before=await f.state.read('accepted');f.setRuntime(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha);
+ const report=await run(f);
+ assert.equal(report.completed,false);assert.equal(report.published,false);assert.equal(report.status,'failed');
+ assert.equal(report.sourceRequests+report.officialFxRequests+report.preparedGenerations+report.restoredGenerations,0);
+ assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('accepted')).sha256,before.sha256);
+ assert(!f.events.some(event=>event.kind==='host'&&['prepare','publish','stage'].includes(event.method)));
 });
 
 test('the active Japan data refresh accepts its exact retained C7 serving predecessor',async t=>{

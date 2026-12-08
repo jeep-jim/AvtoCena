@@ -1,3 +1,4 @@
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -182,9 +183,9 @@ test('J1 field replacement publishes the exact candidate and repeats idempotentl
   assert.deepEqual(observedChoices,[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,
     GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,servingRuntimeSha,
     ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-    ...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
-  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(japanDriveBindingReady())),servingRuntimeSha);
-  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(japanDriveBindingReady()?-2:-1),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
+    ...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
+  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(japanDriveBindingReady()||georgiaGalleryBindingReady())),servingRuntimeSha);
+  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1-Number(japanDriveBindingReady()||georgiaGalleryBindingReady())),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
   const accepted=await f.state.read('accepted');
   assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
   assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});
