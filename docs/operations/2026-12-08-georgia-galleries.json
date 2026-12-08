@@ -3,7 +3,7 @@
   "kind": "georgia-full-gallery-recovery-v1",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "photo_data_installed_ui_cap_and_unknown_gallery_review_pending",
+  "status": "gallery_data_v2_installed_ui_pending",
   "completed": false,
   "authorization": {
     "allAvailableGeorgiaPhotos": true,
@@ -1094,8 +1094,8 @@
     "galleryUiCapRemoval": true,
     "unknownGalleryClassification": false,
     "futureActual48hRefreshObserved": false,
-    "boundary": "Photo data is accepted and all 15 user-car images load in the browser. Standalone41/f0 UI remains unpublished; max84 currently renders30. V2 classified the 102 unknown responses; complete galleries for those rows are not established.",
-    "unknownGalleryResolution": 102
+    "boundary": "V2 photo data is accepted on f0:14577 verified galleries and210279 positions. The79 selected galleries were restored without changing the prior14498 or nonimage fields. Complete galleries for23 rows remain unestablished. UI still caps30, saved maximum84. Ordinary refresh48047965002 is running; its outcome is not yet established. Retention48047839386 stopped at a protected reference with zero deletions.",
+    "unknownGalleryResolution": 23
   },
   "completionMonitoring": {
     "configured": true,
@@ -1152,7 +1152,15 @@
       "requiredNativeCiPassed": false
     },
     "v5GalleryDraftPreservedUnpublished": "d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef",
-    "boundary": "The V5 release failed and rolled back; its candidate image was removed and is not an accepted parent. Standalone41 is a direct child of the observed accepted f0 runtime. Code readiness is not installation."
+    "boundary": "The V5 release failed and rolled back; its candidate image was removed and is not an accepted parent. Standalone41 is a direct child of the observed accepted f0 runtime. Code readiness is not installation.",
+    "currentSelection": {
+      "japanFirst": true,
+      "galleryUiMustFollowActuallyAcceptedJapanRuntime": true,
+      "failedJapan5788Accepted": false,
+      "failedJapan5788ImageRemoved": true,
+      "standalone41NotSelected": true,
+      "boundary": "The prepared historical standalone candidate and unbound d4a draft are not a publication instruction. Preserve the seven-file gallery delta and rebase only on the actually accepted Japan successor."
+    }
   },
   "latestPublicHealth": {
     "url": "https://avtocena.com/api/health",
@@ -1270,5 +1278,24 @@
     "remoteWrites": 0,
     "publicationAuthority": false,
     "boundary": "V2 diagnoses the exact rejection on saved bytes. It does not yet authorize omitting an opaque terminal control, importing document-wide photos, declaring unavailable vehicles, or publishing a new photo derivative."
+  },
+  "savedGalleryRepairV2": {
+    "evidence": "2026-12-08-georgia-gallery-repair-v2.json",
+    "source": "91151c6383f5f554ab664a50f35182c521ee54b1",
+    "marker": "fe1aa07175a97ce76b6a526e18b865c6a700b3de",
+    "preparationRun": 48038561152,
+    "installRun": 48046274538,
+    "generationId": "gen_georgia_48038561152_1",
+    "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6",
+    "completeRows": 14577,
+    "images": 210279,
+    "changedRows": 79,
+    "unknownRows": 23,
+    "accepted": true,
+    "acceptedAt": "2026-12-08T11:14:38.413Z",
+    "runtimeChanged": false,
+    "servingRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "leaseReleased": true,
+    "cleanupPending": true
   }
 }
