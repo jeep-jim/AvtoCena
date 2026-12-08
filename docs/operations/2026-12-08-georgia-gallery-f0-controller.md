@@ -1,5 +1,13 @@
 # Georgia full gallery: standalone successor of accepted f0
 
+## Current owner-selected release order — 8 December 2026
+
+The owner explicitly selected **Japan drive first** in the current AvtoCena conversation. This supersedes the earlier gallery-first selection recorded below. Complete the reviewed Japan5788 controller, its required exact-source CI, and the actual accepted release before preparing the following gallery publication. No Japan acceptance is asserted at this checkpoint.
+
+Preserve all standalone gallery41 preparation and its exact f0 binding. Native41 and Japan5788 are siblings of f0: installing standalone41 after5788 would not preserve the Japan work. The later gallery release therefore needs a separately reviewed successor of the actually accepted Japan runtime and its real retained-image proof. The existing rejection of `f0 → 5788 → 41` remains correct. Do not queue a gallery marker from this historical f0 runbook while the Japan-first release is outstanding. No source, receipt, lease, pricing or rollback predicate is waived by the order change.
+
+The sections below retain the original standalone-gallery review and evidence. They describe that historical candidate, not current authority to publish it before or over the selected Japan release.
+
 ## Review checkpoint
 
 This controller prepares the seven-file gallery fix directly on the accepted recommendations runtime. It does not establish a successful code release. The candidate image is not known or accepted at this checkpoint.
