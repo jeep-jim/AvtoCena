@@ -1,3 +1,4 @@
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -18,7 +19,8 @@ const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overri
 
 for(const [name,runtime]of [['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ['Georgia recommendations',GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha],
- ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
+ ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
+ ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[])])
 test('Georgia data refresh on the exact '+name+' successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
  const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{
