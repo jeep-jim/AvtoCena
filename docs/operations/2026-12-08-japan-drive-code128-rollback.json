@@ -1,0 +1,308 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code128-rollback-v1",
+  "status": "failed_rolled_back",
+  "productionAcceptance": false,
+  "observedAt": "2026-12-08T13:36:37Z",
+  "timeZone": "Asia/Krasnoyarsk",
+  "observedAtLocal": "2026-12-08T20:36:37+07:00",
+  "run": {
+    "id": "48066316346",
+    "number": 128,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346",
+    "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/48066316346",
+    "jobId": "147477155964",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/job/147477155964",
+    "startedAt": "2026-12-08T13:05:12Z",
+    "completedAt": "2026-12-08T13:36:36Z",
+    "failedStep": {
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 43,
+      "started_at": "2026-12-08T13:19:49Z",
+      "completed_at": "2026-12-08T13:36:15Z"
+    }
+  },
+  "source": {
+    "controllerSha": "3bb8073e3b067504445bf6c25db764c4b50e0312",
+    "controllerTree": "7bf89bff62f2ed44b7b2dc2eb6a7a380a793e9e0",
+    "controllerUrl": "https://github.com/jeep-jim/AvtoCena/commit/3bb8073e3b067504445bf6c25db764c4b50e0312",
+    "markerSha": "1111621ebdb4d13797f75cc11a6d6549b8d9cb30",
+    "markerTree": "60ce2e6cc63302406bcf09eb31bc00c7156c6694",
+    "markerUrl": "https://github.com/jeep-jim/AvtoCena/commit/1111621ebdb4d13797f75cc11a6d6549b8d9cb30",
+    "markerOnlyChangedPath": ".github/market-runs/catalog-next-china-photo-release.json",
+    "markerSoleParent": "3bb8073e3b067504445bf6c25db764c4b50e0312",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+    "runtimeUrl": "https://github.com/jeep-jim/AvtoCena/commit/8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "reviewedManifestSha256": "f1ffbb69699e404394b237a02198a87dee3384026174ab89d3d008c9445b8663"
+  },
+  "native": {
+    "cycleKind": "china-code-cycle-v1",
+    "cycleLogEquality": true,
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "errorCode": "china_daily_release_japan_drive_live_binding",
+    "finishedAt": "2026-12-08T13:36:14.475Z",
+    "releaseNonce": "db97677a67637874ad961f8343bee63c",
+    "nonceBindingAllLiveReports": true,
+    "generationManifestSha256": "b43a7e22bc61ba8fac30d3c0fcb63acf0194a091d1817edfff80e74160cd6bff",
+    "oracleSha256": "4c83653afa523013d06cc0d95ef9e424d2fe39a15b39b3d849f0b385abd127bd",
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "recovered": true,
+    "codeCycleCounters": {
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0
+    },
+    "counterScope": "Native code-cycle counters only; not a count of application-triggered source traffic."
+  },
+  "failedImage": {
+    "id": "sha256:e3896f7d94ac0e356318934b340f9bd84416c7ab12aed5b78563b8bb46b10999",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+    "archiveBytes": 259320320,
+    "archiveSha256": "6a6625df3da736f36c7ab391f52d604bb82ebb8ad282f61cb07f88ede140e04f",
+    "receiptSha256": "b233ded12830f3ccf06886cc9b37acaf69a4f4ac2387187b31933ba3f4df2461",
+    "storageProofPassed": true,
+    "sourceAndPricingPredicatesPassed": true
+  },
+  "retained": {
+    "runtimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "imageId": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+    "imageIdentityEvidence": "Frozen exact controller japan-drive-code-scope.mjs JAPAN_DRIVE_RETAINED_IMAGE. Native CODE128 reports recovered=true and retainedRuntime. One public health GET by the root agent after rollback confirms releaseSha; the active image ID is not separately exported.",
+    "scopeSourceUrl": "https://github.com/jeep-jim/AvtoCena/blob/3bb8073e3b067504445bf6c25db764c4b50e0312/scripts/catalog-next/japan-drive-code-scope.mjs",
+    "postRollbackHealthObserved": true,
+    "activeImageSeparatelyExported": false,
+    "postRollbackHealth": {
+      "observedAt": "2026-12-08T13:43:03.406053+00:00",
+      "url": "https://avtocena.com/api/health",
+      "method": "GET",
+      "requests": 1,
+      "httpStatus": 200,
+      "sha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+      "bytes": 217,
+      "ok": true,
+      "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "retainedRuntimeConfirmed": true
+    },
+    "healthObservationRecordSha256": "cd6d3705a4d7f67970234b4a3a0ff71b47eea64a59d51f764c728e7d620ba4fe"
+  },
+  "cleanup": {
+    "appImageCleanupBeforeReserve": {
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+      "imageId": "sha256:d82448ac3e04e9898e14ad8e909f0edc15cec6654a34b7643a9ff1347067d5de",
+      "diskFreeBytesBefore": 26212921344,
+      "diskFreeBytesAfter": 26212921344,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "appImageCleanup": {
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "imageId": "sha256:e3896f7d94ac0e356318934b340f9bd84416c7ab12aed5b78563b8bb46b10999",
+      "diskFreeBytesBefore": 25016799232,
+      "diskFreeBytesAfter": 26211987456,
+      "measuredFreeBytesChange": 1195188224,
+      "reason": "exact_terminal_image"
+    }
+  },
+  "cleanupPredicatesPassed": true,
+  "hostCleanupExported": false,
+  "driveFailure": {
+    "passed": false,
+    "sourcePredicatePassed": false,
+    "phase": "awd_api",
+    "errorCode": "japan_drive_live_operation_failed",
+    "viewport": null,
+    "nativePhaseStartedAt": "2026-12-08T13:34:41.4899103Z",
+    "checkedAt": "2026-12-08T13:35:12.249Z",
+    "elapsedMs": 30642,
+    "apiRequests": 2,
+    "siteRequests": 2,
+    "queries": [],
+    "browserObservations": [],
+    "httpStatusExported": false,
+    "leafRootCauseEstablished": false,
+    "limit": "The report has no AWD HTTP status/response or caught leaf error. Elapsed time alone does not establish timeout, and saved source slots are outside this failure window."
+  },
+  "savedSourceFailure": {
+    "kind": "japan-usability-saved-failure-v1",
+    "exportSupplierRequests": 0,
+    "exportWrites": 0,
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T13:32:30.456Z",
+        "finishedAt": "2026-12-08T13:32:31.043Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "httpStatus": 200,
+        "providerCode": null,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        },
+        "relativeToDriveWindow": "before"
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T13:35:48.990Z",
+        "finishedAt": "2026-12-08T13:35:49.246Z",
+        "kind": "count",
+        "outcome": "visitor_restricted",
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "relativeToDriveWindow": "after"
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T13:36:13.490Z",
+        "finishedAt": "2026-12-08T13:36:13.737Z",
+        "kind": "detail",
+        "outcome": "visitor_restricted",
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "relativeToDriveWindow": "after"
+      }
+    ],
+    "directCorrelationToFailedAwdRequestEstablished": false,
+    "limit": "The list slot precedes the AWD phase; count and detail slots follow the failed AWD report. These saved observations do not identify its leaf cause."
+  },
+  "georgia": {
+    "target": {
+      "generationId": "gen_georgia_48038561152_1",
+      "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6"
+    },
+    "sameTargetInRecommendations": true,
+    "localSourcePredicatePassed": true,
+    "recommendationsSourcePredicatePassed": true,
+    "acceptedDataGenerationPreservedInObservedReports": true,
+    "acceptedRowsEvidenceRunId": "48046274538",
+    "acceptedRowsEvidenceUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48046274538",
+    "localCheckedAt": "2026-12-08T13:33:44.535Z",
+    "recommendationsCheckedAt": "2026-12-08T13:34:39.141Z",
+    "limit": "Passing pre-rollback Georgia reports preserve this target binding and do not grant Japan production acceptance.",
+    "acceptedBaselineTargetMatched": true,
+    "acceptedBaselineRows": 14600,
+    "acceptedBaselineZipSha256": "d10d39d783bd3964d14b4a8492dc0addc87c164144426568cec6b084d15a5b8a"
+  },
+  "otherEvidence": {
+    "sharedLinksSourcePredicatePassed": true,
+    "actualFixtureImageBindingsPassed": true,
+    "liveTemporalOrderPassed": true,
+    "recommendationsLiveScreenshotBindingsPassed": true
+  },
+  "sealedAudit": {
+    "passed": false,
+    "accepted": false,
+    "errorCode": "run_not_success",
+    "exitCode": 1,
+    "sealSha256": "74eaf2f2abfffe9d07f19787ea8e7d1f09e5af72e8bd30c5d1ffeab59dcc4123",
+    "unchangedAuditor": true,
+    "acceptedOutputProduced": false,
+    "diagnosticSubsetsDoNotOverrideFailure": true
+  },
+  "artifacts": [
+    {
+      "id": "16173625589",
+      "name": "japan-shared-links-code-evidence",
+      "bytes": 550435,
+      "sha256": "851d46249619d2eded30c9b9c316c6a99bc295ffcf92df07e72440b731f2ea5e",
+      "crcPassed": true,
+      "files": 12,
+      "decodedPng": 8,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/artifacts/16173625589",
+      "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16173625589"
+    },
+    {
+      "id": "16173456073",
+      "name": "china-photo-code-release-result",
+      "bytes": 13228,
+      "sha256": "cc49ee10d6eecb2eb87dd29f832bdce3f915b706e62f1166a920aa3c7de6f985",
+      "crcPassed": true,
+      "files": 4,
+      "decodedPng": 0,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/artifacts/16173456073",
+      "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16173456073"
+    },
+    {
+      "id": "16173126853",
+      "name": "japan-drive-code-evidence",
+      "bytes": 120165,
+      "sha256": "bd929ba9fba8439f316245657a05e3b8827f0bd86be2b48117d40f36dd8fc95d",
+      "crcPassed": true,
+      "files": 5,
+      "decodedPng": 2,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/artifacts/16173126853",
+      "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16173126853"
+    },
+    {
+      "id": "16171943215",
+      "name": "georgia-recommendations-code-evidence",
+      "bytes": 1308398,
+      "sha256": "5281146eb56a3586499b252d420022df729629f50059c9b0a1a8bc5ed06c189a",
+      "crcPassed": true,
+      "files": 9,
+      "decodedPng": 6,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/artifacts/16171943215",
+      "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16171943215"
+    },
+    {
+      "id": "16170999958",
+      "name": "georgia-local-code-evidence",
+      "bytes": 1624692,
+      "sha256": "50ab094a27b82bf6b04126180e659ad09405dcd1f3a6351a7ed537689b3551dd",
+      "crcPassed": true,
+      "files": 12,
+      "decodedPng": 4,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346/artifacts/16170999958",
+      "nativeApiUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16170999958"
+    }
+  ],
+  "verification": {
+    "actualZipCount": 5,
+    "files": 42,
+    "decodedPng": 20,
+    "apiSizeAndSha256Matched": true,
+    "zipCrcPassed": true,
+    "nativeJobLogSha256": "63d7f876998be7ecdccceebbc5687b30b1e26e7335e80ecc4cedb9ee5ceb5de0",
+    "nativeCycleSha256": "fa6a3f6c38a85d1286d07cb6ac75f476edfc60a20fb1debb76e8c8be1714dfe8",
+    "actualDriveReportSha256": "c2536f601fec47461ee8472801005370bbffa3a6a152b1e2b7bd4a13957f4f06",
+    "savedSourceFailureReportSha256": "f4adc53dd73d15e2a8ae1074c28c909c6d1da1fdcbcf88b8e4b9eafb5c553133",
+    "failureSubsetAuditSha256": "a3dc1a860617e941587eff731409cea389e1b5f380f7f881736650365ac6e924",
+    "failureSubsetWrapperSha256": "a30d758cf53a1f678168095e82382cd683e12ec66208fe0a9bd4c23c71c51531",
+    "externalAuditCapabilitiesCalled": 0,
+    "browserAuditReruns": 0,
+    "postFailurePublicObserverRun": false,
+    "releaseRetryRun": false
+  },
+  "lastObservationAt": "2026-12-08T13:43:03.406053+00:00"
+}

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "kind": "georgia-ordinary-refresh-terminal-observation-v1",
+  "date": "2026-12-08",
+  "timezone": "Asia/Krasnoyarsk",
+  "sourceSha": "fe1aa07175a97ce76b6a526e18b865c6a700b3de",
+  "runId": 48047965002,
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48047965002",
+  "jobId": 147414233602,
+  "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48047965002/job/147414233602",
+  "runStatus": "completed",
+  "runConclusion": "failure",
+  "runUpdatedAt": "2026-12-08T12:48:26Z",
+  "nativeLogReport": {
+    "version": 1,
+    "kind": "georgia-native-cycle-report-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "schedule",
+      "sourceSha": "fe1aa07175a97ce76b6a526e18b865c6a700b3de",
+      "approvedSourceSha": "fe1aa07175a97ce76b6a526e18b865c6a700b3de",
+      "action": "cycle"
+    },
+    "owner": {
+      "runId": "48047965002",
+      "attempt": "1",
+      "revision": "fe1aa07175a97ce76b6a526e18b865c6a700b3de"
+    },
+    "minimumYear": 2015,
+    "intervalHours": 48,
+    "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+    "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "sourceRequests": 1456,
+    "officialFxRequests": 0,
+    "galleryRequests": 0,
+    "historicalFxRequests": 0,
+    "presentationPrepared": false,
+    "presentationStatus": "not_requested",
+    "pricingInputReads": 0,
+    "restoredGenerations": 0,
+    "preparedGenerations": 0,
+    "hostSessions": 3,
+    "sourceSshSessions": 1,
+    "sourceProviderSessions": 1,
+    "sourceLeaseChecks": 4373,
+    "runtimeChanged": false,
+    "leaseReleased": false,
+    "errorCode": "georgia_cycle_native_failed",
+    "finishedAt": "2026-12-08T12:48:23.007Z"
+  },
+  "artifactRecordedInNativeLog": {
+    "id": 16168394335,
+    "bytes": 1002,
+    "zipSha256": "4b6687627c2e67b66849568eb20a0cd48b3b9f1881fc8b7095eeef30aa88ff75",
+    "independentlyDownloaded": false
+  },
+  "findings": {
+    "newGenerationPrepared": false,
+    "newGenerationRestored": false,
+    "newGenerationPublished": false,
+    "runtimeChanged": false,
+    "leafFailureCauseEstablished": false,
+    "leaseReleaseConfirmed": false,
+    "leaseStillActiveEstablished": false
+  },
+  "boundary": "The terminal workflow and native job log were read. The generic error does not identify its leaf cause. The exported leaseReleased=false does not establish release or continued ownership of the lease; no lease was changed by this observation. The failed cycle prepared/restored/published no replacement and changed no runtime. This is not successful scheduled refresh or new live gallery acceptance.",
+  "previousAcceptedEvidence": "2026-12-08-georgia-gallery-repair-v2.json"
+}
+

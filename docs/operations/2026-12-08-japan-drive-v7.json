@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-local-selection-v7",
   "date": "2026-12-08",
-  "status": "v7_r2_native_verified_controller_ci_pending",
+  "status": "release_failed_rolled_back",
   "ownerOrder": "Japan drive first; subsequent Georgia gallery code must preserve the actually accepted Japan successor.",
   "runtime": {
     "sha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
@@ -147,8 +147,36 @@
     "evidenceScope": "Actual native CI archive audited without browser reruns or provider/site requests. Synthetic native fixtures do not establish production acceptance."
   },
   "controller": {
-    "status": "required_ci_pending",
-    "requiredCi": null,
+    "status": "required_ci_passed",
+    "requiredCi": {
+      "runId": "48055985064",
+      "runNumber": 370,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48055985064",
+      "headSha": "3bb8073e3b067504445bf6c25db764c4b50e0312",
+      "conclusion": "success",
+      "controllerTests": {
+        "total": 8101,
+        "passed": 8068,
+        "failed": 0,
+        "historicalSkipped": 33
+      },
+      "runtimeTests": {
+        "passed": 1265,
+        "failed": 0,
+        "skipped": 0
+      },
+      "actualArtifactAudit": {
+        "passed": true,
+        "archives": 4,
+        "members": 32,
+        "decodedPngs": 18,
+        "auditSha256": "bdc5f7f27e44b84fe7c7d349e15e090215bad1c1c93e792c2d4c32e40debc86b"
+      },
+      "typechecks": [
+        "web",
+        "engine"
+      ]
+    },
     "sourceBaseSha": "35926c4b8dd2dbbc8f16064ad5079670d037ae68",
     "terminalHistory": {
       "scope": "Exact resolved CODE127 rollback/failed-image cleanup revalidation only; no deployment/start/recovery authority for failed5788. CODE125 and CODE126 pins remain unchanged.",
@@ -189,11 +217,33 @@
       "sourceUnchangedAfterGate": true,
       "prior196TestsRerun": false,
       "nativeGitVerification": "root-provided exact Git bindings; full exact source verification remains required-controller-CI"
-    }
+    },
+    "sourceSha": "3bb8073e3b067504445bf6c25db764c4b50e0312"
   },
   "productionAcceptance": false,
-  "actualRelease": null,
-  "requiredNext": "Finish exact controller integration and required CI, then one fresh marker-bound installation with unchanged actual drive/shared-link/city/pagination/Back acceptance, retention and rollback checks. Ordinary-query equivalence and CI do not prove live provider availability.",
+  "actualRelease": {
+    "runId": "48066316346",
+    "runNumber": 128,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48066316346",
+    "jobId": "147477155964",
+    "approvedSourceSha": "3bb8073e3b067504445bf6c25db764c4b50e0312",
+    "markerSha": "1111621ebdb4d13797f75cc11a6d6549b8d9cb30",
+    "status": "completed",
+    "productionAcceptance": false,
+    "conclusion": "failure",
+    "evidence": "2026-12-08-japan-drive-code128-rollback.json",
+    "failurePhase": "awd_api",
+    "errorCode": "china_daily_release_japan_drive_live_binding",
+    "rolledBackTo": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "leaseReleased": true,
+    "failedImageRemoved": true,
+    "rootCause": "Unproved: the live report did not preserve the fetch, body-read or JSON exception. Saved supplier slots are not correlated with the exact AWD request."
+  },
+  "requiredNext": [
+    "Correct the live observer search request deadline to match the existing 90-second UI allowance within the unchanged 180-second overall limit, and preserve bounded diagnostics from the same calls.",
+    "Run the required controller verification for the exact changed controller. Preserve native8f04, its functional predicates, source limits and all accepted neighboring data.",
+    "Only after a newly accepted release verify public AWD continuation and the absence of the saved-only error."
+  ],
   "preservedGeorgiaData": {
     "observedAcceptedRun": "48046274538",
     "generationId": "gen_georgia_48038561152_1",
@@ -478,5 +528,11 @@
       "logSha256": "8ffc5c2381c1f03fefec4b77190acee929991b3431261ed843ac134281da770a"
     },
     "independentReviewSha256": "51ec4945fb59d6ec8a532cbbf38668ce70997dd0d9da564f8427902f25a108ca"
+  },
+  "liveCheckSuccessor": {
+    "evidence": "2026-12-08-japan-drive-live-request-fix.json",
+    "status": "prepared_required_ci_pending",
+    "runtimeUnchanged": true,
+    "productionAcceptance": false
   }
 }

@@ -5,7 +5,9 @@ import {createHash} from 'node:crypto';
 import {types} from 'node:util';
 import {JAPAN_DRIVE_CITY as CITY,JAPAN_DRIVE_LIVE_FLAGS,japanDriveCatalogUrl,japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {checkedJapanSharedLinksCardHref,waitForJapanSharedLinksCityAdoption,initializeJapanSharedLinksTheme} from './japan-shared-links-live.mjs';
+import {japanPageReadEvidence} from './japan-browser-acceptance.mjs';
 const ORIGIN='https://avtocena.com',MAX_BYTES=4*1024**2;
+const requestFailureDetails=new WeakMap();
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const need=(value,code)=>{if(!value)throw Error('japan_drive_live_'+code);};
@@ -37,7 +39,62 @@ export function japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded
  const descriptor=error&&['object','function'].includes(typeof error)&&!types.isProxy(error)
   ?Object.getOwnPropertyDescriptor(error,'message'):undefined;
  const message=descriptor&&Object.hasOwn(descriptor,'value')?descriptor.value:undefined;
- return {phase,viewport,errorCode:budgetExceeded?'japan_drive_live_budget':typeof message==='string'&&/^japan_drive_live_[a-z_]+$/.test(message)?message:'japan_drive_live_operation_failed'};
+ const observed=requestFailureDetails.get(error);
+ return {phase,viewport,errorCode:budgetExceeded?'japan_drive_live_budget':observed?.errorCode||
+  (typeof message==='string'&&/^japan_drive_live_[a-z_]+$/.test(message)?message:'japan_drive_live_operation_failed'),
+  ...(observed?{request:observed.request}:{})};
+}
+export function japanDriveRequestTimeoutMs(kind,{deadline,now=Date.now()}={}){
+ need(['health','catalog_search'].includes(kind),'request_kind');
+ const remaining=deadline-now;need(Number.isFinite(remaining)&&remaining>=1,'budget');
+ // Match the existing catalog client deadline; health keeps its former limit.
+ return Math.min(kind==='catalog_search'?90000:30000,Math.floor(remaining));
+}
+function japanDriveResponseFailureEvidence(value){
+ try{
+  const result={pageReadEvidence:japanPageReadEvidence(value)},p=value?.pipelineFailureDiagnostic;
+  if(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===4
+   &&p.version===1&&p.kind==='japan-pipeline-failure-v1'
+   &&['query_resolution','evidence_snapshot','source_selection','source_read','admission_conversion','pricing','evidence_check','projection'].includes(p.stage)
+   &&['object_storage_read_timeout','object_storage_unavailable','configuration_unavailable','currency_unavailable','cache_queue','unexpected'].includes(p.category))
+   result.pipelineFailureDiagnostic={version:1,kind:'japan-pipeline-failure-v1',stage:p.stage,category:p.category};
+  return result;
+ }catch{return {status:'omitted'};}
+}
+/** Observe the same bounded request, preserving its original rejection. Only
+ * locally owned transport facts and finite fields from parsed JSON are saved. */
+export async function readJapanDriveLiveJson(relative,{fetcher=globalThis.fetch,deadline,requestOrdinal,check=value=>value,now=Date.now}={}){
+ const url=new URL(relative,ORIGIN);need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'origin');
+ const drive=['awd','fwd'].find(value=>relative===japanDriveApiUrl(value))||null;
+ const kind=relative==='/api/health'?'health':drive?'catalog_search':null;
+ need(kind!==null,'request_kind');need(Number.isSafeInteger(requestOrdinal)&&requestOrdinal>=1&&requestOrdinal<=20,'budget');
+ const started=now(),timeoutMs=japanDriveRequestTimeoutMs(kind,{deadline,now:started}),signal=AbortSignal.timeout(timeoutMs);
+ let stage='fetch',httpStatus=null,mimeCategory=null,httpError,bodyFailure,value,parsed=false,checking=false;
+ try{
+  const response=await fetcher(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal});
+  httpStatus=Number.isInteger(response.status)&&response.status>=100&&response.status<=599?response.status:null;
+  mimeCategory=/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||'')?'json':'non_json';
+  if(response.status!==200||mimeCategory!=='json')httpError=Error('japan_drive_live_http');
+  // Never inspect arbitrary error text. A JSON error may carry this request's
+  // receipt, but cannot turn an already failed HTTP response into a success.
+  if(mimeCategory!=='json')throw httpError;
+  stage='body';const chunks=[];let size=0;
+  for await(const chunk of response.body||[]){size+=chunk.byteLength;
+   if(size>MAX_BYTES){bodyFailure='response_size';need(false,'response_size');}chunks.push(Buffer.from(chunk));}
+  stage='json';try{value=JSON.parse(Buffer.concat(chunks,size));parsed=true;}catch(error){bodyFailure='bad_json';throw error;}
+  if(httpError)throw httpError;
+  checking=true;return check(value);
+ }catch(error){
+  const failure=error===httpError?'http':bodyFailure||(checking?'acceptance':signal.aborted?'request_timeout':stage==='fetch'?'transport':'response_body');
+  const original=httpError||error;
+  if(original&&['object','function'].includes(typeof original))requestFailureDetails.set(original,{
+   errorCode:httpError?'japan_drive_live_http':failure==='acceptance'?undefined:'japan_drive_live_'+failure,
+   request:{kind,drive,requestOrdinal,stage,httpStatus,mimeCategory,elapsedMs:Math.max(0,now()-started),timeoutMs,ownAbort:signal.aborted,
+    ...(httpError&&error!==httpError?{bodyFailure:failure}:{}),
+    ...(kind==='catalog_search'&&parsed?{responseEvidence:japanDriveResponseFailureEvidence(value)}:{})},
+  });
+  throw original;
+ }
 }
 /** Two bounded public drive selections, both actual viewports, and real Back.
  * No source export, authentication, mutation, image download or inventory sweep. */
@@ -52,18 +109,15 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
  let browser,budgetExceeded=false,phase='initial',viewport=null;
  const timer=setTimeout(()=>{budgetExceeded=true;void browser?.close().catch(()=>{});},180000);timer.unref();
  const admit=()=>need(!budgetExceeded&&Date.now()<deadline&&report.apiRequests<20&&report.siteRequests<240,'budget');
- async function json(relative){admit();const url=new URL(relative,ORIGIN);need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'origin');
+ async function json(relative,check){admit();
   report.apiRequests++;report.siteRequests++;
-  const response=await fetcher(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(Math.min(30000,deadline-Date.now()))});
-  need(response.status===200&&/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''),'http');
-  const chunks=[];let size=0;for await(const chunk of response.body||[]){size+=chunk.byteLength;need(size<=MAX_BYTES,'response_size');chunks.push(Buffer.from(chunk));}
-  return JSON.parse(Buffer.concat(chunks,size));
+  return readJapanDriveLiveJson(relative,{fetcher,deadline,requestOrdinal:report.apiRequests,check});
  }
  const health=async()=>{const value=await json('/api/health');need(value.ok===true&&value.releaseSha===runtimeSha
   &&value.calculationVersion==='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','health');};
  try{
   phase='health';await health();const selections={};
-  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=checkedJapanDriveSearch(await json(japanDriveApiUrl(drive)),drive);selections[drive]=value;
+  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=await json(japanDriveApiUrl(drive),value=>checkedJapanDriveSearch(value,drive));selections[drive]=value;
    report.queries.push({drive,url:japanDriveCatalogUrl(drive),passed:true,rows:value.items.length,idsSha256:hash(JSON.stringify(ids(value))),total:value.total,
     hasMore:value.hasMore,sourceState:'source_incomplete',sourceScopeComplete:false});report[drive+'ApiPassed']=true;
   }

@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {japanDriveApiUrl,checkedJapanDriveSearch,japanDriveFilterUrlMatches,japanDriveFailureDiagnostic}
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {japanDriveApiUrl,checkedJapanDriveSearch,japanDriveFilterUrlMatches,japanDriveFailureDiagnostic,
+ japanDriveRequestTimeoutMs,readJapanDriveLiveJson,runJapanDriveLive}
  from '../scripts/catalog-next/japan-drive-live.mjs';
 import {JAPAN_DRIVE_CITY as city,JAPAN_DRIVE_LIVE_FLAGS as flags,japanDriveCatalogUrl,japanDriveLiveAcceptancePassed}
  from '../scripts/catalog-next/japan-drive-code-browser.mjs';
@@ -102,4 +106,138 @@ test('drive failure diagnostics preserve explicit budget cause without reading a
  const proxy=new Proxy({},{getOwnPropertyDescriptor(){reads++;throw Error('PRIVATE');}});
  for(const error of [object,proxy,'PRIVATE',null])assert.deepEqual(japanDriveFailureDiagnostic(error,state),{...state,errorCode:'japan_drive_live_operation_failed'});
  assert.equal(reads,0);
+});
+
+const failedState={phase:'awd_api',viewport:null};
+const privateMarker='PRIVATE_RESPONSE_CREDENTIAL_OR_URL';
+const jsonResponse=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});
+async function captureFailure(operation){let original;await assert.rejects(operation,error=>{original=error;return true;});return original;}
+const requestOptions=fetcher=>({fetcher,deadline:181000,requestOrdinal:2,now:()=>1000});
+const sourceFailure=()=>({version:1,requestId:'11111111-1111-4111-8111-111111111111',queryHash:'d'.repeat(64),table:'stats',kind:'list',page:1,pageSize:24,
+ startedAt:'2026-12-08T13:34:41.000Z',finishedAt:'2026-12-08T13:34:42.000Z',stage:'supplier',supplierAttempted:true,outcome:'unavailable',reason:'http_500',
+ httpFailure:{httpStatus:500,responseValidation:{version:1,phase:'http_status',code:'non_success_status',httpBody:{inspectedBytes:0,truncated:false,
+  stop:'no_body',gzip:false,sqlSyntax:false,unknownColumn:false,unsupportedQuery:false,accessRefusal:false,credentialError:false,shortBotOrBan:false}}}});
+
+test('catalog requests use 90 seconds, health 30, both capped by the unchanged remaining total budget',async t=>{
+ assert.equal(japanDriveRequestTimeoutMs('catalog_search',{deadline:181000,now:1000}),90000);
+ assert.equal(japanDriveRequestTimeoutMs('health',{deadline:181000,now:1000}),30000);
+ for(const kind of ['catalog_search','health']){
+  assert.equal(japanDriveRequestTimeoutMs(kind,{deadline:1250,now:1000}),250);
+  for(const deadline of [1000,999,Infinity,NaN])assert.throws(()=>japanDriveRequestTimeoutMs(kind,{deadline,now:1000}),/japan_drive_live_budget/);
+ }
+ const nativeTimeout=AbortSignal.timeout.bind(AbortSignal),observed=[];
+ t.mock.method(AbortSignal,'timeout',ms=>{observed.push(ms);return nativeTimeout(ms);});
+ let requests=0;
+ const fetcher=async(url,options)=>{requests++;assert.equal(url.origin,'https://avtocena.com');
+  assert.equal(options.method,'GET');assert.equal(options.cache,'no-store');assert.equal(options.redirect,'error');assert.equal(options.credentials,'omit');
+  assert.equal(options.body,undefined);assert.equal(options.headers,undefined);assert.ok(options.signal instanceof AbortSignal);
+  return jsonResponse({ok:true});};
+ for(const relative of ['/api/health',japanDriveApiUrl('awd'),japanDriveApiUrl('fwd')])
+  assert.deepEqual(await readJapanDriveLiveJson(relative,requestOptions(fetcher)),{ok:true});
+ assert.deepEqual(observed,[30000,90000,90000]);assert.equal(requests,3);
+ await assert.rejects(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),{...requestOptions(fetcher),deadline:1000}),/japan_drive_live_budget/);
+ assert.equal(requests,3);
+});
+
+test('transport and stream failures retain the original exception without copying private exception fields',async()=>{
+ for(const stage of ['fetch','body']){
+  const original=Object.assign(new DOMException(privateMarker,'TimeoutError'),{request:{httpStatus:200,headers:privateMarker}});
+  const fetcher=async()=>{if(stage==='fetch')throw original;
+   return {status:200,headers:new Headers({'content-type':'application/json'}),body:(async function*(){yield Buffer.from('{');throw original;})()};};
+  const caught=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(fetcher)));
+  assert.equal(caught,original);const diagnostic=japanDriveFailureDiagnostic(caught,failedState);
+  assert.equal(diagnostic.errorCode,'japan_drive_live_'+(stage==='fetch'?'transport':'response_body'));
+  assert.deepEqual(diagnostic.request,{kind:'catalog_search',drive:'awd',requestOrdinal:2,stage,httpStatus:stage==='fetch'?null:200,
+   mimeCategory:stage==='fetch'?null:'json',elapsedMs:0,timeoutMs:90000,ownAbort:false});
+  assert.equal(JSON.stringify(diagnostic).includes(privateMarker),false);
+ }
+});
+
+test('a timeout is reported only from the request owned signal, never an exception name',async()=>{
+ let original,clock=1000;
+ const fetcher=async(_url,{signal})=>{await new Promise(resolve=>setTimeout(resolve,5));clock+=5;
+  assert.equal(signal.aborted,true);original=signal.reason;throw original;};
+ const caught=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),{
+  fetcher,deadline:1001,requestOrdinal:2,now:()=>clock}));
+ assert.equal(caught,original);const diagnostic=japanDriveFailureDiagnostic(caught,failedState);
+ assert.equal(diagnostic.errorCode,'japan_drive_live_request_timeout');assert.equal(diagnostic.request.stage,'fetch');
+ assert.equal(diagnostic.request.ownAbort,true);assert.equal(diagnostic.request.timeoutMs,1);assert.equal(diagnostic.request.elapsedMs,5);
+ assert.equal(japanDriveFailureDiagnostic(caught,{...failedState,budgetExceeded:true}).errorCode,'japan_drive_live_budget');
+});
+
+test('malformed JSON and oversized success bodies remain failures with bounded diagnostics',async()=>{
+ const raw='{'+privateMarker;
+ const error=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(async()=>
+  new Response(raw,{headers:{'content-type':'application/json'}}))));
+ assert.ok(error instanceof SyntaxError);const diagnostic=japanDriveFailureDiagnostic(error,failedState);
+ assert.equal(diagnostic.errorCode,'japan_drive_live_bad_json');assert.equal(diagnostic.request.stage,'json');
+ assert.equal(diagnostic.request.httpStatus,200);assert.equal(diagnostic.request.ownAbort,false);
+ assert.equal(JSON.stringify(diagnostic).includes(privateMarker),false);
+ const oversized=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(async()=>
+  new Response(Buffer.alloc(4*1024**2+1),{headers:{'content-type':'application/json'}}))));
+ const bounded=japanDriveFailureDiagnostic(oversized,failedState);
+ assert.equal(bounded.errorCode,'japan_drive_live_response_size');assert.equal(bounded.request.stage,'body');
+ assert.equal(bounded.request.responseEvidence,undefined);
+});
+
+test('HTTP 503 keeps its failure while projecting only the same response finite receipt and pipeline fields',async()=>{
+ const receipt=sourceFailure(),pipeline={version:1,kind:'japan-pipeline-failure-v1',stage:'source_read',category:'unexpected'};
+ const payload={ok:false,error:'japan_search_unavailable',reason:'http_500',sourceReceipt:receipt,pipelineFailureDiagnostic:pipeline,
+  privateMessage:privateMarker,headers:{authorization:privateMarker},sourceUrl:privateMarker};
+ let requests=0,checks=0;
+ const error=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),{
+  ...requestOptions(async()=>{requests++;return jsonResponse(payload,503);}),check:()=>{checks++;return search('awd');}}));
+ assert.equal(error.message,'japan_drive_live_http');assert.equal(requests,1);assert.equal(checks,0);
+ const diagnostic=japanDriveFailureDiagnostic(error,failedState),evidence=diagnostic.request.responseEvidence;
+ assert.equal(diagnostic.errorCode,'japan_drive_live_http');assert.equal(diagnostic.request.httpStatus,503);assert.equal(diagnostic.request.stage,'json');
+ assert.deepEqual(evidence.pageReadEvidence.receipts,[receipt]);assert.deepEqual(evidence.pipelineFailureDiagnostic,pipeline);
+ assert.equal(evidence.pageReadEvidence.reason,'http_500');assert.equal(diagnostic.request.bodyFailure,undefined);
+ assert.equal(JSON.stringify(diagnostic).includes(privateMarker),false);
+ const invalid=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(async()=>jsonResponse({
+  ...payload,reason:privateMarker,sourceReceipt:{...receipt,reason:privateMarker},pipelineFailureDiagnostic:{...pipeline,category:privateMarker}},503))));
+ const sanitized=japanDriveFailureDiagnostic(invalid,failedState);
+ assert.deepEqual(sanitized.request.responseEvidence.pageReadEvidence.receipts,[]);
+ assert.equal(sanitized.request.responseEvidence.pipelineFailureDiagnostic,undefined);assert.equal(JSON.stringify(sanitized).includes(privateMarker),false);
+});
+
+test('an unreadable HTTP error body cannot replace HTTP failure, and non JSON bodies are not inspected',async()=>{
+ const malformed=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(async()=>
+  new Response('{'+privateMarker,{status:503,headers:{'content-type':'application/json'}}))));
+ assert.equal(malformed.message,'japan_drive_live_http');const diagnostic=japanDriveFailureDiagnostic(malformed,failedState);
+ assert.equal(diagnostic.errorCode,'japan_drive_live_http');assert.equal(diagnostic.request.httpStatus,503);
+ assert.equal(diagnostic.request.bodyFailure,'bad_json');assert.equal(diagnostic.request.responseEvidence,undefined);
+ assert.equal(JSON.stringify(diagnostic).includes(privateMarker),false);
+ let reads=0;const nonJson={status:503,headers:new Headers({'content-type':'text/plain; private='+privateMarker}),
+  get body(){reads++;throw Error(privateMarker);}};
+ const rejected=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),requestOptions(async()=>nonJson)));
+ assert.equal(reads,0);const withoutBody=japanDriveFailureDiagnostic(rejected,failedState);
+ assert.equal(withoutBody.errorCode,'japan_drive_live_http');assert.equal(withoutBody.request.stage,'fetch');
+ assert.equal(withoutBody.request.mimeCategory,'non_json');assert.equal(JSON.stringify(withoutBody).includes(privateMarker),false);
+});
+
+test('successful HTTP cannot hide failed classification; receipt observation never relaxes acceptance',async()=>{
+ let original;const payload={...search('fwd'),sourceReceipt:sourceFailure()};
+ const error=await captureFailure(()=>readJapanDriveLiveJson(japanDriveApiUrl('awd'),{
+  ...requestOptions(async()=>jsonResponse(payload)),check:value=>{try{return checkedJapanDriveSearch(value,'awd');}catch(error){original=error;throw error;}}}));
+ assert.equal(error,original);const diagnostic=japanDriveFailureDiagnostic(error,failedState);
+ assert.equal(diagnostic.errorCode,'japan_drive_live_classification');assert.equal(diagnostic.request.httpStatus,200);
+ assert.equal(diagnostic.request.responseEvidence.pageReadEvidence.receipts.length,1);
+});
+
+test('a failed real runner path writes passed false after two injected GETs and never reaches browser acceptance',async t=>{
+ const directory=await fs.mkdtemp(path.join(os.tmpdir(),'avtocena-drive-live-unit-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
+ const oracle=path.join(directory,'oracle.json'),output=path.join(directory,'report.json');
+ await fs.writeFile(oracle,JSON.stringify({runtimeSha:runtime,generationManifestSha256:binding.generationManifestSha256}));
+ let requests=0;
+ const fetcher=async(url)=>{requests++;if(requests===1){assert.equal(url.pathname,'/api/health');
+   return jsonResponse({ok:true,releaseSha:runtime,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'});}
+  assert.equal(requests,2);assert.equal(url.pathname,'/api/catalog/search');assert.equal(url.searchParams.get('drive'),'awd');
+  return jsonResponse({ok:false,reason:'http_500',sourceReceipt:sourceFailure()},503);};
+ await assert.rejects(()=>runJapanDriveLive({fetcher,environment:{EXPECTED_RELEASE_SHA:runtime,VERIFICATION_NONCE:binding.nonce,
+  ORACLE_PATH:oracle,OUTPUT:output,PLAYWRIGHT_MODULE:'must-not-be-imported'}}),/japan_drive_live_http/);
+ const report=JSON.parse(await fs.readFile(output,'utf8'));
+ assert.equal(requests,2);assert.equal(report.apiRequests,2);assert.equal(report.siteRequests,2);assert.equal(report.passed,false);
+ assert.equal(flags.every(key=>report[key]===false),true);assert.deepEqual(report.queries,[]);assert.deepEqual(report.browserObservations,[]);
+ assert.equal(report.failureDiagnostic.phase,'awd_api');assert.equal(report.failureDiagnostic.request.timeoutMs,90000);
+ assert.equal(report.failureDiagnostic.request.httpStatus,503);assert.equal(japanDriveLiveAcceptancePassed(report,binding),false);
 });
