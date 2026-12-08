@@ -163,7 +163,7 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   }
   if (isGeorgiaLocalProfile(servingCodePlan)) {
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      '--depth=2','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+      isJapanDriveProfile(servingCodePlan)?'--depth=3':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await verifyGeorgiaLocalPricingProjection({git,plan:servingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

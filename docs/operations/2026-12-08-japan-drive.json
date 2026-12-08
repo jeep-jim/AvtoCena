@@ -459,6 +459,71 @@
       "failed": 0,
       "skipped": 0,
       "logSha256": "b8203d4b90c8efb4ba75acfc8447df8298e004862603a27df5434fa125113e78"
+    },
+    "controllerCheckoutCorrection": {
+      "initialControllerSha": "cc30cf27784ae4493a2e092c9cf75defb3db3cea",
+      "initialControllerTree": "852299a0f17be9973dfd76299e648c7add7f501a",
+      "initialRequiredCi": {
+        "id": 47971929290,
+        "runNumber": 342,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47971929290",
+        "status": "in_progress_at_correction_preparation",
+        "notFinalControllerEvidence": true
+      },
+      "actualAuxiliaryFailures": [
+        {
+          "market": "korea",
+          "runId": 47971929344,
+          "jobId": 147159866076,
+          "conclusion": "failure",
+          "step": "Verify the exact runtime and cross-runtime generation preparation",
+          "errorCode": "georgia_recommendations_direct_parent",
+          "contractTests": {
+            "total": 795,
+            "passed": 794,
+            "failed": 0,
+            "skipped": 1
+          },
+          "pythonTestsPassed": 16
+        },
+        {
+          "market": "uae",
+          "runId": 47971929353,
+          "jobId": 147159866088,
+          "conclusion": "failure",
+          "step": "Verify the exact runtime and cross-runtime generation preparation",
+          "errorCode": "georgia_recommendations_direct_parent",
+          "contractTests": {
+            "total": 357,
+            "passed": 356,
+            "failed": 0,
+            "skipped": 1
+          },
+          "pythonTestsPassed": 16
+        }
+      ],
+      "verifiedCause": "The bounded two-commit serving checkout leaves retained f0 at a shallow boundary. The unchanged inherited f0 source verifier cannot see its exact eaf parent. Profile dispatch is correct.",
+      "change": "Only Korea/UAE serving-code fetches use depth=3 for the exact Japan drive profile; all historical profiles retain depth=2. Pricing checkout, immutable source validators, ancestry checks and source pins are unchanged.",
+      "regression": {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "2e34b9a1afd7635bdaf80acfb89232b10c6011a6b310641bca64cf7eb2c1ff90",
+        "scope": "Actual production checkout function against tiny real local Git shallow histories and the frozen f0 parent guard; proves former AWD failure, corrected AWD success, historical f0 success and unchanged pricing worktree for both markets."
+      },
+      "actualNativeObjectReproduction": {
+        "logSha256": "2fd5553b3afcbf2b67d9c1008234a296115524a2c7574a83231a4e83a196a667",
+        "depth2ExpectedRefusal": "georgia_recommendations_direct_parent",
+        "depth3SourceAndPricingPassed": true,
+        "nativeOwnFiles": 123,
+        "inheritedGeorgiaFiles": 9
+      },
+      "independentReviewPassed": true,
+      "nativeRuntimeUnchanged": "6596aced647235fa4cc80b48cd941f30e4878c82",
+      "freshRequiredControllerCiRequired": true,
+      "freshKoreaAndUaeChecksRequired": true,
+      "productionDeploymentAttempted": false
     }
   },
   "cleanup": {
@@ -512,7 +577,7 @@
     "historicalProfilesPreserved": true,
     "newProfileBindsExactNativeSource": true,
     "completedCleanupCiTrigger": "Preserve the concurrent main historical-only frozen783 audit workflow byte-for-byte. It grants no cleanup authority to a successor controller; current required code CI remains mandatory.",
-    "controllerIntegrationBase": "9ea7d6fea1b46f914b012dfcbef4e3d95043adea"
+    "controllerIntegrationBase": "cc30cf27784ae4493a2e092c9cf75defb3db3cea"
   },
   "priorNativeCandidates": [
     {
