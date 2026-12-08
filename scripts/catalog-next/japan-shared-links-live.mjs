@@ -10,6 +10,14 @@ const ORIGIN='https://avtocena.com',MAX_BYTES=4*1024**2,GRADES=['3.5','4','4.5',
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const need=(value,code)=>{if(!value)throw Error('japan_shared_links_live_'+code);};
+const httpFailureDetails=new WeakMap();
+function responseMimeCategory(response){
+ try{
+  const value=response.headers.get('content-type');if(typeof value!=='string'||!value.trim())return 'missing';
+  const mime=value.split(';',1)[0].trim().toLowerCase();
+  return mime==='application/json'?'json':['text/html','application/xhtml+xml'].includes(mime)?'html':mime.startsWith('text/')?'text':'other';
+ }catch{return 'missing';}
+}
 const ids=value=>value.items.map(row=>row.id);
 const incomplete=value=>value.partial===true||value.stale===true||value.interrupted===true||value.scanLimited===true||value.selectionIncomplete===true||value.sourceScopeComplete===false
  ||value.hasMore!==true&&(value.total===null||value.total!==value.items?.length);
@@ -81,8 +89,11 @@ export function initializeJapanSharedLinksTheme(){
 }
 export function japanSharedLinksFailureDiagnostic(error,{phase,viewport,budgetExceeded=false}){
  const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;
- return {phase,viewport,errorCode:budgetExceeded?'japan_shared_links_live_budget':
-  typeof message==='string'&&/^japan_shared_links_live_[a-z_]+$/.test(message)?message:'japan_shared_links_live_operation_failed'};
+ const errorCode=budgetExceeded?'japan_shared_links_live_budget':
+  typeof message==='string'&&/^japan_shared_links_live_[a-z_]+$/.test(message)?message:'japan_shared_links_live_operation_failed';
+ // Only the actual HTTP check can attach these bounded transport facts. Never
+ // copy arbitrary error properties, response bodies, raw MIME values or URLs.
+ return {phase,viewport,errorCode,...(errorCode==='japan_shared_links_live_http'?httpFailureDetails.get(error):undefined)};
 }
 // Routing disables the browser HTTP cache. Observe each loaded document at
 // both widths before the next real navigation, preserving the same request cap.
@@ -132,7 +143,13 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
  async function json(relative){admit();const url=new URL(relative,ORIGIN);need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'origin');
   report.apiRequests++;report.siteRequests++;
   const response=await fetcher(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(Math.min(30000,deadline-Date.now()))});
-  need(response.status===200&&/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''),'http');
+  const status=response.status;
+  if(!(status===200&&/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||''))){
+   const error=Error('japan_shared_links_live_http');
+   httpFailureDetails.set(error,{httpStatus:Number.isInteger(status)&&status>=100&&status<=599?status:null,
+    mimeCategory:responseMimeCategory(response),requestOrdinal:report.apiRequests});
+   throw error;
+  }
   const chunks=[];let size=0;for await(const chunk of response.body||[]){size+=chunk.byteLength;need(size<=MAX_BYTES,'response_size');chunks.push(Buffer.from(chunk));}
   return JSON.parse(Buffer.concat(chunks,size));
  }
