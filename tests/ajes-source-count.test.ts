@@ -112,19 +112,37 @@ function fixture(){
  return {state,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
 }
 
-test('actual count reader exposes positive candidate counts for all filter scopes using scalar COUNT only',async t=>{
+test('actual count reader preserves other filter candidate counts using scalar COUNT only',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=fixture();
- for(const params of [{},{powerTo:'160'},{budgetTo:'3000000'},{bodyType:'sedan'},{hasPrice:'yes'},{fuel:'petrol'},{drive:'awd'},{transmission:'automatic'},{color:'white'},{engineTo:'2000'},{pickup:true}]){
+ for(const params of [{},{powerTo:'160'},{budgetTo:'3000000'},{bodyType:'sedan'},{hasPrice:'yes'},{fuel:'petrol'},{transmission:'automatic'},{color:'white'},{engineTo:'2000'},{pickup:true}]){
   const summary=await read(params);
   assert.equal(summary.total,84);assert.equal(summary.upperBound,true);
   assert.equal(summary.sourceScopeComplete,sourceScope(state.queries.at(-1)));
   assert.equal(summary.sourceCountProof.requestedQueryHash,helpers.ajesRequestedCountQueryHash({market:'japan',...params}));
   assert.equal(Object.hasOwn(summary,'countProof'),false);
  }
- assert.equal(state.queries.length,11);assert.equal(state.zeroCalls,0);
+ assert.equal(state.queries.length,10);assert.equal(state.zeroCalls,0);
  assert.ok(state.queries.every(q=>q.aggregate==='count'&&q.countIdentity===undefined&&q.censusFields===undefined));
  assert.ok(state.queries.every(q=>q.page===undefined&&q.pageSize===undefined&&q.sort===undefined));
+});
+test('local drive never publishes a positive or retained candidate total, but a complete fresh source zero remains exact',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ for(const drive of ['awd','fwd','rwd','awd|fwd']){
+  const {state,read}=fixture();
+  state.source={total:600000,stale:false,observedAt};
+  assert.equal(await read({drive}),null);
+  assert.equal(await read({drive,page:2,after:'next'}),null);
+  assert.equal(state.queries.length,1,'the same scalar is reused, without a market walk');
+  assert.equal(state.zeroCalls,0);
+ }
+ const stale=fixture();stale.state.source={total:600000,stale:true,observedAt};
+ assert.equal(await stale.read({drive:'awd'}),null);
+ const zero=fixture();zero.state.source={total:0,stale:false,observedAt};
+ const exact=await zero.read({drive:'awd'});
+ assert.equal(exact.total,0);assert.equal(exact.upperBound,false);assert.equal(zero.state.zeroCalls,1);
+ assert.equal(await zero.read({drive:'awd',fuel:'petrol'}),null,'other source restrictions remain unproven');
+ assert.equal(zero.state.zeroCalls,1);
 });
 test('actual count reader caches fresh scalars across pagination and sort without extending their source date',async t=>{
  let current=now;t.mock.method(Date,'now',()=>current);

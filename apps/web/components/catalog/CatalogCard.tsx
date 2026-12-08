@@ -19,6 +19,7 @@ import { recyclingPowerInfo } from "../../lib/catalog/recycling-power";
 import { RecyclingPowerLabel } from "./RecyclingPower";
 import powerStyles from "./RecyclingPower.module.css";
 import { ElectricMotorIcon } from "./ElectricMotorIcon";
+import { SpecIcon } from "./OfferSpecTile";
 import { hasModificationSelection } from "@/lib/catalog/modification-contract";
 import { presentCatalogOffer } from "@/lib/catalog/presentation";
 import { catalogImageDeliveryUrl, rankedCatalogImageUrls } from "@/lib/catalog/image-quality";
@@ -132,6 +133,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const priceLabel = o.year ? `${o.year} г.` : "Год уточняется";
   const previewEngineCc = o.engineCc || offer.japanDeliveredPreview?.engineCc;
   const engineLabel = previewEngineCc ? `${previewEngineCc} см³` : isElectric ? "Электромотор" : o.fuelLabel;
+  const japanDriveLabel = normalizedOffer.market === "japan" && o.driveLabel && o.driveLabel !== "уточняется" ? o.driveLabel : null;
   const auctionPriceJpy=normalizedOffer.market==='japan'&&offer.japanCatalogPriceOrder==='auction'
     &&Number.isFinite(offer.japanAuctionPriceJpy)&&offer.japanAuctionPriceJpy>0?offer.japanAuctionPriceJpy:null;
 
@@ -141,7 +143,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       <IntentPrefetchLink href={href} eager={eagerPrefetch} className="ac-list-photo">{imageUrl?<CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>
       <div className="ac-list-identity"><IntentPrefetchLink href={href} eager={eagerPrefetch}><strong>{o.title}</strong></IntentPrefetchLink><span>{retro?"Ретро · ":""}{priceLabel} · {o.marketLabel}</span>{normalizedOffer.auctionName&&<small title={String(normalizedOffer.auctionName)}>Аукцион · {String(normalizedOffer.auctionName)}</small>}</div>
       <div className="ac-list-body"><span>{normalizedOffer.market==="japan"&&!isGreenCornerOffer(offer)?`Лот ${o.lotNumber||"уточняется"}`:o.transmissionLabel==="уточняется"?"КПП уточняется":o.transmissionLabel}</span>{(o.operational?.chassisCode||o.chassisCode)?<ChassisCopy code={String(o.operational?.chassisCode||o.chassisCode)}/>:<small>{o.bodyLabel&&o.bodyLabel!=="уточняется"?o.bodyLabel:"Кузов уточняется"}</small>}</div>
-      <div className="ac-list-engine"><span>{engineLabel}</span><small data-japan-supplier-power={supplierPowerLabel?"true":undefined} data-japan-power-unknown={unknownJapanPower||undefined}>{japanDiscoveryPowerLabel||(powerScenario?`${Math.round(powerScenario.horsepower)} л.с. · уточнить`:o.powerHp?`${Number(o.powerHp).toLocaleString("ru-RU")} л.с.`:japanPowerLabel||powerDisplay?.thirtyMinuteLabel||"Мощность уточняется")}</small><small>{o.driveLabel==="уточняется"?"Привод уточняется":o.driveLabel}</small></div>
+      <div className="ac-list-engine"><span>{engineLabel}</span><small data-japan-supplier-power={supplierPowerLabel?"true":undefined} data-japan-power-unknown={unknownJapanPower||undefined}>{japanDiscoveryPowerLabel||(powerScenario?`${Math.round(powerScenario.horsepower)} л.с. · уточнить`:o.powerHp?`${Number(o.powerHp).toLocaleString("ru-RU")} л.с.`:japanPowerLabel||powerDisplay?.thirtyMinuteLabel||"Мощность уточняется")}</small>{japanDriveLabel?<small data-japan-drive={o.drive} aria-label={`Привод: ${japanDriveLabel}`}><span className="inline-flex items-center gap-1.5"><SpecIcon name="drive" className="h-3.5 w-3.5 shrink-0"/><span>{japanDriveLabel}</span></span></small>:<small>{o.driveLabel==="уточняется"?"Привод уточняется":o.driveLabel}</small>}</div>
       <div className="ac-list-mileage"><span>{Number.isFinite(o.mileageKm)?`${Number(o.mileageKm).toLocaleString("ru-RU")} км`:"Пробег уточняется"}</span></div>
       <div className="ac-list-price">{selectionRequired?<strong>Выбрать модификацию</strong>:<CatalogPrice showSaleDate offer={displayOffer} label="" dense deliveryCity={deliveryCity} priceClassName="text-[18px]"/>}</div>
     </div><FavoriteToggle offerId={o.id} compact snapshot={snapshot} className="ac-list-favorite"/>
@@ -164,7 +166,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
           </div> : null}
           {selectionRequired ? <div><p className="text-xs text-white/55">{priceLabel}</p><p className="mt-1 text-base font-black text-white">Выбрать модификацию</p></div> : <CatalogPrice offer={displayOffer} label={priceLabel} dense={dense} deliveryCity={deliveryCity} priceClassName={dense ? "text-[15px] sm:text-[20px] md:text-[22px]" : "text-[20px] sm:text-[22px]"} />}
           <div className={`${powerInfo?.borderline ? powerStyles.wrapChips : ""} flex flex-nowrap overflow-x-auto whitespace-nowrap font-bold text-white/58 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${dense ? "mt-2 gap-1 text-[8px] sm:mt-3 sm:gap-2 sm:text-[11px]" : "mt-3 gap-2 text-[11px]"}`}>
-            {normalizedOffer.market === "japan" && o.driveLabel && o.driveLabel !== "уточняется" ? <span className={tagClass} data-japan-drive={o.drive} title="Привод">{o.driveLabel}</span> : null}
+            {japanDriveLabel ? <span className={tagClass} data-japan-drive={o.drive} title="Привод" aria-label={`Привод: ${japanDriveLabel}`}><SpecIcon name="drive" className={dense ? "h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" : "h-3.5 w-3.5 shrink-0"}/><span>{japanDriveLabel}</span></span> : null}
             <span className={tagClass} data-catalog-mileage title={Number.isFinite(o.mileageKm)&&o.mileageKm>=0?'Пробег':'Пробег не указан'} aria-label={Number.isFinite(o.mileageKm)&&o.mileageKm>=0?`Пробег: ${new Intl.NumberFormat('ru-RU').format(o.mileageKm)} км`:'Пробег не указан'}><MileageIcon dense={dense}/><span>{Number.isFinite(o.mileageKm)&&o.mileageKm>=0?`${new Intl.NumberFormat('ru-RU').format(o.mileageKm)} км`:'—'}</span></span>
             <span className={tagClass}><EngineIcon dense={dense} fuel={!previewEngineCc && !isElectric} electric={isElectric} /><span>{engineLabel}</span></span>
             {japanDiscoveryPowerLabel

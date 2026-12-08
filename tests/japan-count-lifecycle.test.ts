@@ -54,7 +54,7 @@ test('the general Japan page shares one independent COUNT through append and sor
  }
 });
 
-test('a filtered count-only request sends budget, power, model, source filters and city together',async t=>{
+test('a drive count-only request sends all conditions but rejects the unrelated source aggregate',async t=>{
  t.mock.method(Date,'now',()=>freshNow);
  const canonical={bodyType:'sedan',budgetTo:'1800000',city:'Казань',drive:'awd',fuel:'petrol',make:'Audi',market:'japan',model:'A4',powerTo:'160',yearFrom:'2020'};
  let reads=0;
@@ -63,9 +63,22 @@ test('a filtered count-only request sends budget, power, model, source filters a
   assert.deepEqual(Object.fromEntries(query),{...canonical,countOnly:'1'});
   return response(summary(canonical,592));
  });
- const result=await readJapanCountSummary({brand:'Audi',body:'sedan',budget:'1800000',city:'Казань',drive:'awd',fuel:'petrol',model:'A4',powerTo:'160',yearFrom:'2020',page:'2',after:'old'});
- assert.equal(reads,1);assert.equal(result.total,592);
- assert.equal(result.sourceCountProof?.requestedQueryHash,hash(JSON.stringify(canonical)));
+ await assert.rejects(readJapanCountSummary({brand:'Audi',body:'sedan',budget:'1800000',city:'Казань',drive:'awd',fuel:'petrol',model:'A4',powerTo:'160',yearFrom:'2020',page:'2',after:'old'}),/japan_count_unavailable/);
+ assert.equal(reads,1);
+ assert.equal(cachedJapanCountSummary(japanCountQueryKey(canonical)),null);
+});
+
+test('retained drive source totals cannot reappear, while a genuine complete SSR count is kept',async t=>{
+ t.mock.method(Date,'now',()=>freshNow);
+ const params={city:'Кемерово',market:'japan',drive:'awd'},key=japanCountQueryKey(params);
+ const source=summary(JSON.parse(key),600000);
+ assert.equal(rememberJapanCountSummary(key,source),null);
+ assert.equal(cachedJapanCountSummary(key),null);
+ const exact={total:3,stale:false,observedAt,upperBound:false};
+ assert.deepEqual(rememberJapanCountSummary(key,exact),exact);
+ assert.deepEqual(rememberJapanCountSummary(key,source),exact,'an unrelated late source total cannot replace admitted evidence');
+ t.mock.method(globalThis,'fetch',async()=>assert.fail('fresh complete SSR count needs no extra scalar'));
+ assert.deepEqual(await readJapanCountSummary(params),exact);
 });
 
 test('a late response from an obsolete filter cannot publish into the new filter, and identical subscribers share a read',async t=>{
