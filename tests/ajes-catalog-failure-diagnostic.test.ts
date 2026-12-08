@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
+import {unavailableAjesCountResult} from '../apps/web/lib/catalog/ajes-count-unavailable';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery} from '../apps/web/lib/catalog/ajes-query';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
@@ -66,7 +67,7 @@ function fixture(){
   publicOffer:(row:any)=>{calls.projection++;return hooks.projection(row);},japanPowerFilterSummary:()=>({}),
  },'readAjesCatalogPage');
  const route=loadFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
-  japanCatalogSearchParams,
+  japanCatalogSearchParams,unavailableAjesCountResult,
   selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCatalogPage:readPage,
   readAjesCountSummary:()=>hooks.count(),exactAjesCount:(summary:any)=>summary.total,
   ...errors,NextResponse:{json:(body:unknown,init?:ResponseInit)=>hooks.json(body,init)},
