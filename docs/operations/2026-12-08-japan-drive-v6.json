@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-query-compatibility-v6",
   "date": "2026-12-08",
-  "status": "native_verified_japan_first_controller_ci_pending",
+  "status": "code127_rolled_back_v7_local_only_preparation",
   "runtime": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
   "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
   "directParent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
@@ -91,7 +91,7 @@
       "runtimeDiffSha256": "3b24cb7965ce2c54760c99883ba36ccbb8d9a79945ff909d82e2ee77af8b90cf",
       "pricingToServingDiffSha256": "055ac1e3512f0716b4beb271b907665c132435c94e6d654717080b56e671cfd7",
       "reviewedFiles": 128,
-      "exactCommitBasedProof": "pending_required_controller_ci",
+      "exactCommitBasedProof": "passed_required_controller_ci_363",
       "independentReviewSha256": "b70740691f4ea205466346f4f3c14e9a6b76c0924701bd2ed71605234504a368",
       "bindingEvidenceSha256": "bef1e7204fca9dfdb72bf9a70d5d6efa28f3987486a4a859ceeff800717e33df",
       "terminalHistory": "Exact CODE126 resolved rollback recheck only; no deployment/start/recovery authority for old82ae.",
@@ -109,6 +109,71 @@
         "skipped": 33,
         "failure": "Stale exact V5 reader pin in catalog-next-georgia-gallery-install.test.mjs; native checkout/browser stages were not reached.",
         "artifacts": 0
+      },
+      "requiredCi": {
+        "runId": "48033010673",
+        "runNumber": 363,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48033010673",
+        "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+        "controllerTree": "bf8a0a818aba7c076f71886326ca0b3c7c525a23",
+        "status": "completed",
+        "conclusion": "success",
+        "updatedAt": "2026-12-08T09:59:40Z",
+        "controllerTests": {
+          "tests": 7969,
+          "pass": 7936,
+          "fail": 0,
+          "skipped": 33
+        },
+        "nativeTests": {
+          "tests": 1261,
+          "pass": 1261,
+          "fail": 0,
+          "skipped": 0
+        },
+        "typecheck": "passed in successful required native step24",
+        "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+        "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+        "reviewedNativeManifestSha256": "f5fbac5afb354ca61279e64514021683881e4384ae2d3e02fcd883da3f11c526",
+        "actualArtifacts": {
+          "count": 4,
+          "totalBytes": 3378579,
+          "uniqueFiles": 32,
+          "fullyDecodedPngs": 18,
+          "sizeDigestCrcAndPathChecksPassed": true,
+          "sourceReaderProofReconstructionPassed": true,
+          "existingPredicatesUnchanged": true,
+          "items": [
+            {
+              "id": 16156535561,
+              "name": "georgia-recommendations-code-evidence",
+              "bytes": 1085907,
+              "sha256": "2b99372c6d43361575483ac5c193c9372a4ebe5d0d89fe4a1ed1146ecc99a7f5"
+            },
+            {
+              "id": 16156161179,
+              "name": "japan-drive-code-evidence",
+              "bytes": 119398,
+              "sha256": "c53720a0ebff23264bd1ecedc5a3104c0189f14f4b55d8365763c8109a07d992"
+            },
+            {
+              "id": 16155187646,
+              "name": "georgia-local-code-evidence",
+              "bytes": 1623656,
+              "sha256": "4525ebfa2e4df46b6efc36ef13d16084469516e6274e190f32cdb7f967e5dd8d"
+            },
+            {
+              "id": 16154953053,
+              "name": "japan-shared-links-code-evidence",
+              "bytes": 549618,
+              "sha256": "3348f80bb72f67cc80cb7beb9f6b40305eb7258067206995d11e2120b0bc19d5"
+            }
+          ]
+        },
+        "terminalSummarySha256": "236d9d29757eeb76fc38a445cdf71aaa1eac856982ec2c4ccf76da50cc38f153",
+        "artifactAuditSha256": "071c7dfc6a2e20c7c9afcb931cf9a29c64c9283cc7937d887ac825c1a69c3bb2",
+        "zipAuditSha256": "28a19196bdafdac50a1dcff3ee8f1c54c29adb5de0bb3318bc156c999539f838",
+        "evidenceScope": "Actual CI artifacts and controlled fixtures; not production acceptance."
       }
     }
   },
@@ -121,7 +186,7 @@
     "reason": "One stale FWD canonical-query golden; corrected without changing non-drive goldens or aliasing old drive caches."
   },
   "productionAcceptance": false,
-  "requiredNext": "Required exact controller CI and all existing actual public AWD/FWD/shared-link/city/pagination/Back/retention checks in one fresh reviewed release; no automatic retry of the failed CODE126.",
+  "requiredNext": "Prepare and independently verify V7 with the unchanged ordinary source query and existing local drive resolver/reference. A new exact native/controller CI and actual release-bound live acceptance remain required. Do not retry CODE127 or bypass visitor restrictions, cooldowns, quotas or cache age.",
   "controllerSelection": {
     "ownerOrder": "Japan drive first, followed by a gallery successor preserving accepted Japan work.",
     "recordedPriorityCommit": "264b4efdf8dead3a47d14b18c50bab9d8618c524",
@@ -137,7 +202,7 @@
       "scripts/catalog-next/georgia-gallery-install.mjs"
     ],
     "unchanged": "Native5788, source/pricing/live acceptance predicates, all data-host guards, standalone gallery41 preparation, CODE125/CODE126 terminal-only history.",
-    "requiredControllerCi": "pending",
+    "requiredControllerCi": "success",
     "productionAcceptance": false,
     "selectedPlanSha256": "b63a5c6bdfe3dd2e0fb9f5b5d8b410a2ac1a3cac8d58685dee410d5a1bbdb0e5",
     "independentReviewSha256": "53ff35b9bbbec1d2ca61a2d094da0da8bf6f4012659741490a51bfcc2be8d255",
@@ -186,5 +251,144 @@
       "reviewSha256": "36384daa441b7f33d2d61d72307f79ec469bd849563ec43dbdbc1d56e7b7aebc",
       "assertionsByteIdentical": true
     }
-  }
+  },
+  "currentRelease": {
+    "runId": "48035574742",
+    "runNumber": 127,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48035574742",
+    "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+    "approvedSourceSha": "8539356dbc21f531a143b409c262c42b74cab799",
+    "markerSha": "d75abd012909dcd27c3f745c4c83f9fd577742e7",
+    "markerTree": "e2dadc1dcce1c4e9dec73d9d7eff1c1cef2fbf1a",
+    "markerOnlyDiffVerified": true,
+    "soleParent": "8539356dbc21f531a143b409c262c42b74cab799",
+    "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+    "observedAt": "2026-12-08T10:35:47Z",
+    "observedStatus": "completed",
+    "conclusion": "failure",
+    "productionAcceptance": false,
+    "terminal": {
+      "status": "rolled_back",
+      "completed": false,
+      "finishedAt": "2026-12-08T10:35:24.628Z",
+      "errorCode": "china_daily_release_japan_drive_live_binding"
+    },
+    "imageId": "sha256:d82448ac3e04e9898e14ad8e909f0edc15cec6654a34b7643a9ff1347067d5de",
+    "actualAcceptedAt": null,
+    "published": false,
+    "retainedImageId": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+    "leaseReleased": true,
+    "recovered": true,
+    "strictArtifactAudit": {
+      "status": "executed_acceptance_failed",
+      "passed": false,
+      "evidence": "2026-12-08-japan-drive-code127-rollback.json",
+      "sha256": "a8b4ddbf184e791ea6e90bae7b69f54ffcc3a9d476fc13f00da2269a2f283e1a"
+    },
+    "actualLive": {
+      "georgia": {
+        "reportedPassed": true,
+        "predicatePassed": true,
+        "checkedAt": "2026-12-08T10:33:34.753Z",
+        "apiRequests": 6,
+        "siteRequests": 91
+      },
+      "recommendations": {
+        "reportedPassed": true,
+        "predicatePassed": true,
+        "checkedAt": "2026-12-08T10:34:22.725Z",
+        "apiRequests": 13,
+        "siteRequests": 200,
+        "observations": 2,
+        "screenshots": 2
+      },
+      "shared": {
+        "reportedPassed": true,
+        "predicatePassed": true,
+        "checkedAt": "2026-12-08T10:33:59.281Z",
+        "apiRequests": 11,
+        "siteRequests": 310,
+        "observations": 10,
+        "countCase": "unknown_preserved",
+        "countSemanticsPassed": true,
+        "paginationCase": "next_page",
+        "firstPageRows": 24,
+        "secondPageRows": 24
+      },
+      "drive": {
+        "reportedPassed": false,
+        "predicatePassed": false,
+        "checkedAt": "2026-12-08T10:34:28.991Z",
+        "apiRequests": 2,
+        "siteRequests": 2,
+        "elapsedMs": 3570,
+        "observations": 0,
+        "completedSelections": 0,
+        "failureDiagnostic": {
+          "phase": "awd_api",
+          "viewport": null,
+          "errorCode": "japan_drive_live_http"
+        },
+        "exactPublicHttpStatus": null,
+        "exactPublicContentType": null,
+        "fwdApiReached": false,
+        "browserReached": false,
+        "phaseEvidence": {
+          "controllerFile": "scripts/catalog-next/japan-drive-live.mjs",
+          "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+          "sourceSha256": "9a560527d298b4af92c957c4e9cccff88df9022914d1b77ddf19f25bbfffa5a4",
+          "sequence": "health JSON GET, AWD JSON GET, FWD JSON GET, then browser. HTTP guard requires status200 and application/json; exported failure does not reveal which condition failed."
+        }
+      }
+    },
+    "cleanup": {
+      "status": "completed",
+      "appImage": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+        "imageId": "sha256:d82448ac3e04e9898e14ad8e909f0edc15cec6654a34b7643a9ff1347067d5de",
+        "witnessSha256": "ea4d99341563445c0574bbee073048fc1c92bcaa16a439a64c4be669106725c5",
+        "diskFreeBytesBefore": 25382969344,
+        "diskFreeBytesAfter": 26578153472,
+        "measuredFreeBytesChange": 1195184128,
+        "reason": "exact_terminal_image"
+      },
+      "beforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
+        "imageId": "sha256:4995e5f72df41898582df601c7154df7e64a3a02fdc758eb59657e346f5807a2",
+        "witnessSha256": "86919cab48ffc763c46ac0a7e761a5ba87d30e311dc02fb15dc4368e44a034f5",
+        "diskFreeBytesBefore": 26579660800,
+        "diskFreeBytesAfter": 26579660800,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "retentionPreserved": true
+    },
+    "postReleaseHealth": {
+      "observedBy": "release owner, independently of this offline audit",
+      "startedAt": "2026-12-08T10:37:07.908867+00:00",
+      "finishedAt": "2026-12-08T10:37:12.563978+00:00",
+      "status": 200,
+      "ok": true,
+      "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "responseSha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+      "evidenceFileSha256": "7b8c6c68066a188a885e01b033b26b38c81ecfa3b79a5f13cdbd4041f24c0638"
+    },
+    "note": "Actual failed CODE127 evidence: first AWD request failed; FWD/browser were not reached. Source LIST returned HTTP500; its cause is unestablished. Successful controlled fixtures and other live predicates do not override failed drive acceptance."
+  },
+  "actualCode127Failure": "2026-12-08-japan-drive-code127-rollback.json"
 }

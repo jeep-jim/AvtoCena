@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code127-rollback-closeout-v1",
+  "runId": "48035574742",
+  "runNumber": 127,
+  "attempt": 1,
+  "markerSha": "d75abd012909dcd27c3f745c4c83f9fd577742e7",
+  "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+  "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+  "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+  "accepted": false,
+  "published": false,
+  "nativeConclusion": "failure",
+  "cycleCompleted": false,
+  "status": "rolled_back",
+  "finishedAt": "2026-12-08T10:35:24.628Z",
+  "errorCode": "china_daily_release_japan_drive_live_binding",
+  "immutableAudits": {
+    "version": 1,
+    "kind": "actual-code127-auditor-execution-v1",
+    "approvedControllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+    "markerSha": "d75abd012909dcd27c3f745c4c83f9fd577742e7",
+    "runId": "48035574742",
+    "attempt": 1,
+    "nativeConclusion": "failure",
+    "executions": [
+      {
+        "auditor": "python_strict",
+        "exitCode": 1,
+        "output": "{\"passed\": false, \"nativeReleaseObserved\": false, \"errorCode\": \"native_run_binding\"}\n",
+        "wallTimeSeconds": 0.41805734,
+        "outputSha256": "19fa528c404173356583e1b9c18e9d6424b0c0a54d2e9b545e2a0e2578b8ee08",
+        "errorCode": "native_run_binding"
+      },
+      {
+        "auditor": "application_javascript",
+        "exitCode": 1,
+        "output": "{\"passed\":false,\"errorCode\":\"audit_cycle_acceptance\"}\n",
+        "wallTimeSeconds": 0.007502913,
+        "outputSha256": "46a4b5ef848cfd39627f51fe837f4cd9e913e43a37bf6692c35d4a5459ded2b1",
+        "errorCode": "audit_cycle_acceptance"
+      }
+    ],
+    "strictReportSha256": "a42cb69245a2008a24c2e13c61132068360061eb88e49a7bc677b215ac635dd6",
+    "applicationAcceptanceOutputCreated": false,
+    "predicatesChanged": false,
+    "overallAcceptance": false,
+    "terminalIntakeSummarySha256": "526fca0042d017dfd679a11bcb1e56a01b7ae168767c8fbbd801edd0d7deeee4",
+    "sourceOrProductionRequests": 0
+  },
+  "archiveIntegrity": {
+    "archives": 5,
+    "extractedFiles": 42,
+    "allDigestsMatch": true,
+    "extractedSafely": true,
+    "allZipCrcPassed": true,
+    "fullyDecodedPngs": 20,
+    "allPixelsDecoded": true,
+    "intakeSha256": "526fca0042d017dfd679a11bcb1e56a01b7ae168767c8fbbd801edd0d7deeee4",
+    "extractionSha256": "f455cbc5fb2cabe038ccfe50bc9dcd5c8d231524053e7c5348e409312abed409"
+  },
+  "live": {
+    "georgia": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "checkedAt": "2026-12-08T10:33:34.753Z",
+      "apiRequests": 6,
+      "siteRequests": 91
+    },
+    "recommendations": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "checkedAt": "2026-12-08T10:34:22.725Z",
+      "apiRequests": 13,
+      "siteRequests": 200,
+      "observations": 2,
+      "screenshots": 2
+    },
+    "shared": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "checkedAt": "2026-12-08T10:33:59.281Z",
+      "apiRequests": 11,
+      "siteRequests": 310,
+      "observations": 10,
+      "countCase": "unknown_preserved",
+      "countSemanticsPassed": true,
+      "paginationCase": "next_page",
+      "firstPageRows": 24,
+      "secondPageRows": 24
+    },
+    "drive": {
+      "reportedPassed": false,
+      "predicatePassed": false,
+      "checkedAt": "2026-12-08T10:34:28.991Z",
+      "apiRequests": 2,
+      "siteRequests": 2,
+      "elapsedMs": 3570,
+      "observations": 0,
+      "completedSelections": 0,
+      "failureDiagnostic": {
+        "phase": "awd_api",
+        "viewport": null,
+        "errorCode": "japan_drive_live_http"
+      },
+      "exactPublicHttpStatus": null,
+      "exactPublicContentType": null,
+      "fwdApiReached": false,
+      "browserReached": false,
+      "phaseEvidence": {
+        "controllerFile": "scripts/catalog-next/japan-drive-live.mjs",
+        "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+        "sourceSha256": "9a560527d298b4af92c957c4e9cccff88df9022914d1b77ddf19f25bbfffa5a4",
+        "sequence": "health JSON GET, AWD JSON GET, FWD JSON GET, then browser. HTTP guard requires status200 and application/json; exported failure does not reveal which condition failed."
+      }
+    }
+  },
+  "narrowEvidenceChecks": {
+    "sourceProofPassed": true,
+    "pricingProofPassed": true,
+    "imageFixtureAndCompatibilityPredicatePassed": true,
+    "observationBinding": {
+      "sameNonce": true,
+      "sameGeneration": true,
+      "sameOracle": true,
+      "sameGeorgiaTarget": true,
+      "withinJobWindow": true
+    },
+    "comparisonContext": "Actual report generation/oracle/Georgia target and cycle timing nonce; failed cycle has no accepted generation. This does not reconstruct private host PLAN or override terminal failure.",
+    "privateStateRead": false,
+    "rawOracleBytesRead": false,
+    "releaseAcceptanceOverride": false
+  },
+  "nativeFixtures": {
+    "georgia": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "cases": 6,
+      "screenshots": 4,
+      "proofSha256": "f269d857e034bb34dd932c9f6b44e771736e1f87c1299a1ff47200cf4fd176e0",
+      "reportSha256": "61b816fd1d48972067ec878352a61b8a0744a5ccc929b4e77a3ad0486db6c3e4"
+    },
+    "recommendations": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "cases": 4,
+      "screenshots": 4,
+      "proofSha256": "50b02a303e391eceac6bd483396fe469ef67976d0436d95234a0e9dbacd20b40",
+      "reportSha256": "ac48dc7aa6e86024aec31e6279642688c4c6bac3e519b1f87f1125accb4f5f4a"
+    },
+    "shared": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "cases": 10,
+      "screenshots": 8,
+      "proofSha256": "04bf8ae9d0e5eda8c2a32224720aef7b27f6cdce8b2a091631cf54a25cba102d",
+      "reportSha256": "377882013bb531cd7e28583aeb139cb2009a8f5038740abbc748de3999a557c7"
+    },
+    "drive": {
+      "reportedPassed": true,
+      "predicatePassed": true,
+      "cases": 6,
+      "screenshots": 2,
+      "proofSha256": "a760fe7b80e4489eddc116c70184ae895d90a073a707a4e996dcd7ff62202bb9",
+      "reportSha256": "80fadfefbd3f65a6b9fd2808a661167ad104f01d389de397a3012ed62ea96375"
+    }
+  },
+  "inheritedGeorgiaRuntimeTests": 13,
+  "screenshotScope": {
+    "controlledNativeFixturePngs": 18,
+    "actualGeorgiaRecommendationsPngs": 2,
+    "actualJapanDriveBrowserObservations": 0
+  },
+  "preservation": {
+    "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "retainedImageExpectedByImmutableAdapter": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+    "rollbackReportedRecovered": true,
+    "leaseReleased": true,
+    "retentionReportedPreserved": true,
+    "georgiaTargetVerifiedInLivePredicates": {
+      "generationId": "gen_georgia_48010990342_1",
+      "manifestSha256": "88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171"
+    },
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingProjection": {
+      "formulasUnchanged": true,
+      "nonDriveCalculationBytesUnchanged": true,
+      "chinaPricingUnchanged": true,
+      "koreaPricingUnchanged": true,
+      "uaePricingUnchanged": true,
+      "greenPricingUnchanged": true,
+      "georgiaPricingUnchanged": true,
+      "acceptedEncyclopediaDataPreserved": true
+    },
+    "postRollbackHealth": {
+      "observedBy": "release owner, independently of this offline audit",
+      "startedAt": "2026-12-08T10:37:07.908867+00:00",
+      "finishedAt": "2026-12-08T10:37:12.563978+00:00",
+      "status": 200,
+      "ok": true,
+      "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "responseSha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+      "evidenceFileSha256": "7b8c6c68066a188a885e01b033b26b38c81ecfa3b79a5f13cdbd4041f24c0638"
+    }
+  },
+  "cleanupBeforeReserve": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "already_absent",
+    "uncertain": false,
+    "imagesRemoved": 0,
+    "runtimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
+    "imageId": "sha256:4995e5f72df41898582df601c7154df7e64a3a02fdc758eb59657e346f5807a2",
+    "witnessSha256": "86919cab48ffc763c46ac0a7e761a5ba87d30e311dc02fb15dc4368e44a034f5",
+    "diskFreeBytesBefore": 26579660800,
+    "diskFreeBytesAfter": 26579660800,
+    "measuredFreeBytesChange": 0,
+    "reason": "already_absent"
+  },
+  "cleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "imageId": "sha256:d82448ac3e04e9898e14ad8e909f0edc15cec6654a34b7643a9ff1347067d5de",
+    "witnessSha256": "ea4d99341563445c0574bbee073048fc1c92bcaa16a439a64c4be669106725c5",
+    "diskFreeBytesBefore": 25382969344,
+    "diskFreeBytesAfter": 26578153472,
+    "measuredFreeBytesChange": 1195184128,
+    "reason": "exact_terminal_image"
+  },
+  "cycleZeroCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "counterBoundary": "Cycle counters exclude public live-validator requests; zero cycle sourceRequests is not evidence of zero supplier traffic during public validation.",
+  "savedSourceObservationSummary": {
+    "path": "source-failure-observed-summary.json",
+    "sha256": "12a73e451b26684ec75e1c20df3b717ac4e7c99ede049107a1d557cc80592341",
+    "originalSourceReportSha256": "35a8d0f440a98c0842e77a419c6321ba5cca1c31d391f983152af8d0293ad5c6",
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T10:34:26.986Z",
+        "finishedAt": "2026-12-08T10:34:27.147Z",
+        "kind": "list",
+        "outcome": "http_500",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 500,
+        "providerCode": null,
+        "sqlSha256": "972fbfec4e5f6c26a0f024d2a7e4c7bb60a9d487ce03907ebacef2c7837c3c55",
+        "sqlBytes": 1549,
+        "responseValidation": {
+          "version": 1,
+          "phase": "http_status",
+          "code": "non_success_status",
+          "httpBodyKeys": [
+            "inspectedBytes",
+            "truncated",
+            "stop",
+            "gzip",
+            "sqlSyntax",
+            "unknownColumn",
+            "unsupportedQuery",
+            "accessRefusal",
+            "credentialError",
+            "shortBotOrBan"
+          ],
+          "httpBody": {
+            "inspectedBytes": 0,
+            "truncated": false,
+            "gzip": false,
+            "sqlSyntax": false,
+            "unknownColumn": false,
+            "unsupportedQuery": false,
+            "accessRefusal": false,
+            "credentialError": false,
+            "shortBotOrBan": false,
+            "stop": "complete"
+          }
+        }
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T10:26:24.551Z",
+        "finishedAt": "2026-12-08T10:26:24.733Z",
+        "kind": "count",
+        "outcome": "visitor_restricted",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": "bot",
+        "sqlSha256": "dfdd6a2e1ab3b028aa880723069b55b7b1f2bd4c180bc73bd1e2051c92b14a4a",
+        "sqlBytes": 3542
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T10:34:26.986Z",
+        "finishedAt": "2026-12-08T10:34:27.147Z",
+        "kind": "list",
+        "outcome": "http_500",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 500,
+        "providerCode": null,
+        "sqlSha256": "972fbfec4e5f6c26a0f024d2a7e4c7bb60a9d487ce03907ebacef2c7837c3c55",
+        "sqlBytes": 1549,
+        "responseValidation": {
+          "version": 1,
+          "phase": "http_status",
+          "code": "non_success_status",
+          "httpBodyKeys": [
+            "inspectedBytes",
+            "truncated",
+            "stop",
+            "gzip",
+            "sqlSyntax",
+            "unknownColumn",
+            "unsupportedQuery",
+            "accessRefusal",
+            "credentialError",
+            "shortBotOrBan"
+          ],
+          "httpBody": {
+            "inspectedBytes": 0,
+            "truncated": false,
+            "gzip": false,
+            "sqlSyntax": false,
+            "unknownColumn": false,
+            "unsupportedQuery": false,
+            "accessRefusal": false,
+            "credentialError": false,
+            "shortBotOrBan": false,
+            "stop": "complete"
+          }
+        }
+      }
+    ]
+  },
+  "causeBoundary": "Saved provider LIST HTTP500 is separate from the unexported public HTTP status/MIME. Its body has zero inspected bytes; provider cause is unknown. Earlier count visitor_restricted/bot is a separate event and does not establish causation. Exact offline SQL correlation is handled separately.",
+  "reportHashes": {
+    "cycle": "710585929bae98b7f5418c5cc0fbb8198f63534b310fbad56ab334411e8c4b77",
+    "image": "1467277234e157f52c318acca47fde7bf453c9c9148d138aeea88487d69866d1",
+    "storage": "3ad5d761903b60e756df9e3cd411aa3160d488c217c9f0d30a1482c47826ed19",
+    "georgia": "0c73d217e81655ff5513178d6327d3435cde108623bb786e050caf08e323ef72",
+    "recommendations": "f57f8cd5fbbc1ee8a62bffc8c846ac8fd0d52ce75db5c7addad53cbb4abe0d6b",
+    "shared": "8afcd80d9388b33789c1ec8c1da7958bdfc30c477b9604d6a80bb37b36e9cecd",
+    "drive": "39326dd4ec6ca3c94a29f5da3a1ddc75547be87a9ee25453810cc07eef78a2fc"
+  },
+  "auditSideEffects": {
+    "sourceRequests": 0,
+    "siteRequests": 0,
+    "workflowRuns": 0,
+    "fixtureRuns": 0,
+    "repositoryWrites": 0,
+    "artifactCodeExecuted": false
+  },
+  "workflowUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48035574742",
+  "exactOfflineQueryCorrelation": {
+    "evidenceSha256": "4daea5d6af2343d33515df4a032ce6ee0973027aabba5c2dd93f878e450a4a5b",
+    "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
+    "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "acceptedSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "fixedQueryClock": "2026-12-08T10:34:26.986Z",
+    "observerInput": {
+      "table": "stats",
+      "page": 1,
+      "pageSize": 24,
+      "drive": "awd",
+      "sort": "totalRub"
+    },
+    "queries": {
+      "runtime5788Awd": {
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "drive": "awd",
+          "sort": "totalRub"
+        },
+        "wire": {
+          "bytes": 1549,
+          "sha256": "972fbfec4e5f6c26a0f024d2a7e4c7bb60a9d487ce03907ebacef2c7837c3c55"
+        },
+        "canonical": {
+          "bytes": 5760,
+          "sha256": "94f5abb46c207b2a76d75269341145f60bd8e11b3fac6a0ef2c46ff9a616471d"
+        },
+        "kind": "list",
+        "page": 1,
+        "pageSize": 24,
+        "hasFuelPredicate": false
+      },
+      "runtime5788Ordinary": {
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "sort": "totalRub"
+        },
+        "wire": {
+          "bytes": 3568,
+          "sha256": "752369d497a06ddf79d0e99092c8524a8214b434c29441787b38665d13596b40"
+        },
+        "canonical": {
+          "bytes": 5603,
+          "sha256": "4dd00dd7074c1d34fdcdff19b8a397d602ac88b758ef2326937ed5ed559adf8a"
+        },
+        "kind": "list",
+        "page": 1,
+        "pageSize": 24,
+        "hasFuelPredicate": false
+      },
+      "acceptedF0Awd": {
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "drive": "awd",
+          "sort": "totalRub"
+        },
+        "wire": {
+          "bytes": 3582,
+          "sha256": "9459be1c8ff36501a497e665788919c3e537c154b18c30a95feba807b07a7ee8"
+        },
+        "canonical": {
+          "bytes": 7793,
+          "sha256": "9cb99c374691f1985a92a8bdc1b2f37d96b50a4cde2581bc90ab05b786cba850"
+        },
+        "kind": "list",
+        "page": 1,
+        "pageSize": 24,
+        "hasFuelPredicate": false
+      },
+      "acceptedF0Ordinary": {
+        "input": {
+          "table": "stats",
+          "page": 1,
+          "pageSize": 24,
+          "sort": "totalRub"
+        },
+        "wire": {
+          "bytes": 3568,
+          "sha256": "752369d497a06ddf79d0e99092c8524a8214b434c29441787b38665d13596b40"
+        },
+        "canonical": {
+          "bytes": 5603,
+          "sha256": "4dd00dd7074c1d34fdcdff19b8a397d602ac88b758ef2326937ed5ed559adf8a"
+        },
+        "kind": "list",
+        "page": 1,
+        "pageSize": 24,
+        "hasFuelPredicate": false
+      }
+    },
+    "exactSavedHashAndLengthMatch": true,
+    "ordinaryWireIdenticalToAcceptedF0": true,
+    "ordinaryCanonicalIdenticalToAcceptedF0": true,
+    "betweenAcceptedF0And5788OnlyDrivePredicateChanged": true,
+    "requiredChange": "Remove both the drive SQL predicate and the q.drive-specific heavy-exclusion branch from source query construction. Keep requested drive in local classification, filtering, count semantics and cursor binding.",
+    "networkCalls": 0,
+    "limits": [
+      "Exact SQL construction matches the saved slot; no unique public visitor/request binding is present in that slot.",
+      "The saved HTTP500 body has inspectedBytes=0; this comparison does not prove why the provider returned HTTP500.",
+      "The earlier count bot record is a distinct query and is not treated as the cause of the AWD failure.",
+      "Ordinary-query equivalence proves an existing accepted-code construction path, not current provider success; no ordinary query was sent."
+    ]
+  },
+  "next": "Prepare and independently verify V7 with the unchanged ordinary source query and existing local drive resolver/reference. A new exact native/controller CI and actual release-bound live acceptance remain required. Do not retry CODE127 or bypass visitor restrictions, cooldowns, quotas or cache age.",
+  "evidenceFileSha256": "a8b4ddbf184e791ea6e90bae7b69f54ffcc3a9d476fc13f00da2269a2f283e1a"
+}
