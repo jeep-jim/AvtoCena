@@ -3,7 +3,7 @@
   "kind": "georgia-full-gallery-recovery-v1",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "complete_saved_capture_undergoing_photo_only_preparation",
+  "status": "photo_data_installed_ui_cap_and_unknown_gallery_review_pending",
   "completed": false,
   "authorization": {
     "allAvailableGeorgiaPhotos": true,
@@ -350,8 +350,160 @@
     }
   },
   "runtimeInstallation": null,
-  "galleryDataInstallation": null,
-  "actualAfter": null,
+  "galleryDataInstallation": {
+    "sourceSha": "a4f76587d44e1a48b201c038729daeaf817836e8",
+    "markerSha": "3950a40dbf5639f670a3a1177ff29f5bb9e26a3b",
+    "runId": 48014367112,
+    "jobId": 147299709974,
+    "localTests": {
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0
+    },
+    "nativeCi": {
+      "runId": 48014035268,
+      "conclusion": "success"
+    },
+    "artifact": {
+      "id": 16147691948,
+      "zipBytes": 1399,
+      "zipSha256": "ed5470078e1294913873d3b227960c8d2683a43f261a939a3d3ebd42fb97e1c8",
+      "reportBytes": 2130,
+      "reportSha256": "7cf72e60cda7e58692aeceda76cbd03b5fbbdb96d730fa887dd2c285b9343af5"
+    },
+    "report": {
+      "version": 1,
+      "kind": "georgia-native-cycle-report-v1",
+      "market": "georgia",
+      "invocation": {
+        "version": 1,
+        "event": "push",
+        "sourceSha": "3950a40dbf5639f670a3a1177ff29f5bb9e26a3b",
+        "approvedSourceSha": "a4f76587d44e1a48b201c038729daeaf817836e8",
+        "markerPath": ".github/market-runs/catalog-next-georgia-cycle.json",
+        "action": "install-galleries"
+      },
+      "owner": {
+        "runId": "48014367112",
+        "attempt": "1",
+        "revision": "3950a40dbf5639f670a3a1177ff29f5bb9e26a3b"
+      },
+      "minimumYear": 2015,
+      "intervalHours": 48,
+      "runtimeSha": "21abbc5081cfda6175d237fd3a3b11c0d6b7194b",
+      "pricingRuntimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "sourceRequests": 0,
+      "officialFxRequests": 0,
+      "galleryRequests": 0,
+      "historicalFxRequests": 0,
+      "presentationPrepared": false,
+      "presentationStatus": "not_requested",
+      "pricingInputReads": 0,
+      "restoredGenerations": 1,
+      "preparedGenerations": 0,
+      "hostSessions": 3,
+      "sourceSshSessions": 0,
+      "sourceProviderSessions": 0,
+      "sourceLeaseChecks": 0,
+      "runtimeChanged": false,
+      "leaseReleased": true,
+      "galleryEvidenceVerified": true,
+      "galleryCoverage": {
+        "eligibleRows": 14600,
+        "attemptedRows": 14600,
+        "completeRows": 14498,
+        "unavailableRows": 0,
+        "transportFailureRows": 0,
+        "challengeRows": 0,
+        "httpFailureRows": 10,
+        "parseFailureRows": 92,
+        "unattemptedRows": 0,
+        "changedRows": 14497,
+        "retainedRows": 102,
+        "images": 209252,
+        "fullCensus": true,
+        "galleryCoverageComplete": false
+      },
+      "sourceRows": 14600,
+      "rows": 14600,
+      "generationId": "gen_georgia_48010990342_1",
+      "manifestSha256": "88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171",
+      "servingRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "retention": {
+        "completed": true,
+        "cleanupPending": true,
+        "enqueued": 1,
+        "pending": 1,
+        "completedReceiptsSkipped": 0
+      },
+      "finishedAt": "2026-12-08T07:59:37.061Z"
+    },
+    "independentArtifactReview": true
+  },
+  "actualAfter": {
+    "publicAuditSha256": "4ba28f8151bbab2493e49a66f3f987e61c42ddd9f2dc8349baf782edc1afcde7",
+    "publicAuditOwnSiteGets": 11,
+    "publicPhotoRequests": 0,
+    "samples": [
+      {
+        "offerId": "50439415c87c1577babe20ab",
+        "catalogPhotos": 15,
+        "galleryPropsPhotos": 15,
+        "priceRub": 2520980
+      },
+      {
+        "offerId": "e9d3c1484e17b816f8a8be2a",
+        "catalogPhotos": 18,
+        "galleryPropsPhotos": 18,
+        "priceRub": 2344947
+      },
+      {
+        "offerId": "6e42bd6a97394c078b933c5b",
+        "catalogPhotos": 84,
+        "galleryPropsPhotos": 30,
+        "priceRub": 4002154
+      }
+    ],
+    "currentUnpinnedCatalogGeneration": "gen_georgia_48010990342_1",
+    "nonImageSampleFieldsPreserved": true,
+    "originalFieldLink": {
+      "generationId": "gen_georgia_47780624586_1",
+      "photos": 1,
+      "status": 200
+    },
+    "rootBrowser": {
+      "kind": "georgia-user-gallery-cua-observation-v1",
+      "observedBy": "root",
+      "recordedAt": "2026-12-08T08:03:51Z",
+      "runtimeInstallationClaim": false,
+      "offerId": "50439415c87c1577babe20ab",
+      "generationId": "gen_georgia_48010990342_1",
+      "uniqueLoadedPhotos": 15,
+      "observedImageDimensions": {
+        "width": 1624,
+        "height": 1080
+      },
+      "modalPhoto15Visible": true,
+      "nextFrom15Shows1": true,
+      "priceRub": 2520980,
+      "mileageKm": 76800,
+      "city": "Владивосток",
+      "recommendationSections": {
+        "sameModelGeorgia": 4,
+        "otherGeorgia": 4,
+        "uae": 4
+      },
+      "partialRecommendationsMessageRetained": true,
+      "browserTabId": "7",
+      "userUrl": "https://avtocena.com/cars/offer/50439415c87c1577babe20ab/chevrolet-trail-blazer-trailblazer-2021?market=georgia&preparedCut=gen_georgia_48010990342_1&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA",
+      "boundary": "Actual image decode and visible gallery controls checked for the user car only; global coverage comes from the native proof, not browser image downloads."
+    }
+  },
   "boundary": "Prepared fixes do not establish recovery of all 14,600 galleries. Source collection, any derivative publication, actual gallery checks and cleanup require their own observed evidence.",
   "sourceBlocker": null,
   "nativeHostObservation": {
@@ -607,9 +759,9 @@
     "sourceTree": "d92a033b04cfb077f9a41968841e21d541be3062",
     "implemented": true,
     "nativePreparationExecuted": true,
-    "nativeInstallationExecuted": false,
+    "nativeInstallationExecuted": true,
     "capturePlanArmed": true,
-    "candidatePlanArmed": false,
+    "candidatePlanArmed": true,
     "servingRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
     "nativeCi": [
       {
@@ -660,7 +812,21 @@
       "sourceCommit": "30be63af712e3a5d13ef59e3eaa8904868a0f7e2",
       "sourceTree": "a35ae0e27d34eff4cd09d8b47dcaf48d86ea7d1b",
       "publishedToMain": true,
-      "planCandidate": null,
+      "planCandidate": {
+        "generationId": "gen_georgia_48010990342_1",
+        "manifestSha256": "88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "pricingAsOf": "2026-12-06T11:22:14.100Z",
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+        "receiptSha256": "16c812470afed747041867124f55195afee38a792228b710f4c8cc2a0eceee32",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+        "owner": {
+          "runId": "48010990342",
+          "attempt": "1",
+          "revision": "57ccc2d505d9423cff6b5e3b68da866279ff119b"
+        }
+      },
       "shippedServingRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
       "finiteReviewedRuntimeShas": [
         "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
@@ -718,11 +884,58 @@
       "runId": 48010990342,
       "jobId": 147288620498,
       "sourceStepStartedAt": "2026-12-08T07:29:43Z",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "success",
       "sourceRequests": 0,
       "pricingCalculations": 0,
-      "boundary": "The existing saved-only preparation is active; its native result and immutable candidate reference are not available yet."
+      "boundary": "Completed native preparation was independently verified; its exact candidate was subsequently installed by run48014367112.",
+      "finishedAt": "2026-12-08T07:46:48.602Z",
+      "reference": {
+        "generationId": "gen_georgia_48010990342_1",
+        "manifestSha256": "88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "pricingAsOf": "2026-12-06T11:22:14.100Z",
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+        "receiptSha256": "16c812470afed747041867124f55195afee38a792228b710f4c8cc2a0eceee32",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+        "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+        "owner": {
+          "runId": "48010990342",
+          "attempt": "1",
+          "revision": "57ccc2d505d9423cff6b5e3b68da866279ff119b"
+        }
+      },
+      "artifact": {
+        "id": 16146406954,
+        "zipBytes": 2353,
+        "zipSha256": "5f1982991fce39e37b8d9e04018d8c32d1798e678bb292a7ebedbaa5a692651b",
+        "reportBytes": 5822,
+        "reportSha256": "efc20612823cb1b8090063fb1bb15b5b63677365d385ae81ebaa9546d5cecb04"
+      },
+      "galleryCoverage": {
+        "eligibleRows": 14600,
+        "attemptedRows": 14600,
+        "completeRows": 14498,
+        "unavailableRows": 0,
+        "transportFailureRows": 0,
+        "challengeRows": 0,
+        "httpFailureRows": 10,
+        "parseFailureRows": 92,
+        "unattemptedRows": 0,
+        "changedRows": 14497,
+        "retainedRows": 102,
+        "images": 209252,
+        "fullCensus": true,
+        "galleryCoverageComplete": false
+      },
+      "gallerySamples": {
+        "maximumImages": 84,
+        "offerId": "6e42bd6a97394c078b933c5b"
+      },
+      "privateFiles": 16,
+      "allNonImageFieldsPreserved": true,
+      "pricingInputsPreserved": true,
+      "sourceAndPricingDatesPreserved": true
     }
   },
   "captureContinuation": {
@@ -874,7 +1087,15 @@
       "reportSha256": "037e92aeef39385db8a5fa5fdedbbc49b51ad79d3e0564429f072c97c8e25462"
     }
   },
-  "currentPending": "Native preparation48010990342 is building a photo-only successor from completed saved evidence. Install immediately after actual candidate verification on the observed compatible runtime; do not wait for a gallery UI rewrite. Determine the actual maximum gallery count before deciding whether the existing30-image UI limit affects this data.",
+  "currentPending": {
+    "photoCapture": false,
+    "photoPreparation": false,
+    "photoInstallation": false,
+    "galleryUiCapRemoval": true,
+    "unknownGalleryClassification": 102,
+    "futureActual48hRefreshObserved": false,
+    "boundary": "Photo data is already accepted and the user15-image gallery loads in the browser. d4 UI remains unpublished; max84 currently renders30. Unknown102 rows retain their prior photos and are not claimed complete."
+  },
   "completionMonitoring": {
     "configured": true,
     "timezone": "Asia/Krasnoyarsk",
