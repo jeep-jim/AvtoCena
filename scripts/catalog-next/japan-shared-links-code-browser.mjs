@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,japanSharedLinksFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
+import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,galleryJapanSharedLinksExactSourceProof as japanSharedLinksFamilyExactSourceProof} from './georgia-gallery-code-scope.mjs';
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

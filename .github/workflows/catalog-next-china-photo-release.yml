@@ -47,6 +47,7 @@ jobs:
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
           python3 -I -B tests/catalog-next-green-release-host.test.py
           python3 -I -B tests/catalog-next-georgia-release-host.test.py
+          python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
           node --import tsx scripts/catalog-next/code-entry.mjs --verify
       - name: Select the verified code scope for image preparation
@@ -55,7 +56,7 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
-          import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/japan-drive-code-scope.mjs';
+          import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -76,6 +77,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsFamilyProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_gallery_required=' + isGeorgiaGalleryProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'exact_count_required=' + japanExactCountRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_count_required=' + japanSourceCountRequired(plan) + '\n');
@@ -160,6 +162,24 @@ jobs:
           const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
           const proof=await readGeorgiaRecommendationsFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-recommendations-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify all saved Georgia gallery photos with real components
+        if: steps.photo_scope.outputs.georgia_gallery_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GEORGIA_GALLERY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_GALLERY_SHA"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-full-gallery.test.ts | tee "$RUNNER_TEMP/georgia-full-gallery-runtime-tests.tap"
+          node --import tsx tests/browser/georgia-full-gallery.mjs
+          install -m 600 "$RUNNER_TEMP/georgia-full-gallery-runtime-tests.tap" artifacts/georgia-full-gallery/runtime-tests.tap
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGeorgiaGalleryFixtures} from './scripts/catalog-next/georgia-gallery-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGeorgiaGalleryFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-gallery-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved Georgia catalog and detail with controlled real components
         if: steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
@@ -868,6 +888,18 @@ jobs:
             catalog-next-georgia-recommendations/*.png
           if-no-files-found: error
           retention-days: 14
+      - name: Preserve Georgia full gallery code evidence
+        if: always() && steps.photo_scope.outputs.georgia_gallery_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-gallery-code-evidence
+          path: |
+            ${{ runner.temp }}/georgia-gallery-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/runtime-tests.tap
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve Georgia controlled fixture and actual live evidence
         if: always() && steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

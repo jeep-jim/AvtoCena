@@ -1,4 +1,4 @@
-import {japanSharedLinksFamilyReceipt as japanSharedLinksReceipt,japanDriveReceipt,georgiaRecommendationsFamilyReceipt as georgiaRecommendationsReceipt} from './japan-drive-code-scope.mjs';
+import {japanSharedLinksFamilyReceipt as japanSharedLinksReceipt,japanDriveFamilyReceipt as japanDriveReceipt,georgiaRecommendationsFamilyReceipt as georgiaRecommendationsReceipt} from './georgia-gallery-code-scope.mjs';
 import {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
 import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
