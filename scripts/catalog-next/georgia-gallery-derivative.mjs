@@ -4,10 +4,13 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {parserMarketStateModel} from './parser-market-state.mjs';
+import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {assertGeorgiaFieldCandidate} from './georgia-field-install.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from './georgia-filter-code-scope.mjs';
-import {checkedGeorgiaGalleryTarget,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
+import {checkedGeorgiaGalleryTarget,exactGeorgiaGalleryQueueResponse,isGeorgiaGalleryAccessChallenge} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
+import {checkedGeorgiaGalleryCaptureOrigin,GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY,
+  GEORGIA_GALLERY_CAPTURE_MAX_ORIGINS} from './georgia-gallery-capture-origin.mjs';
 
 export const GEORGIA_GALLERY_EVIDENCE_FILE='GALLERY_ENRICHMENT.json';
 export const GEORGIA_PHOTO_SOURCE_FILE='PHOTO_GALLERY_SOURCE.ndjson';
@@ -96,13 +99,15 @@ function protectedHashes(db,kind){
   const actual=tableSet(db);need(actual.every(name=>expected.includes(name))&&expected.filter(name=>name!=='sqlite_stat1').every(name=>actual.includes(name)),'table_set');
   return Object.fromEntries((kind==='query'?protectedQuery:protectedDetails).filter(name=>actual.includes(name)).map(name=>[name,tableHash(db,name)]));
 }
-function journalObservation(line,target){
+function journalObservation(line,target,outcomePolicy){
   const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
   const transport=row?.errorCode==='gallery_transport_failed',challenge=row?.errorCode==='gallery_access_challenge',
+    typed=Object.hasOwn(row??{},'transportErrorCode')?['transportErrorCode']:[],
     base=['version','sourceOfferId','offerId','sourceUrl','observedAt',...extra];
-  need(exact(row,transport?[...base,'errorCode']:[...base,'responseUrl','httpStatus','contentType','body',...(challenge?['errorCode']:[])])
+  need(exact(row,transport?[...base,'errorCode',...typed]:[...base,'responseUrl','httpStatus','contentType','body',...(challenge?['errorCode']:[])])
     &&row.version===1&&target&&row.offerId===target.offerId&&row.sourceOfferId===target.sourceOfferId&&row.sourceUrl===target.sourceUrl
-    &&iso(row.observedAt),'journal_record');
+    &&iso(row.observedAt)&&(!typed.length||transport&&outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY
+      &&['georgia_gallery_capture_host_request_failed','unrecoverable_transport'].includes(row.transportErrorCode)),'journal_record');
   let bytes=null;
   if(!transport){
     need(row.responseUrl===row.sourceUrl&&Number.isInteger(row.httpStatus)&&row.httpStatus>=100&&row.httpStatus<=599
@@ -123,13 +128,15 @@ function journalObservation(line,target){
       previous=attempt.observedAt;
     }
   }
+  const accessChallenge=challenge||row.httpStatus===200&&isGeorgiaGalleryAccessChallenge(bytes);
   let gallery=null;
-  if(row.httpStatus===200&&!challenge){try{gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});}catch(error){
+  if(row.httpStatus===200&&!accessChallenge){try{gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});}catch(error){
     need(/^georgia_autopapa_gallery_/.test(error?.message??''),'gallery_parser_failure');
   }}
   if(gallery)need(isVerifiedAutoPapaGallery(gallery),'gallery_authority');
   const summary={offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
     httpStatus:row.httpStatus??null,body:row.body?{bytes:row.body.bytes,sha256:row.body.sha256}:null,errorCode:row.errorCode??null,
+    transportErrorCode:row.transportErrorCode??null,accessChallenge,
     journalLineSha256:hash(line),attemptCount:1+(row.attempts?.length??0),
     galleryComplete:Boolean(gallery),gallerySha256:gallery?.gallerySha256??null,imageCount:gallery?.images.length??null};
   return {row,gallery,summary};
@@ -138,7 +145,7 @@ function coverageOf(eligible,records,changedRows,captureComplete){
   const completeRows=records.filter(row=>row.galleryComplete).length,
     unavailableRows=records.filter(row=>[404,410].includes(row.httpStatus)).length,
     transportFailureRows=records.filter(row=>row.errorCode==='gallery_transport_failed').length,
-    challengeRows=records.filter(row=>row.errorCode==='gallery_access_challenge').length,
+    challengeRows=records.filter(row=>row.accessChallenge).length,
     httpFailureRows=records.filter(row=>row.httpStatus!==null&&![200,404,410].includes(row.httpStatus)).length;
   const fullCensus=captureComplete===true&&records.length===eligible;
   return {eligibleRows:eligible,attemptedRows:records.length,completeRows,unavailableRows,transportFailureRows,challengeRows,httpFailureRows,
@@ -153,9 +160,23 @@ function samplesOf(records){
   }
   return {maximumImages,offerId};
 }
-function checkedCapture(receipt,sha256,reference,sourcePin,targets,sourceRows,records){
+function capturePrefixTracker(receipt,eligible){
+  const wanted=new Set(),seen=new Set(),sum=createHash('sha256'),checks=[];let current=receipt?.originCapture,maximum=0,records=0,bytes=0,depth=0;
+  while(current!==undefined){
+    need(object(current)&&natural(current.prefixRecords)&&current.prefixRecords>0&&current.prefixRecords<eligible
+      &&!seen.has(current)&&++depth<=GEORGIA_GALLERY_CAPTURE_MAX_ORIGINS,'capture_prefix');
+    wanted.add(current.prefixRecords);seen.add(current);maximum=Math.max(maximum,current.prefixRecords);current=current.receipt?.originCapture;
+  }
+  return {append(line){
+    if(++records>maximum)return;
+    const raw=Buffer.from(line+'\n');sum.update(raw);bytes+=raw.length;
+    if(wanted.has(records))checks.push({records,bytes,sha256:sum.copy().digest('hex')});
+  },checks};
+}
+function checkedCapture(receipt,sha256,reference,sourcePin,targets,sourceRows,records,rawPrefixes){
   const eligible=targets.size;
-  need(object(receipt)&&SHA.test(sha256??'')&&digest(receipt)===sha256&&receipt.version===1
+  need(object(receipt)&&Buffer.byteLength(JSON.stringify(receipt))<=8*1024**2
+    &&SHA.test(sha256??'')&&digest(receipt)===sha256&&receipt.version===1
     &&receipt.kind==='georgia-private-gallery-capture-v1'&&receipt.market==='georgia'
     &&receipt.scope==='saved_autopapa_full_census_photos_only'&&receipt.sourceTransport==='pinned_reg_host'
     &&sameIdentity(receipt.parent,reference)&&receipt.owner&&receipt.owner.runId!==reference.owner.runId
@@ -167,19 +188,47 @@ function checkedCapture(receipt,sha256,reference,sourcePin,targets,sourceRows,re
     &&Array.isArray(receipt.files)&&receipt.files.length===1&&receipt.files[0].name==='GALLERY_SOURCE.ndjson'
     &&receipt.files[0].bytes===sourcePin.bytes&&receipt.files[0].sha256===sourcePin.sha256
     &&receipt.census===eligible&&receipt.parentRows===sourceRows&&receipt.nonTargetRows===sourceRows-eligible
-    &&receipt.coverage?.attemptedRows===records.length&&receipt.coverage.unattemptedRows===eligible-records.length
-    &&receipt.sourceRequests===records.reduce((sum,row)=>sum+row.attemptCount,0),'capture_binding');
+    &&receipt.coverage?.attemptedRows===records.length&&receipt.coverage.unattemptedRows===eligible-records.length,'capture_binding');
   const priorities=receipt.priorityOfferIds;
   need(Array.isArray(priorities)&&new Set(priorities).size===priorities.length&&priorities.every(id=>targets.has(id)),'capture_targets');
   const ids=new Set(priorities),ordered=[...priorities.map(id=>targets.get(id)),...[...targets.values()].filter(row=>!ids.has(row.offerId))];
   need(receipt.targetBindingsSha256===digest(ordered),'capture_targets');
+  const continued=Object.hasOwn(receipt,'originCapture'),totalRequests=records.reduce((sum,row)=>sum+row.attemptCount,0);
+  let inheritedRecords=0;
+  if(continued){
+    const origin=checkedGeorgiaGalleryCaptureOrigin(receipt.originCapture,{parent:reference,targets:ordered,sourceRows});
+    inheritedRecords=origin.prefixRecords;
+    need(receipt.outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY
+      &&!origin.ownerRoots.includes(parserGenerationRoot('georgia',receipt.owner))
+      &&receipt.currentSourceRequests===receipt.sourceRequests
+      &&receipt.inheritedSourceRequests===origin.inheritedSourceRequests
+      &&receipt.totalSourceRequests===totalRequests&&receipt.sourceRequests+receipt.inheritedSourceRequests===totalRequests
+      &&receipt.remainingTargetBindingsSha256===origin.remainingTargetBindingsSha256
+      &&records.length>=origin.prefixRecords&&records.every((row,index)=>row.offerId===ordered[index]?.offerId)
+      &&records.slice(0,origin.prefixRecords).every(row=>![401,403,429].includes(row.httpStatus)&&!row.accessChallenge)
+      &&Array.isArray(rawPrefixes)&&rawPrefixes.length===origin.prefixChecks.length,'capture_prefix');
+    let requests=0,index=0;
+    for(const [offset,row]of records.entries()){
+      requests+=row.attemptCount;
+      if(offset+1===origin.prefixChecks[index]?.records){
+        const expected=origin.prefixChecks[index],actual=rawPrefixes[index++];
+        need(actual.records===expected.records&&actual.bytes===expected.bytes&&actual.sha256===expected.sha256
+          &&requests===expected.sourceRequests,'capture_prefix');
+      }
+    }
+    need(index===origin.prefixChecks.length,'capture_prefix');
+  }else need(receipt.sourceRequests===totalRequests
+    &&['outcomePolicy','currentSourceRequests','inheritedSourceRequests','totalSourceRequests','remainingTargetBindingsSha256']
+      .every(key=>!Object.hasOwn(receipt,key)),'capture_requests');
   const complete=records.filter(row=>row.galleryComplete).length;
   need(typeof receipt.completed==='boolean'&&receipt.captureComplete===receipt.completed
     &&receipt.fullCensus===receipt.completed&&typeof receipt.transportCloseVerified==='boolean'
     &&(!receipt.completed||receipt.transportCloseVerified)
     &&(receipt.transportCloseVerified?!Object.hasOwn(receipt,'transportCloseErrorCode'):
       /^georgia_gallery_capture_(?:ssh|host)_[a-z_]+$/.test(receipt.transportCloseErrorCode??''))
-    &&(!receipt.completed||records.length===eligible&&records.every(row=>[200,404,410].includes(row.httpStatus)&&row.errorCode===null))
+    &&(!receipt.completed||records.length===eligible&&records.every((row,index)=>continued?
+      row.errorCode==='gallery_transport_failed'?index<inheritedRecords||row.transportErrorCode==='georgia_gallery_capture_host_request_failed':
+        row.errorCode===null&&!row.accessChallenge&&![401,403,429].includes(row.httpStatus):[200,404,410].includes(row.httpStatus)&&row.errorCode===null&&!row.accessChallenge))
     &&receipt.galleryCoverageComplete===(receipt.completed&&complete===eligible)
     &&(receipt.coverage.verifiedGalleryRows===null||receipt.coverage.verifiedGalleryRows===complete),'capture_coverage');
   return structuredClone(receipt);
@@ -254,10 +303,11 @@ export async function buildGeorgiaGalleryGeneration({parentDirectory,parentRecei
     for(const database of [db,query])database.exec('PRAGMA trusted_schema=OFF;PRAGMA journal_mode=DELETE;BEGIN;');
     const get=db.prepare('SELECT * FROM offers WHERE id=?'),put=db.prepare('UPDATE offers SET full_json=?,full_sha256=?,projection_json=?,projection_sha256=? WHERE id=?'),
       getPayload=query.prepare('SELECT * FROM card_payloads WHERE id=?'),putPayload=query.prepare('UPDATE card_payloads SET projection_json=?,locator_json=? WHERE id=?');
-    const records=[],bridges=[],seen=new Set();
+    const records=[],bridges=[],seen=new Set(),prefix=capturePrefixTracker(captureReceipt,targets.size);
     for await(const {line}of rawLines(paths[GEORGIA_PHOTO_SOURCE_FILE])){
       const id=JSON.parse(line)?.offerId;need(!seen.has(id),'duplicate_observation');
-      const {gallery,summary}=journalObservation(line,targets.get(id));seen.add(id);records.push(summary);
+      const {gallery,summary}=journalObservation(line,targets.get(id),captureReceipt?.outcomePolicy);seen.add(id);records.push(summary);
+      prefix.append(line);
       if(gallery){const saved=get.get(id),full=canonical(saved.full_json),projection=canonical(saved.projection_json);
         full.images=structuredClone(gallery.images);full.cardImageUrl=gallery.images[0].url;
         projection.images=structuredClone(gallery.images);projection.cardImageUrl=gallery.images[0].url;
@@ -307,7 +357,8 @@ export async function buildGeorgiaGalleryGeneration({parentDirectory,parentRecei
     const nextReconciliation={...reconciliation,generationId};
     const files={...parent.files,details:await seal(paths['details.sqlite']),query:await seal(paths['query.sqlite']),
       dispositions:await seal(paths['DISPOSITIONS.ndjson']),reconciliation:await writeJson(paths['RECONCILIATION.json'],nextReconciliation),photoGallerySource:photoPin};
-    const capture=checkedCapture(captureReceipt,captureReceiptSha256,reference,photoPin,targets,parent.sourceRows,records);
+    const capture=checkedCapture(captureReceipt,captureReceiptSha256,reference,photoPin,targets,parent.sourceRows,records,
+      prefix.checks);
     const coverage=coverageOf(targets.size,records,bridges.length,capture.captureComplete),evidence={version:1,kind:'georgia-saved-gallery-evidence-v1',market:'georgia',generationId,
       parent:reference,parentManifest:parent,policy:'replace_verified_gallery_preserve_all_other_fields_v1',
       captureReceipt:capture,captureReceiptSha256,photoSource:photoPin,coverage,gallerySamples:samplesOf(records),records,bridges:bridges.sort((a,b)=>a.id.localeCompare(b.id)),
@@ -431,10 +482,11 @@ export async function verifyGeorgiaGalleryInheritance({manifest,reference,paths,
       &&originalRows.digest('hex')===parent.queryIndex.orderedRowsSha256
       &&frozenPrices.digest('hex')===parent.queryIndex.frozenPricesSha256,'query_hash_bridge');
     need(same(evidence.invariants?.protectedTables,{details:protectedHashes(db,'details'),query:protectedHashes(query,'query')}),'protected_table_hash');
-    const observations=new Map();let index=0;
+    const observations=new Map(),prefix=capturePrefixTracker(evidence.captureReceipt,targets.size);let index=0;
     for await(const {line,position}of rawLines(paths[GEORGIA_PHOTO_SOURCE_FILE])){
       const id=JSON.parse(line)?.offerId;need(!observations.has(id),'duplicate_observation');
-      const observed=journalObservation(line,targets.get(id));need(same(observed.summary,evidence.records[index++]),'observation_evidence');
+      const observed=journalObservation(line,targets.get(id),evidence.captureReceipt?.outcomePolicy);need(same(observed.summary,evidence.records[index++]),'observation_evidence');
+      prefix.append(line);
       const saved=db.prepare('SELECT full_json,projection_json FROM offers WHERE id=?').get(id),full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json);
       if(observed.gallery)need(same(full.images,observed.gallery.images)&&same(projection.images,observed.gallery.images)
         &&full.cardImageUrl===observed.gallery.images[0].url&&projection.cardImageUrl===observed.gallery.images[0].url,'applied_gallery');
@@ -444,7 +496,8 @@ export async function verifyGeorgiaGalleryInheritance({manifest,reference,paths,
     need(index===evidence.records.length&&[...bridges.keys()].every(id=>observations.get(id)?.gallery),'observation_census');
     need(same(coverageOf(targets.size,evidence.records,bridges.size,evidence.captureReceipt.captureComplete),evidence.coverage)
       &&same(samplesOf(evidence.records),evidence.gallerySamples),'coverage');
-    checkedCapture(evidence.captureReceipt,evidence.captureReceiptSha256,parentReference,manifest.files.photoGallerySource,targets,parent.sourceRows,evidence.records);
+    checkedCapture(evidence.captureReceipt,evidence.captureReceiptSha256,parentReference,manifest.files.photoGallerySource,targets,parent.sourceRows,evidence.records,
+      prefix.checks);
     need(same(evidence.invariants,invariantValues(parent,evidence.invariants?.protectedTables)),'invariants');
     await check();await checked(paths['details.sqlite'],manifest.files.details);await checked(paths[GEORGIA_PHOTO_SOURCE_FILE],manifest.files.photoGallerySource);
     return Object.freeze({parentReference:structuredClone(parentReference),parentManifest:structuredClone(parent),

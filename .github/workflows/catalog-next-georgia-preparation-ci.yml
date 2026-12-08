@@ -45,6 +45,7 @@ jobs:
             tests/catalog-next-georgia-retained-gallery-fields.test.mjs \
             tests/catalog-next-georgia-retained-gallery-union.test.mjs \
             tests/catalog-next-georgia-gallery-derivative.test.mjs \
+            tests/catalog-next-georgia-gallery-capture-prefix.test.mjs \
             tests/catalog-next-georgia-gallery-preparation-capture.test.mjs \
             tests/catalog-next-georgia-gallery-preparation-entry.test.mjs \
             tests/catalog-next-georgia-presentation-entry.test.mjs \

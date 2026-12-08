@@ -227,6 +227,8 @@ export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,p
  try{
   for(let workerIndex=0;workerIndex<GEORGIA_GALLERY_HOST_CAPTURE_WORKERS;workerIndex++)
    sessions.push(await openGalleryHostCaptureWorker({root,directory,targets:binding.targets,workerIndex,privateKey,spawnImpl,onSessionStarted}));
-  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{onSourceRequest}),close});
+  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{onSourceRequest}),close,
+   get operational(){return !closing&&sessions.length===GEORGIA_GALLERY_HOST_CAPTURE_WORKERS
+    &&sessions.every(session=>session.isReady&&!session.failure&&!session.closing&&!session.child.killed);}});
  }catch(error){for(const session of sessions)session.abort();throw error;}
 }

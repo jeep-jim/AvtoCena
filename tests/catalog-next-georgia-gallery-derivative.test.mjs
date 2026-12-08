@@ -15,6 +15,7 @@ import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/pars
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {buildGeorgiaGalleryGeneration,georgiaGalleryGenerationProof,verifyGeorgiaGalleryInheritance,assertGeorgiaGalleryCandidate,
   GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from '../scripts/catalog-next/georgia-gallery-derivative.mjs';
+import {galleryFixtureCapture,galleryFixtureOrigin} from './helpers/georgia-gallery-capture-lineage-fixture.mjs';
 
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value)),AUTO='autopapa_georgia_open';
 const owner=runId=>({runId:String(runId),attempt:'1',revision:'e'.repeat(40)}),observedAt='2026-12-08T10:00:00.000Z';
@@ -82,6 +83,21 @@ async function fixture(t,{partial=false,historicalPartial=false}={}){
     captureReceipt:receipt,captureReceiptSha256:digest(receipt),assertAuthority:async()=>true};
   return {f,store,parent,offers,records,args};
 }
+async function continuedCapture(f,{records=f.records,completed=true,galleryCoverageComplete=true,zeroProgress=false}={}){
+  const targets=f.offers.filter(row=>row.sourceId===AUTO).map(checkedGeorgiaGalleryTarget),sourceRows=f.offers.length,
+    original=galleryFixtureCapture({parent:f.parent.reference,targets,sourceRows,records:records.slice(0,2),owner:owner(81),objects:f.store.objects}),
+    interrupted=galleryFixtureCapture({parent:f.parent.reference,targets,sourceRows,records:records.slice(0,4),owner:owner(82),
+      originCapture:galleryFixtureOrigin(original),objects:f.store.objects});
+  interrupted.receipt.transportCloseVerified=false;interrupted.receipt.transportCloseErrorCode='georgia_gallery_capture_ssh_timeout';interrupted.commitReceipt();
+  const inherited=zeroProgress?galleryFixtureCapture({parent:f.parent.reference,targets,sourceRows,records:records.slice(0,4),owner:owner(84),
+    originCapture:galleryFixtureOrigin(interrupted),objects:f.store.objects}):interrupted;
+  const final=galleryFixtureCapture({parent:f.parent.reference,targets,sourceRows,records,owner:owner(83),
+    originCapture:galleryFixtureOrigin(inherited),completed,galleryCoverageComplete,objects:f.store.objects});
+  await fs.writeFile(f.args.gallerySourceFile.filename,final.raw);
+  f.args.gallerySourceFile={...final.file,filename:f.args.gallerySourceFile.filename,durableReadbackVerified:true};
+  f.args.captureReceipt=final.receipt;f.args.captureReceiptSha256=final.capture.manifestSha256;
+  return {original,interrupted,final};
+}
 const open=file=>new DatabaseSync(file,{readOnly:true,allowExtension:false});
 const jsonRows=file=>{const db=open(file);try{return db.prepare('SELECT * FROM offers ORDER BY id').all();}finally{db.close();}};
 const strip=row=>{const value=structuredClone(row);delete value.images;delete value.cardImageUrl;return value;};
@@ -143,7 +159,8 @@ test('unsealed changed input, borrowed parent and revoked authority cannot produ
 });
 
 test('the next ordinary refresh authenticates and carries galleries after every predecessor archive is removed',async t=>{
-  const f=await fixture(t,{historicalPartial:true}),result=await buildGeorgiaGalleryGeneration(f.args),saved=await archive(result,f.store,75);
+  const f=await fixture(t,{historicalPartial:true});await continuedCapture(f,{zeroProgress:true});
+  const result=await buildGeorgiaGalleryGeneration(f.args),saved=await archive(result,f.store,75);
   assert.equal(f.parent.manifest.presentationEnrichment.scope,'partial_saved_gallery');
   assert.equal(f.parent.manifest.presentationEnrichment.gallery.completeRows,1);
   // Only the newly accepted generation remains readable. Its evidence carries
@@ -179,6 +196,112 @@ test('the next ordinary refresh authenticates and carries galleries after every 
   // The derivative's own old FIELD evidence still remains byte-for-byte as
   // originally accepted; the refresh does not need that former storage owner.
   assert.deepEqual(await fs.readFile(result.files['FIELD_ENRICHMENT.json']),await fs.readFile(f.parent.paths['FIELD_ENRICHMENT.json']));
+});
+
+test('self-contained continued capture distinguishes full attempted census from unknown HTTP and inherited transport observations',async t=>{
+  const f=await fixture(t),records=structuredClone(f.records);
+  records[1].httpStatus=302;records[4].httpStatus=500;
+  for(const [index,transportErrorCode]of [[2,'unrecoverable_transport'],[5,'georgia_gallery_capture_host_request_failed']]){
+    const {version,sourceOfferId,offerId,sourceUrl,observedAt}=records[index];
+    records[index]={version,sourceOfferId,offerId,sourceUrl,observedAt,errorCode:'gallery_transport_failed',transportErrorCode};
+  }
+  await continuedCapture(f,{records,galleryCoverageComplete:false});const result=await buildGeorgiaGalleryGeneration(f.args),coverage=result.galleryEvidence.coverage;
+  assert.deepEqual({full:coverage.fullCensus,galleries:coverage.galleryCoverageComplete,complete:coverage.completeRows,
+    attempted:coverage.attemptedRows,httpFailure:coverage.httpFailureRows,transport:coverage.transportFailureRows,unavailable:coverage.unavailableRows},
+    {full:true,galleries:false,complete:3,attempted:7,httpFailure:2,transport:2,unavailable:0});
+  assert.equal(result.galleryEvidence.captureReceipt.sourceRequests,3);assert.equal(result.galleryEvidence.captureReceipt.currentSourceRequests,3);
+  assert.equal(result.galleryEvidence.captureReceipt.inheritedSourceRequests,4);assert.equal(result.galleryEvidence.captureReceipt.totalSourceRequests,7);
+  const before=new Map(jsonRows(f.parent.paths['details.sqlite']).map(row=>[row.id,row])),failed=new Set([1,2,4,5].map(index=>records[index].offerId));
+  for(const row of jsonRows(result.files['details.sqlite']))if(failed.has(row.id))assert.deepEqual(row,before.get(row.id));
+  const saved=await archive(result,f.store,75);
+  for(const key of f.store.objects.keys())if(!key.startsWith('catalog/market-rebuild/v1/georgia/runs/75/1/'))f.store.objects.delete(key);
+  const verified=await verifyGeorgiaGalleryInheritance({manifest:result.manifest,reference:saved.reference,paths:saved.paths});
+  assert.equal(verified.observations.size,7);
+  assert.equal(result.galleryEvidence.records[2].observedAt,records[2].observedAt);
+  assert.deepEqual(await fs.readFile(result.files['FIELD_ENRICHMENT.json']),await fs.readFile(f.parent.paths['FIELD_ENRICHMENT.json']));
+});
+
+test('current suffix unrecoverable failures, denials and challenges cannot become completed continued captures',async t=>{
+  const f=await fixture(t);
+  for(const [index,kind]of ['unrecoverable','401','403','429','challenge'].entries()){
+    const records=structuredClone(f.records),position=5;
+    if(kind==='unrecoverable'){
+      const {version,sourceOfferId,offerId,sourceUrl,observedAt}=records[position];
+      records[position]={version,sourceOfferId,offerId,sourceUrl,observedAt,errorCode:'gallery_transport_failed',transportErrorCode:'unrecoverable_transport'};
+    }else if(kind==='challenge')records[position].errorCode='gallery_access_challenge';
+    else records[position].httpStatus=Number(kind);
+    await continuedCapture(f,{records,galleryCoverageComplete:false});
+    await assert.rejects(buildGeorgiaGalleryGeneration({...f.args,outputDirectory:path.join(f.f.root,'bad-complete-'+index)}),/capture_coverage/);
+  }
+  const receipt={...f.args.captureReceipt,completed:false,captureComplete:false,fullCensus:false};
+  const salvaged=await buildGeorgiaGalleryGeneration({...f.args,outputDirectory:path.join(f.f.root,'true-partial'),
+    captureReceipt:receipt,captureReceiptSha256:digest(receipt)});
+  assert.equal(salvaged.galleryEvidence.coverage.fullCensus,false);assert.equal(salvaged.galleryEvidence.coverage.challengeRows,1);
+});
+
+test('continued generation rejects wrong top-level accounting and rehashed ancestor prefix evidence',async t=>{
+  const f=await fixture(t);await continuedCapture(f);
+  const cases={
+    current(receipt){receipt.currentSourceRequests++;},
+    inherited(receipt){receipt.inheritedSourceRequests++;},
+    total(receipt){receipt.totalSourceRequests++;},
+    remaining(receipt){receipt.remainingTargetBindingsSha256='f'.repeat(64);},
+    prefix_hash(receipt){
+      const origin=receipt.originCapture;origin.prefixRawSha256='f'.repeat(64);origin.receipt.files[0].sha256=origin.prefixRawSha256;
+      origin.receiptSha256=digest(origin.receipt);
+    },
+    ancestor_hash(receipt){
+      const latest=receipt.originCapture,oldest=latest.receipt.originCapture;
+      oldest.prefixRawSha256='f'.repeat(64);oldest.receipt.files[0].sha256=oldest.prefixRawSha256;
+      oldest.receiptSha256=digest(oldest.receipt);latest.receiptSha256=digest(latest.receipt);
+    },
+    ancestor_current(receipt){receipt.originCapture.receipt.currentSourceRequests++;receipt.originCapture.receiptSha256=digest(receipt.originCapture.receipt);},
+  };
+  for(const [name,change]of Object.entries(cases))await t.test(name,async()=>{
+    const receipt=structuredClone(f.args.captureReceipt);change(receipt);
+    const outputDirectory=path.join(f.f.root,'bad-lineage-'+name);
+    await assert.rejects(buildGeorgiaGalleryGeneration({...f.args,outputDirectory,captureReceipt:receipt,captureReceiptSha256:digest(receipt)}),
+      /georgia_gallery_(?:derivative_capture_prefix|capture_prefix_origin_accounting)/);
+    await assert.rejects(fs.access(path.join(outputDirectory,'GENERATION.json')));
+  });
+});
+
+test('the self-contained verifier detects an unflagged HTTP200 ancestor challenge from raw bytes after origin storage is gone',async t=>{
+  const f=await fixture(t),records=structuredClone(f.records),bytes=Buffer.from('<html><title>Just a moment...</title></html>');
+  records[1].body={bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')};
+  assert.equal(records[1].errorCode,undefined);
+  const raw=Buffer.from(records.map(row=>JSON.stringify(row)+'\n').join(''));
+  await fs.writeFile(f.args.gallerySourceFile.filename,raw);
+  f.args.gallerySourceFile={...f.args.gallerySourceFile,bytes:raw.length,sha256:hash(raw)};
+  f.args.captureReceipt={...f.args.captureReceipt,completed:false,captureComplete:false,fullCensus:false,galleryCoverageComplete:false,
+    coverage:{...f.args.captureReceipt.coverage,verifiedGalleryRows:null},
+    files:[{name:'GALLERY_SOURCE.ndjson',bytes:raw.length,sha256:hash(raw),parts:[]}]};
+  f.args.captureReceiptSha256=digest(f.args.captureReceipt);
+  // A source-free preparation can salvage verified galleries from the original
+  // refused partial capture. It cannot use that capture to resume source GETs.
+  const result=await buildGeorgiaGalleryGeneration(f.args),saved=await archive(result,f.store,75);
+  assert.equal(result.galleryEvidence.coverage.challengeRows,1);
+  assert.equal(result.galleryEvidence.records[1].accessChallenge,true);
+  assert.equal(result.galleryEvidence.records[1].errorCode,null);
+  assert.equal(result.galleryEvidence.coverage.fullCensus,false);
+  await continuedCapture(f,{records,completed:false,galleryCoverageComplete:false});
+  for(const key of f.store.objects.keys())if(!key.startsWith('catalog/market-rebuild/v1/georgia/runs/75/1/'))f.store.objects.delete(key);
+  const directory=path.join(f.f.root,'forged-continued-challenge');await fs.cp(f.args.outputDirectory,directory,{recursive:true});
+  const manifest=structuredClone(result.manifest),evidence=structuredClone(result.galleryEvidence);
+  evidence.captureReceipt=structuredClone(f.args.captureReceipt);evidence.captureReceiptSha256=f.args.captureReceiptSha256;
+  assert.equal(evidence.captureReceipt.files[0].sha256,manifest.files.photoGallerySource.sha256);
+  assert.equal(evidence.captureReceipt.originCapture.receipt.originCapture.receiptSha256,
+    digest(evidence.captureReceipt.originCapture.receipt.originCapture.receipt));
+  const evidenceRaw=Buffer.from(JSON.stringify(evidence)),evidencePath=path.join(directory,GEORGIA_GALLERY_EVIDENCE_FILE);
+  await fs.chmod(evidencePath,0o600);await fs.writeFile(evidencePath,evidenceRaw);
+  manifest.files.galleryEnrichment={name:GEORGIA_GALLERY_EVIDENCE_FILE,bytes:evidenceRaw.length,sha256:hash(evidenceRaw)};
+  manifest.galleryEnrichment.evidence=manifest.files.galleryEnrichment;
+  await fs.chmod(path.join(directory,'GENERATION.json'),0o600);await fs.writeFile(path.join(directory,'GENERATION.json'),JSON.stringify(manifest));
+  const reference={...saved.reference,manifestSha256:digest(manifest)},
+    paths=Object.fromEntries(Object.keys(result.files).map(name=>[name,path.join(directory,name)]));
+  await assert.rejects(verifyGeorgiaGalleryInheritance({manifest,reference,paths}),/georgia_gallery_derivative_capture_prefix/);
+  await assert.rejects(buildGeorgiaGalleryGeneration({...f.args,outputDirectory:path.join(f.f.root,'denied-continued-build')}),
+    /georgia_gallery_derivative_capture_prefix/);
 });
 
 test('a settled transport failure keeps useful images while complete-census and coverage claims stay false',async t=>{
@@ -217,7 +340,7 @@ test('typed transport, challenge, refusal and unknown-page failures preserve pho
 });
 
 test('self-contained FIELD inheritance rejects internally rehashed non-image, price, locator, provenance and photo changes',async t=>{
-  const f=await fixture(t),result=await buildGeorgiaGalleryGeneration(f.args);
+  const f=await fixture(t);await continuedCapture(f);const result=await buildGeorgiaGalleryGeneration(f.args);
   const cases={
     async non_image({db,evidence}){
       const bridge=evidence.bridges[0],row=db.prepare('SELECT full_json FROM offers WHERE id=?').get(bridge.id),full=JSON.parse(row.full_json);
@@ -251,6 +374,13 @@ test('self-contained FIELD inheritance rejects internally rehashed non-image, pr
       const filename=path.join(directory,GEORGIA_PHOTO_SOURCE_FILE),lines=(await fs.readFile(filename,'utf8')).trimEnd().split('\n'),row=JSON.parse(lines[0]);
       row.observedAt='2026-12-08T12:00:00.000Z';lines[0]=JSON.stringify(row);await fs.chmod(filename,0o600);await fs.writeFile(filename,lines.join('\n')+'\n');
     },
+    async ancestor_raw_hash({evidence}){
+      const latest=evidence.captureReceipt.originCapture,oldest=latest.receipt.originCapture;
+      oldest.prefixRawSha256='f'.repeat(64);oldest.receipt.files[0].sha256=oldest.prefixRawSha256;
+      oldest.receiptSha256=digest(oldest.receipt);latest.receiptSha256=digest(latest.receipt);
+      evidence.captureReceiptSha256=digest(evidence.captureReceipt);
+    },
+    async current_accounting({evidence}){evidence.captureReceipt.currentSourceRequests++;evidence.captureReceiptSha256=digest(evidence.captureReceipt);},
   };
   for(const [name,mutate]of Object.entries(cases))await t.test(name,async()=>{
     const directory=path.join(f.f.root,'tamper-'+name);await fs.cp(f.args.outputDirectory,directory,{recursive:true});

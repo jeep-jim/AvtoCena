@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "georgia-gallery-host-continuation-plan-v1",
+  "market": "georgia",
+  "scope": "saved_autopapa_full_census_photos_only",
+  "priorityOfferIds": [
+    "50439415c87c1577babe20ab",
+    "e9d3c1484e17b816f8a8be2a"
+  ],
+  "parent": {
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47780624586",
+      "attempt": "1",
+      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+    }
+  },
+  "capture": {
+    "owner": {
+      "runId": "47981168741",
+      "attempt": "1",
+      "revision": "b69fabe7d2c15b3320513ab06f26f7a0f7aed3d2"
+    },
+    "manifestSha256": "696b91859fc7f3a93a47cedb9020c90b042e5ebe8a6282e62e796439d1ad5438",
+    "rawJournalSha256": "55c10b8c99466c02b4d4adbe26bd6f365f899344e980b599e99f0b919256cc67",
+    "rawBytes": 57363102,
+    "storedBytes": 15152023,
+    "parts": 7
+  }
+}

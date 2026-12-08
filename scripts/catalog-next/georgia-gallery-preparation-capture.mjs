@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
+import {checkedGeorgiaGalleryCaptureOrigin,GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY} from './georgia-gallery-capture-origin.mjs';
 
 const PART=8*1024**2,SHA=/^[a-f0-9]{64}$/;
 const model=parserMarketStateModel('georgia');
@@ -15,6 +16,24 @@ const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const same=(a,b)=>model.digest(a)===model.digest(b);
 const freeze=value=>{if(value&&typeof value==='object'){for(const item of Object.values(value))freeze(item);Object.freeze(value);}return value;};
+
+function continuationBinding(receipt,parent,expectedRows){
+ const fields=['outcomePolicy','originCapture','currentSourceRequests','inheritedSourceRequests','totalSourceRequests','remainingTargetBindingsSha256'];
+ if(!fields.some(key=>Object.hasOwn(receipt,key)))return receipt.sourceRequests>0;
+ try{
+  const origin=checkedGeorgiaGalleryCaptureOrigin(receipt.originCapture,{parent,targetRows:expectedRows,
+   targetBindingsSha256:receipt.targetBindingsSha256}),fresh=receipt.coverage?.attemptedRows-origin.prefixRecords;
+  return fields.every(key=>Object.hasOwn(receipt,key))&&receipt.outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY
+   &&!origin.ownerRoots.includes(parserGenerationRoot('georgia',receipt.owner))
+   &&receipt.currentSourceRequests===receipt.sourceRequests&&receipt.inheritedSourceRequests===origin.inheritedSourceRequests
+   &&natural(receipt.totalSourceRequests)&&receipt.totalSourceRequests===receipt.sourceRequests+receipt.inheritedSourceRequests
+   &&natural(fresh)&&receipt.sourceRequests>=fresh&&receipt.sourceRequests<=5*fresh
+   &&(fresh>0||receipt.files?.[0]?.bytes===origin.prefixRawBytes&&receipt.files?.[0]?.sha256===origin.prefixRawSha256)
+   &&natural(receipt.coverage?.attemptedRows)&&receipt.coverage.attemptedRows<=expectedRows
+   &&receipt.coverage.unattemptedRows===expectedRows-receipt.coverage.attemptedRows
+   &&SHA.test(receipt.remainingTargetBindingsSha256??'');
+ }catch{return false;}
+}
 
 /** The exact private capture is selected by reviewed source, never by marker
  * payload. Its receipt remains source evidence, not publication authority. */
@@ -51,7 +70,7 @@ export async function restoreGeorgiaGalleryPreparationCapture({capture,parent,ex
   &&(receipt.transportCloseVerified?receipt.transportCloseErrorCode===undefined:
    receipt.completed===false&&/^georgia_gallery_capture_(?:ssh|host)_[a-z_]+$/.test(receipt.transportCloseErrorCode??''))
   &&typeof receipt.galleryCoverageComplete==='boolean'&&receipt.published===false&&receipt.publicationAuthority===false
-  &&natural(receipt.sourceRequests)&&receipt.sourceRequests>0&&receipt.hostSourceRequests===receipt.sourceRequests
+  &&natural(receipt.sourceRequests)&&continuationBinding(receipt,parent,expectedRows)&&receipt.hostSourceRequests===receipt.sourceRequests
   &&receipt.hostSessions===4
   &&['historicalFxRequests','officialFxRequests','liveCatalogWrites','pricingCalculations','generationWrites',
    'marketStateWrites','hostCatalogRequests','otherMarketWrites','encyclopediaWrites','deletions'].every(key=>receipt[key]===0)
