@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code125-rollback-audit-v1",
+  "releasePassed": false,
+  "applicationAccepted": false,
+  "markerSha": "c81602590c71042707bcc327aba9fa11f6f9951e",
+  "runId": 47975053662,
+  "runNumber": 125,
+  "attempt": 1,
+  "workflowConclusion": "failure",
+  "failedSteps": [
+    {
+      "number": 42,
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "conclusion": "failure"
+    }
+  ],
+  "runtimeSha": "6596aced647235fa4cc80b48cd941f30e4878c82",
+  "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+  "candidateImage": "sha256:82ce45a5b95d9550f2671cb22b2f27e7278f157bf5779897b2896e2b40c35e39",
+  "candidateAccepted": false,
+  "cycle": {
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "recovered": true,
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "errorCode": "china_daily_release_japan_shared_links_live_binding",
+    "finishedAt": "2026-12-08T03:28:24.012Z"
+  },
+  "zeroCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "reportedCleanup": {
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e",
+      "imageId": "sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0",
+      "witnessSha256": "151ba2a98045a0045a5fd6c01ec208aa27d82f33db3f19deffa318102d95b517",
+      "diskFreeBytesBefore": 25426264064,
+      "diskFreeBytesAfter": 25426264064,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "6596aced647235fa4cc80b48cd941f30e4878c82",
+      "imageId": "sha256:82ce45a5b95d9550f2671cb22b2f27e7278f157bf5779897b2896e2b40c35e39",
+      "witnessSha256": "5a4643a5b419d8770ab66fda56a00f2678a87a6829965b2686982dc8b51ff6d3",
+      "diskFreeBytesBefore": 24230105088,
+      "diskFreeBytesAfter": 25425367040,
+      "measuredFreeBytesChange": 1195261952,
+      "reason": "exact_terminal_image"
+    },
+    "appImageCleanupPending": null,
+    "leaseReleasePending": null
+  },
+  "sharedLive": {
+    "passed": false,
+    "legacyApiPassed": true,
+    "canonicalApiPassed": true,
+    "firstPageRows": 24,
+    "sourceState": "source_incomplete",
+    "apiRequests": 4,
+    "siteRequests": 4,
+    "elapsedMs": 6514,
+    "failureDiagnostic": {
+      "phase": "count",
+      "viewport": null,
+      "errorCode": "japan_shared_links_live_http"
+    }
+  },
+  "sharedBrowserObservations": 0,
+  "driveLiveReportPresent": false,
+  "recommendationsLiveReportPresent": false,
+  "actualLivePngCount": 0,
+  "controlledNativePngCount": 18,
+  "sourceFailureDiagnostic": {
+    "version": 1,
+    "kind": "japan-usability-saved-failure-v1",
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T03:27:35.279Z",
+        "finishedAt": "2026-12-08T03:27:35.899Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "172ed9914e198ea04170137401ffe8856fafdf3f2e96b70400130161747baa3c",
+        "sqlBytes": 3740,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        }
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T03:27:34.734Z",
+        "finishedAt": "2026-12-08T03:27:35.082Z",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 1,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "aaa8c8e73ac88aeefb15167f806abead376853c129af4111cfb761a0f8df560d",
+        "sqlBytes": 3540,
+        "responseValidation": {
+          "version": 1,
+          "phase": "aggregate_shape",
+          "code": "count_row_count",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array"
+        }
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T03:27:35.279Z",
+        "finishedAt": "2026-12-08T03:27:35.899Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "page": 1,
+        "pageSize": 24,
+        "httpStatus": 200,
+        "providerCode": null,
+        "sqlSha256": "172ed9914e198ea04170137401ffe8856fafdf3f2e96b70400130161747baa3c",
+        "sqlBytes": 3740,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        }
+      }
+    ],
+    "supplierRequests": 0,
+    "writes": 0
+  },
+  "successOnlyAuditors": {
+    "terminal": "failed/native_run_binding",
+    "application": "failed/audit_cycle_acceptance",
+    "assertionsUnchanged": true
+  },
+  "archiveVerification": [
+    {
+      "name": "japan-drive-code-evidence",
+      "id": 16132205333,
+      "path": "japan-drive-code-evidence.zip",
+      "size": 119634,
+      "sha256": "c64a333346120d297c356576182c90b49e5e96496a35f7e273fda929e7a3530b",
+      "members": 4,
+      "uncompressedBytes": 129799,
+      "crcVerified": true
+    },
+    {
+      "name": "georgia-local-code-evidence",
+      "id": 16132086415,
+      "path": "georgia-local-code-evidence.zip",
+      "size": 1624705,
+      "sha256": "e11f79a894ebb8b01a0bd1cf607028a60cdb5236df09fc2525f7677700bfcf04",
+      "members": 12,
+      "uncompressedBytes": 1787093,
+      "crcVerified": true
+    },
+    {
+      "name": "japan-shared-links-code-evidence",
+      "id": 16131129661,
+      "path": "japan-shared-links-code-evidence.zip",
+      "size": 551253,
+      "sha256": "4a505023067229a00fdb0c40cfe069462f7df1efe2c9ec9d665e04e5df751c41",
+      "members": 12,
+      "uncompressedBytes": 609139,
+      "crcVerified": true
+    },
+    {
+      "name": "georgia-recommendations-code-evidence",
+      "id": 16131013217,
+      "path": "georgia-recommendations-code-evidence.zip",
+      "size": 1085660,
+      "sha256": "e6743faa5eb2f8d65b96afef58efcd25626a6c14b55f4c3e3a123791e1ebf72a",
+      "members": 6,
+      "uncompressedBytes": 1133277,
+      "crcVerified": true
+    },
+    {
+      "name": "china-photo-code-release-result",
+      "id": 16130773893,
+      "path": "china-photo-code-release-result.zip",
+      "size": 13153,
+      "sha256": "efdf0f8d056e4830c1e25fa75fed9184079c4e82f64a5407609cd28f18f8388b",
+      "members": 4,
+      "uncompressedBytes": 65781,
+      "crcVerified": true
+    }
+  ],
+  "proofHashes": {
+    "run": "ba1831a5b2efa985074f538ac11a14cd4d0d45943f05acdfc935644f36207b5d",
+    "jobs": "f89dec55efa60c92680f0e57c9cc50cc4727efda29c32164782bb08eaaab6b22",
+    "cycle": "d1ef63f79af47d8e573b3fb4188d86b0d0047e5bb5de30cb3e340d5dd9892c92",
+    "sharedLive": "bc6445830e545b0d752fcf29ddc4d5addb735b151fedb7dd7fe89588f5789fc3",
+    "sourceFailureDiagnostic": "ac3792d98d80bd181d5592046a23d7d52b25c44930740310edd8604e1602b29d",
+    "imageReceipt": "28a1e256e16307006ba66801cd79705da434287d0432b2ed23483072e02b5fe6",
+    "archiveVerification": "507f37a37aae049f30dfc78e18c309a8a11a518415ab0e7c21618c454c541a9b"
+  },
+  "boundaries": {
+    "currentServingObserved": true,
+    "privateStateReread": false,
+    "rawImageTarAvailable": false,
+    "hostPlanRawAvailable": false,
+    "siteRequestsByAudit": 1,
+    "hostMutationsByAudit": 0,
+    "sourceWritesByAudit": 0,
+    "notASuccessCertificate": true,
+    "publicApiFailureStatusKnown": false,
+    "supplierCountEmptyIsZero": false
+  },
+  "status": "failed_rolled_back_candidate_removed",
+  "approvedControllerSourceSha": "52593aa79e0520e308a5bd55f492e6fa47e92e36",
+  "hostControllerMarkerSha": "c81602590c71042707bcc327aba9fa11f6f9951e",
+  "summarySourceSha256": "91df677e28a3986b5ce16f5a65d5766e3a6dbcf9e2eecdeec3f6acf2a40c3c07",
+  "publicRollbackHealth": {
+    "observedAt": "2026-12-08T03:34:36.132862+00:00",
+    "method": "GET",
+    "url": "https://avtocena.com/api/health",
+    "status": 200,
+    "date": "Tue, 08 Dec 2026 03:34:36 GMT",
+    "bytes": 217,
+    "sha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+    "elapsedMs": 5025,
+    "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+    "ok": true,
+    "expectedRetainedRuntimeObserved": true
+  },
+  "nextAction": "Review a new direct-f0 native candidate with narrowly typed count-only unknown handling, rerun exact-source CI, then use a new marker-only release. CODE125 and runtime6596 remain failed; no observer relaxation or rerun.",
+  "sourceLinks": {
+    "workflow": "https://github.com/jeep-jim/AvtoCena/actions/runs/47975053662",
+    "controllerCi": "https://github.com/jeep-jim/AvtoCena/actions/runs/47973429376",
+    "approvedController": "https://github.com/jeep-jim/AvtoCena/commit/52593aa79e0520e308a5bd55f492e6fa47e92e36",
+    "marker": "https://github.com/jeep-jim/AvtoCena/commit/c81602590c71042707bcc327aba9fa11f6f9951e"
+  }
+}
