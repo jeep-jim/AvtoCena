@@ -1,0 +1,69 @@
+name: Observe the accepted Japan AWD catalog continuation
+
+on:
+  push:
+    branches: [work/japan-drive-public-continuation-20261208]
+    paths:
+      - .github/workflows/observe-japan-awd-public-continuation-20261208.yml
+      - scripts/observations/japan-awd-public-continuation-20261208.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: japan-drive-public-continuation-20261208
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.event_name == 'push' && github.ref == 'refs/heads/work/japan-drive-public-continuation-20261208' && github.run_attempt == 1 && github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Require exactly the two new observation files
+        run: |
+          python3 -I -B - <<'PY'
+          import os, subprocess
+          expected = {
+              '.github/workflows/observe-japan-awd-public-continuation-20261208.yml',
+              'scripts/observations/japan-awd-public-continuation-20261208.py',
+          }
+          assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
+          assert len(subprocess.check_output(['git', 'rev-list', '--parents', '-n', '1', 'HEAD'], text=True).split()) == 2
+          rows = subprocess.check_output(['git', 'diff-tree', '--no-commit-id', '--name-status', '-r', 'HEAD'], text=True).splitlines()
+          assert len(rows) == 2 and {row.split('\t', 1)[1] for row in rows} == expected
+          assert all(row.startswith('A\t') for row in rows)
+          source = open('scripts/observations/japan-awd-public-continuation-20261208.py').read()
+          assert 'RELEASE = "8f04ee098658b4c0930f3c47e69a23040a8af462"' in source
+          compile(source, 'japan-awd-public-continuation-20261208.py', 'exec')
+          print('Two-file read-only observation scope verified.')
+          PY
+
+      - name: Prepare Python Playwright with the existing runner Chrome
+        run: |
+          command -v google-chrome
+          python3 -m venv "$RUNNER_TEMP/japan-awd-observer-venv"
+          "$RUNNER_TEMP/japan-awd-observer-venv/bin/python" -m pip install --disable-pip-version-check --no-input 'playwright==1.55.0'
+
+      - name: Observe actual AWD cards and one Show more click
+        run: |
+          export AVTOCENA_PUBLIC_CHROME_BIN="$(command -v google-chrome)"
+          export AVTOCENA_PUBLIC_OBSERVATION_OUTPUT="$RUNNER_TEMP/japan-awd-public-continuation-evidence"
+          "$RUNNER_TEMP/japan-awd-observer-venv/bin/python" -I -B scripts/observations/japan-awd-public-continuation-20261208.py --run-after-reviewed-release-acceptance
+
+      - name: Preserve the bounded public observation and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-awd-public-continuation-20261208
+          path: |
+            ${{ runner.temp }}/japan-awd-public-continuation-evidence/report.json
+            ${{ runner.temp }}/japan-awd-public-continuation-evidence/before-append-24.png
+            ${{ runner.temp }}/japan-awd-public-continuation-evidence/after-append-48.png
+          if-no-files-found: error
+          retention-days: 14
