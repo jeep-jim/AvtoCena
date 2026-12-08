@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "kind": "georgia-current-gallery-archive-readonly-plan-v1",
+  "market": "georgia",
+  "operation": "inspect-georgia-current-gallery-archive",
+  "pins": {
+    "baseline": {
+      "identity": {
+        "runId": "47640686836",
+        "attempt": "1",
+        "revision": "4b8d1f81be392735e444c8f64413c273af6d671d"
+      },
+      "root": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+      "collectionSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+      "publicManifestSha256": "17fcd02fab7d01f97f97b62f894f478bf1e35cc2797b0e659c2d33d5463f94f2",
+      "inventorySha256": "d8f55cad147acb268471445fac897c16d374fc61f4e1ab263abb30f1b907f8c8",
+      "snapshotUpdatedAt": "2026-11-13T22:57:29.333Z",
+      "verifiedAt": "2026-12-06T10:52:53.050Z",
+      "rows": 1123,
+      "objects": 5
+    },
+    "current": {
+      "owner": {
+        "runId": "47780624586",
+        "attempt": "1",
+        "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+      },
+      "root": "catalog/market-rebuild/v1/georgia/runs/47780624586/1/generation",
+      "generationId": "gen_georgia_47780624586_1",
+      "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+      "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+      "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+      "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+      "pricingAsOf": "2026-12-06T11:22:14.100Z",
+      "rows": 14600,
+      "totalBytes": 349070339,
+      "storedBytes": 85342035,
+      "parts": 52
+    },
+    "failed": {
+      "key": "catalog/market-rebuild/v1/georgia/runs/47732495393/1/generation/files/GALLERY_SOURCE.ndjson/0-ab820dac91765b39db49aee8129a5bcf2abdd99d0960a92941263553cb31264b",
+      "bytes": 28112,
+      "sha256": "ab820dac91765b39db49aee8129a5bcf2abdd99d0960a92941263553cb31264b",
+      "rawBytes": 92813,
+      "rawSha256": "13c439ed6814e77edf80544a81fd14f98c39a1beef2502154b69d087b3a82427"
+    },
+    "observation": {
+      "owner": {
+        "runId": "47978170341",
+        "attempt": "1",
+        "revision": "aab34821b795f8006fd9e52a7767b24344109d91"
+      },
+      "root": "catalog/market-rebuild/v1/georgia/runs/47978170341/1/generation",
+      "manifestSha256": "a175d43537a4770f0c0ba7ed1f17620f661a15e1cbfb0c6e631efd6f056336dd",
+      "rawSha256": "5f25ec27cb70c48c8139f659f31cfd0d4490a8e58cfe3c8c53b57785409ae3de",
+      "rawBytes": 290296,
+      "storedBytes": 75866,
+      "parts": 1,
+      "offerIds": [
+        "50439415c87c1577babe20ab",
+        "e9d3c1484e17b816f8a8be2a",
+        "000500e5797fca7d59fbe502",
+        "0009fd3c689e17a9fc151a22"
+      ],
+      "imageCounts": [
+        15,
+        18,
+        17,
+        17
+      ],
+      "inputCapture": {
+        "owner": {
+          "runId": "47975275844",
+          "attempt": "1",
+          "revision": "c0c7ed2e59c0491e1bb023cdb3aa6f1a0e712c2d"
+        },
+        "manifestSha256": "9b6e1df4d8cfb57c98cde382aa6d18ccd348d5888b58c8adc00b7e5a1d775c98",
+        "rawJournalSha256": "8bd71163f2342f87e22a341ddf1b3cb6bc552876ed292119bbee7c791bb8d9da",
+        "rawBytes": 30484,
+        "storedBytes": 11262,
+        "parts": 1
+      }
+    },
+    "targets": [
+      "951653",
+      "951659",
+      "951664",
+      "951645",
+      "900410",
+      "913483",
+      "944000"
+    ]
+  },
+  "selectedGenerationFiles": [
+    "GENERATION.json",
+    "SOURCE.json",
+    "NORMALIZED.json",
+    "details.sqlite"
+  ],
+  "acceptedReference": {
+    "generationId": "gen_georgia_47780624586_1",
+    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "47780624586",
+      "attempt": "1",
+      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+    }
+  },
+  "constraints": {
+    "exactOwnPrivateGetsOnly": true,
+    "acceptedBeforeAndAfter": true,
+    "sourceRequests": 0,
+    "foreignMarketReads": 0,
+    "remoteWrites": 0,
+    "providerRetries": 0,
+    "legacyGalleryCompleteness": false,
+    "legacyPhotoObservedAt": null,
+    "publicationAuthority": false
+  }
+}
