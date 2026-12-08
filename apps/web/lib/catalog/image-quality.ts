@@ -243,7 +243,7 @@ export function rankedCatalogImageUrls(offer: any) {
   for (const group of [...groups.values()].sort((a, b) =>
     Number(a.best.sheet || isAleadoAuctionSheet(a)) - Number(b.best.sheet || isAleadoAuctionSheet(b))
       || a.firstIndex - b.firstIndex)) {
-    if (result.length >= 30 && !group.best.sheet) continue;
+    if (offer?.market !== 'georgia' && result.length >= 30 && !group.best.sheet) continue;
     const renderedUrl = canonicalUrl(group.best.url);
     if (renderedUrl && seenUrls.has(renderedUrl)) continue;
     if (renderedUrl) seenUrls.add(renderedUrl);

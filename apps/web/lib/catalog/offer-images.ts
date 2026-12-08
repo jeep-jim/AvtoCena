@@ -1,4 +1,4 @@
-/** One listing has at most 30 photos, independently of its source or gallery. */
+/** Default display limit; callers with a complete gallery may pass its full length. */
 export const MAX_OFFER_PHOTOS = 30;
 export function offerImageKey(value:string){
  try {
