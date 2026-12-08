@@ -52,6 +52,10 @@ jobs:
             tests/catalog-next-georgia-prepared-presentation.test.mjs \
             tests/catalog-next-georgia-retained-gallery-fields.test.mjs \
             tests/catalog-next-georgia-retained-gallery-union.test.mjs \
+            tests/catalog-next-georgia-gallery-repair.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-retention.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-install.test.mjs \
+            tests/catalog-next-georgia-autopapa-gallery-v2-controls.test.mjs \
             tests/catalog-next-georgia-presentation-install.test.mjs \
             tests/catalog-next-georgia-field-install.test.mjs \
             tests/catalog-next-georgia-field-cycle.test.mjs \
@@ -66,6 +70,7 @@ jobs:
             tests/catalog-legacy-georgia-retirement.test.mjs \
             tests/catalog-next-parser-market-cycle.test.mjs
           python3 -I -B tests/catalog-next-parser-market-data-host.test.py georgia
+          python3 -I -B tests/catalog-next-georgia-gallery-repair-host.test.py
           node --import tsx scripts/catalog-next/georgia-field-live.mjs --eligible > "$RUNNER_TEMP/georgia-field-live-eligibility.json"
           node --input-type=module <<'JS'
           import fs from 'node:fs';

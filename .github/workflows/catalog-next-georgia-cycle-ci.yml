@@ -13,6 +13,8 @@ on:
       - .github/operations/catalog-next/georgia-field-install-plan.json
       - .github/operations/catalog-next/georgia-gallery-install-plan.json
       - .github/operations/catalog-next/georgia-gallery-preparation-plan.json
+      - .github/operations/catalog-next/georgia-gallery-repair-*.json
+      - .github/workflows/catalog-next-georgia-gallery-repair-preparation.yml
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
@@ -35,6 +37,8 @@ on:
       - .github/operations/catalog-next/georgia-field-install-plan.json
       - .github/operations/catalog-next/georgia-gallery-install-plan.json
       - .github/operations/catalog-next/georgia-gallery-preparation-plan.json
+      - .github/operations/catalog-next/georgia-gallery-repair-*.json
+      - .github/workflows/catalog-next-georgia-gallery-repair-preparation.yml
       - .github/workflows/catalog-next-georgia-cycle*.yml
       - .github/workflows/catalog-next-georgia-retention.yml
       - .github/workflows/catalog-refresh-georgia.yml
@@ -70,6 +74,10 @@ jobs:
             tests/catalog-next-georgia-prepared-presentation.test.mjs \
             tests/catalog-next-georgia-retained-gallery-fields.test.mjs \
             tests/catalog-next-georgia-retained-gallery-union.test.mjs \
+            tests/catalog-next-georgia-gallery-repair.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-retention.test.mjs \
+            tests/catalog-next-georgia-gallery-repair-install.test.mjs \
+            tests/catalog-next-georgia-autopapa-gallery-v2-controls.test.mjs \
             tests/catalog-next-georgia-gallery-derivative.test.mjs \
             tests/catalog-next-georgia-gallery-capture-prefix.test.mjs \
             tests/catalog-next-georgia-gallery-preparation-capture.test.mjs \
@@ -101,4 +109,5 @@ jobs:
             tests/catalog-next-parser-market-reg-storage.test.mjs \
             tests/catalog-next-georgia-native-prepare.test.mjs
           python3 -I -B tests/catalog-next-parser-market-data-host.test.py georgia
+          python3 -I -B tests/catalog-next-georgia-gallery-repair-host.test.py
           python3 -I -B tests/catalog-next-parser-market-data-host.test.py green

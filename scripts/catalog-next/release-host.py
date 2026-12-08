@@ -3214,12 +3214,74 @@ def checked_georgia_field_enrichment(manifest,target):
     return value
 
 
+def checked_georgia_gallery_repair_enrichment(manifest,target):
+    """Bind the one reviewed two-level gallery repair. Its private raw replay and
+    reverse bridges are checked by the controller before host mutation. This
+    metadata check does not create that proof or permit a new repair chain.
+    """
+    target=checked_georgia_target(target)
+    natural=lambda value:type(value) is int and 0 <= value <= 9007199254740991
+    fields={'version','kind','parent','evidence','photoSource','coverage','fieldParent','fieldGenerationId','fieldEvidence',
+            'inheritedFieldSha256','inheritedPresentationSha256','parentGalleryEvidenceSha256','selectionPlanSha256',
+            'allNonImageFieldsPreserved','pricingInputsPreserved','sourceAndPricingDatesPreserved'}
+    value=manifest.get('galleryEnrichment');files=manifest.get('files');field=manifest.get('fieldEnrichment')
+    need(isinstance(value,dict) and set(value) == fields and type(value.get('version')) is int and value['version'] == 2
+         and value.get('kind') == 'georgia-saved-gallery-repair-v2'
+         and all(value.get(key) is True for key in ('allNonImageFieldsPreserved','pricingInputsPreserved','sourceAndPricingDatesPreserved'))
+         and isinstance(field,dict) and field.get('kind') == 'georgia-saved-field-derivative-v1', 'georgia_gallery_repair_manifest')
+    expected_parent={'generationId': 'gen_georgia_48010990342_1', 'manifestSha256': '88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171', 'sourceObservedAt': '2026-12-06T10:42:25.698Z', 'pricingAsOf': '2026-12-06T11:22:14.100Z', 'sourceRoot': 'catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/', 'receiptSha256': '16c812470afed747041867124f55195afee38a792228b710f4c8cc2a0eceee32', 'runtimeSha': '1d5bb7455c162a65bf06e1b20f392122badfad66', 'sourceReceiptSha256': '529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a', 'owner': {'runId': '48010990342', 'attempt': '1', 'revision': '57ccc2d505d9423cff6b5e3b68da866279ff119b'}}
+    expected_field={'generationId': 'gen_georgia_47780624586_1', 'manifestSha256': '017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910', 'sourceObservedAt': '2026-12-06T10:42:25.698Z', 'pricingAsOf': '2026-12-06T11:22:14.100Z', 'sourceRoot': 'catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/', 'receiptSha256': 'f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837', 'runtimeSha': '1d5bb7455c162a65bf06e1b20f392122badfad66', 'sourceReceiptSha256': '529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a', 'owner': {'runId': '47780624586', 'attempt': '1', 'revision': 'b35cc2540896c611a73b2a8648cdbd39cf2761cf'}}
+    parent=value.get('parent')
+    need(parent == expected_parent and value.get('fieldParent') == expected_field
+         and value.get('fieldGenerationId') == expected_field['generationId']
+         and target['generationId'] not in (parent['generationId'],expected_field['generationId'])
+         and target['manifestSha256'] not in (parent['manifestSha256'],expected_field['manifestSha256'])
+         and parent['sourceObservedAt'] == manifest.get('sourceObservedAt') and parent['pricingAsOf'] == manifest.get('pricingAsOf')
+         and parent['runtimeSha'] == manifest.get('pricingRuntimeSha')
+         and isinstance(manifest.get('source'),dict) and parent['sourceRoot'] == manifest['source'].get('sourceRoot')
+         and parent['sourceReceiptSha256'] == manifest['source'].get('sourceCollectionSha'), 'georgia_gallery_repair_parent')
+    photo={'name':'PHOTO_GALLERY_SOURCE.ndjson','bytes':1011436886,
+           'sha256':'d4d0fa8af957256c12d7103f71551769f40fad4b54d6cc43fa29876d25c0f26a'}
+    need(isinstance(files,dict) and isinstance(files.get('galleryEnrichment'),dict)
+         and value.get('evidence') == files['galleryEnrichment'] and files['galleryEnrichment'].get('name') == 'GALLERY_ENRICHMENT.json'
+         and value.get('photoSource') == files.get('photoGallerySource') == photo
+         and value.get('fieldEvidence') == files.get('fieldEnrichment') == field.get('evidence')
+         and value.get('inheritedFieldSha256') == sha(json_bytes(field))
+         and value.get('inheritedPresentationSha256') == sha(json_bytes(manifest.get('presentationEnrichment')))
+         and value.get('parentGalleryEvidenceSha256') == '54622d771aa006e25f96596522b639c31166e7eee96e162a3d2ecf342fe8b1fa'
+         and value.get('selectionPlanSha256') == '7dd967c41ec6303d8d7549af6ef8cae28d9ff33436adfd4ca77cee07ec9dfa9f',
+         'georgia_gallery_repair_inherited_binding')
+    coverage=value.get('coverage')
+    counts={'eligibleRows','attemptedRows','completeRows','unavailableRows','transportFailureRows','challengeRows','httpFailureRows',
+            'parseFailureRows','unattemptedRows',
+            'changedRows','retainedRows','images'}
+    need(isinstance(coverage,dict) and set(coverage) == counts | {'fullCensus','galleryCoverageComplete'}
+         and all(natural(coverage.get(key)) for key in counts)
+         and coverage['eligibleRows'] <= manifest['sourceRows']
+         and coverage['attemptedRows']+coverage['unattemptedRows'] == coverage['eligibleRows']
+         and sum(coverage[key] for key in ('completeRows','unavailableRows','transportFailureRows','challengeRows','httpFailureRows','parseFailureRows')) == coverage['attemptedRows']
+         and coverage['retainedRows'] == coverage['eligibleRows']-coverage['completeRows']
+         and coverage['changedRows'] <= coverage['completeRows'] <= coverage['images']
+         and type(coverage['fullCensus']) is bool and (not coverage['fullCensus'] or coverage['attemptedRows'] == coverage['eligibleRows'])
+         and coverage['galleryCoverageComplete'] is (coverage['fullCensus'] and coverage['completeRows'] == coverage['eligibleRows']),
+         'georgia_gallery_repair_coverage')
+    need(manifest.get('sourceRows') == 14600 and manifest.get('rows') == 14600
+         and coverage['eligibleRows'] == 14600 and coverage['attemptedRows'] == 14600
+         and coverage['completeRows'] == 14577 and coverage['images'] == 210279
+         and coverage['parseFailureRows'] == 13 and coverage['httpFailureRows'] == 10
+         and coverage['retainedRows'] == 23 and coverage['fullCensus'] is True
+         and coverage['galleryCoverageComplete'] is False, 'georgia_gallery_repair_reviewed_coverage')
+    return value
+
+
 def checked_georgia_gallery_enrichment(manifest,target):
     """Admit the explicit photo derivative without rebasing its FIELD evidence.
     The controller verifies the raw journal and reversible FIELD bridge before
     installation. This serving-metadata gate binds that proof to its exact
     historical FIELD parent; it neither restores raw data nor authorizes writes.
     """
+    if isinstance(manifest.get('galleryEnrichment'),dict) and manifest['galleryEnrichment'].get('kind') == 'georgia-saved-gallery-repair-v2':
+        return checked_georgia_gallery_repair_enrichment(manifest,target)
     target=checked_georgia_target(target)
     digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
     natural=lambda value:type(value) is int and 0 <= value <= 9007199254740991
