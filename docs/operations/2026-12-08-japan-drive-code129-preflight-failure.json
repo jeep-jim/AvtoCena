@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code129-preflight-failure-v1",
+  "status": "failed_before_publish",
+  "productionAcceptance": false,
+  "observedTerminalAt": "2026-12-08T14:25:56Z",
+  "observedTerminalLocal": "2026-12-08T21:25:56+07:00",
+  "timeZone": "Asia/Krasnoyarsk",
+  "run": {
+    "id": "48079478105",
+    "number": 129,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48079478105",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobId": "147523275546",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48079478105/job/147523275546",
+    "startedAt": "2026-12-08T14:16:37Z",
+    "completedAt": "2026-12-08T14:25:56Z"
+  },
+  "binding": {
+    "controllerSha": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+    "controllerTree": "9c82b3e6235da0e29e971ee307420fdc429cdb41",
+    "controllerUrl": "https://github.com/jeep-jim/AvtoCena/commit/94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+    "markerSha": "cdb991f2c32e431faa9fd233acf5cb367843f511",
+    "markerTree": "814b15622b89e4de977e6ecc8221a91db350464a",
+    "markerUrl": "https://github.com/jeep-jim/AvtoCena/commit/cdb991f2c32e431faa9fd233acf5cb367843f511",
+    "markerSoleParent": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+    "markerOnlyChangedPath": ".github/market-runs/catalog-next-china-photo-release.json",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+    "nativeManifestSha256": "f1ffbb69699e404394b237a02198a87dee3384026174ab89d3d008c9445b8663",
+    "requiredCiRunId": "48075662527",
+    "requiredCiAuditSha256": "5148b3d4609ceb5e60801a84ad2132b84495fa662ddc001567011bb1916a0a75"
+  },
+  "primaryFailure": {
+    "step": {
+      "name": "Verify Japan shared links and readable filter themes with real components",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 8,
+      "started_at": "2026-12-08T14:24:50Z",
+      "completed_at": "2026-12-08T14:25:45Z"
+    },
+    "observedAt": "2026-12-08T14:25:45.0115068Z",
+    "error": "read ECONNRESET",
+    "code": "ECONNRESET",
+    "errno": -104,
+    "syscall": "read",
+    "event": "Unhandled error event on Socket",
+    "nodeVersion": "v24.22.3",
+    "exitCode": 1,
+    "childProcessIdentified": false,
+    "endpointIdentified": false,
+    "rootCauseEstablishedBeyondSocketReset": false,
+    "limit": "The step sequentially invokes the native shared browser, the pressure helper, and proof export. The stack does not identify the child or peer. A written passed browser report does not establish successful child exit or successful pressure checks."
+  },
+  "publication": {
+    "imageBuildStep": {
+      "name": "Build the verified source and check its image roundtrip",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 41,
+      "started_at": "2026-12-08T14:25:45Z",
+      "completed_at": "2026-12-08T14:25:45Z"
+    },
+    "publishStep": {
+      "name": "Publish the code with existing China bytes and automatic rollback",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 43,
+      "started_at": "2026-12-08T14:25:45Z",
+      "completed_at": "2026-12-08T14:25:45Z"
+    },
+    "cycleReportPresent": false,
+    "cycleLogPresent": false,
+    "imageReceiptPresent": false,
+    "newImageId": null,
+    "releaseNonce": null,
+    "activationObserved": false,
+    "rollbackObserved": false,
+    "leaseReleased": null,
+    "cleanup": null,
+    "limit": "Build and publish were skipped. This run exports no cycle/lease/cleanup/rollback receipt; it must not be labelled rolled_back. The later bounded saved-failure export did execute.",
+    "imagePreparationAndPublishStages": [
+      {
+        "name": "Match the proven production Docker image store",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 22,
+        "started_at": "2026-12-08T14:25:45Z",
+        "completed_at": "2026-12-08T14:25:45Z"
+      },
+      {
+        "name": "Build the verified source and check its image roundtrip",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 41,
+        "started_at": "2026-12-08T14:25:45Z",
+        "completed_at": "2026-12-08T14:25:45Z"
+      },
+      {
+        "name": "Restore the exact previously built combined image and repeat its isolated roundtrip",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 42,
+        "started_at": "2026-12-08T14:25:45Z",
+        "completed_at": "2026-12-08T14:25:45Z"
+      },
+      {
+        "name": "Publish the code with existing China bytes and automatic rollback",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 43,
+        "started_at": "2026-12-08T14:25:45Z",
+        "completed_at": "2026-12-08T14:25:45Z"
+      }
+    ],
+    "allImagePreparationAndPublishStagesSkipped": true
+  },
+  "sharedBrowserPartialEvidence": {
+    "kind": "japan-shared-links-browser-v1",
+    "mode": "controlled-runtime-fixture",
+    "passed": true,
+    "runtimeDirty": false,
+    "checks": {
+      "legacyUrl": true,
+      "canonicalUrl": true,
+      "filterRoundTrip": true,
+      "grades": true,
+      "city": true,
+      "selectionTarget": true,
+      "multiValueFilters": true,
+      "filterTextContrast": true,
+      "multiChassis": true
+    },
+    "reportSha256": "3500d1985073e55a8c4553367664164f77867044b6c234f544b19eb374e3295f",
+    "actualPngDecoded": 8,
+    "savedFixtureProofPresent": false,
+    "pressureReportPresent": false,
+    "wholeStepPassed": false,
+    "reportPath": "/tmp/avtocena-code129-terminal/extracted/japan-shared-links-code-evidence/_temp/china-serving-runtime-8f04ee098658b4c0930f3c47e69a23040a8af462/artifacts/japan-shared-links/report.json",
+    "cases": 10,
+    "allCasesPassed": true,
+    "externalRequests": 0,
+    "screenshotManifestBindingsPassed": true,
+    "reportObservedAt": "2026-12-08T14:25:43.3455785Z",
+    "reportLogEquality": true
+  },
+  "uploadFailures": [
+    {
+      "step": {
+        "name": "Preserve Japan drive code evidence",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 55,
+        "started_at": "2026-12-08T14:25:48Z",
+        "completed_at": "2026-12-08T14:25:48Z"
+      },
+      "observedError": "No files were found with the provided path",
+      "evidenceMissingFor": "Japan drive"
+    },
+    {
+      "step": {
+        "name": "Preserve Georgia recommendations fixture and actual live evidence",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 57,
+        "started_at": "2026-12-08T14:25:50Z",
+        "completed_at": "2026-12-08T14:25:50Z"
+      },
+      "observedError": "No files were found with the provided path",
+      "evidenceMissingFor": "Georgia recommendations"
+    },
+    {
+      "step": {
+        "name": "Preserve Georgia controlled fixture and actual live evidence",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 59,
+        "started_at": "2026-12-08T14:25:50Z",
+        "completed_at": "2026-12-08T14:25:50Z"
+      },
+      "observedError": "No files were found with the provided path",
+      "evidenceMissingFor": "Georgia local"
+    }
+  ],
+  "savedSourceFailure": {
+    "kind": "japan-usability-saved-failure-v1",
+    "exportStep": {
+      "name": "Preserve bounded saved Japan failure metadata after an unsuccessful publication",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 44,
+      "started_at": "2026-12-08T14:25:45Z",
+      "completed_at": "2026-12-08T14:25:46Z"
+    },
+    "supplierRequests": 0,
+    "writes": 0,
+    "records": [
+      {
+        "slot": "stats-list-1",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T14:24:43.684Z",
+        "finishedAt": "2026-12-08T14:24:44.169Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "httpStatus": 200,
+        "providerCode": null,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        },
+        "relativeToFailedStep": "before"
+      },
+      {
+        "slot": "stats-count",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T14:24:43.864Z",
+        "finishedAt": "2026-12-08T14:24:44.017Z",
+        "kind": "count",
+        "outcome": "invalid_response",
+        "httpStatus": 200,
+        "providerCode": null,
+        "responseValidation": {
+          "version": 1,
+          "phase": "aggregate_shape",
+          "code": "count_row_count",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array"
+        },
+        "relativeToFailedStep": "before"
+      },
+      {
+        "slot": "stats-latest",
+        "readStatus": "ok",
+        "startedAt": "2026-12-08T14:24:43.684Z",
+        "finishedAt": "2026-12-08T14:24:44.169Z",
+        "kind": "list",
+        "outcome": "invalid_response",
+        "httpStatus": 200,
+        "providerCode": null,
+        "responseValidation": {
+          "version": 1,
+          "phase": "empty_confirmation",
+          "code": "count_unavailable",
+          "wireBytes": 2,
+          "decodedBytes": 2,
+          "rowCount": 0,
+          "rootKind": "array",
+          "originCode": "invalid_response"
+        },
+        "relativeToFailedStep": "before"
+      }
+    ],
+    "directCorrelationToSocketResetEstablished": false,
+    "limit": "All saved source observations precede failed step8. They do not identify the Socket peer or the cause of the controlled fixture failure."
+  },
+  "artifacts": [
+    {
+      "id": "16176928556",
+      "name": "china-photo-code-release-result",
+      "bytes": 737,
+      "sha256": "72fa73fa21ffdd71649d5bedb98a75d173a4b9ce06e81b88f0fb432402063ca8",
+      "files": 1,
+      "decodedPng": 0,
+      "crcPassed": true,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48079478105/artifacts/16176928556"
+    },
+    {
+      "id": "16176339009",
+      "name": "japan-shared-links-code-evidence",
+      "bytes": 545190,
+      "sha256": "d4d3b45c8af1f667f24d6346b19c8e94cb727c472e9b470d76c7a8fe796987a1",
+      "files": 9,
+      "decodedPng": 8,
+      "crcPassed": true,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48079478105/artifacts/16176339009"
+    }
+  ],
+  "sealedAudit": {
+    "passed": false,
+    "accepted": false,
+    "errorCode": "run_not_success",
+    "sealSha256": "04b7976a7d35545a1b7a2ad9990d54132a8f6f96389a425b1d45c159caafdc97",
+    "exitCode": 1,
+    "unchangedAuditor": true,
+    "acceptedOutputProduced": false
+  },
+  "verification": {
+    "apiNativeBindingsPassed": true,
+    "actualArtifactCount": 2,
+    "files": 10,
+    "decodedPng": 8,
+    "apiSizeSha256AndCrcPassed": true,
+    "rawLogSha256": "1c33a2adf7ddcaee27cb05e488c2fe8ef5b8cd022532ddb826b0bad25054c54a",
+    "rawLogBytes": 1065249,
+    "firstErrorExcerptSha256": "62a06bf9d7a8cc9184ea51d12143a882b2d041547cf514df2815c169efb30c48",
+    "sourceFailureReportSha256": "2d4105c1a66deb0d4a418f770d3ab84cd381136d4f8b8ae825b889b014bb15df",
+    "archiveAuditSha256": "0fcf2b8884227b27767e2b9334c3a0556a481d35709947940a520e141fc64f64",
+    "siteOrProviderRequestsByAuditor": 0,
+    "browserRerunsByAuditor": 0,
+    "newReleaseOrRetryInitiated": false,
+    "evidenceRoot": "/tmp/avtocena-code129-terminal"
+  },
+  "stateLimits": [
+    "CI371 remains successful evidence for controller948; CODE129 remains failed.",
+    "CODE128 remains a separate failed/rolled-back run with its previously exported recovery and health observation.",
+    "No post-CODE129 public health, catalog or provider observation was made by this auditor.",
+    "No actual live drive or Georgia report was produced by CODE129; their producer steps were skipped."
+  ]
+}

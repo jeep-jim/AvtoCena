@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-local-selection-v7",
   "date": "2026-12-08",
-  "status": "release_failed_rolled_back",
+  "status": "successor_release_failed_before_publish",
   "ownerOrder": "Japan drive first; subsequent Georgia gallery code must preserve the actually accepted Japan successor.",
   "runtime": {
     "sha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
@@ -240,9 +240,8 @@
     "rootCause": "Unproved: the live report did not preserve the fetch, body-read or JSON exception. Saved supplier slots are not correlated with the exact AWD request."
   },
   "requiredNext": [
-    "Correct the live observer search request deadline to match the existing 90-second UI allowance within the unchanged 180-second overall limit, and preserve bounded diagnostics from the same calls.",
-    "Run the required controller verification for the exact changed controller. Preserve native8f04, its functional predicates, source limits and all accepted neighboring data.",
-    "Only after a newly accepted release verify public AWD continuation and the absence of the saved-only error."
+    "Run the required exact-controller CI and actual artifact audit for the reviewed controlled CONNECT transport fix.",
+    "A new checked publication and real public AWD continuation remain required; neither CODE128 nor CODE129 was accepted."
   ],
   "preservedGeorgiaData": {
     "observedAcceptedRun": "48046274538",
@@ -531,8 +530,25 @@
   },
   "liveCheckSuccessor": {
     "evidence": "2026-12-08-japan-drive-live-request-fix.json",
-    "status": "prepared_required_ci_pending",
+    "status": "required_ci_passed_release_failed_before_publish",
     "runtimeUnchanged": true,
+    "productionAcceptance": false,
+    "requiredCiRunId": 48075662527
+  },
+  "latestRelease": {
+    "runId": 48079478105,
+    "runNumber": 129,
+    "markerSha": "cdb991f2c32e431faa9fd233acf5cb367843f511",
+    "approvedSourceSha": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+    "status": "failed_before_publish",
+    "productionAcceptance": false,
+    "evidence": "2026-12-08-japan-drive-code129-preflight-failure.json"
+  },
+  "transportFixtureSuccessor": {
+    "evidence": "2026-12-08-japan-drive-fixture-transport-fix.json",
+    "status": "reviewed_locally_required_controller_ci_pending",
+    "nativeRuntimeUnchanged": true,
+    "localTestsPassed": 6,
     "productionAcceptance": false
   }
 }

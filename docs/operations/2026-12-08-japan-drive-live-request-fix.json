@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-live-request-observation-fix-v1",
   "date": "2026-12-08",
-  "status": "prepared_required_ci_pending",
+  "status": "required_ci_passed_release_failed_before_publish",
   "sourceBaseSha": "1111621ebdb4d13797f75cc11a6d6549b8d9cb30",
   "priorControllerSha": "3bb8073e3b067504445bf6c25db764c4b50e0312",
   "nativeRuntimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
@@ -98,8 +98,23 @@
     "localRawLogArchived": false,
     "independentReview": "passed",
     "rootReview": "passed",
-    "requiredControllerCi": "pending"
+    "requiredControllerCi": {
+      "runId": 48075662527,
+      "runNumber": 371,
+      "controllerSha": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+      "conclusion": "success",
+      "actualArtifactAuditPassed": true,
+      "auditSha256": "5148b3d4609ceb5e60801a84ad2132b84495fa662ddc001567011bb1916a0a75",
+      "evidence": "2026-12-08-japan-drive-ci371.json"
+    }
   },
   "productionAcceptance": false,
-  "recordedAt": "2026-12-08T13:56:00.740559+00:00"
+  "recordedAt": "2026-12-08T13:56:00.740559+00:00",
+  "releaseAttempt": {
+    "runId": 48079478105,
+    "runNumber": 129,
+    "status": "failed_before_publish",
+    "liveDriveCheckExecuted": false,
+    "evidence": "2026-12-08-japan-drive-code129-preflight-failure.json"
+  }
 }

@@ -118,6 +118,46 @@ async function loopbackJson(input,options,origin){
  });
 }
 
+// CONNECT hands the raw socket to this fixture after removing Node's HTTP
+// error listener. Only this deliberately rejected local tunnel may finish
+// with ECONNRESET; other failures remain owned by the fixture result.
+export function endRejectedJapanSharedLinksConnect(client,onUnexpected){
+ client.on('error',error=>{
+  if(error?.code==='ECONNRESET'&&client.writableEnded){client.destroy();return;}
+  onUnexpected(error);client.destroy();
+ });
+ client.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+}
+
+// The probe has already received its status. Own errors until close, so an
+// unexpected failure cannot disappear behind an already resolved promise.
+export function closeJapanSharedLinksProbeSocket(socket){
+ return new Promise((resolve,reject)=>{
+  socket.on('error',error=>{if(!(error?.code==='ECONNRESET'&&socket.destroyed))reject(error);});
+  socket.once('close',resolve);socket.destroy();
+ });
+}
+
+// Server.close can precede socket close, and does not own outbound CONNECT
+// peers. Register every close listener before any teardown, including sockets
+// already marked destroyed whose close/error events have not been emitted.
+export async function drainJapanSharedLinksSockets(sockets,servers){
+ const owned=[...sockets],closed=owned.map(socket=>new Promise(resolve=>socket.once('close',resolve)));
+ const stopped=servers.map(server=>new Promise(resolve=>server.close(resolve)));
+ for(const socket of owned)socket.destroy();
+ await Promise.all([...closed,...stopped]);
+}
+
+// Called only after every owned socket and server has closed. Keep unexpected
+// late failures outside scenario counters and write a failed report before
+// rejecting; an existing scenario failure retains priority.
+export async function finalizeJapanSharedLinksSocketOutcome({report,configuration,primaryFailure,write}){
+ const socketFailure=configuration?.socketFailure;
+ if(socketFailure){report.passed=false;report.failure??=plain(socketFailure);}
+ await write();
+ if(socketFailure&&!primaryFailure)throw socketFailure;
+}
+
 async function startLoopbackServers(native,temporary,configuration,sockets,runtimeSha){
  const key=path.join(temporary,'loopback.key'),cert=path.join(temporary,'loopback.crt');
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=avtocena.com',
@@ -131,7 +171,8 @@ async function startLoopbackServers(native,temporary,configuration,sockets,runti
  await new Promise(resolve=>tlsServer.listen(0,'127.0.0.1',resolve));
  proxy.on('connect',(request,client,head)=>{
   if(request.url!=='avtocena.com:443'){
-   configuration.stats.proxyDeniedConnections++;client.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;
+   configuration.stats.proxyDeniedConnections++;
+   endRejectedJapanSharedLinksConnect(client,error=>{configuration.socketFailure??=error;});return;
   }
   configuration.stats.proxyConnections++;
   // The remote name is never resolved or contacted: every tunnel has this
@@ -163,7 +204,7 @@ async function transportPreflight(real,transport,configuration,chrome){
  }finally{await browser.close();}
  const probe=(origin,method,requestPath)=>new Promise((resolve,reject)=>{
   const request=http.request(origin,{method,path:requestPath,timeout:5000},response=>{response.resume();resolve(response.statusCode);});
-  request.on('connect',(response,socket)=>{socket.destroy();resolve(response.statusCode);});
+  request.on('connect',(response,socket)=>{closeJapanSharedLinksProbeSocket(socket).then(()=>resolve(response.statusCode),reject);});
   request.on('timeout',()=>request.destroy(Error('fixture_probe_timeout')));request.on('error',reject);request.end();
  });
  assert.equal(await probe(configuration.proxyOrigin,'CONNECT','not-approved.invalid:443'),403,'fixture_proxy_rejects_other_authority');
@@ -187,7 +228,7 @@ export async function runJapanSharedLinksLiveRuntimeFixture({environment=process
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'japan-live-pressure-'));
  const report={version:1,kind:'japan-shared-links-live-runtime-pressure-v1',mode:'controlled-native-components-loopback',runtimeSha:RUNTIME,runtimeTree:TREE,
   baselineSourceBlob:BASELINE_BLOB,startedAt,passed:false,externalRequests:0,productionMutations:0,scenarios:[]};
- let servers=[];const sockets=new Set();
+ let servers=[],configuration,primaryFailure;const sockets=new Set();
  try{
   const baselineRaw=await fs.readFile(path.join(ROOT,'tests/helpers/japan-shared-links-live-runtime-baseline.mjs'));
   assert.equal(blob(baselineRaw),BASELINE_BLOB,'fixture_exact_baseline_blob');
@@ -201,12 +242,13 @@ export async function runJapanSharedLinksLiveRuntimeFixture({environment=process
   await fs.writeFile(shim,`import * as real from ${JSON.stringify(playwrightModule)};import {controlledPlaywright} from ${JSON.stringify(transport)};export const {chromium}=controlledPlaywright(real,globalThis[Symbol.for('avtocena.japan.shared.links.pressure')]);\n`);
   const oracle=path.join(temporary,'oracle.json');
   await fs.writeFile(oracle,JSON.stringify({runtimeSha:RUNTIME,generationManifestSha256:'2'.repeat(64)}));
-  const configuration={assetCount:52,stats:counters(),pageErrors:[],origin:null,proxyOrigin:null};
+  configuration={assetCount:52,stats:counters(),pageErrors:[],origin:null,proxyOrigin:null};
   const native=await prepareNativeFixture(runtime,temporary);
   servers=await startLoopbackServers(native,temporary,configuration,sockets,RUNTIME);
   report.loopbackProxyRequired=true;report.directDnsBlocked=true;
   globalThis[stateKey]=configuration;
   report.transportPreflight=await transportPreflight(await import(playwrightModule),await import(transport),configuration,environment.CHROME_BIN);
+  if(configuration.socketFailure)throw configuration.socketFailure;
   const before=await import(pathToFileURL(path.join(temporary,'baseline.mjs')).href),after=await import(pathToFileURL(currentPath).href);
   for(const scenario of [{name:'baseline_exhausts_existing_budget',runner:before,assetCount:52,expected:false},
    {name:'paired_viewports_preserve_all_checks',runner:after,assetCount:52,expected:true},
@@ -222,6 +264,7 @@ export async function runJapanSharedLinksLiveRuntimeFixture({environment=process
     lightThemePassed:actual.lightThemePassed,backNavigationPassed:actual.backNavigationPassed,
     failureDiagnostic:actual.failureDiagnostic??null,transport:stats,pageErrorCount:configuration.pageErrors.length};
    report.scenarios.push(evidence);
+   if(configuration.socketFailure)throw configuration.socketFailure;
    if(environment.JAPAN_LIVE_PRESSURE_DEBUG==='1'&&actual.siteRequests<320&&!actual.passed)
     console.error({scenario:scenario.name,pageErrors:configuration.pageErrors,observerError:thrown?.message});
    assert.equal(stats.unhandledRequests,0,'fixture_all_transport_intercepted');assert.equal(stats.unexpectedPaths,0,'fixture_expected_routes');
@@ -248,16 +291,19 @@ export async function runJapanSharedLinksLiveRuntimeFixture({environment=process
    console.log(JSON.stringify({kind:report.kind,scenario:scenario.name,passed:true,siteRequests:actual.siteRequests,observations:actual.browserObservations.length}));
   }
   report.passed=true;return report;
- }catch(error){report.failure=plain(error);throw error;}
+ }catch(error){primaryFailure=error;report.passed=false;report.failure=plain(error);throw error;}
  finally{
-  for(const socket of sockets)socket.destroy();await Promise.all(servers.map(server=>new Promise(resolve=>server.close(resolve))));delete globalThis[stateKey];
+  await drainJapanSharedLinksSockets(sockets,servers);delete globalThis[stateKey];
   await fs.rm(temporary,{recursive:true,force:true});report.finishedAt=new Date().toISOString();
-  const output=environment.JAPAN_LIVE_PRESSURE_REPORT;
-  if(output){await fs.mkdir(path.dirname(path.resolve(output)),{recursive:true});await fs.writeFile(output,JSON.stringify(report,null,2)+'\n',{mode:0o600});}
+  await finalizeJapanSharedLinksSocketOutcome({report,configuration,primaryFailure,write:async()=>{
+   const output=environment.JAPAN_LIVE_PRESSURE_REPORT;
+   if(output){await fs.mkdir(path.dirname(path.resolve(output)),{recursive:true});await fs.writeFile(output,JSON.stringify(report,null,2)+'\n',{mode:0o600});}
+  }});
  }
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ console.log(JSON.stringify({kind:'japan-shared-links-live-runtime-pressure-v1',phase:'start'}));
  try{const report=await runJapanSharedLinksLiveRuntimeFixture();console.log(JSON.stringify({kind:report.kind,passed:report.passed,scenarios:report.scenarios.length}));}
  catch(error){console.error(error);process.exitCode=1;}
 }

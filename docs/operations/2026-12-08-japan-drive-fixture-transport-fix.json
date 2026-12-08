@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "kind": "japan-shared-links-fixture-transport-fix",
+  "date": "2026-12-08",
+  "status": "reviewed_locally_required_controller_ci_pending",
+  "sourceBaseSha": "cdb991f2c32e431faa9fd233acf5cb367843f511",
+  "nativeRuntimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "runtimeBytesChanged": false,
+  "workflowChanged": false,
+  "hostReleasePredicatesChanged": false,
+  "priorRelease": {
+    "runId": 48079478105,
+    "runNumber": 129,
+    "status": "failed_before_publish",
+    "evidence": "2026-12-08-japan-drive-code129-preflight-failure.json"
+  },
+  "confirmedDefects": [
+    "The rejected CONNECT branch called end(403) without owning socket errors, and the probe destroyed its handed-off socket without an error handler.",
+    "Waiting for server.close alone does not wait for every owned socket close event, including outbound CONNECT sockets and destroyed sockets with pending close callbacks."
+  ],
+  "change": [
+    "Install the rejected CONNECT error handler before end(403); accept ECONNRESET only after that deliberate end.",
+    "Install the probe socket handler before destroy and resolve only after close; a reset before any HTTP response remains a failure.",
+    "Preserve unexpected errors outside resettable scenario counters, and register every owned close listener before teardown.",
+    "Await every owned socket and server close before the final guard and report write; unexpected errors produce passed=false and rejection, while the primary scenario failure retains priority.",
+    "Print a fixed phase-start marker to identify this child in future workflow logs."
+  ],
+  "unchanged": [
+    "native runtime 8f04",
+    "live90 catalog and health behavior",
+    "HTTP 403 assertions",
+    "real redirect and Back checks",
+    "functional acceptance predicates",
+    "request budgets and network restrictions",
+    "Georgia retained-gallery rules and data"
+  ],
+  "files": [
+    {
+      "path": "scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs",
+      "status": "modified",
+      "baseGitBlob": "c869f90595d38a9ca2e90c803fbed1b3afb71996",
+      "baseSha256": "6a9ffdb66c8e16ffa44f2fc3a35f1403bdb827785c47d3b44adb82ab50266e5f",
+      "gitBlob": "f521d8f7bbb81863efeead61a38fc5283d2f6a21",
+      "sha256": "af85e5183f4a9d39ae3b1434e0a521b22bb2fedde7110a56ebf9d2cbcaf0c092",
+      "bytes": 25967,
+      "addedLines": 54,
+      "removedLines": 8
+    },
+    {
+      "path": "tests/catalog-next-japan-shared-links-transport.test.mjs",
+      "status": "added",
+      "baseGitBlob": null,
+      "baseSha256": null,
+      "gitBlob": "e6cec9a4b96c72c2432cdde63e39b32cfabbeca8",
+      "sha256": "2b44e2e0d0fe1b4b6aec166012fac39511305e5a5442880c5f607ffe134f88fe",
+      "bytes": 9216,
+      "addedLines": 146,
+      "removedLines": 0
+    }
+  ],
+  "patchSha256": "cbde1cb8bc0c2546b5cd1e7427cb1999c98c70409bd88e1db27d092b64b328e6",
+  "review": {
+    "root": "passed",
+    "independent": "passed",
+    "supersededPatchSha256": "b4ec4cd674d15941c6c116e026e4fc44618c8b93dcaaebbff65e96a653fae51d",
+    "reviewBlockerResolved": "Explicit owned-socket close barrier added after independent review found server.close insufficient."
+  },
+  "verification": {
+    "command": [
+      "node",
+      "--test",
+      "tests/catalog-next-japan-shared-links-transport.test.mjs"
+    ],
+    "exitCode": 0,
+    "stdout": "tests.stdout.log",
+    "stderr": "tests.stderr.log",
+    "scope": "loopback-only and in-memory fixtures; no Chrome, production or supplier requests",
+    "tests": 6,
+    "passed": 6,
+    "failed": 0,
+    "logs": [
+      {
+        "path": "tests.stdout.log",
+        "sha256": "28310513032180a4ce8f8730754ae20bfef6bd694917bfe387bf181464e30ac4",
+        "bytes": 893
+      },
+      {
+        "path": "tests.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    ],
+    "beforeAfter": "One real loopback 403 followed by TCP reset: baseline child unhandled ECONNRESET exit 1; fixed child owns closing reset and exits 0.",
+    "drain": "All owned socket close listeners registered before teardown; server close and destruction alone cannot finalize. Late unknown error after server close forces failed report after final upstream close.",
+    "productionRequests": 0,
+    "supplierRequests": 0,
+    "browserLaunches": 0,
+    "published": false,
+    "nodeVersion": "v24.22.3",
+    "stdoutExact": "✔ the actual local 403 followed by a TCP reset fails the old unowned branch and closes safely with ownership (234.578682ms)\nℹ Baseline child: HTTP 403 then unhandled ECONNRESET, exit 1. Fixed child: HTTP 403 then owned ECONNRESET, exit 0.\n✔ the actual probe keeps a real 403 and rejects reset before any CONNECT response (28.112766ms)\n✔ a handed off probe socket stays pending until close and rejects late unexpected errors (0.788623ms)\n✔ unknown denied socket errors survive scenario counter resets and force a written failed report (0.761303ms)\n✔ a late cleanup failure cannot replace the original scenario failure or publish passed true (0.365408ms)\n✔ server close cannot finalize while destroyed or outbound sockets still await their actual close (2.345519ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 405.457418\n",
+    "requiredControllerCi": "pending"
+  },
+  "historicalLimitation": "CODE129 did not expose the child PID or pressure phase boundary. This regression proves the uncovered local CONNECT paths, not attribution of that historical exception.",
+  "productionAcceptance": false,
+  "publicContinuationVerified": false,
+  "recordedAt": "2026-12-08T14:53:25.000281+00:00"
+}
