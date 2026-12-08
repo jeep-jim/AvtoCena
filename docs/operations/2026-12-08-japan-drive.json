@@ -847,7 +847,22 @@
         "evidenceSha256": "185de407afaeabe321c5c6e6a529719731ab6413308e3dd2dcda5c31abfa9d3c",
         "finding": "The same ordinary filtered COUNT remained unavailable after the elapsed interval. Its receipt records a supplier attempt and visitor_restricted, so this observation is not a pre-fetch cooldown response."
       },
-      "furtherReleaseAttempted": false
+      "furtherReleaseAttempted": false,
+      "finalHealth": {
+        "checkedAt": "2026-12-08T03:58:06.715785+00:00",
+        "finishedAt": "2026-12-08T03:58:11.692251+00:00",
+        "httpDate": "Tue, 08 Dec 2026 03:58:11 GMT",
+        "status": 200,
+        "contentType": "application/json",
+        "bytes": 217,
+        "responseSha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+        "ok": true,
+        "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "requests": 1,
+        "supplierRequests": 0,
+        "scope": "Read-only health identity after rollback; not a complete market or new-runtime acceptance."
+      }
     },
     "offlineSqlCorrelation": {
       "checkedAt": "2026-12-08T03:39:03.913Z",
@@ -1072,11 +1087,104 @@
         "diffCheckPassed": true
       },
       "requiredControllerCi": {
+        "runId": 47981784659,
+        "runNumber": 350,
+        "attempt": 1,
+        "sourceSha": "342160d5a1439e4fa41a306fa9561bd48d43906a",
         "status": "pending",
-        "scope": "Fresh controller verification for this diagnostic change. CI343 above remains the exact evidence for failed CODE125."
+        "conclusion": null,
+        "jobsAtObservation": 0,
+        "observedAt": "2026-12-08T03:57:22.616046+00:00",
+        "updatedAt": "2026-12-08T03:49:18Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47981784659",
+        "controllerTests": null,
+        "nativeTests": null,
+        "scope": "Fresh controller verification for the diagnostic change. Pending does not establish success; original CI343 remains separate."
       },
       "runtimeChanged": false,
-      "newReleaseTriggered": false
+      "newReleaseTriggered": false,
+      "controllerSourceSha": "342160d5a1439e4fa41a306fa9561bd48d43906a",
+      "additionalChecks": [
+        {
+          "runId": 47981784549,
+          "runNumber": 203,
+          "attempt": 1,
+          "sourceSha": "342160d5a1439e4fa41a306fa9561bd48d43906a",
+          "status": "completed",
+          "conclusion": "success",
+          "completedBy": "2026-12-08T03:51:47Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47981784549",
+          "evidence": [
+            {
+              "file": "native-run.json",
+              "bytes": 12297,
+              "sha256": "3fcba5ead2d839641984973447ffbd7ac276fa43073f9fee979e517313551d91"
+            },
+            {
+              "file": "native-jobs.json",
+              "bytes": 2630,
+              "sha256": "c0ef727e35b96be2faaeeba48075f0998c99db83b101ff455a80cf4f9a1d350a"
+            },
+            {
+              "file": "job-147192572252.log",
+              "bytes": 86565,
+              "sha256": "717fbf614ec7a3d8c25955c56bae8df2a931a07fc51935712679c6f61e1524e6"
+            }
+          ],
+          "productionAcceptance": false,
+          "tests": {
+            "passed": 50,
+            "failed": 0,
+            "skipped": 0
+          },
+          "typecheckPassed": true,
+          "navigationAndSharingBrowserPassed": true
+        },
+        {
+          "runId": 47981784607,
+          "runNumber": 197,
+          "attempt": 1,
+          "sourceSha": "342160d5a1439e4fa41a306fa9561bd48d43906a",
+          "status": "completed",
+          "conclusion": "success",
+          "completedBy": "2026-12-08T03:52:15Z",
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47981784607",
+          "evidence": [
+            {
+              "file": "native-run.json",
+              "bytes": 12287,
+              "sha256": "76490ab03eb029922dd31edac4000e033a20218595e1be54c561958aad2f6ba3"
+            },
+            {
+              "file": "native-jobs.json",
+              "bytes": 3424,
+              "sha256": "3f8328190ce2ebf00c97336804130473d43abbbbef4a9f660372ffe5e8c392d3"
+            },
+            {
+              "file": "job-147192572306.log",
+              "bytes": 32381,
+              "sha256": "6302b305f41cbbeee40c9e094866c9ad9263434ff1c41ad072fbab89d5d17ec5"
+            }
+          ],
+          "productionAcceptance": false,
+          "webkitFixtureCasesPassed": 15,
+          "chromiumSelectionPassed": true,
+          "desktopAndroidIphoneSharingStepPassed": true
+        }
+      ],
+      "ciCheckpointSha256": "2aff4412d8e431ced7f7349635fa6ab1e2cabad4de105a5e16c2a079eb3ea1cd",
+      "ciMonitorStoppedAtCheckpoint": true
+    },
+    "nextRelease": {
+      "triggered": false,
+      "sourceCountRestorationProved": false,
+      "requiredBeforeNewMarker": [
+        "successful ordinary COUNT for the failed legacy RP7 scope without changing visitor identity or supplier controls",
+        "completed required CI for the chosen exact controller source",
+        "existing full live acceptance and rollback safeguards"
+      ],
+      "supplierRestrictionCauseBeyondObservedBotResponse": "not_established",
+      "futureMonitoringScheduled": false
     }
   },
   "cleanup": {
