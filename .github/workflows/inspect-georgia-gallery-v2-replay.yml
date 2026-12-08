@@ -1,0 +1,50 @@
+name: Replay saved Georgia gallery parsers - read only V4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/georgia-gallery-v2-replay-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: georgia-gallery-v2-replay-readonly
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact immutable scope and both parser authorities offline
+        run: |
+          node scripts/catalog-next/inspect-georgia-gallery-v2-replay.mjs --verify
+          node --check scripts/catalog-next/inspect-georgia-gallery-v2-replay.mjs
+          node --check scripts/catalog-next/georgia-autopapa-gallery-v2.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-inspect-georgia-gallery-v2-replay.test.mjs tests/catalog-next-georgia-autopapa-gallery-v2.test.mjs tests/catalog-next-georgia-autopapa-gallery.test.mjs tests/catalog-next-inspect-georgia-gallery-unknown.test.mjs tests/readonly-marker-invocation.test.mjs
+      - name: Replay all V1 rows and the fixed 79 V2 candidates from saved bytes
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/inspect-georgia-gallery-v2-replay.mjs --inspect > georgia-gallery-v2-replay-readonly-v4.json
+      - name: Preserve only safe IDs, hashes, counts and typed replay reasons
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-gallery-v2-replay-readonly-v4
+          path: georgia-gallery-v2-replay-readonly-v4.json
+          if-no-files-found: ignore
+          retention-days: 14
