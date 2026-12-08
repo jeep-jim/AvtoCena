@@ -2297,6 +2297,193 @@ def japan_shared_links_live_passed(report,plan,oracle_sha):
         return False
 
 
+
+# Exact successor of J1. Unbound preparation identity never authorizes admission.
+GEORGIA_RECOMMENDATIONS_RETAINED = 'eaf038b01410a29b6f209473ce8eec7b06fd3130'
+GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE = 'sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60'
+GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'georgia-recommendations-source-v1', 'retainedRuntime': 'eaf038b01410a29b6f209473ce8eec7b06fd3130', 'runtimeSha': 'f0dfda7c45d5e42ee3d3656a00c7f45272753b93', 'runtimeTree': '736ed4f93b5c83ab9b0fb52d5ff7008bef7b8cd3', 'runtimeDiffSha256': 'ddf094bdc567ad99d3230a1ba09622f74ff0928db4c36279c13d955e3e2a151b', 'manifestSha256': 'b47381fa6c5705caa4dad32433eb3b907c0809c5233061347bcca458a7abbd95', 'files': 9}
+GEORGIA_RECOMMENDATIONS_REVIEWED_FILES = [{'path': 'apps/web/app/api/catalog/recommendations/handler.ts', 'beforeMode': '100644', 'beforeSha256': '144173ba0af960dfdc05a998abf17cc735cc0014249eeaa9919e74c1d2a2fe14', 'afterMode': '100644', 'afterSha256': '444ac804d7063cabd56ae032ebf397b9fb26ba77ed9082c4ed35a77fa1cb9095'}, {'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': '069afd55a2a8e0eaddfe759bc88b329545dbb81eb74f3c7c37a45259d7be5c20', 'afterMode': '100644', 'afterSha256': '34564fd793a6e27361fb74202fd980053bdcb4cd4344b5a14c1e1179d8a3c734'}, {'path': 'apps/web/components/catalog/CatalogPrice.tsx', 'beforeMode': '100644', 'beforeSha256': '8e456f9747b96ed2be5f20452958aa3c0f79f51fc0a598d4f2b6079fa6ffbeec', 'afterMode': '100644', 'afterSha256': '9d3f2798f4d277b86876c4abd9bb3320dcbc1bcd36b88c7277ceab21b2d072a9'}, {'path': 'apps/web/components/catalog/DeferredOfferRecommendations.tsx', 'beforeMode': '100644', 'beforeSha256': 'd2d19b6f963b4748edce486af9bd4369b845dd0ef0f8a47d380136f9bba2ef01', 'afterMode': '100644', 'afterSha256': '1192cfe0934e52d89db7009abfcff6860859e32ff4dffd8984bbd398062b5dab'}, {'path': 'apps/web/components/catalog/RelatedOffersView.tsx', 'beforeMode': '100644', 'beforeSha256': 'd158dc990511cfc9e98a9d628cf76f6075261b95f50739871770520b5552ec1a', 'afterMode': '100644', 'afterSha256': 'c840d12ec2a0fa9b53a95ec40885a349ff0ef698d86c50bba2dc23fab412f8a4'}, {'path': 'apps/web/lib/catalog/georgia-saved-recommendations.ts', 'beforeMode': '100644', 'beforeSha256': '69e049cc6cfb0c05af62ff1de4708ff306a869e067ed38d4c21d003c5ced9019', 'afterMode': '100644', 'afterSha256': '70171b8f84dd8cb1ca2bccea8e5358805c11186fd1b364e919fd989159c4a37d'}, {'path': 'tests/browser/georgia-related-offers-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '65da75c1a33f10edbc0057b47716a2347646f51e0291d828a40a2fc6d24d5f97'}, {'path': 'tests/browser/georgia-related-offers.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '6a183754d0c6f228a85c174dbf19038bb6c352d51208295691ed2845de14880e'}, {'path': 'tests/georgia-recommendations.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '4830ea999b9cf2ff391ee3bb3962f98068f5f73f3cc6bb24b85b5b82ab2bf104'}]
+GEORGIA_RECOMMENDATIONS_CODE_FILES = {row['path'] for row in GEORGIA_RECOMMENDATIONS_REVIEWED_FILES}
+GEORGIA_RECOMMENDATIONS_REQUIRED_FILES = {'tests/browser/georgia-related-offers-fixture.tsx', 'apps/web/components/catalog/RelatedOffersView.tsx', 'tests/browser/georgia-related-offers.mjs', 'apps/web/lib/catalog/georgia-saved-recommendations.ts', 'tests/georgia-recommendations.test.ts', 'apps/web/components/catalog/DeferredOfferRecommendations.tsx', 'apps/web/app/api/catalog/recommendations/handler.ts', 'apps/web/components/catalog/CatalogPrice.tsx', 'apps/web/components/catalog/CatalogCard.tsx'}
+GEORGIA_RECOMMENDATIONS_PRICING_ORIGINALS = GEORGIA_UI_PRICING_ORIGINALS
+GEORGIA_RECOMMENDATIONS_RETAINED_PRICING_DIFF = '619a219f6c7fe8cb800df22dd7e5dcf77f0fa66605fdd1b74115de07360a8371'
+
+def georgia_recommendations_binding_ready():
+    proof,rows=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,GEORGIA_RECOMMENDATIONS_REVIEWED_FILES
+    if not (isinstance(GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE,str) and re.fullmatch(r'sha256:[a-f0-9]{64}',GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE)
+            and isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'georgia-recommendations-source-v1'
+            and proof.get('retainedRuntime') == GEORGIA_RECOMMENDATIONS_RETAINED and type(proof.get('files')) is int and proof['files'] > 0 and len(rows) == proof['files']
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != proof['retainedRuntime']
+            and re.fullmatch(r'[a-f0-9]{64}',proof.get('runtimeDiffSha256',''))
+            and GEORGIA_RECOMMENDATIONS_CODE_FILES and GEORGIA_RECOMMENDATIONS_CODE_FILES == GEORGIA_RECOMMENDATIONS_REQUIRED_FILES
+            and len(GEORGIA_RECOMMENDATIONS_CODE_FILES) == len(rows)):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))
+                and row['beforeSha256'] != row['afterSha256']
+                and row['afterMode'] == '100644' and re.fullmatch(r'[a-f0-9]{64}',row.get('afterSha256',''))
+                and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
+                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']))):
+            return False
+    return [row['path'] for row in rows] == sorted(GEORGIA_RECOMMENDATIONS_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+def georgia_recommendations_identity(plan):
+    return georgia_recommendations_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and all(plan.get(key) == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+def georgia_recommendations_plan(plan):
+    return georgia_recommendations_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and len(plan['runtimeFiles']) == len(GEORGIA_RECOMMENDATIONS_CODE_FILES) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) and set(plan['runtimeFiles']) == GEORGIA_RECOMMENDATIONS_CODE_FILES
+
+def georgia_recommendations_pricing_passed(proof,plan):
+    p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    if georgia_recommendations_identity(plan):
+        return isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'georgia-recommendations-pricing-projection-v1' \
+            and p.get('runtimeSha') == plan.get('runtimeSha') and p.get('retainedRuntime') == GEORGIA_RECOMMENDATIONS_RETAINED \
+            and p.get('reviewedManifestSha256') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == GEORGIA_RECOMMENDATIONS_PRICING_ORIGINALS \
+            and all(p.get(key) is True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') \
+            and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+            and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+            and proof.get('retainedPricingToServingDiffSha256') == GEORGIA_RECOMMENDATIONS_RETAINED_PRICING_DIFF \
+            and 'sharedPricingExportOnly' not in proof
+    return False
+
+def georgia_recommendations_receipt(receipt):
+    return georgia_recommendations_binding_ready() and isinstance(receipt,dict) and receipt.get('release') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['runtimeSha'] \
+        and receipt.get('transition') == 'code-update' and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == GEORGIA_RECOMMENDATIONS_RETAINED and receipt.get('retainedImageId') == GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE
+
+def georgia_recommendations_georgia_runtime_passed(value,plan):
+    fields={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','reportSha256','tests','passed',
+        'failures','cancelled','skipped','todo','testNames','budgetAliasPageApiCountsPassed','filterQueryMatrixPassed'}
+    return georgia_recommendations_plan(plan) and isinstance(value,dict) and set(value) == fields \
+        and type(value.get('version')) is int and value['version'] == 1 and value.get('kind') == 'georgia-recommendations-georgia-runtime-tests-v1' \
+        and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') \
+        and value.get('reviewedManifestSha256') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and type(value.get('tests')) is int and value['tests'] == len(GEORGIA_FILTER_RUNTIME_TEST_NAMES) and value.get('passed') is True \
+        and all(type(value.get(key)) is int and value[key] == 0 for key in ('failures','cancelled','skipped','todo')) \
+        and value.get('testNames') == GEORGIA_FILTER_RUNTIME_TEST_NAMES \
+        and value.get('budgetAliasPageApiCountsPassed') is True and value.get('filterQueryMatrixPassed') is True
+
+def georgia_recommendations_japan_fixture_passed(value,plan):
+    return georgia_recommendations_plan(plan) and isinstance(value,dict) and value.get('version') == 1 \
+        and value.get('kind') == 'georgia-recommendations-japan-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' \
+        and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') \
+        and value.get('reviewedManifestSha256') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and value.get('runtimeDirty') is False and value.get('passed') is True \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and type(value.get('cases')) is int and value['cases'] == 10 and type(value.get('externalRequests')) is int and value['externalRequests'] == 0 \
+        and value.get('viewports') == [390,1280] and value.get('themes') == ['light','dark'] \
+        and isinstance(value.get('checks'),dict) and all(value['checks'].get(key) is True for key in JAPAN_SHARED_LINKS_FIXTURE_FLAGS) \
+        and japan_shared_links_multi_chassis_fixture_passed(value.get('multiChassisProof')) \
+        and isinstance(value.get('screenshots'),list) and len(value['screenshots']) == len(JAPAN_SHARED_LINKS_SCREENSHOTS) \
+        and all(isinstance(row,dict) and row.get('name') == JAPAN_SHARED_LINKS_SCREENSHOTS[index] \
+            and isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) \
+            and type(row.get('bytes')) is int and row['bytes'] > 24 for index,row in enumerate(value['screenshots']))
+
+GEORGIA_RECOMMENDATIONS_FIXTURE_FLAGS = ('requestContextPassed','sameModelPassed','sameMarketPassed','crossMarketPassed','neighborIsolationPassed',
+    'cardIdentityPassed','savedPricesPassed','mileagePassed','cityPassed','generationLinksPassed','currentExcludedPassed',
+    'duplicatesExcludedPassed','navigationPassed','backNavigationPassed','noUnexpectedRequestsPassed','ssrBuildPassed')
+GEORGIA_RECOMMENDATIONS_SCREENSHOTS = ['390-full.png','390-neighbor-failed.png','1440-full.png','1440-neighbor-failed.png']
+GEORGIA_RECOMMENDATIONS_LIVE_FLAGS = ('apiPassed','sameMarketPassed','cityPassed','pricePassed','publicDtoPassed','identityPassed',
+    'navigationPassed','backNavigationPassed','generationPinnedPassed','readOnlyFencePassed','healthBeforePassed','healthAfterPassed')
+
+
+def georgia_recommendations_fixture_passed(value,plan):
+    cases=[(width,scenario) for width in (390,1440) for scenario in ('full','neighbor-failed')]
+    return georgia_recommendations_plan(plan) and isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1 \
+        and value.get('kind') == 'georgia-recommendations-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' \
+        and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') \
+        and value.get('reviewedManifestSha256') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and value.get('runtimeDirty') is False and value.get('passed') is True \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and value.get('viewports') == [390,1440] and isinstance(value.get('cases'),list) and len(value['cases']) == len(cases) \
+        and all(isinstance(row,dict) and type(row.get('width')) is int and (row['width'],row.get('scenario')) == cases[index] \
+            and row.get('passed') is True for index,row in enumerate(value['cases'])) \
+        and all(type(value.get(key)) is int and value[key] == 0 for key in ('externalRequests','providerAndFxRequests')) \
+        and all(value.get(key) is True for key in GEORGIA_RECOMMENDATIONS_FIXTURE_FLAGS) \
+        and isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 \
+        and all(isinstance(row,dict) and row.get('name') == GEORGIA_RECOMMENDATIONS_SCREENSHOTS[index] \
+            and isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) \
+            and type(row.get('bytes')) is int and row['bytes'] > 24 for index,row in enumerate(value['screenshots']))
+
+
+def georgia_recommendations_observation_passed(value,width):
+    identifier=lambda value:isinstance(value,str) and 0 < len(value) <= 256 and not re.search(r'[\x00-\x1f\x7f]',value)
+    identifiers=lambda value:isinstance(value,list) and 0 < len(value) <= 4 and all(identifier(item) for item in value) and len(set(value)) == len(value)
+    if not (isinstance(value,dict) and type(value.get('width')) is int and value['width'] == width and identifier(value.get('currentId'))
+            and identifiers(value.get('sameModelIds')) and identifiers(value.get('marketIds'))
+            and type(value.get('pageErrors')) is int and value['pageErrors'] == 0
+            and type(value.get('browserResponses')) is int and 1 <= value['browserResponses'] <= 32
+            and isinstance(value.get('crossMarketGroups'),list) and len(value['crossMarketGroups']) <= 5
+            and all(isinstance(row,dict) and row.get('market') in ('china','japan','korea','uae','europe','green') and identifiers(row.get('itemsIds'))
+                for row in value['crossMarketGroups'])
+            and len({row['market'] for row in value['crossMarketGroups']}) == len(value['crossMarketGroups'])
+            and type(value.get('savedCrossNavigationCandidates')) is int and 0 <= value['savedCrossNavigationCandidates'] <= 20
+            and (value.get('crossMarketCase') == 'available_saved' and len(value['crossMarketGroups']) >= 1 and value['savedCrossNavigationCandidates'] >= 1 and value.get('crossCardNavigationPassed') is True
+                or value.get('crossMarketCase') == 'no_available_saved_offer' and value['savedCrossNavigationCandidates'] == 0 and 'crossCardNavigationPassed' in value and value['crossCardNavigationPassed'] is None)
+            and all(value.get(key) is True for key in ('ownCardNavigationPassed','backPassed','pricePassed','cityPassed','identityPassed'))):
+        return False
+    selected=value['sameModelIds']+value['marketIds']+[item for row in value['crossMarketGroups'] for item in row['itemsIds']]
+    return value['currentId'] not in selected and len(set(selected)) == len(selected)
+
+
+def georgia_recommendations_request_journal_passed(report):
+    rows=report.get('allowedRequests')
+    return isinstance(rows,list) and len(rows) == report.get('siteRequests') \
+        and sum(row.get('api') is True for row in rows if isinstance(row,dict)) == report.get('apiRequests') \
+        and all(isinstance(row,dict) and row.get('origin') == 'https://avtocena.com' and row.get('method') in ('GET','HEAD') \
+            and isinstance(row.get('path'),str) and row['path'].startswith('/') and not re.search(r'[\x00-\x20\x7f?#\\]',row['path']) \
+            and type(row.get('api')) is bool and row['api'] == (row['path'] == '/api' or row['path'].startswith('/api/')) \
+            and (not row['api'] or row['path'] in ('/api/health','/api/catalog/georgia','/api/catalog/recommendations')) for row in rows)
+
+
+def georgia_recommendations_live_passed(report,plan,oracle_sha):
+    if not isinstance(report,dict) or not georgia_recommendations_identity(plan):
+        return False
+    try:
+        digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
+        checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
+        return type(report.get('version')) is int and report['version'] == 1 \
+            and report.get('kind') == 'georgia-recommendations-live-v1' and report.get('passed') is True \
+            and 'failure' not in report and 'failureDiagnostic' not in report \
+            and report.get('release') == plan.get('runtimeSha') and report.get('nonce') == plan.get('nonce') \
+            and isinstance(report.get('nonce'),str) and re.fullmatch(r'[a-f0-9]{32}',report['nonce']) \
+            and digest(report.get('generationManifestSha256')) and report['generationManifestSha256'] == plan.get('generationManifestSha256') \
+            and digest(report.get('oracleSha256')) and report['oracleSha256'] == oracle_sha \
+            and checked_georgia_target(report.get('georgiaTarget')) == checked_georgia_target(plan.get('georgiaTarget')) \
+            and report.get('city') == 'Владивосток' and report.get('viewports') == [390,1440] \
+            and all(report.get(key) is True for key in GEORGIA_RECOMMENDATIONS_LIVE_FLAGS) \
+            and report.get('timingObserved') is True and report.get('speedGateRequired') is False and 'speedPassed' in report and report['speedPassed'] is None \
+            and all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) \
+            and type(report.get('apiRequests')) is int and 6 <= report['apiRequests'] <= 32 \
+            and type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 256 \
+            and georgia_recommendations_request_journal_passed(report) \
+            and isinstance(report.get('screenshots'),list) and len(report['screenshots']) == 2 \
+            and all(isinstance(row,dict) and row.get('name') == str([390,1440][index])+'-recommendations.png' \
+                and type(row.get('width')) is int and row['width'] == [390,1440][index] and digest(row.get('sha256')) \
+                and type(row.get('bytes')) is int and 24 < row['bytes'] <= 8*1024**2 for index,row in enumerate(report['screenshots'])) \
+            and type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 240000 \
+            and isinstance(report.get('observations'),list) and len(report['observations']) == 2 \
+            and all(georgia_recommendations_observation_passed(row,[390,1440][index]) for index,row in enumerate(report['observations'])) \
+            and report.get('crossMarketCase') == ['no_available_saved_offer','partially_available_saved','available_saved'][sum(row.get('crossMarketCase') == 'available_saved' for row in report['observations'])] \
+            and 'otherMarketsPassed' in report and report['otherMarketsPassed'] is (True if report['crossMarketCase'] == 'available_saved' else None) and valid_time
+    except (ValueError,TypeError,KeyError,ReleaseError):
+        return False
+
+
 def georgia_filter_binding_ready():
     proof,rows=GEORGIA_FILTER_EXACT_SOURCE_PROOF,GEORGIA_FILTER_REVIEWED_FILES
     if not (isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
@@ -2426,6 +2613,7 @@ def georgia_presentation_plan(plan):
 
 
 def georgia_profile_source(plan):
+    if georgia_recommendations_identity(plan):return GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF
     if japan_shared_links_identity(plan):return JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
     if georgia_filter_identity(plan):return GEORGIA_FILTER_EXACT_SOURCE_PROOF
     if georgia_ui_identity(plan):return GEORGIA_UI_EXACT_SOURCE_PROOF
@@ -2433,6 +2621,7 @@ def georgia_profile_source(plan):
 
 
 def georgia_profile_retained_image(plan):
+    if georgia_recommendations_identity(plan):return GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE
     if japan_shared_links_identity(plan):return JAPAN_SHARED_LINKS_RETAINED_IMAGE
     if georgia_filter_identity(plan):return GEORGIA_FILTER_RETAINED_IMAGE
     if georgia_ui_identity(plan):return GEORGIA_UI_RETAINED_IMAGE
@@ -2440,6 +2629,7 @@ def georgia_profile_retained_image(plan):
 
 
 def georgia_receipt_identity(receipt):
+    if georgia_recommendations_receipt(receipt):return True
     if japan_shared_links_receipt(receipt):return True
     if isinstance(receipt,dict) and receipt.get('release') == GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha']:
         return georgia_filter_binding_ready() and receipt.get('transition') == 'code-update' \
@@ -2489,6 +2679,7 @@ def georgia_local_binding_ready():
 
 
 def georgia_local_identity(plan):
+    if georgia_recommendations_identity(plan):return True
     if japan_shared_links_identity(plan):return True
     if georgia_filter_identity(plan):return True
     if georgia_ui_identity(plan):return True
@@ -2500,6 +2691,7 @@ def georgia_local_identity(plan):
 
 
 def georgia_local_plan(plan):
+    if georgia_recommendations_identity(plan):return georgia_recommendations_plan(plan)
     if japan_shared_links_identity(plan):return japan_shared_links_plan(plan)
     if georgia_filter_identity(plan):return georgia_filter_plan(plan)
     if georgia_ui_identity(plan):return georgia_ui_plan(plan)
@@ -2554,10 +2746,14 @@ def georgia_local_fixture_passed(value,plan):
         value.get('kind') == 'georgia-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
         value.get('reviewedManifestSha256') == georgia_profile_source(plan)['manifestSha256'] and value.get('passed') is True and \
         isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
-        (not (japan_shared_links_identity(plan) or georgia_ui_identity(plan)) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
+        (not (georgia_recommendations_identity(plan) or japan_shared_links_identity(plan) or georgia_ui_identity(plan)) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
         (not georgia_filter_identity(plan) or georgia_filter_fixture_passed(value,plan)) and \
         (not japan_shared_links_identity(plan) or japan_shared_links_fixture_passed(value.get('japanSharedLinksFixtures'),plan)
          and japan_shared_links_georgia_runtime_passed(value.get('filterRuntimeProof'),plan)
+         and all(value.get(key) is True for key in GEORGIA_FILTER_FIXTURE_FLAGS)) and \
+        (not georgia_recommendations_identity(plan) or georgia_recommendations_japan_fixture_passed(value.get('japanSharedLinksFixtures'),plan)
+         and georgia_recommendations_georgia_runtime_passed(value.get('filterRuntimeProof'),plan)
+         and georgia_recommendations_fixture_passed(value.get('recommendationFixtures'),plan)
          and all(value.get(key) is True for key in GEORGIA_FILTER_FIXTURE_FLAGS)) and \
         isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
             isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
@@ -2926,7 +3122,7 @@ def add_georgia_local_mount(plan,env,mounts,binds,candidate_env):
              and retained[0].get('Source') == str(root) and retained[0].get('RW') is False
              and binds.count(str(root)+':'+mount+':ro') == 1 and candidate_env.count(entry+'='+mount) == 1,
              'georgia_'+market+'_mount')
-    if japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan):
+    if georgia_recommendations_identity(plan) or japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan):
         retained=[row for row in mounts if row.get('Destination') == GEORGIA_LOCAL_MOUNT or row.get('Source') == str(GEORGIA_LOCAL_ROOT)]
         need(env.get('CATALOG_GEORGIA_LOCAL_ROOT') == GEORGIA_LOCAL_MOUNT and len(retained) == 1
              and retained[0].get('Type') == 'bind' and retained[0].get('Source') == str(GEORGIA_LOCAL_ROOT)
@@ -2962,6 +3158,7 @@ def georgia_ui_pricing_passed(proof,plan):
 
 
 def georgia_local_pricing_passed(proof,plan):
+    if georgia_recommendations_identity(plan):return georgia_recommendations_pricing_passed(proof,plan)
     if japan_shared_links_identity(plan):return japan_shared_links_pricing_passed(proof,plan)
     if georgia_filter_identity(plan):return georgia_filter_pricing_passed(proof,plan)
     if georgia_ui_identity(plan):return georgia_ui_pricing_passed(proof,plan)
@@ -2999,7 +3196,7 @@ def georgia_local_image_passed(image,plan):
         and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
         and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
             'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
-        and image.get('protectedPathExceptions') == ([] if japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
+        and image.get('protectedPathExceptions') == ([] if georgia_recommendations_identity(plan) or japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
         and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
         and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
         and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
@@ -3059,7 +3256,7 @@ def checked_georgia_bundled_knowledge(proof):
     need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
          and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
          and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
-         and isinstance(proof.get('imageId'),str) and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE)
+         and isinstance(proof.get('imageId'),str) and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE,GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE)
          and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
          and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
          and type(proof.get('files')) is int and proof['files'] == 250
@@ -3109,7 +3306,7 @@ def verify_georgia_bundled_knowledge(container):
     Whole chunk directories prove absence of extra reader-matching filenames."""
     readonly=georgia_knowledge_mount_guard(container)
     retained_image=container.get('Image')
-    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED,**({JAPAN_SHARED_LINKS_RETAINED_IMAGE:JAPAN_SHARED_LINKS_RETAINED} if japan_shared_links_binding_ready() else {})}
+    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED,**({JAPAN_SHARED_LINKS_RETAINED_IMAGE:JAPAN_SHARED_LINKS_RETAINED} if japan_shared_links_binding_ready() else {}),**({GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE:GEORGIA_RECOMMENDATIONS_RETAINED} if georgia_recommendations_binding_ready() else {})}
     need(retained_image in retained_runtimes
          and env_map(container).get('AVTOCENA_RELEASE_SHA') == retained_runtimes[retained_image]
          and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
@@ -7127,6 +7324,11 @@ class TerminalAppImageCleanup:
                     receipt.get('imageId') == 'sha256:cd64b017002aa5e923a2a5e83203ea2cff48609e7e778aab8c4f21aa7252e2b0' and
                     receipt.get('retainedImageId') == GEORGIA_FILTER_RETAINED_IMAGE):
                 runtime, retained = GEORGIA_FILTER_EXACT_SOURCE_PROOF['runtimeSha'], GEORGIA_FILTER_RETAINED
+            elif (field == 'georgiaBundledKnowledge' and japan_shared_links_binding_ready() and
+                    receipt.get('release') == JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['runtimeSha'] and
+                    receipt.get('imageId') == 'sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60' and
+                    receipt.get('retainedImageId') == JAPAN_SHARED_LINKS_RETAINED_IMAGE):
+                runtime, retained = JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['runtimeSha'], JAPAN_SHARED_LINKS_RETAINED
             proof = check(receipt.get(field))
         except ReleaseError:
             return False
@@ -8301,7 +8503,9 @@ class Host:
         image = json.loads(image_raw)
         scope = code_scope(self.plan)
         required_code_files = CODE_SCOPE_FILES[scope]
-        if scope == GEORGIA_LOCAL_CODE_SCOPE and japan_shared_links_identity(self.plan):
+        if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_recommendations_identity(self.plan):
+            required_code_files=GEORGIA_RECOMMENDATIONS_CODE_FILES
+        elif scope == GEORGIA_LOCAL_CODE_SCOPE and japan_shared_links_identity(self.plan):
             required_code_files=JAPAN_SHARED_LINKS_CODE_FILES
         elif scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_filter_identity(self.plan):
             required_code_files=GEORGIA_FILTER_CODE_FILES
@@ -9168,6 +9372,10 @@ class Host:
                  and checked_korea_target(details.get('preservedKoreaTarget')) == self.plan['preservedKoreaTarget']
                  and checked_uae_target(details.get('preservedUaeTarget')) == self.plan['preservedUaeTarget']
                  and checked_green_target(details.get('preservedGreenTarget')) == self.plan['preservedGreenTarget'], 'georgia_browser_binding')
+            if georgia_recommendations_identity(self.plan):
+                recommendations_raw,recommendations_report=decode_report(details.get('georgiaRecommendationsReport'),128*1024)
+                need(details.get('georgiaRecommendationsRequired') is True and details.get('georgiaRecommendationsReportSha256') == sha(recommendations_raw)
+                     and georgia_recommendations_live_passed(recommendations_report,self.plan,file_sha(self.directory / 'acceptance.json')), 'georgia_recommendations_browser_binding')
             if japan_shared_links_identity(self.plan):
                 japan_raw,japan_report=decode_report(details.get('japanSharedLinksReport'),128*1024)
                 need(details.get('japanSharedLinksRequired') is True and details.get('japanSharedLinksReportSha256') == sha(japan_raw)

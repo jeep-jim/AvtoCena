@@ -1,3 +1,4 @@
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -173,7 +174,10 @@ test('J1 field replacement publishes the exact candidate and repeats idempotentl
   assert.equal(result.status,'accepted');assert.equal(result.completed,true);assert.equal(result.published,true);
   assert.equal(result.leaseReleased,true);assert.equal(result.servingRuntimeSha,servingRuntimeSha);assert.equal(f.count(),1);
   assert.equal(f.events.find(row=>row.kind==='host'&&row.method==='init').params.runtimeSha,servingRuntimeSha);
-  assert.equal(f.events.find(row=>row.kind==='host'&&row.method==='observe').params.runtimeShas.at(-1),servingRuntimeSha);
+  const observedChoices=f.events.find(row=>row.kind==='host'&&row.method==='observe').params.runtimeShas;
+  assert.deepEqual(observedChoices,f.input.servingRuntimeShas);
+  assert.equal(observedChoices.at(georgiaRecommendationsBindingReady()?-2:-1),servingRuntimeSha);
+  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
   const accepted=await f.state.read('accepted');
   assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
   assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});

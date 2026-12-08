@@ -20,6 +20,7 @@ import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF as c5} from '../scripts/catalog-
 import {GEORGIA_LOCAL_EXACT_SOURCE_PROOF as c4,GEORGIA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/green-local-code-scope.mjs';
 import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local-code-scope.mjs';
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url)),directoryName='.github/operations/catalog-next';
 const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
@@ -83,7 +84,8 @@ test('Japan serving plans retain accepted pricing plans and reject changed sourc
 
 test('Georgia scheduled choices use the direct Japan branch only after binding and observations stay on that branch',async()=>{
  const result=await readGeorgiaCyclePlans(ROOT),ready=japanSharedLinksBindingReady();
- assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(ready?[exact.runtimeSha]:[])]);
+ assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(ready?[exact.runtimeSha]:[]),
+  ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
  assert.equal(result.plan.runtimeSha,georgia);
  if(ready)for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){
   const chain=choices(market);

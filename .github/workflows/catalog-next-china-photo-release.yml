@@ -56,6 +56,7 @@ jobs:
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isJapanSharedLinksProfile} from './scripts/catalog-next/japan-shared-links-code-scope.mjs';
+          import {isGeorgiaRecommendationsProfile} from './scripts/catalog-next/georgia-recommendations-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -74,6 +75,7 @@ jobs:
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'exact_count_required=' + japanExactCountRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_count_required=' + japanSourceCountRequired(plan) + '\n');
@@ -106,7 +108,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
           JS
       - name: Verify Japan shared links and readable filter themes with real components
-        if: steps.photo_scope.outputs.japan_shared_links_required == 'true'
+        if: steps.photo_scope.outputs.japan_shared_links_required == 'true' || steps.photo_scope.outputs.georgia_recommendations_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -114,13 +116,34 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA"
           node --import tsx tests/browser/japan-shared-links.mjs
           cd "$GITHUB_WORKSPACE"
-          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA" JAPAN_LIVE_PRESSURE_REPORT="$RUNNER_TEMP/japan-shared-links-live-runtime-fixture.json" node scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs
+          if [ "${{ steps.photo_scope.outputs.japan_shared_links_required }}" = 'true' ]; then
+            PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA" JAPAN_LIVE_PRESSURE_REPORT="$RUNNER_TEMP/japan-shared-links-live-runtime-fixture.json" node scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs
+          fi
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
           import {readJapanSharedLinksFixtures} from './scripts/catalog-next/japan-shared-links-code-browser.mjs';
+          import {isGeorgiaRecommendationsProfile} from './scripts/catalog-next/georgia-recommendations-code-scope.mjs';
+          import {readGeorgiaRecommendationsJapanFixtures} from './scripts/catalog-next/georgia-recommendations-japan-browser.mjs';
           const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
-          const proof=await readJapanSharedLinksFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          const read=isGeorgiaRecommendationsProfile(plan)?readGeorgiaRecommendationsJapanFixtures:readJapanSharedLinksFixtures;
+          const proof=await read({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/japan-shared-links-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved Georgia recommendations with real components
+        if: steps.photo_scope.outputs.georgia_recommendations_required == 'true'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          GEORGIA_RELATED_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_RELATED_SHA"
+          node --import tsx tests/browser/georgia-related-offers.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGeorgiaRecommendationsFixtures} from './scripts/catalog-next/georgia-recommendations-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGeorgiaRecommendationsFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-recommendations-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved Georgia catalog and detail with controlled real components
         if: steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
@@ -131,7 +154,7 @@ jobs:
           node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA" --market georgia | tee "$RUNNER_TEMP/georgia-prepared-layout.log"
           GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
-          if [ "$GEORGIA_CODE_SHA" = '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e' ] || [ "${{ steps.photo_scope.outputs.japan_shared_links_required }}" = 'true' ]; then
+          if [ "$GEORGIA_CODE_SHA" = '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e' ] || [ "${{ steps.photo_scope.outputs.japan_shared_links_required }}" = 'true' ] || [ "${{ steps.photo_scope.outputs.georgia_recommendations_required }}" = 'true' ]; then
             GEORGIA_FIELD_RUNTIME_REPORT="$RUNNER_TEMP/georgia-field-runtime-roundtrip.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-field-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
           fi
           cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
@@ -793,7 +816,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Japan shared-links code evidence
-        if: always() && steps.photo_scope.outputs.japan_shared_links_required == 'true'
+        if: always() && (steps.photo_scope.outputs.japan_shared_links_required == 'true' || steps.photo_scope.outputs.georgia_recommendations_required == 'true')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: japan-shared-links-code-evidence
@@ -803,6 +826,19 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/*.png
             catalog-next-japan-shared-links-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Georgia recommendations fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.georgia_recommendations_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-recommendations-code-evidence
+          path: |
+            ${{ runner.temp }}/georgia-recommendations-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-related-offers/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-related-offers/*.png
+            catalog-next-georgia-recommendations-browser.json
+            catalog-next-georgia-recommendations/*.png
           if-no-files-found: error
           retention-days: 14
       - name: Preserve Georgia controlled fixture and actual live evidence

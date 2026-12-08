@@ -1,3 +1,4 @@
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 /** Complete observer control-flow regression against the exact C5 SQLite
  * reader and public Georgia API DTO. Browser transport/DOM witnesses below are
  * explicit offline traces, not Chromium or production acceptance evidence.
@@ -21,7 +22,8 @@ assert.equal(await fs.realpath(runtimeRoot),runtimeRoot);
 const checkedIdentity=execFileSync('/usr/bin/git',['rev-parse','HEAD','HEAD^{tree}'],{cwd:runtimeRoot,encoding:'utf8'}).trim().split('\n');
 const runtimeProof=[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF]:[]),
  ...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF]:[]),
- ...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF]:[])]
+ ...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF]:[]),
+ ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF]:[])]
  .find(proof=>proof.runtimeSha===checkedIdentity[0]);
 assert(runtimeProof,'exact reviewed Georgia runtime required');
 assert.deepEqual(checkedIdentity,[runtimeProof.runtimeSha,runtimeProof.runtimeTree]);

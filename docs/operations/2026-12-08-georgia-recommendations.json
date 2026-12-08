@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "kind": "georgia-recommendations-completion-v1",
+  "status": "prepared_awaiting_required_native_ci",
+  "date": "2026-12-08",
+  "timezone": "Asia/Krasnoyarsk",
+  "authorization": {
+    "scope": "Restore same-market and saved other-market recommendations on Georgia details",
+    "installationAuthorized": true,
+    "power160Changed": false
+  },
+  "actualBefore": {
+    "installedRuntime": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "query": {
+      "kind": "related",
+      "id": "e9d3c1484e17b816f8a8be2a",
+      "city": "Владивосток",
+      "preparedCut": "gen_georgia_47780624586_1"
+    },
+    "response": {
+      "url": "https://avtocena.com/api/catalog/recommendations?kind=related&id=e9d3c1484e17b816f8a8be2a&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&preparedCut=gen_georgia_47780624586_1",
+      "status": 400,
+      "elapsedMs": 3268,
+      "bytes": 25,
+      "sha256": "b6e5ab4e981b95fd707cb5b576b2e2ead9cef8455014e9855c01c62d2bb3a065",
+      "date": "Tue, 08 Dec 2026 00:58:44 GMT"
+    },
+    "error": "invalid_query",
+    "finding": "The recommendations request validator allowed Korea/UAE prepared cuts but rejected the valid Georgia cut before the saved reader was reached.",
+    "matchingScreenshotCatalog": {
+      "response": {
+        "url": "https://avtocena.com/api/catalog/georgia?make=Chevrolet&model=Trail+Blazer&yearFrom=2021&yearTo=2021&mileageFrom=76800&mileageTo=76800&pageSize=24&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&preparedCut=gen_georgia_47780624586_1",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 01:24:01 GMT",
+        "bytes": 5740,
+        "sha256": "031b43463ea7369eaba96fc245da8987ec0464439416b4d35ba0e9200ed3c7de",
+        "elapsedMs": 7088
+      },
+      "matches": 1,
+      "id": "50439415c87c1577babe20ab",
+      "year": 2021,
+      "mileageKm": 76800,
+      "powerHp": 155,
+      "city": "Владивосток",
+      "savedTotalRub": 2520980
+    }
+  },
+  "runtime": {
+    "sha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "tree": "736ed4f93b5c83ab9b0fb52d5ff7008bef7b8cd3",
+    "soleParent": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "changedPaths": 9,
+    "applicationPaths": 6,
+    "testPaths": 3,
+    "runtimeDiffSha256": "ddf094bdc567ad99d3230a1ba09622f74ff0928db4c36279c13d955e3e2a151b",
+    "reviewedManifestSha256": "b47381fa6c5705caa4dad32433eb3b907c0809c5233061347bcca458a7abbd95",
+    "nativeReadbackVerified": true
+  },
+  "behavior": [
+    "Admit a strictly validated Georgia prepared cut in the related API.",
+    "Project recommendation rows through the existing public offer DTO.",
+    "Preserve the Georgia detail city in recommendation card prices and navigation; own market keeps its own cut and foreign cards never receive a Georgia cut.",
+    "Keep available own and neighboring saved groups when an individual neighbor is unavailable."
+  ],
+  "preserved": {
+    "georgiaGeneration": "gen_georgia_47780624586_1",
+    "georgiaManifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
+    "georgiaRows": 14600,
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "power160": true,
+    "pricingFormulas": true,
+    "encyclopedia": true,
+    "marketPublicationIsolation": true,
+    "sourceAndScheduleRules": true
+  },
+  "localVerification": {
+    "immutableJ1Regression": {
+      "tests": 4,
+      "passed": 0,
+      "failures": 4
+    },
+    "runtimeTargeted": {
+      "tests": 48,
+      "passed": 48,
+      "failures": 0,
+      "skipped": 0
+    },
+    "finalFocusedRuntime": {
+      "tests": 18,
+      "passed": 18,
+      "failures": 0,
+      "skipped": 0
+    },
+    "webTypecheckExitCode": 0,
+    "engineTypecheckExitCode": 0,
+    "browserActuallyRun": false,
+    "browserLimit": "No executable Chromium in scratch; native browser CI remains mandatory. Fixture handler, saved selector, DTO, bundles and SSR were checked without a browser.",
+    "newLiveObserverTests": {
+      "tests": 16,
+      "passed": 16,
+      "failures": 0
+    },
+    "nativePostCheckoutHelpers": {
+      "publicDto": true,
+      "controlFlow": true,
+      "savedFieldsRoundtrip": true,
+      "preparedLayout": true
+    },
+    "fullController": {
+      "tests": 7255,
+      "passed": 7222,
+      "failures": 0,
+      "cancelled": 0,
+      "existingSkipped": 33,
+      "todo": 0,
+      "durationMs": 116253.815355,
+      "logSha256": "749f518bfe2895eddb32cefb9060079da10ed1328d7b0638c411af9142de2449"
+    },
+    "initialControllerRun": {
+      "tests": 7254,
+      "passed": 7205,
+      "failures": 16,
+      "existingSkipped": 33,
+      "finding": "Fifteen failures in the extracted old post-browser test harness omitted two new imports; one field-cycle expectation omitted the exact successor. Harness imports and additive expectation corrected without changing original assertions or production gates. Final full run passed."
+    }
+  },
+  "boundaries": [
+    "Japan AJ remains on its separately accepted path; no new AJ calls, full mirror or cache bypass are added by this correction.",
+    "Other-market availability is reported from actual saved replies. Missing neighboring offers must not block Georgia publication or be reported as successful foreign navigation.",
+    "Synthetic fixtures, source validation, installation and live production observations are separate evidence.",
+    "No claim of complete source coverage, fresh neighboring markets, all galleries or unchanged future inventory is made."
+  ],
+  "controller": {
+    "baseMain": "bb9526629c74b1875c077a9596ddfa5777befb7d",
+    "approvedSource": null,
+    "requiredCi": null
+  },
+  "installation": null,
+  "actualAfter": null,
+  "artifactAudit": null,
+  "completed": false
+}

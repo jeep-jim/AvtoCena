@@ -47,6 +47,9 @@ GEORGIA_FILTER_SERVING_CHAIN = GREEN_FILTER_SERVING_CHAIN[1:]
 JAPAN_SHARED_LINKS_RUNTIME = 'eaf038b01410a29b6f209473ce8eec7b06fd3130'
 GREEN_JAPAN_SERVING_CHAIN = GREEN_FILTER_SERVING_CHAIN + (JAPAN_SHARED_LINKS_RUNTIME,)
 GEORGIA_JAPAN_SERVING_CHAIN = GREEN_JAPAN_SERVING_CHAIN[1:]
+GEORGIA_RECOMMENDATIONS_RUNTIME = 'f0dfda7c45d5e42ee3d3656a00c7f45272753b93'
+GREEN_RECOMMENDATIONS_SERVING_CHAIN = GREEN_JAPAN_SERVING_CHAIN + (GEORGIA_RECOMMENDATIONS_RUNTIME,)
+GEORGIA_RECOMMENDATIONS_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN[1:]
 
 def need(value, code):
     if not value:
@@ -286,12 +289,15 @@ class Session:
         allowed = [params['runtimeSha']] if 'runtimeSha' in params else params['runtimeShas']
         filter_chain = GEORGIA_FILTER_SERVING_CHAIN if MARKET == 'georgia' else GREEN_FILTER_SERVING_CHAIN
         japan_chain = GEORGIA_JAPAN_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_SERVING_CHAIN
+        recommendations_chain = GEORGIA_RECOMMENDATIONS_SERVING_CHAIN if MARKET == 'georgia' else GREEN_RECOMMENDATIONS_SERVING_CHAIN
+        recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and allowed == list(recommendations_chain)
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
              or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
-             or allowed == list(japan_chain)) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain)))
-             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed == list(japan_chain))
+             or allowed == list(japan_chain) or recommendations) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)))
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)))
+             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

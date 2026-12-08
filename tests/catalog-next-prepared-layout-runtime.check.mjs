@@ -1,3 +1,4 @@
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 // Explicit source-level regression for the exact reviewed B5/C4 runtime.
 // Run with node (not the broad controller test glob):
 // node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root <checkout> --market green|georgia
@@ -34,7 +35,10 @@ async function checkedRuntime(runtime,market){
   const git=(...args)=>execFileSync('git',args,{cwd:canonical,encoding:'utf8'}).trim();
   const head=git('rev-parse','HEAD');
   const japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
-  const pin=market==='georgia'&&japanSharedLinksBindingReady()&&head===japan.runtimeSha
+  const recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF;
+  const pin=market==='georgia'&&georgiaRecommendationsBindingReady()&&head===recommendations.runtimeSha
+    ?{...PINNED.georgiaFilter,revision:recommendations.runtimeSha,tree:recommendations.runtimeTree,parent:recommendations.retainedRuntime}
+    :market==='georgia'&&japanSharedLinksBindingReady()&&head===japan.runtimeSha
     ?{...PINNED.georgiaFilter,revision:japan.runtimeSha,tree:japan.runtimeTree,parent:japan.retainedRuntime}
     :market==='georgia'&&head===PINNED.georgiaFilter.revision?PINNED.georgiaFilter
     :market==='georgia'&&head===PINNED.georgiaUi.revision?PINNED.georgiaUi

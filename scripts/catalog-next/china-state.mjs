@@ -1,3 +1,5 @@
+import {georgiaRecommendationsReceipt} from './georgia-recommendations-code-scope.mjs';
+import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
 import {japanSharedLinksReceipt} from './japan-shared-links-code-scope.mjs';
 import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, georgiaLocalBindingReady, georgiaLocalReceipt, georgiaObservedTiming, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof} from './georgia-local-code-scope.mjs';
@@ -679,6 +681,16 @@ function acceptanceProof(candidate, intent, evidence) {
       && equal(checkedGreenLocalTarget(details.preservedGreenTarget),checkedGreenLocalTarget(receipt.preservedGreenTarget))
       && details.georgiaReport === evidence.browserSpeedBytes.toString('base64')
       && details.georgiaReportSha256 === receipt.browser.speedReportSha256, 'georgia_timing_report_binding');
+    if(georgiaRecommendationsReceipt(receipt)){
+      need(details.georgiaRecommendationsRequired===true&&typeof details.georgiaRecommendationsReport==='string'
+        &&/^[A-Za-z0-9+/]+={0,2}$/.test(details.georgiaRecommendationsReport),'georgia_recommendations_report');
+      const raw=Buffer.from(details.georgiaRecommendationsReport,'base64');
+      need(raw.length>0&&raw.length<=128*1024&&raw.toString('base64')===details.georgiaRecommendationsReport
+        &&hash(raw)===details.georgiaRecommendationsReportSha256,'georgia_recommendations_report_hash');
+      need(georgiaRecommendationsLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+        generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,georgiaTarget:receipt.georgiaTarget,
+        startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'georgia_recommendations_report_binding');
+    }
     if(japanSharedLinksReceipt(receipt)){
       need(details.japanSharedLinksRequired===true&&typeof details.japanSharedLinksReport==='string'
         &&/^[A-Za-z0-9+/]+={0,2}$/.test(details.japanSharedLinksReport),'japan_shared_links_report');

@@ -1,3 +1,5 @@
+import {isGeorgiaRecommendationsProfile} from './georgia-recommendations-code-scope.mjs';
+import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
 import {isJapanSharedLinksProfile} from './japan-shared-links-code-scope.mjs';
 import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, isGeorgiaLocalProfile, georgiaLocalSourceProofPassed, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof, checkedGeorgiaServerTimingObservation} from './georgia-local-code-scope.mjs';
@@ -732,8 +734,38 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
                 startedAt:japanStartedAt,finishedAt:new Date().toISOString()}),'japan_shared_links_live_binding');
               japanSharedLinksEvidence={japanSharedLinksRequired:true,japanSharedLinksReport:japanRaw.toString('base64'),japanSharedLinksReportSha256:hash(japanRaw)};
             }
+            let georgiaRecommendationsEvidence={};
+            if(isGeorgiaRecommendationsProfile(servingPlan)){
+              await activeGuard();await progress('code_georgia_recommendations_browser');
+              const recommendationsOutput=path.join(browserDirectory,'georgia-recommendations-browser.json'),recommendationsStartedAt=new Date().toISOString();
+              const recommendationsExit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/georgia-recommendations-live.mjs'),
+                args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,
+                  VERIFICATION_NONCE:nonce,GEORGIA_GENERATION_ID:plan.georgiaTarget.generationId,
+                  GEORGIA_MANIFEST_SHA256:plan.georgiaTarget.manifestSha256,OUTPUT:recommendationsOutput}});
+              const recommendationsRaw=await fs.readFile(recommendationsOutput);
+              need(recommendationsRaw.length>0&&recommendationsRaw.length<=128*1024,'georgia_recommendations_live_size');
+              await fs.writeFile(path.join(root,'catalog-next-georgia-recommendations-browser.json'),recommendationsRaw,{flag:'wx',mode:0o600});
+              const recommendationsReport=JSON.parse(recommendationsRaw);
+              need(recommendationsExit===0&&georgiaRecommendationsLiveAcceptancePassed(recommendationsReport,{
+                runtimeSha:candidate.runtimeSha,nonce,generationManifestSha256:candidate.generationManifestSha256,
+                oracleSha256,georgiaTarget:plan.georgiaTarget,startedAt:recommendationsStartedAt,finishedAt:new Date().toISOString()}),
+                'georgia_recommendations_live_binding');
+              const recommendationsArtifacts=path.join(root,'catalog-next-georgia-recommendations');
+              await fs.mkdir(recommendationsArtifacts,{recursive:true,mode:0o700});
+              for(const screenshot of recommendationsReport.screenshots){
+                const file=path.join(browserDirectory,screenshot.name),stat=await fs.lstat(file);
+                need(stat.isFile()&&!stat.isSymbolicLink()&&stat.size===screenshot.bytes&&stat.size<=8*1024**2,'georgia_recommendations_screenshot_file');
+                const bytes=await fs.readFile(file);
+                need(bytes.length===screenshot.bytes&&hash(bytes)===screenshot.sha256
+                  &&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&bytes.toString('ascii',12,16)==='IHDR'
+                  &&bytes.readUInt32BE(16)===screenshot.width&&bytes.readUInt32BE(20)>0,'georgia_recommendations_screenshot_bytes');
+                await fs.writeFile(path.join(recommendationsArtifacts,screenshot.name),bytes,{flag:'wx',mode:0o600});
+              }
+              georgiaRecommendationsEvidence={georgiaRecommendationsRequired:true,georgiaRecommendationsReport:recommendationsRaw.toString('base64'),
+                georgiaRecommendationsReportSha256:hash(recommendationsRaw)};
+            }
             speedRaw=raw;
-            detailsRaw=Buffer.from(JSON.stringify({...details,...japanSharedLinksEvidence,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
+            detailsRaw=Buffer.from(JSON.stringify({...details,...japanSharedLinksEvidence,...georgiaRecommendationsEvidence,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
               preservedKoreaTarget:plan.preservedKoreaTarget,preservedUaeTarget:plan.preservedUaeTarget,
               preservedGreenTarget:plan.preservedGreenTarget,
               retainedKoreaPointerPassed:true,retainedUaePointerPassed:true,retainedGreenPointerPassed:true,

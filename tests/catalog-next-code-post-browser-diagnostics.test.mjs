@@ -1,3 +1,5 @@
+import {isGeorgiaRecommendationsProfile} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
+import {georgiaRecommendationsLiveAcceptancePassed} from '../scripts/catalog-next/georgia-recommendations-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -215,6 +217,7 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
     speedRaw: Buffer.from('existing non-Georgia speed fixture'), detailsRaw: Buffer.from('existing non-Georgia details fixture'),
     observedTiming: georgia, codeUpdate: true, timingPolicy, acceptedReceiptSha256: undefined,
     HASH: /^[a-f0-9]{64}$/, georgiaLocalLiveAcceptancePassed, isJapanSharedLinksProfile, japanSharedLinksLiveAcceptancePassed,
+    isGeorgiaRecommendationsProfile,georgiaRecommendationsLiveAcceptancePassed,
     japanCountAcceptance, validateChinaGenerationReference,
     need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
     decode(value) {
