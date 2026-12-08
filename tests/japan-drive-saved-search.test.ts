@@ -23,12 +23,31 @@ test('shared or conflicting chassis stay unknown; source and explicit grade reta
  assert.deepEqual(findSavedAjesSearch({drive:'fwd'},snapshots,now)!.items.map(l=>l.id),['04']);
 });
 test('saved model family selection and verified annual index use the same drivetrain resolution',()=>{
- const models={x:compileModelFacts({id:'m',make:'Suzuki',model:'Alto Lapin',revision:'r',variants:[{id:'v',trim:'L',year:2023,status:'observed',chassisCode:'HA37S',drive:'fwd',markets:['china']}]})};
+ const models={x:compileModelFacts({id:'m',make:'Suzuki',model:'Alto Lapin',revision:'r',variants:[{id:'v',trim:'L',year:2023,status:'review',chassisCode:'HA37S',drive:'fwd',
+  researchEvidence:{checkedIdentity:{make:'Suzuki',model:'Alto Lapin',year:2023,trim:'L'},fields:['drive'],values:{drive:'fwd'},source:{type:'manufacturer',url:'https://example.invalid/japan-fixture',markets:['japan']}},
+ }]})};
  const index:CalculationIndex={version:1,digest:checksum(models),manifestDigest:'m',createdAt:'now',models};
  const snapshots={one:snapshot('01',{make:'SUZUKI',model:'ALTO LAPIN',year:2023,chassisCode:'HA37S'}),other:snapshot('02',{make:'SUZUKI',model:'ALTOX',year:2023,chassisCode:'HA37S'})};
  const q={make:'Suzuki',model:'Alto',modelFamilies:'Alto',drive:'fwd'};
  assert.deepEqual(findSavedAjesSearch(q,snapshots,now,index)!.items.map(l=>l.id),['01']);
  assert.equal(findSavedAjesSearch(q,snapshots,now),null);
+ const foreign=structuredClone(index);foreign.models.x[0].sources.drive!.markets=['china'];
+ assert.equal(findSavedAjesSearch(q,snapshots,now,foreign),null,'foreign-only drive evidence does not select a Japanese chassis');
+});
+
+test('saved explicit descriptions and source 2WD constraints use the same final decision before slicing',()=>{
+ const snapshots={
+  sourceTwo:snapshot('01',{sourceDrive:'2WD'}),
+  mixed:snapshot('02',{sourceDrive:'FF,FULLTIME4WD'}),
+  description:snapshot('03',{chassisCode:'UNKNOWN',info:'Полный привод'}),
+  negative:snapshot('04',{chassisCode:'UNKNOWN',info:'NOT AWD'}),
+  shared:snapshot('05',{make:'SUZUKI',model:'ALTO',chassisCode:'HA36S',info:'4WD車'}),
+  source:snapshot('06',{sourceDrive:'FF',info:'AWD'}),
+ };
+ const result=findSavedAjesSearch({drive:'awd',pageSize:1},snapshots,now)!;
+ assert.deepEqual(result.items.map(l=>l.id),['03']);
+ assert.equal(result.partial,true);assert.equal(result.stale,true);assert.equal('total' in result,false);
+ assert.deepEqual(findSavedAjesSearch({drive:'fwd'},snapshots,now)!.items.map(l=>l.id),['06']);
 });
 test('saved recovery retains every server-resolved Audi alias beyond twenty choices with the live model predicate',()=>{
  const exact=['A4',...Array.from({length:26},(_,index)=>`A4${String.fromCharCode(65+index)}`)];

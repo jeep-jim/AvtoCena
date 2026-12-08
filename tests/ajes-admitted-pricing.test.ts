@@ -107,20 +107,20 @@ function reset(fixture=cases.stable){Object.assign(state,{calls:[],marketSnapsho
 const pageSource=readFileSync(catalog+'/ajes-catalog.ts','utf8');
 const start=pageSource.indexOf('export async function readAjesCatalogPage('),end=pageSource.indexOf('/** Add once to totals',start);
 const pageBody=stripTypeScriptTypes(pageSource.slice(start,end).replace(/^export /,''),{mode:'transform'});
-async function nativePage(fixture,price){
+async function nativePage(fixture,price,params={}){
  let diagnostic;
  const snapshot={editorial:fixture.editorial,calculationIndex:fixture.index};
  const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,assertAjesJapanMarket:market=>assert.equal(market,'japan'),ajesResultFilter,parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>snapshot,captureAjesCountPricingContext:()=>assert.fail('no budget in ordinary fixture'),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async key=>({query:query.ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),
-  readAjesSourceSelection:async query=>({query,selectionIncomplete:false,sourceScopeComplete:true}),ajesSourceScopeSupportsExactCount:()=>true,
+  readAjesSourceSelection:async query=>({query,selectionIncomplete:false,sourceScopeComplete:true}),ajesSourceScopeSupportsExactCount:q=>!q.drive,
   readAjesCountSummary:()=>assert.fail('count disabled'),
   readAjesPublic:async q=>({page:q.page||1,pageSize:24,received:fixture.raw.length,items:admitted(fixture),observedAt,partial:false,stale:false}),
   safePublicPricing,hasEncyclopediaCalculationEvidence:annual.hasEncyclopediaCalculationEvidence,japanPreviewParameters,
   applyAjesAdmittedPricingBatch:price,withCatalogEditorialSnapshot:editorial.withCatalogEditorialSnapshot,publicOffer};
  const readPage=new Function(...Object.keys(bindings),pageBody+'\nreturn readAjesCatalogPage;')(...Object.values(bindings));
- try{return {status:200,page:await readPage({market:'japan',make:'Audi',city:'Новокузнецк',powerTo:'160',page:'1',pageSize:'24'},undefined,{includeCount:false,onFailure:value=>{diagnostic=value;}})};}
+ try{return {status:200,page:await readPage({market:'japan',make:'Audi',city:'Новокузнецк',powerTo:'160',page:'1',pageSize:'24',...params},undefined,{includeCount:false,onFailure:value=>{diagnostic=value;}})};}
  catch(error){return {status:errors.ajesErrorResponse(error,diagnostic).status,diagnostic};}
 }
 test('stable admitted record retains existing FX, editorial, display and preview order',async()=>{
@@ -133,6 +133,17 @@ test('stable admitted record retains existing FX, editorial, display and preview
  assert(state.marketSnapshots.every(value=>value===state.markets));
  assert(state.japanConfigs.every(value=>value===state.markets[0].effectiveVersion));
  assert.equal(current[0].sellerPriceRub,150000);
+});
+test('resolved drive membership excludes other and unknown drives before expensive pricing',async()=>{
+ const factoryAwd={...factory,variantId:'synthetic-awd',patch:{...factory.patch,drive:'awd'}};
+ const fixture={raw:[wire('wanted',{PRIV:'FF'}),wire('opposite',{PRIV:'AWD'}),wire('unknown',{MODEL_NAME:'UNKNOWN MODEL',PRIV:''})],
+  index:compiled([factory,factoryAwd]),editorial:emptyEditorial()};
+ const inputs:string[][]=[];
+ const result=await nativePage(fixture,async rows=>{inputs.push(rows.map(row=>row.id));return rows;},{drive:'fwd',powerTo:undefined});
+ assert.equal(result.status,200);
+ assert.deepEqual(result.page.items.map(row=>row.id),['ajes-stats-wanted']);
+ assert.deepEqual(inputs,[['ajes-stats-wanted']]);
+ assert.equal(result.page.total,null,'a candidate source query cannot certify an exact drive count');
 });
 for(const name of ['drive','ownerDefault'])test(`native power guard: ${name} rejects shared reentry and preserves admitted power`,async()=>{
  const fixture=cases[name],input=admitted(fixture),before=JSON.stringify(input);reset(fixture);

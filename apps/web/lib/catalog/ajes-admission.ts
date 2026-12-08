@@ -14,7 +14,7 @@ export type AjesAdmissionSnapshot={editorial:CatalogEditorialIndex;calculationIn
  * representatives. Counter representatives never leave the counter evaluator. */
 export function applyAjesLotAdmission(lot:NonNullable<ReturnType<typeof ajesLot>>,rate:CurrencyRateSnapshot,observedAt:string,snapshot:AjesAdmissionSnapshot,editorial=true){
  let offer=ajesOffer(lot,rate,observedAt);
- offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(enrichJapanDrive(offer,snapshot.calculationIndex),snapshot.calculationIndex));
+ offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(enrichJapanDrive(offer,snapshot.calculationIndex,lot.info),snapshot.calculationIndex));
  if(editorial&&editorialHidden(offer,snapshot.editorial))return null;
  offer=applyJapanOwnerSpecifications(editorial?applyCatalogEditorial(offer,snapshot.editorial):offer);
  offer=applyJapanBodyEvidence(offer);
