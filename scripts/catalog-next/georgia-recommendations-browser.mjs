@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile,
- georgiaRecommendationsFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
+ galleryRecommendationsExactSourceProof as georgiaRecommendationsFamilyExactSourceProof} from './georgia-gallery-code-scope.mjs';
 
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);

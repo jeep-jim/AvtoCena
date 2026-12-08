@@ -8,6 +8,7 @@ import {GEORGIA_FIELD_PARENT_FILES} from './georgia-field-entry.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady}
  from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
+import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
 
 export const GEORGIA_GALLERY_INSTALL_OPERATION='install-georgia-saved-galleries-v1';
 export const GEORGIA_GALLERY_INSTALL_PLAN='.github/operations/catalog-next/georgia-gallery-install-plan.json';
@@ -25,8 +26,14 @@ const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','re
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
 const reviewedJapanReader=Object.freeze({runtimeSha:'82ae8799aaca9152a588c0abd8a71c2f7318c327',
  runtimeTree:'a7e004403909abf75a71e80781f97bc9dd18af53',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME});
+const reviewedGalleryReaders=Object.freeze([
+ Object.freeze({runtimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef',
+  runtimeTree:'f3c2ca0c3de8e3a29eb124ef7c09d0dba98da9c2',retainedRuntime:reviewedJapanReader.runtimeSha}),
+ Object.freeze({runtimeSha:'41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3',
+  runtimeTree:'840c8e784f27b1a85a3145fccfe83570fca38e4f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME}),
+]);
 
-/** This exact successor retains the same 37-module saved Georgia reader as
+/** These exact successors retain the same 37-module saved Georgia reader as
  * the reviewed f0 runtime. This is source compatibility, not runtime acceptance:
  * the plan still pins one runtime and the native cycle must observe that exact
  * serving runtime before restoring or installing the saved photo generation. */
@@ -37,6 +44,8 @@ export function georgiaGalleryInstallServingRuntimeShas(){
   values.push(GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME);
  if(values.length&&japanDriveBindingReady()&&matches(JAPAN_DRIVE_EXACT_SOURCE_PROOF,reviewedJapanReader))
   values.push(reviewedJapanReader.runtimeSha);
+ const gallery=reviewedGalleryReaders.find(pin=>matches(GEORGIA_GALLERY_EXACT_SOURCE_PROOF,pin));
+ if(gallery&&values.includes(gallery.retainedRuntime)&&georgiaGalleryBindingReady())values.push(gallery.runtimeSha);
  return Object.freeze(values);
 }
 

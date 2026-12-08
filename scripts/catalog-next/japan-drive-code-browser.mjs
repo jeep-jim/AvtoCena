@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
-import {isJapanDriveProfile,JAPAN_DRIVE_EXACT_SOURCE_PROOF} from './japan-drive-code-scope.mjs';
+import {isJapanDriveFamilyProfile as isJapanDriveProfile,japanDriveFamilyExactSourceProof} from './georgia-gallery-code-scope.mjs';
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -42,7 +42,7 @@ export function checkedJapanDrivePng(bytes,width){
 export function japanDriveFixtureProofPassed(value,plan){
  return isJapanDriveProfile(plan)&&object(value)&&value.version===1&&value.kind==='japan-drive-fixtures-v1'
   &&value.mode==='controlled-runtime-fixture'&&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
-  &&value.reviewedManifestSha256===JAPAN_DRIVE_EXACT_SOURCE_PROOF.manifestSha256&&value.runtimeDirty===false
+  &&value.reviewedManifestSha256===japanDriveFamilyExactSourceProof(plan).manifestSha256&&value.runtimeDirty===false
   &&value.passed===true&&digest(value.reportSha256)&&value.cases===6&&value.externalRequests===0
   &&same(value.viewports,[390,1280])&&same(value.classification,JAPAN_DRIVE_CLASSIFICATION)
   &&same(value.caseObservations,JAPAN_DRIVE_CASE_PROOFS)
@@ -75,7 +75,7 @@ export async function readJapanDriveFixtures({runtimeRoot,plan}){
   screenshots.push({name,sha256:hash(bytes),bytes:bytes.length,...checkedJapanDrivePng(bytes,width)});
  }
  const proof={version:1,kind:'japan-drive-fixtures-v1',mode:'controlled-runtime-fixture',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
-  reviewedManifestSha256:JAPAN_DRIVE_EXACT_SOURCE_PROOF.manifestSha256,runtimeDirty:false,passed:true,reportSha256:hash(raw),cases:6,externalRequests:0,
+  reviewedManifestSha256:japanDriveFamilyExactSourceProof(plan).manifestSha256,runtimeDirty:false,passed:true,reportSha256:hash(raw),cases:6,externalRequests:0,
   viewports:[390,1280],classification:{...JAPAN_DRIVE_CLASSIFICATION},caseObservations:JAPAN_DRIVE_CASE_PROOFS,
   checks:Object.fromEntries(JAPAN_DRIVE_FIXTURE_FLAGS.map(k=>[k,true])),screenshots};
  need(japanDriveFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);

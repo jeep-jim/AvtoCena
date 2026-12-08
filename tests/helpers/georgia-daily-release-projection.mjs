@@ -14,12 +14,24 @@ const japanSharedLinksChanges=Object.freeze([{"before":"","after":"import {isJap
 // Exact AWD additions reverse to the immutable recommendations controller first.
 const japanDriveChanges=Object.freeze([{"before":"import {isGeorgiaRecommendationsProfile} from './georgia-recommendations-code-scope.mjs';\nimport {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';\nimport {isJapanSharedLinksProfile} from './japan-shared-links-code-scope.mjs';\nimport {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';\n","after":"import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './japan-drive-code-scope.mjs';\nimport {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';\nimport {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';\nimport {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';\n"},{"before":"","after":"            let japanDriveEvidence={};\n            if(isJapanDriveProfile(servingPlan)){\n              await activeGuard();await progress('code_japan_drive_browser');\n              const driveOutput=path.join(browserDirectory,'japan-drive-browser.json'),driveStartedAt=new Date().toISOString();\n              const driveExit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/japan-drive-live.mjs'),\n                args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,\n                  VERIFICATION_NONCE:nonce,OUTPUT:driveOutput}});\n              const driveRaw=await fs.readFile(driveOutput);need(driveRaw.length>0&&driveRaw.length<=128*1024,'japan_drive_live_size');\n              await fs.writeFile(path.join(root,'catalog-next-japan-drive-browser.json'),driveRaw,{flag:'wx',mode:0o600});\n              need(driveExit===0&&japanDriveLiveAcceptancePassed(JSON.parse(driveRaw),{runtimeSha:candidate.runtimeSha,nonce,\n                generationManifestSha256:candidate.generationManifestSha256,oracleSha256,\n                startedAt:driveStartedAt,finishedAt:new Date().toISOString()}),'japan_drive_live_binding');\n              japanDriveEvidence={japanDriveRequired:true,japanDriveReport:driveRaw.toString('base64'),japanDriveReportSha256:hash(driveRaw)};\n            }\n"},{"before":"...japanSharedLinksEvidence,...georgiaRecommendationsEvidence,passed:true","after":"...japanSharedLinksEvidence,...georgiaRecommendationsEvidence,...japanDriveEvidence,passed:true"}].map(Object.freeze));
 export function projectJapanDriveDailyRelease(value){
- let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ let source=projectGeorgiaGalleryDailyRelease(value);
  if(source.includes("from './japan-drive-code-scope.mjs'")){
   for(const {before,after} of japanDriveChanges){
    assert.equal(source.split(after).length,2,'Japan drive installer delta must match its exact reviewed bytes');
    source=source.replace(after,before);
   }
+ }
+ return source;
+}
+// Gallery adds only an exact family import. Restore that one reviewed line
+// before applying the unchanged drive, recommendations and installer checks.
+export function projectGeorgiaGalleryDailyRelease(value){
+ let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ const before="import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './japan-drive-code-scope.mjs';\n";
+ const after="import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './georgia-gallery-code-scope.mjs';\n";
+ if(source.includes("from './georgia-gallery-code-scope.mjs'")){
+  assert.equal(source.split(after).length,2,'Georgia gallery installer delta must match its exact reviewed bytes');
+  source=source.replace(after,before);
  }
  return source;
 }

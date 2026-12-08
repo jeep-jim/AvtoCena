@@ -14,7 +14,7 @@ function step(source,name){const start=source.indexOf('      - name: '+name+'\n'
 test('both required workflows execute AWD, shared-links pressure and inherited Georgia recommendations before image publication',async()=>{
  for(const file of ['.github/workflows/verify-china-photo-code.yml','.github/workflows/catalog-next-china-photo-release.yml']){
   const source=await read(file);
-  assert.match(source,/isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile/);
+  assert.match(source,/isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile/);
   assert.match(source,/japan_drive_required=' \+ isJapanDriveProfile\(plan\)/);
   assert.match(source,/georgia_recommendations_required=' \+ isGeorgiaRecommendationsFamilyProfile\(plan\)/);
   const drive=step(source,'Verify Japan drive classification and filter sharing with real components');
