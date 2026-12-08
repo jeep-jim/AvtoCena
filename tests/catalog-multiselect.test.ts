@@ -19,7 +19,10 @@ test('all six projection markets and Green Corner OR each field and AND across f
 test('both Japan AJ tables expand validated unions and reject invalid gearbox codes',()=>{
  for(const table of ['stats','main'] as const){
   const sql=ajesQuery({table,fuel:selection.fuel,transmission:selection.transmission,drive:selection.drive}).sql;
-  assert.match(sql,/time in \('P','D'\)/);assert.match(sql,/kpp in \('AT','CVT'\)/);assert.ok(sql.includes("grade regexp '(^|[ /(),-])(FWD|FF)([ /(),-]|$)'"));assert.ok(sql.includes("grade regexp '(^|[ /(),-])(4WD|AWD)([ /(),-]|$)'"));assert.match(sql,/priv in \('FF','FWD','4WD','AWD','FULLTIME4WD'\)/);
+  assert.match(sql,/time in \('P','D'\)/);assert.match(sql,/kpp in \('AT','CVT'\)/);
+  assert.ok(sql.includes("upper(trim(priv)) in ('FF','FWD','4WD','AWD','FULLTIME4WD','4W','4X4')"));
+  assert.ok(sql.includes("coalesce(upper(trim(priv)),'') not in"),'unknown drive is classified locally for both selected drives');
+  assert.doesNotMatch(sql,/grade regexp/,'text classification is independent of supplier regular-expression semantics');
   assert.throws(()=>ajesQuery({table,fuel:"petrol|x' OR 1=1"}),/ajes_invalid_query/);
   assert.throws(()=>ajesQuery({table,transmission:'IAT'}),/ajes_invalid_query/,'source-specific Green code is not a normalized gearbox type');
  }
