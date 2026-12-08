@@ -96,7 +96,7 @@ test('missing or failed exact storage returns unknown schema without recovery or
  assert.equal(warn.mock.callCount(),0);warn.mock.restore();
 });
 
-test('saved schema lookup compiles the same calculation-index-dependent drive query as the reader',async()=>{
+test('saved schema lookup uses the same bounded drive candidate key independently of annual evidence',async()=>{
  const facts=compileModelFacts({id:'model',make:'Fixture',model:'Model',revision:'1',variants:[
   {id:'v1',year:2023,trim:'1.5 AT',status:'observed',markets:['china'],chassisCode:'TESTCODE',drive:'fwd'},
  ]});
@@ -104,7 +104,8 @@ test('saved schema lookup compiles the same calculation-index-dependent drive qu
  let reads=0,indexReads=0;
  const input={table:'stats' as const,drive:'fwd',page:2};
  const expected=ajesSourceCacheSql(ajesQuery({...input,page:1},index).sql);
- assert.notEqual(expected,ajesSourceCacheSql(ajesQuery({...input,page:1}).sql));
+ assert.equal(expected,ajesSourceCacheSql(ajesQuery({...input,page:1}).sql),
+  'annual facts classify source candidates locally without changing their saved schema key');
  const client=createAjesClient(dependencies({calculationIndex:()=>{indexReads++;return index;},readQuery:async(sql:string)=>{reads++;assert.equal(sql,expected);return saved();}}));
  assert.ok((await client.readSavedSourceFields(input))?.includes('BODY_TYPE'));
  assert.equal(reads,1);assert.equal(indexReads,1);

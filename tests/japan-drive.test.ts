@@ -1,8 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {compileModelFacts,checksum,type CalculationIndex} from '../apps/web/lib/encyclopedia/calculation-index';
-import {enrichJapanDrive,explicitJapanDrive,japanDriveSql} from '../apps/web/lib/catalog/japan-drive';
+import {enrichJapanDrive,explicitJapanDrive,japanDriveSql,resolveJapanDrive,JAPAN_DRIVE_TEXT_LIMIT} from '../apps/web/lib/catalog/japan-drive';
 import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
-function index(variants:any[]):CalculationIndex{const models={x:compileModelFacts({id:'m',make:'Suzuki',model:'Alto',revision:'r',variants:variants.map((v,i)=>({id:String(i),year:2023,trim:'equipment '+i,status:'observed',markets:['china'],chassisCode:'HA37S',...v}))})};return {version:1,digest:checksum(models),manifestDigest:'m',createdAt:'now',models};}
+function index(variants:any[],markets:string[]|null=['japan'],make='Suzuki',model='Alto'):CalculationIndex{
+ const models={x:compileModelFacts({id:'m',make,model,revision:'r',variants:variants.map((v,i)=>({
+  id:String(i),year:2023,trim:'equipment '+i,status:'review',chassisCode:'HA37S',...v,
+  researchEvidence:{checkedIdentity:{make,model,year:2023,trim:'equipment '+i},fields:['drive'],values:{drive:v.drive},
+   source:{type:'manufacturer',url:'https://example.invalid/japan-drive-fixture',...(markets?{markets}:{})}},
+ }))})};
+ return {version:1,digest:checksum(models),manifestDigest:'m',createdAt:'now',models};
+}
 const offer={market:'japan',make:'Suzuki',model:'Alto',year:2023,trim:'L',operational:{chassisCode:'5BA-HA37S'}};
 test('shared chassis never selects between FWD and AWD or undocumented drive',()=>{
  for(const second of ['awd',undefined])assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'},{drive:second,fuel:'petrol'}])).drive,undefined);
@@ -17,9 +24,101 @@ test('explicit source drive works independently of trim naming and never guesses
  assert.equal(enrichJapanDrive({...offer,trim:'L 4WD'},index([{drive:'fwd'},{drive:'awd'}])).drive,'awd');
  assert.equal(enrichJapanDrive({...offer,trim:'L 4WD'},index([{drive:'fwd'}])).drive,'awd');
 });
-test('Japan drive predicate precedes pagination and count; retired AJ tables reject it',()=>{
- for(const table of ['stats','main'] as const)for(const aggregate of [undefined,'count'] as const){const query=ajesQuery({table,drive:'awd',aggregate});assert.match(query.sql,/grade regexp/);assert.match(query.sql,/priv in/);if(!aggregate)assert.ok(query.sql.indexOf('grade regexp')<query.sql.indexOf('limit'));}
+test('bounded Japan candidate predicate precedes pagination and count; final drive belongs to local resolution',()=>{
+ for(const table of ['stats','main'] as const)for(const aggregate of [undefined,'count'] as const){
+  const query=ajesQuery({table,drive:'awd',aggregate});assert.match(query.sql,/\(priv in \(/);
+  assert.match(japanDriveSql('awd'),/ or priv is null or priv not in \(/);
+  assert.doesNotMatch(japanDriveSql('awd'),/upper|trim|coalesce|regexp|concat_ws|grade|model_name|kuzov/);
+  if(!aggregate)assert.ok(query.sql.indexOf('(priv in (')<query.sql.indexOf('limit'));
+ }
  for(const table of ['china','korea'])assert.throws(()=>ajesQuery({table,drive:'awd'}),/ajes_invalid_query/);
- const sql=japanDriveSql('fwd',index([{drive:'fwd'}]));assert.match(sql,/marka_name='SUZUKI' and model_name='ALTO' and year=2023 and \(kuzov='HA37S'/);
+ assert.equal(japanDriveSql('fwd',index([{drive:'fwd'}])),japanDriveSql('fwd'), 'bounded source candidates do not serialize local annual knowledge');
+ assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}])).drive,'fwd');
  assert.throws(()=>japanDriveSql("awd' OR 1=1"));
+ for(const value of ['',undefined,null,42,[],{},'AWD','awd|unknown','awd|','|awd','awd||fwd','awd,fwd',Array(21).fill('awd').join('|')])assert.throws(()=>japanDriveSql(value as any),/ajes_invalid_query/);
+ assert.equal(japanDriveSql(Array(20).fill('awd').join('|')),japanDriveSql('awd'),'the existing twenty-choice bound and deduplication remain');
+});
+
+test('annual facts need explicit Japan field provenance, never an inferred country from the URL or a China observation',()=>{
+ for(const markets of [null,['china'],['europe']])assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],markets)).drive,undefined);
+ assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],['japan'])).drive,'fwd');
+ const models={x:compileModelFacts({id:'m',make:'Suzuki',model:'Alto',revision:'r',variants:[{
+  id:'v',year:2023,trim:'L',status:'observed',markets:['china'],chassisCode:'HA37S',drive:'fwd',
+ }]})};
+ const legacy:CalculationIndex={version:1,digest:checksum(models),manifestDigest:'m',createdAt:'now',models};
+ assert.equal(enrichJapanDrive(offer,legacy).drive,undefined);
+});
+
+test('relevant annual ambiguity and a disagreement with reviewed chassis cannot fall through to registry AWD',()=>{
+ const honda={market:'japan',make:'Honda',model:'CR-V',year:2023,trim:'X',chassisCode:'RE4'};
+ for(const variants of [[{drive:'fwd'}],[{drive:'awd'},{drive:'fwd'}],[{drive:'awd'},{}]]){
+  const facts=index(variants.map(v=>({...v,chassisCode:'RE4'})),['japan'],'Honda','CR-V');
+  const result=resolveJapanDrive(honda,facts);
+  assert.equal(result.drive,undefined);assert.equal(result.blocked,true);
+  assert.equal(enrichJapanDrive(honda,facts).drive,undefined);
+  assert.equal(enrichJapanDrive({...honda,operational:{raw:{sourceDrive:'FF'}}},facts).drive,'fwd');
+ }
+ assert.equal(enrichJapanDrive(honda,index([{chassisCode:'RE4',drive:'awd'}],['japan'],'Honda','CR-V')).drive,'awd');
+ assert.equal(enrichJapanDrive({...honda,make:'Honda Of Thailand'},index([{chassisCode:'RE4',drive:'awd'}],['japan'],'Honda','CR-V')).drive,'awd');
+});
+
+test('PRIV 2WD is an AWD exclusion; placeholders can use proof and mixed source tokens cannot',()=>{
+ const honda={market:'japan',make:'Honda',model:'CR-V',chassisCode:'RE4',trim:''};
+ for(const value of ['', '---','unknown'])assert.equal(enrichJapanDrive({...honda,operational:{raw:{sourceDrive:value}}}).drive,'awd');
+ for(const value of ['2WD','2WD/4WD','FF,FULLTIME4WD','NOT AWD']){
+  assert.equal(enrichJapanDrive({...honda,operational:{raw:{sourceDrive:value}}}).drive,undefined,value);
+ }
+ assert.equal(enrichJapanDrive({...honda,chassisCode:'RE3',operational:{raw:{sourceDrive:'2WD'}}}).drive,'fwd');
+ assert.equal(enrichJapanDrive({...honda,chassisCode:'UNKNOWN',operational:{raw:{sourceDrive:'2WD'}}}).drive,undefined);
+ assert.equal(enrichJapanDrive({...honda,trim:'2WD FWD',operational:{raw:{sourceDrive:'AWD'}}}).drive,'awd');
+ assert.equal(enrichJapanDrive({...honda,chassisCode:'UNKNOWN',operational:{raw:{sourceDrive:'4W'}}}).drive,'awd');
+ assert.equal(enrichJapanDrive({...honda,drive:'rwd',operational:{raw:{sourceDrive:'AWD'}}}).drive,'rwd');
+});
+
+test('bounded available title/description evidence supports drive without guessing equipment, 4WS or conditional text',()=>{
+ const base={market:'japan',make:'Fixture',model:'Car',trim:'Standard',chassisCode:'UNKNOWN'};
+ const positives=[['4x4','awd'],['xDrive20d','awd'],['quattro','awd'],['4MATIC+','awd'],['e-Four','awd'],['FULLTIME4WD','awd'],['полный привод','awd'],['Привод: 4W','awd'],['drive 4W','awd'],['front-wheel drive','fwd'],['задний привод','rwd']];
+ for(const [description,expected] of positives){
+  assert.equal(enrichJapanDrive({...base,operational:{sourceDescription:description}}).drive,expected,description);
+  assert.equal(enrichJapanDrive({...base,sourceTitle:'Fixture '+description}).drive,expected,description);
+ }
+ for(const description of ['4WS','four-wheel steering','4W','lighting 4W','COMFORT','4WD車','ヒーテッドドアミラー（4WD車）','not AWD','NON4WD','AWD unavailable','AWD not available','не полный привод','2WD/4WD','FWD AWD','AWD?','optional AWD','available with AWD','4WD models have heated mirrors']){
+  assert.equal(enrichJapanDrive({...base,operational:{sourceDescription:description}}).drive,undefined,description);
+ }
+ assert.equal(enrichJapanDrive({...base,model:'Fixture AWD'}).drive,'awd');
+ assert.equal(enrichJapanDrive({...base,trim:'AWD',sourceTitle:'FWD'}).drive,undefined);
+ assert.equal(enrichJapanDrive({...base,trim:'drive',sourceDescription:'4W'}).drive,undefined);
+ assert.equal(resolveJapanDrive({...base,trim:'AWD',sourceDescription:'x'.repeat(JAPAN_DRIVE_TEXT_LIMIT+1)}).reason,'text_limit');
+ assert.equal(enrichJapanDrive({...base,market:'korea',trim:'AWD'}).drive,undefined);
+});
+
+test('adjacent negative and conditional prose cannot be replaced with a lower chassis proof',()=>{
+ const base={market:'japan',make:'Honda',model:'CR-V',trim:'X',chassisCode:'RE4'};
+ for(const description of ['AWD is not available','not equipped with AWD','not fitted with an AWD',
+  'not an AWD','without any AWD','does not have AWD','AWD is absent','quattro unavailable',
+  'AWD available as an option','4WD is optional','AWD (optional)','optionally AWD']){
+  const value={...base,operational:{sourceDescription:description}};
+  assert.equal(resolveJapanDrive(value).blocked,true,description);
+  assert.equal(enrichJapanDrive(value).drive,undefined,description);
+  assert.equal(enrichJapanDrive({...value,operational:{...value.operational,raw:{sourceDrive:'4WD'}}}).drive,'awd',description+' keeps source priority');
+ }
+ assert.equal(explicitJapanDrive('No accidents, AWD'),'awd','unrelated negation is not a drive denial');
+});
+
+test('short FF and FR codes classify only source PRIV or grade, never model names or general prose',()=>{
+ const base={market:'japan',make:'Fixture',model:'Car',trim:'Standard',chassisCode:'UNKNOWN'};
+ for(const patch of [{make:'Ferrari',model:'FF'},{make:'Honda',model:'FR-V'},
+  {sourceTitle:'Ferrari FF'},{sourceDescription:'Honda FR-V'},{description:'FF'},{info:'FR'},
+  {operational:{sourceTitle:'FF',sourceDescription:'FR'}},{operational:{raw:{title:'FF',description:'FR'}}}]){
+  assert.equal(enrichJapanDrive({...base,...patch}).drive,undefined,JSON.stringify(patch));
+  assert.equal(enrichJapanDrive({...base,...patch,trim:'4WD'}).drive,'awd','a name cannot contradict a real grade');
+ }
+ for(const [code,drive] of [['FF','fwd'],['FR','rwd']]){
+  assert.equal(enrichJapanDrive({...base,trim:'X ('+code+')'}).drive,drive);
+  assert.equal(enrichJapanDrive({...base,operational:{raw:{sourceDrive:code}}}).drive,drive);
+  assert.equal(enrichJapanDrive({...base,trim:code,sourceDescription:'AWD'}).drive,undefined,'qualified evidence still conflicts across fields');
+  assert.equal(enrichJapanDrive({...base,trim:code,sourceDescription:'NOT '+code}).drive,undefined,'negative evidence remains global');
+ }
+ assert.equal(enrichJapanDrive({...base,make:'Honda',model:'FR-V',sourceDescription:'FWD'}).drive,'fwd');
+ assert.equal(enrichJapanDrive({...base,make:'Ferrari',model:'FF',sourceDescription:'AWD'}).drive,'awd');
 });
