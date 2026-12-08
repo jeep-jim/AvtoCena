@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "kind": "georgia-full-gallery-recovery-v1",
+  "date": "2026-12-08",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "source_capture_refused_preservation_source_published_runtime_pending",
+  "completed": false,
+  "authorization": {
+    "allAvailableGeorgiaPhotos": true,
+    "preserveGalleriesAcrossScheduledRefresh": true,
+    "nativePublicationAuthorized": true
+  },
+  "observed": {
+    "servingRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "generationId": "gen_georgia_47780624586_1",
+    "screenshotOfferId": "50439415c87c1577babe20ab",
+    "screenshotSavedImages": 1,
+    "matchingCatalogBeforeAndAfterCode124Sha256": "031b43463ea7369eaba96fc245da8987ec0464439416b4d35ba0e9200ed3c7de",
+    "matchingCatalogBeforeAndAfterExactlyEqual": true,
+    "priorRestoredOfferId": "e9d3c1484e17b816f8a8be2a",
+    "priorRestoredSavedImages": 18,
+    "priorCompleteGalleryCoverage": {
+      "verifiedRows": 1,
+      "eligibleRows": 14600,
+      "remainingRowsUnverified": 14599
+    },
+    "currentPublicSourceObservation": {
+      "sourceOfferId": "900410",
+      "offerId": "e9d3c1484e17b816f8a8be2a",
+      "observedAt": "2026-12-08T02:24:58.000Z",
+      "galleryComplete": true,
+      "imageCount": 18,
+      "declaredPhotoCount": 18,
+      "gallerySha256": "ed7970a33ac5322f44340c224cfc64aac20a65d56d20788a94cb76c7794558a8",
+      "body": {
+        "bytes": 54639,
+        "sha256": "e1703c67fe0c021ffa24b52ac4ecc06e1f3d0aa4db90b6a8bc17ab03f5a17555"
+      }
+    },
+    "publicSourceRequestsForThisProbe": 1,
+    "sourceProbeScope": "One normal public detail GET; no full-market access or image-byte loading is inferred."
+  },
+  "confirmedProblems": [
+    "The existing detail data was predominantly a listing cover, not a complete detail gallery. CODE124 did not rewrite that generation.",
+    "A FIELD derivative retains its parent presentation identity and raw bytes under the new owner. The old retention reader rejected both inherited generationId and the moved archive-part prefix.",
+    "The runtime applied a default 30-photo cap to Georgia even when a longer complete gallery was saved."
+  ],
+  "preservationFix": {
+    "implemented": true,
+    "independentSourceReview": "passed",
+    "futureNativeRefreshObserved": false,
+    "invariants": [
+      "exact FIELD parent and inherited presentation proofs",
+      "current own raw byte and immutable part verification",
+      "stable listing identity and complete gallery composition",
+      "saved city prices including seller_preview",
+      "original photo observation date",
+      "independent new-owner raw copy survives removal of predecessor objects"
+    ],
+    "sourceCommit": "c0429d5e42db9dfdd5cd3c45f137d455b29719d7",
+    "nativeCi": "pending",
+    "additionalPublishedProtection": "A complete refresh stream must provide a verified complete gallery before it can replace an already verified rich gallery. Unverified HTTP200,404,410 or changed listing identity cannot silently reduce a retained gallery to its cover.",
+    "additionalIndependentReview": "pending"
+  },
+  "capturePreparation": {
+    "operation": "capture-georgia-saved-gallery-census-v1",
+    "priorityOfferIds": [
+      "50439415c87c1577babe20ab",
+      "e9d3c1484e17b816f8a8be2a"
+    ],
+    "scope": "All verified AutoPapa detail identities from the accepted saved generation; priority changes order only.",
+    "sourceUrlsFromVerifiedParent": true,
+    "photoCountQuota": null,
+    "fxRequests": 0,
+    "priceCalculations": 0,
+    "stateWrites": 0,
+    "hostRequests": 0,
+    "otherMarketWrites": 0,
+    "publicationAuthority": false,
+    "privateRawReadbackRequired": true,
+    "completeCensusDistinctFromCompleteGalleryCoverage": true,
+    "refusalsStopWithoutBypass": true,
+    "failedCaptureCannotReplacePublishedCatalog": true,
+    "nativeCaptureExecuted": true,
+    "sourceCommit": "f1c1c437f54ebc104d5fbb3ab2845bb0b37ab059"
+  },
+  "runtimePreparation": {
+    "version": 1,
+    "kind": "georgia-gallery-source-v1",
+    "retainedRuntime": "6596aced647235fa4cc80b48cd941f30e4878c82",
+    "runtimeSha": "eace309df22f40c4897be56924fbe687c4d8c804",
+    "runtimeTree": "be06700f84ca89eedcbee59de1c62a91d66d8ae1",
+    "runtimeDiffSha256": "8e0073dbd02c297f42c122483051fcb065d59b49576e7c4fe8e463b34cefa082",
+    "files": 7,
+    "nativeRuntimeObjectCreated": true,
+    "installed": false,
+    "reviewedProductionFiles": 4,
+    "regressionBaseline": {
+      "passed": 0,
+      "failed": 2,
+      "observation": "37 saved photos clipped to 30"
+    },
+    "targetedRuntimeTests": {
+      "passed": 42,
+      "failed": 0
+    },
+    "webTypecheck": "passed",
+    "controlledBrowser": "prepared_not_yet_run",
+    "localBrowserLimit": "Chromium executable is absent; native browser verification remains required.",
+    "otherMarketLimitsUnchanged": true,
+    "power160BehaviorUnchanged": true,
+    "supersededUninstalledCandidate": {
+      "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "runtimeSha": "41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3",
+      "runtimeTree": "840c8e784f27b1a85a3145fccfe83570fca38e4f",
+      "runtimeDiffSha256": "8e0073dbd02c297f42c122483051fcb065d59b49576e7c4fe8e463b34cefa082",
+      "manifestSha256": "c17f9ae9c3c076420c2f08a49de699ae00d4b625d9f59a8a06ab4a8cb4f23f95"
+    },
+    "retainedImageId": null,
+    "sourceFiles": [
+      {
+        "path": "apps/web/app/(public)/cars/offer/[id]/page.tsx",
+        "sha256": "b4481aa563792719e7b0abc136011a5d5bbf6294a7df06eff86010cf552bd0ec",
+        "bytes": 44912
+      },
+      {
+        "path": "apps/web/components/catalog/VehicleGallery.tsx",
+        "sha256": "562a0681c43ecb8e832c0f4add990dbc8235955d4262ab656f1a9bd0e6bd3ba6",
+        "bytes": 17843
+      },
+      {
+        "path": "apps/web/lib/catalog/image-quality.ts",
+        "sha256": "61419572e6b1194196d66b2103af1e19a8568b73ab9e92b66dc54a3fe7731e9e",
+        "bytes": 11703
+      },
+      {
+        "path": "apps/web/lib/catalog/offer-images.ts",
+        "sha256": "fd91b1fb754acf49ede1efbf76daa0e4d2a145318402d827479dc1c6f6cb33a5",
+        "bytes": 822
+      },
+      {
+        "path": "tests/georgia-full-gallery.test.ts",
+        "sha256": "7edb31cc1009c3342b57dbbfd3f761398d36e79afc0c9785c86cba071db5419f",
+        "bytes": 8301
+      },
+      {
+        "path": "tests/browser/georgia-full-gallery-fixture.tsx",
+        "sha256": "35a5c25c4e37d94ae37c5514f4c49e84daa62e94f4049c6ee631017b64c8065b",
+        "bytes": 1589
+      },
+      {
+        "path": "tests/browser/georgia-full-gallery.mjs",
+        "sha256": "83f36917657e79efa16662e79b41717dd9da91b19525bd95a2236976ef9a5020",
+        "bytes": 10767
+      }
+    ],
+    "previousBaselineVerificationScope": "Targeted runtime tests and typecheck were run on the same seven gallery changes over f0; native eace over6596 still requires its own combined CI.",
+    "parallelJapanPreserved": {
+      "parentRuntime": "6596aced647235fa4cc80b48cd941f30e4878c82",
+      "changedPaths": 7,
+      "overlappingJapanPaths": 0,
+      "installed": false
+    },
+    "diffFormat": "git diff --no-ext-diff --binary --full-index",
+    "combinedNativeCandidateLocalTests": {
+      "runtimeSha": "eace309df22f40c4897be56924fbe687c4d8c804",
+      "passed": 6,
+      "failed": 0,
+      "includes": "Saved full gallery37/41 and inherited Georgia recommendations"
+    }
+  },
+  "localVerification": {
+    "combinedCollectorAndRetentionTests": 254,
+    "passed": 254,
+    "failed": 0,
+    "skipped": 0,
+    "logSha256": "02e2b500667f07cbbea23c6c6b430a76bad8f040be04c2b693def5a14464a357",
+    "meaningfulCases": [
+      "full census across batches",
+      "same-batch refusal stops queued retries",
+      "concurrent per-URL request reservation",
+      "FIELD gallery retained through two later refreshes after predecessor objects removed",
+      "seller-preview quote preservation",
+      "corrupt source/identity/price/raw data rejected"
+    ]
+  },
+  "nativeCi": null,
+  "nativeCapture": {
+    "runId": 47975275844,
+    "markerSha": "c0c7ed2e59c0491e1bb023cdb3aa6f1a0e712c2d",
+    "approvedSourceSha": "f1c1c437f54ebc104d5fbb3ab2845bb0b37ab059",
+    "status": "failed",
+    "completed": false,
+    "resultNotYetObserved": false,
+    "captureComplete": false,
+    "finishedAt": "2026-12-08T03:01:32.733Z",
+    "sourceRequests": 4,
+    "coverage": {
+      "attemptedRows": 4,
+      "unattemptedRows": 14596,
+      "refusedRows": 4,
+      "challengeRows": 0,
+      "httpStatuses": {
+        "403": 4
+      },
+      "http200Rows": 0,
+      "unavailableRows": 0,
+      "verifiedGalleryRows": null,
+      "verifiedImages": null,
+      "unverifiedGalleryRows": null
+    },
+    "privateCapture": {
+      "owner": {
+        "runId": "47975275844",
+        "attempt": "1",
+        "revision": "c0c7ed2e59c0491e1bb023cdb3aa6f1a0e712c2d"
+      },
+      "manifestSha256": "9b6e1df4d8cfb57c98cde382aa6d18ccd348d5888b58c8adc00b7e5a1d775c98",
+      "manifestBytes": 2263,
+      "completed": false,
+      "rawJournalSha256": "8bd71163f2342f87e22a341ddf1b3cb6bc552876ed292119bbee7c791bb8d9da",
+      "rawBytes": 30484,
+      "storedBytes": 11262,
+      "parts": 1,
+      "durableReadbackVerified": true
+    },
+    "errorCode": "georgia_presentation_capture_http_status",
+    "sourceRetryPerformed": false,
+    "aggregateArtifact": {
+      "id": 16129173115,
+      "bytes": 1771,
+      "zipSha256": "e3899baaedcd3d48018f9b6a00a0fe16f85aef1052450cff574e5e85aca95639",
+      "reportSha256": "0b1dd321442b7c19aca8ac0a0cdb2f3b1c02fa3ca904d8e339ac3a64227d8dea",
+      "crcAllPassed": true,
+      "nativeLogMatchesArtifact": true
+    },
+    "mutations": {
+      "historicalFxRequests": 0,
+      "officialFxRequests": 0,
+      "pricingCalculations": 0,
+      "generationWrites": 0,
+      "marketStateWrites": 0,
+      "hostRequests": 0,
+      "otherMarketWrites": 0,
+      "encyclopediaWrites": 0,
+      "deletions": 0
+    }
+  },
+  "runtimeInstallation": null,
+  "galleryDataInstallation": null,
+  "actualAfter": null,
+  "boundary": "Prepared fixes do not establish recovery of all 14,600 galleries. Source collection, any derivative publication, actual gallery checks and cleanup require their own observed evidence.",
+  "sourceBlocker": "The first four source detail requests, including both priority identities, returned HTTP403. No ordinary200 gallery was captured;14596identities were not attempted. Existing generation retained; no bypass or repeated source attempt authorized by this failure."
+}
