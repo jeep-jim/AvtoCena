@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
-  "runtimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
-  "runtimeTree": "a7e004403909abf75a71e80781f97bc9dd18af53",
-  "runtimeDiffSha256": "ab29599dfda35b082398e0927ef1ccf58b98a5ebe6456c72fff733f711611f3a",
+  "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+  "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+  "runtimeDiffSha256": "3b24cb7965ce2c54760c99883ba36ccbb8d9a79945ff909d82e2ee77af8b90cf",
   "runtimeFiles": [
     ".github/workflows/verify-japan-drive-native.yml",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -150,7 +150,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "d4c23aefbfbd58f6c0e6c65fb0c0a6c340465ac051fda5c4e2492df21c90f364",
+  "pricingToServingDiffSha256": "055ac1e3512f0716b4beb271b907665c132435c94e6d654717080b56e671cfd7",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "kind": "japan-drive-query-compatibility-v6",
+  "date": "2026-12-08",
+  "status": "native_verified_controller_ci_pending",
+  "runtime": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+  "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+  "directParent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+  "reference": "Existing reviewed local make/chassis table; no new supplier discovery.",
+  "nativeDeltaFromV5": {
+    "runtimeFiles": [
+      "apps/web/lib/catalog/japan-drive.ts"
+    ],
+    "testFiles": [
+      "tests/catalog-multiselect.test.ts",
+      "tests/japan-default-fuel.test.ts",
+      "tests/japan-drive-sql-budget.test.ts",
+      "tests/japan-drive.test.ts",
+      "tests/ajes-query-stability.test.ts"
+    ],
+    "workflowFiles": [
+      ".github/workflows/verify-japan-drive-native.yml"
+    ],
+    "scope": "Only japanDriveSql: established PRIV IN / IS NULL / NOT IN comparisons; same fixed codes and exact local classification."
+  },
+  "discoverySemantics": "Canonical selected PRIV values remain candidates. NULL, empty, unknown and unrecognised case/space variants remain candidates for the unchanged exact local resolver. New SQL keeps a distinct raw-query cache identity. Matching happens before public rows and pricing, with the existing eight-page bound and continuation.",
+  "preserved": [
+    "local make/chassis reference",
+    "manual/source evidence priority",
+    "bounded eight-page continuation",
+    "distinct query-cache identity",
+    "optional-count recovery",
+    "pricing and accepted market data",
+    "all existing live acceptance checks"
+  ],
+  "actualCode126Failure": "2026-12-08-japan-drive-code126-rollback.json",
+  "supplierCauseConfirmed": false,
+  "validation": {
+    "local": {
+      "nativeWorkflowStep5": {
+        "tests": 123,
+        "passed": 123,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webTypecheckPassed": true,
+      "independentReviewPassed": true
+    },
+    "nativeCi": {
+      "runId": "48021599400",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48021599400",
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-08T08:41:08Z",
+      "nativeTests": {
+        "passed": 123,
+        "failed": 0,
+        "skipped": 0
+      },
+      "countAndDiagnosticTests": {
+        "passed": 30,
+        "failed": 0,
+        "skipped": 0
+      },
+      "pythonReferenceTests": {
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webTypecheckPassed": true,
+      "engineTypecheckPassed": true,
+      "controlledDriveCases": 6,
+      "controlledSharedLinkCases": 10,
+      "actualArtifact": {
+        "id": 16150690386,
+        "bytes": 662504,
+        "sha256": "d7229897e1090c8d038783253e3c68abfba512b988be07d516aefb786e5a2e91",
+        "verified": true,
+        "members": 12,
+        "fullyDecodedPngs": 10,
+        "externalRequests": 0
+      },
+      "artifactAuditSha256": "6c6ddb1bc55e3b2b67ab0918c5cec833f5d497dd32fd7c423fd0c2adb3062370"
+    },
+    "controller": {
+      "localTests": 84,
+      "passed": 84,
+      "failed": 0,
+      "skipped": 0,
+      "manifestSha256": "f5fbac5afb354ca61279e64514021683881e4384ae2d3e02fcd883da3f11c526",
+      "runtimeDiffSha256": "3b24cb7965ce2c54760c99883ba36ccbb8d9a79945ff909d82e2ee77af8b90cf",
+      "pricingToServingDiffSha256": "055ac1e3512f0716b4beb271b907665c132435c94e6d654717080b56e671cfd7",
+      "reviewedFiles": 128,
+      "exactCommitBasedProof": "pending_required_controller_ci",
+      "independentReviewSha256": "b70740691f4ea205466346f4f3c14e9a6b76c0924701bd2ed71605234504a368",
+      "bindingEvidenceSha256": "bef1e7204fca9dfdb72bf9a70d5d6efa28f3987486a4a859ceeff800717e33df",
+      "terminalHistory": "Exact CODE126 resolved rollback recheck only; no deployment/start/recovery authority for old82ae.",
+      "dataHosts": "Only the active Japan candidate runtime constant changes in Korea/UAE/parser data hosts; all accepted reader compatibility and concurrent Georgia logic preserved."
+    }
+  },
+  "priorNativeCandidate": {
+    "sha": "95fa8cc1baffd5d3386f6caca884e4e1fb6480a9",
+    "runId": "48020582193",
+    "conclusion": "failure",
+    "passed": 122,
+    "failed": 1,
+    "reason": "One stale FWD canonical-query golden; corrected without changing non-drive goldens or aliasing old drive caches."
+  },
+  "productionAcceptance": false,
+  "requiredNext": "Required exact controller CI and all existing actual public AWD/FWD/shared-link/city/pagination/Back/retention checks in one fresh reviewed release; no automatic retry of the failed CODE126."
+}
