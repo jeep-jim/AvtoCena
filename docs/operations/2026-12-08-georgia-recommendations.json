@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "georgia-recommendations-completion-v1",
-  "status": "prepared_awaiting_required_native_ci",
+  "status": "completed_recommendations_gallery_followup_open",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
   "authorization": {
@@ -116,7 +116,7 @@
     "webTypecheckExitCode": 0,
     "engineTypecheckExitCode": 0,
     "browserActuallyRun": false,
-    "browserLimit": "No executable Chromium in scratch; native browser CI remains mandatory. Fixture handler, saved selector, DTO, bundles and SSR were checked without a browser.",
+    "browserLimit": "No executable Chromium was available in scratch. Local fixture handler, saved selector, DTO, bundles and SSR were checked without a browser; subsequent native CI and release browser results are recorded separately below.",
     "newLiveObserverTests": {
       "tests": 16,
       "passed": 16,
@@ -144,7 +144,8 @@
       "failures": 16,
       "existingSkipped": 33,
       "finding": "Fifteen failures in the extracted old post-browser test harness omitted two new imports; one field-cycle expectation omitted the exact successor. Harness imports and additive expectation corrected without changing original assertions or production gates. Final full run passed."
-    }
+    },
+    "scope": "Historical local pre-native checks; the browser limitation below applied only to scratch, not to the later native CI or installation."
   },
   "boundaries": [
     "Japan AJ remains on its separately accepted path; no new AJ calls, full mirror or cache bypass are added by this correction.",
@@ -154,14 +155,26 @@
   ],
   "controller": {
     "baseMain": "bb9526629c74b1875c077a9596ddfa5777befb7d",
-    "approvedSource": null,
-    "requiredCi": null,
+    "approvedSource": "18f3d95f38397fd7033623fd6be9ec21a6188992",
+    "requiredCi": {
+      "id": 47963965357,
+      "run_number": 341,
+      "head_sha": "18f3d95f38397fd7033623fd6be9ec21a6188992",
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2026-12-08T01:49:56Z",
+      "html_url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47963965357"
+    },
     "initialSource": "341c5f091818890cfc245355543b8e88789681b2",
     "initialTree": "9f6e978035b128754388f906a12aabb44fa7e81a",
     "initialRequiredCi": {
       "runId": 47962494792,
       "runNumber": 340,
-      "status": "in_progress_at_followup_preparation"
+      "status": "completed",
+      "statusObservedAtFollowupPreparation": "in_progress_at_followup_preparation",
+      "conclusion": "success",
+      "updatedAt": "2026-12-08T01:39:13Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47962494792"
     },
     "historicalCleanupCiCorrection": {
       "failedRun": 47962494837,
@@ -172,11 +185,371 @@
       "change": "Verification audits the unchanged frozen approved783 with the real checkout SHA; current regression tests remain. The production entry, pins, marker and workflow are unchanged.",
       "frozenApprovedSource": "7832560ec12f8c52b0a4a3600ec885c2eb5c917f",
       "newFullCiRequired": true,
-      "deploymentAttempted": false
+      "deploymentAttempted": false,
+      "verification": {
+        "runId": 47963965741,
+        "runNumber": 3,
+        "headSha": "18f3d95f38397fd7033623fd6be9ec21a6188992",
+        "status": "completed",
+        "conclusion": "success",
+        "updatedAt": "2026-12-08T01:37:38Z",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47963965741",
+        "productionCleanupAuthorityChanged": false
+      },
+      "deploymentAttemptedScope": "The verification-only workflow correction itself did not deploy or rerun the historical cleanup."
     }
   },
-  "installation": null,
-  "actualAfter": null,
-  "artifactAudit": null,
-  "completed": false
+  "installation": {
+    "runId": "47966269115",
+    "runNumber": 124,
+    "jobId": "147140764771",
+    "attempt": 1,
+    "conclusion": "success",
+    "markerSha": "b9ab8d649b020a4a8b17f348485e8d2beb55a985",
+    "approvedControllerSha": "18f3d95f38397fd7033623fd6be9ec21a6188992",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47966269115",
+    "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+    "startedAt": "2026-12-08T01:53:07Z",
+    "completedAt": "2026-12-08T02:17:31Z",
+    "cycle": {
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "finishedAt": "2026-12-08T02:17:11.877Z",
+      "acceptedRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "leaseReleased": true,
+      "retentionPreserved": true,
+      "hostCleanup": {
+        "completed": true,
+        "retiredContainers": 1
+      }
+    },
+    "imageId": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+    "retainedRuntimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "cleanup": {
+      "beforeStatus": "already_absent",
+      "terminalStatus": "removed",
+      "imagesRemoved": 1,
+      "terminalTargetAbsent": true,
+      "retainedImageNotTargetedReported": true,
+      "leaseReleasedReported": true
+    },
+    "cleanupPending": false,
+    "live": {
+      "georgia": {
+        "passed": true,
+        "checkedAt": "2026-12-08T02:15:59.267Z",
+        "elapsedMs": 11119,
+        "apiRequests": 6,
+        "siteRequests": 90,
+        "emptyComplete": false,
+        "detailCase": "priced"
+      },
+      "recommendations": {
+        "passed": true,
+        "checkedAt": "2026-12-08T02:16:21.349Z",
+        "elapsedMs": 19913,
+        "apiRequests": 13,
+        "siteRequests": 201,
+        "crossMarketCase": "available_saved",
+        "otherMarketsPassed": true
+      },
+      "observations": [
+        {
+          "width": 390,
+          "sameModelCount": 4,
+          "sameMarketCount": 4,
+          "otherMarkets": [
+            {
+              "market": "china",
+              "count": 4
+            },
+            {
+              "market": "korea",
+              "count": 4
+            },
+            {
+              "market": "uae",
+              "count": 4
+            }
+          ],
+          "crossMarketCase": "available_saved",
+          "savedCrossNavigationCandidates": 8,
+          "ownCardNavigationPassed": true,
+          "crossCardNavigationPassed": true,
+          "backPassed": true,
+          "pageErrors": 0
+        },
+        {
+          "width": 1440,
+          "sameModelCount": 4,
+          "sameMarketCount": 4,
+          "otherMarkets": [
+            {
+              "market": "china",
+              "count": 4
+            },
+            {
+              "market": "korea",
+              "count": 4
+            },
+            {
+              "market": "uae",
+              "count": 4
+            }
+          ],
+          "crossMarketCase": "available_saved",
+          "savedCrossNavigationCandidates": 8,
+          "ownCardNavigationPassed": true,
+          "crossCardNavigationPassed": true,
+          "backPassed": true,
+          "pageErrors": 0
+        }
+      ]
+    },
+    "nativeFixtures": {
+      "georgiaCases": 6,
+      "recommendationsCases": 4,
+      "japanCases": 10,
+      "inheritedRuntimeTests": 13,
+      "screenshots": {
+        "fixture": 16,
+        "live": 2
+      }
+    },
+    "timingInterpretation": "Observer durations are measured execution times, not user page-speed guarantees; no speed veto was required for this scope.",
+    "cycleCompletedAt": "2026-12-08T02:17:11.877Z",
+    "cycleCompletedAtLocal": "2026-12-08 09:17:11.877 Asia/Krasnoyarsk",
+    "timestampBoundary": "The accepted cycle finished at this timestamp; a separate exact acceptedAt was not exported."
+  },
+  "actualAfter": {
+    "version": 1,
+    "kind": "georgia-related-public-after-v1",
+    "passed": true,
+    "runtimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "city": "Владивосток",
+    "generationId": "gen_georgia_47780624586_1",
+    "offerId": "50439415c87c1577babe20ab",
+    "currentPriceRub": 2520980,
+    "currentMileageKm": 76800,
+    "sameModelIds": [
+      "e9d3c1484e17b816f8a8be2a",
+      "5081f861acdaef9b64ec7591",
+      "39b7f9329d470b511febdc6a",
+      "8d02f022009d2ac71a5399b3"
+    ],
+    "sameMarketIds": [
+      "e46172f48368291200902cbf",
+      "5c0d323e29ecc21d68681341",
+      "a9c23419de874f51eaff9abd",
+      "d246982d6b2ab62fdcfc98c8"
+    ],
+    "otherMarkets": [
+      {
+        "market": "uae",
+        "ids": [
+          "3fe528cbcea4b9a81dc33a81",
+          "7220e0bce2242d339fa39d32",
+          "72947ecbdbb1053882a72452",
+          "8cf6132270f359c3c98fde40"
+        ]
+      }
+    ],
+    "partial": true,
+    "publicDtoPassed": true,
+    "allIdsDistinct": true,
+    "requestCount": 4,
+    "requests": [
+      {
+        "name": "health-before",
+        "url": "https://avtocena.com/api/health",
+        "method": "GET",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 02:18:36 GMT",
+        "bytes": 217,
+        "sha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+        "elapsedMs": 5838
+      },
+      {
+        "name": "matched-car",
+        "url": "https://avtocena.com/api/catalog/georgia?make=Chevrolet&model=Trail+Blazer&yearFrom=2021&yearTo=2021&mileageFrom=76800&mileageTo=76800&pageSize=24&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&preparedCut=gen_georgia_47780624586_1",
+        "method": "GET",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 02:18:40 GMT",
+        "bytes": 5740,
+        "sha256": "031b43463ea7369eaba96fc245da8987ec0464439416b4d35ba0e9200ed3c7de",
+        "elapsedMs": 3836
+      },
+      {
+        "name": "recommendations",
+        "url": "https://avtocena.com/api/catalog/recommendations?kind=related&id=50439415c87c1577babe20ab&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&preparedCut=gen_georgia_47780624586_1",
+        "method": "GET",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 02:18:44 GMT",
+        "bytes": 60668,
+        "sha256": "1dfd5de3b52ae129170d8fe55853d5e321dd1c43b5d22590596435c4f795e239",
+        "elapsedMs": 4260
+      },
+      {
+        "name": "health-after",
+        "url": "https://avtocena.com/api/health",
+        "method": "GET",
+        "status": 200,
+        "date": "Tue, 08 Dec 2026 02:18:49 GMT",
+        "bytes": 217,
+        "sha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+        "elapsedMs": 5052
+      }
+    ],
+    "directSupplierApiRequests": 0,
+    "productionWrites": 0,
+    "matchingCatalogUnchanged": {
+      "bytes": 5740,
+      "sha256": "031b43463ea7369eaba96fc245da8987ec0464439416b4d35ba0e9200ed3c7de",
+      "beforeDate": "Tue, 08 Dec 2026 01:24:01 GMT",
+      "afterDate": "Tue, 08 Dec 2026 02:18:40 GMT",
+      "exactBodyEqual": true
+    },
+    "observedAtLocal": "2026-12-08 09:18:36–09:18:49 Asia/Krasnoyarsk",
+    "scope": "Four bounded public GETs after acceptance. The matched screenshot offer has four same-model, four same-market and four UAE recommendations. partial=true truthfully preserves unavailable neighbor groups; the independent native live scenario above used a different saved offer and additionally observed China/Korea."
+  },
+  "artifactAudit": {
+    "passed": true,
+    "javascript": {
+      "passed": true,
+      "flags": 21,
+      "sha256": "e0314f87588aa6ad389a4e2a3d540caf4245d937f122a492c562c38a696f9fd6"
+    },
+    "python": {
+      "passed": true,
+      "sha256": "c6f8a9d554a6f234553ddcb5e1ac4de8392d663b5cc5b63c78fdbaee907e3d40"
+    },
+    "actualNativeArchives": [
+      {
+        "name": "china-photo-code-release-result",
+        "id": 16126103891,
+        "archiveBytes": 10586,
+        "archiveSha256": "78f0e5d1bd08e8942a90c3c1a5d5d05c98d009022a9d1bf49076925720767ee8",
+        "files": 3,
+        "unpackedBytes": 42117
+      },
+      {
+        "name": "georgia-local-code-evidence",
+        "id": 16125714973,
+        "archiveBytes": 1624151,
+        "archiveSha256": "47984ce1e8bf0382c09e3a13055b4818d10f319054efe8ce493c96036d2ffa81",
+        "files": 12,
+        "unpackedBytes": 1784870
+      },
+      {
+        "name": "georgia-recommendations-code-evidence",
+        "id": 16126817448,
+        "archiveBytes": 1311068,
+        "archiveSha256": "3a4741b8be80e8a366c1ed7df98a50bb153fef367bdb285bbca17f873a58102c",
+        "files": 9,
+        "unpackedBytes": 1388816
+      },
+      {
+        "name": "japan-shared-links-code-evidence",
+        "id": 16127361508,
+        "archiveBytes": 548207,
+        "archiveSha256": "653ad5ce2630eaa10ae9da8aafdb962db716ed0b03c14fa827d4090e533efec3",
+        "files": 10,
+        "unpackedBytes": 598568
+      }
+    ],
+    "allArchiveSizesAndDigestsMatchNativeMetadata": true,
+    "allArchiveCrcPassed": true,
+    "extractedBytesBoundToArchives": true,
+    "fullPngDecodes": 18,
+    "nativeRuntimeSourcePassed": true,
+    "pricingCompatibilityPassed": true,
+    "imageReceiptAndStorageProofPassed": true,
+    "reconstructedFixturesPassed": true,
+    "liveJsAndIndependentPythonPredicatesPassed": true,
+    "nonceGenerationOracleAndNativeWindowCrossReportBindingsPassed": true,
+    "rawNonceOrReceiptsPublished": false,
+    "coverage": {
+      "nativeReleaseArtifactsVerified": true,
+      "privatePublicationSnapshot": "unavailable",
+      "rawOracle": "unavailable",
+      "rawBrowserDetails": "unavailable",
+      "directProductionObservationPerformedByThisAudit": false,
+      "nonceValuesPublished": false,
+      "rawReceiptsPublished": false
+    },
+    "privateState": {
+      "available": false,
+      "acceptedPublicationValidated": null,
+      "retainedReferenceValidated": null,
+      "leaseObservationValidated": null,
+      "hostReceiptNonceBound": null,
+      "hostReceiptGeorgiaTargetBound": null,
+      "hostReceiptSpeedReportBound": null,
+      "browserDetailsBytesAvailable": false,
+      "hostReceiptRecommendationsBytesBound": null
+    },
+    "oracle": {
+      "rawBytesAvailable": false,
+      "crossReportHashAgreement": true,
+      "rawHashValidated": null,
+      "hostOraclePredicatePassed": null
+    },
+    "reportedCleanup": {
+      "cycleClaimsLeaseReleased": true,
+      "cycleClaimsRetentionPreserved": true,
+      "hostCleanupReportedComplete": true,
+      "retiredContainers": 1,
+      "imageCleanupReports": [
+        {
+          "completed": true,
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "witnessSha256": "e5420763a58f7874dbf31d8ebd76be67ca17dfc85951cb3835f7bef2d9c1e153",
+          "measuredFreeBytesChange": 0
+        },
+        {
+          "completed": true,
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "witnessSha256": "151ba2a98045a0045a5fd6c01ec208aa27d82f33db3f19deffa318102d95b517",
+          "measuredFreeBytesChange": 1194119168
+        }
+      ],
+      "pending": false
+    }
+  },
+  "completed": true,
+  "completionScope": "Same-market and available saved other-market recommendations on Georgia details; full gallery capture remains a separate open task.",
+  "openIssues": [
+    {
+      "kind": "georgia_full_gallery_capture",
+      "status": "open_separate_followup",
+      "userReported": "Georgia detail galleries frequently show only one photograph. Full gallery coverage is requested.",
+      "matchedOfferId": "50439415c87c1577babe20ab",
+      "matchedUserScreenshotBeforeCode124ImageCounter": "1 / 1",
+      "matchedCatalogBeforeAfterBodyEqual": true,
+      "matchedCatalogBodySha256": "031b43463ea7369eaba96fc245da8987ec0464439416b4d35ba0e9200ed3c7de",
+      "knownPreviouslyVerifiedFullGallery": {
+        "offerId": "e9d3c1484e17b816f8a8be2a",
+        "publicSourceId": "AutoPapa900410",
+        "images": 18,
+        "document": "2026-12-07-georgia-gallery-price.json"
+      },
+      "previouslyVerifiedFullGalleryOffers": 1,
+      "acceptedOffers": 14600,
+      "remainingOffersNotPreviouslyConfirmed": 14599,
+      "sourceBoundary": "The prior full detail capture stopped after three HTTP403 responses. The prior single accepted full gallery is not proof of capture for the remaining offers.",
+      "code124SourceAndDataWrites": 0,
+      "regressionAttribution": "The supplied pre-CODE124 screenshot already showed 1 / 1 and the matched public catalog response is byte-identical before/after. CODE124 does not establish a new gallery regression.",
+      "nextWork": "Separate photo-only capture and gallery-preservation work; no new capture, gallery successor or complete gallery installation is claimed by this document."
+    }
+  ]
 }
