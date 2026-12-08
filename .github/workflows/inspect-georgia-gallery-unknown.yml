@@ -39,12 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          node scripts/catalog-next/inspect-georgia-gallery-unknown.mjs --inspect > georgia-gallery-unknown-readonly-v2.json
+          node scripts/catalog-next/inspect-georgia-gallery-unknown.mjs --inspect > georgia-gallery-unknown-readonly-v3.json
       - name: Preserve only safe IDs, hashes, counts and typed parser reasons
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-gallery-unknown-readonly-v2
-          path: georgia-gallery-unknown-readonly-v2.json
+          name: georgia-gallery-unknown-readonly-v3
+          path: georgia-gallery-unknown-readonly-v3.json
           if-no-files-found: ignore
           retention-days: 14

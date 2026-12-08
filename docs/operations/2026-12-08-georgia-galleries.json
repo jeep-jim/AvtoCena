@@ -1092,9 +1092,10 @@
     "photoPreparation": false,
     "photoInstallation": false,
     "galleryUiCapRemoval": true,
-    "unknownGalleryClassification": 102,
+    "unknownGalleryClassification": false,
     "futureActual48hRefreshObserved": false,
-    "boundary": "Photo data is already accepted and the user15-image gallery loads in the browser. d4 UI remains unpublished; max84 currently renders30. Unknown102 rows retain their prior photos and are not claimed complete."
+    "boundary": "Photo data is accepted and all 15 user-car images load in the browser. Standalone41/f0 UI remains unpublished; max84 currently renders30. V2 classified the 102 unknown responses; complete galleries for those rows are not established.",
+    "unknownGalleryResolution": 102
   },
   "completionMonitoring": {
     "configured": true,
@@ -1110,29 +1111,63 @@
     "pauseReason": "Manual restoration is active after the user correction; avoid an independent scheduled run acting concurrently."
   },
   "runtimeReleaseQueue": {
-    "observedAt": "2026-12-08T05:02:55Z",
-    "evidence": "2026-12-08-georgia-gallery-queue.json",
-    "evidenceSha256": "3987c8d9bd69fb8b5a8fb3f5b6f196a665ffd28716cfac210585edc35992154a",
-    "occupiedGroup": "catalog-next-china",
-    "runningChinaDaily": 47978517328,
-    "pendingChinaDaily": 47986106006,
-    "pendingJapanV5Release": 47990010228,
-    "captureUsesSeparateGroup": true,
-    "captureWaitsForRuntimeRelease": false,
-    "acceptedParentImageBound": false,
-    "boundary": "Observed statuses are a snapshot, not a queue-order or completion-time guarantee. No jobs or schedules were changed."
+    "previousObservation": {
+      "observedAt": "2026-12-08T05:02:55Z",
+      "evidence": "2026-12-08-georgia-gallery-queue.json",
+      "evidenceSha256": "3987c8d9bd69fb8b5a8fb3f5b6f196a665ffd28716cfac210585edc35992154a",
+      "occupiedGroup": "catalog-next-china",
+      "runningChinaDaily": 47978517328,
+      "pendingChinaDaily": 47986106006,
+      "pendingJapanV5Release": 47990010228,
+      "captureUsesSeparateGroup": true,
+      "captureWaitsForRuntimeRelease": false,
+      "acceptedParentImageBound": false,
+      "boundary": "Observed statuses are a snapshot, not a queue-order or completion-time guarantee. No jobs or schedules were changed."
+    },
+    "japanV5Terminal": {
+      "runId": 47990010228,
+      "jobId": 147295131771,
+      "finishedAt": "2026-12-08T08:15:09.741Z",
+      "status": "rolled_back",
+      "completed": false,
+      "published": false,
+      "recovered": true,
+      "leaseReleased": true,
+      "errorCode": "china_daily_release_japan_drive_live_binding",
+      "artifactId": 16147944149,
+      "artifactZipSha256": "c28bb285d2dc8886d20bfbbbad10b671e51003440bfd2077f5d27923fa024f44",
+      "reportSha256": "3502a7e2a9104e1003a8c6b4d647e0013130fbb2005291de6bf252459f40bdde",
+      "candidateImageRemoved": true
+    },
+    "activeGalleryCandidate": {
+      "runtimeSha": "41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3",
+      "runtimeTree": "840c8e784f27b1a85a3145fccfe83570fca38e4f",
+      "soleParent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "retainedImage": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+      "candidateImage": null,
+      "runtimeFiles": 7,
+      "runtimeDiffSha256": "8e0073dbd02c297f42c122483051fcb065d59b49576e7c4fe8e463b34cefa082",
+      "manifestSha256": "c17f9ae9c3c076420c2f08a49de699ae00d4b625d9f59a8a06ab4a8cb4f23f95",
+      "published": false,
+      "requiredNativeCiPassed": false
+    },
+    "v5GalleryDraftPreservedUnpublished": "d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef",
+    "boundary": "The V5 release failed and rolled back; its candidate image was removed and is not an accepted parent. Standalone41 is a direct child of the observed accepted f0 runtime. Code readiness is not installation."
   },
   "latestPublicHealth": {
     "url": "https://avtocena.com/api/health",
-    "requestStartedAt": "2026-12-08T05:17:43.334723Z",
-    "responseObservedAt": "2026-12-08T05:17:47.728863Z",
+    "responseObservedAt": "2026-12-08T08:25:28.806167+00:00",
     "httpStatus": 200,
     "ok": true,
     "service": "avtocena-web",
     "catalogProjectionParts": "scoped-v1",
     "releaseSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
     "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
-    "boundary": "A direct health observation, not gallery publication or decoded-image acceptance."
+    "bodySha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+    "userCatalogObservedAt": "2026-12-08T08:25:34.551759+00:00",
+    "userPhotoCount": 15,
+    "generationId": "gen_georgia_48010990342_1",
+    "boundary": "Public readback after CODE126 rollback confirms f0 and the accepted 15-image gallery; this is not standalone41 installation."
   },
   "historicalGalleryAudit": {
     "checkedOn": "2026-12-08",
@@ -1191,5 +1226,49 @@
       "skipped": 0
     },
     "futureProductionRefreshObserved": false
+  },
+  "savedUnknownGalleryAudit": {
+    "version": 2,
+    "runId": 48020820709,
+    "jobId": 147321174138,
+    "sourceSha": "b68c54bdaa16b420d0b9adb55b68bfe222d148e9",
+    "markerSha": "10f512203e49862e5796d32474c536bfe3373719",
+    "artifactId": 16150195597,
+    "artifactZipSha256": "546d1f51f93296c3f3129593e6b7da44d74e04fe5ac1e185afe9f87c6af83314",
+    "reportSha256": "a28c8834ae699eda16992742f76a177636aa4861e8b8413872692f371e81a5d7",
+    "actualZipCrcAndPinsVerified": true,
+    "previousV1RunId": 48017347857,
+    "same102SavedResponsesVerified": true,
+    "http200ParserRejected": 92,
+    "http302EmptyBodies": 10,
+    "firstPredicateCounts": {
+      "button_ordinal_mismatch": 60,
+      "counter_element_cardinality": 32
+    },
+    "terminalControlRows": 60,
+    "terminalControlFacts": {
+      "exactlyOneLastControl": true,
+      "nonnumericAriaLabel": true,
+      "dataFullAbsent": true,
+      "photoFamilies": 0,
+      "videoOrServicePurposeProven": false
+    },
+    "validPhotoButtons": 1008,
+    "scopedOriginalFamilies": 949,
+    "remainingOriginalBindingsUnproven": 59,
+    "noCounterRows": {
+      "rows": 32,
+      "mainPhotoFamilyPresent": 19,
+      "mainPhotoFamilyAbsent": 13,
+      "fullGalleryAvailabilityProven": false
+    },
+    "legacyStrictIntersectionRows": 5,
+    "ownImmutableGets": 260,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "stateReads": 0,
+    "remoteWrites": 0,
+    "publicationAuthority": false,
+    "boundary": "V2 diagnoses the exact rejection on saved bytes. It does not yet authorize omitting an opaque terminal control, importing document-wide photos, declaring unavailable vehicles, or publishing a new photo derivative."
   }
 }

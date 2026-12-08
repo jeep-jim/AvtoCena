@@ -164,7 +164,7 @@ export function inspectGalleryUnknownRecord(line,summary,{legacyCandidateIds=new
     }catch(error){need(/^georgia_autopapa_gallery_[a-z_]{2,80}$/.test(error?.message??''),'unexpected_parser_error');parserErrorCode=error.message;}
   }
   const scopedFacts=['georgia_autopapa_gallery_gallery_count','georgia_autopapa_gallery_gallery_slides'].includes(parserErrorCode)
-    ?georgiaGalleryUnknownScopedFacts({bytes,sourceUrl:row.sourceUrl,expectedFailure:parserErrorCode}):null;
+    ?georgiaGalleryUnknownScopedFacts({bytes,sourceUrl:row.sourceUrl,sourceOfferId:row.sourceOfferId,expectedFailure:parserErrorCode}):null;
   return {offerId:row.offerId,sourceOfferId:row.sourceOfferId,observedAt:row.observedAt,httpStatus:row.httpStatus,
     bodyBytes:row.body.bytes,bodySha256:row.body.sha256,journalLineSha256:summary.journalLineSha256,
     classification:row.httpStatus===302?'unfollowed_redirect_unknown':parserAccepted?'saved_parser_now_accepts':'saved_parser_rejected',
@@ -209,7 +209,7 @@ export async function projectGalleryUnknownArchive({paths,legacyCandidateIds,pin
 
 export async function inspectGalleryUnknown({plan,environment=process.env,fetcher=fetch,clock=Date.now,scratch=os.tmpdir()}={}){
   checkedGalleryUnknownPlan(plan);const started=clock();let directory,reader,phase='configuration';
-  const report={version:2,kind:'georgia-gallery-unknown-readonly-v2',completed:false,generationId:PINS.generationId,
+  const report={version:3,kind:'georgia-gallery-unknown-readonly-v3',completed:false,generationId:PINS.generationId,
     manifestSha256:PINS.manifestSha256,receiptSha256:PINS.receiptSha256,selectedFiles:[{name:'GENERATION.json',sha256:PINS.manifestSha256},PINS.evidence,PINS.photoSource],
     parserSources:PINS.parserSources,scope:{...plan.constraints,maximumGets:MAX_GETS,maximumResponseBytes:MAX_RESPONSE_BYTES,maximumElapsedMs:MAX_ELAPSED_MS}};
   try{
@@ -229,8 +229,8 @@ export async function galleryUnknownMain({argv=process.argv.slice(2),root=ROOT,e
   try{
     need(argv.length===1&&['--verify','--inspect'].includes(argv[0]),'arguments');const invocation=verifyGalleryUnknownInvocation({root,environment});
     await verifyGalleryUnknownSources(root);const plan=checkedGalleryUnknownPlan(JSON.parse(await fs.readFile(path.join(root,PLAN),'utf8')));
-    if(argv[0]==='--verify'){output({version:2,kind:'georgia-gallery-unknown-readonly-v2',verified:true,generationId:PINS.generationId,selectedGenerationFiles:SELECTED_FILES});return 0;}
+    if(argv[0]==='--verify'){output({version:3,kind:'georgia-gallery-unknown-readonly-v3',verified:true,generationId:PINS.generationId,selectedGenerationFiles:SELECTED_FILES});return 0;}
     const report=await inspectGalleryUnknown({plan,environment,fetcher});report.invocation=invocation;output(report);return report.completed?0:1;
-  }catch{output({version:2,kind:'georgia-gallery-unknown-readonly-v2',completed:false,errorCode:'georgia_gallery_unknown_unavailable'});return 1;}
+  }catch{output({version:3,kind:'georgia-gallery-unknown-readonly-v3',completed:false,errorCode:'georgia_gallery_unknown_unavailable'});return 1;}
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1])process.exitCode=await galleryUnknownMain();

@@ -238,7 +238,7 @@ test('V2 diagnostic helper cannot silently disagree with the unchanged productio
   for(const [markup,expectedFailure]of [[html('900410',{second:false}),'georgia_autopapa_gallery_gallery_count'],
     [html('900410',{count:'unknown'}),'georgia_autopapa_gallery_gallery_slides'],
     [html('900410'),'georgia_autopapa_gallery_gallery_slides']]){
-    assert.throws(()=>georgiaGalleryUnknownScopedFacts({bytes:Buffer.from(markup),sourceUrl:sourceUrl('900410'),expectedFailure}),/stage_mismatch/);}
+    assert.throws(()=>georgiaGalleryUnknownScopedFacts({bytes:Buffer.from(markup),sourceUrl:sourceUrl('900410'),sourceOfferId:'900410',expectedFailure}),/stage_mismatch/);}
 });
 test('V2 aggregate counts reconcile exact scoped failures without changing archive or row census',async()=>{
   const f=await fixture({scopedFailures:true});try{const result=await projectGalleryUnknownArchive(f);
@@ -246,4 +246,77 @@ test('V2 aggregate counts reconcile exact scoped failures without changing archi
     assert.equal(result.unknownRows,3);assert.equal(result.verifiedCompleteRows,1);assert.equal(result.records.filter(row=>row.scopedFacts!==null).length,2);
     assert.equal(result.records.find(row=>row.httpStatus===302).scopedFacts,null);
   }finally{await fs.rm(f.directory,{recursive:true,force:true});}
+});
+
+const videoA='https://www.youtube.com/embed/abcDEF123_-',videoB='https://www.youtube.com/embed/otherAB12_-';
+function mixedControl({attributes='',label='Video',media='',outside='',structured='own',singleton=false}={}){
+  const id='900410',medium=photo(1).replace('original.jpg','medium.jpg');
+  const first='<button aria-label="1" data-full="'+medium+'"><img src="'+medium+'"></button>',
+    second='<button aria-label="2" data-full="'+photo(2)+'"><img src="'+photo(2)+'"></button>',
+    control='<button type="button" aria-label="'+label+'" '+attributes+'><svg></svg></button>';
+  let ld=structured==='none'?null:{'@type':'Car',url:sourceUrl(structured==='foreign'?'900411':id),
+    offers:{url:sourceUrl(structured==='conflict'?'900411':structured==='foreign'?'900411':id)},image:[photo(1)]};
+  if(structured==='ambiguous')ld.image.push(photo(1)+'?changed=1');
+  if(structured==='extra')ld.image.push(photo(3));
+  return '<html><head><title>Fixture</title><link rel="canonical" href="'+sourceUrl(id)+'">'+
+    (ld?'<script type="application/ld+json">'+JSON.stringify(ld)+'</script>':'')+'</head><body>'+CANARY+
+    '<div data-gallery><img src="'+medium+'" data-gallery-main/>'+
+    (singleton?'':'<span data-gallery-count>1 / 3</span><div data-gallery-thumbs>'+first+second+control+'</div>')+
+    media+'</div>'+outside+'</body></html>';
+}
+test('V3 label or play icon alone never proves that the opaque terminal is a video',()=>{
+  for(const options of [{},{label:CANARY},{outside:'<iframe src="'+videoA+'"></iframe>'},{attributes:'data-type="video"'}]){
+    const f=scoped(mixedControl(options));assert.equal(f.terminalControl.positiveVideoBinding.confirmed,false);
+    assert.equal(f.terminalControl.labelAloneIsProof,false);assert.equal(f.terminalControl.serviceControlProven,false);
+    assert.equal(f.terminalControl.publicationAuthority,false);}
+});
+test('V3 records only explicit bound video endpoints and rejects conflicting or ambiguous associations',()=>{
+  const direct=scoped(mixedControl({attributes:'data-video="'+videoA+'"'})).terminalControl;
+  assert.equal(direct.positiveVideoBinding.confirmed,true);assert.deepEqual(direct.positiveVideoBinding.reasons,['single_direct_known_video_reference']);
+  const targeted=scoped(mixedControl({attributes:'data-target="#owned-video"',outside:'<div id="owned-video"><iframe src="'+videoA+'"></iframe></div>'})).terminalControl;
+  assert.equal(targeted.target.uniqueClosedTarget,true);assert.equal(targeted.positiveVideoBinding.confirmed,true);
+  const marked=scoped(mixedControl({attributes:'data-type="video"',media:'<iframe src="'+videoA+'"></iframe>'})).terminalControl;
+  assert.equal(marked.positiveVideoBinding.confirmed,true);assert.equal(marked.explicitVideoMarker,true);
+  const lazy=scoped(mixedControl({attributes:'data-video data-src="'+videoA+'"',media:'<iframe data-src="'+videoA+'"></iframe>'})).terminalControl;
+  assert.equal(lazy.positiveVideoBinding.confirmed,true);assert.equal(lazy.media.insideGallery.recognizedVideoIframes,1);
+  for(const options of [
+    {attributes:'data-video="'+videoA+'"',media:'<iframe src="'+videoB+'"></iframe>'},
+    {attributes:'data-target="#owned-video"',outside:'<div id="owned-video"><iframe src="'+videoA+'"></iframe></div><div id="owned-video"></div>'},
+    {attributes:'data-video="'+videoA+'?token='+CANARY+'"'},
+    {attributes:'data-video="https://unrecognized.invalid/'+CANARY+'"'},
+  ])assert.equal(scoped(mixedControl(options)).terminalControl.positiveVideoBinding.confirmed,false);
+});
+test('V3 own identity-bound JSON-LD resolves an observed family without synthesizing an original URL',()=>{
+  const f=scoped(mixedControl()),b=f.originalBindings;
+  assert.equal(b.candidateKind,'photo_prefix_before_opaque_terminal');assert.equal(b.candidatePhotoPositions,2);
+  assert.equal(b.originalBindingsMissingBefore,1);assert.equal(b.originalBindingsMissingAfter,0);assert.equal(b.resolvedByOwnStructured,1);
+  assert.equal(b.structured.matchingEntities,1);assert.equal(b.structured.identityConflicts,0);assert.equal(b.allCandidateOriginalBindingsVerified,true);
+  assert.equal(b.orderedOriginalUrlsSha256,hash(JSON.stringify([photo(1),photo(2)])));
+  assert.equal(b.bindings[0].originalUrlSha256,hash(photo(1)));assert.equal(b.mainMatchesCandidatePosition,true);
+  assert.equal(b.galleryComplete,false);assert.equal(b.publicationAuthority,false);
+});
+test('V3 foreign JSON-LD and contradictory listing identity cannot fill a missing photo original',()=>{
+  const foreign=scoped(mixedControl({structured:'foreign'})).originalBindings;
+  assert.equal(foreign.structured.foreignEntities,1);assert.equal(foreign.structured.matchingEntities,0);
+  assert.equal(foreign.originalBindingsMissingAfter,1);assert.equal(foreign.allCandidateOriginalBindingsVerified,false);assert.equal(foreign.resolvedByOwnStructured,0);
+  const conflict=scoped(mixedControl({structured:'conflict'})).originalBindings;
+  assert.equal(conflict.structured.identityConflicts,1);assert.equal(conflict.allCandidateOriginalBindingsVerified,false);
+  assert.equal(conflict.resolvedByOwnStructured,0);assert.equal(conflict.orderedOriginalUrlsSha256,null);
+});
+test('V3 missing or conflicting originals remain unverified and never use thumbnail URL substitution',()=>{
+  const missing=scoped(mixedControl({structured:'none'})).originalBindings;
+  assert.equal(missing.originalBindingsMissingAfter,1);assert.equal(missing.bindings[0].originalUrlSha256,null);
+  assert.equal(missing.allCandidateOriginalBindingsVerified,false);assert.equal(missing.resolvedByOwnStructured,0);
+  const conflict=scoped(mixedControl({structured:'ambiguous'})).originalBindings;
+  assert.equal(conflict.originalBindingsAmbiguousAfter,1);assert.equal(conflict.bindings[0].combinedOriginalChoices,2);
+  assert.equal(conflict.allCandidateOriginalBindingsVerified,false);assert.equal(conflict.orderedOriginalUrlsSha256,null);
+});
+test('V3 counterless singleton requires the same observed main family and no extra own structured families',()=>{
+  const simple=scoped(mixedControl({singleton:true})).originalBindings;
+  assert.equal(simple.candidateKind,'counterless_single_main');assert.equal(simple.candidatePhotoPositions,1);
+  assert.equal(simple.allCandidateOriginalBindingsVerified,true);assert.equal(simple.singletonCandidateNoExtraStructuredPhotos,true);
+  const extra=scoped(mixedControl({singleton:true,structured:'extra'})).originalBindings;
+  assert.equal(extra.structured.extraFamiliesOutsideCandidate,1);assert.equal(extra.singletonCandidateNoExtraStructuredPhotos,false);
+  const absent=scoped(mixedControl({singleton:true,structured:'none'})).originalBindings;
+  assert.equal(absent.allCandidateOriginalBindingsVerified,false);assert.equal(absent.singletonCandidateNoExtraStructuredPhotos,false);
 });
