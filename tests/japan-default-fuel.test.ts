@@ -27,7 +27,8 @@ test('source drivetrain wins over grade; mixed source lists do not assert AWD',(
  assert.equal(enrichJapanDrive(offer).drive,'fwd');
  assert.equal(enrichJapanDrive({...offer,trim:'',operational:{raw:{sourceDrive:'FULLTIME4WD'}}}).drive,'awd');
  assert.equal(enrichJapanDrive({...offer,trim:'',operational:{raw:{sourceDrive:'FF,FULLTIME4WD'}}}).drive,undefined);
- const sql=japanDriveSql('awd');assert.match(sql,/priv in \('4WD','AWD','FULLTIME4WD'\)/);assert.match(sql,/priv not in/);
+ const sql=japanDriveSql('awd');assert.ok(sql.includes("priv in ('4WD','AWD','FULLTIME4WD','4W','4X4')"));
+ assert.ok(sql.includes("or priv is null or priv not in"),'unknown source drive remains a candidate for local classification');
 });
 
 test('petrol candidate query never displays known diesel from a legacy alias or factory enrichment',()=>{
