@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "kind": "code130-reconstructed-auditor-root-source-review",
+  "passed": true,
+  "recordedAt": "2026-12-08T15:56:12.726641+00:00",
+  "controllerSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+  "controllerTree": "7b5a42e39d8370dffe7f65cf3ad6adada12866de",
+  "files": {
+    "offline_release_audit.py": "95a9a956183ea487939e3f65ed9d88b5ca3fab682540babb3bfedf1b476a7c22",
+    "audit-evidence.mjs": "c5b4af07d2236b34217f5ca1e8fdd77d9446002f88c26bc14343927557857185",
+    "host_predicates.py": "05271132f8ccb8902dcb16d06ea05733d15b5c45b9f677a2d7fa146cc2a481a2"
+  },
+  "frozenSourceFilesMatchedActualCiVerifiedGitBlobs": 67,
+  "authorityFilesVerified": 12,
+  "sourcePreflightSha256": "a96513980ccc3f924ab1ad20c08912a4b3a62b369c202ca9b7f68654588791b1",
+  "independentReview": "passed_for_exact_same_three_wrapper_hashes",
+  "resolvedReviewFindings": [
+    "zip bounds precede decompression",
+    "component ownership and identical collisions",
+    "dynamic actual Georgia target and typed fourth-argument rows",
+    "historical beforeReserve absence bound to actual CODE128 evidence",
+    "actual live PNG width binding",
+    "explicit source modes and bytecode cache rejection",
+    "pressure cases preserve producer assertions and expected-negative variability"
+  ],
+  "priorLostSealSha256": "388982e7ba55e30a639abd54ad38eda487744f9197eb834bc27f042de1074fc9",
+  "historicalAuditorRecovered": false,
+  "newSealRequired": true,
+  "durableArchiveRequiredBeforeMarker": true,
+  "productionAcceptance": false,
+  "publicContinuationVerified": false
+}

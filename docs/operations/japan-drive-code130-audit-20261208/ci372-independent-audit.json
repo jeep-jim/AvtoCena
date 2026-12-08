@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "kind": "code130-ci372-independent-actual-artifact-audit-v1",
+  "passed": true,
+  "ciAccepted": true,
+  "productionAcceptance": false,
+  "checkedAt": "2026-12-08T15:27:31.525117+00:00",
+  "controllerSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+  "controllerTree": "7b5a42e39d8370dffe7f65cf3ad6adada12866de",
+  "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+  "requiredCi": {
+    "runId": 48086957920,
+    "runNumber": 372,
+    "attempt": 1,
+    "jobId": 147549938889,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48086957920",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48086957920/job/147549938889",
+    "status": "completed",
+    "conclusion": "success",
+    "jobCompletedAt": "2026-12-08T15:10:53Z",
+    "runUpdatedAt": "2026-12-08T15:10:54Z",
+    "selectedStepsPassed": true,
+    "galleryFullBrowserStep": "skipped_by_japan_scope"
+  },
+  "artifacts": [
+    {
+      "id": 16182125213,
+      "name": "japan-drive-code-evidence",
+      "bytes": 119634,
+      "sha256": "ff34cf3a697d9adb9505036280a9299edb6120ae5199e74b94c7bba8e127e607",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16182125213",
+      "metadataBound": true,
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 4,
+      "pngsFullyDecoded": 2
+    },
+    {
+      "id": 16181880857,
+      "name": "georgia-local-code-evidence",
+      "bytes": 1623779,
+      "sha256": "e81a15f0e9dc33c69b6bf2f260e364a9d927d87fcc737c2087bc1a7ef0c08109",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16181880857",
+      "metadataBound": true,
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 11,
+      "pngsFullyDecoded": 4
+    },
+    {
+      "id": 16181357147,
+      "name": "japan-shared-links-code-evidence",
+      "bytes": 549601,
+      "sha256": "e5cdc5da950490481d6fdf6bd6194f7f7b95d33e2e59b8ce6e9c738ab75e3182",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16181357147",
+      "metadataBound": true,
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 11,
+      "pngsFullyDecoded": 8
+    },
+    {
+      "id": 16179918916,
+      "name": "georgia-recommendations-code-evidence",
+      "bytes": 1085905,
+      "sha256": "0d03715bacf714b8a2c142bdf913d28a6b4e34ad40d90c35f17b1c2a2ea7b4a4",
+      "url": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16179918916",
+      "metadataBound": true,
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 6,
+      "pngsFullyDecoded": 4
+    }
+  ],
+  "totalFiles": 32,
+  "totalPngsFullyDecoded": 18,
+  "sourceFilesVerifiedAgainstOfficialGitBlobs": 67,
+  "sourceManifestSha256": "8e6a3e1976cb336e460dd8eae3bb445eb18cb4146ee7e148cd6542b6e389c4d7",
+  "productionReaderReplay": {
+    "version": 1,
+    "passed": true,
+    "permissionFence": true,
+    "sourceFiles": 67,
+    "readers": [
+      {
+        "artifact": "japan-drive-code-evidence",
+        "reader": "readJapanDriveFixtures",
+        "predicate": "japanDriveFixtureProofPassed",
+        "source": "japan-drive-code-browser.mjs",
+        "proofReconstructed": true,
+        "declaredProofDeepEqual": true,
+        "predicatePassed": true,
+        "cases": 6
+      },
+      {
+        "artifact": "japan-shared-links-code-evidence",
+        "reader": "readJapanSharedLinksFixtures",
+        "predicate": "japanSharedLinksFixtureProofPassed",
+        "source": "japan-shared-links-code-browser.mjs",
+        "proofReconstructed": true,
+        "declaredProofDeepEqual": true,
+        "predicatePassed": true,
+        "cases": 10
+      },
+      {
+        "artifact": "georgia-recommendations-code-evidence",
+        "reader": "readGeorgiaRecommendationsFixtures",
+        "predicate": "georgiaRecommendationsFixtureProofPassed",
+        "source": "georgia-recommendations-browser.mjs",
+        "proofReconstructed": true,
+        "declaredProofDeepEqual": true,
+        "predicatePassed": true,
+        "cases": [
+          {
+            "width": 390,
+            "scenario": "full",
+            "passed": true
+          },
+          {
+            "width": 390,
+            "scenario": "neighbor-failed",
+            "passed": true
+          },
+          {
+            "width": 1440,
+            "scenario": "full",
+            "passed": true
+          },
+          {
+            "width": 1440,
+            "scenario": "neighbor-failed",
+            "passed": true
+          }
+        ]
+      },
+      {
+        "artifact": "georgia-local-code-evidence",
+        "reader": "readGeorgiaLocalFixtures",
+        "predicate": "georgiaLocalFixtureProofPassed",
+        "source": "georgia-local-code-browser.mjs",
+        "proofReconstructed": true,
+        "declaredProofDeepEqual": true,
+        "predicatePassed": true,
+        "cases": 6
+      }
+    ],
+    "pressure": {
+      "actualArtifactRead": true,
+      "sha256": "d81544b2a484b4d1d4a6f10c0cf3698e5e0f3df2c0a1b46956837ebf0e45d42f",
+      "passed": true,
+      "scenarios": [
+        {
+          "name": "baseline_exhausts_existing_budget",
+          "passed": true,
+          "observerPassed": false,
+          "siteRequests": 320,
+          "apiRequests": 10,
+          "observations": 5,
+          "elapsedMs": 23699
+        },
+        {
+          "name": "paired_viewports_preserve_all_checks",
+          "passed": true,
+          "observerPassed": true,
+          "siteRequests": 291,
+          "apiRequests": 11,
+          "observations": 10,
+          "elapsedMs": 4114
+        },
+        {
+          "name": "overload_fails_with_explicit_budget",
+          "passed": true,
+          "observerPassed": false,
+          "siteRequests": 320,
+          "apiRequests": 10,
+          "observations": 6,
+          "elapsedMs": 22926
+        }
+      ]
+    }
+  },
+  "auxiliaryActualArtifactChecks": {
+    "georgia-live-runtime-projection.json": {
+      "sha256": "0c86a62562c7ba63d174c7cd78487b4ecf31cfe0863771860147cc86d5e8d6c1",
+      "bytes": 486,
+      "actualArtifactBound": true,
+      "headerAndSafetyChecksPassed": true,
+      "productionAcceptance": false
+    },
+    "georgia-live-flow-runtime.json": {
+      "sha256": "f36a2703a022f2f5ccf1e6501cfa7e2fe668cba654416a715408be736faecb32",
+      "bytes": 114291,
+      "actualArtifactBound": true,
+      "headerAndSafetyChecksPassed": true,
+      "productionAcceptance": false
+    },
+    "georgia-field-runtime-roundtrip.json": {
+      "sha256": "66a406f5d497b37aa63a456918c5d8ad46074f074af0b06e86220d856d2993e3",
+      "bytes": 1976,
+      "actualArtifactBound": true,
+      "headerAndSafetyChecksPassed": true,
+      "productionAcceptance": false
+    }
+  },
+  "jobLog": {
+    "bytes": 1410262,
+    "sha256": "069bb428a5e709858cd978e160d20dec4c570b40206eaf99c347d4092b336280",
+    "testSummaries": [
+      {
+        "tests": 8115,
+        "pass": 8082,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 33,
+        "todo": 0
+      },
+      {
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "tests": 13,
+        "pass": 13,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "tests": 39,
+        "pass": 39,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "tests": 1265,
+        "pass": 1265,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    ],
+    "typecheckCommand": "npm --workspace=@avtocena/web exec tsc -- --noEmit && npm --workspace=@avtocena/engine exec tsc -- --noEmit"
+  },
+  "privateTerminalAudit": {
+    "priorSealSha256": "388982e7ba55e30a639abd54ad38eda487744f9197eb834bc27f042de1074fc9",
+    "priorPackageLostDuringEnvironmentRecovery": true,
+    "priorSealReplayed": false,
+    "newStrictPackageStatus": "reconstruction_and_independent_review_required_before_release"
+  },
+  "externalSourceOrProductionRequests": 0,
+  "nativeFixtureReruns": 0,
+  "ajBoundary": "no_new_run_observed; no_separate_run_requested; unchanged_workflow",
+  "auditPaths": {
+    "root": "/tmp/avtocena-ci372-audit",
+    "archiveAudit": "/tmp/avtocena-ci372-audit/actual-archive-audit.json",
+    "readerAudit": "/tmp/avtocena-ci372-audit/production-reader-audit.json",
+    "sourceManifest": "/tmp/avtocena-ci372-audit/official-source-manifest.json"
+  }
+}

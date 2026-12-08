@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "code130-sealed-preflight-receipt",
+  "passed": true,
+  "productionAcceptance": false,
+  "sealed": true,
+  "historicalAuditorRecovered": false,
+  "controllerSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+  "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "source": {
+    "passed": true,
+    "frozenSourceFiles": 67,
+    "authorityFiles": 12,
+    "nativeSourceFiles": 131,
+    "pricingScopeFiles": 590,
+    "nativeCiRunId": 48053955745
+  },
+  "ci": {
+    "passed": true,
+    "runId": 48086957920,
+    "jobId": 147549938889,
+    "actualFiles": 32,
+    "fullyDecodedPngs": 18,
+    "productionReadersPassed": true
+  },
+  "fullPreflightSha256": "21e06a42687b6020dd0b41d6888809c6b8cc7c4d23dac0062116f98439776073",
+  "fullPreflightBytes": 191609,
+  "sealSha256": "2eb0557a228973ef9a06b6dbc450e3450dbb185687f90519b9e4426e55864e3c"
+}
