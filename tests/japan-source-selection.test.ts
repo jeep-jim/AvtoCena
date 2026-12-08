@@ -229,7 +229,7 @@ test('a broad heavy-family suffix is only a source candidate and never becomes a
  assert.deepEqual(admitted.map(value=>value.id),['owner','van']);
 });
 
-test('selection heavy scope stays distinct in cache while ordinary and drive predicates remain unchanged',()=>{
+test('selection heavy scope stays distinct while local drive uses the ordinary source query',()=>{
  const selection={version:1 as const,power:{from:1,to:160,models:[],ids:[],ownerModels:[]}};
  const coarse=japanSourceHeavyCandidateSql(),ordinary=japanHeavyVehicleSqlExclusion(),drive=heavyVehicleSqlExclusion(false,false,true);
  for(const phase of ['k','u'] as const){
@@ -240,7 +240,7 @@ test('selection heavy scope stays distinct in cache while ordinary and drive pre
   assert(counted.includes(coarse));assert.doesNotMatch(counted,/regexp/);
  }
  assert(ajesQuery({table:'stats'}).sql.includes(ordinary));
- assert(ajesQuery({table:'stats',drive:'awd'}).sql.includes(drive));
+ assert.equal(ajesQuery({table:'stats',drive:'awd'}).sql,ajesQuery({table:'stats'}).sql);
 });
 
 for(const count of [25,50,100])test(`${count} model cohorts fit the shared SQL budget without losing a raw candidate`,t=>{

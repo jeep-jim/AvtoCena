@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
+import {unavailableAjesCountResult} from '../apps/web/lib/catalog/ajes-count-unavailable';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery} from '../apps/web/lib/catalog/ajes-query';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
@@ -11,6 +12,8 @@ import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
+import {enrichJapanDrive} from '../apps/web/lib/catalog/japan-drive';
+import {ajesSourceScopeSupportsExactCount} from '../apps/web/lib/catalog/ajes-census';
 
 const params={market:'japan',page:'1',pageSize:'24',city:'Новокузнецк'};
 const diagnostic=(stage:string,category='unexpected')=>({version:1,kind:'japan-pipeline-failure-v1',stage,category});
@@ -25,7 +28,7 @@ function loadFunction(file:string,start:string,end:string|undefined,bindings:Rec
 
 // Execute the real catalog, public enrichment and route functions with bounded
 // local adapters. Their control flow is not copied; no supplier or storage IO.
-function fixture(){
+function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
  const calls={snapshot:0,source:0,conversion:0,admission:0,pricing:0,projection:0,count:0};
  const editorial={revision:'fixture',entries:{}};
  const offer={id:'ajes-stats-fixture',market:'japan',powerHp:150};
@@ -35,7 +38,7 @@ function fixture(){
   selection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
   source:async(_query:any):Promise<any>=>({items:[{ID:'fixture',finalPriceJpy:100000,currency:'JPY'}],received:1,observedAt:new Date().toISOString(),stale:false}),
   conversion:async():Promise<any>=>({totalRub:1000}),
-  admission:()=>offer,
+  admission:(_lot:any):any=>offer,
   pricing:async(items:any[])=>items,
   projection:(row:any)=>row,
   json:(body:unknown,init?:ResponseInit)=>Response.json(body,init),
@@ -47,7 +50,7 @@ function fixture(){
   ajesClient:{read:async(q:any)=>{calls.source++;return hooks.source(q);}},
   convertToRub:async()=>{calls.conversion++;return hooks.conversion();},
   readCatalogEditorial:async()=>editorial,readCalculationIndex:()=>null,
-  applyAjesLotAdmission:()=>{calls.admission++;return hooks.admission();},
+  applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
   normalizeJapanCatalogParams,
@@ -56,7 +59,7 @@ function fixture(){
   parseCatalogSort:()=>[],readAjesPublicEvidenceSnapshot:snapshot,
   captureAjesCountPricingContext:async()=>assert.fail('plain page has no price-filter context'),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch,ajesCatalogQuery,AjesCursorRefreshRequired,
-  resolvedCatalogQuery:(key:string)=>hooks.query(key),readAjesSourceSelection:(q:any)=>hooks.selection(q),ajesSourceScopeSupportsExactCount:()=>true,
+  resolvedCatalogQuery:(key:string)=>hooks.query(key),readAjesSourceSelection:(q:any)=>hooks.selection(q),ajesSourceScopeSupportsExactCount:sourceScopeSupportsExactCount,
   readAjesCountSummary:async()=>{calls.count++;throw Error('unexpected optional count');},readAjesPublic:readPublic,
   safePublicPricing:(row:any)=>row,japanLocalPowerHp,japanSupplierPower,japanUnknownPower,
   hasEncyclopediaCalculationEvidence:()=>true,japanPreviewParameters:()=>({powerHp:150}),
@@ -66,7 +69,7 @@ function fixture(){
   publicOffer:(row:any)=>{calls.projection++;return hooks.projection(row);},japanPowerFilterSummary:()=>({}),
  },'readAjesCatalogPage');
  const route=loadFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
-  japanCatalogSearchParams,
+  japanCatalogSearchParams,unavailableAjesCountResult,
   selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCatalogPage:readPage,
   readAjesCountSummary:()=>hooks.count(),exactAjesCount:(summary:any)=>summary.total,
   ...errors,NextResponse:{json:(body:unknown,init?:ResponseInit)=>hooks.json(body,init)},
@@ -291,4 +294,30 @@ test('public diagnostic validation is exact, bounded and hook-free, with a fresh
    const result=errors.publicAjesPipelineFailureDiagnostic(diagnostic(stage,category));assert(result);assert(Buffer.byteLength(JSON.stringify(result))<=256);
   }
  }
+});
+
+test('ordinary raw Japan rows are classified and filtered before pricing without an exact drive count',async()=>{
+ const f=fixture(ajesSourceScopeSupportsExactCount);
+ const rows=[
+  {ID:'chassis-awd',chassisCode:'RE4'},
+  {ID:'chassis-fwd',chassisCode:'RE3'},
+  {ID:'unknown',chassisCode:'UNKNOWN'},
+  {ID:'negative',chassisCode:'RE4',info:'NOT AWD'},
+  {ID:'two-wheel',chassisCode:'RE4',sourceDrive:'2WD'},
+  {ID:'manual-fwd',chassisCode:'RE4',sourceDrive:'4WD',drive:'fwd'},
+  {ID:'manual-awd',chassisCode:'RE3',sourceDrive:'FF',drive:'awd'},
+ ].map(row=>({make:'HONDA',model:'CR-V',year:2013,finalPriceJpy:100000,currency:'JPY',...row}));
+ let requested:any;const priced:string[][]=[];
+ f.hooks.source=async query=>{requested=query;return {items:rows,received:rows.length,observedAt:new Date().toISOString(),stale:false};};
+ f.hooks.admission=lot=>enrichJapanDrive({...lot,id:'ajes-stats-'+lot.ID,market:'japan',powerHp:150});
+ f.hooks.pricing=async items=>{priced.push(items.map(row=>row.id));return items;};
+ const result=await f.readPage({...params,drive:'awd'},undefined,{includeCount:false});
+ const expected=['ajes-stats-chassis-awd','ajes-stats-manual-awd'];
+ assert.equal(requested.drive,'awd','the requested drive remains available to local membership and cursor identity');
+ assert.deepEqual(result.items.map((row:any)=>row.id),expected);
+ assert.deepEqual(priced,[expected],'unknown, explicit negatives, 2WD and manual FWD never enter delivered-price pricing');
+ assert.equal(f.calls.source,1);assert.equal(f.calls.admission,rows.length);assert.equal(f.calls.pricing,1);assert.equal(f.calls.count,0);
+ assert.equal(result.received,rows.length,'continuation uses the raw source window, not the filtered count');
+ assert.equal(result.reads,1);assert.equal(result.hasMore,false);
+ assert.equal(result.sourceScopeComplete,false);assert.equal(result.total,null);assert.equal(result.countSummary,null);
 });

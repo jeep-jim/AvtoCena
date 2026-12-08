@@ -5,6 +5,7 @@ export const digest = value => createHash('sha256').update(stable(value)).digest
 const fields = new Set(['trim','chassisCode','bodyType','fuel','powertrainKind','transmission','drive','engineCode','engineCc','powerHp','powerKw','icePowerKw','motorPeakKw','systemPowerKw','batteryKwh','grossVehicleWeightKg','power30MinKw','frontMotor30MinKw','rearMotor30MinKw','motors30MinKw']);
 const literalTranslations={transmission:{'电动车单速变速箱':'Одноступенчатый редуктор'}};
 const certified = new Set(['power30MinKw','frontMotor30MinKw','rearMotor30MinKw','motors30MinKw']);
+const evidenceMarkets = new Set(['japan','china','korea','uae','europe','georgia']);
 export function validateBatch(batch){
  if(batch.version!==1||!/^research-[a-z0-9-]+$/.test(batch.id)||!Array.isArray(batch.entries)||!batch.entries.length||batch.entries.length>64)throw Error('invalid_batch');
  const ids=new Set();
@@ -21,6 +22,7 @@ export function validateBatch(batch){
   if(!e.source || !['manufacturer','official_registry','observation_translation','owner_confirmed'].includes(e.source.type)||!e.source.statement||e.source.statement.length>1200||!/^\d{4}-\d{2}-\d{2}$/.test(e.source.checkedAt))throw Error('missing_field_source');
   if(e.source.type==='owner_confirmed'&&(!isOwnerConfirmedEvidence(e.source)||e.operation==='create'))throw Error('invalid_owner_confirmation');
   const url=new URL(e.source.url);if(url.protocol!=='https:'||url.username||url.password)throw Error('invalid_source_url');
+  if(e.source.markets!==undefined&&(!Array.isArray(e.source.markets)||!e.source.markets.length||e.source.markets.length>evidenceMarkets.size||new Set(e.source.markets).size!==e.source.markets.length||e.source.markets.some(m=>!evidenceMarkets.has(m))))throw Error('invalid_source_markets');
   if(!e.patch||!Object.keys(e.patch).length)throw Error('empty_patch');
   if(e.operation==='create'&&(e.patch.trim!==e.trim||!e.confirmedFields.includes('trim')||Object.keys(e.patch).some(f=>!e.confirmedFields.includes(f))))throw Error('new_variant_requires_confirmed_identity');
   for(const [field,value] of Object.entries(e.patch)){

@@ -1,4 +1,5 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
+import {readAjesScalarCount} from './ajes-count-unavailable';
 import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
 import {createHash} from 'node:crypto';
@@ -87,7 +88,8 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   // The ordinary reader already preserves exact requested COUNT responses with
   // their source date. It owns fresh reuse and permitted retained recovery; no
   // schema LIST, GROUP walk or per-ID correction is needed for this scalar.
-  const sourceCount=await ajesClient.read(await cappedAjesQuery({...q,aggregate:'count'}),ip);
+  const sourceQuery=await cappedAjesQuery({...q,aggregate:'count'});
+  const sourceCount=await readAjesScalarCount(()=>ajesClient.read(sourceQuery,ip),{queryHash:binding.sourceQueryHash,table:q.table??'stats'});
   let candidate:AjesSourceCountSummary;
   try{candidate=createAjesSourceCountSummary(sourceCount,binding);}
   catch{throw new AjesUnavailable('census_source_count_unavailable');}
@@ -191,6 +193,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const selectionIncomplete=modelDirectoryUnavailable||makeDirectoryUnavailable||selectedSource.selectionIncomplete;
  const sourceScopeUnproven=!ajesSourceScopeSupportsExactCount(query)||!selectedSource.sourceScopeComplete;
  const sourceQuery=query;
+ const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  measure?.('query-resolution',performance.now()-resolveStarted);
  const startedAt=Date.now();
  const countStarted=performance.now();
@@ -214,9 +217,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   // Non-matching cars never enter the expensive customs/management pipeline.
   // Classify the same safe power that the public projection can display. A
   // rejected legacy/local value must not enter K and turn unknown afterwards.
-  const normalized=filter.powerFilter?received.items.map(offer=>safePublicPricing(offer)):received.items;
+  // The ordinary source query retains every potential local drive candidate.
+  // Resolve/filter them before any delivered-price preview, while preserving
+  // the raw received count for the existing bounded continuation.
+  const driveCandidates=selectedDrives?received.items.filter(offer=>selectedDrives.has(offer.drive||'')):received.items;
+  const normalized=filter.powerFilter?driveCandidates.map(offer=>safePublicPricing(offer)):driveCandidates;
   const candidates=filter.powerFilter?normalized.filter(offer=>filter.matchesPower(offer)
-   &&(!phase||japanUnknownPower(offer)===(phase==='u'))):received.items;
+   &&(!phase||japanUnknownPower(offer)===(phase==='u'))):driveCandidates;
   // Missing aliases make the selection incomplete, not a fresh LIST offset.
   // Only source partial/stale recovery stops its continuation. Keep the old
   // stale stop for an unresolved selection; retained rows cannot advance it.
@@ -251,6 +258,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   source:Object.fromEntries(Object.entries(query).filter(([key])=>key!=='page').sort(([a],[b])=>a.localeCompare(b))),
   local:Object.fromEntries(['body','bodyType','budget','budgetFrom','budgetTo','hasPrice','powerFrom','powerTo','city'].map(key=>[key,String(params[key]??'')])),
   evidenceEpoch,
+  ...(query.drive?{drivePolicy:'japan-drive-local-v3'}:{}),
   pricingContext:pricingContext?.digest??null,
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);

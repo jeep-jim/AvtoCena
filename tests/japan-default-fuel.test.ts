@@ -5,7 +5,7 @@ import {applyJapanDefaultFuel} from '../apps/web/lib/catalog/japan-default-fuel'
 import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 import {presentCatalogOffer} from '../apps/web/lib/catalog/presentation';
 import {ajesQuery} from '../apps/web/lib/catalog/ajes-query';
-import {enrichJapanDrive,japanDriveSql} from '../apps/web/lib/catalog/japan-drive';
+import {enrichJapanDrive} from '../apps/web/lib/catalog/japan-drive';
 test('Japan default covers missing values and retained public cards without manufacturing source evidence',()=>{
  for(const fuel of [undefined,null,'','  ','unknown']){
   const offer={market:'japan',fuel};const filled=applyJapanDefaultFuel(offer);
@@ -27,7 +27,11 @@ test('source drivetrain wins over grade; mixed source lists do not assert AWD',(
  assert.equal(enrichJapanDrive(offer).drive,'fwd');
  assert.equal(enrichJapanDrive({...offer,trim:'',operational:{raw:{sourceDrive:'FULLTIME4WD'}}}).drive,'awd');
  assert.equal(enrichJapanDrive({...offer,trim:'',operational:{raw:{sourceDrive:'FF,FULLTIME4WD'}}}).drive,undefined);
- const sql=japanDriveSql('awd');assert.match(sql,/priv in \('4WD','AWD','FULLTIME4WD'\)/);assert.match(sql,/priv not in/);
+ for(const table of ['stats','main'] as const){
+  const sql=ajesQuery({table,drive:'awd'}).sql;
+  assert.equal(sql,ajesQuery({table}).sql,'all ordinary source rows remain candidates for local resolution');
+  assert.doesNotMatch(sql,/\bpriv\b/i);
+ }
 });
 
 test('petrol candidate query never displays known diesel from a legacy alias or factory enrichment',()=>{
