@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-operation-v1",
   "date": "2026-12-08",
-  "status": "v7_native_verified_controller_ci_pending",
+  "status": "v7_r2_native_verified_controller_ci_pending",
   "ownerAuthorized": true,
   "request": {
     "globalJapanDriveFilterWithoutChassis": true,
@@ -3373,12 +3373,13 @@
   "currentRelease": {
     "report": "2026-12-08-japan-drive-v7.json",
     "priorFailureReport": "2026-12-08-japan-drive-code127-rollback.json",
-    "runtimeSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
-    "runtimeTree": "6a73566ffe54352aa2222cae458aeebd0af43566",
-    "status": "native_verified_controller_ci_pending",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+    "status": "v7_r2_native_verified_controller_ci_pending",
     "productionAcceptance": false,
-    "nativeCiRunId": "48047706570",
+    "nativeCiRunId": "48053955745",
     "retainedRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
-    "requiredNext": "Required exact controller CI, completion of the active ordinary Georgia data cycle, then one fresh reviewed code installation and actual live acceptance."
+    "failedPreviousControllerCi": "48050908146",
+    "requiredNext": "Required exact controller CI and completion of active ordinary Georgia14, then one fresh reviewed code installation and actual live acceptance."
   }
 }

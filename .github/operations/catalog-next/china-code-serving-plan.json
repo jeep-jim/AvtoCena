@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
-  "runtimeSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
-  "runtimeTree": "6a73566ffe54352aa2222cae458aeebd0af43566",
-  "runtimeDiffSha256": "acd59f49752de75bf3f099d4648dcd46cceb8adb0d17704fee20b8099bf21fd1",
+  "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef",
+  "runtimeDiffSha256": "b1c69f13cffc4ae34283a06bd7492c82ac38a801402c0394a7e22ccbd29e3d9d",
   "runtimeFiles": [
     ".github/workflows/verify-japan-drive-native.yml",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -136,7 +136,8 @@
     "tests/japan-drive-pricing-regression.test.ts",
     "tests/japan-drive-saved-search.test.ts",
     "tests/japan-drive-sql-budget.test.ts",
-    "tests/japan-drive.test.ts"
+    "tests/japan-drive.test.ts",
+    "tests/japan-source-selection.test.ts"
   ],
   "source": {
     "owner": {
@@ -152,7 +153,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "1c0599c3e4eecace6e5e93dd5c1b1b10de5ef90239d7799b2b1903d1e166aba3",
+  "pricingToServingDiffSha256": "82241c3db27dbeb5e919b6f18239fc6acdba573124f5b1e6ca7e4bbb50c539cc",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",

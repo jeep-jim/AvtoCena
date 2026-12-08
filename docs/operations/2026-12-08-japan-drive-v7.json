@@ -2,29 +2,29 @@
   "version": 1,
   "kind": "japan-drive-local-selection-v7",
   "date": "2026-12-08",
-  "status": "native_verified_controller_ci_pending",
+  "status": "v7_r2_native_verified_controller_ci_pending",
   "ownerOrder": "Japan drive first; subsequent Georgia gallery code must preserve the actually accepted Japan successor.",
   "runtime": {
-    "sha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
-    "tree": "6a73566ffe54352aa2222cae458aeebd0af43566",
+    "sha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "tree": "113d4413d87795460f98605664c27cbcfd0233ef",
     "parent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
-    "branch": "work/japan-drive-20261208-v7",
+    "branch": "work/japan-drive-20261208-v7-r2",
     "fullDeltaFromRetained": {
-      "files": 130,
-      "sha256": "acd59f49752de75bf3f099d4648dcd46cceb8adb0d17704fee20b8099bf21fd1",
-      "bytes": 4604589,
-      "reviewedManifestSha256": "43ae443ad52aab1b3a3367dc97fbbd78456b5ebffee040a56b4a331381e2f3f3"
+      "files": 131,
+      "sha256": "b1c69f13cffc4ae34283a06bd7492c82ac38a801402c0394a7e22ccbd29e3d9d",
+      "bytes": 4606097,
+      "reviewedManifestSha256": "f1ffbb69699e404394b237a02198a87dee3384026174ab89d3d008c9445b8663"
     },
     "pricing": {
       "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
       "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-      "servingDiffSha256": "1c0599c3e4eecace6e5e93dd5c1b1b10de5ef90239d7799b2b1903d1e166aba3",
+      "servingDiffSha256": "82241c3db27dbeb5e919b6f18239fc6acdba573124f5b1e6ca7e4bbb50c539cc",
       "files": 590
     }
   },
   "changeFromFailedV6": {
     "sha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
-    "files": 14,
+    "files": 15,
     "runtimeFiles": [
       {
         "path": "apps/web/lib/catalog/japan-drive.ts",
@@ -45,8 +45,8 @@
         "sha256": "6ee8d524f26aecacf766a005c48e211f3e274d9daa1e74b1065d222b2bf555f5"
       }
     ],
-    "testFiles": 10,
-    "workflowChange": "Only branch/ref selection changes to the new isolated V7 branch; existing native gates are unchanged."
+    "testFiles": 11,
+    "workflowChange": "Only the isolated branch/ref and inclusion of the complete source-selection test file in the existing required native gate; no gate is removed."
   },
   "behavior": {
     "sourceQuery": "The existing ordinary Japan query is used with all non-drive parameters preserved. Drive no longer changes the supplier PRIV predicate or heavy-vehicle predicate.",
@@ -113,20 +113,20 @@
     "localTestsLogSha256": "54df70ba6b305a58f44e048f2e601a3e504bb7ec60ecdfabfbd9ca125ddda044",
     "independentRuntimeReviewSha256": "a5258b581bcdaf521a829258eaf2b797252e8a73d0e9cab43dc0874a85fe84ec",
     "rootSourceReviewSha256": "6b293a452e01bd30d536417aa33ec5351d7de7989ef39371bc68aaea7a6f8f0e",
-    "sourceBindingsReportSha256": "97cd316242575aa3dfc9588567a54632fc15f7e7de9fe79fe5c6ffc16e809c37"
+    "sourceBindingsReportSha256": "8cf9a2ba88c0d44c764473289f99c445c2ef680dc098ccf9ab29ed72069cd52d"
   },
   "nativeCi": {
-    "runId": "48047706570",
-    "runNumber": 8,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48047706570",
-    "headSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+    "runId": "48053955745",
+    "runNumber": 9,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48053955745",
+    "headSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "attempt": 1,
+    "jobId": "147434502894",
     "status": "completed",
     "conclusion": "success",
-    "updatedAt": "2026-12-08T11:15:33Z",
+    "updatedAt": "2026-12-08T11:54:22Z",
     "actualArtifactAudit": "passed",
-    "attempt": 1,
-    "jobId": "147413057918",
-    "coreTests": 126,
+    "coreTests": 164,
     "countAndFailureDiagnosticTests": 31,
     "pythonRegistryTests": 25,
     "webAndEngineTypecheckPassed": true,
@@ -136,120 +136,20 @@
     },
     "externalRequests": 0,
     "artifact": {
-      "id": 16160409888,
-      "bytes": 663220,
-      "sha256": "877c8e9dbb25fda115bfd25aed2c1521c22344a9923cae767afaf46102c2df71",
+      "id": 16163792880,
+      "bytes": 662811,
+      "sha256": "af2561d9aff06203dacd0ca312b9509cb2a92a592da6fb856fedfca0410dbfb8",
       "files": 12,
       "fullyDecodedPngs": 10
     },
-    "artifactAuditSha256": "05ad65e068e4a5a44d768f95c4f1ec26af023ec8e3fc30cc14a3677640b7a887",
-    "jobLogSha256": "3c4f2e2eae9c38eed289b3676e969f3b98e35f32f90b3e1487876e0472bc0b71",
+    "artifactAuditSha256": "6e214db4deb8d0d4248964b2e3f4402d40a1c790e698b7774384da963cc025d2",
+    "jobLogSha256": "e7880a6d86ed67dae42eaf6f4bb605aad594536de6332433082e319cb64a89c8",
     "evidenceScope": "Actual native CI archive audited without browser reruns or provider/site requests. Synthetic native fixtures do not establish production acceptance."
   },
   "controller": {
     "status": "required_ci_pending",
-    "sourceBaseSha": "5b3b02b60235564efa0c7beb1440f1595efed787",
-    "sourceFiles": [
-      ".github/operations/catalog-next/china-code-serving-plan.json",
-      "scripts/catalog-next/japan-drive-code-scope.mjs",
-      "scripts/catalog-next/korea-data-host.py",
-      "scripts/catalog-next/parser-market-data-host.py",
-      "scripts/catalog-next/release-host.py",
-      "scripts/catalog-next/uae-data-host.py",
-      "tests/catalog-next-japan-drive-code127-terminal-history.test.mjs"
-    ],
-    "sourcePatchSha256": "d00c1d467e67d8452e3af82e8ccc4ba1a400a431c6cb58e2c2087d59cc625ab2",
-    "sourceManifestSha256": "8592e2dc0f45c2be0fa90273c20658f87e8094d6cf0276cf1a8a0b2e107ab0c8",
-    "independentReviewSha256": "845b8262ecc39ca1e993133a123ee13601dc8f9228233cc00caacc74740444a2",
-    "localVerification": {
-      "status": "passed-after-exact-environment-restoration",
-      "nodeUniqueTestsPassed": 196,
-      "pythonTestsPassed": 47,
-      "remainingFailures": 0,
-      "sourceEditsAfterFreeze": 0,
-      "nodeAttempts": [
-        {
-          "path": "controller-v7-focused-tests.tap",
-          "sha256": "7eecbb9b40b2b34b3d0078d4f1795cc5458d4067b53fcf140839632fc73594e3",
-          "tests": 184,
-          "pass": 181,
-          "fail": 3,
-          "cancelled": 0,
-          "skipped": 0,
-          "todo": 0,
-          "passedNamedTests": 181
-        },
-        {
-          "path": "controller-v7-continuity-restored.tap",
-          "sha256": "3d70b3cbdecc1e9d82109c32eac605d825a9ee0779884f8d7fe2917fd8736461",
-          "tests": 15,
-          "pass": 12,
-          "fail": 3,
-          "cancelled": 0,
-          "skipped": 0,
-          "todo": 0,
-          "passedNamedTests": 12
-        },
-        {
-          "path": "controller-v7-continuity-final-cases.tap",
-          "sha256": "3e633f4aa545eadb5114760ac044b65a74a3d6d034e6bcfd898ed644d1e1d983",
-          "tests": 3,
-          "pass": 3,
-          "fail": 0,
-          "cancelled": 0,
-          "skipped": 0,
-          "todo": 0,
-          "passedNamedTests": 3
-        }
-      ],
-      "pythonSuites": [
-        {
-          "path": "tests/catalog-next-korea-data-host.test.py",
-          "exitCode": 0,
-          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-korea-data-host-tests.log",
-          "logSha256": "f87695e5909b5106f323095c06d6640b469082de8ec76ff51592fd962f72b4f2",
-          "summary": [
-            "................",
-            "----------------------------------------------------------------------",
-            "Ran 16 tests in 0.140s",
-            "",
-            "OK"
-          ]
-        },
-        {
-          "path": "tests/catalog-next-uae-data-host.test.py",
-          "exitCode": 0,
-          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-uae-data-host-tests.log",
-          "logSha256": "f38b8b17b07549e54649621bf6c346a586c14ead0a923a2952aba63bce542b0f",
-          "summary": [
-            "................",
-            "----------------------------------------------------------------------",
-            "Ran 16 tests in 0.124s",
-            "",
-            "OK"
-          ]
-        },
-        {
-          "path": "tests/catalog-next-parser-market-data-host.test.py",
-          "exitCode": 0,
-          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-parser-market-data-host-tests.log",
-          "logSha256": "230cb691b1a16152d4042f440660abba4a41c39099138909f062acc697ac38ab",
-          "summary": [
-            "...............",
-            "----------------------------------------------------------------------",
-            "Ran 15 tests in 0.086s",
-            "",
-            "OK"
-          ]
-        }
-      ],
-      "environmentCorrections": [
-        "Restored exact tracked extensionless TypeScript import closure and used the project tsx/offline-fetch loaders for the three unloaded continuity modules.",
-        "Restored unchanged korea-serving-plan.json and uae-serving-plan.json, then reran only the three remaining missing-input cases."
-      ],
-      "priorFailuresPreserved": true
-    },
     "requiredCi": null,
+    "sourceBaseSha": "35926c4b8dd2dbbc8f16064ad5079670d037ae68",
     "terminalHistory": {
       "scope": "Exact resolved CODE127 rollback/failed-image cleanup revalidation only; no deployment/start/recovery authority for failed5788. CODE125 and CODE126 pins remain unchanged.",
       "actualRawImageSha256": "1467277234e157f52c318acca47fde7bf453c9c9148d138aeea88487d69866d1",
@@ -262,7 +162,34 @@
       "independentReviewSha256": "f0b5eda6a689efe550cba2b080de628332627310cc48f857ae64605626e09fb5"
     },
     "closedGalleryPreparation": "The saved gallery sibling profiles, repair preparation and their parent relationships remain unchanged. Their separate installers stay closed to unreviewed readers.",
-    "sourceTreeManifestSha256": "ef5443249dfd486a8e2911c53f103e660965aa3953b6afbcc5bb4e59fb7281d9"
+    "sourceFiles": [
+      ".github/operations/catalog-next/china-code-serving-plan.json",
+      "scripts/catalog-next/japan-drive-code-scope.mjs",
+      "scripts/catalog-next/korea-data-host.py",
+      "scripts/catalog-next/parser-market-data-host.py",
+      "scripts/catalog-next/release-host.py",
+      "scripts/catalog-next/uae-data-host.py"
+    ],
+    "sourcePatchSha256": "004e7171ecd0fbe5d5576e5815b721bf3569d03a06cf669f945e091b29a9083b",
+    "sourceManifestSha256": "94fc3b6f325e8193dcc690668584cce97b700f5872d754ab6818954797536286",
+    "independentReviewSha256": "9ba6ad3b1d8dc545f417b3066aa5ef090b9778aed9e1798d4211e2bb86436a7f",
+    "localVerification": {
+      "status": "passed",
+      "command": "node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/catalog-next-japan-drive-code.test.mjs",
+      "exitCode": 0,
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 6237.369192,
+      "log": "/tmp/avtocena-78-controller-v7-r2/controller-v7-r2-focused.tap",
+      "logSha256": "91580a26f3a1713679799c6eec668e3d2d964c9f5cf712c80f75c1f623c3a096",
+      "sourceUnchangedAfterGate": true,
+      "prior196TestsRerun": false,
+      "nativeGitVerification": "root-provided exact Git bindings; full exact source verification remains required-controller-CI"
+    }
   },
   "productionAcceptance": false,
   "actualRelease": null,
@@ -284,5 +211,272 @@
       "pending": 2
     },
     "releasePreservation": "Japan code_preflight reads and rechecks the actual accepted Georgia pointer under the runtime lock; plan.georgiaTarget binds acceptance to that snapshot. Later pointer changes fail closed."
+  },
+  "priorCandidate": {
+    "runtime": {
+      "sha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+      "tree": "6a73566ffe54352aa2222cae458aeebd0af43566",
+      "parent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "branch": "work/japan-drive-20261208-v7",
+      "fullDeltaFromRetained": {
+        "files": 130,
+        "sha256": "acd59f49752de75bf3f099d4648dcd46cceb8adb0d17704fee20b8099bf21fd1",
+        "bytes": 4604589,
+        "reviewedManifestSha256": "43ae443ad52aab1b3a3367dc97fbbd78456b5ebffee040a56b4a331381e2f3f3"
+      },
+      "pricing": {
+        "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+        "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+        "servingDiffSha256": "1c0599c3e4eecace6e5e93dd5c1b1b10de5ef90239d7799b2b1903d1e166aba3",
+        "files": 590
+      }
+    },
+    "nativeCi": {
+      "runId": "48047706570",
+      "runNumber": 8,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48047706570",
+      "headSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+      "status": "completed",
+      "conclusion": "success",
+      "updatedAt": "2026-12-08T11:15:33Z",
+      "actualArtifactAudit": "passed",
+      "attempt": 1,
+      "jobId": "147413057918",
+      "coreTests": 126,
+      "countAndFailureDiagnosticTests": 31,
+      "pythonRegistryTests": 25,
+      "webAndEngineTypecheckPassed": true,
+      "browserCases": {
+        "drive": 6,
+        "sharedLinks": 10
+      },
+      "externalRequests": 0,
+      "artifact": {
+        "id": 16160409888,
+        "bytes": 663220,
+        "sha256": "877c8e9dbb25fda115bfd25aed2c1521c22344a9923cae767afaf46102c2df71",
+        "files": 12,
+        "fullyDecodedPngs": 10
+      },
+      "artifactAuditSha256": "05ad65e068e4a5a44d768f95c4f1ec26af023ec8e3fc30cc14a3677640b7a887",
+      "jobLogSha256": "3c4f2e2eae9c38eed289b3676e969f3b98e35f32f90b3e1487876e0472bc0b71",
+      "evidenceScope": "Actual native CI archive audited without browser reruns or provider/site requests. Synthetic native fixtures do not establish production acceptance."
+    },
+    "controller": {
+      "sourceSha": "35926c4b8dd2dbbc8f16064ad5079670d037ae68",
+      "tree": "933dac5d5d57a12f0367afb9ad487f714e89f2f9",
+      "validation": {
+        "status": "required_ci_pending",
+        "sourceBaseSha": "5b3b02b60235564efa0c7beb1440f1595efed787",
+        "sourceFiles": [
+          ".github/operations/catalog-next/china-code-serving-plan.json",
+          "scripts/catalog-next/japan-drive-code-scope.mjs",
+          "scripts/catalog-next/korea-data-host.py",
+          "scripts/catalog-next/parser-market-data-host.py",
+          "scripts/catalog-next/release-host.py",
+          "scripts/catalog-next/uae-data-host.py",
+          "tests/catalog-next-japan-drive-code127-terminal-history.test.mjs"
+        ],
+        "sourcePatchSha256": "d00c1d467e67d8452e3af82e8ccc4ba1a400a431c6cb58e2c2087d59cc625ab2",
+        "sourceManifestSha256": "8592e2dc0f45c2be0fa90273c20658f87e8094d6cf0276cf1a8a0b2e107ab0c8",
+        "independentReviewSha256": "845b8262ecc39ca1e993133a123ee13601dc8f9228233cc00caacc74740444a2",
+        "localVerification": {
+          "status": "passed-after-exact-environment-restoration",
+          "nodeUniqueTestsPassed": 196,
+          "pythonTestsPassed": 47,
+          "remainingFailures": 0,
+          "sourceEditsAfterFreeze": 0,
+          "nodeAttempts": [
+            {
+              "path": "controller-v7-focused-tests.tap",
+              "sha256": "7eecbb9b40b2b34b3d0078d4f1795cc5458d4067b53fcf140839632fc73594e3",
+              "tests": 184,
+              "pass": 181,
+              "fail": 3,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "passedNamedTests": 181
+            },
+            {
+              "path": "controller-v7-continuity-restored.tap",
+              "sha256": "3d70b3cbdecc1e9d82109c32eac605d825a9ee0779884f8d7fe2917fd8736461",
+              "tests": 15,
+              "pass": 12,
+              "fail": 3,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "passedNamedTests": 12
+            },
+            {
+              "path": "controller-v7-continuity-final-cases.tap",
+              "sha256": "3e633f4aa545eadb5114760ac044b65a74a3d6d034e6bcfd898ed644d1e1d983",
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0,
+              "passedNamedTests": 3
+            }
+          ],
+          "pythonSuites": [
+            {
+              "path": "tests/catalog-next-korea-data-host.test.py",
+              "exitCode": 0,
+              "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-korea-data-host-tests.log",
+              "logSha256": "f87695e5909b5106f323095c06d6640b469082de8ec76ff51592fd962f72b4f2",
+              "summary": [
+                "................",
+                "----------------------------------------------------------------------",
+                "Ran 16 tests in 0.140s",
+                "",
+                "OK"
+              ]
+            },
+            {
+              "path": "tests/catalog-next-uae-data-host.test.py",
+              "exitCode": 0,
+              "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-uae-data-host-tests.log",
+              "logSha256": "f38b8b17b07549e54649621bf6c346a586c14ead0a923a2952aba63bce542b0f",
+              "summary": [
+                "................",
+                "----------------------------------------------------------------------",
+                "Ran 16 tests in 0.124s",
+                "",
+                "OK"
+              ]
+            },
+            {
+              "path": "tests/catalog-next-parser-market-data-host.test.py",
+              "exitCode": 0,
+              "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-parser-market-data-host-tests.log",
+              "logSha256": "230cb691b1a16152d4042f440660abba4a41c39099138909f062acc697ac38ab",
+              "summary": [
+                "...............",
+                "----------------------------------------------------------------------",
+                "Ran 15 tests in 0.086s",
+                "",
+                "OK"
+              ]
+            }
+          ],
+          "environmentCorrections": [
+            "Restored exact tracked extensionless TypeScript import closure and used the project tsx/offline-fetch loaders for the three unloaded continuity modules.",
+            "Restored unchanged korea-serving-plan.json and uae-serving-plan.json, then reran only the three remaining missing-input cases."
+          ],
+          "priorFailuresPreserved": true
+        },
+        "requiredCi": null,
+        "terminalHistory": {
+          "scope": "Exact resolved CODE127 rollback/failed-image cleanup revalidation only; no deployment/start/recovery authority for failed5788. CODE125 and CODE126 pins remain unchanged.",
+          "actualRawImageSha256": "1467277234e157f52c318acca47fde7bf453c9c9148d138aeea88487d69866d1",
+          "restoredHistoryTests": {
+            "passed": 105,
+            "failed": 0,
+            "skipped": 0,
+            "logSha256": "07ff3963554f1e5037dc1fbd609fd4ff59ce21f96f5002928939e4ffa7b5234f"
+          },
+          "independentReviewSha256": "f0b5eda6a689efe550cba2b080de628332627310cc48f857ae64605626e09fb5"
+        },
+        "closedGalleryPreparation": "The saved gallery sibling profiles, repair preparation and their parent relationships remain unchanged. Their separate installers stay closed to unreviewed readers.",
+        "sourceTreeManifestSha256": "ef5443249dfd486a8e2911c53f103e660965aa3953b6afbcc5bb4e59fb7281d9"
+      },
+      "requiredCi": {
+        "runId": "48050908146",
+        "runNumber": 369,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48050908146",
+        "status": "completed",
+        "conclusion": "failure",
+        "updatedAt": "2026-12-08T11:45:57Z",
+        "controllerTests": {
+          "tests": 8101,
+          "passed": 8068,
+          "failed": 0,
+          "skipped": 33
+        },
+        "nativeTests": {
+          "tests": 1265,
+          "passed": 1264,
+          "failed": 1,
+          "skipped": 0,
+          "durationMs": 77574.305566
+        },
+        "firstFailure": {
+          "testFile": "tests/japan-source-selection.test.ts",
+          "line": 243,
+          "testName": "selection heavy scope stays distinct in cache while ordinary and drive predicates remain unchanged",
+          "assertion": "assert(ajesQuery({table:'stats',drive:'awd'}).sql.includes(drive))",
+          "actual": false,
+          "expected": true,
+          "error": "ERR_ASSERTION"
+        },
+        "browserStages": [
+          {
+            "number": 9,
+            "name": "Verify Japan shared links and readable filter themes with real components",
+            "conclusion": "success"
+          },
+          {
+            "number": 10,
+            "name": "Verify Japan drive classification and filter sharing with real components",
+            "conclusion": "success"
+          },
+          {
+            "number": 11,
+            "name": "Verify saved Georgia recommendations with real components",
+            "conclusion": "success"
+          },
+          {
+            "number": 12,
+            "name": "Verify all saved Georgia gallery photos with real components",
+            "conclusion": "skipped"
+          },
+          {
+            "number": 13,
+            "name": "Verify saved Georgia catalog and detail with controlled real components",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": {
+          "metadataCount": 4,
+          "downloaded": false,
+          "auditStatus": "not performed: required CI failed; awaiting successor"
+        },
+        "releaseGatePassed": false,
+        "summarySha256": "a7a0d2fb9d81f70067dcea9d61c0360fcf562b62b6f52b179b1516fd63277a29",
+        "jobLogSha256": "2c91958b33866507a5c42b2e5179e2c84aeab84404343e7a4dfe8dad3939f0f7"
+      }
+    }
+  },
+  "r2Correction": {
+    "priorNativeSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+    "applicationBytesUnchanged": true,
+    "files": [
+      {
+        "path": "tests/japan-source-selection.test.ts",
+        "beforeBlob": "ade7504fe51eb4a9c28f9120066cbd4345c27627",
+        "afterBlob": "38b2a02a54f200f6d9d34c2ac7e8d749b6300034",
+        "bytes": 43309,
+        "sha256": "186a6a53a017637700caeaab537b5dcd092b45ce837ac05cd3ad63faabdf7b44"
+      },
+      {
+        "path": ".github/workflows/verify-japan-drive-native.yml",
+        "beforeBlob": "1976c6874a6d1e10fc802923d527544c6f038a46",
+        "afterBlob": "2642ea3fd99e1917d710bdc1139d56b88a623fbc",
+        "bytes": 3340,
+        "sha256": "cd44410b0301f43c7800c5f50cf25ccb7fe9c67ef2dfaae68a61a126d04f2fe8"
+      }
+    ],
+    "scope": "Replace only the stale legacy-heavy SQL assertion with exact ordinary SQL equality and rename its case. Preserve every other assertion. Include the full 38-case file in the existing native gate.",
+    "localTests": {
+      "tests": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "8ffc5c2381c1f03fefec4b77190acee929991b3431261ed843ac134281da770a"
+    },
+    "independentReviewSha256": "51ec4945fb59d6ec8a532cbbf38668ce70997dd0d9da564f8427902f25a108ca"
   }
 }
