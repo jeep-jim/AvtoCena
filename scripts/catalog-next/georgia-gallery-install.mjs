@@ -7,6 +7,7 @@ import {GEORGIA_GALLERY_CAPTURE_PARENT} from './georgia-gallery-capture-entry.mj
 import {GEORGIA_FIELD_PARENT_FILES} from './georgia-field-entry.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady}
  from './georgia-recommendations-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 
 export const GEORGIA_GALLERY_INSTALL_OPERATION='install-georgia-saved-galleries-v1';
 export const GEORGIA_GALLERY_INSTALL_PLAN='.github/operations/catalog-next/georgia-gallery-install-plan.json';
@@ -22,6 +23,22 @@ const freeze=value=>{if(value&&typeof value==='object'){for(const child of Objec
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt',
  'sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
+const reviewedJapanReader=Object.freeze({runtimeSha:'82ae8799aaca9152a588c0abd8a71c2f7318c327',
+ runtimeTree:'a7e004403909abf75a71e80781f97bc9dd18af53',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME});
+
+/** This exact successor retains the same 37-module saved Georgia reader as
+ * the reviewed f0 runtime. This is source compatibility, not runtime acceptance:
+ * the plan still pins one runtime and the native cycle must observe that exact
+ * serving runtime before restoring or installing the saved photo generation. */
+export function georgiaGalleryInstallServingRuntimeShas(){
+ const values=[],matches=(proof,pin)=>Object.entries(pin).every(([key,value])=>proof?.[key]===value);
+ if(georgiaRecommendationsBindingReady()
+  &&GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME)
+  values.push(GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME);
+ if(values.length&&japanDriveBindingReady()&&matches(JAPAN_DRIVE_EXACT_SOURCE_PROOF,reviewedJapanReader))
+  values.push(reviewedJapanReader.runtimeSha);
+ return Object.freeze(values);
+}
 
 /** The only installable predecessor is the actual accepted FIELD generation.
  * The candidate is armed separately with a native preparation receipt. Neither
@@ -29,8 +46,7 @@ const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot'
 export function validateGeorgiaGalleryInstallPlan(value,{plan,preparationPlan}={}){
  need(exact(value,['version','kind','market','previous','candidate','servingRuntimeSha'])&&value.version===1
   &&value.kind==='georgia-saved-gallery-install-v1'&&value.market==='georgia'
-  &&value.servingRuntimeSha===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME
-  &&georgiaRecommendationsBindingReady()&&GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha===value.servingRuntimeSha
+  &&georgiaGalleryInstallServingRuntimeShas().includes(value.servingRuntimeSha)
   &&plan?.market==='georgia'&&plan.runtimeSha==='21abbc5081cfda6175d237fd3a3b11c0d6b7194b'
   &&preparationPlan?.runtimeSha===GEORGIA_GALLERY_INSTALL_PREVIOUS.runtimeSha,'plan');
  need(value.previous!==null&&value.candidate!==null,'unarmed');

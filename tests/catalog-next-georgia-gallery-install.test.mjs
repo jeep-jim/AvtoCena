@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {galleryInstallFixture} from './helpers/georgia-gallery-install-fixture.mjs';
 import {GEORGIA_GALLERY_INSTALL_OPERATION,GEORGIA_GALLERY_INSTALL_PLAN,GEORGIA_GALLERY_INSTALL_PREVIOUS,
  GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,GEORGIA_GALLERY_INSTALL_FILES,validateGeorgiaGalleryInstallPlan,
- readGeorgiaGalleryInstallPlan,restoreGeorgiaGalleryInstallEvidence} from '../scripts/catalog-next/georgia-gallery-install.mjs';
+ georgiaGalleryInstallServingRuntimeShas,readGeorgiaGalleryInstallPlan,restoreGeorgiaGalleryInstallEvidence} from '../scripts/catalog-next/georgia-gallery-install.mjs';
 import {restoreGeorgiaCycleGeneration,readGeorgiaCyclePlans} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {parserMarketInstallFiles} from '../scripts/catalog-next/parser-market-cycle.mjs';
@@ -21,7 +21,7 @@ function reviewedPlan(){const previous=structuredClone(GEORGIA_GALLERY_INSTALL_P
 const replacement=f=>({version:1,kind:'georgia-saved-gallery-install-v1',market:'georgia',
  previous:f.parent.reference,candidate:f.candidate.reference,servingRuntimeSha:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME});
 
-test('only exact FIELD predecessor, distinct sealed candidate and actual recommendations runtime can arm the gallery plan',()=>{
+test('only exact FIELD predecessor, distinct sealed candidate and an explicitly reviewed compatible runtime can validate the gallery plan',()=>{
  assert.equal(GEORGIA_GALLERY_INSTALL_OPERATION,'install-georgia-saved-galleries-v1');
  const input=reviewedPlan(),checked=validateGeorgiaGalleryInstallPlan(input,{plan,preparationPlan});
  assert.deepEqual(checked,input);assert.ok(Object.isFrozen(checked)&&Object.isFrozen(checked.previous.owner));
@@ -33,11 +33,28 @@ test('only exact FIELD predecessor, distinct sealed candidate and actual recomme
   ...['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'].map(key=>v=>{v.candidate[key]=
    key==='sourceRoot'?'catalog/market-rebuild/v1/georgia/runs/999/1/source/':key==='runtimeSha'?'a'.repeat(40):
     key==='sourceReceiptSha256'?'a'.repeat(64):'2026-01-01T00:00:00.000Z';}),
-  ...[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,'a'.repeat(40),plan.runtimeSha].map(sha=>v=>{v.servingRuntimeSha=sha;})]){
+  ...['6596aced647235fa4cc80b48cd941f30e4878c82','28beb327a355a9591f30e7f508487c83f06d2d35',
+   'a'.repeat(40),plan.runtimeSha].map(sha=>v=>{v.servingRuntimeSha=sha;})]){
   const value=reviewedPlan();change(value);assert.throws(()=>validateGeorgiaGalleryInstallPlan(value,{plan,preparationPlan}));
  }
  for(const options of [{plan:{...plan,market:'green'},preparationPlan},{plan,preparationPlan:{runtimeSha:'a'.repeat(40)}}])
   assert.throws(()=>validateGeorgiaGalleryInstallPlan(reviewedPlan(),options),/gallery_install_plan/);
+});
+
+test('saved photo data admits only the reviewed exact Japan V5 successor in addition to f0',()=>{
+ const japan='82ae8799aaca9152a588c0abd8a71c2f7318c327';
+ assert.equal(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,japan);
+ assert.equal(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeTree,'a7e004403909abf75a71e80781f97bc9dd18af53');
+ const choices=georgiaGalleryInstallServingRuntimeShas();
+ assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,japan]);assert.ok(Object.isFrozen(choices));
+ for(const servingRuntimeSha of choices){
+  const checked=validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha},{plan,preparationPlan});
+  assert.equal(checked.servingRuntimeSha,servingRuntimeSha);assert.equal(checked.candidate.runtimeSha,GEORGIA_GALLERY_INSTALL_PREVIOUS.runtimeSha);
+  assert.equal(checked.candidate.pricingAsOf,GEORGIA_GALLERY_INSTALL_PREVIOUS.pricingAsOf);
+  assert.deepEqual(checked.previous,GEORGIA_GALLERY_INSTALL_PREVIOUS);
+ }
+ assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),
+  servingRuntimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef'},{plan,preparationPlan}),/gallery_install_plan/);
 });
 
 test('the shipped plan has a real FIELD parent and no unreviewed candidate; the reader rejects unsafe input',async t=>{
