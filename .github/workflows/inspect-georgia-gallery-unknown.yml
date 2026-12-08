@@ -26,6 +26,7 @@ jobs:
         run: |
           node scripts/catalog-next/inspect-georgia-gallery-unknown.mjs --verify
           node --check scripts/catalog-next/inspect-georgia-gallery-unknown.mjs
+          node --check scripts/catalog-next/georgia-gallery-unknown-scoped-facts.mjs
           node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-inspect-georgia-gallery-unknown.test.mjs tests/readonly-marker-invocation.test.mjs
       - name: Read three own immutable files and classify saved unknown responses
         env:
@@ -38,12 +39,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          node scripts/catalog-next/inspect-georgia-gallery-unknown.mjs --inspect > georgia-gallery-unknown-readonly.json
+          node scripts/catalog-next/inspect-georgia-gallery-unknown.mjs --inspect > georgia-gallery-unknown-readonly-v2.json
       - name: Preserve only safe IDs, hashes, counts and typed parser reasons
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-gallery-unknown-readonly
-          path: georgia-gallery-unknown-readonly.json
+          name: georgia-gallery-unknown-readonly-v2
+          path: georgia-gallery-unknown-readonly-v2.json
           if-no-files-found: ignore
           retention-days: 14

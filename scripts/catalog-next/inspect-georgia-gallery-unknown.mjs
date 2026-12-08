@@ -8,6 +8,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
+import {georgiaGalleryUnknownScopedFacts} from './georgia-gallery-unknown-scoped-facts.mjs';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url)),MiB=1024**2,PART=8*MiB;
@@ -137,12 +138,12 @@ function diagnostics(bytes){
   // Counts describe saved markup only. They never authorize photos or infer
   // that an advertisement is sold, removed or currently available.
   const s=bytes.toString('utf8'),families=new Set([...s.matchAll(/\/system\/car\/photos\/(\d{3}\/\d{3}\/\d{3})\//g)].map(m=>m[1]));
-  return {documentPhotoFamilies:families.size,galleryContainers:[...s.matchAll(/\bdata-gallery(?=\s|=|>)/g)].length,
+  return {documentPhotoFamilies:families.size,galleryContainers:[...s.matchAll(/\bdata-gallery(?=\s|=|\/?>)/g)].length,
     originalJpgReferences:[...s.matchAll(/\/original\.jpg(?:[?"'\s<]|$)/gi)].length,
     otherOriginalFormatReferences:[...s.matchAll(/\/original\.(?:jpeg|png|webp|avif)(?:[?"'\s<]|$)/gi)].length,
-    galleryCountAttributes:[...s.matchAll(/\bdata-gallery-count(?=\s|=|>)/g)].length,
-    galleryMainAttributes:[...s.matchAll(/\bdata-gallery-main(?=\s|=|>)/g)].length,
-    galleryThumbAttributes:[...s.matchAll(/\bdata-gallery-thumbs(?=\s|=|>)/g)].length};
+    galleryCountAttributes:[...s.matchAll(/\bdata-gallery-count(?=\s|=|\/?>)/g)].length,
+    galleryMainAttributes:[...s.matchAll(/\bdata-gallery-main(?=\s|=|\/?>)/g)].length,
+    galleryThumbAttributes:[...s.matchAll(/\bdata-gallery-thumbs(?=\s|=|\/?>)/g)].length};
 }
 export function inspectGalleryUnknownRecord(line,summary,{legacyCandidateIds=new Set()}={}){
   need(typeof line==='string'&&Buffer.byteLength(line)<=MAX_LINE_BYTES&&object(summary)&&hash(line)===summary.journalLineSha256,'journal_line');
@@ -162,10 +163,12 @@ export function inspectGalleryUnknownRecord(line,summary,{legacyCandidateIds=new
       need(isVerifiedAutoPapaGallery(gallery),'parser_authority');parserAccepted=true;parsedImages=gallery.images.length;
     }catch(error){need(/^georgia_autopapa_gallery_[a-z_]{2,80}$/.test(error?.message??''),'unexpected_parser_error');parserErrorCode=error.message;}
   }
+  const scopedFacts=['georgia_autopapa_gallery_gallery_count','georgia_autopapa_gallery_gallery_slides'].includes(parserErrorCode)
+    ?georgiaGalleryUnknownScopedFacts({bytes,sourceUrl:row.sourceUrl,expectedFailure:parserErrorCode}):null;
   return {offerId:row.offerId,sourceOfferId:row.sourceOfferId,observedAt:row.observedAt,httpStatus:row.httpStatus,
     bodyBytes:row.body.bytes,bodySha256:row.body.sha256,journalLineSha256:summary.journalLineSha256,
     classification:row.httpStatus===302?'unfollowed_redirect_unknown':parserAccepted?'saved_parser_now_accepts':'saved_parser_rejected',
-    parserErrorCode,parserAccepted,parsedImages,markup:diagnostics(bytes),legacyStrictCandidate:legacyCandidateIds.has(row.offerId),
+    parserErrorCode,parserAccepted,parsedImages,markup:diagnostics(bytes),scopedFacts,legacyStrictCandidate:legacyCandidateIds.has(row.offerId),
     availabilityEstablished:false,inventoryRemovalAuthority:false};
 }
 export async function projectGalleryUnknownArchive({paths,legacyCandidateIds,pins=PINS}={}){
@@ -183,19 +186,20 @@ export async function projectGalleryUnknownArchive({paths,legacyCandidateIds,pin
     &&evidence.policy==='replace_verified_gallery_preserve_all_other_fields_v1'&&same(evidence.photoSource,pins.photoSource)
     &&same(evidence.coverage,pins.coverage)&&evidence.published===false&&evidence.publicationAuthority===false
     &&Array.isArray(evidence.records)&&evidence.records.length===pins.rows,'evidence_binding');
-  const unknown=[],seen=new Set(),reasonCounts={},httpStatuses={},sum=createHash('sha256');let index=0,totalBytes=0,complete=0,images=0;
+  const unknown=[],seen=new Set(),reasonCounts={},scopedFailureCounts={},httpStatuses={},sum=createHash('sha256');let index=0,totalBytes=0,complete=0,images=0;
   for await(const line of lines(paths['PHOTO_GALLERY_SOURCE.ndjson'])){
     const summary=evidence.records[index++],raw=Buffer.from(line+'\n');sum.update(raw);totalBytes+=raw.length;
     need(summary&&hash(line)===summary.journalLineSha256&&ID.test(summary.offerId??'')&&!seen.has(summary.offerId),'record_census');seen.add(summary.offerId);
     if(summary.galleryComplete===true){need(summary.httpStatus===200&&natural(summary.imageCount)&&summary.imageCount>0,'complete_summary');complete++;images+=summary.imageCount;}
     else{const row=inspectGalleryUnknownRecord(line,summary,{legacyCandidateIds});unknown.push(row);
+      if(row.scopedFacts){const predicate=row.scopedFacts.firstFailingPredicate;scopedFailureCounts[predicate]=(scopedFailureCounts[predicate]??0)+1;}
       const reason=row.parserErrorCode??row.classification;reasonCounts[reason]=(reasonCounts[reason]??0)+1;httpStatuses[row.httpStatus]=(httpStatuses[row.httpStatus]??0)+1;}
   }
   need(index===pins.rows&&totalBytes===pins.photoSource.bytes&&sum.digest('hex')===pins.photoSource.sha256
     &&complete===pins.coverage.completeRows&&images===pins.coverage.images&&unknown.length===pins.coverage.retainedRows
     &&(httpStatuses[200]??0)===pins.coverage.parseFailureRows&&(httpStatuses[302]??0)===pins.coverage.httpFailureRows,'journal_census');
   unknown.sort((a,b)=>a.offerId.localeCompare(b.offerId));
-  return {rows:pins.rows,verifiedCompleteRows:complete,unknownRows:unknown.length,httpStatuses,reasonCounts,
+  return {rows:pins.rows,verifiedCompleteRows:complete,unknownRows:unknown.length,httpStatuses,reasonCounts,scopedFailureCounts,
     legacyStrictIntersection:{rows:unknown.filter(row=>row.legacyStrictCandidate).length,
       offerIds:unknown.filter(row=>row.legacyStrictCandidate).map(row=>row.offerId),legacyCandidateRows:pins.legacyCandidateRows,
       legacyReportSha256:pins.legacyReportSha256,legacyCandidateIdsSha256:pins.legacyCandidateIdsSha256},records:unknown,
@@ -205,7 +209,7 @@ export async function projectGalleryUnknownArchive({paths,legacyCandidateIds,pin
 
 export async function inspectGalleryUnknown({plan,environment=process.env,fetcher=fetch,clock=Date.now,scratch=os.tmpdir()}={}){
   checkedGalleryUnknownPlan(plan);const started=clock();let directory,reader,phase='configuration';
-  const report={version:1,kind:'georgia-gallery-unknown-readonly-v1',completed:false,generationId:PINS.generationId,
+  const report={version:2,kind:'georgia-gallery-unknown-readonly-v2',completed:false,generationId:PINS.generationId,
     manifestSha256:PINS.manifestSha256,receiptSha256:PINS.receiptSha256,selectedFiles:[{name:'GENERATION.json',sha256:PINS.manifestSha256},PINS.evidence,PINS.photoSource],
     parserSources:PINS.parserSources,scope:{...plan.constraints,maximumGets:MAX_GETS,maximumResponseBytes:MAX_RESPONSE_BYTES,maximumElapsedMs:MAX_ELAPSED_MS}};
   try{
@@ -225,8 +229,8 @@ export async function galleryUnknownMain({argv=process.argv.slice(2),root=ROOT,e
   try{
     need(argv.length===1&&['--verify','--inspect'].includes(argv[0]),'arguments');const invocation=verifyGalleryUnknownInvocation({root,environment});
     await verifyGalleryUnknownSources(root);const plan=checkedGalleryUnknownPlan(JSON.parse(await fs.readFile(path.join(root,PLAN),'utf8')));
-    if(argv[0]==='--verify'){output({version:1,kind:'georgia-gallery-unknown-readonly-v1',verified:true,generationId:PINS.generationId,selectedGenerationFiles:SELECTED_FILES});return 0;}
+    if(argv[0]==='--verify'){output({version:2,kind:'georgia-gallery-unknown-readonly-v2',verified:true,generationId:PINS.generationId,selectedGenerationFiles:SELECTED_FILES});return 0;}
     const report=await inspectGalleryUnknown({plan,environment,fetcher});report.invocation=invocation;output(report);return report.completed?0:1;
-  }catch{output({version:1,kind:'georgia-gallery-unknown-readonly-v1',completed:false,errorCode:'georgia_gallery_unknown_unavailable'});return 1;}
+  }catch{output({version:2,kind:'georgia-gallery-unknown-readonly-v2',completed:false,errorCode:'georgia_gallery_unknown_unavailable'});return 1;}
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1])process.exitCode=await galleryUnknownMain();

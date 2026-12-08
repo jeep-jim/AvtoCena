@@ -9,6 +9,7 @@ import {PINS,PLAN,SELECTED_FILES,MAX_LINE_BYTES,MAX_ELAPSED_MS,checkedGalleryUnk
   createGalleryUnknownReader,inspectGalleryUnknownRecord,projectGalleryUnknownArchive,galleryUnknownMain}
   from '../scripts/catalog-next/inspect-georgia-gallery-unknown.mjs';
 import {restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
+import {georgiaGalleryUnknownScopedFacts} from '../scripts/catalog-next/georgia-gallery-unknown-scoped-facts.mjs';
 
 const ROOT=path.resolve(new URL('..',import.meta.url).pathname),hash=value=>createHash('sha256').update(value).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value)),CANARY='PRIVATE_GALLERY_UNKNOWN_CANARY';
@@ -33,9 +34,10 @@ function record(id='900410',options={}){
     journalLineSha256:hash(line),attemptCount:1,galleryComplete:false,gallerySha256:null,imageCount:null};
   return {row,line,summary};
 }
-async function fixture({largeLine=false}={}){
-  const pins=structuredClone(PINS),first=largeLine?{html:html('900410',{boundary:false})+'<!--'+CANARY.repeat(4000)+'-->'}:{boundary:false},
-    items=[record('900410',first),record('900411',{canonical:false}),record('900412',{status:302}),record('900413')];
+async function fixture({largeLine=false,scopedFailures=false}={}){
+  const pins=structuredClone(PINS),first=scopedFailures?{count:'unknown'}:
+    largeLine?{html:html('900410',{boundary:false})+'<!--'+CANARY.repeat(4000)+'-->'}:{boundary:false},
+    items=[record('900410',first),record('900411',scopedFailures?{second:false}:{canonical:false}),record('900412',{status:302}),record('900413')];
   items[3].summary.galleryComplete=true;items[3].summary.imageCount=2;items[3].summary.gallerySha256=hash('fixture-gallery');
   const raw=Buffer.from(items.map(x=>x.line+'\n').join('')),coverage={eligibleRows:4,attemptedRows:4,completeRows:1,unavailableRows:0,
     transportFailureRows:0,challengeRows:0,httpFailureRows:1,parseFailureRows:2,unattemptedRows:0,changedRows:1,retainedRows:3,images:2,
@@ -177,4 +179,71 @@ test('projector rejects changed evidence, malformed raw census and wrong generat
 test('native entry rejects unverified invocation without opening private storage',async()=>{
   let requests=0;const outputs=[];const status=await galleryUnknownMain({argv:['--inspect'],environment:{},fetcher:async()=>{requests++;throw Error('forbidden');},output:v=>outputs.push(v)});
   assert.equal(status,1);assert.equal(requests,0);assert.equal(outputs[0].completed,false);assert.ok(!JSON.stringify(outputs).includes(CANARY));
+});
+
+function scoped(markup){const r=record('900410',{html:markup}),result=inspectGalleryUnknownRecord(r.line,r.summary);
+  assert.ok(result.scopedFacts);assert.equal(result.scopedFacts.productionFailureCode,result.parserErrorCode);
+  assert.equal(result.parserAccepted,false);assert.equal(result.scopedFacts.publicationAuthority,false);
+  for(const forbidden of [CANARY,'https://','autopapa.ge','<html','sourceUrl','base64','008/111/'])assert.ok(!JSON.stringify(result).includes(forbidden));
+  return result.scopedFacts;}
+test('V2 identifies each exact counter subpredicate while the production parser still rejects it',()=>{
+  const normal=html('900410'),cases=[
+    [normal.replace(/<span data-gallery-count>[^<]*<\/span>/,''),'counter_element_cardinality',0],
+    [normal.replace('</span>','</span><span data-gallery-count>1 / 2</span>'),'counter_element_cardinality',2],
+    [normal.replace('</span>',''),'counter_element_unclosed',1],
+    [html('900410',{count:'unknown'}),'counter_text_format',1],
+    [html('900410',{count:'1 / 99999999999999999999999'}),'declared_count_range',1],
+    [html('900410',{count:'3 / 2'}),'current_index_exceeds_declared',1],
+  ];
+  for(const [markup,predicate,elements]of cases){const facts=scoped(markup);
+    assert.equal(facts.productionFailureCode,'georgia_autopapa_gallery_gallery_count');
+    assert.equal(facts.firstFailingPredicate,predicate);assert.equal(facts.counter.elements,elements);assert.equal(facts.counter.contractPassed,false);}
+});
+test('V2 identifies button count, closure, ordinal and photo URL predicates separately',()=>{
+  const normal=html('900410'),cases=[
+    [html('900410',{second:false}),'button_count_mismatch'],
+    [normal.replace('</button>',''),'button_unclosed'],
+    [normal.replace('aria-label="2"','aria-label="1"'),'button_ordinal_mismatch'],
+    [normal.replace('data-full="'+photo(2)+'"','data-full="https://video.invalid/'+CANARY+'"'),'button_photo_binding'],
+  ];
+  for(const [markup,predicate]of cases){const facts=scoped(markup);
+    assert.equal(facts.productionFailureCode,'georgia_autopapa_gallery_gallery_slides');assert.equal(facts.firstFailingPredicate,predicate);
+    assert.equal(facts.counter.contractPassed,true);assert.equal(facts.counter.declaredPhotos,2);assert.equal(facts.main.elements,1);}
+  const invalid=scoped(cases[3][0]).thumbs.invalidButtons[0];assert.equal(invalid.dataFullPhotoRejection,'foreign_host');assert.equal(invalid.position,2);
+});
+test('V2 follows production short-circuit order and reports all failed button predicates without fixing them',()=>{
+  const markup=html('900410').replace('data-full="'+photo(1)+'"','data-full="https://video.invalid/'+CANARY+'"').replace('aria-label="2"','aria-label="1"');
+  const facts=scoped(markup);assert.equal(facts.firstFailingPredicate,'button_photo_binding');
+  assert.deepEqual(facts.failedPredicates,['button_ordinal_mismatch','button_photo_binding']);assert.equal(facts.thumbs.invalidButtonsTotal,2);
+  assert.equal(facts.thumbs.photoBindingFailures,1);assert.equal(facts.thumbs.ordinalMismatches,1);
+});
+test('V2 handles bare attributes before /> and scopes away script, style, comment and sibling galleries',()=>{
+  const markup=html('900410',{second:false}).replace('<img data-gallery-main src="'+photo(1)+'">','<img src="'+photo(1)+'" data-gallery-main/>')
+    .replace('</body>','<!--<div data-gallery><span data-gallery-count>9 / 9</span></div>-->'+ 
+      '<script>const fake="<div data-gallery><img data-gallery-main/></div>";</script>'+ 
+      '<style>.fake{content:"<div data-gallery></div>"}</style>'+ 
+      '<img data-gallery-main src="'+photo(9)+'"><span data-gallery-count>9 / 9</span></body>');
+  const r=record('900410',{html:markup}),out=inspectGalleryUnknownRecord(r.line,r.summary),facts=out.scopedFacts;
+  assert.equal(facts.firstFailingPredicate,'button_count_mismatch');assert.equal(facts.gallery.containers,1);
+  assert.equal(facts.counter.elements,1);assert.equal(facts.main.elements,1);assert.equal(facts.photos.scopedUniqueFamilies,1);
+  assert.ok(out.markup.galleryMainAttributes>=2); // lexical aggregate also counts the explicitly outside image
+});
+test('V2 exposes scoped photo-family ambiguity without exporting family IDs, raw attributes or URLs',()=>{
+  const markup=html('900410').replace('aria-label="2"','aria-label="7"').replace('<img src="'+photo(2)+'">','<img src="'+photo(3)+'">');
+  const facts=scoped(markup);assert.equal(facts.photos.scopedUniqueFamilies,3);assert.equal(facts.photos.directUniqueFamilies,2);
+  assert.equal(facts.thumbs.relatedFamilyMismatches,1);assert.equal(facts.thumbs.invalidButtons[0].relatedPhotoFamilies,2);
+  assert.equal(facts.thumbs.invalidButtons[0].directFamilyMatchesRelated,false);assert.match(facts.photos.orderedButtonFamiliesSha256,/^[a-f0-9]{64}$/);
+});
+test('V2 diagnostic helper cannot silently disagree with the unchanged production failure stage',()=>{
+  for(const [markup,expectedFailure]of [[html('900410',{second:false}),'georgia_autopapa_gallery_gallery_count'],
+    [html('900410',{count:'unknown'}),'georgia_autopapa_gallery_gallery_slides'],
+    [html('900410'),'georgia_autopapa_gallery_gallery_slides']]){
+    assert.throws(()=>georgiaGalleryUnknownScopedFacts({bytes:Buffer.from(markup),sourceUrl:sourceUrl('900410'),expectedFailure}),/stage_mismatch/);}
+});
+test('V2 aggregate counts reconcile exact scoped failures without changing archive or row census',async()=>{
+  const f=await fixture({scopedFailures:true});try{const result=await projectGalleryUnknownArchive(f);
+    assert.deepEqual(result.scopedFailureCounts,{counter_text_format:1,button_count_mismatch:1});
+    assert.equal(result.unknownRows,3);assert.equal(result.verifiedCompleteRows,1);assert.equal(result.records.filter(row=>row.scopedFacts!==null).length,2);
+    assert.equal(result.records.find(row=>row.httpStatus===302).scopedFacts,null);
+  }finally{await fs.rm(f.directory,{recursive:true,force:true});}
 });
