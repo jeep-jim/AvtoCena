@@ -219,6 +219,7 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  snapshot=freeze(structuredClone(suppliedSnapshot));
  need(Array.isArray(snapshot?.items),'rows');
  const sourceSnapshotSha256=digest(snapshot);
+ const currentRows=new Map(snapshot.items.map(row=>[row.id,row]));need(currentRows.size===snapshot.items.length,'rows');
  const reference=freeze(structuredClone(model.validateReference(previous.reference)));
  need(reference.owner&&SHA.test(reference.receiptSha256??'')&&reference.generationId!=='gen_georgia_'+owner.runId+'_'+owner.attempt,'reference');
  const root=parserGenerationRoot('georgia',reference.owner),generationId='gen_georgia_'+owner.runId+'_'+owner.attempt;
@@ -248,7 +249,13 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  }
  const enrichment=manifest.presentationEnrichment;
  if(enrichment===undefined){
-  need(!byName.has('PRESENTATION.json')&&!byName.has(RETAINED_GALLERY_FILE),'missing_presentation_binding');await guard();return null;
+  need(!byName.has('PRESENTATION.json')&&!byName.has(RETAINED_GALLERY_FILE),'missing_presentation_binding');
+  const verifyUnchanged=async()=>{
+   await checkedJson(metadata.paths['GENERATION.json'],byName.get('GENERATION.json'));await guard();
+   need(digest(snapshot)===sourceSnapshotSha256&&digest(suppliedSnapshot)===sourceSnapshotSha256,'snapshot_changed');
+  };
+  await verifyUnchanged();
+  return {reference,generationId,sourceSnapshotSha256,currentRows,prior:new Map(),guard,verifyUnchanged};
  }
  need(enrichment.version===1&&['georgia-saved-presentation-derivative-v1','georgia-prepared-presentation-completion-v1'].includes(enrichment.kind)
   &&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true&&enrichment.sourceAndPricingDatesPreserved===true
@@ -277,7 +284,6 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  const oldRows=new Map(oldSnapshot.items.map(row=>[row.id,row]));
  need(oldRows.size===oldSnapshot.items.length&&Array.isArray(snapshot?.items),'rows');
  if(field)field=await checkedFieldEvidence({field,manifest,reference,restored,byName,oldRows});
- const currentRows=new Map(snapshot.items.map(row=>[row.id,row]));need(currentRows.size===snapshot.items.length,'rows');
  const prior=new Map(),rawSummaries=new Map();
  need(Array.isArray(presentation.gallery.records),'gallery_records');
  for(const summary of presentation.gallery.records){
@@ -326,7 +332,6 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   }
   need(seen.size===summaries.size,'retained_missing');
  }else need(enrichment.retainedGalleries===undefined&&!byName.has(RETAINED_GALLERY_FILE),'retained_binding');
- if(!prior.size){await guard();return null;}
  if(field)await checkFieldGalleryRows({field,manifest,restored,prior,guard});
  const verifyUnchanged=async()=>{
   for(const name of ['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>restored.paths[name]))
@@ -357,8 +362,9 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
  await archive.verifyUnchanged();
 }
 
-/** Only a genuine durably captured refusal authorizes the existing retained
- * overlay. Selected originals retain their observation dates and are copied
+/** Only a genuine durably captured refusal authorizes this saved-photo union.
+ * Complete current responses retain their own dates; accepted originals keep
+ * theirs. All verified galleries are copied
  * into this generation's own immutable archive, so future cleanup is safe. */
 export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,snapshot,directory,assertAuthority}={}){
  need(isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&typeof assertAuthority==='function','refusal_authority');
@@ -369,16 +375,22 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
  need(same(await seal(refusal.gallerySourceFile.filename),{name:'GALLERY_SOURCE.ndjson',
   bytes:refusal.gallerySourceFile.bytes,sha256:refusal.gallerySourceFile.sha256}),'refusal_file');
  for await(const {row,position} of lines(refusal.gallerySourceFile.filename)){
-  rawBody(row);need(!current.has(row.offerId),'duplicate_current');current.set(row.offerId,{httpStatus:row.httpStatus,position});
+  rawBody(row);need(!current.has(row.offerId),'duplicate_current');
+  const next=currentRows.get(row.offerId),target=next?.sourceId===AUTO?checkedGeorgiaGalleryTarget(next):null;
+  need(target&&row.offerId===target.offerId&&row.sourceOfferId===target.sourceOfferId&&row.sourceUrl===target.sourceUrl,'current_identity');
+  current.set(row.offerId,{httpStatus:row.httpStatus,position});
  }
  need(current.size===refusal.attemptedRows,'refusal_count');
  const filename=path.join(directory,RETAINED_GALLERY_FILE),handle=await fs.open(filename,'wx',0o600),records=[],summaries=[];
  let retainedRows=0,currentCaptureRows=0;
  try{
-  for(const [id,previousRow]of prior){
-   const next=currentRows.get(id);
-   if(next?.sourceId!==AUTO||next.sourceOfferId!==previousRow.summary.sourceOfferId)continue;
-   await guard();let {gallery,origin}=previousRow,mode='retained',row,cover=previousRow.cover;
+  // A refusal of another detail cannot discard a complete verified current
+  // gallery merely because that ID previously had only a listing cover.
+  const ids=new Set([...prior.keys(),...[...current].filter(([,row])=>row.httpStatus===200).map(([id])=>id)]);
+  for(const id of ids){
+   const previousRow=prior.get(id),next=currentRows.get(id);
+   if(next?.sourceId!==AUTO||previousRow&&next.sourceOfferId!==previousRow.summary.sourceOfferId)continue;
+   await guard();let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover;
    const observed=current.get(id);
    if(observed?.httpStatus===200){
     row=await readPosition(refusal.gallerySourceFile.filename,observed.position);const bytes=rawBody(row);
@@ -390,7 +402,7 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
     // A changed listing identity or cover cannot authorize copying old photos,
     // but dropping them is not a safe fallback either. Keep the accepted
     // catalog until a complete current gallery verifies the changed listing.
-    need((!observed||[401,403,404,410].includes(observed.httpStatus))
+    need(previousRow&&(!observed||[401,403,404,410].includes(observed.httpStatus))
      &&next.operational?.sourceUrl===previousRow.summary.sourceUrl&&cover
      &&georgiaOriginalListingCover(next)===cover,'unverified_gallery_regression');
     const saved=await readPosition(previousRow.filename,previousRow.position);row=previousRow.wrapped?saved.observation:saved;
