@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-operation-v1",
   "date": "2026-12-08",
-  "status": "v5_code126_queued_after_ci352_awaiting_release_acceptance",
+  "status": "v5_code126_rolled_back_v6_query_compatibility_ci_in_progress",
   "ownerAuthorized": true,
   "request": {
     "globalJapanDriveFilterWithoutChassis": true,
@@ -202,17 +202,33 @@
       "approvedSourceSha": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7",
       "markerOnlyDiffVerified": true,
       "singleParentVerified": true,
-      "observedAt": "2026-12-08T04:55:26.770873+00:00",
-      "status": "pending",
-      "conclusion": null,
+      "observedAt": "2026-12-08T08:16:12Z",
+      "status": "completed",
+      "conclusion": "failure",
       "createdAt": "2026-12-08T04:53:43Z",
-      "workflowUpdatedAt": "2026-12-08T04:53:44Z",
-      "statusScope": "Official GitHub run snapshot; pending in the shared catalog-next-china queue. This is not a completed cycle report.",
-      "actualCycleReport": null,
+      "workflowUpdatedAt": "2026-12-08T08:15:43Z",
+      "statusScope": "Actual terminal run, five independently verified ZIP archives, unchanged acceptance predicates and a separate post-rollback health observation.",
+      "actualCycleReport": "2026-12-08-japan-drive-code126-rollback.json",
       "productionAcceptance": false,
-      "remainingEvidence": "The already-created CODE126 attempt has not completed. Its actual cycle, live observations, lease, rollback/retention and cleanup evidence remain pending."
+      "remainingEvidence": "CODE126 is terminal rolled_back; V6 preparation and its new CI do not establish production acceptance.",
+      "finishedAt": "2026-12-08T08:15:09.741Z",
+      "errorCode": "china_daily_release_japan_drive_live_binding",
+      "queuedObservation": {
+        "observedAt": "2026-12-08T04:55:26.770873+00:00",
+        "status": "pending",
+        "conclusion": null
+      }
     },
-    "actualPublicAcceptance": null,
+    "actualPublicAcceptance": {
+      "accepted": false,
+      "status": "failed_rolled_back",
+      "report": "2026-12-08-japan-drive-code126-rollback.json",
+      "firstFailure": "awd_api",
+      "observerErrorCode": "japan_drive_live_http",
+      "sourceHttpStatus": 500,
+      "sourceCause": "unconfirmed",
+      "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93"
+    },
     "nativeCi": {
       "runId": "47983013737",
       "jobId": "147196620620",
@@ -546,7 +562,14 @@
     "imagesRemoved": 1,
     "measuredFilesystemFreeBytesChange": 1194160128,
     "currentAndRollbackPreserved": true,
-    "afterNewRelease": null,
+    "afterNewRelease": {
+      "report": "2026-12-08-japan-drive-code126-rollback.json",
+      "status": "rolled_back",
+      "leaseReleased": true,
+      "failedCandidateImageRemoved": true,
+      "oldEafImageRemovedBeforeReserve": true,
+      "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93"
+    },
     "concurrentGeorgiaRelease": {
       "runId": "47966269115",
       "finishedAt": "2026-12-08T02:17:11.877Z",
@@ -3259,5 +3282,48 @@
     "noSourceRecoveryClaim": true,
     "noIdentityCooldownQuotaClientChange": true,
     "countOnlyPolicyReview": "A typed scalar visitor_restricted refusal can produce unavailable optional metadata without obtaining any blocked data. Original reason/receipt, refusal/parser and visitor cooldown stay intact; LIST, directory, detail, owner switch, credentials, IP, input and HTTP failures keep their original contract."
+  },
+  "driveQueryCompatibilityRecovery": {
+    "status": "native_ci_in_progress",
+    "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
+    "directParent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "runtimeChange": "Only japanDriveSql: established PRIV IN / IS NULL / NOT IN comparisons; same fixed codes and exact local classification.",
+    "preserved": [
+      "local make/chassis reference",
+      "manual/source evidence priority",
+      "bounded eight-page continuation",
+      "distinct query-cache identity",
+      "optional-count recovery",
+      "pricing and accepted market data",
+      "all existing live acceptance checks"
+    ],
+    "supplierCauseConfirmed": false,
+    "localValidation": {
+      "nativeWorkflowStep5": {
+        "tests": 123,
+        "passed": 123,
+        "failed": 0,
+        "skipped": 0
+      },
+      "webTypecheckPassed": true,
+      "independentReviewPassed": true
+    },
+    "priorCandidate": {
+      "sha": "95fa8cc1baffd5d3386f6caca884e4e1fb6480a9",
+      "runId": "48020582193",
+      "conclusion": "failure",
+      "passed": 122,
+      "failed": 1,
+      "reason": "One stale FWD canonical-query golden; corrected without changing non-drive goldens or aliasing old drive caches."
+    },
+    "nativeCi": {
+      "runId": "48021599400",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48021599400",
+      "status": "in_progress",
+      "conclusion": null,
+      "observedAt": "2026-12-08T08:39:30Z"
+    },
+    "productionAcceptance": false
   }
 }

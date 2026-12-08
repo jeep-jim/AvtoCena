@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code126-rollback-v1",
+  "date": "2026-12-08",
+  "status": "failed_rolled_back",
+  "actualPublicAcceptance": false,
+  "release": {
+    "runId": "47990010228",
+    "runNumber": 126,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/47990010228",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobId": "147295131771",
+    "failedSteps": [
+      {
+        "number": 42,
+        "name": "Publish the code with existing China bytes and automatic rollback",
+        "conclusion": "failure"
+      }
+    ],
+    "finishedAt": "2026-12-08T08:15:09.741Z",
+    "markerSha": "3f6f22cb5db5b74a6eb0df2887b045298d7678f0",
+    "approvedControllerSha": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7",
+    "runtimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
+    "runtimeTree": "a7e004403909abf75a71e80781f97bc9dd18af53",
+    "parentRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "cycleCompleted": false,
+    "published": false
+  },
+  "failure": {
+    "errorCode": "china_daily_release_japan_drive_live_binding",
+    "phase": "awd_api",
+    "observerErrorCode": "japan_drive_live_http",
+    "checkedAt": "2026-12-08T08:14:04.545Z",
+    "publicHttpStatus": null,
+    "publicContentType": null,
+    "apiRequests": 2,
+    "browserObservations": 0,
+    "completedDriveSelections": 0,
+    "savedSourceList": {
+      "startedAt": "2026-12-08T08:13:53.320Z",
+      "finishedAt": "2026-12-08T08:13:54.198Z",
+      "httpStatus": 500,
+      "outcome": "http_500",
+      "providerCode": null,
+      "queryBytes": 1572,
+      "querySha256": "88279f1a9437a98c118688c453053e32470be9b1516659928389d83f0bb1f0a2",
+      "inspectedBodyBytes": 0
+    },
+    "offlineExactQueryMatch": true,
+    "cause": "unconfirmed",
+    "boundary": "Saved SQL matches the frozen AWD LIST exactly. The empty inspected HTTP500 body does not establish unsupported SQL, syntax error or another supplier cause; exact public response status/content type were not recorded."
+  },
+  "actualEvidence": {
+    "archives": 5,
+    "extractedFiles": 42,
+    "archiveDigestsAndSizesVerified": true,
+    "archiveCrcAndSafeExtractionVerified": true,
+    "fullyDecodedPngs": 20,
+    "artifacts": [
+      {
+        "name": "china-photo-code-release-result",
+        "artifactId": 16147944149,
+        "bytes": 13377,
+        "sha256": "c28bb285d2dc8886d20bfbbbad10b671e51003440bfd2077f5d27923fa024f44"
+      },
+      {
+        "name": "georgia-local-code-evidence",
+        "artifactId": 16148317979,
+        "bytes": 1624707,
+        "sha256": "067bdbcf00896b4949cf8b0fa95723eddaeae13380c8e149e8acfd07fe8ee612"
+      },
+      {
+        "name": "georgia-recommendations-code-evidence",
+        "artifactId": 16148612102,
+        "bytes": 1308107,
+        "sha256": "1f1985da26b0df7342225d523cd1bcceb0de54b4a9d51292db6cec2689eea5e5"
+      },
+      {
+        "name": "japan-shared-links-code-evidence",
+        "artifactId": 16148950552,
+        "bytes": 550043,
+        "sha256": "febb201b4d38f75c1fe50410769bf1246f9b8939db1f0be9b6840fb1d3369766"
+      },
+      {
+        "name": "japan-drive-code-evidence",
+        "artifactId": 16148941070,
+        "bytes": 120388,
+        "sha256": "75b14cb1b6f5588f91f708637d2513147fb89a2b47d3c15383179574e00c279e"
+      }
+    ],
+    "strictAudit": {
+      "exitCode": 1,
+      "passed": false,
+      "errorCode": "native_run_binding",
+      "sha256": "a42cb69245a2008a24c2e13c61132068360061eb88e49a7bc677b215ac635dd6"
+    },
+    "applicationAudit": {
+      "exitCode": 1,
+      "passed": false,
+      "errorCode": "audit_cycle_acceptance",
+      "acceptanceReportCreated": false
+    },
+    "unchangedPredicatesOnActualReports": {
+      "georgia": true,
+      "recommendations": true,
+      "shared": true,
+      "drive": false
+    },
+    "sourceProofPassed": true,
+    "pricingProofPassed": true,
+    "sharedLinks": {
+      "observations": 10,
+      "firstPageRows": 24,
+      "secondPageRows": 24,
+      "countCase": "unknown_preserved",
+      "countSemanticsPassed": true
+    },
+    "nativeFixtureCases": {
+      "georgia": 6,
+      "recommendations": 4,
+      "shared": 10,
+      "drive": 6
+    },
+    "inheritedGeorgiaRuntimeTests": 13,
+    "screenshotScope": {
+      "controlledNativeFixturePngs": 18,
+      "actualGeorgiaRecommendationsPngs": 2,
+      "actualJapanDriveBrowserObservations": 0
+    },
+    "predicatesChanged": false,
+    "acceptanceOverride": false
+  },
+  "recoveryAndPreservation": {
+    "recovered": true,
+    "retainedRuntime": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "leaseReleased": true,
+    "retentionReportedPreserved": true,
+    "georgiaTargetObservedByPassingLiveChecks": {
+      "generationId": "gen_georgia_48010990342_1",
+      "manifestSha256": "88666e2e2bbeaa37a0468e907d291f0fc6e34e17d93136809459d60c61d67171"
+    },
+    "georgiaTargetBoundary": "This target was captured after the preceding Georgia installation and was bound by the actual Georgia/recommendations live predicates. The subsequent independent health GET confirms runtime and calculation version; it does not itself expose the Georgia generation.",
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+    "pricingProjection": {
+      "formulasUnchanged": true,
+      "nonDriveCalculationBytesUnchanged": true,
+      "chinaPricingUnchanged": true,
+      "koreaPricingUnchanged": true,
+      "uaePricingUnchanged": true,
+      "greenPricingUnchanged": true,
+      "georgiaPricingUnchanged": true,
+      "acceptedEncyclopediaDataPreserved": true
+    },
+    "independentPostRollbackHealth": {
+      "url": "https://avtocena.com/api/health",
+      "startedAt": "2026-12-08T08:30:28.628292+00:00",
+      "finishedAt": "2026-12-08T08:30:33.232593+00:00",
+      "httpStatus": 200,
+      "ok": true,
+      "runtimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "bodySha256": "70eb6d8bf2698a5d14b4e0de22c0931d84203018477497315a3b58716ed5afa7",
+      "observationSource": "One ordinary GET performed separately by the release owner after rollback."
+    }
+  },
+  "cleanup": {
+    "oldEafBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+      "imageId": "sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60",
+      "witnessSha256": "264daa36ce1767d9cd915757f2cefbf121861650463c9b1adb4cbfee40346ec7",
+      "diskFreeBytesBefore": 25403535360,
+      "diskFreeBytesAfter": 26597851136,
+      "measuredFreeBytesChange": 1194315776,
+      "reason": "exact_terminal_image"
+    },
+    "failedCandidateAfterRollback": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "82ae8799aaca9152a588c0abd8a71c2f7318c327",
+      "imageId": "sha256:4995e5f72df41898582df601c7154df7e64a3a02fdc758eb59657e346f5807a2",
+      "witnessSha256": "86919cab48ffc763c46ac0a7e761a5ba87d30e311dc02fb15dc4368e44a034f5",
+      "diskFreeBytesBefore": 25402003456,
+      "diskFreeBytesAfter": 26597142528,
+      "measuredFreeBytesChange": 1195139072,
+      "reason": "exact_terminal_image"
+    },
+    "hostBeforeReserve": {
+      "completed": true,
+      "retiredContainers": 0,
+      "filesDeleted": 7,
+      "freedBytes": 12968990342
+    }
+  },
+  "cycleCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "counterBoundary": "Cycle counters exclude public live-validator API/site requests.",
+  "evidenceHashes": {
+    "officialRun": "f17a834e0ac3daee95add2b87d123688d38c185642f317276361de27f121c132",
+    "officialJobs": "c269cc15cacd06ee1b33400412d2511e30e4a5db77d868eef950661dda6f2128",
+    "officialArtifacts": "d00a3c3a2cd34a0e877406835aafb562c3f8523bc944caf0c07539393c33dd3b",
+    "markerCommit": "1c1c29d6cca258f716d04ca5f34798835ee05ee0907b50195e2048ff811fe791",
+    "markerBytes": "ac08797ac87c02ed2e05ad2598c2a0c463b1f8459ae8bed65c2da889f5a37d29",
+    "extractionAudit": "d5752126937f052cb829bdba0f970db40d8e4f8b72ca8524b8f77d8723b8fd28",
+    "intakeSummary": "2b78828547cc8ad6f7693b1e0a690d3b7d7060690069e34dfd5febaa6b2ea669",
+    "auditExecution": "3421e91218c8a1e2df5cd4176bd685f986ba540a4730b7445fb43ab26b20b4d7",
+    "narrowActualChecks": "80d4e84f40581a34d913b37375d858c90e2807b7734b721a6ac5f28c8bc19136",
+    "offlineSqlCorrelation": "159b20bf5906839585cf66d1b5e4b36ef25a2fb70d8268d442e5f78374629e6b",
+    "sanitizedDiagnosis": "5676f4c0d040579ff7a7e36526adc80ea0ae111ca36e8acedc7f7520863f5192",
+    "cycleReport": "3502a7e2a9104e1003a8c6b4d647e0013130fbb2005291de6bf252459f40bdde",
+    "postRollbackHealth": "dd9143fcbdba8ccee4b309e636f13cda41cdd3b8e5555169c6cf94c274d0814c"
+  },
+  "nextWork": {
+    "status": "preparing",
+    "scope": "Narrow V6 compatibility fix for local drive filtering; preserve source access guards, bounded pagination, pricing and market data. No supplier-cause conclusion is made here."
+  }
+}
