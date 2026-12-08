@@ -3,7 +3,7 @@
   "kind": "georgia-full-gallery-recovery-v1",
   "date": "2026-12-08",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "source_capture_refused_preservation_source_published_runtime_pending",
+  "status": "reg_source_path_verified_full_capture_preparing_runtime_pending",
   "completed": false,
   "authorization": {
     "allAvailableGeorgiaPhotos": true,
@@ -58,9 +58,25 @@
       "independent new-owner raw copy survives removal of predecessor objects"
     ],
     "sourceCommit": "c0429d5e42db9dfdd5cd3c45f137d455b29719d7",
-    "nativeCi": "pending",
+    "nativeCi": {
+      "status": "passed",
+      "sourceCommit": "c0429d5e42db9dfdd5cd3c45f137d455b29719d7",
+      "runs": [
+        47975946473,
+        47975946567
+      ]
+    },
     "additionalPublishedProtection": "A complete refresh stream must provide a verified complete gallery before it can replace an already verified rich gallery. Unverified HTTP200,404,410 or changed listing identity cannot silently reduce a retained gallery to its cover.",
-    "additionalIndependentReview": "pending"
+    "additionalIndependentReview": "passed",
+    "verifiedGalleryUnion": {
+      "sourceCommit": "85a63a6b993f4b661dcf3ef3b025b68ce343a096",
+      "nativeCiStatus": "passed",
+      "nativeCiRuns": [
+        47977592505,
+        47977592490
+      ],
+      "scope": "Complete verified galleries in a partially refused batch are retained alongside previously verified galleries, with original dates and self-contained raw proof."
+    }
   },
   "capturePreparation": {
     "operation": "capture-georgia-saved-gallery-census-v1",
@@ -88,7 +104,7 @@
     "version": 1,
     "kind": "georgia-gallery-source-v1",
     "retainedRuntime": "6596aced647235fa4cc80b48cd941f30e4878c82",
-    "runtimeSha": "eace309df22f40c4897be56924fbe687c4d8c804",
+    "runtimeSha": "28beb327a355a9591f30e7f508487c83f06d2d35",
     "runtimeTree": "be06700f84ca89eedcbee59de1c62a91d66d8ae1",
     "runtimeDiffSha256": "8e0073dbd02c297f42c122483051fcb065d59b49576e7c4fe8e463b34cefa082",
     "files": 7,
@@ -167,6 +183,14 @@
       "passed": 6,
       "failed": 0,
       "includes": "Saved full gallery37/41 and inherited Georgia recommendations"
+    },
+    "equivalentUninstalledNativeCandidate": "eace309df22f40c4897be56924fbe687c4d8c804",
+    "equivalentCandidateTreeVerified": true,
+    "controllerDraft": {
+      "branch": "work/georgia-gallery-display-20261208",
+      "commit": "66c63da71e965e6197493b241c815795bdeac1b1",
+      "publishedToMain": false,
+      "acceptedParentImageBound": false
     }
   },
   "localVerification": {
@@ -184,7 +208,11 @@
       "corrupt source/identity/price/raw data rejected"
     ]
   },
-  "nativeCi": null,
+  "nativeCi": {
+    "preservation": "passed",
+    "union": "passed",
+    "galleryRuntimeController": "pending_accepted_parent_image"
+  },
   "nativeCapture": {
     "runId": 47975275844,
     "markerSha": "c0c7ed2e59c0491e1bb023cdb3aa6f1a0e712c2d",
@@ -250,5 +278,140 @@
   "galleryDataInstallation": null,
   "actualAfter": null,
   "boundary": "Prepared fixes do not establish recovery of all 14,600 galleries. Source collection, any derivative publication, actual gallery checks and cleanup require their own observed evidence.",
-  "sourceBlocker": "The first four source detail requests, including both priority identities, returned HTTP403. No ordinary200 gallery was captured;14596identities were not attempted. Existing generation retained; no bypass or repeated source attempt authorized by this failure."
+  "sourceBlocker": "GitHub runner returned403 for four ordinary detail requests. A separate exact finite REG observation returned200 and67 verified photos across those same four identities. Full-census REG capture and a FIELD-preserving photo-only derivative remain pending; current public galleries are unchanged.",
+  "nativeHostObservation": {
+    "version": 1,
+    "kind": "georgia-native-gallery-host-observation-v1",
+    "market": "georgia",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "aab34821b795f8006fd9e52a7767b24344109d91",
+      "approvedSourceSha": "8b42d9be92a2447e4e019f38d8efd21d13bb06ab",
+      "markerPath": ".github/market-runs/catalog-next-georgia-gallery-host-observation.json"
+    },
+    "owner": {
+      "runId": "47978170341",
+      "attempt": "1",
+      "revision": "aab34821b795f8006fd9e52a7767b24344109d91"
+    },
+    "diagnosticOnly": true,
+    "selection": "exact_failed_first_batch",
+    "selectedRows": 4,
+    "fullCensus": false,
+    "galleryCoverageComplete": false,
+    "passed": true,
+    "completed": true,
+    "status": "observed",
+    "phase": "complete",
+    "sourceRequests": 4,
+    "hostSessions": 1,
+    "storageReadCalls": 63,
+    "storageWriteCalls": 2,
+    "privacyChecks": 6,
+    "historicalFxRequests": 0,
+    "officialFxRequests": 0,
+    "pricingCalculations": 0,
+    "generationWrites": 0,
+    "marketStateWrites": 0,
+    "hostCatalogWrites": 0,
+    "otherMarketWrites": 0,
+    "encyclopediaWrites": 0,
+    "deletions": 0,
+    "published": false,
+    "activated": false,
+    "runtimeChanged": false,
+    "publicationAuthority": false,
+    "observations": [
+      {
+        "offerId": "50439415c87c1577babe20ab",
+        "httpStatus": 200,
+        "imageCount": 15,
+        "errorCode": null
+      },
+      {
+        "offerId": "e9d3c1484e17b816f8a8be2a",
+        "httpStatus": 200,
+        "imageCount": 18,
+        "errorCode": null
+      },
+      {
+        "offerId": "000500e5797fca7d59fbe502",
+        "httpStatus": 200,
+        "imageCount": 17,
+        "errorCode": null
+      },
+      {
+        "offerId": "0009fd3c689e17a9fc151a22",
+        "httpStatus": 200,
+        "imageCount": 17,
+        "errorCode": null
+      }
+    ],
+    "census": 14600,
+    "parentRows": 14600,
+    "inputCapture": {
+      "owner": {
+        "runId": "47975275844",
+        "attempt": "1",
+        "revision": "c0c7ed2e59c0491e1bb023cdb3aa6f1a0e712c2d"
+      },
+      "manifestSha256": "9b6e1df4d8cfb57c98cde382aa6d18ccd348d5888b58c8adc00b7e5a1d775c98",
+      "rawJournalSha256": "8bd71163f2342f87e22a341ddf1b3cb6bc552876ed292119bbee7c791bb8d9da",
+      "rawBytes": 30484,
+      "storedBytes": 11262,
+      "parts": 1
+    },
+    "privateObservation": {
+      "owner": {
+        "runId": "47978170341",
+        "attempt": "1",
+        "revision": "aab34821b795f8006fd9e52a7767b24344109d91"
+      },
+      "manifestSha256": "a175d43537a4770f0c0ba7ed1f17620f661a15e1cbfb0c6e631efd6f056336dd",
+      "rawJournalSha256": "5f25ec27cb70c48c8139f659f31cfd0d4490a8e58cfe3c8c53b57785409ae3de",
+      "rawBytes": 290296,
+      "storedBytes": 75866,
+      "parts": 1,
+      "durableReadbackVerified": true
+    },
+    "coverage": {
+      "httpStatuses": {
+        "200": 4
+      },
+      "verifiedGalleryRows": 4,
+      "verifiedImages": 67,
+      "transportFailures": 0
+    },
+    "observationComplete": true,
+    "finishedAt": "2026-12-08T03:23:22.681Z",
+    "runId": 47978170341,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/47978170341",
+    "sourceCommit": "8b42d9be92a2447e4e019f38d8efd21d13bb06ab",
+    "markerSha": "aab34821b795f8006fd9e52a7767b24344109d91",
+    "offlineChecks": {
+      "nodePassed": 79,
+      "pythonPassed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "aggregateArtifact": {
+      "id": 16131283022,
+      "bytes": 1694,
+      "zipSha256": "8314ee64b91276f23488a91f8f35bd4a7f3a99be8f9080ecf91c506e69a199a2",
+      "reportBytes": 2864,
+      "reportSha256": "37ef3003170b2818756557ca1622d517bb87eace83fc55137a6864eb3ebc6c93",
+      "crcAllPassed": true,
+      "nativeLogMatchesArtifact": true
+    },
+    "meaning": "The same four saved URLs returned ordinary HTTP200 from the pinned REG host with 15,18,17,17 verified photos. The transport difference is observed; its network cause is not established. This is not a complete-market capture or a gallery publication."
+  },
+  "fullRegGalleryCapture": {
+    "status": "preparing",
+    "census": 14600,
+    "executed": false,
+    "photoCountQuota": null,
+    "publicationAuthority": false,
+    "sourceTransport": "pinned_reg_host"
+  }
 }
