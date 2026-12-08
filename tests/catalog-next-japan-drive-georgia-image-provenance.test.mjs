@@ -12,6 +12,9 @@ const host = fileURLToPath(new URL('../scripts/catalog-next/release-host.py', im
 // catalog-next-app-image-retirement.test.mjs; this suite grants no live authority.
 const harness = String.raw`import base64,copy,importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+# Isolate this historical AWD binding from the independent gallery/f0 binding.
+# The gallery suite checks that separate exact provenance path and its refusals.
+m.GEORGIA_GALLERY_RETAINED_IMAGE=None
 case=sys.argv[2]
 def forbidden(*a,**k):raise AssertionError('host or external I/O forbidden')
 m.docker=m.health=m.subprocess.run=m.socket.create_connection=m.reference_plan=forbidden
