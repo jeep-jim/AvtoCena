@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-query-compatibility-v6",
   "date": "2026-12-08",
-  "status": "native_verified_controller_ci_pending",
+  "status": "native_verified_japan_first_controller_ci_pending",
   "runtime": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
   "runtimeTree": "b771612d47889b815d51305fc8407ddc882ea42f",
   "directParent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
@@ -95,7 +95,21 @@
       "independentReviewSha256": "b70740691f4ea205466346f4f3c14e9a6b76c0924701bd2ed71605234504a368",
       "bindingEvidenceSha256": "bef1e7204fca9dfdb72bf9a70d5d6efa28f3987486a4a859ceeff800717e33df",
       "terminalHistory": "Exact CODE126 resolved rollback recheck only; no deployment/start/recovery authority for old82ae.",
-      "dataHosts": "Only the active Japan candidate runtime constant changes in Korea/UAE/parser data hosts; all accepted reader compatibility and concurrent Georgia logic preserved."
+      "dataHosts": "Only the active Japan candidate runtime constant changes in Korea/UAE/parser data hosts; all accepted reader compatibility and concurrent Georgia logic preserved.",
+      "priorControllerSha": "b1ed82194e680fc993a1519fa6c326011549c4f5",
+      "priorRequiredCi": {
+        "runId": "48023836266",
+        "runNumber": 357,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48023836266",
+        "headSha": "b1ed82194e680fc993a1519fa6c326011549c4f5",
+        "conclusion": "failure",
+        "tests": 7889,
+        "passed": 7855,
+        "failed": 1,
+        "skipped": 33,
+        "failure": "Stale exact V5 reader pin in catalog-next-georgia-gallery-install.test.mjs; native checkout/browser stages were not reached.",
+        "artifacts": 0
+      }
     }
   },
   "priorNativeCandidate": {
@@ -107,5 +121,36 @@
     "reason": "One stale FWD canonical-query golden; corrected without changing non-drive goldens or aliasing old drive caches."
   },
   "productionAcceptance": false,
-  "requiredNext": "Required exact controller CI and all existing actual public AWD/FWD/shared-link/city/pagination/Back/retention checks in one fresh reviewed release; no automatic retry of the failed CODE126."
+  "requiredNext": "Required exact controller CI and all existing actual public AWD/FWD/shared-link/city/pagination/Back/retention checks in one fresh reviewed release; no automatic retry of the failed CODE126.",
+  "controllerSelection": {
+    "ownerOrder": "Japan drive first, followed by a gallery successor preserving accepted Japan work.",
+    "recordedPriorityCommit": "264b4efdf8dead3a47d14b18c50bab9d8618c524",
+    "preservedConcurrentController": "99e9607d3c8d928efae9196fe63490ebd149155e",
+    "preservedConcurrentTestFix": "2f8f971d90ba7fb2b83a2ce407cff2293d355109",
+    "selectedNative": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "preservedUnselectedGalleryNative": "41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3",
+    "separateSiblingBindings": true,
+    "noCombinedSiblingChain": true,
+    "productionSourceScope": [
+      ".github/operations/catalog-next/china-code-serving-plan.json",
+      "scripts/catalog-next/georgia-cycle-entry.mjs",
+      "scripts/catalog-next/georgia-gallery-install.mjs"
+    ],
+    "unchanged": "Native5788, source/pricing/live acceptance predicates, all data-host guards, standalone gallery41 preparation, CODE125/CODE126 terminal-only history.",
+    "requiredControllerCi": "pending",
+    "productionAcceptance": false,
+    "selectedPlanSha256": "b63a5c6bdfe3dd2e0fb9f5b5d8b410a2ac1a3cac8d58685dee410d5a1bbdb0e5",
+    "independentReviewSha256": "53ff35b9bbbec1d2ca61a2d094da0da8bf6f4012659741490a51bfcc2be8d255",
+    "patchSha256": "64be84501ad827f5dcfc7c8ea1b4812878182d9b18b3e79332f76a16ba8a424d",
+    "focusedVerification": {
+      "tests": 151,
+      "passed": 151,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "0364a5aeb3e17040f646c617b600a601e757760039d22f5dc38e945d9896075d",
+      "reviewManifestSha256": "49af2901b427ccd832a38f8c8831012022245f2aaf8b113b46a74c3646611678",
+      "productionAcceptance": false
+    },
+    "localPreparationHistory": "Two earlier focused attempts each passed150/151 and failed only because check-photo-runtime-tests.mjs was missing from the selective local snapshot. Its exact Git blob d775ff3ef970d5eda2ff0a067d93d032d2671813 was restored before the successful unchanged151/151 run. The second failure log is retained; the first raw log was overwritten by the premature repeat."
+  }
 }

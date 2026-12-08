@@ -83,7 +83,7 @@ test('serving successors retain each market pricing/preparation plan and reject 
   else assert.deepEqual(actual.codePlan,before[market].codePlan);
  }
  const georgiaAfter=await readGeorgiaCyclePlans(root);
- assert.deepEqual(georgiaAfter.servingRuntimeShas,[...choices('georgia'),...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[drive.runtimeSha]:[])]);
+ assert.deepEqual(georgiaAfter.servingRuntimeShas,choices('georgia'));
  assert.deepEqual(georgiaAfter.servingRuntimeShas.slice(0,choices('georgia').length),choices('georgia'));
  assert.deepEqual(georgiaAfter.plan,georgiaBefore.plan);assert.deepEqual(georgiaAfter.preparationPlan,georgiaBefore.preparationPlan);
  assert.equal(georgiaAfter.plan.runtimeSha,local.runtimeSha);

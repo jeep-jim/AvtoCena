@@ -51,11 +51,14 @@ test('saved photo data admits only an independently reviewed parent and the sele
  const japanAdmitted=japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha===japan
   &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeTree==='a7e004403909abf75a71e80781f97bc9dd18af53'
   &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME;
+ const currentJapanAdmitted=japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha==='5788e08b3ac622c5eca4344fe0d2e17834ace2a1'
+  &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeTree==='b771612d47889b815d51305fc8407ddc882ea42f'
+  &&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME;
  const child=georgiaGalleryBindingReady()?galleryCandidates.find(pin=>Object.entries(pin).every(([key,value])=>
   GEORGIA_GALLERY_EXACT_SOURCE_PROOF[key]===value)&&(pin.retainedRuntime===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME||japanAdmitted)):null;
  const choices=georgiaGalleryInstallServingRuntimeShas();
- assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(japanAdmitted?[japan]:[]),...(child?[child.runtimeSha]:[])]);
- if(!japanAdmitted)assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha:JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha},{plan,preparationPlan}),/gallery_install_plan/);
+ assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(japanAdmitted?[japan]:currentJapanAdmitted?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(child?[child.runtimeSha]:[])]);
+ if(!japanAdmitted&&!currentJapanAdmitted)assert.throws(()=>validateGeorgiaGalleryInstallPlan({...reviewedPlan(),servingRuntimeSha:JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha},{plan,preparationPlan}),/gallery_install_plan/);
  assert.ok(Object.isFrozen(choices));
  for(const servingRuntimeSha of choices){
   const input={...reviewedPlan(),servingRuntimeSha},checked=validateGeorgiaGalleryInstallPlan(input,{plan,preparationPlan});
@@ -88,9 +91,15 @@ test('an isolated synthetic profile proves that readiness cannot admit a differe
   {name:'V5 child with wrong predecessor',proof:{...expected,retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},ready:true,admitted:null},
   {name:'f0 child with wrong predecessor',proof:{...standalone,retainedRuntime:expected.retainedRuntime},ready:true,admitted:null},
   {name:'new unreviewed Japan source cannot authorize the old V5 child',proof:expected,ready:true,admitted:null,
-   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
+   japanProof:{runtimeSha:'9'.repeat(40),runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
   {name:'standalone child does not depend on an unreviewed Japan sibling',proof:standalone,ready:true,admitted:standalone.runtimeSha,
-   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
+   japanProof:{runtimeSha:'9'.repeat(40),runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
+  {name:'reviewed V6 reader cannot authorize the old V5 child',proof:expected,ready:true,admitted:null,
+   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME}},
+  {name:'standalone child remains available with the reviewed V6 reader',proof:standalone,ready:true,admitted:standalone.runtimeSha,
+   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME}},
+  {name:'V6 runtime with another tree is not a reviewed reader',proof:expected,ready:true,admitted:null,
+   japanProof:{runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',runtimeTree:'0'.repeat(40),retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME},japanAdmitted:false},
  ].entries())await t.test(entry.name,async()=>{
   let rewrites=0;
   const bundled=await build({entryPoints:[filename],bundle:true,platform:'node',format:'esm',target:'node24',write:false,
@@ -114,7 +123,7 @@ test('an isolated synthetic profile proves that readiness cannot admit a differe
    }}]});
   assert.equal(rewrites,1);const output=path.join(temporary,'profile-'+index+'.mjs');await fs.writeFile(output,bundled.outputFiles[0].contents);
   const runtime=await import(pathToFileURL(output).href),choices=runtime.georgiaGalleryInstallServingRuntimeShas();
-  assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(entry.japanAdmitted===false?[]:[expected.retainedRuntime]),...(entry.admitted?[entry.admitted]:[])]);
+  assert.deepEqual(choices,[GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME,...(entry.japanAdmitted===false?[]:[(entry.japanProof??reviewedJapan).runtimeSha]),...(entry.admitted?[entry.admitted]:[])]);
   for(const candidate of [expected,standalone]){
    const value={...reviewedPlan(),servingRuntimeSha:candidate.runtimeSha};
    if(entry.admitted===candidate.runtimeSha)assert.equal(runtime.validateGeorgiaGalleryInstallPlan(value,{plan,preparationPlan}).servingRuntimeSha,candidate.runtimeSha);

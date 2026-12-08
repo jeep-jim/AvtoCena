@@ -25,6 +25,7 @@ import {GREEN_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/green-l
 import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local-code-scope.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url)),directoryName='.github/operations/catalog-next';
+const selectedSha=JSON.parse(await fs.readFile(path.join(ROOT,directoryName,'china-code-serving-plan.json'),'utf8')).runtimeSha;
 const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
 const green=GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
 const common=[green,c4.runtimeSha,c5.runtimeSha,c6.runtimeSha,c7.runtimeSha,shared.runtimeSha,recommendations.runtimeSha];
@@ -91,7 +92,7 @@ test('drive serving plans keep accepted pricing and source bindings while pendin
 
 test('Georgia scheduled choices and Korea/UAE observations retain the exact bound branch',async()=>{
  const result=await readGeorgiaCyclePlans(ROOT),ready=japanDriveBindingReady();
- assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:ready?[exact.runtimeSha]:[])]);
+ assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(selectedSha===gallery.runtimeSha?[gallery.runtimeSha]:selectedSha===exact.runtimeSha?[exact.runtimeSha]:[])]);
  assert.equal(result.plan.runtimeSha,c4.runtimeSha);
  for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){
   const chain=ready?choices(market):prefixes[market];

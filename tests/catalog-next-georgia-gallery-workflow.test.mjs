@@ -10,7 +10,10 @@ function step(source,name){const start=source.indexOf('      - name: '+name+'\n'
 
 test('gallery CI and release execute the same exact runtime, browser, TAP and inherited fixtures before acceptance',async()=>{
  const plan=JSON.parse(await read('.github/operations/catalog-next/georgia-gallery-code-serving-plan.json'));
- assert.deepEqual(JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json')),plan);
+ const selected=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
+ assert.equal(Number(isGeorgiaGalleryProfile(selected))+Number(isJapanDriveFamilyProfile(selected)),1,'exactly one reviewed sibling is selected');
+ if(isGeorgiaGalleryProfile(selected))assert.deepEqual(selected,plan);
+ assert.equal(isJapanSharedLinksFamilyProfile(selected),true);assert.equal(isGeorgiaRecommendationsFamilyProfile(selected),true);
  for(const predicate of [isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile,isGeorgiaRecommendationsFamilyProfile])
   assert.equal(predicate(plan),georgiaGalleryBindingReady());
  assert.equal(isJapanDriveFamilyProfile(plan),false,'standalone gallery preserves historical Drive code without requiring its live gate');

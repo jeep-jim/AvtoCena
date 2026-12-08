@@ -2,7 +2,8 @@ import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGaller
 import {isGeorgiaRecommendationsProfile,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
-import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
+import {isJapanDriveProfile,JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
+import {isGeorgiaLocalProfile} from './georgia-local-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -141,9 +142,13 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  const preparationPlan=await readGeorgiaPreparationPlan(root),filename=path.join(root,GEORGIA_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
+ const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
+ need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
+ const servingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ need(isGeorgiaLocalProfile(servingCodePlan),'serving_plan_profile');
  const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
-  georgiaGalleryBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]
-   :japanDriveBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]
+  isGeorgiaGalleryProfile(servingCodePlan)?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]
+   :isJapanDriveProfile(servingCodePlan)?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaRecommendationsBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]
    :japanSharedLinksBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaFilterBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]

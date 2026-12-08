@@ -11,18 +11,24 @@ import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-comp
 import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
-import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_CODE_PATHS,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
+
+const selectedPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
+const galleryPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-gallery-code-serving-plan.json',import.meta.url),'utf8'));
+const drivePlan={...JAPAN_DRIVE_RETAINED_SERVING_PLAN,...Object.fromEntries(['runtimeSha','runtimeTree','retainedRuntime','runtimeDiffSha256'].map(key=>[key,JAPAN_DRIVE_EXACT_SOURCE_PROOF[key]])),runtimeFiles:[...JAPAN_DRIVE_CODE_PATHS]};
+const servingPlanFor=runtime=>runtime===gallery.runtimeSha?galleryPlan:runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?drivePlan:selectedPlan;
+const selectedChild=plan=>[gallery.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha].includes(plan.runtimeSha)?[plan.runtimeSha]:[];
 
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
 
 for(const [name,runtime]of [['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ['Georgia recommendations',GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha],
- ...(!georgiaGalleryBindingReady()&&japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
+ ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
  ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[])])
 test('Georgia data refresh on the exact '+name+' successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
- const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
+ const f=await georgiaEntryFixture(t,{ageHours:49,servingCodePlan:servingPlanFor(runtime)});await f.seed();
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{
   if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,runtime);
  };
@@ -33,10 +39,11 @@ test('Georgia data refresh on the exact '+name+' successor keeps its accepted pr
  assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
 });
 
-test('standalone gallery choices refuse the unselected Japan drive sibling before source or data writes',
- {skip:!georgiaGalleryBindingReady()},async t=>{
- const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
- const before=await f.state.read('accepted');f.setRuntime(JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha);
+for(const [name,servingCodePlan,unselected]of [['Japan',drivePlan,gallery.runtimeSha],['gallery',galleryPlan,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]])
+test(name+' selection refuses the other sibling before source or data writes',
+ {skip:!georgiaGalleryBindingReady()||!japanDriveBindingReady()},async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49,servingCodePlan});await f.seed();
+ const before=await f.state.read('accepted');f.setRuntime(unselected);
  const report=await run(f);
  assert.equal(report.completed,false);assert.equal(report.published,false);assert.equal(report.status,'failed');
  assert.equal(report.sourceRequests+report.officialFxRequests+report.preparedGenerations+report.restoredGenerations,0);

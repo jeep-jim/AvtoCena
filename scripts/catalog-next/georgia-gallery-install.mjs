@@ -26,6 +26,8 @@ const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','re
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
 const reviewedJapanReader=Object.freeze({runtimeSha:'82ae8799aaca9152a588c0abd8a71c2f7318c327',
  runtimeTree:'a7e004403909abf75a71e80781f97bc9dd18af53',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME});
+const reviewedJapanReaders=Object.freeze([reviewedJapanReader,Object.freeze({runtimeSha:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1',
+ runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME})]);
 const reviewedGalleryReaders=Object.freeze([
  Object.freeze({runtimeSha:'d4da1e2b7cbbd2b88b32f94865f613c94e8c64ef',
   runtimeTree:'f3c2ca0c3de8e3a29eb124ef7c09d0dba98da9c2',retainedRuntime:reviewedJapanReader.runtimeSha}),
@@ -42,8 +44,8 @@ export function georgiaGalleryInstallServingRuntimeShas(){
  if(georgiaRecommendationsBindingReady()
   &&GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha===GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME)
   values.push(GEORGIA_GALLERY_INSTALL_SERVING_RUNTIME);
- if(values.length&&japanDriveBindingReady()&&matches(JAPAN_DRIVE_EXACT_SOURCE_PROOF,reviewedJapanReader))
-  values.push(reviewedJapanReader.runtimeSha);
+ const japan=reviewedJapanReaders.find(pin=>matches(JAPAN_DRIVE_EXACT_SOURCE_PROOF,pin));
+ if(values.length&&japanDriveBindingReady()&&japan)values.push(japan.runtimeSha);
  const gallery=reviewedGalleryReaders.find(pin=>matches(GEORGIA_GALLERY_EXACT_SOURCE_PROOF,pin));
  if(gallery&&values.includes(gallery.retainedRuntime)&&georgiaGalleryBindingReady())values.push(gallery.runtimeSha);
  return Object.freeze(values);

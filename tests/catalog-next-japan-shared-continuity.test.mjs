@@ -25,6 +25,7 @@ import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url)),directoryName='.github/operations/catalog-next';
+const selectedSha=JSON.parse(await fs.readFile(path.join(ROOT,directoryName,'china-code-serving-plan.json'),'utf8')).runtimeSha;
 const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
 const green=GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,georgia=c4.runtimeSha;
 const common=[green,georgia,c5.runtimeSha,c6.runtimeSha,c7.runtimeSha];
@@ -89,7 +90,7 @@ test('Georgia scheduled choices use the direct Japan branch only after binding a
  const reviewedJapan=[...prefixes.georgia,...(ready?[exact.runtimeSha]:[])];
  assert.deepEqual(result.servingRuntimeShas,[...reviewedJapan,
   ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-  ...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[drive.runtimeSha]:[])]);
+  ...(selectedSha===gallery.runtimeSha?[gallery.runtimeSha]:selectedSha===drive.runtimeSha?[drive.runtimeSha]:[])]);
  assert.deepEqual(result.servingRuntimeShas.slice(0,reviewedJapan.length),reviewedJapan);
  assert.equal(result.plan.runtimeSha,georgia);
  if(ready)for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){

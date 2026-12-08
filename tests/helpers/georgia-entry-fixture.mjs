@@ -91,7 +91,7 @@ async function modules(temporary){
   inventory:await import(pathToFileURL(inventoryPath).href),runtimeSha,runtimeTree,syntheticPins};
 }
 
-export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation,extra=false,generations=0,retention=false}={}){
+export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation,extra=false,generations=0,retention=false,servingCodePlan}={}){
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-native-entry-'));t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
  const loaded=await modules(temporary),{cycle}=loaded,root=path.join(temporary,'repo'),eventPath=path.join(temporary,'event.json');
  const scope=parserMarketScope('georgia'),model=parserMarketStateModel('georgia'),objects=new Map(),events=[],deleted=[],retired=new Set();
@@ -138,6 +138,8 @@ export async function georgiaEntryFixture(t,{bootstrap=true,ageHours=0,operation
  await fs.mkdir(path.dirname(path.join(root,cycle.GEORGIA_CYCLE_PLAN)),{recursive:true});await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
  await fs.writeFile(path.join(root,cycle.GEORGIA_CYCLE_PLAN),JSON.stringify(plan));
  await fs.writeFile(path.join(root,'.github/operations/catalog-next/georgia-preparation-plan.json'),JSON.stringify(preparationPlan));
+ const servingPath='.github/operations/catalog-next/china-code-serving-plan.json';
+ await fs.writeFile(path.join(root,servingPath),servingCodePlan===undefined?await fs.readFile(path.join(repo,servingPath)):JSON.stringify(servingCodePlan));
  await fs.writeFile(path.join(root,'reviewed.txt'),'synthetic reviewed controller\n');await git(root,'init','-q','--initial-branch=main');
  await git(root,'add','--all');await git(root,'commit','-qm','synthetic reviewed controller');const approved=await git(root,'rev-parse','HEAD');
  await fs.writeFile(path.join(root,cycle.GEORGIA_CYCLE_MARKER),JSON.stringify({version:1,operation:operation??cycle.GEORGIA_CYCLE_OPERATION,approvedSourceSha:approved}));

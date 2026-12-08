@@ -27,6 +27,8 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/jap
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
+const selectedSha=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/china-code-serving-plan.json'),'utf8')).runtimeSha;
+const selectedChild=selectedSha===gallery.runtimeSha?gallery.runtimeSha:selectedSha===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha:null;
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,never=()=>assert.fail('field replacement cannot collect source, request FX or prepare prices');
 
@@ -183,9 +185,9 @@ test('J1 field replacement publishes the exact candidate and repeats idempotentl
   assert.deepEqual(observedChoices,[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,
     GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,servingRuntimeSha,
     ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-    ...(georgiaGalleryBindingReady()?[gallery.runtimeSha]:japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
-  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(japanDriveBindingReady()||georgiaGalleryBindingReady())),servingRuntimeSha);
-  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1-Number(japanDriveBindingReady()||georgiaGalleryBindingReady())),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
+    ...(selectedChild?[selectedChild]:[])]);
+  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(Boolean(selectedChild))),servingRuntimeSha);
+  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1-Number(Boolean(selectedChild))),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
   const accepted=await f.state.read('accepted');
   assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
   assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});
