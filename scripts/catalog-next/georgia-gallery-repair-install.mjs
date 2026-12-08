@@ -6,6 +6,7 @@ import {restorePrivateParserGeneration} from './parser-market-private-generation
 import {GEORGIA_GALLERY_REPAIR_PARENT,readGeorgiaGalleryRepairPreparationPlan} from './georgia-gallery-repair-preparation-entry.mjs';
 import {GEORGIA_GALLERY_V2_SELECTION_SHA256} from './inspect-georgia-gallery-v2-replay.mjs';
 import {GEORGIA_FIELD_PARENT_FILES} from './georgia-field-entry.mjs';
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
 
@@ -16,6 +17,7 @@ export const GEORGIA_GALLERY_REPAIR_INSTALL_FILES=Object.freeze([...GEORGIA_FIEL
  'GALLERY_ENRICHMENT.json','PHOTO_GALLERY_SOURCE.ndjson']);
 export const GEORGIA_GALLERY_REPAIR_INSTALL_SERVING_RUNTIME='d4a2064681ffa25f49c88b4b7464fea1a3025604';
 export const GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME='5788e08b3ac622c5eca4344fe0d2e17834ace2a1';
+export const GEORGIA_GALLERY_REPAIR_INSTALL_BASE_RUNTIME='f0dfda7c45d5e42ee3d3656a00c7f45272753b93';
 const model=parserMarketStateModel('georgia'),need=(value,code)=>{if(!value)throw Error('georgia_gallery_repair_install_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const exact=(value,names)=>object(value)&&Object.keys(value).length===names.length&&names.every(name=>Object.hasOwn(value,name));
@@ -24,17 +26,20 @@ const freeze=value=>{if(value&&typeof value==='object'){for(const child of Objec
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt',
  'sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
-/** The exact Japan reader was exercised against a real repair-v2 generation
- * using only its eight serving files. The gallery successor preserves it.
+/** The exact f0 and Japan readers were independently exercised against a real
+ * repair-v2 generation using only eight serving files. All 37 reader modules
+ * are byte-identical; the gallery successor preserves them.
  * These are source compatibility checks, not deployment acceptance: the native
  * cycle must observe the plan's exact accepted runtime before any restore. */
 export function georgiaGalleryRepairInstallServingRuntimeShas(){
- const values=[],japan=JAPAN_DRIVE_EXACT_SOURCE_PROOF,proof=GEORGIA_GALLERY_EXACT_SOURCE_PROOF;
- if(japanDriveBindingReady()&&japan.runtimeSha===GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME
+ const values=[],base=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,japan=JAPAN_DRIVE_EXACT_SOURCE_PROOF,proof=GEORGIA_GALLERY_EXACT_SOURCE_PROOF;
+ if(georgiaRecommendationsBindingReady()&&base.runtimeSha===GEORGIA_GALLERY_REPAIR_INSTALL_BASE_RUNTIME
+  &&base.runtimeTree==='736ed4f93b5c83ab9b0fb52d5ff7008bef7b8cd3')values.push(GEORGIA_GALLERY_REPAIR_INSTALL_BASE_RUNTIME);
+ if(values.length&&japanDriveBindingReady()&&japan.runtimeSha===GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME
   &&japan.runtimeTree==='b771612d47889b815d51305fc8407ddc882ea42f'
   &&japan.retainedRuntime==='f0dfda7c45d5e42ee3d3656a00c7f45272753b93')
   values.push(GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME);
- if(values.length&&georgiaGalleryBindingReady()
+ if(values.includes(GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME)&&georgiaGalleryBindingReady()
   &&proof.runtimeSha===GEORGIA_GALLERY_REPAIR_INSTALL_SERVING_RUNTIME
   &&proof.runtimeTree==='7c3b031905b98d50a6766e0bb25a87cf3d2dbba5'
   &&proof.retainedRuntime===GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME)

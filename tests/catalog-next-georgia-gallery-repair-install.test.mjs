@@ -9,11 +9,12 @@ import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-stat
 import {runParserMarketCycle,parserMarketInstallFiles} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {GEORGIA_GALLERY_REPAIR_INSTALL_OPERATION,GEORGIA_GALLERY_REPAIR_INSTALL_PLAN,
  GEORGIA_GALLERY_REPAIR_INSTALL_PREVIOUS as PARENT,GEORGIA_GALLERY_REPAIR_INSTALL_FILES as FILES,
- GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME as JAPAN,
+ GEORGIA_GALLERY_REPAIR_INSTALL_JAPAN_RUNTIME as JAPAN,GEORGIA_GALLERY_REPAIR_INSTALL_BASE_RUNTIME as BASE,
  GEORGIA_GALLERY_REPAIR_INSTALL_SERVING_RUNTIME as RUNTIME,georgiaGalleryRepairInstallServingRuntimeShas,
  restoreGeorgiaGalleryRepairInstallEvidence} from '../scripts/catalog-next/georgia-gallery-repair-install.mjs';
 import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),model=parserMarketStateModel('georgia');
 const preparation=JSON.parse(await fs.readFile(path.join(root,'.github/operations/catalog-next/georgia-gallery-repair-preparation-plan.json'),'utf8'));
@@ -24,37 +25,42 @@ const replacement=()=>({version:2,kind:'georgia-saved-gallery-repair-install-v2'
  candidate:candidate(),servingRuntimeSha:RUNTIME,selectionPlanSha256:preparation.selectionPlanSha256});
 const exact={runtimeSha:RUNTIME,runtimeTree:'7c3b031905b98d50a6766e0bb25a87cf3d2dbba5',retainedRuntime:'5788e08b3ac622c5eca4344fe0d2e17834ace2a1'};
 const japanExact={runtimeSha:JAPAN,runtimeTree:'b771612d47889b815d51305fc8407ddc882ea42f',retainedRuntime:'f0dfda7c45d5e42ee3d3656a00c7f45272753b93'};
+const baseExact={runtimeSha:BASE,runtimeTree:'736ed4f93b5c83ab9b0fb52d5ff7008bef7b8cd3'};
 
 test('repair installation is a separate operation with the complete sixteen-file proof',async()=>{
  assert.equal(GEORGIA_GALLERY_REPAIR_INSTALL_OPERATION,'install-georgia-saved-gallery-repair-v2');
  assert.equal(new Set(FILES).size,16);assert.equal(FILES.length,16);assert.equal(parserMarketInstallFiles('georgia').length,8);
  assert.ok(FILES.includes('PHOTO_GALLERY_SOURCE.ndjson'));assert.ok(FILES.includes('PRICING_CONTEXT.tar.gz'));
  const ready=georgiaGalleryBindingReady()&&Object.entries(exact).every(([k,v])=>GEORGIA_GALLERY_EXACT_SOURCE_PROOF[k]===v);
- const japanReady=japanDriveBindingReady()&&Object.entries(japanExact).every(([k,v])=>JAPAN_DRIVE_EXACT_SOURCE_PROOF[k]===v);
- assert.deepEqual(georgiaGalleryRepairInstallServingRuntimeShas(),japanReady?[JAPAN,...(ready?[RUNTIME]:[])]:[]);
+ const baseReady=georgiaRecommendationsBindingReady()&&Object.entries(baseExact).every(([k,v])=>GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF[k]===v);
+ const japanReady=baseReady&&japanDriveBindingReady()&&Object.entries(japanExact).every(([k,v])=>JAPAN_DRIVE_EXACT_SOURCE_PROOF[k]===v);
+ assert.deepEqual(georgiaGalleryRepairInstallServingRuntimeShas(),baseReady?[BASE,...(japanReady?[JAPAN,...(ready?[RUNTIME]:[])]:[])]:[]);
  const shipped=JSON.parse(await fs.readFile(path.join(root,GEORGIA_GALLERY_REPAIR_INSTALL_PLAN),'utf8'));
  assert.deepEqual(shipped.previous,PARENT);assert.equal(shipped.selectionPlanSha256,preparation.selectionPlanSha256);
 });
 
-test('isolated profile fixtures admit only the reviewed Japan reader and its bound gallery successor',async t=>{
+test('isolated profile fixtures admit only the reviewed f0 reader and exact bound successor chain',async t=>{
  const filename=path.join(root,'scripts/catalog-next/georgia-gallery-repair-install.mjs'),original=await fs.readFile(filename,'utf8');
  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'gallery-repair-profile-'));t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
  // Only this in-memory dependency is synthetic. No production source/image
  // binding is changed, and this test does not claim an accepted image exists.
  for(const [i,entry]of [
-  {proof:exact,ready:true,expected:[JAPAN,RUNTIME]},
-  {proof:exact,ready:false,expected:[JAPAN]},
-  {proof:{...exact,runtimeSha:'d'.repeat(40)},ready:true,expected:[JAPAN]},
-  {proof:{...exact,runtimeTree:'d'.repeat(40)},ready:true,expected:[JAPAN]},
-  {proof:{...exact,retainedRuntime:'f0dfda7c45d5e42ee3d3656a00c7f45272753b93'},ready:true,expected:[JAPAN]},
-  {proof:exact,ready:true,japanReady:false,expected:[]},
-  ...['runtimeSha','runtimeTree','retainedRuntime'].map(key=>({proof:exact,ready:true,japanProof:{...japanExact,[key]:'d'.repeat(40)},expected:[]})),
+  {proof:exact,ready:true,expected:[BASE,JAPAN,RUNTIME]},
+  {proof:exact,ready:false,expected:[BASE,JAPAN]},
+  {proof:{...exact,runtimeSha:'d'.repeat(40)},ready:true,expected:[BASE,JAPAN]},
+  {proof:{...exact,runtimeTree:'d'.repeat(40)},ready:true,expected:[BASE,JAPAN]},
+  {proof:{...exact,retainedRuntime:BASE},ready:true,expected:[BASE,JAPAN]},
+  {proof:exact,ready:true,japanReady:false,expected:[BASE]},
+  ...['runtimeSha','runtimeTree','retainedRuntime'].map(key=>({proof:exact,ready:true,japanProof:{...japanExact,[key]:'d'.repeat(40)},expected:[BASE]})),
+  {proof:exact,ready:true,baseReady:false,expected:[]},
+  ...['runtimeSha','runtimeTree'].map(key=>({proof:exact,ready:true,baseProof:{...baseExact,[key]:'d'.repeat(40)},expected:[]})),
  ].entries()){
   const output=await build({entryPoints:[filename],bundle:true,platform:'node',format:'esm',target:'node24',write:false,
    packages:'external',external:['./georgia-gallery-repair.mjs'],logLevel:'silent',plugins:[{name:'explicit-synthetic-profile',setup(builder){
     builder.onLoad({filter:/georgia-gallery-repair-install\.mjs$/},args=>{
      assert.equal(args.path,filename);return {contents:original.replace("'./georgia-gallery-code-scope.mjs'","'synthetic-repair-profile'")
-      .replace("'./japan-drive-code-scope.mjs'","'synthetic-japan-profile'"),loader:'js',resolveDir:path.dirname(filename)};
+      .replace("'./japan-drive-code-scope.mjs'","'synthetic-japan-profile'")
+      .replace("'./georgia-recommendations-code-scope.mjs'","'synthetic-base-profile'"),loader:'js',resolveDir:path.dirname(filename)};
     });
     builder.onResolve({filter:/^synthetic-repair-profile$/},()=>({path:'binding',namespace:'synthetic-repair'}));
     builder.onLoad({filter:/.*/,namespace:'synthetic-repair'},()=>({contents:
@@ -62,11 +68,14 @@ test('isolated profile fixtures admit only the reviewed Japan reader and its bou
     builder.onResolve({filter:/^synthetic-japan-profile$/},()=>({path:'binding',namespace:'synthetic-japan'}));
     builder.onLoad({filter:/.*/,namespace:'synthetic-japan'},()=>({contents:
      'export const JAPAN_DRIVE_EXACT_SOURCE_PROOF='+JSON.stringify(entry.japanProof??japanExact)+';\nexport const japanDriveBindingReady=()=>'+(entry.japanReady??true)+';',loader:'js'}));
+    builder.onResolve({filter:/^synthetic-base-profile$/},()=>({path:'binding',namespace:'synthetic-base'}));
+    builder.onLoad({filter:/.*/,namespace:'synthetic-base'},()=>({contents:
+     'export const GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF='+JSON.stringify(entry.baseProof??baseExact)+';\nexport const georgiaRecommendationsBindingReady=()=>'+(entry.baseReady??true)+';',loader:'js'}));
    }}]});
   const file=path.join(temporary,'profile-'+i+'.mjs');await fs.writeFile(file,output.outputFiles[0].contents);
   const api=await import(pathToFileURL(file).href),options={plan:cyclePlan,preparationPlan:{runtimeSha:PARENT.runtimeSha}};
   assert.deepEqual(api.georgiaGalleryRepairInstallServingRuntimeShas(),entry.expected);
-  for(const runtime of [JAPAN,RUNTIME,'f0dfda7c45d5e42ee3d3656a00c7f45272753b93','82ae8799aaca9152a588c0abd8a71c2f7318c327']){
+  for(const runtime of [BASE,JAPAN,RUNTIME,'82ae8799aaca9152a588c0abd8a71c2f7318c327']){
    const value={...replacement(),servingRuntimeSha:runtime};
    if(entry.expected.includes(runtime))assert.deepEqual(api.validateGeorgiaGalleryRepairInstallPlan(value,options),value);
    else assert.throws(()=>api.validateGeorgiaGalleryRepairInstallPlan(value,options),/repair_install_plan/);
