@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "kind": "code130-actual-terminal-evidence-bundle-v1",
+  "runId": 48101083273,
+  "files": [
+    {
+      "path": "terminal/artifacts.json",
+      "bytes": 4327,
+      "sha256": "9fa09236104fb2071efd447d1864cf7a959d748954b7cd5fa93512d8eccc5ea4"
+    },
+    {
+      "path": "terminal/download-receipt.json",
+      "bytes": 1823,
+      "sha256": "f4eff254f5b3e21886ffe84addefd64265a2293cd50e45c6e96752b0b480617b"
+    },
+    {
+      "path": "terminal/job.log",
+      "bytes": 1298426,
+      "sha256": "31706d697040cb80f4fca9e774a31ddfa23106234a744fd006cd2527fe046878"
+    },
+    {
+      "path": "terminal/jobs-initial-terminal.json",
+      "bytes": 19333,
+      "sha256": "f04488d63464e07539163bb2bd1e83a8b2e23b021a6930064c2f888d65892431"
+    },
+    {
+      "path": "terminal/jobs.json",
+      "bytes": 20222,
+      "sha256": "152cfe5ac6dfbd485bdb8c537a0bdc8f0614f1e6cddec9a3c24c7d0ddab5b4df"
+    },
+    {
+      "path": "terminal/run.json",
+      "bytes": 13413,
+      "sha256": "147c49fee9cc091272000c31a59feac8f0380ac30be6ac2ddc23e66a1e3ec383"
+    },
+    {
+      "path": "terminal/zip/china-photo-code-release-result.zip",
+      "bytes": 12546,
+      "sha256": "bfe655716ed0fc40b2190da7388d7fd2bda5a948b4c1fa9339cffd3178f9e813"
+    },
+    {
+      "path": "terminal/zip/georgia-local-code-evidence.zip",
+      "bytes": 1624616,
+      "sha256": "867805d36fe9326c906cfd15358cf092d14423e5474d1758ba25e8440e95a137"
+    },
+    {
+      "path": "terminal/zip/georgia-recommendations-code-evidence.zip",
+      "bytes": 1308337,
+      "sha256": "00b25858405d96866d2aade70ec22fd62077450146592dd59a375db1469c7aca"
+    },
+    {
+      "path": "terminal/zip/japan-drive-code-evidence.zip",
+      "bytes": 120435,
+      "sha256": "9e84345082e3be42180a2f4bc4968459292a7c58efe757a1043bbc2c8c8af754"
+    },
+    {
+      "path": "terminal/zip/japan-shared-links-code-evidence.zip",
+      "bytes": 551077,
+      "sha256": "c5e46a94619145d4a6cd4ede9d7ba1d858880e549f98a5d3cf88a29630eab365"
+    },
+    {
+      "path": "invocation.json",
+      "bytes": 32259,
+      "sha256": "dcc0aef88531c26569578bfaf7f9396df1bcf6e474980ada5c93bb69ed16bbf1"
+    },
+    {
+      "path": "terminal-audit.json",
+      "bytes": 198970,
+      "sha256": "948078697f99a9a8567bb633ee13308ca240bf2f8592c006b45bdfc4320c63bb"
+    },
+    {
+      "path": "2026-12-08-japan-drive-code130-acceptance.json",
+      "bytes": 8852,
+      "sha256": "8f49da142c482a16ed78135fe1e7d104046dfaf781a679391eb39d8d7fae1024"
+    }
+  ]
+}
