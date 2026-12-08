@@ -2,7 +2,7 @@ import {uaeLocalRuntimeConfigured,searchLocalUae} from './uae-local-reader';
 import {koreaLocalRuntimeConfigured,searchLocalKorea} from './korea-local-reader';
 import {georgiaLocalOfferGuard, searchLocalGeorgia, withGeorgiaOfferSnapshot} from './georgia-local-reader';
 import {chinaLocalRuntimeConfigured, searchLocalChina} from './china-local-reader';
-import {readSavedNeighborRecommendationCandidates} from './storage';
+import {publicOffer,readSavedNeighborRecommendationCandidates} from './storage';
 import {selectRelatedOfferGroups, isRenderableRelatedOffer} from './related-offer-selection';
 import {presentCatalogOffer} from './presentation';
 import {PUBLIC_CATALOG_MARKETS} from './runtime-config';
@@ -41,7 +41,9 @@ export async function selectSavedGeorgiaRecommendations(current:VehicleOffer,mar
   return {kind:'related',current:{id:current.id,market:'georgia'},make,familyModel,greenCurrent:false,
     modelTitle:[presented.makeLabel,familyModel].filter(Boolean).join(' '),marketLabel:String(presented.marketLabel||'Грузия'),
     marketTotal:market.total===undefined||market.total===null?null:market.total,
-    stockModels:[],sameModel:groups.sameModel,crossMarketGroups:groups.crossMarketGroups,marketRows:groups.marketRows,partial};
+    stockModels:[],sameModel:groups.sameModel.map(publicOffer),
+    crossMarketGroups:groups.crossMarketGroups.map(group=>({market:group.market,items:group.items.map(publicOffer)})),
+    marketRows:groups.marketRows.map(publicOffer),partial};
 }
 
 export async function loadPreparedGeorgiaRecommendations(current:VehicleOffer,markets?:string[]):Promise<RelatedRecommendations>{

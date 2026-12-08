@@ -61,7 +61,7 @@ function DeferredRecommendations({offerId='',markets,kind='related',city,prepare
 
   const retry=()=>{setVisible(true);setAttempt(value=>value+1);};
   return <div ref={root} data-deferred-recommendations={kind} aria-busy={status==='loading'}>
-    {data?.kind==='related'&&<RelatedOffersView data={data} markets={markets}/>}
+    {data?.kind==='related'&&<RelatedOffersView data={data} markets={markets} city={city} preparedCut={preparedCut}/>}
     {data?.kind==='alternatives'&&data.items.length>0&&<section className="ac-unavailable-alternatives" aria-labelledby="offer-alternatives-title"><div className="ac-unavailable-section-heading"><h2 id="offer-alternatives-title">{data.title}</h2></div><div className="ac-unavailable-grid">{data.items.map(row=><CatalogCard key={row.id} offer={row} compact/>)}</div></section>}
     {!data&&status!=='error'&&<Loading kind={kind}/>}
     {(status==='error'||data?.partial)&&<p className="mt-5 text-[var(--ac-muted)]" role="status">{data?'Часть похожих предложений пока не загрузилась.':'Не удалось загрузить похожие предложения.'} <button type="button" className="underline" disabled={status==='loading'} onClick={retry}>Повторить</button></p>}

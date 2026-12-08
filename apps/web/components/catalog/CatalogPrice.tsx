@@ -70,7 +70,8 @@ function CatalogPriceContent({
 export function CatalogPrice(props: Parameters<typeof CatalogPriceContent>[0]) {
  const selection = props.offer?.preparedGeorgiaSelection || props.offer?.preparedGreenSelection || props.offer?.preparedChinaSelection;
  const initialCity = (props.offer?.market === "georgia" || props.offer?.market === "china" || isGreenCornerOffer(props.offer)) && selection?.version === 1 && typeof selection.city === "string" ? selection.city : "";
- const city = useSelectedCity(initialCity);
+ const selectedCity = useSelectedCity(initialCity);
+ const city = props.deliveryCity ?? selectedCity;
  if(isPriceOnRequestDubicarsOffer(props.offer))return <div data-price-on-request>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  if(isRetroOffer(props.offer))return <div data-retro-price>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  const priced = priceCardForCity(props.offer,city);
