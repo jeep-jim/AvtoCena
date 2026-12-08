@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "kind": "japan-drive-public-continuation-outcomes-v1",
+  "date": "2026-12-08",
+  "recordedAt": "2026-12-08T16:54:25.767417+00:00",
+  "status": "browser_continuation_verified_direct_api_visitor_refusal_recorded",
+  "acceptedRelease": {
+    "runId": 48101083273,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48101083273",
+    "markerSha": "593bdd37214ae5cc0d1c9fa2cbadbbac341760c4",
+    "controllerSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "imageId": "sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320",
+    "finishedAt": "2026-12-08T16:33:46.870Z",
+    "terminalAuditSha256": "948078697f99a9a8567bb633ee13308ca240bf2f8592c006b45bdfc4320c63bb"
+  },
+  "browser": {
+    "independentAuditSha256": "ee2aa0e7611cf79abd30da9c28e9d763e264b4f25fcb74e3f62387ee4411b381",
+    "audit": {
+      "version": 1,
+      "kind": "japan-awd-actual-public-browser-independent-audit-v1",
+      "passed": true,
+      "runId": 48108495817,
+      "runAttempt": 1,
+      "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48108495817",
+      "jobId": 147626698044,
+      "artifactId": 16188048905,
+      "artifactExpiresAt": "2026-12-22T16:39:46Z",
+      "headSha": "42e5394728c2144e7c81bf68620da917cc6d5ab3",
+      "treeSha": "ed2ae593ca2f3bf176fd3e0d13bd23fc5f1e9d12",
+      "soleParent": "593bdd37214ae5cc0d1c9fa2cbadbbac341760c4",
+      "acceptedReleaseRunId": 48101083273,
+      "acceptedAuditSha256": "948078697f99a9a8567bb633ee13308ca240bf2f8592c006b45bdfc4320c63bb",
+      "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "observerSha256": "4ae5630fe3d31884350117c195c35874081e41eb3b213f3a9e340b6b415961f8",
+      "workflowSha256": "559bab8c1f408ac5a92160319b7ccbde5a3022ab2b83380237e5a8af892e21ae",
+      "artifactZipSha256": "6bf7e3a6a0070f42ad5e1ebeddc78cb8ea9903e447d79433c5d5e059e170d5a6",
+      "reportSha256": "598627516f6b57a8bcfdcefa4c14e7176bf6806d3f4bce01a6a3e0c91423d772",
+      "jobLogSha256": "13291f8d62822650de8423714bae247084ad51ddcc385f56ada30026d2e9af88",
+      "stdoutExactlyMatchesReport": true,
+      "query": {
+        "market": "japan",
+        "drive": "awd",
+        "sort": "totalRub",
+        "city": "Новокузнецк"
+      },
+      "observations": [
+        {
+          "label": "before_append",
+          "rows": 24,
+          "uniqueRows": 24,
+          "idsSha256": "a643f07252a997190b6943ecfca45ebde765fd63d484f98046374f6499cfc217",
+          "allAwdChips": true,
+          "cityPreserved": true,
+          "drivePreserved": true,
+          "visibleSourceError": false,
+          "visibleRetry": false
+        },
+        {
+          "label": "after_append",
+          "rows": 48,
+          "uniqueRows": 48,
+          "idsSha256": "cd74231a1e68a2e9849ca9f729b6eab7b2291b0a712364143b239db74b489cdf",
+          "allAwdChips": true,
+          "cityPreserved": true,
+          "drivePreserved": true,
+          "visibleSourceError": false,
+          "visibleRetry": false
+        }
+      ],
+      "appendResponse": {
+        "httpStatus": 200,
+        "sha256": "9042daa3eb01888ba021a8d2cb2016f8dd6a2ef53c7ed1d6cdec81ad883a029b",
+        "bytes": 54446,
+        "rows": 24,
+        "total": null,
+        "sourceScopeComplete": false,
+        "partial": false,
+        "stale": false,
+        "interrupted": false,
+        "hasMore": true,
+        "nextCursorSha256": "6c78805705d9bb8f4c469380629d2e5459fbdd5f81fa670347ed5ff7bcd362b4"
+      },
+      "uniqueCombinedRows": 48,
+      "nextContinuationAvailable": true,
+      "page3HrefBoundToActualAppendCursorByExecutedAssertion": true,
+      "first24PreservedAndAppended24BoundToActualResponseByExecutedAssertion": true,
+      "sourceNoFallbackAssertionReached": true,
+      "boundSourceGuards": [
+        {
+          "code": "query_preserved",
+          "line": 53,
+          "endLine": 53
+        },
+        {
+          "code": "page_selection",
+          "line": 54,
+          "endLine": 54
+        },
+        {
+          "code": "card_classification",
+          "line": 182,
+          "endLine": 182
+        },
+        {
+          "code": "duplicate",
+          "line": 185,
+          "endLine": 185
+        },
+        {
+          "code": "filter_state",
+          "line": 189,
+          "endLine": 189
+        },
+        {
+          "code": "visible_source_error",
+          "line": 197,
+          "endLine": 197
+        },
+        {
+          "code": "retry_visible",
+          "line": 202,
+          "endLine": 202
+        },
+        {
+          "code": "append_shape",
+          "line": 232,
+          "endLine": 232
+        },
+        {
+          "code": "append_fallback",
+          "line": 233,
+          "endLine": 235
+        },
+        {
+          "code": "count_scope",
+          "line": 236,
+          "endLine": 236
+        },
+        {
+          "code": "append_classification",
+          "line": 237,
+          "endLine": 237
+        },
+        {
+          "code": "append_preserved",
+          "line": 246,
+          "endLine": 246
+        },
+        {
+          "code": "actual_response_binding",
+          "line": 247,
+          "endLine": 247
+        },
+        {
+          "code": "next_continuation",
+          "line": 252,
+          "endLine": 252
+        },
+        {
+          "code": "next_continuation_response",
+          "line": 254,
+          "endLine": 254
+        },
+        {
+          "code": "next_continuation_binding",
+          "line": 256,
+          "endLine": 256
+        },
+        {
+          "code": "browser_errors",
+          "line": 261,
+          "endLine": 261
+        }
+      ],
+      "health": [
+        {
+          "label": "health_before",
+          "releaseSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "sha256": "ba975a83245d4ab2dc9520bbf081fc251687af156d4e58cf970de7bbed3ce3fb"
+        },
+        {
+          "label": "health_after",
+          "releaseSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "sha256": "ba975a83245d4ab2dc9520bbf081fc251687af156d4e58cf970de7bbed3ce3fb"
+        }
+      ],
+      "siteRequests": 76,
+      "apiRequests": 3,
+      "clicks": 1,
+      "retries": 0,
+      "javascriptErrors": 0,
+      "mutatingRequestsSent": 0,
+      "directSupplierRequests": 0,
+      "blocked": {
+        "external": 59,
+        "image": 11,
+        "method": 0,
+        "api": 8,
+        "budget": 0
+      },
+      "startedAt": "2026-12-08T16:39:12.289083+00:00",
+      "finishedAt": "2026-12-08T16:39:46.219345+00:00",
+      "elapsedMs": 33930,
+      "fullyDecodedPngs": [
+        {
+          "name": "before-append-24.png",
+          "sha256": "00dbf14f4ede68a12c60ceac83d6b06fe4bed4785b5af42eff9c55d7e55af4e3",
+          "bytes": 527149,
+          "width": 1280,
+          "height": 3677,
+          "mode": "RGB",
+          "fullyDecoded": true,
+          "decodedBytes": 14119680,
+          "decodedPixelSha256": "7c2063d798cb7abd067cf059d7cdb8fc5bb5c4fbabc753ef628910b9bd017c98"
+        },
+        {
+          "name": "after-append-48.png",
+          "sha256": "33dc19040080f02d5e2db1ad748fe44c0369553020fe4adeb57d8f8695cfc578",
+          "bytes": 868388,
+          "width": 1280,
+          "height": 6160,
+          "mode": "RGB",
+          "fullyDecoded": true,
+          "decodedBytes": 23654400,
+          "decodedPixelSha256": "46bfb98ce90baabe1c47aeff5a56c247293af7d49af37b8d16bcb908489d976c"
+        }
+      ],
+      "screenshotsVisuallyInspected": true,
+      "evidenceDirectory": "/tmp/public-japan-browser-20261208",
+      "checkedAt": "2026-12-08T16:44:49.115013+00:00",
+      "limits": [
+        "One actual desktop visit, one click, first 48 rows and advertised next continuation; page3 was not requested.",
+        "Raw item IDs, raw href/cursor and response body are not exported; identity and cursor bindings are evidenced by the hash-bound executed assertions and matching report/stdout.",
+        "Images and external requests were blocked; PNG placeholders do not measure gallery availability.",
+        "This successful browser client observation does not negate the separate API client visitor_restricted response or establish every visitor or full-catalogue availability.",
+        "The visible source count is not an independently verified exact AWD count; the observed API total remains null."
+      ]
+    }
+  },
+  "directApi": {
+    "reportSha256": "e0efa5ca801b9d2529a3cfdec764661598afd0040052a3578adcc530b9b72f64",
+    "report": {
+      "version": 1,
+      "kind": "japan-awd-public-two-page-observation-v1",
+      "expectedRelease": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "acceptedReleaseRunId": 48101083273,
+      "query": {
+        "market": "japan",
+        "drive": "awd",
+        "sort": "totalRub",
+        "city": "Новокузнецк",
+        "pageSize": 24
+      },
+      "sourceDefinition": {
+        "controller": "a86ca982927f061f2905451b8dde8a791f79555e",
+        "path": "scripts/catalog-next/japan-drive-live.mjs",
+        "sha256": "0c0cd3eca53fb7aa4f82a3b6ecfc22364c08c7d108643417dd7ff441a06c40ca"
+      },
+      "passed": false,
+      "startedAt": "2026-12-08T16:39:07.517Z",
+      "requests": [
+        {
+          "label": "health_before",
+          "method": "GET",
+          "httpStatus": 200,
+          "mime": "json",
+          "bytes": 217,
+          "bodySha256": "ba975a83245d4ab2dc9520bbf081fc251687af156d4e58cf970de7bbed3ce3fb",
+          "elapsedMs": 6421,
+          "stage": "json",
+          "timeoutMs": 30000,
+          "ownAbort": false
+        },
+        {
+          "label": "awd_page_one",
+          "method": "GET",
+          "httpStatus": 200,
+          "mime": "json",
+          "bytes": 56582,
+          "bodySha256": "d31f83c40da70cbe4763767b572a840586f76d1d3c16fa6cb35f57b311879905",
+          "elapsedMs": 1165,
+          "stage": "json",
+          "timeoutMs": 90000,
+          "ownAbort": false
+        },
+        {
+          "label": "awd_page_two",
+          "method": "GET",
+          "httpStatus": 503,
+          "mime": "json",
+          "bytes": 590,
+          "bodySha256": "3ac6cadc1bc8f94ec7377660bb88d61c70abee11fb0758e0fe807f1bf68df0d7",
+          "elapsedMs": 1306,
+          "stage": "body",
+          "timeoutMs": 90000,
+          "ownAbort": false
+        }
+      ],
+      "health": [
+        {
+          "ok": true,
+          "releaseSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+        }
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "ok": true,
+          "rows": 24,
+          "idsSha256": "a643f07252a997190b6943ecfca45ebde765fd63d484f98046374f6499cfc217",
+          "uniqueRows": 24,
+          "allAwd": true,
+          "total": null,
+          "sourceScopeComplete": false,
+          "countScopeCase": "local_drive_unknown_total",
+          "countSummary": null,
+          "partial": false,
+          "stale": false,
+          "interrupted": false,
+          "scanLimited": false,
+          "selectionIncomplete": false,
+          "derivedCatalogUi": {
+            "incomplete": false,
+            "savedCarsRetry": false,
+            "partialContinue": false
+          },
+          "hasMore": true,
+          "nextCursorSha256": "34cbb13e6904540dd21247ad4c4ffc0e072b65d2a74330dabb2c935583c42a7d",
+          "reads": 7,
+          "observedAt": "2026-12-08T16:32:26.363Z",
+          "sourceReceipts": {
+            "count": 7,
+            "fresh": 7,
+            "supplierAttempted": 0,
+            "stages": {
+              "access": 7
+            }
+          }
+        }
+      ],
+      "classificationPassed": false,
+      "continuationPassed": false,
+      "uniqueCombinedRows": null,
+      "combinedIdsSha256": null,
+      "apiFallbackAbsent": false,
+      "countScopePreserved": false,
+      "domObserved": false,
+      "mutationRequests": 0,
+      "directSupplierApiRequests": 0,
+      "authenticationUsed": false,
+      "syntheticVisitorIpUsed": false,
+      "retries": 0,
+      "failure": {
+        "phase": "awd_page_two",
+        "code": "japan_public_http"
+      },
+      "finishedAt": "2026-12-08T16:39:16.410Z",
+      "elapsedMs": 8893
+    },
+    "actualFailureBodySha256": "3ac6cadc1bc8f94ec7377660bb88d61c70abee11fb0758e0fe807f1bf68df0d7",
+    "actualFailureBody": {
+      "ok": false,
+      "error": "japan_search_unavailable",
+      "reason": "visitor_restricted",
+      "sourceReceipt": {
+        "version": 1,
+        "requestId": "18ef101f-d963-4175-8b5d-2d19f2648a69",
+        "queryHash": "8b9ac8c27508a6dd5b057ea4b2feddb6b3deeb495edb96fe00181201e1ad35cf",
+        "table": "stats",
+        "kind": "list",
+        "page": 8,
+        "pageSize": 24,
+        "startedAt": "2026-12-08T16:39:15.208Z",
+        "finishedAt": "2026-12-08T16:39:16.274Z",
+        "stage": "supplier",
+        "supplierAttempted": true,
+        "outcome": "unavailable",
+        "reason": "visitor_restricted"
+      },
+      "pipelineFailureDiagnostic": {
+        "version": 1,
+        "kind": "japan-pipeline-failure-v1",
+        "stage": "source_read",
+        "category": "unexpected"
+      }
+    },
+    "firstPageWasFreshCache": true,
+    "firstPageNewSupplierRequests": 0,
+    "fullTwoPageApiCheckPassed": false,
+    "retryPerformed": false
+  },
+  "interpretation": {
+    "browserFirst48AndFurtherLinkVerified": true,
+    "allVisitorsOrAllSupplierPagesVerified": false,
+    "thirdPageFetched": false,
+    "supplierAccessRestrictionRemoved": false,
+    "supplierAccessCauseBeyondObservedRefusalKnown": false,
+    "imagesWereBlockedInBrowserObservation": true,
+    "georgiaGalleriesCheckedBySeparateReleasePreservation": true
+  },
+  "durableReleaseEvidence": {
+    "commit": "9c7df71d0cf03651c15d9a35fc084d9cd7f8f670",
+    "directory": "docs/operations/japan-drive-code130-audit-20261208"
+  },
+  "observerCommit": "42e5394728c2144e7c81bf68620da917cc6d5ab3",
+  "accessRefusalReview": {
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "retainedRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "reviewedSourceUnchangedFromRetained": true,
+    "unchangedFiles": [
+      "apps/web/lib/catalog/ajes-client.ts",
+      "apps/web/lib/catalog/ajes-public.ts",
+      "apps/web/lib/catalog/ajes-error-response.ts",
+      "apps/web/lib/catalog/ajes-runtime.ts",
+      "apps/web/lib/catalog/ajes-routing.ts",
+      "scripts/regcloud-activate-web.sh"
+    ],
+    "clientSource": {
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/8f04ee098658b4c0930f3c47e69a23040a8af462/apps/web/lib/catalog/ajes-client.ts",
+      "gitBlob": "461cc635107b2e6ff2c35e757e33587a12e6de96",
+      "sha256": "d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c"
+    },
+    "errorProjectionSource": {
+      "url": "https://github.com/jeep-jim/AvtoCena/blob/8f04ee098658b4c0930f3c47e69a23040a8af462/apps/web/lib/catalog/ajes-error-response.ts",
+      "gitBlob": "9f73836f909510d76930be3654b4d42b0ddc4f34"
+    },
+    "mapping": "A recognized short supplier refusal is classified as visitor_restricted; the application projects this as HTTP503. The public receipt does not export the raw supplier token/status or visitor IP.",
+    "localCooldownScope": "visitor-specific, keyed by visitor plus IP; not a global source switch",
+    "trackedIpPath": "Nginx remote_addr -> X-Real-IP -> isIP validation -> unchanged supplier ip parameter",
+    "actualProxyChainOrVisitorIpVerified": false,
+    "underlyingRefusalCauseOrSupplierRestrictionDurationKnown": false,
+    "observerTimeoutWasCause": false,
+    "basisForChangingAccessPolicyFound": false,
+    "newSupplierOrSiteRequestsForReview": 0
+  },
+  "durablePublicEvidence": {
+    "commit": "51a8a7f83226465a8af4e1a38c9e17ca6196ae49",
+    "directory": "docs/operations/japan-drive-code130-audit-20261208",
+    "archive": "public-observation-evidence.tar.gz",
+    "archiveSha256": "3d0a1a86277ed16df90f093d5958441dd621370e9fb64cfc9f04d3d9ef693653",
+    "manifestSha256": "9ef59aa686a32f0b5197bf317d274bbb6c6ffda6bfa0e60e214240228e3b86c5"
+  }
+}

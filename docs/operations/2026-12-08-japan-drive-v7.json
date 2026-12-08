@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-local-selection-v7",
   "date": "2026-12-08",
-  "status": "successor_release_failed_before_publish",
+  "status": "accepted_public_browser_continuation_verified",
   "ownerOrder": "Japan drive first; subsequent Georgia gallery code must preserve the actually accepted Japan successor.",
   "runtime": {
     "sha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
@@ -218,9 +218,10 @@
       "prior196TestsRerun": false,
       "nativeGitVerification": "root-provided exact Git bindings; full exact source verification remains required-controller-CI"
     },
-    "sourceSha": "3bb8073e3b067504445bf6c25db764c4b50e0312"
+    "sourceSha": "3bb8073e3b067504445bf6c25db764c4b50e0312",
+    "role": "original_v7_r2_controller_history; acceptedController records the current accepted controller"
   },
-  "productionAcceptance": false,
+  "productionAcceptance": true,
   "actualRelease": {
     "runId": "48066316346",
     "runNumber": 128,
@@ -239,10 +240,7 @@
     "failedImageRemoved": true,
     "rootCause": "Unproved: the live report did not preserve the fetch, body-read or JSON exception. Saved supplier slots are not correlated with the exact AWD request."
   },
-  "requiredNext": [
-    "Run the required exact-controller CI and actual artifact audit for the reviewed controlled CONNECT transport fix.",
-    "A new checked publication and real public AWD continuation remain required; neither CODE128 nor CODE129 was accepted."
-  ],
+  "requiredNext": [],
   "preservedGeorgiaData": {
     "observedAcceptedRun": "48046274538",
     "generationId": "gen_georgia_48038561152_1",
@@ -259,7 +257,14 @@
       "cleanupPending": true,
       "pending": 2
     },
-    "releasePreservation": "Japan code_preflight reads and rechecks the actual accepted Georgia pointer under the runtime lock; plan.georgiaTarget binds acceptance to that snapshot. Later pointer changes fail closed."
+    "releasePreservation": "Japan code_preflight reads and rechecks the actual accepted Georgia pointer under the runtime lock; plan.georgiaTarget binds acceptance to that snapshot. Later pointer changes fail closed.",
+    "verifiedByAcceptedJapanRelease": {
+      "runId": 48101083273,
+      "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "sameAcceptedTarget": true,
+      "mutationCountersZero": true,
+      "evidence": "2026-12-08-japan-drive-code130-acceptance.json"
+    }
   },
   "priorCandidate": {
     "runtime": {
@@ -530,25 +535,79 @@
   },
   "liveCheckSuccessor": {
     "evidence": "2026-12-08-japan-drive-live-request-fix.json",
-    "status": "required_ci_passed_release_failed_before_publish",
+    "status": "included_in_accepted_code130",
     "runtimeUnchanged": true,
-    "productionAcceptance": false,
-    "requiredCiRunId": 48075662527
+    "productionAcceptance": true,
+    "requiredCiRunId": 48075662527,
+    "priorStatus": "required_ci_passed_release_failed_before_publish",
+    "acceptedReleaseRunId": 48101083273
   },
   "latestRelease": {
-    "runId": 48079478105,
-    "runNumber": 129,
-    "markerSha": "cdb991f2c32e431faa9fd233acf5cb367843f511",
-    "approvedSourceSha": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
-    "status": "failed_before_publish",
-    "productionAcceptance": false,
-    "evidence": "2026-12-08-japan-drive-code129-preflight-failure.json"
+    "runId": 48101083273,
+    "runNumber": 130,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48101083273",
+    "markerSha": "593bdd37214ae5cc0d1c9fa2cbadbbac341760c4",
+    "approvedSourceSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "status": "accepted",
+    "productionAcceptance": true,
+    "conclusion": "success",
+    "finishedAt": "2026-12-08T16:33:46.870Z",
+    "imageId": "sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320",
+    "evidence": "2026-12-08-japan-drive-code130-acceptance.json",
+    "terminalAuditSha256": "948078697f99a9a8567bb633ee13308ca240bf2f8592c006b45bdfc4320c63bb"
   },
   "transportFixtureSuccessor": {
     "evidence": "2026-12-08-japan-drive-fixture-transport-fix.json",
-    "status": "reviewed_locally_required_controller_ci_pending",
+    "status": "included_in_accepted_code130",
     "nativeRuntimeUnchanged": true,
     "localTestsPassed": 6,
-    "productionAcceptance": false
+    "productionAcceptance": true,
+    "priorStatus": "reviewed_locally_required_controller_ci_pending",
+    "acceptedReleaseRunId": 48101083273,
+    "requiredCiRunId": 48086957920
+  },
+  "actualReleaseRole": "Initial V7 CODE128 attempt retained unchanged; latestRelease is the accepted CODE130 result.",
+  "priorReleases": [
+    {
+      "runId": 48079478105,
+      "runNumber": 129,
+      "markerSha": "cdb991f2c32e431faa9fd233acf5cb367843f511",
+      "approvedSourceSha": "94892e7dc6a82aad0b3bf78c1d1ae47640654b02",
+      "status": "failed_before_publish",
+      "productionAcceptance": false,
+      "evidence": "2026-12-08-japan-drive-code129-preflight-failure.json"
+    }
+  ],
+  "acceptedController": {
+    "sourceSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+    "sourceTree": "7b5a42e39d8370dffe7f65cf3ad6adada12866de",
+    "requiredCiRunId": 48086957920,
+    "requiredCiNumber": 372,
+    "requiredCiConclusion": "success",
+    "actualArtifactAuditPassed": true,
+    "requiredCiAuditSha256": "6516d5117867a0f80c40eb731f450aea7326a7fb8e0e01587d48de42c5592dbc",
+    "requiredCiEvidence": "2026-12-08-japan-drive-ci372.json",
+    "nativeRuntimeUnchanged": true
+  },
+  "latestPublicObservation": {
+    "evidence": "2026-12-08-japan-drive-public-continuation.json",
+    "browserRunId": 48108495817,
+    "browserPassed": true,
+    "uniqueAwdCards": 48,
+    "actualAppendClicks": 1,
+    "nextPageHrefBoundToActualCursor": true,
+    "directApiTwoPageCheckPassed": false,
+    "directApiFailure": "visitor_restricted",
+    "directApiFailureStage": "supplier",
+    "directApiSourcePage": 8,
+    "allVisitorsOrAllSupplierPagesVerified": false
+  },
+  "preservationRulesForFutureChanges": {
+    "runtimeParent": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "sameGeorgiaGeneration": true,
+    "realVisitorIpAndSupplierLimitsPreserved": true,
+    "noFullSupplierDump": true,
+    "unknownDriveRemainsUnknown": true
   }
 }

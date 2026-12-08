@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code130-accepted-native-release-v1",
+  "status": "accepted",
+  "productionAcceptance": true,
+  "observedAt": "2026-12-08T16:36:41.449734+00:00",
+  "run": {
+    "id": 48101083273,
+    "number": 130,
+    "attempt": 1,
+    "jobId": 147600273074,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48101083273",
+    "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48101083273/job/147600273074",
+    "conclusion": "success",
+    "createdAt": "2026-12-08T16:03:13Z",
+    "jobCompletedAt": "2026-12-08T16:34:12Z",
+    "allStepsCompleted": true,
+    "stepCount": 65
+  },
+  "source": {
+    "markerSha": "593bdd37214ae5cc0d1c9fa2cbadbbac341760c4",
+    "markerTree": "ba2127600d13a4cc3f9ad8aeaeeaea5f0b68d237",
+    "controllerSha": "a86ca982927f061f2905451b8dde8a791f79555e",
+    "controllerTree": "7b5a42e39d8370dffe7f65cf3ad6adada12866de",
+    "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "runtimeTree": "113d4413d87795460f98605664c27cbcfd0233ef"
+  },
+  "strictAcceptance": {
+    "passed": true,
+    "receiptPath": "/workspace/scratch/3ba62d8333ff/code130/terminal-audit.json",
+    "receiptSha256": "948078697f99a9a8567bb633ee13308ca240bf2f8592c006b45bdfc4320c63bb",
+    "sealSha256": "2eb0557a228973ef9a06b6dbc450e3450dbb185687f90519b9e4426e55864e3c",
+    "invocationSha256": "dcc0aef88531c26569578bfaf7f9396df1bcf6e474980ada5c93bb69ed16bbf1",
+    "historicalAuditorRecovered": false,
+    "hostPredicates": [
+      "japan_drive_binding_ready",
+      "japan_drive_family_identity",
+      "georgia_local_source_passed",
+      "japan_drive_pricing_passed",
+      "serving_pricing_compatibility_passed",
+      "georgia_local_image_passed",
+      "georgia_local_fixture_passed",
+      "japan_drive_fixture_passed",
+      "japan_shared_links_fixture_passed",
+      "georgia_recommendations_fixture_passed",
+      "georgia_timing_fields",
+      "japan_drive_live_passed",
+      "japan_shared_links_live_passed",
+      "georgia_recommendations_live_passed",
+      "georgia_live_passed"
+    ],
+    "files": 41,
+    "fullyDecodedPngs": 20
+  },
+  "actualArtifacts": [
+    {
+      "id": 16189901209,
+      "name": "china-photo-code-release-result",
+      "bytes": 12546,
+      "sha256": "bfe655716ed0fc40b2190da7388d7fd2bda5a948b4c1fa9339cffd3178f9e813",
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 3,
+      "fullyDecodedPngs": 0,
+      "archiveDownloadUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16189901209/zip"
+    },
+    {
+      "id": 16189771458,
+      "name": "japan-drive-code-evidence",
+      "bytes": 120435,
+      "sha256": "9e84345082e3be42180a2f4bc4968459292a7c58efe757a1043bbc2c8c8af754",
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 5,
+      "fullyDecodedPngs": 2,
+      "archiveDownloadUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16189771458/zip"
+    },
+    {
+      "id": 16190100727,
+      "name": "japan-shared-links-code-evidence",
+      "bytes": 551077,
+      "sha256": "c5e46a94619145d4a6cd4ede9d7ba1d858880e549f98a5d3cf88a29630eab365",
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 12,
+      "fullyDecodedPngs": 8,
+      "archiveDownloadUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16190100727/zip"
+    },
+    {
+      "id": 16190040211,
+      "name": "georgia-recommendations-code-evidence",
+      "bytes": 1308337,
+      "sha256": "00b25858405d96866d2aade70ec22fd62077450146592dd59a375db1469c7aca",
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 9,
+      "fullyDecodedPngs": 6,
+      "archiveDownloadUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16190040211/zip"
+    },
+    {
+      "id": 16188791855,
+      "name": "georgia-local-code-evidence",
+      "bytes": 1624616,
+      "sha256": "867805d36fe9326c906cfd15358cf092d14423e5474d1758ba25e8440e95a137",
+      "crcPassed": true,
+      "pathsSafe": true,
+      "files": 12,
+      "fullyDecodedPngs": 4,
+      "archiveDownloadUrl": "https://api.github.com/repos/jeep-jim/AvtoCena/actions/artifacts/16188791855/zip"
+    }
+  ],
+  "nativeLog": {
+    "sha256": "31706d697040cb80f4fca9e774a31ddfa23106234a744fd006cd2527fe046878",
+    "bytes": 1298426,
+    "exactReportCopies": 1
+  },
+  "image": {
+    "passed": true,
+    "imageId": "sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320",
+    "imageReceiptSha256": "681d2f4ad4e61565a8b546f7948e8d07f5b4c433604c4ea212ee98814fbbb645",
+    "sourceManifestSha256": "f1ffbb69699e404394b237a02198a87dee3384026174ab89d3d008c9445b8663"
+  },
+  "acceptedChina": {
+    "generationId": "gen_china_47978517328_1",
+    "manifestSha256": "b43a7e22bc61ba8fac30d3c0fcb63acf0194a091d1817edfff80e74160cd6bff"
+  },
+  "live": {
+    "order": [
+      "georgia",
+      "shared",
+      "recommendations",
+      "drive"
+    ],
+    "reportSha256": {
+      "georgia": "69271bf68c4282a218673853876273b09c8b8933c0e3d11269b6c38a692c3771",
+      "shared": "ca176f3aa985715fc94f5803785c0c088539287ddf48dd4ede2ef74e56cd3339",
+      "recommendations": "1379bdb5918b2752ddbd1b56e20b1de8ab922a85027ff6df2954c9a2a0449ce1",
+      "drive": "ef0b038f6d1c8327eb266fab3bcee232ff87858de619ee530f4f90ea99b402a2"
+    },
+    "nonceSha256": "2574d3d5c4f2c9eb97f37bcb6228ca5fc27685bab39dafbcd1a65b469c5e8863",
+    "oracleSha256": "4c83653afa523013d06cc0d95ef9e424d2fe39a15b39b3d849f0b385abd127bd"
+  },
+  "georgiaAccepted": {
+    "passed": true,
+    "rows": 14600,
+    "target": {
+      "generationId": "gen_georgia_48038561152_1",
+      "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6"
+    },
+    "runId": 48046274538,
+    "finishedAt": "2026-12-08T11:14:38.413Z",
+    "archiveSha256": "d10d39d783bd3964d14b4a8492dc0addc87c164144426568cec6b084d15a5b8a",
+    "reportSha256": "aaa70072839e0db74e0542cc75d6f85d882416a0d16dddcef4576dd44117d6eb",
+    "logSha256": "db1d142b54fc673b02be07156fe3569aadc893eae2107fb73d918e2371d40fa3",
+    "historicalRetention": {
+      "completed": true,
+      "cleanupPending": true,
+      "enqueued": 1,
+      "pending": 2,
+      "completedReceiptsSkipped": 0
+    }
+  },
+  "cleanup": {
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "already_absent",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "imageId": "sha256:e3896f7d94ac0e356318934b340f9bd84416c7ab12aed5b78563b8bb46b10999",
+      "witnessSha256": "741e76db58a300e951fc09f13655d6dd290f4f843a9720eae67786ccd5742866",
+      "diskFreeBytesBefore": 26203271168,
+      "diskFreeBytesAfter": 26203271168,
+      "measuredFreeBytesChange": 0,
+      "reason": "already_absent"
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "protected",
+      "uncertain": false,
+      "imagesRemoved": 0,
+      "runtimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+      "imageId": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
+      "witnessSha256": "c4ba33f00b40442b5c859d7bc270d776ca5794b82a20087acb4151fcee25a12f",
+      "diskFreeBytesBefore": 25076580352,
+      "diskFreeBytesAfter": 25076580352,
+      "measuredFreeBytesChange": 0,
+      "reason": "current_or_rollback"
+    }
+  },
+  "leaseReleased": true,
+  "retentionPreserved": true,
+  "mutationCountersZero": true,
+  "pressure": {
+    "passed": true,
+    "scenarios": [
+      {
+        "name": "baseline_exhausts_existing_budget",
+        "observerPassed": false,
+        "siteRequests": 320,
+        "apiRequests": 10,
+        "observations": 5
+      },
+      {
+        "name": "paired_viewports_preserve_all_checks",
+        "observerPassed": true,
+        "siteRequests": 291,
+        "apiRequests": 11,
+        "observations": 10
+      },
+      {
+        "name": "overload_fails_with_explicit_budget",
+        "observerPassed": false,
+        "siteRequests": 320,
+        "apiRequests": 10,
+        "observations": 6
+      }
+    ],
+    "sha256": "e3717f6551c1e8e214875346f2d55bf8d198fa0eda6c967a3146c38d744e59c2"
+  },
+  "publicContinuationObservation": {
+    "performedByThisAudit": false,
+    "acceptedReleaseAloneCompletesPublicContinuation": false
+  },
+  "limits": [
+    "Uses native exported reports, actual ZIPs, and exact reviewed predicates. Private accepted/intent/lease state, full oracle bytes, image.tar and source tar are not fetched independently.",
+    "The separately verified Georgia cycle retains its own retention fields; CODE130 terminal cleanup is checked independently.",
+    "Production acceptance of this native release does not itself complete the separate public observer or prove every Japan model/source record."
+  ]
+}
