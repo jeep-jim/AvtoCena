@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "kind": "japan-drive-local-selection-v7",
+  "date": "2026-12-08",
+  "status": "native_verified_controller_ci_pending",
+  "ownerOrder": "Japan drive first; subsequent Georgia gallery code must preserve the actually accepted Japan successor.",
+  "runtime": {
+    "sha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+    "tree": "6a73566ffe54352aa2222cae458aeebd0af43566",
+    "parent": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "branch": "work/japan-drive-20261208-v7",
+    "fullDeltaFromRetained": {
+      "files": 130,
+      "sha256": "acd59f49752de75bf3f099d4648dcd46cceb8adb0d17704fee20b8099bf21fd1",
+      "bytes": 4604589,
+      "reviewedManifestSha256": "43ae443ad52aab1b3a3367dc97fbbd78456b5ebffee040a56b4a331381e2f3f3"
+    },
+    "pricing": {
+      "runtimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "runtimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
+      "servingDiffSha256": "1c0599c3e4eecace6e5e93dd5c1b1b10de5ef90239d7799b2b1903d1e166aba3",
+      "files": 590
+    }
+  },
+  "changeFromFailedV6": {
+    "sha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
+    "files": 14,
+    "runtimeFiles": [
+      {
+        "path": "apps/web/lib/catalog/japan-drive.ts",
+        "beforeBlob": "8727a33128c404383b47af1a6f5343b3453b118e",
+        "afterBlob": "071f3d7ce0a248657918e4b53921814beeba4779",
+        "sha256": "0256704e133b4ee518b5839067fcc00eadd431f2584c90e4c8a3ba2f8ae57165"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-query.ts",
+        "beforeBlob": "5d6adf86f6aa9402cc178f2245d7215c97d488fb",
+        "afterBlob": "2061fd188fbab48f9e7fb626a73765c19554e5c8",
+        "sha256": "7b723f5e4ab3fd64f76d8e60c93c12f779c2f86c353b0b9c1b943b774d0e5c27"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-catalog.ts",
+        "beforeBlob": "c49fe0ba120ff180d88e72b317afba5e7c9bb2c4",
+        "afterBlob": "951b3704b5d2d9d1f07d2082dbd1682f46952224",
+        "sha256": "6ee8d524f26aecacf766a005c48e211f3e274d9daa1e74b1065d222b2bf555f5"
+      }
+    ],
+    "testFiles": 10,
+    "workflowChange": "Only branch/ref selection changes to the new isolated V7 branch; existing native gates are unchanged."
+  },
+  "behavior": {
+    "sourceQuery": "The existing ordinary Japan query is used with all non-drive parameters preserved. Drive no longer changes the supplier PRIV predicate or heavy-vehicle predicate.",
+    "localSelection": "The existing resolver classifies ordinary returned rows using existing/manual values, explicit source evidence and the unchanged reviewed chassis reference; selected drive membership is applied before delivered-price processing.",
+    "classifierPrefixBytes": 8846,
+    "classifierPrefixSha256": "34bbea116cd5d45bc7fa7b9d2d2adbfd0b3cfae20a05fbe631c46ddb5a32aa56",
+    "cursorPolicy": "japan-drive-local-v3",
+    "rawCache": "Reuse only the existing ordinary cache for byte-identical SQL; visible membership and cursor identity retain drive.",
+    "unchanged": [
+      "finite allowed-drive validation",
+      "owner switch and visitor identity",
+      "supplier quota/refusal cooldown",
+      "original source observation and cache age",
+      "eight-page bound and explicit continuation",
+      "manual/encyclopedia values and ambiguity",
+      "unknown counts",
+      "pricing formulas and inherited markets"
+    ]
+  },
+  "evidence": {
+    "priorFailedRelease": "2026-12-08-japan-drive-code127-rollback.json",
+    "exactOrdinaryQuery": {
+      "input": {
+        "table": "stats",
+        "page": 1,
+        "pageSize": 24,
+        "drive": "awd",
+        "sort": "totalRub"
+      },
+      "ordinaryWireEqual": true,
+      "wire": {
+        "bytes": 3568,
+        "sha256": "752369d497a06ddf79d0e99092c8524a8214b434c29441787b38665d13596b40"
+      },
+      "canonical": {
+        "bytes": 5603,
+        "sha256": "4dd00dd7074c1d34fdcdff19b8a397d602ac88b758ef2326937ed5ed559adf8a"
+      },
+      "knownAcceptedF0OrdinaryWireEqual": true,
+      "networkRequests": 0,
+      "providerFailureCause": "unproved"
+    },
+    "local": {
+      "initialTargetRun": "summary lost when environment reset; no pass claimed",
+      "initialWebTypecheck": "exit 137 Killed; diagnostic log lost when /tmp was reset",
+      "recoveredTargetRun": {
+        "tests": 167,
+        "pass": 167,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "durationMs": 10036.783207
+      },
+      "recoveredTypecheck": "not rerun; required native CI gate unchanged",
+      "recoveredSparseInputFailure": {
+        "tests": 121,
+        "pass": 108,
+        "fail": 13,
+        "reason": "Four exact tracked static JSON inputs absent from selective checkout; no failed assertions",
+        "log": "/tmp/avtocena-78-native-v7-target-tests-recovered.tap"
+      },
+      "finalLog": "/tmp/avtocena-78-native-v7-target-tests-restored-inputs.tap"
+    },
+    "localTestsLogSha256": "54df70ba6b305a58f44e048f2e601a3e504bb7ec60ecdfabfbd9ca125ddda044",
+    "independentRuntimeReviewSha256": "a5258b581bcdaf521a829258eaf2b797252e8a73d0e9cab43dc0874a85fe84ec",
+    "rootSourceReviewSha256": "6b293a452e01bd30d536417aa33ec5351d7de7989ef39371bc68aaea7a6f8f0e",
+    "sourceBindingsReportSha256": "97cd316242575aa3dfc9588567a54632fc15f7e7de9fe79fe5c6ffc16e809c37"
+  },
+  "nativeCi": {
+    "runId": "48047706570",
+    "runNumber": 8,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48047706570",
+    "headSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+    "status": "completed",
+    "conclusion": "success",
+    "updatedAt": "2026-12-08T11:15:33Z",
+    "actualArtifactAudit": "passed",
+    "attempt": 1,
+    "jobId": "147413057918",
+    "coreTests": 126,
+    "countAndFailureDiagnosticTests": 31,
+    "pythonRegistryTests": 25,
+    "webAndEngineTypecheckPassed": true,
+    "browserCases": {
+      "drive": 6,
+      "sharedLinks": 10
+    },
+    "externalRequests": 0,
+    "artifact": {
+      "id": 16160409888,
+      "bytes": 663220,
+      "sha256": "877c8e9dbb25fda115bfd25aed2c1521c22344a9923cae767afaf46102c2df71",
+      "files": 12,
+      "fullyDecodedPngs": 10
+    },
+    "artifactAuditSha256": "05ad65e068e4a5a44d768f95c4f1ec26af023ec8e3fc30cc14a3677640b7a887",
+    "jobLogSha256": "3c4f2e2eae9c38eed289b3676e969f3b98e35f32f90b3e1487876e0472bc0b71",
+    "evidenceScope": "Actual native CI archive audited without browser reruns or provider/site requests. Synthetic native fixtures do not establish production acceptance."
+  },
+  "controller": {
+    "status": "required_ci_pending",
+    "sourceBaseSha": "5b3b02b60235564efa0c7beb1440f1595efed787",
+    "sourceFiles": [
+      ".github/operations/catalog-next/china-code-serving-plan.json",
+      "scripts/catalog-next/japan-drive-code-scope.mjs",
+      "scripts/catalog-next/korea-data-host.py",
+      "scripts/catalog-next/parser-market-data-host.py",
+      "scripts/catalog-next/release-host.py",
+      "scripts/catalog-next/uae-data-host.py",
+      "tests/catalog-next-japan-drive-code127-terminal-history.test.mjs"
+    ],
+    "sourcePatchSha256": "d00c1d467e67d8452e3af82e8ccc4ba1a400a431c6cb58e2c2087d59cc625ab2",
+    "sourceManifestSha256": "8592e2dc0f45c2be0fa90273c20658f87e8094d6cf0276cf1a8a0b2e107ab0c8",
+    "independentReviewSha256": "845b8262ecc39ca1e993133a123ee13601dc8f9228233cc00caacc74740444a2",
+    "localVerification": {
+      "status": "passed-after-exact-environment-restoration",
+      "nodeUniqueTestsPassed": 196,
+      "pythonTestsPassed": 47,
+      "remainingFailures": 0,
+      "sourceEditsAfterFreeze": 0,
+      "nodeAttempts": [
+        {
+          "path": "controller-v7-focused-tests.tap",
+          "sha256": "7eecbb9b40b2b34b3d0078d4f1795cc5458d4067b53fcf140839632fc73594e3",
+          "tests": 184,
+          "pass": 181,
+          "fail": 3,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "passedNamedTests": 181
+        },
+        {
+          "path": "controller-v7-continuity-restored.tap",
+          "sha256": "3d70b3cbdecc1e9d82109c32eac605d825a9ee0779884f8d7fe2917fd8736461",
+          "tests": 15,
+          "pass": 12,
+          "fail": 3,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "passedNamedTests": 12
+        },
+        {
+          "path": "controller-v7-continuity-final-cases.tap",
+          "sha256": "3e633f4aa545eadb5114760ac044b65a74a3d6d034e6bcfd898ed644d1e1d983",
+          "tests": 3,
+          "pass": 3,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0,
+          "passedNamedTests": 3
+        }
+      ],
+      "pythonSuites": [
+        {
+          "path": "tests/catalog-next-korea-data-host.test.py",
+          "exitCode": 0,
+          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-korea-data-host-tests.log",
+          "logSha256": "f87695e5909b5106f323095c06d6640b469082de8ec76ff51592fd962f72b4f2",
+          "summary": [
+            "................",
+            "----------------------------------------------------------------------",
+            "Ran 16 tests in 0.140s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "path": "tests/catalog-next-uae-data-host.test.py",
+          "exitCode": 0,
+          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-uae-data-host-tests.log",
+          "logSha256": "f38b8b17b07549e54649621bf6c346a586c14ead0a923a2952aba63bce542b0f",
+          "summary": [
+            "................",
+            "----------------------------------------------------------------------",
+            "Ran 16 tests in 0.124s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "path": "tests/catalog-next-parser-market-data-host.test.py",
+          "exitCode": 0,
+          "log": "/tmp/avtocena-78-controller-v7-prep/controller-v7-parser-market-data-host-tests.log",
+          "logSha256": "230cb691b1a16152d4042f440660abba4a41c39099138909f062acc697ac38ab",
+          "summary": [
+            "...............",
+            "----------------------------------------------------------------------",
+            "Ran 15 tests in 0.086s",
+            "",
+            "OK"
+          ]
+        }
+      ],
+      "environmentCorrections": [
+        "Restored exact tracked extensionless TypeScript import closure and used the project tsx/offline-fetch loaders for the three unloaded continuity modules.",
+        "Restored unchanged korea-serving-plan.json and uae-serving-plan.json, then reran only the three remaining missing-input cases."
+      ],
+      "priorFailuresPreserved": true
+    },
+    "requiredCi": null,
+    "terminalHistory": {
+      "scope": "Exact resolved CODE127 rollback/failed-image cleanup revalidation only; no deployment/start/recovery authority for failed5788. CODE125 and CODE126 pins remain unchanged.",
+      "actualRawImageSha256": "1467277234e157f52c318acca47fde7bf453c9c9148d138aeea88487d69866d1",
+      "restoredHistoryTests": {
+        "passed": 105,
+        "failed": 0,
+        "skipped": 0,
+        "logSha256": "07ff3963554f1e5037dc1fbd609fd4ff59ce21f96f5002928939e4ffa7b5234f"
+      },
+      "independentReviewSha256": "f0b5eda6a689efe550cba2b080de628332627310cc48f857ae64605626e09fb5"
+    },
+    "closedGalleryPreparation": "The saved gallery sibling profiles, repair preparation and their parent relationships remain unchanged. Their separate installers stay closed to unreviewed readers.",
+    "sourceTreeManifestSha256": "ef5443249dfd486a8e2911c53f103e660965aa3953b6afbcc5bb4e59fb7281d9"
+  },
+  "productionAcceptance": false,
+  "actualRelease": null,
+  "requiredNext": "Finish exact controller integration and required CI, then one fresh marker-bound installation with unchanged actual drive/shared-link/city/pagination/Back acceptance, retention and rollback checks. Ordinary-query equivalence and CI do not prove live provider availability.",
+  "preservedGeorgiaData": {
+    "observedAcceptedRun": "48046274538",
+    "generationId": "gen_georgia_48038561152_1",
+    "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6",
+    "finishedAt": "2026-12-08T11:14:38.413Z",
+    "completed": true,
+    "published": true,
+    "leaseReleased": true,
+    "runtimeChanged": false,
+    "servingRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
+    "observationReportSha256": "00d7cc96ec36bb9a33e2d8f6dc17099e8c14336e570ece8452d44834991da236",
+    "scope": "Terminal existing Georgia artifact/log only; no new neighboring source or business validation.",
+    "retention": {
+      "cleanupPending": true,
+      "pending": 2
+    },
+    "releasePreservation": "Japan code_preflight reads and rechecks the actual accepted Georgia pointer under the runtime lock; plan.georgiaTarget binds acceptance to that snapshot. Later pointer changes fail closed."
+  }
+}

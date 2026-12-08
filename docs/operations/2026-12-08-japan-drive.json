@@ -2,7 +2,7 @@
   "version": 1,
   "kind": "japan-drive-operation-v1",
   "date": "2026-12-08",
-  "status": "v6_code127_rolled_back_v7_local_only_preparation",
+  "status": "v7_native_verified_controller_ci_pending",
   "ownerAuthorized": true,
   "request": {
     "globalJapanDriveFilterWithoutChassis": true,
@@ -3371,17 +3371,14 @@
     }
   },
   "currentRelease": {
-    "report": "2026-12-08-japan-drive-v6.json",
-    "failureReport": "2026-12-08-japan-drive-code127-rollback.json",
-    "runtimeSha": "5788e08b3ac622c5eca4344fe0d2e17834ace2a1",
-    "controllerSha": "8539356dbc21f531a143b409c262c42b74cab799",
-    "runId": "48035574742",
-    "runNumber": 127,
-    "status": "rolled_back",
+    "report": "2026-12-08-japan-drive-v7.json",
+    "priorFailureReport": "2026-12-08-japan-drive-code127-rollback.json",
+    "runtimeSha": "4c2bab261c0598fc0adc317f8fb1e1781d33fadf",
+    "runtimeTree": "6a73566ffe54352aa2222cae458aeebd0af43566",
+    "status": "native_verified_controller_ci_pending",
     "productionAcceptance": false,
+    "nativeCiRunId": "48047706570",
     "retainedRuntimeSha": "f0dfda7c45d5e42ee3d3656a00c7f45272753b93",
-    "retainedImageId": "sha256:59e4013924174bd91dc06fc2e47ff05391a894fab90ce6aecf58aa8e1d2f8624",
-    "finishedAt": "2026-12-08T10:35:24.628Z",
-    "next": "V7 local-only drive selection; native/controller CI and actual site acceptance remain pending."
+    "requiredNext": "Required exact controller CI, completion of the active ordinary Georgia data cycle, then one fresh reviewed code installation and actual live acceptance."
   }
 }
