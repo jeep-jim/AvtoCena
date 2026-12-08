@@ -17,5 +17,16 @@
       "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
     }
   },
-  "capture": null
+  "capture": {
+    "owner": {
+      "runId": "47988378886",
+      "attempt": "1",
+      "revision": "4673dd36f4b16c5e4112fbd92cbfba8506b29dd7"
+    },
+    "manifestSha256": "270dc4eb2c683346e1bf4419076d5b82a384b9682dbd53d6c1b3004812132dd3",
+    "rawJournalSha256": "d4d0fa8af957256c12d7103f71551769f40fad4b54d6cc43fa29876d25c0f26a",
+    "rawBytes": 1011436886,
+    "storedBytes": 267264772,
+    "parts": 121
+  }
 }
