@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "kind": "japan-drive-code130-bounded-public-observation-archive-v1",
+  "archiveBranch": "work/japan-drive-code130-audit-archive-20261208",
+  "parentCommit": "9c7df71d0cf03651c15d9a35fc084d9cd7f8f670",
+  "baseTree": "e1343c2787504428f4d6b8ce70ee8c37332ddd83",
+  "acceptedReleaseRunId": 48101083273,
+  "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "package": {
+    "path": "public-observation-evidence.tar.gz",
+    "bytes": 1375299,
+    "sha256": "3d0a1a86277ed16df90f093d5958441dd621370e9fb64cfc9f04d3d9ef693653",
+    "gitBlob": "c8a631ab24feb5ba8632bcddfdaa9ae88451274a",
+    "files": 16,
+    "uncompressedFileBytes": 1456574
+  },
+  "files": [
+    {
+      "path": "api/acceptance-binding.json",
+      "bytes": 1153,
+      "sha256": "95242c510fd3b9c6b4749e6583935fdba66ca04d9b063f70c01caef0b86a5b1e"
+    },
+    {
+      "path": "api/awd_page_two.private-response",
+      "bytes": 590,
+      "sha256": "3ac6cadc1bc8f94ec7377660bb88d61c70abee11fb0758e0fe807f1bf68df0d7"
+    },
+    {
+      "path": "api/observe.mjs",
+      "bytes": 12136,
+      "sha256": "635074afdb2ad4fabfb9b4da62365c6abb2a57ab89f41083dd1f633666a0b1a6"
+    },
+    {
+      "path": "api/page3-fallback-root-review.json",
+      "bytes": 1255,
+      "sha256": "031f5fe7f2c702b3de60acd533d871f3a99498dd5abffc43a05d2a533c9b76d1"
+    },
+    {
+      "path": "api/report.json",
+      "bytes": 3262,
+      "sha256": "e0efa5ca801b9d2529a3cfdec764661598afd0040052a3578adcc530b9b72f64"
+    },
+    {
+      "path": "browser/artifact-metadata.json",
+      "bytes": 877,
+      "sha256": "f9c5f69bb254c4b500184e151b62401b3ff4d5e67d25cd5312fb6834dfd57643"
+    },
+    {
+      "path": "browser/artifact.zip",
+      "bytes": 1343392,
+      "sha256": "6bf7e3a6a0070f42ad5e1ebeddc78cb8ea9903e447d79433c5d5e059e170d5a6"
+    },
+    {
+      "path": "browser/audit_browser_evidence.py",
+      "bytes": 13038,
+      "sha256": "d3b6bb3643c63fe214ece030801e1666c777ce3db150fe8263deef4ac6b808ae"
+    },
+    {
+      "path": "browser/git-commit.json",
+      "bytes": 1549,
+      "sha256": "f27215454c04b7965b6be391f1ccf9bec02a4c01f71c260240206536279e26c4"
+    },
+    {
+      "path": "browser/identity-initial.json",
+      "bytes": 17722,
+      "sha256": "e3d5856790634e21879e1d62e5cdf384dc224b71eb409df3606b66718b769e9d"
+    },
+    {
+      "path": "browser/job.log",
+      "bytes": 24409,
+      "sha256": "13291f8d62822650de8423714bae247084ad51ddcc385f56ada30026d2e9af88"
+    },
+    {
+      "path": "browser/jobs-terminal.json",
+      "bytes": 1640,
+      "sha256": "d9d511c8ec587e46bc0fcbc7dd4cd3fa07580bfab1868b1d83041e82002bb454"
+    },
+    {
+      "path": "browser/observer-source.py",
+      "bytes": 17703,
+      "sha256": "4ae5630fe3d31884350117c195c35874081e41eb3b213f3a9e340b6b415961f8"
+    },
+    {
+      "path": "browser/png-and-stdout-audit.json",
+      "bytes": 1003,
+      "sha256": "158b99eb5e73c14b7a139bb8f140f41f6651a412809f07e0b6ba4174ea04f5b0"
+    },
+    {
+      "path": "browser/run-terminal.json",
+      "bytes": 13513,
+      "sha256": "b3b5032ac35e53245a2e2ff78a1f63c1fde2b0f0adfb87a5e3716fdeef7db1fe"
+    },
+    {
+      "path": "browser/workflow-source.yml",
+      "bytes": 3332,
+      "sha256": "559bab8c1f408ac5a92160319b7ccbde5a3022ab2b83380237e5a8af892e21ae"
+    }
+  ],
+  "independentBrowserAudit": {
+    "path": "browser-independent-audit.json",
+    "bytes": 6758,
+    "sha256": "ee2aa0e7611cf79abd30da9c28e9d763e264b4f25fcb74e3f62387ee4411b381",
+    "gitBlob": "2b7e9b18cf0f97671ef73d1331c8aaffd1b2ae22"
+  },
+  "browser": {
+    "passed": true,
+    "runId": 48108495817,
+    "runAttempt": 1,
+    "headSha": "42e5394728c2144e7c81bf68620da917cc6d5ab3",
+    "artifactId": 16188048905,
+    "rowsBefore": 24,
+    "uniqueRowsAfter": 48,
+    "page3HrefBoundToActualResponse": true,
+    "thirdPageRequested": false,
+    "sourceNoFallbackAssertionReached": true,
+    "imagesObserved": false
+  },
+  "api": {
+    "passed": false,
+    "requests": 3,
+    "failure": {
+      "phase": "awd_page_two",
+      "code": "japan_public_http"
+    },
+    "firstPageRows": 24,
+    "firstPageFreshReceipts": 7,
+    "firstPageSupplierAttemptedReceipts": 0,
+    "secondPageHttpStatus": 503,
+    "secondPageReason": "visitor_restricted",
+    "secondPageSourceStage": "supplier",
+    "secondPageSupplierAttempted": true,
+    "secondPageRawBodyBytes": 590,
+    "secondPageRawBodySha256": "3ac6cadc1bc8f94ec7377660bb88d61c70abee11fb0758e0fe807f1bf68df0d7"
+  },
+  "preservation": {
+    "rawFirstPageVehiclePayloadIncluded": false,
+    "extractedBrowserPngsDuplicated": false,
+    "originalBrowserArtifactZipIncluded": true,
+    "originalApiFailurePreserved": true,
+    "newSiteRequests": 0,
+    "historicalPrelaunchBindingAndReviewDocumentsPreservedUnchanged": true
+  },
+  "limits": [
+    "Browser success and the separate API client refusal are both preserved; neither establishes universal source availability.",
+    "Only first48 browser cards and the advertised next cursor were observed; page3/full catalogue were not scanned.",
+    "Vehicle photographs were blocked by the read-only observer; these screenshots do not assess gallery availability.",
+    "api/acceptance-binding.json and api/page3-fallback-root-review.json are original historical prelaunch documents, not current execution-status summaries."
+  ]
+}
