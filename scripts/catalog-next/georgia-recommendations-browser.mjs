@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isGeorgiaRecommendationsProfile,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF} from './georgia-recommendations-code-scope.mjs';
+import {isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile,
+ georgiaRecommendationsFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
 
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
@@ -29,7 +30,7 @@ const fixtureCasesPassed=value=>Array.isArray(value)&&value.length===GEORGIA_REC
 export function georgiaRecommendationsFixtureProofPassed(value,plan){
  return isGeorgiaRecommendationsProfile(plan)&&object(value)&&value.version===1&&value.kind==='georgia-recommendations-fixtures-v1'
   &&value.mode==='controlled-runtime-fixture'&&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
-  &&value.reviewedManifestSha256===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.manifestSha256
+  &&value.reviewedManifestSha256===georgiaRecommendationsFamilyExactSourceProof(plan).manifestSha256
   &&value.runtimeDirty===false&&value.passed===true&&digest(value.reportSha256)
   &&same(value.viewports,[390,1440])&&fixtureCasesPassed(value.cases)
   &&value.externalRequests===0&&value.providerAndFxRequests===0
@@ -66,7 +67,7 @@ export async function readGeorgiaRecommendationsFixtures({runtimeRoot,plan}){
   screenshots.push({name,sha256:hash(bytes),bytes:bytes.length});
  }
  const proof={version:1,kind:'georgia-recommendations-fixtures-v1',mode:'controlled-runtime-fixture',runtimeSha:plan.runtimeSha,
-  runtimeTree:plan.runtimeTree,reviewedManifestSha256:GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.manifestSha256,
+  runtimeTree:plan.runtimeTree,reviewedManifestSha256:georgiaRecommendationsFamilyExactSourceProof(plan).manifestSha256,
   runtimeDirty:false,passed:true,reportSha256:hash(raw),viewports:[390,1440],cases:GEORGIA_RECOMMENDATIONS_CASES.map(row=>({...row,passed:true})),
   externalRequests:0,providerAndFxRequests:0,...Object.fromEntries(GEORGIA_RECOMMENDATIONS_FIXTURE_FLAGS.map(key=>[key,true])),screenshots};
  need(georgiaRecommendationsFixtureProofPassed(proof,plan),'proof');return proof;

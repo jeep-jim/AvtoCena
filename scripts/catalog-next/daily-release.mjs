@@ -1,6 +1,6 @@
-import {isGeorgiaRecommendationsProfile} from './georgia-recommendations-code-scope.mjs';
+import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './japan-drive-code-scope.mjs';
+import {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
-import {isJapanSharedLinksProfile} from './japan-shared-links-code-scope.mjs';
 import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, isGeorgiaLocalProfile, georgiaLocalSourceProofPassed, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof, checkedGeorgiaServerTimingObservation} from './georgia-local-code-scope.mjs';
 import {readGeorgiaLocalFixtures, georgiaLocalFixtureProofPassed, georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
@@ -764,8 +764,22 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               georgiaRecommendationsEvidence={georgiaRecommendationsRequired:true,georgiaRecommendationsReport:recommendationsRaw.toString('base64'),
                 georgiaRecommendationsReportSha256:hash(recommendationsRaw)};
             }
+            let japanDriveEvidence={};
+            if(isJapanDriveProfile(servingPlan)){
+              await activeGuard();await progress('code_japan_drive_browser');
+              const driveOutput=path.join(browserDirectory,'japan-drive-browser.json'),driveStartedAt=new Date().toISOString();
+              const driveExit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/japan-drive-live.mjs'),
+                args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,
+                  VERIFICATION_NONCE:nonce,OUTPUT:driveOutput}});
+              const driveRaw=await fs.readFile(driveOutput);need(driveRaw.length>0&&driveRaw.length<=128*1024,'japan_drive_live_size');
+              await fs.writeFile(path.join(root,'catalog-next-japan-drive-browser.json'),driveRaw,{flag:'wx',mode:0o600});
+              need(driveExit===0&&japanDriveLiveAcceptancePassed(JSON.parse(driveRaw),{runtimeSha:candidate.runtimeSha,nonce,
+                generationManifestSha256:candidate.generationManifestSha256,oracleSha256,
+                startedAt:driveStartedAt,finishedAt:new Date().toISOString()}),'japan_drive_live_binding');
+              japanDriveEvidence={japanDriveRequired:true,japanDriveReport:driveRaw.toString('base64'),japanDriveReportSha256:hash(driveRaw)};
+            }
             speedRaw=raw;
-            detailsRaw=Buffer.from(JSON.stringify({...details,...japanSharedLinksEvidence,...georgiaRecommendationsEvidence,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
+            detailsRaw=Buffer.from(JSON.stringify({...details,...japanSharedLinksEvidence,...georgiaRecommendationsEvidence,...japanDriveEvidence,passed:true,timingObserved:true,georgiaTarget:plan.georgiaTarget,
               preservedKoreaTarget:plan.preservedKoreaTarget,preservedUaeTarget:plan.preservedUaeTarget,
               preservedGreenTarget:plan.preservedGreenTarget,
               retainedKoreaPointerPassed:true,retainedUaePointerPassed:true,retainedGreenPointerPassed:true,

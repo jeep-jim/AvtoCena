@@ -1,4 +1,4 @@
-import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, georgiaLocalRetainedServingPlan, georgiaLocalProtectedExceptions, GEORGIA_LOCAL_PRICING_PATHS, isGeorgiaLocalProfile, georgiaLocalPricingProofPassed, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
+import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, georgiaLocalRetainedServingPlan, georgiaLocalProtectedExceptions, georgiaLocalPricingExceptions, GEORGIA_LOCAL_PRICING_PATHS, isGeorgiaLocalProfile, georgiaLocalPricingProofPassed, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, GREEN_LOCAL_RETAINED_SERVING_PLAN, GREEN_LOCAL_PRICING_PATHS, isGreenLocalProfile, greenLocalPricingProofPassed, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, KOREA_LOCAL_RETAINED_SERVING_PLAN, KOREA_LOCAL_PRICING_PATHS, isKoreaLocalProfile, koreaLocalPricingProofPassed, verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_PATHS, UAE_LOCAL_RETAINED_SERVING_PLAN, UAE_LOCAL_PRICING_PATHS, isUaeLocalProfile, uaeLocalPricingProofPassed, verifyUaeLocalPricingProjection} from './uae-local-code-scope.mjs';
@@ -294,7 +294,7 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     const retainedDiff = git(['diff','--binary','--full-index','--no-ext-diff','--no-renames',pricingPlan.runtimeSha,retained.runtimeSha]);
     need(hash(retainedDiff) === retained.pricingToServingDiffSha256, 'georgia_retained_pricing_binding');
     git(['diff','--quiet','--no-ext-diff',retained.runtimeSha,servingPlan.runtimeSha,'--',...CHINA_PROTECTED_PRICING_PATHS,
-      ...(georgiaLocalProtectedExceptions(servingPlan).length ? GEORGIA_LOCAL_PRICING_PATHS : []).map(file => ':(exclude,literal)' + file)]);
+      ...georgiaLocalPricingExceptions(servingPlan).map(file => ':(exclude,literal)' + file)]);
     const georgiaLocalPricingProjection = await verifyGeorgiaLocalPricingProjection({git,plan:servingPlan});
     pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
       retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,georgiaLocalPricingProjection};

@@ -15,6 +15,7 @@ import {checkedParserServingRuntimeChoices} from '../scripts/catalog-next/parser
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF as exact,GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN as retained,
  GEORGIA_RECOMMENDATIONS_CODE_PATHS,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF as japan} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF as drive,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF as filters} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {GEORGIA_UI_EXACT_SOURCE_PROOF as ui} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF as presentation} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
@@ -81,7 +82,8 @@ test('serving successors retain each market pricing/preparation plan and reject 
   else assert.deepEqual(actual.codePlan,before[market].codePlan);
  }
  const georgiaAfter=await readGeorgiaCyclePlans(root);
- assert.deepEqual(georgiaAfter.servingRuntimeShas,choices('georgia'));
+ assert.deepEqual(georgiaAfter.servingRuntimeShas,[...choices('georgia'),...(japanDriveBindingReady()?[drive.runtimeSha]:[])]);
+ assert.deepEqual(georgiaAfter.servingRuntimeShas.slice(0,choices('georgia').length),choices('georgia'));
  assert.deepEqual(georgiaAfter.plan,georgiaBefore.plan);assert.deepEqual(georgiaAfter.preparationPlan,georgiaBefore.preparationPlan);
  assert.equal(georgiaAfter.plan.runtimeSha,local.runtimeSha);
  for(const patch of [{runtimeSha:'f'.repeat(40)},{runtimeTree:'e'.repeat(40)},{retainedRuntime:filters.runtimeSha},

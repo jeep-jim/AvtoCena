@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from './japan-shared-links-code-scope.mjs';
+import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,japanSharedLinksFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -53,7 +53,7 @@ export function japanSharedLinksMultiChassisFixturePassed(value){
 export function japanSharedLinksFixtureProofPassed(value,plan){
  return isJapanSharedLinksProfile(plan)&&object(value)&&value.version===1&&value.kind==='japan-shared-links-fixtures-v1'
   &&value.mode==='controlled-runtime-fixture'&&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
-  &&value.reviewedManifestSha256===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.manifestSha256&&value.runtimeDirty===false
+  &&value.reviewedManifestSha256===japanSharedLinksFamilyExactSourceProof(plan).manifestSha256&&value.runtimeDirty===false
   &&value.passed===true&&digest(value.reportSha256)&&value.cases===10&&value.externalRequests===0
   &&same(value.viewports,[390,1280])&&same(value.themes,['light','dark'])
   &&JAPAN_SHARED_LINKS_FIXTURE_FLAGS.every(key=>value.checks?.[key]===true)
@@ -84,7 +84,7 @@ export async function readJapanSharedLinksFixtures({runtimeRoot,plan}){
   screenshots.push({name,sha256:hash(bytes),bytes:bytes.length});
  }
  const proof={version:1,kind:'japan-shared-links-fixtures-v1',mode:'controlled-runtime-fixture',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
-  reviewedManifestSha256:JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.manifestSha256,runtimeDirty:false,passed:true,reportSha256:hash(raw),cases:10,
+  reviewedManifestSha256:japanSharedLinksFamilyExactSourceProof(plan).manifestSha256,runtimeDirty:false,passed:true,reportSha256:hash(raw),cases:10,
   externalRequests:0,viewports:[390,1280],themes:['light','dark'],checks:Object.fromEntries(JAPAN_SHARED_LINKS_FIXTURE_FLAGS.map(key=>[key,true])),screenshots,
   multiChassisProof:{version:1,kind:'japan-multi-chassis-fixtures-v1',cases:4,selectedCodes:[...JAPAN_SHARED_LINKS_MULTI_CHASSIS],
    canonicalValue:'RP6|RP7',displayValue:'RP6, RP7',...Object.fromEntries(JAPAN_SHARED_LINKS_MULTI_CASE_FLAGS.map(key=>[key,true])),

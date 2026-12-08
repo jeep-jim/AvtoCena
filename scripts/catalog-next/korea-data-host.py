@@ -39,6 +39,9 @@ JAPAN_SHARED_LINKS_RUNTIME = 'eaf038b01410a29b6f209473ce8eec7b06fd3130'
 KOREA_REVIEWED_JAPAN_SERVING_CHAIN = KOREA_REVIEWED_FILTER_SERVING_CHAIN + (JAPAN_SHARED_LINKS_RUNTIME,)
 GEORGIA_RECOMMENDATIONS_RUNTIME = 'f0dfda7c45d5e42ee3d3656a00c7f45272753b93'
 KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN = KOREA_REVIEWED_JAPAN_SERVING_CHAIN + (GEORGIA_RECOMMENDATIONS_RUNTIME,)
+# Bind only after the exact recommendations predecessor is actually accepted.
+JAPAN_DRIVE_RUNTIME = '6596aced647235fa4cc80b48cd941f30e4878c82'
+KOREA_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN = KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (JAPAN_DRIVE_RUNTIME,)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -282,6 +285,7 @@ class Session:
         if set(params) == {'runtimeShas'}:
             # Only compiled reviewed chains are accepted, in their exact order.
             # This observes a serving runtime, never selects a pricing context.
+            drive = isinstance(JAPAN_DRIVE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_RUNTIME) and params['runtimeShas'] == list(KOREA_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN)
             recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and params['runtimeShas'] == list(KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN)
             japan = params['runtimeShas'] == list(KOREA_REVIEWED_JAPAN_SERVING_CHAIN)
             filters = params['runtimeShas'] == list(KOREA_REVIEWED_FILTER_SERVING_CHAIN)
@@ -289,8 +293,8 @@ class Session:
             presentation = params['runtimeShas'] == list(KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(KOREA_REVIEWED_GEORGIA_SERVING_CHAIN)
             green = params['runtimeShas'] == list(KOREA_REVIEWED_GREEN_SERVING_CHAIN)
-            allowed = KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else KOREA_REVIEWED_JAPAN_SERVING_CHAIN if japan else KOREA_REVIEWED_FILTER_SERVING_CHAIN if filters else KOREA_REVIEWED_UI_SERVING_CHAIN if ui else KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
-            count = 9 if recommendations else 8 if japan else 7 if filters else 6 if ui else 5 if presentation else 4 if georgia else 3 if green else 2
+            allowed = KOREA_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else KOREA_REVIEWED_JAPAN_SERVING_CHAIN if japan else KOREA_REVIEWED_FILTER_SERVING_CHAIN if filters else KOREA_REVIEWED_UI_SERVING_CHAIN if ui else KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
+            count = 10 if drive else 9 if recommendations else 8 if japan else 7 if filters else 6 if ui else 5 if presentation else 4 if georgia else 3 if green else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

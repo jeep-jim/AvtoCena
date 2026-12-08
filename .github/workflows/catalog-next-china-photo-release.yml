@@ -55,8 +55,7 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
-          import {isJapanSharedLinksProfile} from './scripts/catalog-next/japan-shared-links-code-scope.mjs';
-          import {isGeorgiaRecommendationsProfile} from './scripts/catalog-next/georgia-recommendations-code-scope.mjs';
+          import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/japan-drive-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -75,7 +74,8 @@ jobs:
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'exact_count_required=' + japanExactCountRequired(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_count_required=' + japanSourceCountRequired(plan) + '\n');
@@ -128,6 +128,22 @@ jobs:
           const read=isGeorgiaRecommendationsProfile(plan)?readGeorgiaRecommendationsJapanFixtures:readJapanSharedLinksFixtures;
           const proof=await read({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/japan-shared-links-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify Japan drive classification and filter sharing with real components
+        if: steps.photo_scope.outputs.japan_drive_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          JAPAN_DRIVE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_DRIVE_SHA"
+          node --import tsx tests/browser/japan-drive.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDriveFixtures} from './scripts/catalog-next/japan-drive-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDriveFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved Georgia recommendations with real components
         if: steps.photo_scope.outputs.georgia_recommendations_required == 'true'
@@ -815,6 +831,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Preserve Japan drive code evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-code-evidence
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive/*
+            ${{ runner.temp }}/japan-drive-fixtures.json
+            catalog-next-japan-drive-browser.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Japan shared-links code evidence
         if: always() && (steps.photo_scope.outputs.japan_shared_links_required == 'true' || steps.photo_scope.outputs.georgia_recommendations_required == 'true')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

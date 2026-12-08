@@ -1,0 +1,916 @@
+{
+  "schemaVersion": 1,
+  "scope": "Read-only bounded baseline replay of failures from optional full legacy npm test; not a claim that the full suite is green.",
+  "acceptedBaseline": {
+    "path": "/workspace/scratch/c1bc29f7348e/AvtoCena-eaf-failure-baseline",
+    "commit": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "tree": "358db8b28d51a9e68facba50bca653b08200d5f6",
+    "trackedClean": true
+  },
+  "candidate": {
+    "path": "/workspace/scratch/c1bc29f7348e/AvtoCena-native",
+    "commit": "8f3d234952bc832bbf9327f154d4c9bd2791814b",
+    "tree": "912b945174e4ab426dffe2aa821ec5439a996501"
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "baselineNodeModulesTarget": "/workspace/scratch/c1bc29f7348e/AvtoCena-native/node_modules",
+    "packageLockProof": "package-lock.json",
+    "packageManifestProof": "package.json",
+    "offlineFetchProof": "tests/helpers/offline-fetch.mjs"
+  },
+  "originalFullSuite": {
+    "tests": 3780,
+    "pass": 3749,
+    "fail": 31,
+    "skipped": 0,
+    "duration_ms": 520337.902884
+  },
+  "baselineReplay": {
+    "baseline": "eaf038b01410a29b6f209473ce8eec7b06fd3130",
+    "command": [
+      "node",
+      "--import",
+      "tsx",
+      "--import",
+      "./tests/helpers/offline-fetch.mjs",
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter=tap",
+      "--test-name-pattern=^(?:removed\\ offers\\ explain\\ availability\\ and\\ offer\\ catalog\\ navigation|AutoPapa\\ binds\\ price,\\ year,\\ mileage\\ and\\ image\\ to\\ one\\ exact\\ listing\\ and\\ rejects\\ pre\\-2020|immutable\\ eligibility\\ expires\\ on\\ day/editorial\\ changes\\ and\\ never\\ crosses\\ index\\ identity|catalog\\ card\\ never\\ bypasses\\ the\\ validated\\ public\\ ruble\\ price|ordinary\\ unpriced\\ inventory\\ needs\\ an\\ admitted\\ selector\\ or\\ seller\\ price;\\ retro\\ remains\\ price\\ on\\ request|compaction\\ is\\ at\\ the\\ ordinary\\ server\\-to\\-client\\ boundary,\\ never\\ inside\\ source\\ pickers|cards\\ show\\ documented\\ power\\ labels\\ and\\ only\\ allow\\ qualified\\ unpriced\\ states|future\\ landing\\ uses\\ exact\\ age\\ date\\ and\\ cannot\\ poison\\ the\\ current\\-day\\ cache|unavailable\\ groups\\ stay\\ visible,\\ aggregate\\ counts\\ stay\\ incomplete\\ and\\ empty\\-state\\ is\\ suppressed|both\\ Japan\\ AJ\\ tables\\ expand\\ validated\\ unions\\ and\\ reject\\ invalid\\ gearbox\\ codes|tests/catalog\\-price\\-trend\\.test\\.ts|cached\\ admission\\ is\\ rechecked\\ after\\ Krasnoyarsk\\ midnight|vehicle\\ JSON\\-LD\\ uses\\ the\\ same\\ safe\\ power\\ contract|pending\\ cards\\ require\\ an\\ admitted\\ modification\\ selector\\ to\\ enter\\ the\\ public\\ grid|year\\ gates\\ keep\\ Japan\\ at\\ 2008\\+\\ and\\ the\\ rolling\\ age\\ limit\\ for\\ Korea|small\\ inventory\\ selection\\ admits\\ recent\\ high\\-power\\ offers\\ but\\ preserves\\ the\\ minimum\\ model\\ year|dealer\\ directions\\ show\\ full\\ counts\\ and\\ shared\\ green\\ stock\\ only\\ when\\ Japan\\ is\\ enabled|AutoPapa\\ uses\\ a\\ dedicated\\ current\\ canonical\\ Yandex\\ adapter|embedded\\ green\\ stock\\ is\\ a\\ direct\\ dealer\\-shared\\ root\\ without\\ a\\ second\\ provider\\ or\\ public\\ header|standalone\\ green\\ stock\\ keeps\\ its\\ own\\ provider,\\ header\\ and\\ explicit\\ city|dealer\\ market\\ authorization\\ still\\ precedes\\ reading\\ green\\ inventory|unqualified\\ pending\\ inventory\\ is\\ not\\ rendered\\ as\\ a\\ public\\ card|source\\ drivetrain\\ wins\\ over\\ grade;\\ mixed\\ source\\ lists\\ do\\ not\\ assert\\ AWD|MyAuto\\ listing\\ parser\\ hard\\-rejects\\ pre\\-2020,\\ commercial\\ and\\ rental\\ listings|MyAuto\\ normalized\\ offer\\ is\\ 2020\\+\\ and\\ ready\\ for\\ knowledge\\ enrichment\\ and\\ exact\\ calculation|MyAuto\\ normalization\\ rejects\\ a\\ pre\\-2020\\ row\\ even\\ if\\ it\\ bypasses\\ the\\ list\\ parser|tests/price\\-trend\\-direction\\.test\\.ts|wiring:\\ both\\ views,\\ completed\\ quote\\ and\\ price\\ explanation\\ use\\ existing\\ layout\\ containers|public\\ saved\\ preview\\ endpoint\\ bounds\\ batches\\ and\\ exposes\\ no\\ index\\ identity)$",
+      "tests/autocatalog-ui.test.ts",
+      "tests/autopapa-georgia-current-parser-20260812.test.ts",
+      "tests/catalog-budget-eligibility-cache.test.ts",
+      "tests/catalog-card-contract.test.ts",
+      "tests/catalog-current-pipeline-contract.test.ts",
+      "tests/catalog-filter-facets-wire.test.ts",
+      "tests/catalog-filter-ui.test.ts",
+      "tests/catalog-market-landing.test.ts",
+      "tests/catalog-market-section-result.test.ts",
+      "tests/catalog-multiselect.test.ts",
+      "tests/catalog-price-trend.test.ts",
+      "tests/catalog-projection-reuse.test.ts",
+      "tests/catalog-public-truth-seo.test.ts",
+      "tests/catalog-ui-neutral-preliminary-20260812.test.ts",
+      "tests/catalog-v2-policy.test.ts",
+      "tests/catalog-v3-source-input-policy.test.ts",
+      "tests/dealer-offer-markets.test.ts",
+      "tests/georgia-current-route-contract-20260812.test.ts",
+      "tests/green-corner-dealer-layout.test.ts",
+      "tests/home-showcase-priced-first.test.ts",
+      "tests/japan-default-fuel.test.ts",
+      "tests/myauto-list-source.test.ts",
+      "tests/price-trend-direction.test.ts",
+      "tests/recycling-power-ui.test.ts",
+      "tests/saved-offer-calculation.test.ts"
+    ],
+    "env": {
+      "TSX_TSCONFIG_PATH": null,
+      "NODE_ENV": null,
+      "JSON_STORAGE_DRIVER": null,
+      "CATALOG_LIVE_RATE_DISABLED": null
+    },
+    "exitCode": 1,
+    "seconds": 14.34,
+    "log": "/tmp/japan-drive-eaf-failure-baseline.tap"
+  },
+  "baselineReplayCounts": {
+    "tests": 29,
+    "pass": 2,
+    "fail": 27,
+    "skip": 0
+  },
+  "sparseRepairReplay": {
+    "tests": 2,
+    "pass": 0,
+    "fail": 2,
+    "skip": 0,
+    "exactEafFilesRestored": [
+      "docs/catalog-card-contract.md",
+      ".github/workflows/catalog-v3-market-10k-reusable.yml"
+    ],
+    "note": "Two first-replay module imports had sparse ENOENT. After restoring exact accepted-eaf blobs, only their exact original failing cases were rerun and reproduced original assertion failures."
+  },
+  "conclusion": {
+    "remainingFailuresReproduced": 27,
+    "remainingTestFiles": 23,
+    "allRemainingTestsByteEqual": true,
+    "allListedRelevantSourcesByteEqual": true,
+    "categoryCounts": {
+      "unchanged_source_regex": 10,
+      "existing_market_policy_or_fixture_assertion": 7,
+      "existing_date_cache_assertion": 3,
+      "missing_tsconfig_alias": 3,
+      "obsolete_fixture_mock_export": 4
+    },
+    "fullLegacySuiteGreen": false
+  },
+  "baselineFailures": [
+    {
+      "file": "tests/autocatalog-ui.test.ts",
+      "name": "removed offers explain availability and offer catalog navigation",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/autocatalog-ui.test.ts:77:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/autocatalog-ui.test.ts",
+      "sourceHashProofs": [
+        "apps/web/app/(public)/cars/offer/[id]/page.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !directScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(raw\\)\\) return <UnavailableOffer/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/autopapa-georgia-current-parser-20260812.test.ts",
+      "name": "AutoPapa binds price, year, mileage and image to one exact listing and rejects pre-2020",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/autopapa-georgia-current-parser-20260812.test.ts:30:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/autopapa-georgia-current-parser-20260812.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/autopapa-georgia-source.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "2",
+        "actual": "3"
+      }
+    },
+    {
+      "file": "tests/catalog-budget-eligibility-cache.test.ts",
+      "name": "immutable eligibility expires on day/editorial changes and never crosses index identity",
+      "category": "existing_date_cache_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-budget-eligibility-cache.test.ts:13:9",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-budget-eligibility-cache.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/budget-eligibility-cache.ts",
+        "apps/web/lib/catalog/inventory-admission.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "false",
+        "actual": "true"
+      }
+    },
+    {
+      "file": "tests/catalog-card-contract.test.ts",
+      "name": "catalog card never bypasses the validated public ruble price",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-card-contract.test.ts:16:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline-restored.tap",
+      "testHashProof": "tests/catalog-card-contract.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogCard.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(normalizedOffer\\)\\) return null/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-current-pipeline-contract.test.ts",
+      "name": "ordinary unpriced inventory needs an admitted selector or seller price; retro remains price on request",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-current-pipeline-contract.test.ts:25:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline-restored.tap",
+      "testHashProof": "tests/catalog-current-pipeline-contract.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogCard.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(normalizedOffer\\)\\) return null/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-filter-facets-wire.test.ts",
+      "name": "compaction is at the ordinary server-to-client boundary, never inside source pickers",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-filter-facets-wire.test.ts:23:9",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-filter-facets-wire.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogFilters.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /sourceModels=auctionResults\\|\\|initial\\.stock===\"green\"\\?facets\\?\\.models:undefined/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-filter-ui.test.ts",
+      "name": "cards show documented power labels and only allow qualified unpriced states",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-filter-ui.test.ts:74:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-filter-ui.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogCard.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(normalizedOffer\\)\\) return null/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-market-landing.test.ts",
+      "name": "future landing uses exact age date and cannot poison the current-day cache",
+      "category": "existing_date_cache_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-market-landing.test.ts:149:38",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-market-landing.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/storage.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "1",
+        "actual": "2"
+      }
+    },
+    {
+      "file": "tests/catalog-market-section-result.test.ts",
+      "name": "unavailable groups stay visible, aggregate counts stay incomplete and empty-state is suppressed",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-market-section-result.test.ts:25:9",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-market-section-result.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogContent.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /countIncomplete:localIncomplete/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-price-trend.test.ts",
+      "name": "tests/catalog-price-trend.test.ts",
+      "category": "missing_tsconfig_alias",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-price-trend.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/PriceTrend.tsx",
+        "apps/web/lib/catalog/brands.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "'test failed'",
+        "missingModule": "@/lib/catalog/brands"
+      }
+    },
+    {
+      "file": "tests/catalog-projection-reuse.test.ts",
+      "name": "cached admission is rechecked after Krasnoyarsk midnight",
+      "category": "existing_date_cache_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-projection-reuse.test.ts:111:9",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-projection-reuse.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/storage.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "0",
+        "actual": "1"
+      }
+    },
+    {
+      "file": "tests/catalog-public-truth-seo.test.ts",
+      "name": "vehicle JSON-LD uses the same safe power contract",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-public-truth-seo.test.ts:190:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-public-truth-seo.test.ts",
+      "sourceHashProofs": [
+        "apps/web/app/(public)/cars/offer/[id]/layout.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /publicCatalogPowerHp\\(offer\\)/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-ui-neutral-preliminary-20260812.test.ts",
+      "name": "pending cards require an admitted modification selector to enter the public grid",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-ui-neutral-preliminary-20260812.test.ts:51:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-ui-neutral-preliminary-20260812.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogCard.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(normalizedOffer\\)\\) return null/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/catalog-v2-policy.test.ts",
+      "name": "year gates keep Japan at 2008+ and the rolling age limit for Korea",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-v2-policy.test.ts:93:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-v2-policy.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/catalog-v2-policy.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "'year'",
+        "actual": "'affordable_low_power'"
+      }
+    },
+    {
+      "file": "tests/catalog-v3-source-input-policy.test.ts",
+      "name": "small inventory selection admits recent high-power offers but preserves the minimum model year",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/catalog-v3-source-input-policy.test.ts:50:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-v3-source-input-policy.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/catalog-v2-policy.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "'year'",
+        "actual": "'market_year_eligible'"
+      }
+    },
+    {
+      "file": "tests/dealer-offer-markets.test.ts",
+      "name": "dealer directions show full counts and shared green stock only when Japan is enabled",
+      "category": "obsolete_fixture_mock_export",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/dealer-offer-markets.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/dealers/DealerOfferMarkets.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Build failed with 1 error:",
+        "missingExport": "No matching export in \"fixture:@/lib/catalog/green-corner\" for import \"readGreenCornerSelection\""
+      }
+    },
+    {
+      "file": "tests/georgia-current-route-contract-20260812.test.ts",
+      "name": "AutoPapa uses a dedicated current canonical Yandex adapter",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/georgia-current-route-contract-20260812.test.ts:25:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/georgia-current-route-contract-20260812.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/autopapa-georgia-source.ts",
+        "apps/web/lib/catalog/scale-market-sources.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "true",
+        "actual": "false"
+      }
+    },
+    {
+      "file": "tests/green-corner-dealer-layout.test.ts",
+      "name": "embedded green stock is a direct dealer-shared root without a second provider or public header",
+      "category": "obsolete_fixture_mock_export",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/green-corner-dealer-layout.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/GreenCornerCatalog.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Build failed with 1 error:",
+        "missingExport": "No matching export in \"fixture:green-corner\" for import \"readGreenCornerSelection\""
+      }
+    },
+    {
+      "file": "tests/green-corner-dealer-layout.test.ts",
+      "name": "standalone green stock keeps its own provider, header and explicit city",
+      "category": "obsolete_fixture_mock_export",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/green-corner-dealer-layout.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/GreenCornerCatalog.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Build failed with 1 error:",
+        "missingExport": "No matching export in \"fixture:green-corner\" for import \"readGreenCornerSelection\""
+      }
+    },
+    {
+      "file": "tests/green-corner-dealer-layout.test.ts",
+      "name": "dealer market authorization still precedes reading green inventory",
+      "category": "obsolete_fixture_mock_export",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/green-corner-dealer-layout.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/GreenCornerCatalog.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Build failed with 1 error:",
+        "missingExport": "No matching export in \"fixture:green-corner\" for import \"readGreenCornerSelection\""
+      }
+    },
+    {
+      "file": "tests/home-showcase-priced-first.test.ts",
+      "name": "unqualified pending inventory is not rendered as a public card",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/home-showcase-priced-first.test.ts:17:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/home-showcase-priced-first.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/CatalogCard.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /if \\(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\\(normalizedOffer\\)\\) return null/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/myauto-list-source.test.ts",
+      "name": "MyAuto listing parser hard-rejects pre-2020, commercial and rental listings",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/myauto-list-source.test.ts:24:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/myauto-list-source.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/myauto-list-source.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "pre-2020, commercial and rental listings must be excluded at collection",
+        "expected": "1",
+        "actual": "2"
+      }
+    },
+    {
+      "file": "tests/myauto-list-source.test.ts",
+      "name": "MyAuto normalized offer is 2020+ and ready for knowledge enrichment and exact calculation",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/myauto-list-source.test.ts:53:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/myauto-list-source.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/myauto-list-source.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "72500",
+        "actual": "65000"
+      }
+    },
+    {
+      "file": "tests/myauto-list-source.test.ts",
+      "name": "MyAuto normalization rejects a pre-2020 row even if it bypasses the list parser",
+      "category": "existing_market_policy_or_fixture_assertion",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/myauto-list-source.test.ts:101:10",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/myauto-list-source.test.ts",
+      "sourceHashProofs": [
+        "apps/web/lib/catalog/myauto-list-source.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Expected values to be strictly equal:",
+        "expected": "~"
+      }
+    },
+    {
+      "file": "tests/price-trend-direction.test.ts",
+      "name": "tests/price-trend-direction.test.ts",
+      "category": "missing_tsconfig_alias",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/price-trend-direction.test.ts",
+      "sourceHashProofs": [
+        "apps/web/components/catalog/PriceTrend.tsx",
+        "apps/web/lib/catalog/brands.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "'test failed'",
+        "missingModule": "@/lib/catalog/brands"
+      }
+    },
+    {
+      "file": "tests/recycling-power-ui.test.ts",
+      "name": "wiring: both views, completed quote and price explanation use existing layout containers",
+      "category": "unchanged_source_regex",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": "tests/recycling-power-ui.test.ts:61:65",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/recycling-power-ui.test.ts",
+      "sourceHashProofs": [
+        "apps/web/app/(public)/cars/offer/[id]/page.tsx"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "The input did not match the regular expression /initial=\\{offerParameterDraft\\(offer,raw\\)\\}/. Input:",
+        "actual": "|-"
+      }
+    },
+    {
+      "file": "tests/saved-offer-calculation.test.ts",
+      "name": "public saved preview endpoint bounds batches and exposes no index identity",
+      "category": "missing_tsconfig_alias",
+      "acceptedBaselineResult": "fail",
+      "sameErrorFirstLine": true,
+      "sameAssertionLocation": null,
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/saved-offer-calculation.test.ts",
+      "sourceHashProofs": [
+        "apps/web/app/api/catalog/saved-previews/route.ts",
+        "apps/web/lib/catalog/georgia-local-reader.ts"
+      ],
+      "diagnostic": {
+        "errorFirstLine": "Cannot find module '@/lib/catalog/georgia-local-reader'",
+        "missingModule": "@/lib/catalog/georgia-local-reader"
+      }
+    }
+  ],
+  "independentlyConfirmedCandidateAssertionChanges": [
+    {
+      "file": "tests/catalog-multiselect.test.ts",
+      "name": "both Japan AJ tables expand validated unions and reject invalid gearbox codes",
+      "acceptedBaselineResult": "pass",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/catalog-multiselect.test.ts",
+      "currentRepairOwner": "root",
+      "note": "Candidate assertion failed before repair; exact accepted-eaf case passes. Root reports repaired assertion passed."
+    },
+    {
+      "file": "tests/japan-default-fuel.test.ts",
+      "name": "source drivetrain wins over grade; mixed source lists do not assert AWD",
+      "acceptedBaselineResult": "pass",
+      "baselineLog": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "testHashProof": "tests/japan-default-fuel.test.ts",
+      "currentRepairOwner": "root",
+      "note": "Candidate assertion failed before repair; exact accepted-eaf case passes. Root reports repaired assertion passed."
+    }
+  ],
+  "earlierRootOwnedAssertionChanges": [
+    {
+      "file": "tests/ajes-query-stability.test.ts",
+      "note": "Root repaired candidate-contract hash assertion and reports targeted PASS; excluded from this bounded replay."
+    },
+    {
+      "file": "tests/ajes-saved-source-fields.test.ts",
+      "note": "Root repaired index-dependent SQL assertion for candidate contract and reports targeted PASS; excluded from this bounded replay."
+    }
+  ],
+  "aliasControls": {
+    "runs": [
+      {
+        "command": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--input-type=module",
+          "-e",
+          "await import('./apps/web/components/catalog/PriceTrend.tsx'); console.log('price_trend_import_ok')"
+        ],
+        "environmentOverride": {
+          "TSX_TSCONFIG_PATH": "apps/web/tsconfig.json"
+        },
+        "exitCode": 0,
+        "seconds": 0.566,
+        "log": "/tmp/japan-drive-eaf-alias-control-1.log",
+        "logArtifact": {
+          "path": "/tmp/japan-drive-eaf-alias-control-1.log",
+          "bytes": 22,
+          "sha256": "2bb9069cadc479149fd0dcde3f7d7043fbd8a8dff599e9c2b2801a183349d796"
+        }
+      },
+      {
+        "command": [
+          "node",
+          "--import",
+          "tsx",
+          "--import",
+          "./tests/helpers/offline-fetch.mjs",
+          "--test",
+          "--test-concurrency=1",
+          "--test-reporter=tap",
+          "--test-name-pattern=^public saved preview endpoint bounds batches and exposes no index identity$",
+          "tests/saved-offer-calculation.test.ts"
+        ],
+        "environmentOverride": {
+          "TSX_TSCONFIG_PATH": "apps/web/tsconfig.json"
+        },
+        "exitCode": 0,
+        "seconds": 1.272,
+        "log": "/tmp/japan-drive-eaf-alias-control-2.log",
+        "logArtifact": {
+          "path": "/tmp/japan-drive-eaf-alias-control-2.log",
+          "bytes": 341,
+          "sha256": "1fa4939e82281cb325eb886a45e2e0d3a35c39fe5fb97c413222873cdd204b42"
+        }
+      }
+    ],
+    "interpretation": "Setting only TSX_TSCONFIG_PATH resolves the shared PriceTrend import and makes the exact saved-preview endpoint case pass. Full price-trend test files were not rerun with changed environment."
+  },
+  "fileHashProofs": {
+    "tests/autocatalog-ui.test.ts": {
+      "baselineSha256": "2d181198e144a8baae4481fa528b558180dac5912756aee52d269ea6be23969a",
+      "candidateSha256": "2d181198e144a8baae4481fa528b558180dac5912756aee52d269ea6be23969a",
+      "bytesEqual": true
+    },
+    "apps/web/app/(public)/cars/offer/[id]/page.tsx": {
+      "baselineSha256": "53fc66ef6b77aef02bc8f68db717d2feb4efb89f28ac100d5776f7fbe047df15",
+      "candidateSha256": "53fc66ef6b77aef02bc8f68db717d2feb4efb89f28ac100d5776f7fbe047df15",
+      "bytesEqual": true
+    },
+    "tests/autopapa-georgia-current-parser-20260812.test.ts": {
+      "baselineSha256": "de6bf308b7817d27f762b5a99da110ecf0ee0ea075d627e893d130737b6c9c05",
+      "candidateSha256": "de6bf308b7817d27f762b5a99da110ecf0ee0ea075d627e893d130737b6c9c05",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/autopapa-georgia-source.ts": {
+      "baselineSha256": "1aee80ba6773a105cc6b933da8006698c6708eb92494614280e5a07cddadad4c",
+      "candidateSha256": "1aee80ba6773a105cc6b933da8006698c6708eb92494614280e5a07cddadad4c",
+      "bytesEqual": true
+    },
+    "tests/catalog-budget-eligibility-cache.test.ts": {
+      "baselineSha256": "01fa42c29ec7a5a393537561159a8e6e39970e82b6601efe7bb6f9dfcaaec494",
+      "candidateSha256": "01fa42c29ec7a5a393537561159a8e6e39970e82b6601efe7bb6f9dfcaaec494",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/budget-eligibility-cache.ts": {
+      "baselineSha256": "b814d40d0291ccb92c35b1bbd6ef0400ee77752ef1603cc1d911fe09bc82b846",
+      "candidateSha256": "b814d40d0291ccb92c35b1bbd6ef0400ee77752ef1603cc1d911fe09bc82b846",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/inventory-admission.ts": {
+      "baselineSha256": "d35f6a29970333aaeaa5150aef3b6abce1d42e58b0cc2bf596222306ac97b124",
+      "candidateSha256": "d35f6a29970333aaeaa5150aef3b6abce1d42e58b0cc2bf596222306ac97b124",
+      "bytesEqual": true
+    },
+    "tests/catalog-card-contract.test.ts": {
+      "baselineSha256": "14f5278c47135d39f404dcd97986fb2432cd291031a8d0dc29171e2e9f00bcc9",
+      "candidateSha256": "14f5278c47135d39f404dcd97986fb2432cd291031a8d0dc29171e2e9f00bcc9",
+      "bytesEqual": true
+    },
+    "apps/web/components/catalog/CatalogCard.tsx": {
+      "baselineSha256": "069afd55a2a8e0eaddfe759bc88b329545dbb81eb74f3c7c37a45259d7be5c20",
+      "candidateSha256": "069afd55a2a8e0eaddfe759bc88b329545dbb81eb74f3c7c37a45259d7be5c20",
+      "bytesEqual": true
+    },
+    "tests/catalog-current-pipeline-contract.test.ts": {
+      "baselineSha256": "38eb33d7b20f024dd9a47a86c4690c5637c398cd8bfe01decfc2f5dfd2a701c3",
+      "candidateSha256": "38eb33d7b20f024dd9a47a86c4690c5637c398cd8bfe01decfc2f5dfd2a701c3",
+      "bytesEqual": true
+    },
+    "tests/catalog-filter-facets-wire.test.ts": {
+      "baselineSha256": "650a7006557422b0c79a5b468d995158c0d8e210ef12ee67f86a4c059e74c592",
+      "candidateSha256": "650a7006557422b0c79a5b468d995158c0d8e210ef12ee67f86a4c059e74c592",
+      "bytesEqual": true
+    },
+    "apps/web/components/catalog/CatalogFilters.tsx": {
+      "baselineSha256": "0ca8ce9074fb17b4515bffc3adfda7dc0ecd86673871c1d60a0ac9c0fb5907e4",
+      "candidateSha256": "0ca8ce9074fb17b4515bffc3adfda7dc0ecd86673871c1d60a0ac9c0fb5907e4",
+      "bytesEqual": true
+    },
+    "tests/catalog-filter-ui.test.ts": {
+      "baselineSha256": "0812fa8119710189ded832117baac4ee5efbeabaa2f2d26cad5989b26c6e1594",
+      "candidateSha256": "0812fa8119710189ded832117baac4ee5efbeabaa2f2d26cad5989b26c6e1594",
+      "bytesEqual": true
+    },
+    "tests/catalog-market-landing.test.ts": {
+      "baselineSha256": "a63b425a38ed63ca22a7dceff0165c5ba41230f209e7e48d502236eac8828ada",
+      "candidateSha256": "a63b425a38ed63ca22a7dceff0165c5ba41230f209e7e48d502236eac8828ada",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/storage.ts": {
+      "baselineSha256": "4dea231d5700b93e093b722c69d523d9a99275ab18ff8308e21ba6b02cee0c95",
+      "candidateSha256": "4dea231d5700b93e093b722c69d523d9a99275ab18ff8308e21ba6b02cee0c95",
+      "bytesEqual": true
+    },
+    "tests/catalog-market-section-result.test.ts": {
+      "baselineSha256": "5b19d6db33c827bc247a19958b222e6b1918a1ec2dc49a45f870c86704341ceb",
+      "candidateSha256": "5b19d6db33c827bc247a19958b222e6b1918a1ec2dc49a45f870c86704341ceb",
+      "bytesEqual": true
+    },
+    "apps/web/components/catalog/CatalogContent.tsx": {
+      "baselineSha256": "f5ddd3862669640321de0a03dce6eadbd3302202e5071a45ee2f826eba4d25cc",
+      "candidateSha256": "f5ddd3862669640321de0a03dce6eadbd3302202e5071a45ee2f826eba4d25cc",
+      "bytesEqual": true
+    },
+    "tests/catalog-multiselect.test.ts": {
+      "baselineSha256": "0f85c3e37961c2213c765644aba850bfb5b5132ea46a76a54ed843c89849bea6",
+      "candidateSha256": "497bc84298db5b61c53cd21f5c237dacb18183efca45c3d58bb09492c137a1c1",
+      "bytesEqual": false
+    },
+    "tests/catalog-price-trend.test.ts": {
+      "baselineSha256": "17560f79aafd6845c9f64dd0561e21ceddc0d24cf49e45d03f192e4a2c8e027f",
+      "candidateSha256": "17560f79aafd6845c9f64dd0561e21ceddc0d24cf49e45d03f192e4a2c8e027f",
+      "bytesEqual": true
+    },
+    "apps/web/components/catalog/PriceTrend.tsx": {
+      "baselineSha256": "921747ea70550c32319f535f00c00e2d4852842427a6b297f94472cc75306c96",
+      "candidateSha256": "921747ea70550c32319f535f00c00e2d4852842427a6b297f94472cc75306c96",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/brands.ts": {
+      "baselineSha256": "41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282",
+      "candidateSha256": "41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282",
+      "bytesEqual": true
+    },
+    "tests/catalog-projection-reuse.test.ts": {
+      "baselineSha256": "0337b47b89876b0a27474bdc646a2166b1e100f6ec5f88ccc10911f78cf1aa2c",
+      "candidateSha256": "0337b47b89876b0a27474bdc646a2166b1e100f6ec5f88ccc10911f78cf1aa2c",
+      "bytesEqual": true
+    },
+    "tests/catalog-public-truth-seo.test.ts": {
+      "baselineSha256": "de7b82ca5a5994cb94fc81d80594f7716efb3a760b5fe66e7bbf4cedd0ceaa91",
+      "candidateSha256": "de7b82ca5a5994cb94fc81d80594f7716efb3a760b5fe66e7bbf4cedd0ceaa91",
+      "bytesEqual": true
+    },
+    "apps/web/app/(public)/cars/offer/[id]/layout.tsx": {
+      "baselineSha256": "550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92",
+      "candidateSha256": "550d52a6820d119b384d68bc0029fce7271085eae16b918dea8e444109162d92",
+      "bytesEqual": true
+    },
+    "tests/catalog-ui-neutral-preliminary-20260812.test.ts": {
+      "baselineSha256": "be3551556d77f27b1b7ee40e6fdfde97374887ae4b62349cf8943c8c4077623e",
+      "candidateSha256": "be3551556d77f27b1b7ee40e6fdfde97374887ae4b62349cf8943c8c4077623e",
+      "bytesEqual": true
+    },
+    "tests/catalog-v2-policy.test.ts": {
+      "baselineSha256": "5a5fe4f39004a0681d93a0ecd58a47c462c3635a0ab6cc310c45e758f90f8c69",
+      "candidateSha256": "5a5fe4f39004a0681d93a0ecd58a47c462c3635a0ab6cc310c45e758f90f8c69",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/catalog-v2-policy.ts": {
+      "baselineSha256": "a151a346db299d5ba44bb3491e5aad0a33ce787f758a7b2327bfdaba1b596681",
+      "candidateSha256": "a151a346db299d5ba44bb3491e5aad0a33ce787f758a7b2327bfdaba1b596681",
+      "bytesEqual": true
+    },
+    "tests/catalog-v3-source-input-policy.test.ts": {
+      "baselineSha256": "8150959db7e4e9cd6b3e8ab83005819c624efbb6dba634e5e28ad3161b68c952",
+      "candidateSha256": "8150959db7e4e9cd6b3e8ab83005819c624efbb6dba634e5e28ad3161b68c952",
+      "bytesEqual": true
+    },
+    "tests/dealer-offer-markets.test.ts": {
+      "baselineSha256": "6f524229316b78e29edcd653b734b7a459fbd053c90379e29185f7f7034dd4ed",
+      "candidateSha256": "6f524229316b78e29edcd653b734b7a459fbd053c90379e29185f7f7034dd4ed",
+      "bytesEqual": true
+    },
+    "apps/web/components/dealers/DealerOfferMarkets.tsx": {
+      "baselineSha256": "0d86541ee41604c138f4aac165f93c23ff5df93ea02f40dbf5e76e12dbd00c84",
+      "candidateSha256": "0d86541ee41604c138f4aac165f93c23ff5df93ea02f40dbf5e76e12dbd00c84",
+      "bytesEqual": true
+    },
+    "tests/georgia-current-route-contract-20260812.test.ts": {
+      "baselineSha256": "b34a35c083e98537170f02933c0f345749a58e7a29f3c64c338b22d128e4bcd7",
+      "candidateSha256": "b34a35c083e98537170f02933c0f345749a58e7a29f3c64c338b22d128e4bcd7",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/scale-market-sources.ts": {
+      "baselineSha256": "3bae3661e35d3ef012b1411a02f3690b959d7d65dd3af71c051ff7ddff944d85",
+      "candidateSha256": "3bae3661e35d3ef012b1411a02f3690b959d7d65dd3af71c051ff7ddff944d85",
+      "bytesEqual": true
+    },
+    "tests/green-corner-dealer-layout.test.ts": {
+      "baselineSha256": "6e9a48ddfe4f896b16e68968e4c9503d6c0848b3fe847a59eecf1b913b742449",
+      "candidateSha256": "6e9a48ddfe4f896b16e68968e4c9503d6c0848b3fe847a59eecf1b913b742449",
+      "bytesEqual": true
+    },
+    "apps/web/components/catalog/GreenCornerCatalog.tsx": {
+      "baselineSha256": "7ff8f913056b5d36606f927e13bae6f4671aeb33134387690b70dd22221abd57",
+      "candidateSha256": "7ff8f913056b5d36606f927e13bae6f4671aeb33134387690b70dd22221abd57",
+      "bytesEqual": true
+    },
+    "tests/home-showcase-priced-first.test.ts": {
+      "baselineSha256": "7eb2ef99886f81771c61101a5ce508805be66eae965943768738b2b9d03da755",
+      "candidateSha256": "7eb2ef99886f81771c61101a5ce508805be66eae965943768738b2b9d03da755",
+      "bytesEqual": true
+    },
+    "tests/japan-default-fuel.test.ts": {
+      "baselineSha256": "b89cc7a7e315c13fced20485872e6d56daf76ab29225823fd56cd3b34678fce6",
+      "candidateSha256": "a1e631596f60c46e4d9924e6f6f98c36279a4b6d177d6b2e8db8b60bf8f177e6",
+      "bytesEqual": false
+    },
+    "tests/myauto-list-source.test.ts": {
+      "baselineSha256": "960478fbbc65ba1f99e4b52c07852679c257a1586821a7eaec6cd5c78fefaf49",
+      "candidateSha256": "960478fbbc65ba1f99e4b52c07852679c257a1586821a7eaec6cd5c78fefaf49",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/myauto-list-source.ts": {
+      "baselineSha256": "0bb05c763919823af286687c7d4acc4c0fdb5f37d2c926eec689c7e9e31512ba",
+      "candidateSha256": "0bb05c763919823af286687c7d4acc4c0fdb5f37d2c926eec689c7e9e31512ba",
+      "bytesEqual": true
+    },
+    "tests/price-trend-direction.test.ts": {
+      "baselineSha256": "85d262fc3ba4090dd402b7ea641ff846c9b13628979eb463d8bfa2e5c2f958dc",
+      "candidateSha256": "85d262fc3ba4090dd402b7ea641ff846c9b13628979eb463d8bfa2e5c2f958dc",
+      "bytesEqual": true
+    },
+    "tests/recycling-power-ui.test.ts": {
+      "baselineSha256": "594bd7d943fc6f8344f54ce1ba146ac21bfbf7d8f3565de2a349d4393594f9d6",
+      "candidateSha256": "594bd7d943fc6f8344f54ce1ba146ac21bfbf7d8f3565de2a349d4393594f9d6",
+      "bytesEqual": true
+    },
+    "tests/saved-offer-calculation.test.ts": {
+      "baselineSha256": "f0e44a2255950582f755e3627bd6d2770540d98e010a699d0cd7fbe3567a1c35",
+      "candidateSha256": "f0e44a2255950582f755e3627bd6d2770540d98e010a699d0cd7fbe3567a1c35",
+      "bytesEqual": true
+    },
+    "apps/web/app/api/catalog/saved-previews/route.ts": {
+      "baselineSha256": "5394b67041667f5ad708a934bdf276018a3ef053154a3a3a23ecab6cb0158353",
+      "candidateSha256": "5394b67041667f5ad708a934bdf276018a3ef053154a3a3a23ecab6cb0158353",
+      "bytesEqual": true
+    },
+    "apps/web/lib/catalog/georgia-local-reader.ts": {
+      "baselineSha256": "77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1",
+      "candidateSha256": "77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1",
+      "bytesEqual": true
+    },
+    "package-lock.json": {
+      "baselineSha256": "c0fa7c95f31d67a4025aec11095f7889842b32dfb1a6eb12fc64f3d89e9936eb",
+      "candidateSha256": "c0fa7c95f31d67a4025aec11095f7889842b32dfb1a6eb12fc64f3d89e9936eb",
+      "bytesEqual": true
+    },
+    "package.json": {
+      "baselineSha256": "3b8703668b5452df1590e5a33e512e407ed8a3ef7e35aff933e3431361c10499",
+      "candidateSha256": "3b8703668b5452df1590e5a33e512e407ed8a3ef7e35aff933e3431361c10499",
+      "bytesEqual": true
+    },
+    "tests/helpers/offline-fetch.mjs": {
+      "baselineSha256": "063f36c2aec33c3e5b60f95f5e65bb09939fb23279a4b4a68bf8704cd64bd9b2",
+      "candidateSha256": "063f36c2aec33c3e5b60f95f5e65bb09939fb23279a4b4a68bf8704cd64bd9b2",
+      "bytesEqual": true
+    }
+  },
+  "sourceProofScope": "Only specifically listed targets/direct imports; not a claim of an entire transitive dependency closure.",
+  "artifacts": {
+    "original": {
+      "path": "/tmp/japan-drive-native-full-tests.log",
+      "bytes": 649940,
+      "sha256": "57d3a3fefcfe66ce1885bf025772e11e636af01168e41457557128d797a67c27"
+    },
+    "baseline": {
+      "path": "/tmp/japan-drive-eaf-failure-baseline.tap",
+      "bytes": 388930,
+      "sha256": "5fac26e94db75a063eb7632dd11154bf3d71aa01be7bf3b0c2624a18c851b45a"
+    },
+    "restored": {
+      "path": "/tmp/japan-drive-eaf-failure-baseline-restored.tap",
+      "bytes": 70061,
+      "sha256": "fe47014aa2a6e3355b5e72b03c7615855c0c71e128e600ef8146e7847ff14c03"
+    }
+  }
+}

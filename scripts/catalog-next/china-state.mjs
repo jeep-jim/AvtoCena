@@ -1,6 +1,6 @@
-import {georgiaRecommendationsReceipt} from './georgia-recommendations-code-scope.mjs';
+import {japanSharedLinksFamilyReceipt as japanSharedLinksReceipt,japanDriveReceipt,georgiaRecommendationsFamilyReceipt as georgiaRecommendationsReceipt} from './japan-drive-code-scope.mjs';
+import {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
-import {japanSharedLinksReceipt} from './japan-shared-links-code-scope.mjs';
 import {japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, georgiaLocalBindingReady, georgiaLocalReceipt, georgiaObservedTiming, checkedGeorgiaLocalTarget, checkedGeorgiaBundledKnowledgeProof} from './georgia-local-code-scope.mjs';
 import {georgiaLocalLiveAcceptancePassed} from './georgia-local-code-browser.mjs';
@@ -700,6 +700,16 @@ function acceptanceProof(candidate, intent, evidence) {
       need(japanSharedLinksLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
         generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
         startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'japan_shared_links_report_binding');
+    }
+    if(japanDriveReceipt(receipt)){
+      need(details.japanDriveRequired===true&&typeof details.japanDriveReport==='string'
+        &&/^[A-Za-z0-9+/]+={0,2}$/.test(details.japanDriveReport),'japan_drive_report');
+      const raw=Buffer.from(details.japanDriveReport,'base64');
+      need(raw.length>0&&raw.length<=128*1024&&raw.toString('base64')===details.japanDriveReport
+        &&hash(raw)===details.japanDriveReportSha256,'japan_drive_report_hash');
+      need(japanDriveLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+        generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
+        startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'japan_drive_report_binding');
     }
   }
   if (greenPolicy) {

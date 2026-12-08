@@ -1,3 +1,4 @@
+import {isJapanSharedLinksFamilyProfile,japanSharedLinksFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {existsSync,readFileSync} from 'node:fs';
@@ -13,8 +14,6 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const PUBLIC_ORIGIN='https://avtocena.com';
-const RUNTIME='eaf038b01410a29b6f209473ce8eec7b06fd3130';
-const TREE='358db8b28d51a9e68facba50bca653b08200d5f6';
 const BASELINE_BLOB='31aeb8330355ba77549d0437bf1887ec06a03be3';
 const SHA=raw=>createHash('sha256').update(raw).digest('hex');
 const blob=raw=>createHash('sha1').update('blob '+raw.length+'\0').update(raw).digest('hex');
@@ -52,7 +51,7 @@ async function prepareNativeFixture(runtime,temporary){
  return native;
 }
 
-function createHandler(native,temporary,configuration){
+function createHandler(native,temporary,configuration,runtimeSha){
  const assets=new Map(['fixture.js','fixture.css','app.css'].map(name=>[name,readFileSync(path.join(temporary,name))]));
  return (request,response)=>{
   const url=new URL(request.url,PUBLIC_ORIGIN),stats=configuration.stats;
@@ -68,7 +67,7 @@ function createHandler(native,temporary,configuration){
    stats.documents++;response.setHeader('Content-Type','text/html; charset=utf-8');return response.end('<!doctype html><html><head><title>Loopback transport</title></head><body><p>Local transport probe</p></body></html>');
   }
   const json=value=>{response.setHeader('Content-Type','application/json');response.end(JSON.stringify(value));};
-  if(url.pathname==='/api/health')return json({ok:true,releaseSha:RUNTIME,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'});
+  if(url.pathname==='/api/health')return json({ok:true,releaseSha:runtimeSha,calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'});
   if(url.pathname==='/api/catalog/search')return json(url.searchParams.get('countOnly')==='1'
    ?{ok:true,total:null,countIncomplete:true,countSummary:null}:native.resultFor(url.href));
   if(url.pathname==='/api/catalog/source-chassis')return json({version:1,codes:['RP6','RP7'],observedAt:new Date().toISOString(),stale:false,complete:true});
@@ -119,11 +118,11 @@ async function loopbackJson(input,options,origin){
  });
 }
 
-async function startLoopbackServers(native,temporary,configuration,sockets){
+async function startLoopbackServers(native,temporary,configuration,sockets,runtimeSha){
  const key=path.join(temporary,'loopback.key'),cert=path.join(temporary,'loopback.crt');
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=avtocena.com',
   '-addext','subjectAltName=DNS:avtocena.com','-keyout',key,'-out',cert],{stdio:'ignore',timeout:15000});
- const handler=createHandler(native,temporary,configuration),plainServer=http.createServer(handler);
+ const handler=createHandler(native,temporary,configuration,runtimeSha),plainServer=http.createServer(handler);
  const tlsServer=https.createServer({key:await fs.readFile(key),cert:await fs.readFile(cert)},handler);
  const proxy=http.createServer((_request,response)=>{configuration.stats.proxyDeniedPlainRequests++;response.writeHead(403);response.end();});
  const servers=[plainServer,tlsServer,proxy];
@@ -176,6 +175,9 @@ async function transportPreflight(real,transport,configuration,chrome){
 
 export async function runJapanSharedLinksLiveRuntimeFixture({environment=process.env}={}){
  const startedAt=new Date().toISOString(),runtime=await fs.realpath(environment.PHOTO_RUNTIME_ROOT||'');
+ const plan=JSON.parse(await fs.readFile(path.join(ROOT,'.github/operations/catalog-next/china-code-serving-plan.json')));
+ assert.ok(isJapanSharedLinksFamilyProfile(plan),'fixture_exact_profile');
+ const {runtimeSha:RUNTIME,runtimeTree:TREE}=japanSharedLinksFamilyExactSourceProof(plan);
  const git=(...args)=>execFileSync('git',['-C',runtime,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  assert.equal(git('rev-parse','HEAD'),RUNTIME,'fixture_runtime_sha');assert.equal(git('rev-parse','HEAD^{tree}'),TREE,'fixture_runtime_tree');
  assert.equal(git('status','--porcelain','--untracked-files=no'),'','fixture_runtime_clean');
@@ -201,7 +203,7 @@ export async function runJapanSharedLinksLiveRuntimeFixture({environment=process
   await fs.writeFile(oracle,JSON.stringify({runtimeSha:RUNTIME,generationManifestSha256:'2'.repeat(64)}));
   const configuration={assetCount:52,stats:counters(),pageErrors:[],origin:null,proxyOrigin:null};
   const native=await prepareNativeFixture(runtime,temporary);
-  servers=await startLoopbackServers(native,temporary,configuration,sockets);
+  servers=await startLoopbackServers(native,temporary,configuration,sockets,RUNTIME);
   report.loopbackProxyRequired=true;report.directDnsBlocked=true;
   globalThis[stateKey]=configuration;
   report.transportPreflight=await transportPreflight(await import(playwrightModule),await import(transport),configuration,environment.CHROME_BIN);

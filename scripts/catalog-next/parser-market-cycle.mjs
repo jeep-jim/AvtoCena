@@ -1,6 +1,7 @@
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
@@ -26,9 +27,14 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?6:7)&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?7:8)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if((market==='georgia'&&choices.length===7)||(market==='green'&&choices.length===8)){
+  need(japanDriveBindingReady()&&choices.at(-1)===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha
+   &&choices.at(-2)===JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
  if((market==='georgia'&&choices.length===6)||(market==='green'&&choices.length===7)){
    need(georgiaRecommendationsBindingReady()&&choices.at(-1)===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
     &&choices.at(-2)===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

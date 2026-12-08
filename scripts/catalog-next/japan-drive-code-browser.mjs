@@ -1,0 +1,105 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {inflateSync} from 'node:zlib';
+import {isJapanDriveProfile,JAPAN_DRIVE_EXACT_SOURCE_PROOF} from './japan-drive-code-scope.mjs';
+const hash=raw=>createHash('sha256').update(raw).digest('hex');
+const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const need=(value,code)=>{if(!value)throw Error('japan_drive_browser_'+code);};
+export const JAPAN_DRIVE_CITY='Владивосток';
+export const JAPAN_DRIVE_FIXTURE_FLAGS=Object.freeze(['candidateClassification','sourcePriority','ambiguousUnknown','twoWheelExclusion','manualPriority','noChassis','filterRoundTrip','sharedUrl','city','back']);
+export const JAPAN_DRIVE_SCREENSHOTS=Object.freeze(['japan-drive-390.png','japan-drive-1280.png']);
+export const JAPAN_DRIVE_CLASSIFICATION=Object.freeze({cars:11,awd:4,fwd:3});
+export const JAPAN_DRIVE_FIXTURE_CASES=Object.freeze([390,1280].flatMap(viewport=>['global-drive-control','shared-link-reload','drive-switch-and-back'].map(name=>({name,viewport}))));
+const AWD_IDS=['rp7','named','description','explicit'],FWD_IDS=['rp6','rp8','manual'];
+export const JAPAN_DRIVE_CASE_PROOFS=Object.freeze(JAPAN_DRIVE_FIXTURE_CASES.map(row=>Object.freeze({...row,
+ idsSha256:hash(JSON.stringify(row.name==='drive-switch-and-back'?[...AWD_IDS,...FWD_IDS].sort():AWD_IDS)),
+ ...(row.name==='drive-switch-and-back'?{restoredIdsSha256:hash(JSON.stringify(AWD_IDS))}:{})})));
+/** Decode bounded screenshot scanlines and authenticate every PNG chunk. */
+export function checkedJapanDrivePng(bytes,width){
+ need(Buffer.isBuffer(bytes)&&bytes.length>24&&bytes.length<=8*1024**2
+  &&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'screenshot');
+ const crc=raw=>{let value=0xffffffff;for(const byte of raw){value^=byte;for(let i=0;i<8;i++)value=value&1?(value>>>1)^0xedb88320:value>>>1;}return(value^0xffffffff)>>>0;};
+ let offset=8,height,channels,ended=false;const chunks=[];
+ while(offset<bytes.length){need(!ended&&offset+12<=bytes.length,'png_chunk');const size=bytes.readUInt32BE(offset),end=offset+size+12;
+  need(end<=bytes.length,'png_chunk');const type=bytes.toString('ascii',offset+4,offset+8),body=bytes.subarray(offset+8,end-4);
+  need(crc(bytes.subarray(offset+4,end-4))===bytes.readUInt32BE(end-4),'png_crc');
+  if(offset===8){need(type==='IHDR'&&size===13&&body.readUInt32BE(0)===width&&body[8]===8&&[2,6].includes(body[9])
+   &&body[10]===0&&body[11]===0&&body[12]===0,'png_header');height=body.readUInt32BE(4);channels=body[9]===6?4:3;
+   need(height>0&&height<=16000&&(width*channels+1)*height<=64*1024**2,'png_size');}
+  else need(type!=='IHDR','png_header');
+  if(type==='IDAT')chunks.push(body);if(type==='IEND'){need(size===0&&end===bytes.length,'png_end');ended=true;}
+  offset=end;
+ }
+ need(ended&&chunks.length>0,'png_end');let decoded;
+ try{decoded=inflateSync(Buffer.concat(chunks),{maxOutputLength:(width*channels+1)*height});}catch{throw Error('japan_drive_browser_png_decode');}
+ need(decoded.length===(width*channels+1)*height,'png_decode');
+ for(let row=0;row<height;row++)need(decoded[row*(width*channels+1)]<=4,'png_filter');
+ return {width,height,pngDecoded:true};
+}
+export function japanDriveFixtureProofPassed(value,plan){
+ return isJapanDriveProfile(plan)&&object(value)&&value.version===1&&value.kind==='japan-drive-fixtures-v1'
+  &&value.mode==='controlled-runtime-fixture'&&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
+  &&value.reviewedManifestSha256===JAPAN_DRIVE_EXACT_SOURCE_PROOF.manifestSha256&&value.runtimeDirty===false
+  &&value.passed===true&&digest(value.reportSha256)&&value.cases===6&&value.externalRequests===0
+  &&same(value.viewports,[390,1280])&&same(value.classification,JAPAN_DRIVE_CLASSIFICATION)
+  &&same(value.caseObservations,JAPAN_DRIVE_CASE_PROOFS)
+  &&same(Object.keys(value.checks||{}).sort(),[...JAPAN_DRIVE_FIXTURE_FLAGS].sort())&&JAPAN_DRIVE_FIXTURE_FLAGS.every(k=>value.checks[k]===true)
+  &&Array.isArray(value.screenshots)&&value.screenshots.length===2&&value.screenshots.every((row,i)=>object(row)
+   &&row.name===JAPAN_DRIVE_SCREENSHOTS[i]&&digest(row.sha256)&&Number.isSafeInteger(row.bytes)&&row.bytes>24
+   &&row.width===[390,1280][i]&&Number.isSafeInteger(row.height)&&row.height>0&&row.height<=16000&&row.pngDecoded===true);
+}
+export async function readJapanDriveFixtures({runtimeRoot,plan}){
+ need(isJapanDriveProfile(plan),'scope');const directory=path.join(await fs.realpath(runtimeRoot),'artifacts/japan-drive');
+ need(await fs.realpath(directory)===directory,'directory');
+ const read=async(name,max)=>{const file=path.join(directory,name),stat=await fs.lstat(file);need(stat.isFile()&&!stat.isSymbolicLink()&&stat.size>0&&stat.size<=max,'file');
+  const raw=await fs.readFile(file);need(raw.length===stat.size,'file_changed');return raw;};
+ const raw=await read('report.json',64*1024),report=JSON.parse(raw);
+ need(report.version===1&&report.kind==='japan-drive-browser-v1'&&report.mode==='controlled-runtime-fixture'
+  &&report.runtimeSha===plan.runtimeSha&&report.runtimeTree===plan.runtimeTree&&report.runtimeDirty===false&&report.baselineRef===null
+  &&report.passed===true&&report.externalRequests===0&&same(report.viewports,[390,1280])&&same(report.classification,JAPAN_DRIVE_CLASSIFICATION)
+  &&same(Object.keys(report.checks||{}).sort(),[...JAPAN_DRIVE_FIXTURE_FLAGS].sort())&&JAPAN_DRIVE_FIXTURE_FLAGS.every(k=>report.checks[k]===true)
+  &&Array.isArray(report.cases)&&report.cases.length===6&&JAPAN_DRIVE_FIXTURE_CASES.every(expected=>{
+   const rows=report.cases.filter(row=>row?.name===expected.name&&row.viewport===expected.viewport);if(rows.length!==1||rows[0].passed!==true)return false;
+   const row=rows[0];return expected.name==='drive-switch-and-back'?Array.isArray(row.combinedIds)
+    &&same([...row.combinedIds].sort(),[...AWD_IDS,...FWD_IDS].sort())&&same(row.restoredIds,AWD_IDS)
+    :row.drive==='awd'&&same(row.ids,AWD_IDS)&&(expected.name==='global-drive-control'?row.noChassis===true:row.city===JAPAN_DRIVE_CITY);
+  })&&Array.isArray(report.screenshots)&&report.screenshots.length===2,'report');
+ const screenshots=[];
+ for(const name of JAPAN_DRIVE_SCREENSHOTS){
+  const declared=report.screenshots.filter(row=>row?.path==='artifacts/japan-drive/'+name||row?.path===name);need(declared.length===1,'screenshot_manifest');
+  const bytes=await read(name,8*1024**2),width=Number(name.match(/(390|1280)\.png$/)?.[1]);
+  need(declared[0].sha256===hash(bytes)&&declared[0].bytes===bytes.length,'screenshot');
+  screenshots.push({name,sha256:hash(bytes),bytes:bytes.length,...checkedJapanDrivePng(bytes,width)});
+ }
+ const proof={version:1,kind:'japan-drive-fixtures-v1',mode:'controlled-runtime-fixture',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
+  reviewedManifestSha256:JAPAN_DRIVE_EXACT_SOURCE_PROOF.manifestSha256,runtimeDirty:false,passed:true,reportSha256:hash(raw),cases:6,externalRequests:0,
+  viewports:[390,1280],classification:{...JAPAN_DRIVE_CLASSIFICATION},caseObservations:JAPAN_DRIVE_CASE_PROOFS,
+  checks:Object.fromEntries(JAPAN_DRIVE_FIXTURE_FLAGS.map(k=>[k,true])),screenshots};
+ need(japanDriveFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);
+}
+export const JAPAN_DRIVE_LIVE_FLAGS=Object.freeze(['awdApiPassed','fwdApiPassed','classificationPassed','cardsPassed','filterStatePassed','cityPassed','countSemanticsPassed','paginationQueryPassed','backNavigationPassed','readOnlyBrowserFence']);
+export function japanDriveCatalogUrl(drive){
+ need(['awd','fwd'].includes(drive),'drive');const url=new URL('https://avtocena.com/cars/japan');url.searchParams.set('drive',drive);url.searchParams.set('sort','totalRub');url.searchParams.set('city',JAPAN_DRIVE_CITY);return url.href;
+}
+export function japanDriveLiveAcceptancePassed(report,binding){
+ try{return object(report)&&report.version===1&&report.kind==='japan-drive-live-v1'&&report.passed===true
+  &&report.release===binding.runtimeSha&&report.nonce===binding.nonce&&report.generationManifestSha256===binding.generationManifestSha256
+  &&report.oracleSha256===binding.oracleSha256&&digest(report.oracleSha256)&&report.city===JAPAN_DRIVE_CITY&&same(report.viewports,[390,1280])
+  &&JAPAN_DRIVE_LIVE_FLAGS.every(k=>report[k]===true)&&Array.isArray(report.queries)&&report.queries.length===2
+  &&report.queries.every((row,i)=>row?.drive===['awd','fwd'][i]&&row.url===japanDriveCatalogUrl(row.drive)&&row.passed===true
+   &&Number.isSafeInteger(row.rows)&&row.rows>0&&row.rows<=24&&digest(row.idsSha256)
+   &&row.sourceState==='source_incomplete'&&row.sourceScopeComplete===false&&typeof row.hasMore==='boolean'&&row.total===null)
+  &&Array.isArray(report.browserObservations)&&report.browserObservations.length===6
+  &&report.browserObservations.every((row,i)=>{const drive=i<2||i>=4?'awd':'fwd',query=report.queries[drive==='awd'?0:1];
+   return object(row)&&row.label===(i<2?'awd':i<4?'fwd':'back')&&row.width===[390,1280][i%2]&&row.drive===drive
+    &&row.rows===query.rows&&row.idsSha256===query.idsSha256&&['stale','bounded','source','partial','pending'].includes(row.countStatus);})
+  &&['productionMutations','directSupplierApiRequests','unexpectedRequests'].every(k=>report[k]===0)
+  &&Number.isSafeInteger(report.apiRequests)&&report.apiRequests>=4&&report.apiRequests<=20
+  &&Number.isSafeInteger(report.siteRequests)&&report.siteRequests>=report.apiRequests&&report.siteRequests<=240
+  &&Number.isFinite(report.elapsedMs)&&report.elapsedMs>=0&&report.elapsedMs<=180000&&Number.isFinite(Date.parse(report.checkedAt))
+  &&(!binding.startedAt||Date.parse(report.checkedAt)>=Date.parse(binding.startedAt))
+  &&(!binding.finishedAt||Date.parse(report.checkedAt)<=Date.parse(binding.finishedAt));}catch{return false;}
+}

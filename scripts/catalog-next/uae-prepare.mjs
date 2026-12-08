@@ -1,6 +1,7 @@
 import {isGeorgiaRecommendationsProfile,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {isGeorgiaFilterProfile,GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
 import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
+import {isJapanDriveProfile,JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {isGeorgiaUiProfile,GEORGIA_UI_EXACT_SOURCE_PROOF,georgiaUiBindingReady} from './georgia-ui-code-scope.mjs';
 import {isGeorgiaPresentationProfile,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF,georgiaPresentationBindingReady} from './georgia-presentation-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -36,7 +37,8 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readUaePlans(root) {
   const [plan,servingCodePlan] = await Promise.all(['uae-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const recommendationsSuccessor=isGeorgiaRecommendationsProfile(servingCodePlan);
+  const driveSuccessor=isJapanDriveProfile(servingCodePlan);
+  const recommendationsSuccessor=driveSuccessor||isGeorgiaRecommendationsProfile(servingCodePlan);
   const filterSuccessor=isGeorgiaFilterProfile(servingCodePlan),japanSuccessor=recommendationsSuccessor||isJapanSharedLinksProfile(servingCodePlan);
   const georgiaSuccessor = japanSuccessor||filterSuccessor||isGeorgiaLocalProfile(servingCodePlan);
   const greenServingPlan = georgiaSuccessor ? GEORGIA_LOCAL_RETAINED_SERVING_PLAN : servingCodePlan;
@@ -61,15 +63,20 @@ export async function readUaePlans(root) {
   // accepted UAE pricing runtime and its source/settings inputs remain exact.
   const uiSuccessor=japanSuccessor||filterSuccessor||isGeorgiaUiProfile(servingCodePlan);
   const presentationSuccessor=uiSuccessor||isGeorgiaPresentationProfile(servingCodePlan);
-  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
+  const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(driveSuccessor?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   return {plan,codePlan,servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 8
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 9
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.length === 9){
+    need(japanDriveBindingReady()&&runtimeShas[8]===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha
+      &&runtimeShas[7]===JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,8));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.length === 8){
     need(georgiaRecommendationsBindingReady()&&runtimeShas[7]===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
       &&runtimeShas[6]===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

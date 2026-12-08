@@ -1,11 +1,16 @@
-import {isGeorgiaRecommendationsProfile} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
-import {georgiaRecommendationsLiveAcceptancePassed} from '../scripts/catalog-next/georgia-recommendations-browser.mjs';
+import {isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,japanDriveBindingReady,
+ JAPAN_DRIVE_EXACT_SOURCE_PROOF as driveExact,JAPAN_DRIVE_RETAINED_SERVING_PLAN as driveRetained,
+ JAPAN_DRIVE_RETAINED_IMAGE as driveRetainedImage,JAPAN_DRIVE_CODE_PATHS as driveFiles} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {japanDriveLiveAcceptancePassed,JAPAN_DRIVE_LIVE_FLAGS as driveFlags,japanDriveCatalogUrl}
+ from '../scripts/catalog-next/japan-drive-code-browser.mjs';
+import {georgiaRecommendationsLiveAcceptancePassed,GEORGIA_RECOMMENDATIONS_LIVE_FLAGS as recommendationFlags} from '../scripts/catalog-next/georgia-recommendations-browser.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {deflateSync} from 'node:zlib';
 import {checkedChinaDailyReleaseHealth} from '../scripts/catalog-next/daily-release.mjs';
 import {validateChinaGenerationReference} from '../scripts/catalog-next/china-state.mjs';
 import {georgiaLocalLiveAcceptancePassed} from '../scripts/catalog-next/georgia-local-code-browser.mjs';
@@ -14,7 +19,7 @@ import {GEORGIA_FILTER_EXACT_SOURCE_PROOF, GEORGIA_FILTER_RETAINED_IMAGE,
   GEORGIA_FILTER_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {japanCountAcceptance} from '../scripts/catalog-next/japan-stability-code-scope.mjs';
 import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
-import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF as japanExact,
+import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF as japanExact,
   JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN as japanRetained,JAPAN_SHARED_LINKS_RETAINED_IMAGE as japanRetainedImage,
   JAPAN_SHARED_LINKS_CODE_PATHS as japanFiles} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {japanSharedLinksLiveAcceptancePassed,JAPAN_SHARED_LINKS_LIVE_FLAGS as japanFlags,
@@ -28,6 +33,17 @@ const CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125
 const hash = value => createHash('sha256').update(value).digest('hex');
 const runtimeSha = GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha;
 const healthBody = releaseSha => ({ok: true, releaseSha, calculationVersion: CALCULATION});
+// Valid one-row PNG transport fixtures; these never represent browser evidence.
+function screenshotFixture(width) {
+  const chunk=(type,body)=>{
+    const bytes=Buffer.alloc(body.length+12);bytes.writeUInt32BE(body.length);bytes.write(type,4);body.copy(bytes,8);
+    let crc=0xffffffff;for(const byte of bytes.subarray(4,-4)){crc^=byte;for(let i=0;i<8;i++)crc=crc&1?(crc>>>1)^0xedb88320:crc>>>1;}
+    bytes.writeUInt32BE((crc^0xffffffff)>>>0,bytes.length-4);return bytes;
+  };
+  const header=Buffer.alloc(13);header.writeUInt32BE(width);header.writeUInt32BE(1,4);header[8]=8;header[9]=6;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),
+    chunk('IDAT',deflateSync(Buffer.alloc(1+width*4))),chunk('IEND',Buffer.alloc(0))]);
+}
 const source = await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
 const phases = ['code_georgia_browser_passed', 'code_post_browser_authority', 'code_post_browser_health',
   'code_browser_evidence', 'code_browser_accept', 'code_host_receipt_validation', 'code_host_receipt_validated'];
@@ -117,7 +133,8 @@ const browserBlock = exactBlock("          if (georgia) {\n            await act
 const finalBlock = exactBlock("          if (georgia) await progress('code_post_browser_authority');",
   '        },\n        async afterCommit(');
 
-async function postBrowserFixture(t, {georgia = true, japan = false, failure} = {}) {
+async function postBrowserFixture(t, {georgia = true, japan = false, drive = false, failure} = {}) {
+  japan ||= drive;
   assert(!japan||georgia,'Japan successor preserves the installed-market family');
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'code-post-browser-'));
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
@@ -128,9 +145,10 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
     owner: {runId: '100', attempt: '1', revision: '9'.repeat(40)}, receiptSha256: hash('private receipt fixture'),
     sourceDescriptorSha256: hash('source fixture'), generationManifestSha256: hash('generation fixture'),
     sourceCursor: 100, sourceObservedAt: '2026-12-06T10:00:00.000Z',
-    runtimeSha: japan ? japanExact.runtimeSha : georgia ? runtimeSha : '2'.repeat(40), pricingRuntimeSha: GEORGIA_FILTER_RETAINED_SERVING_PLAN.pricingRuntimeSha,
+    runtimeSha: drive ? driveExact.runtimeSha : japan ? japanExact.runtimeSha : georgia ? runtimeSha : '2'.repeat(40), pricingRuntimeSha: GEORGIA_FILTER_RETAINED_SERVING_PLAN.pricingRuntimeSha,
     imageId: 'sha256:' + '5'.repeat(64)});
-  const plan = {...(japan?{...japanRetained,runtimeSha:japanExact.runtimeSha,runtimeTree:japanExact.runtimeTree,
+  const plan = {...(drive?{...driveRetained,runtimeSha:driveExact.runtimeSha,runtimeTree:driveExact.runtimeTree,
+    runtimeDiffSha256:driveExact.runtimeDiffSha256,retainedRuntime:driveExact.retainedRuntime,runtimeFiles:driveFiles}:japan?{...japanRetained,runtimeSha:japanExact.runtimeSha,runtimeTree:japanExact.runtimeTree,
     runtimeDiffSha256:japanExact.runtimeDiffSha256,retainedRuntime:japanExact.retainedRuntime,runtimeFiles:japanFiles}:{}),
     codeScope: georgia ? GEORGIA_LOCAL_CODE_SCOPE : 'catalog-photo-recovery-v1',
     georgiaTarget: {generationId: 'gen_georgia_123_1', manifestSha256: 'a'.repeat(64)},
@@ -160,14 +178,14 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
       sourceCursor: candidate.sourceCursor, sourceObservedAt: candidate.sourceObservedAt, nonce,
       acceptedAt: '2026-12-07T07:00:00.000Z', retainedContainerId: '7'.repeat(64), browser: args.verdict,
       transition: 'code-update', previousAcceptedETag: '"fixture-prior"', previousAcceptedStateSha256: hash('prior'),
-      retainedRuntimeSha: japan ? japanExact.retainedRuntime : GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,
-      retainedImageId: japan ? japanRetainedImage : GEORGIA_FILTER_RETAINED_IMAGE,
+      retainedRuntimeSha: drive ? driveExact.retainedRuntime : japan ? japanExact.retainedRuntime : GEORGIA_FILTER_EXACT_SOURCE_PROOF.retainedRuntime,
+      retainedImageId: drive ? driveRetainedImage : japan ? japanRetainedImage : GEORGIA_FILTER_RETAINED_IMAGE,
       ...(georgia ? {codeScope: GEORGIA_LOCAL_CODE_SCOPE, acceptancePolicy: timingPolicy,
         georgiaTarget: plan.georgiaTarget, preservedKoreaTarget: plan.preservedKoreaTarget,
         preservedUaeTarget: plan.preservedUaeTarget, preservedGreenTarget: plan.preservedGreenTarget, georgiaRows: 14600,
         georgiaBundledKnowledge: {version: 1, kind: 'georgia-accepted-bundled-knowledge-v1',
           runtimeSha: '1d5bb7455c162a65bf06e1b20f392122badfad66', runtimeTree: '7cd6380a11f4daf812974b06b44cc3aa0cb81248',
-          imageId: japan ? japanRetainedImage : GEORGIA_FILTER_RETAINED_IMAGE,
+          imageId: drive ? driveRetainedImage : japan ? japanRetainedImage : GEORGIA_FILTER_RETAINED_IMAGE,
           gitInventorySha256: '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393',
           receiptSha256: hash('knowledge fixture'), files: 250, bytes: 10000, verifiedArchiveFiles: 270,
           verifiedArchiveBytes: 20000, archivesRead: 7, rootFilesystemReadOnly: false,
@@ -180,6 +198,48 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
   }};
   const use = {async health(release) { events.push('health'); await checkedChinaDailyReleaseHealth(release); },
     async runChild({script, env}) {
+      if(path.basename(script)==='georgia-recommendations-live.mjs'){
+        assert.equal(drive,true);events.push('child:recommendations');
+        const screenshots=[];
+        for(const width of [390,1440]){
+          const bytes=screenshotFixture(width),name=width+'-recommendations.png';
+          screenshots.push({name,width,bytes:bytes.length,sha256:hash(bytes)});
+          await fs.writeFile(path.join(browserDirectory,name),bytes);
+        }
+        const report={version:1,kind:'georgia-recommendations-live-v1',release:env.EXPECTED_RELEASE_SHA,nonce:env.VERIFICATION_NONCE,
+          generationManifestSha256:candidate.generationManifestSha256,oracleSha256:hash(await fs.readFile(env.ORACLE_PATH)),
+          georgiaTarget:{generationId:env.GEORGIA_GENERATION_ID,manifestSha256:env.GEORGIA_MANIFEST_SHA256},
+          city:japanCity,viewports:[390,1440],passed:failure!=='recommendations_browser',
+          ...Object.fromEntries(recommendationFlags.map(key=>[key,true])),
+          timingObserved:true,speedGateRequired:false,speedPassed:null,productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,
+          apiRequests:6,siteRequests:6,allowedRequests:Array.from({length:6},()=>({origin:'https://avtocena.com',method:'GET',path:'/api/health',api:true})),
+          observations:[390,1440].map(width=>({width,currentId:'georgia-current',sameModelIds:['georgia-model'],marketIds:['georgia-other'],
+            crossMarketGroups:[],pageErrors:0,browserResponses:1,savedCrossNavigationCandidates:0,crossMarketCase:'no_available_saved_offer',
+            crossCardNavigationPassed:null,ownCardNavigationPassed:true,backPassed:true,pricePassed:true,cityPassed:true,identityPassed:true})),
+          crossMarketCase:'no_available_saved_offer',otherMarketsPassed:null,screenshots,elapsedMs:1500,checkedAt:new Date().toISOString()};
+        if(failure==='recommendations_source')report.release=japanExact.runtimeSha;
+        if(failure==='recommendations_city')report.city='Москва';
+        if(failure==='recommendations_generation')report.georgiaTarget.manifestSha256='f'.repeat(64);
+        if(failure==='recommendations_budget')report.siteRequests=257;
+        if(failure==='recommendations_screenshot')await fs.writeFile(path.join(browserDirectory,screenshots[0].name),Buffer.alloc(screenshots[0].bytes));
+        await fs.writeFile(env.OUTPUT,JSON.stringify(report));return failure==='recommendations_exit'?1:0;
+      }
+      if(path.basename(script)==='japan-drive-live.mjs'){
+        assert.equal(drive,true);events.push('child:drive');
+        const report={version:1,kind:'japan-drive-live-v1',release:env.EXPECTED_RELEASE_SHA,nonce:env.VERIFICATION_NONCE,
+          generationManifestSha256:candidate.generationManifestSha256,oracleSha256:hash(await fs.readFile(env.ORACLE_PATH)),
+          city:japanCity,viewports:[390,1280],passed:failure!=='drive_browser',...Object.fromEntries(driveFlags.map(key=>[key,true])),
+          queries:['awd','fwd'].map((selected,i)=>({drive:selected,url:japanDriveCatalogUrl(selected),passed:true,rows:24,
+            idsSha256:['d','e'][i].repeat(64),total:null,hasMore:true,sourceState:'source_incomplete',sourceScopeComplete:false})),
+          browserObservations:['awd','fwd','back'].flatMap(label=>[390,1280].map(width=>({label,width,drive:label==='fwd'?'fwd':'awd',
+            rows:24,idsSha256:(label==='fwd'?'e':'d').repeat(64),countStatus:'partial'}))),
+          productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:4,siteRequests:180,
+          elapsedMs:1500,checkedAt:new Date().toISOString()};
+        if(failure==='drive_source')report.release=japanExact.runtimeSha;
+        if(failure==='drive_count')report.browserObservations[0].countStatus='exact';
+        if(failure==='drive_budget')report.siteRequests=241;
+        await fs.writeFile(env.OUTPUT,JSON.stringify(report));return failure==='drive_exit'?1:0;
+      }
       if(path.basename(script)==='japan-shared-links-live.mjs'){
         assert.equal(japan,true);events.push('child:japan');
         const report={version:1,kind:'japan-shared-links-live-v1',release:env.EXPECTED_RELEASE_SHA,nonce:env.VERIFICATION_NONCE,
@@ -216,7 +276,7 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
       retainedChinaOraclePassed: true, unrelatedBrowserBenchmarksExecuted: false, oracleSha256: hash(oracle)},
     speedRaw: Buffer.from('existing non-Georgia speed fixture'), detailsRaw: Buffer.from('existing non-Georgia details fixture'),
     observedTiming: georgia, codeUpdate: true, timingPolicy, acceptedReceiptSha256: undefined,
-    HASH: /^[a-f0-9]{64}$/, georgiaLocalLiveAcceptancePassed, isJapanSharedLinksProfile, japanSharedLinksLiveAcceptancePassed,
+    HASH: /^[a-f0-9]{64}$/, georgiaLocalLiveAcceptancePassed, isJapanSharedLinksProfile, japanSharedLinksLiveAcceptancePassed, isJapanDriveProfile, japanDriveLiveAcceptancePassed,
     isGeorgiaRecommendationsProfile,georgiaRecommendationsLiveAcceptancePassed,
     japanCountAcceptance, validateChinaGenerationReference,
     need(value, code) { if (!value) throw Error('china_daily_release_' + code); },
@@ -227,7 +287,7 @@ async function postBrowserFixture(t, {georgia = true, japan = false, failure} = 
     },
     async activeGuard() {
       authorityCalls++; events.push('guard');
-      if (failure === 'authority' && authorityCalls === (japan ? 3 : 2)) throw Error('china_fixture_authority_lost');
+      if (failure === 'authority' && authorityCalls === (drive ? 5 : japan ? 3 : 2)) throw Error('china_fixture_authority_lost');
     },
     async progress(phase) { events.push('phase:' + phase); logs.push({phase, market: 'china', applicationBuilds: 0}); },
   };
@@ -249,6 +309,43 @@ test('exact Georgia post-browser source emits bounded phases in authority, healt
   for (const row of fixture.logs) assert.deepEqual(Object.keys(row).sort(), ['applicationBuilds', 'market', 'phase']);
   assert.doesNotMatch(JSON.stringify(fixture.logs), /PRIVATE|nonce|https:|receiptSha|sourceDescriptor/);
 });
+test('drive successor requires both Japanese and inherited recommendations live proofs before Georgia post-browser acceptance',
+ {skip:!japanDriveBindingReady()},async t=>{
+  const fixture=await postBrowserFixture(t,{drive:true}),result=await fixture.execute();
+  assert.equal(result.kind,'accepted');assert.equal(fixture.acceptedCalls(),1);
+  const speed=JSON.parse(result.evidence.browserSpeedBytes),details=JSON.parse(result.evidence.browserDetailsBytes);
+  assert.equal(speed.kind,'georgia-local-browser-v1');assert.equal(details.georgiaReportSha256,hash(result.evidence.browserSpeedBytes));
+  assert.equal(details.japanSharedLinksRequired,true);assert.equal(details.japanDriveRequired,true);assert.equal(details.georgiaRecommendationsRequired,true);
+  const binding={runtimeSha:driveExact.runtimeSha,nonce:details.nonce,generationManifestSha256:details.generationManifestSha256,
+    oracleSha256:details.oracleSha256,georgiaTarget:details.georgiaTarget};
+  for(const [name,check]of [['japanSharedLinks',japanSharedLinksLiveAcceptancePassed],['georgiaRecommendations',georgiaRecommendationsLiveAcceptancePassed],['japanDrive',japanDriveLiveAcceptancePassed]]){
+    const raw=Buffer.from(details[name+'Report'],'base64');assert.equal(hash(raw),details[name+'ReportSha256']);
+    assert.equal(check(JSON.parse(raw),binding),true);
+  }
+  assert.deepEqual(fixture.events,['guard','phase:code_georgia_browser','child:georgia','phase:code_georgia_browser_passed',
+    'guard','phase:code_japan_shared_links_browser','child:japan','guard','phase:code_georgia_recommendations_browser','child:recommendations',
+    'guard','phase:code_japan_drive_browser','child:drive',
+    'phase:code_post_browser_authority','guard','phase:code_post_browser_health','health','phase:code_browser_evidence',
+    'host:browser_evidence','phase:code_browser_accept','host:accept','phase:code_host_receipt_validation','phase:code_host_receipt_validated']);
+  assert.doesNotMatch(JSON.stringify(fixture.logs),/PRIVATE|nonce|https:|receiptSha|sourceDescriptor/);
+});
+for(const failure of ['drive_browser','drive_exit','drive_source','drive_count','drive_budget'])
+ test('drive-specific failure cannot reach host acceptance: '+failure,{skip:!japanDriveBindingReady()},async t=>{
+  const fixture=await postBrowserFixture(t,{drive:true,failure});
+  await assert.rejects(fixture.execute(),{message:'china_daily_release_japan_drive_live_binding'});
+  assert.equal(fixture.logs.at(-1).phase,'code_japan_drive_browser');assert.equal(fixture.acceptedCalls(),0);
+  assert.equal(fixture.events.includes('child:japan'),true);assert.equal(fixture.events.includes('host:browser_evidence'),false);
+ });
+for(const failure of ['recommendations_browser','recommendations_exit','recommendations_source','recommendations_city',
+ 'recommendations_generation','recommendations_budget','recommendations_screenshot'])
+ test('inherited recommendations failure cannot reach drive or host acceptance: '+failure,{skip:!japanDriveBindingReady()},async t=>{
+  const fixture=await postBrowserFixture(t,{drive:true,failure});
+  await assert.rejects(fixture.execute(),{message:'china_daily_release_georgia_recommendations_'+
+    (failure==='recommendations_screenshot'?'screenshot_bytes':'live_binding')});
+  assert.equal(fixture.logs.at(-1).phase,'code_georgia_recommendations_browser');assert.equal(fixture.acceptedCalls(),0);
+  assert.equal(fixture.events.includes('child:japan'),true);assert.equal(fixture.events.includes('child:drive'),false);
+  assert.equal(fixture.events.includes('host:browser_evidence'),false);
+ });
 
 for (const [failure, lastPhase, code, acceptCalls] of [
   ['browser', 'code_georgia_browser', 'china_daily_release_georgia_live_binding', 0],

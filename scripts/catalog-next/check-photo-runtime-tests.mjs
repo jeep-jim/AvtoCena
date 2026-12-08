@@ -1,5 +1,6 @@
-import {isGeorgiaRecommendationsProfile} from './georgia-recommendations-code-scope.mjs';
-import {isJapanSharedLinksProfile,JAPAN_SHARED_LINKS_CODE_PATHS} from './japan-shared-links-code-scope.mjs';
+import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './japan-drive-code-scope.mjs';
+import {JAPAN_SHARED_LINKS_CODE_PATHS} from './japan-shared-links-code-scope.mjs';
+import {GEORGIA_RECOMMENDATIONS_CODE_PATHS} from './georgia-recommendations-code-scope.mjs';
 import {isGeorgiaUiProfile} from './georgia-ui-code-scope.mjs';
 import {isGeorgiaFilterProfile} from './georgia-filter-code-scope.mjs';
 import {GEORGIA_PRESENTATION_CODE_PATHS} from './georgia-presentation-code-scope.mjs';
@@ -221,9 +222,10 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       'tests/offer-share.test.ts','tests/short-share.test.ts',
       ...GREEN_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...GEORGIA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
-      ...((isGeorgiaRecommendationsProfile(plan)||isJapanSharedLinksProfile(plan)||isGeorgiaFilterProfile(plan)||isGeorgiaUiProfile(plan))?GEORGIA_PRESENTATION_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
-      ...((isGeorgiaRecommendationsProfile(plan)||isJapanSharedLinksProfile(plan))?JAPAN_ADMITTED_PRICING_TEST_FILES:[]),
-      ...(isGeorgiaRecommendationsProfile(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...((isGeorgiaRecommendationsFamilyProfile(plan)||isJapanSharedLinksProfile(plan)||isGeorgiaFilterProfile(plan)||isGeorgiaUiProfile(plan))?GEORGIA_PRESENTATION_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...((isGeorgiaRecommendationsFamilyProfile(plan)||isJapanSharedLinksProfile(plan))?JAPAN_ADMITTED_PRICING_TEST_FILES:[]),
+      ...(isGeorgiaRecommendationsFamilyProfile(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...(isGeorgiaRecommendationsFamilyProfile(plan)?GEORGIA_RECOMMENDATIONS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...georgiaLocalCodePaths(plan).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...UAE_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
     // Both source contracts must be exercised by the exact reviewed C3 tree;

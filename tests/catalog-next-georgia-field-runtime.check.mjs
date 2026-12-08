@@ -1,5 +1,6 @@
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 // This explicit post-checkout integration check is deliberately not a *.test.mjs:
 // the controller test job runs before the pinned application checkout exists.
 // Missing or changed C7 sources are an error, never a skipped success.
@@ -43,17 +44,21 @@ async function exactRuntime(directory){
   const git=async args=>(await execute('git',['-C',directory,...args],{maxBuffer:1024*1024})).stdout.trim();
   const head=await git(['rev-parse','HEAD']),japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
   const successor=japanSharedLinksBindingReady()&&head===japan.runtimeSha&&japan.retainedRuntime===RUNTIME;
-  const recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF;
-  const recommendationSuccessor=georgiaRecommendationsBindingReady()&&head===recommendations.runtimeSha
-    &&recommendations.retainedRuntime===japan.runtimeSha&&japanSharedLinksBindingReady()&&japan.retainedRuntime===RUNTIME;
-  const revision=recommendationSuccessor?recommendations.runtimeSha:successor?japan.runtimeSha:RUNTIME,
-    tree=recommendationSuccessor?recommendations.runtimeTree:successor?japan.runtimeTree:TREE,
-    parent=recommendationSuccessor?japan.runtimeSha:successor?RUNTIME:PARENT;
+  const recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,drive=JAPAN_DRIVE_EXACT_SOURCE_PROOF;
+  const recommendationChain=georgiaRecommendationsBindingReady()&&recommendations.retainedRuntime===japan.runtimeSha
+    &&japanSharedLinksBindingReady()&&japan.retainedRuntime===RUNTIME;
+  const recommendationSuccessor=recommendationChain&&head===recommendations.runtimeSha;
+  const driveSuccessor=recommendationChain&&japanDriveBindingReady()&&head===drive.runtimeSha
+    &&drive.retainedRuntime===recommendations.runtimeSha;
+  const revision=driveSuccessor?drive.runtimeSha:recommendationSuccessor?recommendations.runtimeSha:successor?japan.runtimeSha:RUNTIME,
+    tree=driveSuccessor?drive.runtimeTree:recommendationSuccessor?recommendations.runtimeTree:successor?japan.runtimeTree:TREE,
+    parent=driveSuccessor?recommendations.runtimeSha:recommendationSuccessor?japan.runtimeSha:successor?RUNTIME:PARENT;
   assert.equal(await git(['rev-parse',revision+'^{tree}']),tree);
   assert.equal(await git(['show','-s','--format=%P',revision]),parent);
   report.runtimeSha=revision;report.runtimeTree=tree;
   if(successor)report.retainedRuntimeSha=RUNTIME;
   if(recommendationSuccessor)report.retainedRuntimeSha=japan.runtimeSha;
+  if(driveSuccessor)report.retainedRuntimeSha=recommendations.runtimeSha;
   // Local preparation may have C6 HEAD with exactly C7's two reviewed files.
   // All relevant tracked source bytes, not just the HEAD label, must equal C7.
   await git(['diff','--quiet','--no-ext-diff',revision,'--','apps','packages','scripts','tests','package.json','package-lock.json']);

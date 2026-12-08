@@ -19,8 +19,11 @@ import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-stat
 import {parserMarketRefreshDecision} from '../scripts/catalog-next/parser-market-cadence.mjs';
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
+import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
+import {GEORGIA_UI_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
@@ -176,8 +179,12 @@ test('J1 field replacement publishes the exact candidate and repeats idempotentl
   assert.equal(f.events.find(row=>row.kind==='host'&&row.method==='init').params.runtimeSha,servingRuntimeSha);
   const observedChoices=f.events.find(row=>row.kind==='host'&&row.method==='observe').params.runtimeShas;
   assert.deepEqual(observedChoices,f.input.servingRuntimeShas);
-  assert.equal(observedChoices.at(georgiaRecommendationsBindingReady()?-2:-1),servingRuntimeSha);
-  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
+  assert.deepEqual(observedChoices,[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,
+    GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,servingRuntimeSha,
+    ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
+    ...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
+  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(japanDriveBindingReady())),servingRuntimeSha);
+  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(japanDriveBindingReady()?-2:-1),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
   const accepted=await f.state.read('accepted');
   assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
   assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});

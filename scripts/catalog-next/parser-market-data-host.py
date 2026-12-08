@@ -50,6 +50,10 @@ GEORGIA_JAPAN_SERVING_CHAIN = GREEN_JAPAN_SERVING_CHAIN[1:]
 GEORGIA_RECOMMENDATIONS_RUNTIME = 'f0dfda7c45d5e42ee3d3656a00c7f45272753b93'
 GREEN_RECOMMENDATIONS_SERVING_CHAIN = GREEN_JAPAN_SERVING_CHAIN + (GEORGIA_RECOMMENDATIONS_RUNTIME,)
 GEORGIA_RECOMMENDATIONS_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN[1:]
+# Bind only after the exact recommendations predecessor is actually accepted.
+JAPAN_DRIVE_RUNTIME = '6596aced647235fa4cc80b48cd941f30e4878c82'
+GREEN_JAPAN_DRIVE_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN + (JAPAN_DRIVE_RUNTIME,)
+GEORGIA_JAPAN_DRIVE_SERVING_CHAIN = GREEN_JAPAN_DRIVE_SERVING_CHAIN[1:]
 
 def need(value, code):
     if not value:
@@ -291,13 +295,16 @@ class Session:
         japan_chain = GEORGIA_JAPAN_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_SERVING_CHAIN
         recommendations_chain = GEORGIA_RECOMMENDATIONS_SERVING_CHAIN if MARKET == 'georgia' else GREEN_RECOMMENDATIONS_SERVING_CHAIN
         recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and allowed == list(recommendations_chain)
+        drive_chain = GEORGIA_JAPAN_DRIVE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_SERVING_CHAIN
+        drive = isinstance(JAPAN_DRIVE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_RUNTIME) and allowed == list(drive_chain)
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
              or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
-             or allowed == list(japan_chain) or recommendations) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)))
-             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)))
-             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations)
+             or allowed == list(japan_chain) or recommendations or drive) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive)
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive)
+             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

@@ -14,6 +14,7 @@ import {GREEN_PREPARATION_PLAN} from '../scripts/catalog-next/green-native-prepa
 import {checkedParserServingRuntimeChoices} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF as exact,JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN as retained,
  JAPAN_SHARED_LINKS_CODE_PATHS,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF as drive,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF as c7} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {GEORGIA_UI_EXACT_SOURCE_PROOF as c6} from '../scripts/catalog-next/georgia-ui-code-scope.mjs';
 import {GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF as c5} from '../scripts/catalog-next/georgia-presentation-code-scope.mjs';
@@ -84,8 +85,11 @@ test('Japan serving plans retain accepted pricing plans and reject changed sourc
 
 test('Georgia scheduled choices use the direct Japan branch only after binding and observations stay on that branch',async()=>{
  const result=await readGeorgiaCyclePlans(ROOT),ready=japanSharedLinksBindingReady();
- assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(ready?[exact.runtimeSha]:[]),
-  ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[])]);
+ const reviewedJapan=[...prefixes.georgia,...(ready?[exact.runtimeSha]:[])];
+ assert.deepEqual(result.servingRuntimeShas,[...reviewedJapan,
+  ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
+  ...(japanDriveBindingReady()?[drive.runtimeSha]:[])]);
+ assert.deepEqual(result.servingRuntimeShas.slice(0,reviewedJapan.length),reviewedJapan);
  assert.equal(result.plan.runtimeSha,georgia);
  if(ready)for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){
   const chain=choices(market);

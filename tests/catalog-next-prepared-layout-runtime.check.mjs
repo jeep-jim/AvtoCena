@@ -15,6 +15,7 @@ import {createRequire} from 'node:module';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 
 const FILE=fileURLToPath(import.meta.url);
 const RELATIVE='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
@@ -35,8 +36,10 @@ async function checkedRuntime(runtime,market){
   const git=(...args)=>execFileSync('git',args,{cwd:canonical,encoding:'utf8'}).trim();
   const head=git('rev-parse','HEAD');
   const japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
-  const recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF;
-  const pin=market==='georgia'&&georgiaRecommendationsBindingReady()&&head===recommendations.runtimeSha
+  const drive=JAPAN_DRIVE_EXACT_SOURCE_PROOF,recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF;
+  const pin=market==='georgia'&&japanDriveBindingReady()&&head===drive.runtimeSha
+    ?{...PINNED.georgiaFilter,revision:drive.runtimeSha,tree:drive.runtimeTree,parent:drive.retainedRuntime}
+    :market==='georgia'&&georgiaRecommendationsBindingReady()&&head===recommendations.runtimeSha
     ?{...PINNED.georgiaFilter,revision:recommendations.runtimeSha,tree:recommendations.runtimeTree,parent:recommendations.retainedRuntime}
     :market==='georgia'&&japanSharedLinksBindingReady()&&head===japan.runtimeSha
     ?{...PINNED.georgiaFilter,revision:japan.runtimeSha,tree:japan.runtimeTree,parent:japan.retainedRuntime}

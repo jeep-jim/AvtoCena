@@ -7,6 +7,8 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF,georgiaFilterBindingReady} from './georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from './japan-shared-links-code-scope.mjs';
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from './georgia-saved-field-values.mjs';
 
 export const GEORGIA_FIELD_INSTALL_OPERATION='install-georgia-saved-fields-v1';
@@ -21,8 +23,12 @@ const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&ne
 const empty=value=>value===undefined||value===null||value==='';
 const freeze=value=>{if(object(value)||Array.isArray(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
 const reviewedServingRuntime=runtime=>georgiaFilterBindingReady()&&(runtime===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha
-  ||runtime===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha&&japanSharedLinksBindingReady()
-    &&JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha);
+  ||japanSharedLinksBindingReady()&&JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha
+    &&(runtime===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha
+      ||georgiaRecommendationsBindingReady()&&GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.retainedRuntime===JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha
+        &&(runtime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
+          ||japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
+            &&runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha)));
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt','sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
 const FIELDS=['mileageKm','bodyType','transmission','drive'],STATUSES=['exact','missing','ambiguous','conflict'];
@@ -48,7 +54,7 @@ function replacementReferences(value){
     &&candidate.receiptSha256!==previous.receiptSha256&&candidate.owner.runId!==previous.owner.runId,'reference');
   return {previous,candidate};
 }
-/** Only this reviewed actual predecessor and the bound C7 or J1 serving runtime may
+/** Only this reviewed actual predecessor and the bound C7/J1/drive serving chain may
  * arm the operation. A saved candidate is never selected by marker payload. */
 export function validateGeorgiaFieldInstallPlan(value,{plan,preparationPlan}={}){
   need(exact(value,['version','kind','market','previous','candidate','servingRuntimeSha'])&&value.version===1

@@ -10,12 +10,17 @@ import {collectCompleteGeorgiaSource} from '../scripts/catalog-next/georgia-comp
 import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
 
-test('Georgia data refresh on the exact Japan successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
- const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const runtime=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha;
+for(const [name,runtime]of [['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
+ ['Georgia recommendations',GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha],
+ ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[])])
+test('Georgia data refresh on the exact '+name+' successor keeps its accepted pricing runtime and selects only the reviewed serving process',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{
   if(method==='init'||method==='verify_reference')assert.equal(params.runtimeSha,runtime);
  };

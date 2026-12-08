@@ -24,7 +24,7 @@ import {JAPAN_SHARED_LINKS_FIXTURE_FLAGS as japanFlags,JAPAN_SHARED_LINKS_SCREEN
  JAPAN_SHARED_LINKS_MULTI_CASE_FLAGS as multiFlags,georgiaRecommendationsJapanFixtureProofPassed} from '../scripts/catalog-next/georgia-recommendations-japan-browser.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
 import {projectGeorgiaRecommendationsDailyRelease,beforeSha256} from './helpers/georgia-recommendations-daily-release-projection.mjs';
-import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
+import {projectGeorgiaDailyRelease,projectJapanDriveDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url)),hash=raw=>createHash('sha256').update(raw).digest('hex');
 const plan={...retained,runtimeSha:exact.runtimeSha,runtimeTree:exact.runtimeTree,runtimeDiffSha256:exact.runtimeDiffSha256,
  retainedRuntime:exact.retainedRuntime,runtimeFiles:files.map(row=>row.path)};
@@ -79,7 +79,8 @@ if v.get('constants'):out['constants']=dict(exact=m.GEORGIA_RECOMMENDATIONS_EXAC
 for kind,rows in v.get('checks',{}).items():
  fn={'plan':m.georgia_local_plan,'source':m.georgia_local_source_passed,'pricing':m.georgia_local_pricing_passed,
  'receipt':m.georgia_receipt_identity,'fixture':m.georgia_recommendations_fixture_passed,'japanFixture':m.georgia_recommendations_japan_fixture_passed,
- 'georgiaFixture':m.georgia_local_fixture_passed,'live':m.georgia_recommendations_live_passed,'runtime':m.georgia_recommendations_georgia_runtime_passed}[kind]
+ 'georgiaFixture':m.georgia_local_fixture_passed,'live':m.georgia_recommendations_live_passed,'runtime':m.georgia_recommendations_georgia_runtime_passed,
+ 'image':m.georgia_local_image_passed}[kind]
  out[kind]=[bool(fn(*row)) for row in rows]
 print(json.dumps(out))`;
 function host(payload){const r=spawnSync('python3',['-I','-B','-c',python,path.join(root,'scripts/catalog-next/release-host.py')],
@@ -102,6 +103,19 @@ test('Georgia recommendations source is exactly the nine-file native J1 child in
  assert.equal(georgiaRecommendationsReceipt(receipt()),true);
  for(const [kind,args]of Object.entries({plan:[plan],source:[exact,plan],pricing:[pricing(),plan],receipt:[receipt()],
   fixture:[fixture(),plan],japanFixture:[japanFixture(),plan],georgiaFixture:[georgiaFixture(),plan]}))parity(kind,[args],[true]);
+});
+test('Python exact f0 image admission preserves its empty exception scope and requires every inherited proof',()=>{
+ const good={...plan,protectedPathExceptions:[],georgiaLocalReviewedSource:exact,
+  georgiaLocalFixtures:georgiaFixture(),servingCompatibility:pricing()};
+ const transport={...plan};delete transport.runtimeFiles;
+ const bad=[{...good,protectedPathExceptions:['apps/web/lib/catalog/georgia-local-reader.ts']},
+  {...good,georgiaLocalReviewedSource:j1},{...good,runtimeFiles:[...plan.runtimeFiles,'apps/web/lib/data.ts']},
+  {...good,servingCompatibility:{...pricing(),protectedPricingPathsUnchanged:true}},
+  ...['recommendationFixtures','japanSharedLinksFixtures','filterRuntimeProof'].map(key=>{
+   const copy=structuredClone(good);delete copy.georgiaLocalFixtures[key];return copy;
+  })];
+ assert.deepEqual(host({checks:{image:[[good,plan],[good,transport],...bad.map(value=>[value,plan]),
+  [good,{...transport,runtimeSha:j1.runtimeSha}]]}}).image,[true,true,...bad.map(()=>false),false]);
 });
 test('Recommendations profile rejects predecessor identity and borrowed pricing/source receipts',()=>{
  const badPlans=[{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},{retainedRuntime:c7.runtimeSha},
@@ -183,8 +197,8 @@ test('New exact release and predecessor remain independently selectable while ol
  assert.equal(selectChinaDailyServingPlan(plans,exact.runtimeSha).runtimeSha,exact.runtimeSha);
  assert.equal(selectChinaDailyServingPlan(plans,j1.runtimeSha).runtimeSha,j1.runtimeSha);
  const source=await fs.readFile(path.join(root,'scripts/catalog-next/daily-release.mjs'),'utf8');
- assert.equal(hash(projectGeorgiaRecommendationsDailyRelease(source)),beforeSha256);
+ assert.equal(hash(projectGeorgiaRecommendationsDailyRelease(projectJapanDriveDailyRelease(source))),beforeSha256);
  assert.equal(hash(projectGeorgiaDailyRelease(source)),'66e7cdf62ba307658a389b9983a9531ea2d71155b2e873f30b63dd70ab881bc9');
- assert.throws(()=>projectGeorgiaRecommendationsDailyRelease(source.replace('recommendationsExit===0&&georgiaRecommendationsLiveAcceptancePassed','true&&georgiaRecommendationsLiveAcceptancePassed')),/recommendations installer delta/);
+ assert.throws(()=>projectGeorgiaRecommendationsDailyRelease(projectJapanDriveDailyRelease(source.replace('recommendationsExit===0&&georgiaRecommendationsLiveAcceptancePassed','true&&georgiaRecommendationsLiveAcceptancePassed'))),/recommendations installer delta/);
  assert.throws(()=>projectGeorgiaDailyRelease(source.replace('japanExit===0&&japanSharedLinksLiveAcceptancePassed','true&&japanSharedLinksLiveAcceptancePassed')),/Japan shared links installer delta/);
 });
