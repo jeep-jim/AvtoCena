@@ -193,7 +193,7 @@ test("offer actions retain stable page slots when the mobile contact floats", ()
 test("offer page does not re-run source-only publication gates on compact public records", () => {
   assert.match(page, /if \(!storedOffer\) return <UnavailableOffer/);
   assert.match(page, /const initialScenario = sharedScenario \|\| \(clientScenario \? \{draft:clientScenario\.draft,calculation:clientScenario\.calculation\} : detail\.prepared&&storedOffer\.market==='georgia'\?georgiaPreparedInitialScenario\(display\.raw\):detail\.prepared&&isGreenCornerOffer\(storedOffer\)\?greenPreparedInitialScenario\(display\.raw\):null\)/);
-  assert.match(page, /if \(!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\) && !\(detail\.prepared&&\(isGreenCornerOffer\(offer\)\|\|offer\.market==='georgia'\)\)\) return <UnavailableOffer/);
+  assert.match(page, /if \(!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\) && !isPriceOnRequestMobiledeOffer\(raw\) && !\(detail\.prepared&&\(isGreenCornerOffer\(offer\)\|\|offer\.market==='georgia'\)\)\) return <UnavailableOffer/);
   assert.doesNotMatch(page, /\bdirectScenario\b|yandex-direct-scenario|\?direct=novokuznetsk/, 'retired advertising scenarios cannot bypass publication or populate links');
   assert.doesNotMatch(page, /notFound\(\)/);
   assert.doesNotMatch(page, /!offer \|\| !isCrediblePublicOffer\(offer\)/);

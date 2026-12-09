@@ -1,3 +1,4 @@
+import {europeLocalRuntimeConfigured,localEuropeFacets} from '@/lib/catalog/europe-local-reader';
 import {georgiaLocalRuntimeConfigured,localGeorgiaFacets} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenFacets} from '@/lib/catalog/green-local-reader';
 import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
@@ -22,6 +23,7 @@ export async function GET(request:Request){
  const parts=await Promise.all(selected.map(async m=>{
   try{
    if(m==='georgia'&&georgiaLocalRuntimeConfigured())return (await localGeorgiaFacets({...Object.fromEntries(p),market:'georgia'}))!.colors;
+   if(m==='europe'&&europeLocalRuntimeConfigured())return (await localEuropeFacets())!.colors;
    if(m==='uae'&&uaeLocalRuntimeConfigured())return (await localUaeFacets())!.colors;
    if(m==='korea'&&koreaLocalRuntimeConfigured())return (await localKoreaFacets())!.colors;
    if(m==='china'&&chinaLocalRuntimeConfigured())return (await localChinaFacets())!.colors;

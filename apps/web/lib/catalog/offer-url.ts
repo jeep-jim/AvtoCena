@@ -44,6 +44,13 @@ export function preparedKoreaCardContext(offer:{market?:unknown;preparedKoreaSel
    ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
  return {generationId:marker.generationId,city:marker.city as string|undefined};
 }
+export function preparedEuropeCardContext(offer:{market?:unknown;preparedEuropeSelection?:unknown}) {
+ const marker=offer.preparedEuropeSelection as {version?:number;generationId?:unknown;city?:unknown}|undefined;
+ if(offer.market!=='europe'||marker?.version!==1||typeof marker.generationId!=='string'
+   ||!/^gen_europe_[1-9]\d*_[1-9]\d*$/.test(marker.generationId)
+   ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
+ return {generationId:marker.generationId,city:marker.city as string|undefined};
+}
 export function preparedUaeCardContext(offer:{market?:unknown;preparedUaeSelection?:unknown}) {
  const marker=offer.preparedUaeSelection as {version?:number;generationId?:unknown;city?:unknown}|undefined;
  if(offer.market!=='uae'||marker?.version!==1||typeof marker.generationId!=='string'
@@ -65,10 +72,10 @@ export function preparedGeorgiaCardContext(offer:{id?:unknown;market?:unknown;pr
    ||(marker.city!==undefined&&(typeof marker.city!=='string'||!marker.city||marker.city.length>100)))return null;
  return {generationId:marker.generationId,city:marker.city as string|undefined};
 }
-export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown;preparedUaeSelection?:unknown;preparedGreenSelection?:unknown;preparedGeorgiaSelection?:unknown;sourceId?:unknown}){
- const path=offerPath(offer),georgia=preparedGeorgiaCardContext(offer),green=preparedGreenCardContext(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=georgia||green||uae||korea||preparedChinaCardContext(offer);
+export function offerCardPath(offer:OfferUrlData&{preparedChinaSelection?:unknown;preparedKoreaSelection?:unknown;preparedUaeSelection?:unknown;preparedEuropeSelection?:unknown;preparedGreenSelection?:unknown;preparedGeorgiaSelection?:unknown;sourceId?:unknown}){
+ const path=offerPath(offer),europe=preparedEuropeCardContext(offer),georgia=preparedGeorgiaCardContext(offer),green=preparedGreenCardContext(offer),uae=preparedUaeCardContext(offer),korea=preparedKoreaCardContext(offer),prepared=europe||georgia||green||uae||korea||preparedChinaCardContext(offer);
  if(!prepared)return path;
- const query=new URLSearchParams({market:georgia?'georgia':green?'green':uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
+ const query=new URLSearchParams({market:europe?'europe':georgia?'georgia':green?'green':uae?'uae':korea?'korea':'china',preparedCut:prepared.generationId});
  if(prepared.city)query.set('city',prepared.city);
  return path+'?'+query;
 }

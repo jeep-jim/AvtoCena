@@ -1,3 +1,4 @@
+import {europeLocalRuntimeConfigured,readLocalEuropeOffer,europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
 import {georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer,georgiaLocalOfferGuard,PreparedGeorgiaUnavailable} from './georgia-local-reader';
 import {greenLocalRuntimeConfigured,readLocalGreenOffer,greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
 import {uaeLocalRuntimeConfigured,readLocalUaeOffer,uaeLocalOfferGuard,PreparedUaeUnavailable} from './uae-local-reader';
@@ -51,6 +52,10 @@ export const getOfferForPage = cache(async (id: string) => {
   const prepared=await readLocalGeorgiaOffer(id).catch(()=>null);
   if(prepared?.offer)return prepared.offer;
  }
+ if(europeLocalRuntimeConfigured()){
+  const prepared=await readLocalEuropeOffer(id).catch(()=>null);
+  if(prepared?.offer)return prepared.offer;
+ }
  if(uaeLocalRuntimeConfigured()){
   const prepared=await readLocalUaeOffer(id).catch(()=>null);
   if(prepared?.offer)return prepared.offer;
@@ -65,6 +70,7 @@ export const getOfferForPage = cache(async (id: string) => {
  }
  const [offer,index]=await Promise.all([resilientOfferLookup(id),readCatalogEditorial()]);
  if(georgiaLocalRuntimeConfigured()&&offer?.market==='georgia')return null;
+ if(europeLocalRuntimeConfigured()&&offer?.market==='europe')return null;
  if(uaeLocalRuntimeConfigured()&&offer?.market==='uae')return null;
  if(koreaLocalRuntimeConfigured()&&offer?.market==='korea')return null;
  if(chinaLocalRuntimeConfigured()&&offer?.market==='china')return null;
@@ -77,6 +83,10 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
   if(retiredAjesOffer(id))return null;
   if(georgiaLocalRuntimeConfigured()){
   const prepared=await readLocalGeorgiaOffer(id).catch(()=>null);
+  if(prepared?.offer)return prepared.offer;
+ }
+ if(europeLocalRuntimeConfigured()){
+  const prepared=await readLocalEuropeOffer(id).catch(()=>null);
   if(prepared?.offer)return prepared.offer;
  }
  if(uaeLocalRuntimeConfigured()){
@@ -98,6 +108,7 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
   // New auction IDs are hashes, so their market cannot be inferred from the ID.
   if (storedOffer?.market === "japan" && !isJapanCatalogOfferId(id)) storedOffer = await getOfferFromCurrentShard(id) || storedOffer;
   if(georgiaLocalRuntimeConfigured()&&storedOffer?.market==='georgia')return null;
+  if(europeLocalRuntimeConfigured()&&storedOffer?.market==='europe')return null;
   if(uaeLocalRuntimeConfigured()&&storedOffer?.market==='uae')return null;
  if(koreaLocalRuntimeConfigured()&&storedOffer?.market==='korea')return null;
   if(chinaLocalRuntimeConfigured()&&storedOffer?.market==='china')return null;
@@ -132,6 +143,22 @@ export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?
     const foreign=await getOfferDetailRecord(id);
     if(foreign&&foreign.market!=='georgia')return {offer:foreign,unavailable:false};
     throw new PreparedGeorgiaUnavailable();
+   }
+  }
+  const ownEurope=scope?.market==='europe'||/^gen_europe_[1-9]\d*_[1-9]\d*$/.test(scope?.preparedCut||'');
+  if(europeLocalRuntimeConfigured()&&(ownEurope||(!scope?.market&&!scope?.preparedCut))){
+   try{
+    const local=await readLocalEuropeOffer(id,scope?.city,scope?.preparedCut);
+    if(local?.offer){
+     if(allowPrepared)return {offer:local.offer,unavailable:false,prepared:true as const};
+     return {offer:{...local.offer,preparedEuropeSelection:undefined,preparedEuropeCityPrices:undefined},unavailable:false};
+    }
+    if(ownEurope)return {offer:null,unavailable:false,prepared:true as const};
+   }catch(error){
+    if(ownEurope)return {offer:null,unavailable:true,prepared:true as const};
+    const foreign=await getOfferDetailRecord(id);
+    if(foreign&&foreign.market!=='europe')return {offer:foreign,unavailable:false};
+    throw new PreparedEuropeUnavailable();
    }
   }
   if(allowPrepared&&uaeLocalRuntimeConfigured()&&(!scope?.market||scope.market==='uae')){
@@ -194,9 +221,10 @@ export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?
    // An absent China id may not fall back to a previous-generation cache.
    if(offer?.market==='china')return {offer:null,unavailable:false};
   }
-  return {offer:offer&&!allowPrepared&&(chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer)||uaeLocalOfferGuard(offer))?{...offer}:offer,unavailable:false};
+  return {offer:offer&&!allowPrepared&&(chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer)||uaeLocalOfferGuard(offer)||europeLocalOfferGuard(offer))?{...offer}:offer,unavailable:false};
  }catch(error){
   if(error instanceof PreparedGeorgiaUnavailable)return {offer:null,unavailable:true,prepared:true as const};
+  if(error instanceof PreparedEuropeUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof PreparedUaeUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof PreparedKoreaUnavailable)return {offer:null,unavailable:true,prepared:true as const};
   if(error instanceof PreparedChinaFixtureUnavailable)return {offer:null,unavailable:true,prepared:true as const};

@@ -1,3 +1,4 @@
+import {isAllMobiledeOffer} from './mobilede-owner-policy';
 import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {CHINA_MIN_MODEL_YEAR} from './china-year-policy';
 import {KOREA_MIN_MODEL_YEAR} from './korea-year-policy';
@@ -216,12 +217,12 @@ export function isCatalogOfferBusinessLiquid(offer: VehicleOffer) {
 // A fresh source's batch minimum must not retroactively invalidate retained
 // cards that already satisfy their own source's image contract.
 export function minimumPublicationImages(offer: VehicleOffer, freshMinimum: number, retained: boolean) {
-  if(isAllDubicarsOffer(offer))return 0;
+  if(isAllDubicarsOffer(offer)||isAllMobiledeOffer(offer))return 0;
   return Math.max(minimumImageCount(offer), retained ? 1 : freshMinimum);
 }
 
 function minimumImageCount(offer: VehicleOffer) {
-  if(isAllDubicarsOffer(offer))return 0;
+  if(isAllDubicarsOffer(offer)||isAllMobiledeOffer(offer))return 0;
   if (["jptrade_japan_stat", "proauctions_japan_stat"].includes(offer.sourceId)) return 2;
   if (Number((offer as any).cardProjectionVersion || 0) >= 1) return 1;
   const configuredValue = process.env.CATALOG_REBUILD_MIN_IMAGES_PER_OFFER || process.env.CATALOG_MIN_IMAGES;
@@ -237,7 +238,7 @@ function minimumImageCount(offer: VehicleOffer) {
 }
 
 function mandatorySourcePhotoIdentityVerified(offer: VehicleOffer) {
-  if(isAllDubicarsOffer(offer)&&!offer.images?.length)return true;
+  if(isAllMobiledeOffer(offer)||isAllDubicarsOffer(offer)&&!offer.images?.length)return true;
   if (!REQUIRED_SOURCE_IDS.has(String(offer.sourceId || ""))) return true;
   const operational: any = offer.operational || {};
   const raw: any = operational.raw || {};
@@ -260,6 +261,7 @@ function mandatorySourcePhotoIdentityVerified(offer: VehicleOffer) {
 }
 
 function credibleCoreContent(offer: VehicleOffer, checkSourcePolicy = true, checkGalleryCoherence = true) {
+  if(isAllMobiledeOffer(offer))return true;
   const year = Number(offer.year || 0);
   const title = listingTitle(offer);
   if (catalogSemanticEvidenceRejectionReason(offer)) return false;
@@ -321,6 +323,7 @@ export function isCrediblePublicOffer(offer: VehicleOffer) {
  * quality checks against a compact card row.
  */
 export function isRenderablePublicCatalogOffer(offer: VehicleOffer | any) {
+  if(isAllMobiledeOffer(offer))return !publicationWithdrawn(offer)&&offer.status!=='removed'&&offer.status!=='sold';
   if(publicationWithdrawn(offer)||catalogVehicleExcluded(offer))return false;
   if (reviewedCatalogGalleryHold(offer)) return false;
   if(isUnpricedDubicarsOffer(offer))return Number(offer.cardProjectionVersion||0)>=3||isCrediblePublicOffer(offer);

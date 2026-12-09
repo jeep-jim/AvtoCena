@@ -1,3 +1,4 @@
+import {isAllMobiledeOffer} from './mobilede-owner-policy';
 import {ajesImageUrl} from './ajes-query';
 import { reviewedCatalogImageExclusion } from "./source-gallery-review";
 
@@ -199,6 +200,7 @@ export function catalogAuctionSheetUrls(offer: any): string[] {
 
 export function rankedCatalogImageUrls(offer: any) {
   const images: CatalogImageLike[] = Array.isArray(offer?.images) ? offer.images : [];
+  if(isAllMobiledeOffer(offer))return [...new Set(images.map(image=>stablePublicImageUrl(image)).filter(Boolean))];
   const candidates = images
     .map((image, index) => ({
       sheet: isPublishedAuctionSheet(offer, image), image, index, url: stablePublicImageUrl(image), key: catalogImageDedupKey(image), score: catalogImageScore(image),

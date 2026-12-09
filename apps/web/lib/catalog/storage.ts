@@ -1,6 +1,8 @@
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia,localGeorgiaFacets,localGeorgiaCounts,readLocalGeorgiaOffer,georgiaLocalOfferGuard,carryGeorgiaOfferGuard,withPinnedGeorgiaGeneration} from './georgia-local-reader';
 import {greenLocalOfferGuard,carryGreenOfferGuard} from './green-local-reader';
-const carryPreparedOfferGuard = <T extends object>(source: object, result: T): T => carryGeorgiaOfferGuard(source,carryGreenOfferGuard(source,carryUaeOfferGuard(source,carryKoreaOfferGuard(source,result))));
+const carryPreparedOfferGuard = <T extends object>(source: object, result: T): T => carryEuropeOfferGuard(source,carryGeorgiaOfferGuard(source,carryGreenOfferGuard(source,carryUaeOfferGuard(source,carryKoreaOfferGuard(source,result)))));
+import {europeLocalRuntimeConfigured,searchLocalEurope,localEuropeFacets,localEuropeCounts,readLocalEuropeOffer,europeLocalOfferGuard,carryEuropeOfferGuard,withPinnedEuropeGeneration} from './europe-local-reader';
+import {isAllMobiledeOffer} from './mobilede-owner-policy';
 import {uaeLocalRuntimeConfigured,searchLocalUae,localUaeFacets,localUaeCounts,readLocalUaeOffer,uaeLocalOfferGuard,carryUaeOfferGuard,withPinnedUaeGeneration} from './uae-local-reader';
 import {koreaLocalRuntimeConfigured,searchLocalKorea,localKoreaFacets,localKoreaCounts,readLocalKoreaOffer,koreaLocalOfferGuard,carryKoreaOfferGuard,withPinnedKoreaGeneration} from './korea-local-reader';
 import {chinaAggregateCacheKey as originalChinaAggregateCacheKey,legacyAggregateMarketAllowed as chinaLegacyAggregateMarketAllowed,omitLegacyChinaAggregate,readChinaAggregateAuthority,withChinaAggregateAuthority} from './china-public-aggregate';
@@ -88,10 +90,10 @@ import {publicationWithdrawn, withoutJapanAuctionCounts, retiredSourceUrl} from 
 
 // A configured Korean authority never contributes its old shared-manifest rows.
 // These wrappers leave the existing China authority and all other markets intact.
-const legacyAggregateMarketAllowed=(market:unknown)=>chinaLegacyAggregateMarketAllowed(market)&&!(koreaLocalRuntimeConfigured()&&market==='korea')&&!(uaeLocalRuntimeConfigured()&&market==='uae')&&!(georgiaLocalRuntimeConfigured()&&market==='georgia');
-const chinaAggregateCacheKey=()=>[...originalChinaAggregateCacheKey(),...(koreaLocalRuntimeConfigured()?['no-old-korea']:[]),...(uaeLocalRuntimeConfigured()?['no-old-uae']:[]),...(georgiaLocalRuntimeConfigured()?['no-old-georgia']:[])];
-const omitAnyLegacyAggregate=()=>omitLegacyChinaAggregate()||koreaLocalRuntimeConfigured()||uaeLocalRuntimeConfigured()||georgiaLocalRuntimeConfigured();
-const retiredLegacyCount=(counts:Record<string,number>|undefined)=>(omitLegacyChinaAggregate()?Number(counts?.china||0):0)+(koreaLocalRuntimeConfigured()?Number(counts?.korea||0):0)+(uaeLocalRuntimeConfigured()?Number(counts?.uae||0):0)+(georgiaLocalRuntimeConfigured()?Number(counts?.georgia||0):0);
+const legacyAggregateMarketAllowed=(market:unknown)=>chinaLegacyAggregateMarketAllowed(market)&&!(koreaLocalRuntimeConfigured()&&market==='korea')&&!(uaeLocalRuntimeConfigured()&&market==='uae')&&!(georgiaLocalRuntimeConfigured()&&market==='georgia')&&!(europeLocalRuntimeConfigured()&&market==='europe');
+const chinaAggregateCacheKey=()=>[...originalChinaAggregateCacheKey(),...(koreaLocalRuntimeConfigured()?['no-old-korea']:[]),...(uaeLocalRuntimeConfigured()?['no-old-uae']:[]),...(georgiaLocalRuntimeConfigured()?['no-old-georgia']:[]),...(europeLocalRuntimeConfigured()?['no-old-europe']:[])];
+const omitAnyLegacyAggregate=()=>omitLegacyChinaAggregate()||koreaLocalRuntimeConfigured()||uaeLocalRuntimeConfigured()||georgiaLocalRuntimeConfigured()||europeLocalRuntimeConfigured();
+const retiredLegacyCount=(counts:Record<string,number>|undefined)=>(omitLegacyChinaAggregate()?Number(counts?.china||0):0)+(koreaLocalRuntimeConfigured()?Number(counts?.korea||0):0)+(uaeLocalRuntimeConfigured()?Number(counts?.uae||0):0)+(georgiaLocalRuntimeConfigured()?Number(counts?.georgia||0):0)+(europeLocalRuntimeConfigured()?Number(counts?.europe||0):0);
 
 const MARKETS: CatalogMarket[] = [...PUBLIC_CATALOG_MARKETS];
 // Owner-requested emergency freeze. Production catalog generations must remain
@@ -249,7 +251,7 @@ export type CatalogSearchProjection = {
   sourcePrice?: number | null; sourceCurrency?: string | null; priceMode?: string; previousTotalRub?: number | null; priceDeltaRub?: number | null; priceChangedAt?: string;
   calculationStatus?: string; calculationSnapshot?: VehicleOffer["calculationSnapshot"]; publicVisibleRub?: number; publicSpecificationVerified?: boolean; cardImageUrl?: string; seriesId?: string; sourceGroup?: string; cardProjectionVersion?: 1 | 2 | 3;
 };
-export function publicOffer(offer: VehicleOffer): PublicVehicleOffer { const frozen=chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer)||uaeLocalOfferGuard(offer)||greenLocalOfferGuard(offer)||georgiaLocalOfferGuard(offer); if(frozen)frozen(); else offer=applyCatalogEditorial(offer); const safe = frozen?offer:safePublicPricing(offer); const { operational, vin, frameNumber, sourceId, ...dto } = safe as any; const chassisCode = /^[A-Za-z0-9][A-Za-z0-9-]{0,19}$/.test(String(operational?.chassisCode || dto.chassisCode || "").trim()) ? String(operational?.chassisCode || dto.chassisCode).trim() : undefined; return carryPreparedOfferGuard(offer, { ...dto, japanChassisEvidence:publicJapanChassisEvidence(safe,chassisCode), ...(offer.market === "korea" && offer.sourceId === "encar_direct" && operational?.provider === "auto_api_encar" ? {paidEncar:true} : {}), ...(offer.market === "uae" && offer.sourceId === "dubicars_uae_exact" && uaeLocalOfferGuard(offer) ? {paidDubicars:true} : {}), japanPowerEstimate:compactJapanPowerEstimate(safe), japanSupplierPower:japanSupplierPower(safe), japanPowerUnknown:japanUnknownPower(safe)||undefined, fuelPowertrainEvidence:compactFuelPowertrainEvidence(safe), chassisCode, bodyType:catalogBodyType(offer), catalogEntryKind:isChinaModelSpecification(offer)?"model_variant":undefined, cardImageUrl: dto.cardImageUrl ? protectedPhotoUrl(dto.cardImageUrl, offer.market) : undefined, japanExportRestriction: assessJapanExportRestriction(offer), images: offer.images.map((img) => ({ id: img.id, role: img.role, url: protectedPhotoUrl(img.url, offer.market), width: img.width, height: img.height, size: img.size, mimeType: img.mimeType })) } as any); }
+export function publicOffer(offer: VehicleOffer): PublicVehicleOffer { const frozen=chinaLocalOfferGuard(offer)||koreaLocalOfferGuard(offer)||uaeLocalOfferGuard(offer)||greenLocalOfferGuard(offer)||georgiaLocalOfferGuard(offer)||europeLocalOfferGuard(offer); if(frozen)frozen(); else offer=applyCatalogEditorial(offer); const safe = frozen?offer:safePublicPricing(offer); const { operational, vin, frameNumber, sourceId, ...dto } = safe as any; const chassisCode = /^[A-Za-z0-9][A-Za-z0-9-]{0,19}$/.test(String(operational?.chassisCode || dto.chassisCode || "").trim()) ? String(operational?.chassisCode || dto.chassisCode).trim() : undefined; return carryPreparedOfferGuard(offer, { ...dto, japanChassisEvidence:publicJapanChassisEvidence(safe,chassisCode), ...(offer.market === "korea" && offer.sourceId === "encar_direct" && operational?.provider === "auto_api_encar" ? {paidEncar:true} : {}), ...(offer.market === "uae" && offer.sourceId === "dubicars_uae_exact" && uaeLocalOfferGuard(offer) ? {paidDubicars:true} : {}), ...(offer.market === "europe" && offer.sourceId === "mobile_de_open" && europeLocalOfferGuard(offer) ? {paidMobilede:true} : {}), japanPowerEstimate:compactJapanPowerEstimate(safe), japanSupplierPower:japanSupplierPower(safe), japanPowerUnknown:japanUnknownPower(safe)||undefined, fuelPowertrainEvidence:compactFuelPowertrainEvidence(safe), chassisCode, bodyType:catalogBodyType(offer), catalogEntryKind:isChinaModelSpecification(offer)?"model_variant":undefined, cardImageUrl: dto.cardImageUrl ? protectedPhotoUrl(dto.cardImageUrl, offer.market) : undefined, japanExportRestriction: assessJapanExportRestriction(offer), images: offer.images.map((img) => ({ id: img.id, role: img.role, url: protectedPhotoUrl(img.url, offer.market), width: img.width, height: img.height, size: img.size, mimeType: img.mimeType })) } as any); }
 export function compactPublicStorageOffer(offer: VehicleOffer): VehicleOffer {
   // Source adapters may retain complete HTML/JSON responses in operational.raw
   // for diagnostics. Public generations are immutable and were duplicating that
@@ -507,6 +509,7 @@ export function searchProjectionFromOffer(offer: VehicleOffer): CatalogSearchPro
     publicVisibleRub: visibleRub || undefined, publicSpecificationVerified: visibleRub > 0 && !catalogRequiredSpecificationRejectionReason(offer), cardImageUrl: rankedCatalogImageUrls(offer)[0] || undefined,
     seriesId: String(raw?.listing?.seriesId || raw?.seriesId || (offer as any)?.seriesId || "") || undefined,
     ...(offer.market === "korea" && offer.sourceId === "encar_direct" && offer.operational?.provider === "auto_api_encar" ? {paidEncar:true as const} : {}),
+    ...(offer.market === "europe" && offer.sourceId === "mobile_de_open" && offer.operational?.provider === "auto_api_mobilede" ? {paidMobilede:true as const} : {}),
     sourceGroup: String(offer.sourceId || "") || undefined, cardProjectionVersion: 3,
   };
 }
@@ -515,6 +518,7 @@ export function projectionCanRenderCard(row: CatalogSearchProjection) {
 }
 function projectionCanRenderCardAt(row: CatalogSearchProjection, now: Date) {
   if(publicationWithdrawn(row))return false;
+  if(isAllMobiledeOffer(row))return !isConfirmedSourceWithdrawn(row)&&!isReviewedSourceDuplicate(row);
   if(!catalogInventoryAgeDecision(row,now).eligible || catalogVehicleExcluded(row)) return false;
   if (isConfirmedSourceWithdrawn(row) || isReviewedSourceDuplicate(row)) return false;
   row = safePublicPricing(row);
@@ -555,6 +559,7 @@ export function prepareCatalogProjectionRowsForDate(rows: CatalogSearchProjectio
 }
 function publishedOfferCanRenderUnderCurrentPolicy(offer: VehicleOffer) {
   if(publicationWithdrawn(offer))return false;
+  if(isAllMobiledeOffer(offer))return !isConfirmedSourceWithdrawn(offer)&&!isReviewedSourceDuplicate(offer);
   if(!catalogInventoryAgeDecision(offer).eligible || catalogVehicleExcluded(offer))return false;
   if (isConfirmedSourceWithdrawn(offer) || isReviewedSourceDuplicate(offer)) return false;
   offer = safePublicPricing(offer);
@@ -1065,7 +1070,7 @@ async function readCatalogModelNamesLegacy(make = '', market = '') {
   // Once Korea has its own authority, the unscoped old directory cannot prove
   // which names still belong to retained markets. Use their verified projection
   // only in this short summary-publication race instead of leaking old Korea.
-  if(koreaLocalRuntimeConfigured()||uaeLocalRuntimeConfigured()||georgiaLocalRuntimeConfigured()){
+  if(koreaLocalRuntimeConfigured()||uaeLocalRuntimeConfigured()||georgiaLocalRuntimeConfigured()||europeLocalRuntimeConfigured()){
     const {rows}=await currentProjectionRows({make});
     return [...new Map(rows.filter(row=>!markets.length||markets.includes(row.market))
       .map(row=>[`${row.make}:${row.model}`,{make:row.make,model:row.model}])).values()];
@@ -1128,7 +1133,7 @@ async function readPublicCatalogMarketCountsEditorial() {
   let chinaCount:number|null=null;
   if(chinaAuthority==='own')chinaCount=await (await import('./prepared-china-http-fixture')).readPreparedChinaHomeCards(0).then(x=>x?.total??null).catch(()=>null);
   const counts = await mapWithConcurrency(MARKETS, 2, async market => {
-    if(market === "japan"||market==='korea'&&koreaLocalRuntimeConfigured()||market==='uae'&&uaeLocalRuntimeConfigured()||market==='georgia'&&georgiaLocalRuntimeConfigured())return [market,0] as const;
+    if(market === "japan"||market==='korea'&&koreaLocalRuntimeConfigured()||market==='uae'&&uaeLocalRuntimeConfigured()||market==='georgia'&&georgiaLocalRuntimeConfigured()||market==='europe'&&europeLocalRuntimeConfigured())return [market,0] as const;
     if(market==="china"&&chinaAuthority!=="legacy")return [market,chinaCount??0] as const;
     if (!Number(manifest.markets?.[market]?.count || 0)) return [market, 0] as const;
     // Counts must not download every full market projection. Prepared landings
@@ -3365,6 +3370,13 @@ async function withIndependentKoreaOffer(id:string,legacy:()=>Promise<VehicleOff
  const previous=await legacy();
  return previous?.market==='korea'?null:previous;
 }
+async function withIndependentEuropeOffer(id:string,legacy:()=>Promise<VehicleOffer|null>) {
+ if(!europeLocalRuntimeConfigured())return legacy();
+ const local=await readLocalEuropeOffer(id).catch(()=>null);
+ if(local?.offer)return local.offer;
+ const previous=await legacy();
+ return previous?.market==='europe'?null:previous;
+}
 async function withIndependentUaeOffer(id:string,legacy:()=>Promise<VehicleOffer|null>) {
  if(!uaeLocalRuntimeConfigured())return legacy();
  const local=await readLocalUaeOffer(id).catch(()=>null);
@@ -3379,9 +3391,9 @@ async function withIndependentGeorgiaOffer(id:string,legacy:()=>Promise<VehicleO
  const previous=await legacy();
  return previous?.market==='georgia'?null:previous;
 }
-export async function getOfferWithoutEditorial(id:string){return withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferWithoutEditorialLegacy(id))));}
-export async function getOfferFromCurrentShard(id:string){return withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentShardLegacy(id))));}
-export async function getOfferFromCurrentProjection(id:string){return withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentProjectionLegacy(id))));}
+export async function getOfferWithoutEditorial(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferWithoutEditorialLegacy(id)))));}
+export async function getOfferFromCurrentShard(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentShardLegacy(id)))));}
+export async function getOfferFromCurrentProjection(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentProjectionLegacy(id)))));}
 
 const includesIndependentKorea=(market?:string)=>koreaLocalRuntimeConfigured()&&(!market||market==='any'||market.split('|').includes('korea'));
 function mergePreparedKoreaFacets(legacy:CatalogFacets,korea:CatalogFacets):CatalogFacets {
@@ -3491,6 +3503,7 @@ async function readHomeCatalogSnapshotBeforeUae(perMarket=6){
  * Reads the accepted neighbor's stored projection only; it cannot invoke the
  * ordinary search repricer, supplier, rate reader or market publication. */
 export async function readSavedNeighborRecommendationCandidates({market,make,model,city,limit=24}:{market:string;make:string;model:string;city?:string;limit?:number}){
+ if(market==='europe'&&europeLocalRuntimeConfigured())return (await searchLocalEurope({market,make,model,city,pageSize:limit}))!;
  if(market==='georgia'&&georgiaLocalRuntimeConfigured())return (await searchLocalGeorgia({market,make,model,city,pageSize:limit}))!;
  if(market==='uae'&&uaeLocalRuntimeConfigured())return (await searchLocalUae({market,make,model,city,pageSize:limit}))!;
  if(['korea','china','japan'].includes(market)||!PUBLIC_CATALOG_MARKETS.includes(market as CatalogMarket))return {items:[] as PublicVehicleOffer[],partial:true};
@@ -3622,18 +3635,18 @@ function mergePreparedGeorgiaFacets(legacy:CatalogFacets,georgia:CatalogFacets):
  merged.models=[...new Map([...legacy.models,...georgia.models].map(row=>[`${row.make}:${row.model}`,row])).values()];
  return merged;
 }
-export async function readCatalogModelNames(make='',market=''){
+async function readCatalogModelNamesBeforeEurope(make='',market=''){
  if(!includesIndependentGeorgia(market))return readCatalogModelNamesBeforeGeorgia(make,market);
  if(market==='georgia')return (await localGeorgiaFacets({make,market:'georgia'}))!.models;
  const [legacy,georgia]=await Promise.all([readCatalogModelNamesBeforeGeorgia(make,market),localGeorgiaFacets({make,market:'georgia'}).catch(()=>null)]);
  return [...new Map([...legacy,...(georgia?.models||[])].map(row=>[`${row.make}:${row.model}`,row])).values()];
 }
-export async function readCatalogNavigationFacets(market=''):Promise<CatalogFacets>{
+async function readCatalogNavigationFacetsBeforeEurope(market=''):Promise<CatalogFacets>{
  if(!includesIndependentGeorgia(market))return readCatalogNavigationFacetsBeforeGeorgia(market);
  if(market==='georgia')return (await localGeorgiaFacets({market:'georgia'}))!;
  return readCatalogFacets({market});
 }
-export async function searchOffers(params:CatalogSearchParams,internalPageLimit=48,admissionGroup?:'related'){
+async function searchOffersBeforeEurope(params:CatalogSearchParams,internalPageLimit=48,admissionGroup?:'related'){
  if(!includesIndependentGeorgia(params.market))return searchOffersBeforeGeorgia(params,internalPageLimit,admissionGroup);
  if(params.market==='georgia')return (await searchLocalGeorgia(params))!;
  return withPinnedGeorgiaGeneration(async()=>{
@@ -3667,19 +3680,19 @@ export async function searchOffers(params:CatalogSearchParams,internalPageLimit=
    independentGeorgia:true,georgiaGenerationId:parts[1].generationId};
  }).catch(async()=>{const legacy=await searchOffersBeforeGeorgia(params,internalPageLimit,admissionGroup);return {...legacy,independentGeorgia:true,countIncomplete:true};});
 }
-export async function countCatalogOffers(params:CatalogSearchParams){
+async function countCatalogOffersBeforeEurope(params:CatalogSearchParams){
  if(!includesIndependentGeorgia(params.market))return countCatalogOffersBeforeGeorgia(params);
  if(params.market==='georgia'){const result=(await searchLocalGeorgia(params,{countOnly:true}))!;return {generationId:result.generationId,total:result.total};}
  const [legacy,georgia]=await Promise.all([countCatalogOffersBeforeGeorgia(params),searchLocalGeorgia({...params,market:'georgia'},{countOnly:true}).catch(()=>null)]);
  return {...legacy,total:legacy.total+(georgia?.total||0),independentGeorgia:true,georgiaGenerationId:georgia?.generationId,countIncomplete:('countIncomplete' in legacy&&legacy.countIncomplete)||!georgia};
 }
-export async function readCatalogFacets(params:CatalogSearchParams={}){
+async function readCatalogFacetsBeforeEurope(params:CatalogSearchParams={}){
  if(!includesIndependentGeorgia(params.market))return readCatalogFacetsBeforeGeorgia(params);
  if(params.market==='georgia')return (await localGeorgiaFacets(params))!;
  const [legacy,georgia]=await Promise.all([readCatalogFacetsBeforeGeorgia(params),localGeorgiaFacets({...params,market:'georgia'}).catch(()=>null)]);
  return georgia?mergePreparedGeorgiaFacets(legacy,georgia):legacy;
 }
-export async function readCatalogBrandCounts(params:CatalogSearchParams={}){
+async function readCatalogBrandCountsBeforeEurope(params:CatalogSearchParams={}){
  if(!includesIndependentGeorgia(params.market))return readCatalogBrandCountsBeforeGeorgia(params);
  if(params.market==='georgia'){const value=(await localGeorgiaCounts({...params,make:undefined}))!;return {generationId:value.generationId,counts:value.counts,modelCounts:value.modelCounts};}
  const [legacy,georgia,facets]=await Promise.all([readCatalogBrandCountsBeforeGeorgia(params),localGeorgiaCounts({...params,market:'georgia',make:undefined}).catch(()=>null),readCatalogFacetsBeforeGeorgia({...params,make:undefined})]);
@@ -3691,30 +3704,134 @@ export async function readCatalogBrandCounts(params:CatalogSearchParams={}){
  }
  return {...legacy,counts,modelCounts};
 }
-export async function readCatalogBrandModelCounts(make:string){
+async function readCatalogBrandModelCountsBeforeEurope(make:string){
  const legacy=await readCatalogBrandModelCountsBeforeGeorgia(make);if(!georgiaLocalRuntimeConfigured())return legacy;
  const georgia=await localGeorgiaCounts({make}).catch(()=>null);if(!georgia)return legacy;
  const rows=new Map(legacy.models.map(row=>[row.model.toLocaleLowerCase('ru-RU'),{...row,marketCounts:{...row.marketCounts}}]));
  for(const row of georgia.models){const key=row.model.toLocaleLowerCase('ru-RU'),old=rows.get(key)||{model:row.model,count:0,marketCounts:{}};rows.set(key,{...old,count:old.count+row.count,marketCounts:{...old.marketCounts,georgia:row.count}});}
  return {...legacy,models:[...rows.values()].sort((a,b)=>b.count-a.count||a.model.localeCompare(b.model,'ru'))};
 }
-export async function readCatalogDirectoryCountRows(){
+async function readCatalogDirectoryCountRowsBeforeEurope(){
  const legacy=await readCatalogDirectoryCountRowsBeforeGeorgia();if(!georgiaLocalRuntimeConfigured())return legacy;
  const georgia=await localGeorgiaCounts().catch(()=>null);if(!georgia)return legacy;
  const rows=new Map(legacy.map(row=>[`${row.make}:${row.model}`,{...row}]));
  for(const row of georgia.models){const key=`${row.make}:${row.model}`;rows.set(key,{...row,count:(rows.get(key)?.count||0)+row.count});}return [...rows.values()];
 }
-export async function readPublicCatalogMarketCounts(){
+async function readPublicCatalogMarketCountsBeforeEurope(){
  const legacy=await readPublicCatalogMarketCountsBeforeGeorgia();if(!georgiaLocalRuntimeConfigured())return legacy;
  const georgia=await searchLocalGeorgia({market:'georgia'},{countOnly:true}).catch(()=>null),markets={...legacy.markets};
  delete markets.georgia;if(georgia)markets.georgia=georgia.total;
  return {...legacy,markets,total:Object.values(markets).reduce((sum,count)=>sum+count,0),countIncomplete:legacy.countIncomplete||!georgia};
 }
-export async function readHomeCatalogSnapshot(perMarket=6){
+async function readHomeCatalogSnapshotBeforeEurope(perMarket=6){
  if(!georgiaLocalRuntimeConfigured())return readHomeCatalogSnapshotBeforeGeorgia(perMarket);
  const [legacy,georgia]=await Promise.all([readHomeCatalogSnapshotBeforeGeorgia(perMarket).catch(()=>null),searchLocalGeorgia({market:'georgia',pageSize:Math.min(12,Math.max(1,perMarket))}).catch(()=>null)]);
  const marketCounts:Record<string,number>={...legacy?.marketCounts};delete marketCounts.georgia;
  const items=(legacy?.items||[]).filter(item=>item.market!=='georgia');if(georgia){marketCounts.georgia=georgia.total;items.push(...georgia.items);}
  const unavailableMarkets=[...new Set([...(legacy?.unavailableMarkets||(!legacy?MARKETS.filter(m=>m!=='georgia'):[])),...(!georgia?['georgia']:[])])];
  return {...legacy,generationId:legacy?.generationId||georgia?.generationId||'unavailable',marketCounts,items:items.sort(compareCatalogDisplayOrder),total:Object.values(marketCounts).reduce((sum,count)=>sum+count,0),independentGeorgia:true,countIncomplete:unavailableMarkets.length>0,unavailableMarkets};
+}
+
+const includesIndependentEurope=(market?:string)=>europeLocalRuntimeConfigured()&&(!market||market==='any'||market.split('|').includes('europe'));
+function mergePreparedEuropeFacets(legacy:CatalogFacets,europe:CatalogFacets):CatalogFacets {
+ const merged={...legacy};
+ for(const key of ['makes','bodyTypes','fuels','transmissions','drives'] as const)merged[key]=[...new Set([...legacy[key],...europe[key]])].sort((a,b)=>a.localeCompare(b,'ru'));
+ merged.models=[...new Map([...legacy.models,...europe.models].map(row=>[`${row.make}:${row.model}`,row])).values()];
+ return merged;
+}
+export async function readCatalogModelNames(make='',market=''){
+ if(!includesIndependentEurope(market))return readCatalogModelNamesBeforeEurope(make,market);
+ if(market==='europe')return (await localEuropeFacets({make,market:'europe'}))!.models;
+ const [legacy,europe]=await Promise.all([readCatalogModelNamesBeforeEurope(make,market),localEuropeFacets({make,market:'europe'}).catch(()=>null)]);
+ return [...new Map([...legacy,...(europe?.models||[])].map(row=>[`${row.make}:${row.model}`,row])).values()];
+}
+export async function readCatalogNavigationFacets(market=''):Promise<CatalogFacets>{
+ if(!includesIndependentEurope(market))return readCatalogNavigationFacetsBeforeEurope(market);
+ if(market==='europe')return (await localEuropeFacets({market:'europe'}))!;
+ return readCatalogFacets({market});
+}
+export async function searchOffers(params:CatalogSearchParams,internalPageLimit=48,admissionGroup?:'related'){
+ if(!includesIndependentEurope(params.market))return searchOffersBeforeEurope(params,internalPageLimit,admissionGroup);
+ if(params.market==='europe')return (await searchLocalEurope(params))!;
+ return withPinnedEuropeGeneration(async()=>{
+  const page=Math.max(1,Number(params.page)||1),pageSize=Math.max(1,Math.min(48,Number(params.pageSize)||24));
+  if(!Number.isSafeInteger(page)||!Number.isSafeInteger(page*pageSize))throw Error('europe_aggregate_page');
+  // Bounded sorted cursors preserve the caller's page without loading either
+  // entire market. Default ordering interleaves the two canonical sequences.
+  const foreignMarket=params.market&&params.market!=='any'?params.market.split('|').filter(m=>m!=='europe').join('|'):undefined;
+  const loads=[
+   (page:number)=>searchOffersBeforeEurope({...params,market:foreignMarket,page,pageSize:48},48,admissionGroup),
+   (page:number)=>searchLocalEurope({...params,market:'europe',page,pageSize:48}).then(value=>value!),
+  ];
+  const parts=await Promise.all(loads.map(load=>load(1)));
+  const cursors=parts.map((part,index)=>({part,index,page:1,offset:0,generation:part.generationId}));
+  const output:any[]=[],end=page*pageSize,start=end-pageSize;
+  const compare=catalogSearchProjectionComparator(params.sort,params.city),sorted=Boolean(parseCatalogSort(params.sort)?.length);
+  let seen=0,turn=0;
+  while(seen<end){
+   for(const cursor of cursors)if(cursor.offset>=cursor.part.items.length&&cursor.page*48<cursor.part.total){
+    cursor.part=await loads[cursor.index](++cursor.page);
+    if(cursor.part.generationId!==cursor.generation)throw Error('catalog_aggregate_generation_changed');
+    cursor.offset=0;
+   }
+   const ready=cursors.filter(cursor=>cursor.offset<cursor.part.items.length);if(!ready.length)break;
+   const selected=ready.length===1?ready[0]:sorted
+    ?compare(ready[0].part.items[ready[0].offset] as any,ready[1].part.items[ready[1].offset] as any)<=0?ready[0]:ready[1]
+    :ready.find(cursor=>cursor.index===turn++%2)||ready[0];
+   const item=selected.part.items[selected.offset++];if(seen++>=start)output.push(item);
+  }
+  return {...parts[0],items:output,total:parts.reduce((sum,part)=>sum+part.total,0),page,pageSize,
+   independentEurope:true,europeGenerationId:parts[1].generationId};
+ }).catch(async()=>{const legacy=await searchOffersBeforeEurope(params,internalPageLimit,admissionGroup);return {...legacy,independentEurope:true,countIncomplete:true};});
+}
+export async function countCatalogOffers(params:CatalogSearchParams){
+ if(!includesIndependentEurope(params.market))return countCatalogOffersBeforeEurope(params);
+ if(params.market==='europe'){const result=(await searchLocalEurope(params,{countOnly:true}))!;return {generationId:result.generationId,total:result.total};}
+ const [legacy,europe]=await Promise.all([countCatalogOffersBeforeEurope(params),searchLocalEurope({...params,market:'europe'},{countOnly:true}).catch(()=>null)]);
+ return {...legacy,total:legacy.total+(europe?.total||0),independentEurope:true,europeGenerationId:europe?.generationId,countIncomplete:('countIncomplete' in legacy&&legacy.countIncomplete)||!europe};
+}
+export async function readCatalogFacets(params:CatalogSearchParams={}){
+ if(!includesIndependentEurope(params.market))return readCatalogFacetsBeforeEurope(params);
+ if(params.market==='europe')return (await localEuropeFacets(params))!;
+ const [legacy,europe]=await Promise.all([readCatalogFacetsBeforeEurope(params),localEuropeFacets({...params,market:'europe'}).catch(()=>null)]);
+ return europe?mergePreparedEuropeFacets(legacy,europe):legacy;
+}
+export async function readCatalogBrandCounts(params:CatalogSearchParams={}){
+ if(!includesIndependentEurope(params.market))return readCatalogBrandCountsBeforeEurope(params);
+ if(params.market==='europe'){const value=(await localEuropeCounts({...params,make:undefined}))!;return {generationId:value.generationId,counts:value.counts,modelCounts:value.modelCounts};}
+ const [legacy,europe,facets]=await Promise.all([readCatalogBrandCountsBeforeEurope(params),localEuropeCounts({...params,market:'europe',make:undefined}).catch(()=>null),readCatalogFacetsBeforeEurope({...params,make:undefined})]);
+ if(!europe)return legacy;
+ const counts={...legacy.counts},modelCounts={...legacy.modelCounts};
+ for(const [make,count] of Object.entries(europe.counts)){
+  counts[make]=(counts[make]||0)+Number(count);
+  modelCounts[make]=new Set([...facets.models.filter(row=>row.make===make).map(row=>row.model),...europe.models.filter((row:any)=>row.make===make).map((row:any)=>row.model)]).size;
+ }
+ return {...legacy,counts,modelCounts};
+}
+export async function readCatalogBrandModelCounts(make:string){
+ const legacy=await readCatalogBrandModelCountsBeforeEurope(make);if(!europeLocalRuntimeConfigured())return legacy;
+ const europe=await localEuropeCounts({make}).catch(()=>null);if(!europe)return legacy;
+ const rows=new Map(legacy.models.map(row=>[row.model.toLocaleLowerCase('ru-RU'),{...row,marketCounts:{...row.marketCounts}}]));
+ for(const row of europe.models){const key=row.model.toLocaleLowerCase('ru-RU'),old=rows.get(key)||{model:row.model,count:0,marketCounts:{}};rows.set(key,{...old,count:old.count+row.count,marketCounts:{...old.marketCounts,europe:row.count}});}
+ return {...legacy,models:[...rows.values()].sort((a,b)=>b.count-a.count||a.model.localeCompare(b.model,'ru'))};
+}
+export async function readCatalogDirectoryCountRows(){
+ const legacy=await readCatalogDirectoryCountRowsBeforeEurope();if(!europeLocalRuntimeConfigured())return legacy;
+ const europe=await localEuropeCounts().catch(()=>null);if(!europe)return legacy;
+ const rows=new Map(legacy.map(row=>[`${row.make}:${row.model}`,{...row}]));
+ for(const row of europe.models){const key=`${row.make}:${row.model}`;rows.set(key,{...row,count:(rows.get(key)?.count||0)+row.count});}return [...rows.values()];
+}
+export async function readPublicCatalogMarketCounts(){
+ const legacy=await readPublicCatalogMarketCountsBeforeEurope();if(!europeLocalRuntimeConfigured())return legacy;
+ const europe=await searchLocalEurope({market:'europe'},{countOnly:true}).catch(()=>null),markets={...legacy.markets};
+ delete markets.europe;if(europe)markets.europe=europe.total;
+ return {...legacy,markets,total:Object.values(markets).reduce((sum,count)=>sum+count,0),countIncomplete:legacy.countIncomplete||!europe};
+}
+export async function readHomeCatalogSnapshot(perMarket=6){
+ if(!europeLocalRuntimeConfigured())return readHomeCatalogSnapshotBeforeEurope(perMarket);
+ const [legacy,europe]=await Promise.all([readHomeCatalogSnapshotBeforeEurope(perMarket).catch(()=>null),searchLocalEurope({market:'europe',pageSize:Math.min(12,Math.max(1,perMarket))}).catch(()=>null)]);
+ const marketCounts:Record<string,number>={...legacy?.marketCounts};delete marketCounts.europe;
+ const items=(legacy?.items||[]).filter(item=>item.market!=='europe');if(europe){marketCounts.europe=europe.total;items.push(...europe.items);}
+ const unavailableMarkets=[...new Set([...(legacy?.unavailableMarkets||(!legacy?MARKETS.filter(m=>m!=='europe'):[])),...(!europe?['europe']:[])])];
+ return {...legacy,generationId:legacy?.generationId||europe?.generationId||'unavailable',marketCounts,items:items.sort(compareCatalogDisplayOrder),total:Object.values(marketCounts).reduce((sum,count)=>sum+count,0),independentEurope:true,countIncomplete:unavailableMarkets.length>0,unavailableMarkets};
 }
