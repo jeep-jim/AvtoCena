@@ -40,7 +40,7 @@ jobs:
           python3 -I -B tests/europe-server-capacity.test.py
           python3 -I -B tests/europe-disk-cache-capacity.test.py
           python3 -I -B tests/europe-service-disk-capacity.test.py
-      - name: Observe disk during Europe CODE134 publication
+      - name: Verify disk after accepted Europe CODE134 cleanup
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
