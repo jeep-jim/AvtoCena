@@ -19,6 +19,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed Europe receipt observer before REG credentials
+        run: |
+          node scripts/europe-preparation-state-readonly.mjs --verify
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/europe-preparation-state-readonly.test.mjs
       - name: Check fixed read-only source and pinned host
         run: |
           python3 - <<'PY'
@@ -38,9 +45,20 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-server-capacity.py | tee europe-server-capacity.jsonl
+      - name: Read only the two fixed Europe preparation receipts
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: /usr/bin/timeout --signal=KILL 150s node scripts/europe-preparation-state-readonly.mjs --observe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: europe-server-capacity
-          path: europe-server-capacity.jsonl
+          path: |
+            europe-server-capacity.jsonl
+            europe-preparation-state-readonly.json
           retention-days: 7
