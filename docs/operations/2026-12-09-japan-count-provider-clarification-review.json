@@ -152,5 +152,67 @@
     "providerRequestsInThisPreparation": 0,
     "hostRequestsInThisPreparation": 0,
     "actualClarificationExecuted": false
+  },
+  "actualClarification": {
+    "runId": "48303327805",
+    "jobId": "148301114507",
+    "artifactId": "16284057447",
+    "artifactSha256": "790cb52d719958fe6839d0dd492c450bb1b91a5481219d009d1cd518e8705352",
+    "reportSha256": "8a1e1c5d96c767a7e3387a0815a6c31502790c1214bfb3fce2fffdb93f67c057",
+    "archiveDigestAndCrcVerified": true,
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "0cb02207b21342d74dcaaf221e4eee9e67cebb48",
+      "approvedSourceSha": "d4d468d901274b9c9daf1202e6ecee46897d060e",
+      "markerPath": ".github/market-runs/japan-drive-atomic-count.json"
+    },
+    "startedAt": "2026-12-09T12:37:42.309Z",
+    "finishedAt": "2026-12-09T12:38:10.802Z",
+    "reason": "request_timeout",
+    "queryHash": "aff8c803631beaec128992300be10275d483c00274060673fe4c9393ef4e3089",
+    "providerObservation": {
+      "endpointId": "aj_endpoint_2",
+      "objectError": null
+    },
+    "responseShape": {
+      "classification": "unobserved",
+      "phase": null,
+      "code": null,
+      "rootKind": null,
+      "rowCount": null,
+      "wireBytes": null,
+      "decodedBytes": null
+    },
+    "counters": {
+      "providerRequests": 1,
+      "providerPostRequests": 1,
+      "providerRequestBodyBytes": 21084,
+      "storageGetRequests": 6,
+      "storagePutRequests": 1,
+      "storageResponseBytes": 120082,
+      "storageResponseBytesExact": true,
+      "usageReservationCalls": 1,
+      "usageCasAttempts": 1,
+      "usageCasConfirmed": 1,
+      "providerBodyBytesRead": 0,
+      "providerBodyBytesExact": true,
+      "providerHttpStatus": null,
+      "blockedIoAttempts": 0,
+      "seedConfigReads": 0,
+      "indexReads": 2,
+      "indexBytesRead": 244596520,
+      "blockedFilesystemAttempts": 0,
+      "sourceCacheReads": 2,
+      "editorialReads": 1,
+      "requestLineBytes": 61
+    },
+    "hostBindingBefore": true,
+    "hostBindingAfter": true,
+    "lockAcquired": true,
+    "countEstablished": false,
+    "exactTotal": null,
+    "productionCapabilityActivated": false,
+    "interpretation": "The selected endpoint is known, but the request timed out with no HTTP status or body. It does not clarify the prior 55-byte JSON object or establish POST/SQL support."
   }
 }

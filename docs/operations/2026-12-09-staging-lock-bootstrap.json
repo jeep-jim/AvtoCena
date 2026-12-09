@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "kind": "fixed-staging-lock-bootstrap-preparation-v1",
+  "sourceFiles": [
+    {
+      "path": "scripts/catalog-next/staging-lock-bootstrap-host.py",
+      "bytes": 16708,
+      "sha256": "8bf6938416240111371b51f569f2907754b0547779ae3bb97353ff40ab9d5b27"
+    },
+    {
+      "path": "scripts/catalog-next/staging-lock-bootstrap-entry.mjs",
+      "bytes": 11702,
+      "sha256": "47ff0273ebcb76ed13a0a44591fe76ab78ccfb2a800f7e5d2358e9a4811f51c4"
+    },
+    {
+      "path": ".github/workflows/staging-lock-bootstrap.yml",
+      "bytes": 1910,
+      "sha256": "18e4ee6c99846bf89bde6607dc8d3c1b8555f7826e38523aa1e31d3fb75f478e"
+    },
+    {
+      "path": "operations/staging-lock/avtocena-staging-prepare.conf",
+      "bytes": 62,
+      "sha256": "6ce72222ba010d3008bca26961a43935e1f861d38b99f6624fc896d3b0778229"
+    },
+    {
+      "path": "tests/test_staging_lock_bootstrap.py",
+      "bytes": 18333,
+      "sha256": "790991ad1902db255c16062f2c2d0bbd37b1fe075852dacfe1ee71c833b94dfb"
+    },
+    {
+      "path": "tests/staging-lock-bootstrap.test.mjs",
+      "bytes": 5117,
+      "sha256": "8f649f835268b63f2a9b506568fd3cf276df06438b8d1d4bbe1719146349eb70"
+    }
+  ],
+  "existingRuntimeBootstrapModified": false,
+  "hostInvoked": false,
+  "markerIncluded": false,
+  "operation": "observe-restore-staging-lock",
+  "marker": ".github/market-runs/staging-lock-bootstrap.json",
+  "runtime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "image": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "blockedRelease": {
+    "run": "48301528707",
+    "reportSha256": "ac818efe1246818d26229a25de0de912a89ec2dedd0d087b10d653511ce3e245",
+    "provesStagingMissing": false,
+    "provesReboot": false
+  },
+  "explicitHostCreateAllowlist": [
+    "/run/lock/avtocena-staging-prepare.lock",
+    "/etc/tmpfiles.d/avtocena-staging-prepare.conf"
+  ],
+  "runtimeLockMustAlreadyExist": "/run/lock/avtocena-runtime-change.lock",
+  "lockOrder": [
+    "avtocena-staging-prepare",
+    "avtocena-runtime-change"
+  ],
+  "runtimeBootConfigReadOrWritten": false,
+  "runtimeSnapshotMaximumCalls": 3,
+  "explicitOtherHostFileWrites": 0,
+  "runtimeChanges": 0,
+  "dataChanges": 0,
+  "supplierRequests": 0,
+  "serviceCommands": 0,
+  "processSignals": 0,
+  "verification": {
+    "python": {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_staging_lock_bootstrap.py'",
+      "passed": 16,
+      "failed": 0
+    },
+    "node": {
+      "command": "node --test tests/staging-lock-bootstrap.test.mjs",
+      "passed": 4,
+      "failed": 0
+    },
+    "entrySyntax": "passed",
+    "patchApplyCheck": "passed",
+    "independentReview": "approved; 16 Python and 4 Node tests independently passed with matching sealed hashes"
+  },
+  "status": "reviewed_ready_for_fixed_observation_and_exclusive_restoration",
+  "code135CauseStillUnestablished": true,
+  "queuedHistoricalRunsNotCancelled": [
+    "38994950593",
+    "38994894574",
+    "38994824794",
+    "31164670128"
+  ],
+  "activeRunsAtPrepublicationRead": [],
+  "concurrentReadonlyObservation": {
+    "sourceSha": "d3be04559ea0b79a268e84abaf7738e2c51a0177",
+    "markerSha": "687b26d0a2c62a1f67c7d166c8854b82cbec21af",
+    "runId": "48306416717",
+    "jobId": "148311871065",
+    "artifactId": "16285787386",
+    "workflowConclusion": "success",
+    "reportSha256": "38b5dd40658ed6d4df62f61345314a88f1d663b1cd59ed7cdb962e05c4918fee",
+    "artifactSha256": "323d461c99b6bebfab00601adc0cf521ebce382e188303795cfd3c7808b2e35e",
+    "archiveDigestAndCrcVerified": true,
+    "host": {
+      "version": 1,
+      "kind": "runtime-coordination-locks-readonly-v1",
+      "completed": true,
+      "locksReady": false,
+      "locks": [
+        {
+          "label": "runtime_change",
+          "status": "present",
+          "reason": "verified",
+          "errno": null,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": true,
+          "rootOwned": true,
+          "singleLink": true,
+          "writableByOthers": false
+        },
+        {
+          "label": "staging_prepare",
+          "status": "missing",
+          "reason": "missing",
+          "errno": 2,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": null,
+          "rootOwned": null,
+          "singleLink": null,
+          "writableByOthers": null
+        }
+      ],
+      "fileBodiesRead": 0,
+      "filesystemWrites": 0,
+      "lockAcquisitions": 0,
+      "dockerRequests": 0,
+      "providerRequests": 0,
+      "serviceCommands": 0,
+      "releaseAuthority": false,
+      "writerQuiescenceVerified": false,
+      "errorCode": null
+    },
+    "observationWindow": [
+      "2026-12-09T12:54:26Z",
+      "2026-12-09T12:54:30Z"
+    ],
+    "sourcePreserved": true
+  },
+  "confirmedStagingPrerequisiteMissingAtReadonlyObservation": true
+}

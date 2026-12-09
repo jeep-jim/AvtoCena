@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "status": "failed_before_reservation_no_application_activation",
+  "runId": "48301528707",
+  "jobId": "148294791668",
+  "attempt": 1,
+  "sourceSha": "1ec0a07bada9e711b2c2b9430550f621847fffa6",
+  "markerSha": "d3e962072d9a4121dc4203c28fadda018d519cbf",
+  "nativeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+  "builtImage": "sha256:9dde2792eac00d85d5296a364c16111763df9cbb346fdb3640a85dce1192e33e",
+  "imageBuiltAndRoundtripVerified": true,
+  "installed": false,
+  "artifactId": "16285062867",
+  "artifactSha256": "be3895c07b3754fe60b4761e33e348abbe0408c7a40e7f901cb1abd3cedf9569",
+  "reportSha256": "ac818efe1246818d26229a25de0de912a89ec2dedd0d087b10d653511ce3e245",
+  "archiveDigestAndCrcVerified": true,
+  "cycle": {
+    "version": 1,
+    "kind": "china-code-cycle-v1",
+    "market": "china",
+    "completed": false,
+    "published": false,
+    "status": "failed",
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "retainedRuntime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0,
+    "codeScope": "catalog-europe-local-v1",
+    "acceptancePolicy": "europe-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "speedPassed": null,
+    "timingObserved": false,
+    "hostCleanupBeforeReserve": {
+      "completed": true,
+      "retiredContainers": 0,
+      "filesDeleted": 0,
+      "freedBytes": 0
+    },
+    "appImageCleanupBeforeReserve": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": false,
+      "status": "pending",
+      "uncertain": false,
+      "errorCode": "proof_invalid",
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "china-terminal-app-image-failure-v1",
+        "phase": "host_prepare",
+        "code": "china_host_operation_failed"
+      }
+    },
+    "appImageCleanupPending": true,
+    "errorCode": "china_code_app_image_cleanup_pending",
+    "finishedAt": "2026-12-09T12:42:27.637Z",
+    "leaseReleased": true
+  },
+  "cause": {
+    "established": false,
+    "failurePhase": "host_prepare",
+    "finiteFailureCode": "china_host_operation_failed",
+    "notEstablished": [
+      "missing staging lock",
+      "busy staging lock",
+      "other non-ReleaseError exception"
+    ],
+    "newPrerequisiteToInspect": "/run/lock/avtocena-staging-prepare.lock",
+    "runtimeLockWasAlreadyAcquiredByPrecedingHostCleanup": true,
+    "laterMissingStagingPrerequisiteConfirmed": true,
+    "historicalExceptionErrnoExported": false
+  },
+  "preservedHistory": {
+    "code134Run": "48277705652",
+    "code134ReportSha256": "46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9",
+    "code134AppImageCleanupCompleted": true,
+    "oldCleanupProofsChanged": false
+  },
+  "overlapCheck": {
+    "diagnosticRun": "48303327805",
+    "diagnosticSshClosedAndReportFinishedAt": "2026-12-09T12:38:10.802Z",
+    "cleanupHostPrepareStartedAt": "2026-12-09T12:42:13.867Z",
+    "secondsBetween": 243.065,
+    "thisDiagnosticOverlap": false,
+    "absenceOfAllOtherWritersClaimed": false
+  },
+  "followingReadonlyObservation": {
+    "sourceSha": "d3be04559ea0b79a268e84abaf7738e2c51a0177",
+    "markerSha": "687b26d0a2c62a1f67c7d166c8854b82cbec21af",
+    "runId": "48306416717",
+    "jobId": "148311871065",
+    "artifactId": "16285787386",
+    "workflowConclusion": "success",
+    "reportSha256": "38b5dd40658ed6d4df62f61345314a88f1d663b1cd59ed7cdb962e05c4918fee",
+    "artifactSha256": "323d461c99b6bebfab00601adc0cf521ebce382e188303795cfd3c7808b2e35e",
+    "archiveDigestAndCrcVerified": true,
+    "host": {
+      "version": 1,
+      "kind": "runtime-coordination-locks-readonly-v1",
+      "completed": true,
+      "locksReady": false,
+      "locks": [
+        {
+          "label": "runtime_change",
+          "status": "present",
+          "reason": "verified",
+          "errno": null,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": true,
+          "rootOwned": true,
+          "singleLink": true,
+          "writableByOthers": false
+        },
+        {
+          "label": "staging_prepare",
+          "status": "missing",
+          "reason": "missing",
+          "errno": 2,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": null,
+          "rootOwned": null,
+          "singleLink": null,
+          "writableByOthers": null
+        }
+      ],
+      "fileBodiesRead": 0,
+      "filesystemWrites": 0,
+      "lockAcquisitions": 0,
+      "dockerRequests": 0,
+      "providerRequests": 0,
+      "serviceCommands": 0,
+      "releaseAuthority": false,
+      "writerQuiescenceVerified": false,
+      "errorCode": null
+    },
+    "observationWindow": [
+      "2026-12-09T12:54:26Z",
+      "2026-12-09T12:54:30Z"
+    ],
+    "sourcePreserved": true
+  }
+}
