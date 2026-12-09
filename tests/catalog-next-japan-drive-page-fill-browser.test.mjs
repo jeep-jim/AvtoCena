@@ -76,9 +76,11 @@ test('page-fill admission requires the frozen direct child and preserves the his
  assert.equal(isJapanDrivePageFillProfile(retained),false);assert.equal(isGeorgiaLocalProfile(plan),true);
  assert.deepEqual(georgiaLocalExactSourceProof(plan),exact);assert.deepEqual(georgiaLocalProtectedExceptions(plan),[]);
  assert.deepEqual(georgiaLocalPricingExceptions(plan),[]);assert.equal(hash(JSON.stringify(reviewed)),exact.manifestSha256);
- assert.equal(exact.retainedRuntime,'cddbf8b56612f71b4a18f55417adde16704109ad');assert.equal(exact.files,21);
+ assert.equal(exact.retainedRuntime,'cddbf8b56612f71b4a18f55417adde16704109ad');assert.equal(exact.files,24);
  assert.equal(countExact.manifestSha256,'e98df120dbc410fb798eb271e6ea5dcc7070025ed503b4c8f57798b6771ac117');
- for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},{retainedRuntime:'e'.repeat(40)},
+ for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},
+  {runtimeSha:'e5c39b8e0289c34c6cfadd88abafad361009b626'},
+  {runtimeTree:'f90978f1febc9175df55a512ddeaa116aed21b4b'},{retainedRuntime:'e'.repeat(40)},
   {runtimeFiles:paths.slice(1)},{runtimeFiles:[...paths,'extra.ts']},{runtimeDiffSha256:'f'.repeat(64)},{countAcceptance:'lower-bound'}])
   assert.equal(isJapanDrivePageFillProfile({...plan,...patch}),false);
  let calls=0;await assert.rejects(verifyJapanDrivePageFillReviewedSource({plan,git:async()=>{calls++;return exact.runtimeSha+' '+ 'f'.repeat(40);}}),/direct_parent/);
@@ -104,7 +106,8 @@ test('fresh native identity authenticates unchanged v2 bytes, recovery and two d
 test('JS and host reject wrong identities, partial rows, missing power/recovery checks, altered PNG metadata and extra keys',async t=>{
  const f=await artifact(t),proof=await f.read(),bad=[];
  const change=fn=>{const v=structuredClone(proof);fn(v);bad.push(v);};
- for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},{runtimeDirty:true},
+ for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},
+  {runtimeSha:'e5c39b8e0289c34c6cfadd88abafad361009b626'},{runtimeTree:'f90978f1febc9175df55a512ddeaa116aed21b4b'},{runtimeDirty:true},
   {reviewedManifestSha256:countExact.manifestSha256},{baselineRef:retained.runtimeSha},{passed:false},{extra:true}])change(v=>Object.assign(v,patch));
  for(const field of ['pagination','recovery'])for(const patch of [{reportSha256:'invalid'},{externalRequests:1},{unexpectedRequests:1},{extra:true}])
   change(v=>Object.assign(v[field],patch));
@@ -121,7 +124,8 @@ test('JS and host reject wrong identities, partial rows, missing power/recovery 
 
 test('old or dirty sidecars, downgraded v1 and unbound recovery cannot be relabelled as fresh successor evidence',async t=>{
  const f=await artifact(t);
- for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},{runtimeDirty:true},{baselineRef:retained.runtimeSha},
+ for(const patch of [{runtimeSha:retained.runtimeSha},{runtimeTree:retained.runtimeTree},
+  {runtimeSha:'e5c39b8e0289c34c6cfadd88abafad361009b626'},{runtimeTree:'f90978f1febc9175df55a512ddeaa116aed21b4b'},{runtimeDirty:true},{baselineRef:retained.runtimeSha},
   {paginationReportSha256:'f'.repeat(64)},{externalRequests:1},{unexpectedRequests:1},{extra:true}]){
   await f.write(f.metadataPath,{...f.metadata,...patch});await assert.rejects(f.read(),/pagination_binding/);
  }

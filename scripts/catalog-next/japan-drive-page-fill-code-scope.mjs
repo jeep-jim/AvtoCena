@@ -21,7 +21,7 @@ export const JAPAN_DRIVE_PAGE_FILL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "afterMode": "100644",
     "beforeSha256": "f59578e99f5699f072ed46ff039e0824d30c64e75be9d2b28fd7581d43b85329",
-    "afterSha256": "48a52c630a92ed988885f4e181a865f9c4cc80d365c4e3e17517d392553f9c77"
+    "afterSha256": "971df8523f2afddf9675076ce2f6be1e824d3efbb3353edb6aea9b61a88652c0"
   },
   {
     "path": "apps/web/components/catalog/AjesCatalog.tsx",
@@ -87,11 +87,25 @@ export const JAPAN_DRIVE_PAGE_FILL_REVIEWED_FILES=Object.freeze([
     "afterSha256": "c6eeb5b86206a3356a74295ec9613b5af2a0ffa85cdb09c70f92d5960320c94d"
   },
   {
+    "path": "apps/web/lib/catalog/ajes-settings.ts",
+    "beforeMode": "100644",
+    "afterMode": "100644",
+    "beforeSha256": "285844aedfdf496962690b8adef034efcc6debd00605d0baf20fea7ba4a52cdc",
+    "afterSha256": "fcfca5e1d32f445f328e0d4b381838f1cb6bbca7e12feee68e59d45490f4393a"
+  },
+  {
     "path": "tests/ajes-catalog-count-continuation.test.ts",
     "beforeMode": "100644",
     "afterMode": "100644",
     "beforeSha256": "c54a3e2cbc781707a93c30ae29a6b6ac15bf5d254a8b9336905cab2acd264331",
     "afterSha256": "1c1d20d7057d1633c234dc62902d78a3a6ff9d0a6a000fffdde19245a45144bf"
+  },
+  {
+    "path": "tests/ajes-catalog-progressive.test.ts",
+    "beforeMode": "100644",
+    "afterMode": "100644",
+    "beforeSha256": "e13de94f7371e053a50f90a2e3040c97454514c14cd1eea852b8f736ec465576",
+    "afterSha256": "0727426c9becb75ce8b38dd07fdbc76245daeb22de5a9dc4c3e80c36830d8828"
   },
   {
     "path": "tests/ajes-filtered-page.test.ts",
@@ -113,6 +127,13 @@ export const JAPAN_DRIVE_PAGE_FILL_REVIEWED_FILES=Object.freeze([
     "afterMode": "100644",
     "beforeSha256": "2a183a903b8edca3cf6c77cb112d293827b3162c80519fc9e7934de4951be526",
     "afterSha256": "d344ea60f7321f38309d1a8d3fa546f9544cf8222da8587ca20a867a9be87aa6"
+  },
+  {
+    "path": "tests/ajes-settings-rsc.test.ts",
+    "beforeMode": null,
+    "afterMode": "100644",
+    "beforeSha256": null,
+    "afterSha256": "5edd776404a64c52e70d069909c7aa93784355afd728cd709f65c5ee3b608b28"
   },
   {
     "path": "tests/ajes-ssr-read-evidence.test.ts",
@@ -175,10 +196,13 @@ export const JAPAN_DRIVE_PAGE_FILL_REQUIRED_PATHS=Object.freeze([
   "apps/web/components/catalog/catalog-sidebar.css",
   "apps/web/lib/catalog/ajes-catalog.ts",
   "apps/web/lib/catalog/ajes-filtered-page.ts",
+  "apps/web/lib/catalog/ajes-settings.ts",
   "tests/ajes-catalog-count-continuation.test.ts",
+  "tests/ajes-catalog-progressive.test.ts",
   "tests/ajes-filtered-page.test.ts",
   "tests/ajes-model-cursor-continuity.test.ts",
   "tests/ajes-model-recovery.test.ts",
+  "tests/ajes-settings-rsc.test.ts",
   "tests/ajes-ssr-read-evidence.test.ts",
   "tests/browser/ajes-pagination.mjs",
   "tests/browser/catalog-navigation-recovery.mjs",
@@ -189,8 +213,8 @@ export const JAPAN_DRIVE_PAGE_FILL_REQUIRED_PATHS=Object.freeze([
 ]);
 export const JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF=Object.freeze({
  version:1,kind:'japan-drive-page-fill-source-v1',retainedRuntime:JAPAN_DRIVE_PAGE_FILL_RETAINED_RUNTIME,
- runtimeSha:'e5c39b8e0289c34c6cfadd88abafad361009b626',runtimeTree:'f90978f1febc9175df55a512ddeaa116aed21b4b',
- runtimeDiffSha256:'3cd7078af9c90e4c967ad66a0196677fc7e5ff4c746aec4776da352342cd0e8d',manifestSha256:'92b15bbfde758fa68e77b34bb37c032a6bc2fe4634f4d4121e0ac89580173bac',files:21,
+ runtimeSha:'69cdca83705f61b76d8a11062b68b2cba996a710',runtimeTree:'95c8a87c6394905326d9ad9ea7e82f2a726e0e0f',
+ runtimeDiffSha256:'39bdbed53534bfed86801e887fbc01d56b398def772c0cbb34f75dd01eb109df',manifestSha256:'c8c037fe318ed2d0ab5c426b31634424fd58bb0b39c0804ca08ba9a68c694afb',files:24,
 });
 export const JAPAN_DRIVE_PAGE_FILL_CODE_PATHS=Object.freeze(JAPAN_DRIVE_PAGE_FILL_REVIEWED_FILES.map(row=>row.path).sort());
 export const JAPAN_DRIVE_PAGE_FILL_PRICING_ORIGINALS=Object.freeze({...JAPAN_DRIVE_COUNT_PRICING_ORIGINALS});
