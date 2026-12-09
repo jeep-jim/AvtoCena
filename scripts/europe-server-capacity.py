@@ -10,6 +10,12 @@ PROC_ROOT=Path('/proc')
 MAX_PROCESSES=32768
 MAX_DESCRIPTORS=262144
 MAX_PIN_ROWS=4096
+RELEASE_ROOT=Path('/opt/avtocena/releases')
+EUROPE_GENERATIONS_ROOT=Path('/opt/avtocena/catalog-europe/generations')
+GEN_FILES=('DISPOSITIONS.ndjson','FILTER_SEMANTICS.json','FX_RECEIPT.json','GENERATION.json',
+ 'RECONCILIATION.json','details.sqlite','query.sqlite')
+EUROPE_GENERATION=re.compile(r'gen_europe_[1-9][0-9]{0,19}_[1-9][0-9]{0,5}')
+MAX_GENERATION_DIRECTORIES=1000
 def public_value(value):
  if isinstance(value,str):
   return re.sub(r'(?<![a-fA-F0-9])([a-fA-F0-9]{32})(?![a-fA-F0-9])',
@@ -141,6 +147,104 @@ def korea_pin_snapshot(containers,root=KOREA_ROOT,proc_root=PROC_ROOT):
  result['pointerUnchanged']=korea_pointer(root)==result['pointer']
  if not result['pointerUnchanged']:result['complete']=False
  return result
+def metadata(info):
+ # st_blocks is in 512-byte units, independently of the filesystem block size.
+ # No atime: a directory enumeration can update it without a content change.
+ return {'device':info.st_dev,'inode':info.st_ino,'mode':info.st_mode,'links':info.st_nlink,
+  'logicalBytes':info.st_size,'allocatedBytes':info.st_blocks*512,
+  'mtimeNs':info.st_mtime_ns,'ctimeNs':info.st_ctime_ns}
+def metadata_directories(path):
+ # Directory descriptors only: never open a generation file or follow a link,
+ # including links in ancestors. Keep every descriptor until the final check.
+ chain=[];flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+ try:
+  for name in path.parts:
+   parent=chain[-1][1] if chain else None
+   before=metadata(os.stat(name,dir_fd=parent,follow_symlinks=False))
+   if not stat.S_ISDIR(before['mode']):raise RuntimeError('directory_shape')
+   fd=os.open(name,flags,dir_fd=parent);chain.append((name,fd,before))
+   if metadata(os.fstat(fd))!=before:raise RuntimeError('directory_changed')
+  return chain
+ except Exception:
+  for _,fd,_ in reversed(chain):os.close(fd)
+  raise
+def directories_unchanged(chain):
+ for index,(name,fd,before) in enumerate(chain):
+  parent=chain[index-1][1] if index else None
+  if metadata(os.fstat(fd))!=before or metadata(os.stat(name,dir_fd=parent,follow_symlinks=False))!=before:return False
+ return True
+def generation_file_inventory(directory,scope,expected_directory=None):
+ directory=Path(directory);folder=directory if scope=='europe' else directory/'generation'
+ result={'directory':str(directory),'generationDirectory':str(folder),'scope':scope,
+  'inventoryOnly':True,'releaseAuthority':False,'contentVerified':False,
+  'complete':False,'stable':False,'expectedFiles':len(GEN_FILES),'files':[],
+  'logicalBytes':None,'allocatedBytes':None,'reason':'unavailable'}
+ chain=[]
+ try:
+  root=EUROPE_GENERATIONS_ROOT if scope=='europe' else RELEASE_ROOT
+  relative=directory.relative_to(root).parts
+  allowed=(scope=='europe' and len(relative)==1 and EUROPE_GENERATION.fullmatch(relative[0])) or (
+   scope=='release' and len(relative)==3 and re.fullmatch('[a-f0-9]{40}',relative[0])
+   and relative[1]=='china-next' and re.fullmatch('[a-f0-9]{32}',relative[2]))
+  if not allowed:raise RuntimeError('directory_scope')
+  chain=metadata_directories(folder)
+  observed=chain[-1] if scope=='europe' else chain[-2]
+  result['directoryBefore']=observed[2];result['generationDirectoryBefore']=chain[-1][2]
+  if expected_directory is not None and metadata(expected_directory)!=observed[2]:raise RuntimeError('directory_changed')
+  def file_metadata(name):
+   try:return metadata(os.stat(name,dir_fd=chain[-1][1],follow_symlinks=False))
+   except OSError:return None
+  before={name:file_metadata(name) for name in GEN_FILES}
+  after={name:file_metadata(name) for name in GEN_FILES}
+  identities=[(info['device'],info['inode']) for info in before.values() if info is not None]
+  for name in GEN_FILES:
+   first=before[name];last=after[name]
+   regular=first is not None and stat.S_ISREG(first['mode'])
+   independent=regular and first['links']==1 and identities.count((first['device'],first['inode']))==1
+   stable=first is not None and first==last
+   usable=independent and stable and first['logicalBytes']>=0 and first['allocatedBytes']>=0
+   result['files'].append({'name':name,'regular':regular,'independent':independent,'stable':stable,
+    'before':first,'after':last,'logicalBytes':first['logicalBytes'] if usable else None,
+    'allocatedBytes':first['allocatedBytes'] if usable else None})
+  result['directoryAfter']=metadata(os.fstat(observed[1]))
+  result['generationDirectoryAfter']=metadata(os.fstat(chain[-1][1]))
+  result['stable']=directories_unchanged(chain) and all(row['stable'] for row in result['files'])
+  result['complete']=result['stable'] and all(row['logicalBytes'] is not None for row in result['files'])
+  if result['complete']:
+   result['logicalBytes']=sum(row['logicalBytes'] for row in result['files'])
+   result['allocatedBytes']=sum(row['allocatedBytes'] for row in result['files'])
+   result['reason']='complete_metadata_only'
+  else:result['reason']='incomplete_or_changed'
+ except RuntimeError as error:result['reason']=str(error)
+ except (OSError,ValueError):result['reason']='unavailable_or_outside_scope'
+ finally:
+  for _,fd,_ in reversed(chain):os.close(fd)
+ return result
+def europe_generation_inventory():
+ result={'directory':str(EUROPE_GENERATIONS_ROOT),'inventoryOnly':True,'releaseAuthority':False,
+  'contentVerified':False,'complete':False,'stable':False,'generations':[],'reason':'unavailable'}
+ chain=[]
+ try:
+  chain=metadata_directories(EUROPE_GENERATIONS_ROOT)
+  names=os.listdir(chain[-1][1])
+  if len(names)>MAX_GENERATION_DIRECTORIES:raise RuntimeError('generation_directory_bound')
+  for name in sorted(names):
+   if not EUROPE_GENERATION.fullmatch(name):continue
+   try:expected=os.stat(name,dir_fd=chain[-1][1],follow_symlinks=False)
+   except OSError:expected=None
+   row=generation_file_inventory(EUROPE_GENERATIONS_ROOT/name,'europe',expected)
+   if expected is None:row.update(complete=False,stable=False,logicalBytes=None,allocatedBytes=None,reason='directory_unavailable')
+   result['generations'].append(row)
+  result['stable']=directories_unchanged(chain)
+  result['complete']=bool(result['generations']) and result['stable'] and all(row['complete'] for row in result['generations'])
+  result['reason']='complete_metadata_only' if result['complete'] else 'empty_incomplete_or_changed'
+ except RuntimeError as error:result['reason']=str(error)
+ except OSError:result['reason']='unavailable'
+ finally:
+  for _,fd,_ in reversed(chain):os.close(fd)
+ if not result['stable']:
+  for row in result['generations']:row.update(complete=False,stable=False,logicalBytes=None,allocatedBytes=None,reason='generation_root_changed')
+ return result
 def disk_view():
  disk=shutil.disk_usage('/');available=os.statvfs('/')
  return {'totalBytes':disk.total,'usedBytes':disk.used,'freeBytes':disk.free,
@@ -183,15 +287,18 @@ def main():
   if base.exists():
    du(str(base/'generations'))
    if (base/'accepted.json').exists():selected_json(base/'accepted.json')
- base=Path('/opt/avtocena/releases');dirs=list(base.glob('*/china-next/*')) if base.exists() else []
+ emit('europe_generation_inventory',**europe_generation_inventory())
+ base=RELEASE_ROOT;dirs=list(base.glob('*/china-next/*')) if base.exists() else []
  if len(dirs)>1000:raise RuntimeError('release_directory_bound')
  for d in sorted(dirs):
   if not d.is_dir() or d.is_symlink():continue
+  observed_directory=d.lstat()
   files=[]
   for p in sorted(d.glob('*')):
    st=p.lstat()
    if stat.S_ISREG(st.st_mode):files.append({'name':p.name,'bytes':st.st_size,'mtimeNs':st.st_mtime_ns,'inode':st.st_ino})
   emit('release_files',directory=str(d),files=files)
+  emit('generation_files',**generation_file_inventory(d,'release',observed_directory))
   for name in ['PLAN.json','ACCEPTED.json','ROLLED_BACK.json','PREPARED.json','RETIRED.json','image-receipt.json']:
    p=d/name
    if p.exists():

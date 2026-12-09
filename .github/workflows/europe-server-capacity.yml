@@ -38,7 +38,7 @@ jobs:
           assert hashlib.sha256(pathlib.Path('docs/operations/regcloud-staging-known-hosts').read_bytes()).hexdigest()=='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c'
           PY
           python3 -I -B tests/europe-server-capacity.test.py
-      - name: Inspect current disk and reader handles during Europe preparation
+      - name: Measure exact generation copies and current server headroom
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
