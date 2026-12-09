@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "actual_first_invocation_refused_at_host_lock_before_provider",
+  "status": "actual_lock_path_missing_before_any_post_request",
   "task": "Single bounded POST capability observation for the fixed Japan AWD atomic COUNT",
   "ownerSelection": {
     "market": "japan",
@@ -218,8 +218,8 @@
   "productionCapabilityActivated": false,
   "applicationInstalled": false,
   "remaining": [
-    "Distinguish the existing lock refusal using bounded read-only metadata; retain the same lock guards",
-    "Run the same bounded POST observation only after the runtime lock and exact accepted runtime checks pass",
+    "Restore the missing coordination file with exclusive creation and preserve every existing runtime lock guard; add its boot initialization",
+    "Run the fixed POST observation after the runtime lock and exact accepted runtime checks pass",
     "Use actual count/coverage evidence before any production integration"
   ],
   "actualObservation": {
@@ -289,5 +289,28 @@
       "failed": 0,
       "skipped": 0
     }
+  },
+  "lockObservabilityActual": {
+    "runId": "48298245815",
+    "jobId": "148283264790",
+    "artifactId": "16280887302",
+    "sourceSha": "9c1ae888e53828773822e0a33d2cd330f8d61c9c",
+    "invocationSha": "bb863bfe88243bd3daf8f4ecb79aa37481254e2d",
+    "reportSha256": "c15de8d430220689db69d184c1205586f2b659f4c44799f110f1e6ebdf4b559e",
+    "artifactSha256": "63f484fdf7d2aa10d31ab8ca10107f6b96b177c9714400c26f432cf4b508ded6",
+    "startedAt": "2026-12-09T12:07:56.115Z",
+    "finishedAt": "2026-12-09T12:08:01.504Z",
+    "lockFailure": {
+      "stage": "open",
+      "reason": "missing",
+      "errno": 2
+    },
+    "nodeStarted": false,
+    "providerRequests": 0,
+    "hostFileWrites": 0,
+    "leaseOperations": 0,
+    "publicationOperations": 0,
+    "exactTotal": null,
+    "causeOfMissingPath": "not_established"
   }
 }

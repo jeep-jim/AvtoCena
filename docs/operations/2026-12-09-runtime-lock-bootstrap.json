@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "status": "prepared_and_independently_verified_not_invoked",
+  "reason": {
+    "runId": "48298245815",
+    "reportSha256": "c15de8d430220689db69d184c1205586f2b659f4c44799f110f1e6ebdf4b559e",
+    "lockFailure": {
+      "stage": "open",
+      "reason": "missing",
+      "errno": 2
+    },
+    "causeOfMissingPath": "not_established"
+  },
+  "runtime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "image": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+  "changes": [
+    "Exclusive creation of missing /run/lock/avtocena-runtime-change.lock, root0600, same-inode nonblocking flock",
+    "Exclusive creation of missing /etc/tmpfiles.d/avtocena-runtime-change.conf, root0644, boot-only f! rule"
+  ],
+  "existingFiles": "Never replace, unlink or chmod; accept only already valid identity and exact config",
+  "hostFileCreatesMaximum": 2,
+  "runtimeChanges": 0,
+  "dataChanges": 0,
+  "supplierRequests": 0,
+  "serviceCommands": 0,
+  "processSignals": 0,
+  "guardPreservation": [
+    "No existing lock guard changed",
+    "Exact accepted image, runtime, calculation and ingress before and after",
+    "Bounded proc fd metadata scan before/after, no fd contents, cmdlines or environment reads",
+    "Reject a deleted old lock descriptor, unsafe metadata, incomplete scan, overflow or contention",
+    "Leave actual created files after late failure to avoid split lock; report partial work"
+  ],
+  "limitations": [
+    "Root checks active and pending writer workflows before invocation; host scan is not an atomic proof against arbitrary concurrent root or descriptor transfers",
+    "Boot-only config is prepared; no server reboot or online tmpfiles command is part of this operation"
+  ],
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/runtime-lock-bootstrap.yml",
+      "sha256": "b501e5d99a58869df64ac9dde6ff0ea8307b77716ff5c4c1ff85c710acd46f2e",
+      "bytes": 1877
+    },
+    {
+      "path": "operations/runtime-lock/avtocena-runtime-change.conf",
+      "sha256": "6e88d79f68b05d4011262f364f1ee5f4ba94ebe01510ac3721155034208ac7ea",
+      "bytes": 61
+    },
+    {
+      "path": "scripts/catalog-next/runtime-lock-bootstrap-host.py",
+      "sha256": "d9f84947fefa337c70119f2670f01a24ab0af0e52ed2b35457fcd269b5086216",
+      "bytes": 13517
+    },
+    {
+      "path": "scripts/catalog-next/runtime-lock-bootstrap-entry.mjs",
+      "sha256": "fc46707435877f7b6852c3c1f576e0443bb029455fa33976d7d8513babe37aed",
+      "bytes": 9948
+    },
+    {
+      "path": "tests/runtime-lock-bootstrap.test.mjs",
+      "sha256": "d4e2b980a3fc69cffb03f2310314686f07d6054d1cf4c45f3dba295ad4537f93",
+      "bytes": 3853
+    },
+    {
+      "path": "tests/test_runtime_lock_bootstrap.py",
+      "sha256": "9c3e7922fbd6a83183d01cb5dfc6fec38f30d0f70d4bcad470ca73ab0d190445",
+      "bytes": 10480
+    }
+  ],
+  "validation": {
+    "pythonPassed": 12,
+    "nodePassed": 4,
+    "failed": 0,
+    "independentlyRepeated": true,
+    "reviewSha256": "35aa188336a6aa118c9c4b130fd9b4fe4d1f8b6f6e8cae7dfd7bc9bc805602f5"
+  },
+  "applicationReleaseUnchanged": true
+}
