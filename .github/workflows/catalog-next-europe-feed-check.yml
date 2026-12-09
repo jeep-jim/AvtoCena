@@ -1,0 +1,57 @@
+name: Verify purchased Europe feed access
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-europe-feed-check.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-europe-feed-check
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - name: Verify exact purchased key without exposing credentials or feed rows
+        env:
+          MOBILEDE_KEY: ${{ secrets.AUTO_API_MOBILEDE_KEY }}
+          ENCAR_KEY: ${{ secrets.AUTO_API_ENCAR_KEY }}
+          CHE168_KEY: ${{ secrets.AUTO_API_CHE168_KEY }}
+          DUBICARS_KEY: ${{ secrets.AUTO_API_DUBICARS_KEY }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,urllib.request,urllib.error
+          expected='d3e4b6434e4f1531917218566f8229dbfe8fb40bbc8f6ef9218078cbb79a23ef'
+          names=['MOBILEDE_KEY','ENCAR_KEY','CHE168_KEY','DUBICARS_KEY']
+          matching=[name for name in names if os.environ.get(name) and hashlib.sha256(os.environ[name].encode()).hexdigest()==expected]
+          report={'version':1,'market':'europe','endpoint':'api2/v3/mobilede/offers','matchingConfiguredCredential':bool(matching),'providerRequests':0,'applicationWrites':0,'catalogWrites':0}
+          if matching:
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+            request=urllib.request.Request('https://api2.auto-api.com/api/v3/mobilede/offers?api_key='+os.environ[matching[0]]+'&page=1',headers={'Accept':'application/json'})
+            report['providerRequests']=1
+            try:
+              with urllib.request.build_opener(NoRedirect).open(request,timeout=30) as response:
+                report['httpStatus']=response.status
+                body=json.load(response)
+              report['rows']=len(body.get('result',[]))
+              report['meta']=body.get('meta')
+              report['passed']=report['httpStatus']==200 and isinstance(body.get('result'),list) and body.get('meta',{}).get('page')==1 and not body.get('error')
+            except urllib.error.HTTPError as error: report.update(httpStatus=error.code,passed=False)
+            except Exception as error: report.update(errorType=type(error).__name__,passed=False)
+          else: report.update(passed=False,reason='purchased_credential_not_configured')
+          with open('europe-feed-access.json','w') as output: json.dump(report,output)
+          print(json.dumps(report))
+          if matching and not report['passed']: raise SystemExit(1)
+          PY
+      - name: Save aggregate access result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: europe-feed-access
+          path: europe-feed-access.json
+          retention-days: 7

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "operation": "verify-purchased-europe-feed-access",
+  "requestedAt": "2026-12-09",
+  "scope": "One offers page using only a preconfigured credential that matches the owner's purchased key; aggregate output only, no catalog mutation."
+}
