@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "task": "purchased-europe-feed",
+  "localDate": "2026-12-09",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "prepared_not_activated",
+  "ownerScope": {
+    "provider": "auto_api_mobilede",
+    "sourceId": "mobile_de_open",
+    "allSupplierAccountInventory": true,
+    "localAdmissionFilters": false,
+    "refreshIntervalHours": 48,
+    "snapshotReplacement": "atomic_after_complete_verified_capture",
+    "retiredCollectors": [
+      "mobile_de_open",
+      "autoscout_europe_open"
+    ],
+    "otherMarketsPreserved": true
+  },
+  "native": {
+    "commit": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "tree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "parent": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "files": 37,
+    "reviewedManifestSha256": "4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4",
+    "runtimeDiffSha256": "51aa0c97e6017685ea60b88f073a881dbcb92945eaedb205df45562790b468f4",
+    "url": "https://github.com/jeep-jim/AvtoCena/commit/d507e2cf1b5821d47497023e79150a45ea57a8af"
+  },
+  "retained": {
+    "runtime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "image": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
+    "rejectedCandidate69cdIncluded": false
+  },
+  "verification": {
+    "exactNative": {
+      "passed": 327,
+      "failed": 0,
+      "skipped": 0,
+      "runtimeRestored": true,
+      "compatibilityPatchApplied": false,
+      "logSha256": "904816883c6f7a59903806ededd09ae487aca76745f3aed5809b709ff120e46a"
+    },
+    "typechecks": {
+      "web": true,
+      "engine": true
+    },
+    "controlledBrowser": {
+      "cases": 6,
+      "screenshots": 4,
+      "externalRequests": 0,
+      "allPhotosPassed": true,
+      "reportSha256": "d5a81f707ed47c379c07fd399443ef28d6566a912f2249e20ebbc45fbf6a1798"
+    },
+    "rootReleaseGuards": {
+      "javascript": 32,
+      "python": 16,
+      "failed": 0
+    },
+    "fullController": {
+      "tests": 8578,
+      "passed": 8547,
+      "failed": 0,
+      "skipped": 31,
+      "cancelled": 0,
+      "durationSeconds": 421.6,
+      "logSha256": "d6e470e58ac422184dd8cc5f50c75e95cace1b5dd92fc06bb96ffc6981b22988",
+      "skipScope": "pre-existing optional historical runtime diagnostics; all three current market integrations executed",
+      "stage": "before final Python pricing-envelope parity hardening"
+    },
+    "frozenBaselinesVerified": true,
+    "pricingEnvelopeHardening": {
+      "pythonPassed": 16,
+      "javascriptPassed": 32,
+      "failed": 0,
+      "sourceChanged": false,
+      "reviewedHostSha256": "88a8df24bd9f97a64f2394c7b864e036ba45d16e59ba9782bbf8bc7c8070e36c"
+    }
+  },
+  "providerAccess": {
+    "workflowRun": 48230446263,
+    "httpStatus": 200,
+    "returnedSampleRows": 20,
+    "fullFeedCaptured": false,
+    "credentialPrintedOrCommitted": false,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48230446263"
+  },
+  "disk": {
+    "initialObservedFreeBytes": 5871198208,
+    "afterCompletedRollbackFreeBytes": 19773247488,
+    "rollbackRun": 48229415010,
+    "freshInventoryRun": 48235552479,
+    "freshAvailableBytes": 19771797504,
+    "observedAt": "2026-12-09T05:23:15Z",
+    "oldKoreaGenerationPinnedBy": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "pinInventoryComplete": true,
+    "cleanupGuardBypassed": false,
+    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48235552479"
+  },
+  "koreaReconciliation": {
+    "existingGeneration": "gen_korea_48208256829_1",
+    "reconcileRun": 48233714237,
+    "published": true,
+    "newProviderCapture": false,
+    "retentionRun": 48233954798,
+    "retentionError": "korea_retention_protected",
+    "deletedObjects": 0,
+    "pending": 1
+  },
+  "activation": {
+    "verified": false
+  },
+  "initialCapture": {
+    "verified": false
+  },
+  "codePublication": {
+    "verified": false
+  },
+  "liveVerification": {
+    "verified": false
+  },
+  "preservedConcurrentController": {
+    "commit": "231524acb6b8ce45a3747a6e50f4fe7c678a4bfa",
+    "scope": "Japan observer city binding and rollback evidence",
+    "nativeRuntimeChanged": false
+  }
+}

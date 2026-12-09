@@ -11,6 +11,7 @@ import {GEORGIA_LOCAL_CODE_SCOPE,GEORGIA_LOCAL_CODE_PATHS,georgiaLocalCodePaths,
 import {GREEN_LOCAL_CODE_SCOPE,GREEN_LOCAL_CODE_PATHS,isGreenLocalProfile} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_CODE_PATHS,isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE,UAE_LOCAL_CODE_PATHS,isUaeLocalProfile} from './uae-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_CODE_PATHS,isEuropeLocalProfile} from './europe-local-code-scope.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES} from './catalog-filter-controls-ui-code-scope.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES} from './japan-detail-filter-stability-code-scope.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES} from './japan-chassis-public-dto-code-scope.mjs';
@@ -264,6 +265,22 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
     }
     return files;
   }
+  if (codeScope === EUROPE_LOCAL_CODE_SCOPE) {
+    need(isEuropeLocalProfile(plan), 'europe_scope');
+    const files=[...new Set([...CHINA_RUNTIME_TEST_FILES,
+      'tests/crm-new-section-access.test.ts','tests/crm-staff-permissions-route.test.ts',
+      'tests/crm-private-access.test.ts','tests/dealer-access.test.ts',
+      'tests/paid-korea-report-contract.test.ts','tests/paid-korea-report-reader.test.ts','tests/paid-korea-report-render.test.ts',
+      'tests/korea-year-policy.test.ts','tests/prepared-china-detail-city.test.ts',
+      ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
+    for (const filename of files) {
+      need(sourceFiles.has(filename), 'test_missing');
+      const stat=await fs.lstat(path.join(runtimeRoot,filename));
+      need(stat.isFile() && !stat.isSymbolicLink() && stat.nlink===1,'test_file');
+    }
+    return files;
+  }
   if (codeScope === UAE_LOCAL_CODE_SCOPE) {
     need(isUaeLocalProfile(plan), 'uae_scope');
     const files=[...new Set([...CHINA_RUNTIME_TEST_FILES,
@@ -391,7 +408,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
  * the exact offline runner, source identity checks, and a nonzero-exit gate. */
 export async function checkPhotoRuntimeTests({runtimeRoot, plan, patchPath,
   runTests = runNativeTests, onProgress = () => {}}) {
-  need([GEORGIA_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_SCOPE, PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(plan?.codeScope), 'scope');
+  need([EUROPE_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_SCOPE, UAE_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_SCOPE, PHOTO_SCOPE, COMBINED_SCOPE, JAPAN_SCOPE, JAPAN_COMPLETION_SCOPE, JAPAN_COMPLETION_V2_SCOPE, JAPAN_USABILITY_SCOPE, CRM_CHINA_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_SCOPE, JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE].includes(plan?.codeScope), 'scope');
   const codeScope = checkedCatalogCodeScope(plan);
   need(typeof runTests === 'function' && typeof onProgress === 'function', 'callbacks');
   runtimeRoot = await fs.realpath(runtimeRoot);

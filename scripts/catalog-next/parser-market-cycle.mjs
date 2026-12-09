@@ -1,3 +1,4 @@
+import {EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady} from './europe-local-code-scope.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,japanDriveCountBindingReady} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
@@ -33,6 +34,11 @@ export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.ru
  need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?9:10)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if(choices.at(-1)===EUROPE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha){
+  need(europeLocalBindingReady()&&choices.length===(market==='georgia'?9:10)
+   &&choices.at(-2)===EUROPE_LOCAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
  if((market==='georgia'&&choices.length===9)||(market==='green'&&choices.length===10)){
   need(japanDrivePageFillBindingReady()&&choices.at(-1)===JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha
    &&choices.at(-2)===JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

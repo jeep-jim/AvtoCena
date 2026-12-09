@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "market": "europe",
+  "minimumYear": null,
+  "intervalHours": 48,
+  "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+  "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+  "encyclopedia": {
+    "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
+    "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
+  }
+}

@@ -1351,6 +1351,23 @@ UAE_LOCAL_REQUIRED_FILES = {'apps/web/lib/catalog/uae-local-reader.ts', 'scripts
 UAE_LOCAL_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': 'e398d92c864a9dd0d80ef2d427e2c2f6cc47c24f98d81d630e3603732ccdb5fa', 'afterMode': '100644', 'afterSha256': '89ba422c5212683227b27af9f0c7c2d5ddc6fb4525b9433e51bbad9d7267ee33'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'beforeMode': '100644', 'beforeSha256': 'c500ec9ae7b3db8c4d856b6768701ace6c5dc3b98bb6078ce2cb352a3666e745', 'afterMode': '100644', 'afterSha256': '70427cb0e78eebb2a8a240fa6f843524d18c3484b1f9a42a0e98089e5b221d92'}, {'path': 'apps/web/app/api/catalog/colors/route.ts', 'beforeMode': '100644', 'beforeSha256': '1b0565ac54878459028244aed12290666e6251dba74a37052084c03c44f7e4fb', 'afterMode': '100644', 'afterSha256': 'e65090a4cc3cfc3f39200c5d0878b8e070be8a8b41b4c4b6308751c1f7f57c86'}, {'path': 'apps/web/app/api/catalog/models/route.ts', 'beforeMode': '100644', 'beforeSha256': '5ae8fca118a1ee6d358b1b4d49119af671da72fcd9c1d9e311a850760d63e851', 'afterMode': '100644', 'afterSha256': 'ba5a2c7251798db33bbca0ccb32df3ea3e17d16bb95bb762c145cd8a75ebdcd2'}, {'path': 'apps/web/app/api/catalog/recommendations/data.ts', 'beforeMode': '100644', 'beforeSha256': 'b933f00563518902b906740fe51b6b324a2260048ad33866bcfd778961a47e44', 'afterMode': '100644', 'afterSha256': '5ef515ed9b4d2b6f78f77bd0962da593d10d685cceb2e0cd0fa98815a4e0521d'}, {'path': 'apps/web/app/api/catalog/recommendations/handler.ts', 'beforeMode': '100644', 'beforeSha256': '78700bd757d16299253ce6af4668632e2edbc90c5bd010c7f197aff587214989', 'afterMode': '100644', 'afterSha256': '144173ba0af960dfdc05a998abf17cc735cc0014249eeaa9919e74c1d2a2fe14'}, {'path': 'apps/web/components/catalog/InlineOfferParameters.tsx', 'beforeMode': '100644', 'beforeSha256': '145072e7a1faabee2204da7d7bcbf44662eabf7f6f308be37b19a958de889e44', 'afterMode': '100644', 'afterSha256': 'f758265fc578977ef723705009f5bf4f5455986a431dbf2f56897282f8d216e1'}, {'path': 'apps/web/instrumentation.ts', 'beforeMode': '100644', 'beforeSha256': '5e824bc75add8a534d277d3d623b718d63a98f0849cacfee8f265b8ae030b27d', 'afterMode': '100644', 'afterSha256': 'dadf29645f2bc644dbc246f11d204cb7ab6a00d7b7836123326a83b7c9d77206'}, {'path': 'apps/web/lib/catalog/card-city-delivery.ts', 'beforeMode': '100644', 'beforeSha256': 'fe861a1d1e9cef0723ae220f586a83713b9d0f483a63db06842c937e387cdb65', 'afterMode': '100644', 'afterSha256': 'f28d9e9f1c4377fbbd53323745e33c8de6dd72a538e87a24ba3200b8ab469c8b'}, {'path': 'apps/web/lib/catalog/dubicars-owner-policy.ts', 'beforeMode': '100644', 'beforeSha256': '185fb35e10f2d904d17f51be82d33007d6d72e8612b3ec520a6311b7ca749979', 'afterMode': '100644', 'afterSha256': 'b2819fd3a9050155bbf58b3b8a4ebac774d48e3956d276485a2b932c206fdaf2'}, {'path': 'apps/web/lib/catalog/live-business-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '5a05178245aa97a906f2d6a623318fcecc590f823baf2d0fd9de63301028a852', 'afterMode': '100644', 'afterSha256': '2b79f0e9530e809805af50175e32a4c563af92a98001a715a3967d1b7fa0288b'}, {'path': 'apps/web/lib/catalog/market-page.ts', 'beforeMode': '100644', 'beforeSha256': '9bb55df29a37676fbc781a216e9f28cc914efe48cc810976e31037ca71a06c81', 'afterMode': '100644', 'afterSha256': '2dccc06bb739a9cee142275c5544d81860b0fe260f0f266cdd788452fe4ac97b'}, {'path': 'apps/web/lib/catalog/offer-display-data.ts', 'beforeMode': '100644', 'beforeSha256': 'c071ad1f2fb403c6a8a8d5cbc121bd8b4a89e6832f79a1f6eb17979765069b52', 'afterMode': '100644', 'afterSha256': '1f14dd096298af67eaa450ed7b3261fd0ad66806a70d5b83b60070bc7bbdf203'}, {'path': 'apps/web/lib/catalog/offer-page-data.ts', 'beforeMode': '100644', 'beforeSha256': '6a5a12e2d6836bd7d3287bce2e47b001fc53e8745f3c5f12b4b9506157780983', 'afterMode': '100644', 'afterSha256': '41983e4fc43b81e4c69f0c29835cb866c1871918f0c81af39b4cb71abaf3c971'}, {'path': 'apps/web/lib/catalog/offer-url.ts', 'beforeMode': '100644', 'beforeSha256': 'f213313cddc8ebd0820ac2cddeacddd8b31807424351a2dcf58641d44c27a244', 'afterMode': '100644', 'afterSha256': 'e35fda0595c2788a05820c5d1f57d0b748627a5081d55bcff09b51afc27afb7f'}, {'path': 'apps/web/lib/catalog/prepared-uae-detail-city.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e1ab9f519085b96860eec90e853726699ee51899f99ea9c921028677b573bc96'}, {'path': 'apps/web/lib/catalog/storage.ts', 'beforeMode': '100644', 'beforeSha256': '370b3316893a067ac6faee0252f3f1fb0a428c6310db68c5e9732d5bc7418bc8', 'afterMode': '100644', 'afterSha256': '2ea89850ffe157029b84d5219920ade58547a15c61b702db6cf73d3032ace28c'}, {'path': 'apps/web/lib/catalog/uae-city-query.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '2e0eb5d7a59a063f05af44583a40a2df6050df88b34fa4b2a5083b991dd3cd36'}, {'path': 'apps/web/lib/catalog/uae-local-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '24c0ceaa7e86d2f83c0dcdc6b3fd22542c5c58b497d42cef3729b134a859a45a'}, {'path': 'apps/web/lib/catalog/uae-saved-recommendations.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e9dfb6f10a59ff734a63e45103488ae835a354e0bd17a817aac865916be88396'}, {'path': 'scripts/catalog-next/uae-pricing-worker-prices.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'bba98b62ed07736b80792b3cf7edfd19fbb58f41c53631e9054a27098f6f8261'}, {'path': 'scripts/catalog-next/uae-query-index.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '60f1f877b58fe2697785a77ece3a0bb581efda9b697f6b8102da0ce5da5e003d'}, {'path': 'scripts/catalog-next/uae-query-semantics.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'be089bf79054c27bfcc372b8ab2e33223de027bf1a549f5dd435337be2591e82'}, {'path': 'tests/browser/uae-local-reader-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e31dfea63772c94abb776d17ebc5e8f00c672ea8373f929347c1d2d830065e05'}, {'path': 'tests/browser/uae-local-reader.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'df86f2d588fb7618886b59ad9e0943b242fdff8b57095ce25fd6dd1e5e782ad4'}, {'path': 'tests/catalog-next-local-reader.test.ts', 'beforeMode': '100644', 'beforeSha256': '727a184ac52cf4795913cd29c59fb40066bbf65437459e2c8078f8a10cb01c8b', 'afterMode': '100644', 'afterSha256': '885aedfdc857a9464b20dd1518e7fa0f4e3e3f9e9febcdee2a9be0a5c6c7393a'}, {'path': 'tests/helpers/uae-local-reader-fixture.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'd34b345407588fe96b33a46ea8e894c42f67bb78ae5674e750d11bf01e54c6ef'}, {'path': 'tests/home-editorial-empty.test.ts', 'beforeMode': '100644', 'beforeSha256': 'b006d97d4ca3193da012781c051f9edf5efba0220735faed31528a167734c19d', 'afterMode': '100644', 'afterSha256': '11c54457a34716224f040ed06219e621e02a8ed119b787abffd863112689e917'}, {'path': 'tests/korea-local-reader.test.ts', 'beforeMode': '100644', 'beforeSha256': '8aa19675672a8f4e4f8c964447d3d41b0506bb69c034a2cbad5a20adbcd25d77', 'afterMode': '100644', 'afterSha256': 'b1279eadfc78ffe990b6e00bd7ab829732a117c6377487e9d02056bc6f2a5c5b'}, {'path': 'tests/prepared-china-detail-city.test.ts', 'beforeMode': '100644', 'beforeSha256': 'b120eeb1d11dc4566284b61e02a899849788a2bbcc723e2e99bdb7358a7ef12c', 'afterMode': '100644', 'afterSha256': 'fedd7b23db711bbd50b01b251702e905ee46bc3c8c0301f4b6ee9a062cc97bfa'}, {'path': 'tests/uae-local-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'f5a899ccf6782876489fa7822af3b02f7fba9647ac54a3ae6115727ef0c5ff3d'}]
 UAE_LOCAL_CODE_FILES = {row['path'] for row in UAE_LOCAL_REVIEWED_FILES}
 UAE_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-uae-local-source-v1', 'retainedRuntime': 'a2305966a5144be2aa3410a3826520bc63b785d4', 'runtimeSha': '1d5bb7455c162a65bf06e1b20f392122badfad66', 'runtimeTree': '7cd6380a11f4daf812974b06b44cc3aa0cb81248', 'runtimeDiffSha256': '86be3fe948cc12eb50610a820b88bd5115f4a76021b4650248e9188308e2a5a3', 'manifestSha256': 'dfda5251db6c1439adca6abea7378eba847084eab96d28987ad51e6f1bd50c26', 'files': 31}
+# Exact Europe feed reader successor. Empty reviewed pins cannot authorize a release.
+EUROPE_LOCAL_CODE_SCOPE = 'catalog-europe-local-v1'
+EUROPE_LOCAL_TIMING_POLICY = 'europe-functional-observed-timing-v1'
+EUROPE_LOCAL_RETAINED = 'cddbf8b56612f71b4a18f55417adde16704109ad'
+EUROPE_LOCAL_RETAINED_IMAGE = 'sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693'
+EUROPE_LOCAL_REQUIRED_FILES = {'apps/web/lib/catalog/europe-local-reader.ts', 'scripts/catalog-next/europe-pricing-worker-prices.mjs', 'scripts/catalog-next/europe-query-index.mjs', 'scripts/catalog-next/europe-query-semantics.mjs'}
+EUROPE_LOCAL_REVIEWED_FILES = [{'path': 'apps/web/app/(public)/api/catalog/search/route.ts', 'beforeMode': '100644', 'beforeSha256': '2f0be2ff362ea0b2e3588a62329e089ab8004dc02b728b95d4f1dc356f14d323', 'afterMode': '100644', 'afterSha256': '0eddb0653fc782203a0f4bbc5561b7dd1480d6e214975df773af50a42eb8f03f'}, {'path': 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'beforeMode': '100644', 'beforeSha256': '53fc66ef6b77aef02bc8f68db717d2feb4efb89f28ac100d5776f7fbe047df15', 'afterMode': '100644', 'afterSha256': '65a456db602a3bd79cd2c5b164f7375a05c001db4fc6b64de7b785204006772d'}, {'path': 'apps/web/app/api/catalog/colors/route.ts', 'beforeMode': '100644', 'beforeSha256': '20b9dc35324e8350903030c991ab69a998c7adcdeb9ca7c66b9a0f09041665b6', 'afterMode': '100644', 'afterSha256': '7e0b4f086a2d482bf80094297a98e1067cf0eff160339e7faf669d752700570b'}, {'path': 'apps/web/app/api/catalog/models/route.ts', 'beforeMode': '100644', 'beforeSha256': 'fd655cfe2aaa49304b951a2dbc92f18178342c2e79bdc59a74151eb5329cb1b5', 'afterMode': '100644', 'afterSha256': '09a3393e8e04c3f5c345d25c26917e571b482939b98980078abf2a1f21b69167'}, {'path': 'apps/web/app/api/catalog/recommendations/data.ts', 'beforeMode': '100644', 'beforeSha256': '84ec059f55921a7e0431a783c5adb1f0b6220a1e481797f829a7ed0e84cd08c8', 'afterMode': '100644', 'afterSha256': '6835ad56b016ddaa62b17ed390be9040af78e726a5b12dae88a71c4c0c2d82f1'}, {'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': '42cbe46d661705470d2a251fc593ee580978d3f3d95660ccf90da91630eb44e1', 'afterMode': '100644', 'afterSha256': '8e81bb86fa9478bf8a286a3e39b8e215f50ca7471b0e439925bbd0a5ecdc373d'}, {'path': 'apps/web/components/catalog/CatalogPrice.tsx', 'beforeMode': '100644', 'beforeSha256': '9d3f2798f4d277b86876c4abd9bb3320dcbc1bcd36b88c7277ceab21b2d072a9', 'afterMode': '100644', 'afterSha256': '45f79c3f73b508a43bf7f0314fe09f20cf4022c9c54c7364f4b12f26fdab0899'}, {'path': 'apps/web/components/catalog/InlineOfferParameters.tsx', 'beforeMode': '100644', 'beforeSha256': 'e8d7541afa3365ce4e84189951f605408e327d369de80b88fdf20937e688e703', 'afterMode': '100644', 'afterSha256': '5cdabf3ea0bb34274ba017233ca3deef69548ba4838a18adff6a6d271729ba45'}, {'path': 'apps/web/components/catalog/VehicleGallery.tsx', 'beforeMode': '100644', 'beforeSha256': '5055dbee70898f14f9e5e81165e357f3b23c8cb0c04103683ef3e96db6bca115', 'afterMode': '100644', 'afterSha256': 'b74dc19435df013117b5c256792038f57eabd9dc36f37f4c9d7073e00872c210'}, {'path': 'apps/web/instrumentation.ts', 'beforeMode': '100644', 'beforeSha256': '9dc75aab0f06c546950d3b849105cdaf9d49a220ffe97ce033a201f3941ec168', 'afterMode': '100644', 'afterSha256': '51d8dd0bede75d49621e392a08bf47c7ec42a3411f7f9992bd622a09446224e9'}, {'path': 'apps/web/lib/catalog/card-city-delivery.ts', 'beforeMode': '100644', 'beforeSha256': '26ca62a3ff2b0966b78226a4189198994a4b966d661b6656baa92157470d4e19', 'afterMode': '100644', 'afterSha256': '7f361a233716128807bc5325b635f76cc3cfd530b19e9c69b2860fc93c0f71c4'}, {'path': 'apps/web/lib/catalog/collection-controls-schema.ts', 'beforeMode': '100644', 'beforeSha256': '2bfd1ad9e391406665c572cd0491b8a29283b90569b7df1d04b318f43c6691b5', 'afterMode': '100644', 'afterSha256': '5447233e523cb4b2250699a979d48924b904bb24c5ce3ea444e07c600fb6d99d'}, {'path': 'apps/web/lib/catalog/collection-controls.ts', 'beforeMode': '100644', 'beforeSha256': 'c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d', 'afterMode': '100644', 'afterSha256': 'c75685826ce33c24a4d807e48afb63996bf56a88e9098d7a907a5ea078ac7d15'}, {'path': 'apps/web/lib/catalog/europe-city-query.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8d3a88a6aa8f8e33668630a20ef575e3fafa6ab712f00697880110a6d7cb3ac9'}, {'path': 'apps/web/lib/catalog/europe-local-reader.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '868427bcc47951e471cf1af2a5b40833be979ba26acff2d8a676c543f043a7ce'}, {'path': 'apps/web/lib/catalog/europe-saved-recommendations.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'c3b6037fabc9bfc57952982c315c1e58222c04a1d6cb990495dd8010a4de17ee'}, {'path': 'apps/web/lib/catalog/image-quality.ts', 'beforeMode': '100644', 'beforeSha256': 'b92fbf1e5853efed2169653920d6b0bfe1d6174d3cfed4418fa82a18dfe48005', 'afterMode': '100644', 'afterSha256': 'fe5aeef8b3d934e54dae0f404837eafcdbb3d99908ee2b166786a7d5d143d20a'}, {'path': 'apps/web/lib/catalog/inventory-admission.ts', 'beforeMode': '100644', 'beforeSha256': 'd35f6a29970333aaeaa5150aef3b6abce1d42e58b0cc2bf596222306ac97b124', 'afterMode': '100644', 'afterSha256': '84ad58ee77f76268ae74875f5f6efa779f978216ef6e91f80fc85aa119a6b472'}, {'path': 'apps/web/lib/catalog/live-business-pricing.ts', 'beforeMode': '100644', 'beforeSha256': '335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430', 'afterMode': '100644', 'afterSha256': 'd985e1effb491e041371d8ea6caa92c67a675d9a0fe65b2d5c4270e901ae194c'}, {'path': 'apps/web/lib/catalog/market-page.ts', 'beforeMode': '100644', 'beforeSha256': '74ff0046313b28464cece26b92f38b0f5b574e5f3cc138bbb196cb7471bc7140', 'afterMode': '100644', 'afterSha256': 'cf05333d76b60f443755028910705ca38d90c3ac1cd6fa4a8df38c823d3eea81'}, {'path': 'apps/web/lib/catalog/mobilede-owner-policy.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'e0a93096a9b2cfdb14fe087aabd625d2d5d6c254d76442f2c8cd731db167217e'}, {'path': 'apps/web/lib/catalog/offer-display-data.ts', 'beforeMode': '100644', 'beforeSha256': 'c5b6cc06f329f14edf2fd6c85c568610780c28da253a7f91a689946ca7f31e9b', 'afterMode': '100644', 'afterSha256': '42946f62b8d0110df9463458464e1288e227211b926000151f10a86d281c6385'}, {'path': 'apps/web/lib/catalog/offer-page-data.ts', 'beforeMode': '100644', 'beforeSha256': 'a9c1b057ed86df90b5c0471fabdd813a4937482636fd263b49c74fc42403dbfe', 'afterMode': '100644', 'afterSha256': '759fe37da0fa84a6d449827e0c332d2126f89db8a0fb9d742ae92dae40c31073'}, {'path': 'apps/web/lib/catalog/offer-quality.ts', 'beforeMode': '100644', 'beforeSha256': '0ff7b5e51cc4c3bd0a1ab43a4cf138147bb21895a29ae7af73732962af1bf091', 'afterMode': '100644', 'afterSha256': '9d672d52fd17b932adb27c16905aeb3ae154291cc974f219a9157dce39010dae'}, {'path': 'apps/web/lib/catalog/offer-url.ts', 'beforeMode': '100644', 'beforeSha256': 'f4587e6f917a009baf0be682c53b1e0f9f3ac862e4e2b71ae7bfcd3ed2cdc1e0', 'afterMode': '100644', 'afterSha256': 'bad4d584c804a3b006c15250fa72b6a835f646617fb24a9ab3e2591cca7909b9'}, {'path': 'apps/web/lib/catalog/prepared-europe-detail-city.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '3161fba85dcdc1b766591d2c624def5d15a5c8ed83bfb0aa1e00d5cacb667d2a'}, {'path': 'apps/web/lib/catalog/storage.ts', 'beforeMode': '100644', 'beforeSha256': '4dea231d5700b93e093b722c69d523d9a99275ab18ff8308e21ba6b02cee0c95', 'afterMode': '100644', 'afterSha256': 'd23cde60cc09466268946777a4fb25575b60150f2cb051757ea87cb24a5d5dd9'}, {'path': 'scripts/catalog-next/europe-pricing-worker-prices.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '9cdc8a07a134cb17a50799ec0eadfbf6844ab5ce4e0b7ad0621020511b6b8af6'}, {'path': 'scripts/catalog-next/europe-query-index.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '9e84b8810b3902aabdc472abdb1ab6b8a180b008843681609dc7ec893ff5a6ec'}, {'path': 'scripts/catalog-next/europe-query-semantics.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '73f4dc5fc7e62e3bb3296bba1154bceccb5daadf83cb59a8f8f7194a3ee65b87'}, {'path': 'tests/browser/europe-local-reader-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '8c8faebda5c5294f681611df83666070e82af839c45e6f9b3f7a5bcf029ff71d'}, {'path': 'tests/browser/europe-local-reader.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '26381e91e37d02babc0b357f320c631346ca9006d418e9d4b55ee644b31db57a'}, {'path': 'tests/europe-local-reader.test.ts', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '44fad92d9e872efb0d77c4e01dca1ea6237df52f5c5f909742f5941f8ddbae89'}, {'path': 'tests/helpers/europe-local-reader-fixture.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': 'fb15c5232c3179f4813bbeb5d979bb1ec001f43f14ba1d86278b658af528c85e'}, {'path': 'tests/home-editorial-empty.test.ts', 'beforeMode': '100644', 'beforeSha256': '379900d6a4136b09220bfe3a2f410f6b4d0549174487c1787733e0907cbb5cb9', 'afterMode': '100644', 'afterSha256': 'ca289297932a32f1debd30c96bda7a538d35d1d4de6779c8903267adb832eba6'}, {'path': 'tests/offer-navigation-performance.test.ts', 'beforeMode': '100644', 'beforeSha256': '0f6f431049bd5b6f45e582cc5a9dee81e72143e8f3abf31556e4ea4449c4198c', 'afterMode': '100644', 'afterSha256': 'a6e7b5f68ed6fc910ff8aad4e10e01873f2f1cba9a363e86bff58ebbcdab9f6b'}, {'path': 'tests/prepared-china-detail-city.test.ts', 'beforeMode': '100644', 'beforeSha256': '67b4de7867f94f3b87a9d420e6068ec48956955bd2669fd4f2639adc987ed558', 'afterMode': '100644', 'afterSha256': '9e24cd828bdb94248b7d1b2272410968d1326f45b4b366a57cdce7db173cc484'}]
+EUROPE_LOCAL_CODE_FILES = {row['path'] for row in EUROPE_LOCAL_REVIEWED_FILES}
+EUROPE_LOCAL_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'catalog-europe-local-source-v1', 'retainedRuntime': 'cddbf8b56612f71b4a18f55417adde16704109ad', 'runtimeSha': 'd507e2cf1b5821d47497023e79150a45ea57a8af', 'runtimeTree': '0fa80e3bf6d2f17fdd519865a052a0434d705d81', 'runtimeDiffSha256': '51aa0c97e6017685ea60b88f073a881dbcb92945eaedb205df45562790b468f4', 'manifestSha256': '4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4', 'files': 37}
+EUROPE_LOCAL_PRICING_RUNTIME = '64c6338e0db23c8999096bceefbf113c0136fe15'
+EUROPE_LOCAL_PRICING_TREE = 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+EUROPE_LOCAL_RETAINED_PRICING_DIFF = '65f7491efb076ae66dcd1e0aadc821f805c4536d881bd99ace5febf6d0b4ffa0'
+EUROPE_LOCAL_CANDIDATE_PRICING_DIFF = '614b7dd3a190e8bf1298fab5e4198819388d9bbbef469ffc61972e9c1995ef85'
+EUROPE_LOCAL_CANDIDATE_PRICING_FILES = ('.github/workflows/ci.yml', '.github/workflows/crm-telegram-delivery.yml', '.github/workflows/verify-autobot.yml', '.github/workflows/verify-japan-drive-native.yml', '.github/workflows/verify-metrika-leads.yml', '.github/workflows/yandex-direct-feed.yml', 'apps/web/app/(crm)/api/crm/analytics/route.ts', 'apps/web/app/(crm)/api/crm/china-catalog-status/route.ts', 'apps/web/app/(crm)/api/crm/settings/metrika/route.ts', 'apps/web/app/(crm)/crm-responsive.css', 'apps/web/app/(crm)/crm/leads/page.tsx', 'apps/web/app/(crm)/crm/page.tsx', 'apps/web/app/(crm)/crm/settings/metrika/page.tsx', 'apps/web/app/(crm)/crm/site/page.tsx', 'apps/web/app/(public)/api/catalog/search/route.ts', 'apps/web/app/(public)/api/dealers/social-image/[asset]/route.ts', 'apps/web/app/(public)/api/privacy-request/route.ts', 'apps/web/app/(public)/cars/offer/[id]/history-identity.ts', 'apps/web/app/(public)/cars/offer/[id]/layout.tsx', 'apps/web/app/(public)/cars/offer/[id]/page.tsx', 'apps/web/app/(public)/consent/page.tsx', 'apps/web/app/(public)/cookies/page.tsx', 'apps/web/app/(public)/favorites/page.tsx', 'apps/web/app/(public)/feeds/yandex-auto/[file]/route.ts', 'apps/web/app/(public)/layout.tsx', 'apps/web/app/(public)/page.tsx', 'apps/web/app/(public)/results/results-impl.tsx', 'apps/web/app/(public)/s/[token]/page.tsx', 'apps/web/app/(public)/terms/page.tsx', 'apps/web/app/api/catalog/brand-counts/route.ts', 'apps/web/app/api/catalog/colors/route.ts', 'apps/web/app/api/catalog/georgia/route.ts', 'apps/web/app/api/catalog/green/route.ts', 'apps/web/app/api/catalog/home/route.ts', 'apps/web/app/api/catalog/korea-report/paid-report-reader.ts', 'apps/web/app/api/catalog/korea-report/route.ts', 'apps/web/app/api/catalog/models/route.ts', 'apps/web/app/api/catalog/recommendations/data.ts', 'apps/web/app/api/catalog/recommendations/handler.ts', 'apps/web/app/api/catalog/saved-previews/route.ts', 'apps/web/app/api/catalog/source-chassis/route.ts', 'apps/web/app/api/catalog/source-models/route.ts', 'apps/web/app/catalog-filter-compact.css', 'apps/web/app/robots.txt/route.ts', 'apps/web/components/analytics/AnalyticsChoiceNotice.tsx', 'apps/web/components/analytics/ConsentMetrika.tsx', 'apps/web/components/analytics/YandexMetrikaRouteTracker.tsx', 'apps/web/components/autobot/Autobot.tsx', 'apps/web/components/catalog/AjesCatalog.tsx', 'apps/web/components/catalog/AjesRail.tsx', 'apps/web/components/catalog/AuctionCardPrice.tsx', 'apps/web/components/catalog/BrandLogoRail.tsx', 'apps/web/components/catalog/CatalogBrandMultiSelect.tsx', 'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/CatalogChassisContext.tsx', 'apps/web/components/catalog/CatalogChassisSelect.tsx', 'apps/web/components/catalog/CatalogContent.tsx', 'apps/web/components/catalog/CatalogCountLabel.tsx', 'apps/web/components/catalog/CatalogCover.tsx', 'apps/web/components/catalog/CatalogFilterDisclosure.tsx', 'apps/web/components/catalog/CatalogFilterUiEnhancer.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/catalog/CatalogHelpForm.tsx', 'apps/web/components/catalog/CatalogLoadMore.tsx', 'apps/web/components/catalog/CatalogPrice.tsx', 'apps/web/components/catalog/CatalogSelectionContext.tsx', 'apps/web/components/catalog/CatalogSortSelect.tsx', 'apps/web/components/catalog/DealerGreenCatalog.tsx', 'apps/web/components/catalog/DeferredOfferRecommendations.tsx', 'apps/web/components/catalog/FavoriteToggle.tsx', 'apps/web/components/catalog/GeorgiaCatalog.tsx', 'apps/web/components/catalog/GeorgiaCatalogView.tsx', 'apps/web/components/catalog/GreenCornerCatalog.tsx', 'apps/web/components/catalog/InlineOfferParameters.tsx', 'apps/web/components/catalog/JapanAuctionBadges.tsx', 'apps/web/components/catalog/JapanCatalogCount.tsx', 'apps/web/components/catalog/JapanRailFrame.tsx', 'apps/web/components/catalog/JapanSanctionsGuide.tsx', 'apps/web/components/catalog/MobileCatalogDropdowns.css', 'apps/web/components/catalog/OfferLeadForm.tsx', 'apps/web/components/catalog/OfferSpecificationsDisclosure.tsx', 'apps/web/components/catalog/PaidKoreaReportPanel.tsx', 'apps/web/components/catalog/PhotoBrowser.tsx', 'apps/web/components/catalog/PriceTrend.tsx', 'apps/web/components/catalog/RecoverablePhoto.tsx', 'apps/web/components/catalog/RelatedOffersView.tsx', 'apps/web/components/catalog/SellerPrice.tsx', 'apps/web/components/catalog/ShareLinkButton.tsx', 'apps/web/components/catalog/VehicleGallery.tsx', 'apps/web/components/catalog/VehicleModelSearch.tsx', 'apps/web/components/catalog/catalog-load-more-action.tsx', 'apps/web/components/catalog/catalog-sidebar.css', 'apps/web/components/catalog/green-corner-load-more-action.tsx', 'apps/web/components/catalog/japan-count-request.ts', 'apps/web/components/catalog/paid-korea-report-contract.ts', 'apps/web/components/catalog/protected-photo-retry.ts', 'apps/web/components/catalog/recommendation-types.ts', 'apps/web/components/catalog/useSavedCalculationPreview.ts', 'apps/web/components/crm/ActivityFeed.tsx', 'apps/web/components/crm/CrmLeadCard.tsx', 'apps/web/components/crm/CrmLiveAlerts.tsx', 'apps/web/components/crm/LeadActions.tsx', 'apps/web/components/crm/LeadBoard.tsx', 'apps/web/components/crm/LeadStatusHelp.tsx', 'apps/web/components/crm/SiteAnalytics.tsx', 'apps/web/components/crm/StaffPermissions.tsx', 'apps/web/components/crm/settings/MetrikaSettings.tsx', 'apps/web/components/dealers/DealerBrowsingContext.tsx', 'apps/web/components/dealers/DealerLeadActions.tsx', 'apps/web/components/dealers/DealerOfferMarkets.tsx', 'apps/web/components/dealers/DealerProfileContent.tsx', 'apps/web/components/dealers/DealerRequestContent.tsx', 'apps/web/components/dealers/DealerSelectionShare.tsx', 'apps/web/components/dealers/StartDealerSelection.tsx', 'apps/web/components/home/HomeJapanFilteredRail.tsx', 'apps/web/components/home/HomePageClient.tsx', 'apps/web/components/layout/OverlayBackHistory.tsx', 'apps/web/components/layout/PublicLegalFooter.tsx', 'apps/web/components/layout/PublicRouteScroll.tsx', 'apps/web/components/layout/RoutePreloader.tsx', 'apps/web/components/leads/PhoneInput.tsx', 'apps/web/components/leads/PublicLeadCapture.tsx', 'apps/web/components/leads/PublicLeadCaptureV2.tsx', 'apps/web/components/legal/CookieNotice.tsx', 'apps/web/components/results/LeadForm.tsx', 'apps/web/components/site/CollectionControls.tsx', 'apps/web/components/ui/useShareStatus.ts', 'apps/web/instrumentation.ts', 'apps/web/lib/attribution.ts', 'apps/web/lib/catalog/ajes-admission.ts', 'apps/web/lib/catalog/ajes-admitted-pricing.ts', 'apps/web/lib/catalog/ajes-catalog.ts', 'apps/web/lib/catalog/ajes-census-protocol.ts', 'apps/web/lib/catalog/ajes-census.ts', 'apps/web/lib/catalog/ajes-chassis-directory.ts', 'apps/web/lib/catalog/ajes-chassis-parser.ts', 'apps/web/lib/catalog/ajes-chassis-protocol.ts', 'apps/web/lib/catalog/ajes-client.ts', 'apps/web/lib/catalog/ajes-count-display.ts', 'apps/web/lib/catalog/ajes-count-pricing-context.ts', 'apps/web/lib/catalog/ajes-count-unavailable.ts', 'apps/web/lib/catalog/ajes-critical-read.ts', 'apps/web/lib/catalog/ajes-error-response.ts', 'apps/web/lib/catalog/ajes-filtered-page.ts', 'apps/web/lib/catalog/ajes-make-resolution.ts', 'apps/web/lib/catalog/ajes-model-resolution.ts', 'apps/web/lib/catalog/ajes-offer.ts', 'apps/web/lib/catalog/ajes-power-estimate.ts', 'apps/web/lib/catalog/ajes-public.ts', 'apps/web/lib/catalog/ajes-query-cache.ts', 'apps/web/lib/catalog/ajes-query.ts', 'apps/web/lib/catalog/ajes-read-receipt.ts', 'apps/web/lib/catalog/ajes-request-diagnostic.ts', 'apps/web/lib/catalog/ajes-result-filter.ts', 'apps/web/lib/catalog/ajes-runtime.ts', 'apps/web/lib/catalog/ajes-saved-search.ts', 'apps/web/lib/catalog/ajes-source-count.ts', 'apps/web/lib/catalog/ajes-source-selection.ts', 'apps/web/lib/catalog/ajes-ssr-read-evidence.ts', 'apps/web/lib/catalog/auction-grade-filter.ts', 'apps/web/lib/catalog/autopapa-georgia-source.ts', 'apps/web/lib/catalog/brand-navigation.ts', 'apps/web/lib/catalog/brands.ts', 'apps/web/lib/catalog/card-city-delivery.ts', 'apps/web/lib/catalog/catalog-filter-query.ts', 'apps/web/lib/catalog/catalog-routes.ts', 'apps/web/lib/catalog/catalog-sort.ts', 'apps/web/lib/catalog/china-catalog-status.ts', 'apps/web/lib/catalog/china-city-query.mjs', 'apps/web/lib/catalog/china-local-reader.ts', 'apps/web/lib/catalog/collection-controls-schema.ts', 'apps/web/lib/catalog/collection-controls.ts', 'apps/web/lib/catalog/detail-read-cache.ts', 'apps/web/lib/catalog/display-enrichment.ts', 'apps/web/lib/catalog/display-identity.ts', 'apps/web/lib/catalog/dubicars-owner-policy.ts', 'apps/web/lib/catalog/editorial.ts', 'apps/web/lib/catalog/encyclopedia-identity-master.ts', 'apps/web/lib/catalog/europe-city-query.mjs', 'apps/web/lib/catalog/europe-local-reader.ts', 'apps/web/lib/catalog/europe-saved-recommendations.ts', 'apps/web/lib/catalog/filter-scroll.ts', 'apps/web/lib/catalog/georgia-detail-presentation.ts', 'apps/web/lib/catalog/georgia-local-reader.ts', 'apps/web/lib/catalog/georgia-prepared-guard.ts', 'apps/web/lib/catalog/georgia-saved-recommendations.ts', 'apps/web/lib/catalog/georgia-year-policy.ts', 'apps/web/lib/catalog/green-corner.ts', 'apps/web/lib/catalog/green-detail-presentation.ts', 'apps/web/lib/catalog/green-local-reader.ts', 'apps/web/lib/catalog/green-prepared-guard.ts', 'apps/web/lib/catalog/green-saved-recommendations.ts', 'apps/web/lib/catalog/home-phase-timing.ts', 'apps/web/lib/catalog/image-quality.ts', 'apps/web/lib/catalog/inventory-admission.ts', 'apps/web/lib/catalog/japan-body-evidence.ts', 'apps/web/lib/catalog/japan-body-selection.ts', 'apps/web/lib/catalog/japan-chassis-options.ts', 'apps/web/lib/catalog/japan-delivered-preview.ts', 'apps/web/lib/catalog/japan-drive.ts', 'apps/web/lib/catalog/japan-mini-presentation.ts', 'apps/web/lib/catalog/japan-observed-chassis.ts', 'apps/web/lib/catalog/japan-sanctions-display.ts', 'apps/web/lib/catalog/japan-sanctions-reference.ts', 'apps/web/lib/catalog/japan-source-body.ts', 'apps/web/lib/catalog/japan-source-power.ts', 'apps/web/lib/catalog/japan-source-selection-sql.ts', 'apps/web/lib/catalog/japan-source-selection.ts', 'apps/web/lib/catalog/japan-vehicle-policy.ts', 'apps/web/lib/catalog/korea-city-query.mjs', 'apps/web/lib/catalog/korea-local-reader.ts', 'apps/web/lib/catalog/korea-saved-recommendations.ts', 'apps/web/lib/catalog/korea-year-policy.ts', 'apps/web/lib/catalog/live-business-pricing.ts', 'apps/web/lib/catalog/management-knowledge.ts', 'apps/web/lib/catalog/management-previews.ts', 'apps/web/lib/catalog/market-page.ts', 'apps/web/lib/catalog/market-selection.ts', 'apps/web/lib/catalog/mobilede-owner-policy.ts', 'apps/web/lib/catalog/model-suggestion-loader.ts', 'apps/web/lib/catalog/myauto-list-source.ts', 'apps/web/lib/catalog/offer-display-data.ts', 'apps/web/lib/catalog/offer-metadata.ts', 'apps/web/lib/catalog/offer-page-data.ts', 'apps/web/lib/catalog/offer-parameter-draft.ts', 'apps/web/lib/catalog/offer-quality.ts', 'apps/web/lib/catalog/offer-share.ts', 'apps/web/lib/catalog/offer-structured-data.ts', 'apps/web/lib/catalog/offer-url.ts', 'apps/web/lib/catalog/pickup-body.ts', 'apps/web/lib/catalog/prepared-china-detail-city.ts', 'apps/web/lib/catalog/prepared-europe-detail-city.ts', 'apps/web/lib/catalog/prepared-korea-detail-city.ts', 'apps/web/lib/catalog/prepared-price-comparison.ts', 'apps/web/lib/catalog/prepared-uae-detail-city.ts', 'apps/web/lib/catalog/presentation.ts', 'apps/web/lib/catalog/related-card-visibility.ts', 'apps/web/lib/catalog/safe-public-pricing.ts', 'apps/web/lib/catalog/saved-calculation-previews.ts', 'apps/web/lib/catalog/short-share.ts', 'apps/web/lib/catalog/social-image.ts', 'apps/web/lib/catalog/source-table-displacement.ts', 'apps/web/lib/catalog/spec-normalization.ts', 'apps/web/lib/catalog/storage.ts', 'apps/web/lib/catalog/types.ts', 'apps/web/lib/catalog/uae-city-query.mjs', 'apps/web/lib/catalog/uae-local-reader.ts', 'apps/web/lib/catalog/uae-saved-recommendations.ts', 'apps/web/lib/catalog/yandex-direct-feed.ts', 'apps/web/lib/catalog/yandex-direct-scenario.ts', 'apps/web/lib/cookie-notice.ts', 'apps/web/lib/crm-permissions.ts', 'apps/web/lib/crm.ts', 'apps/web/lib/dealers/public-showcase.ts', 'apps/web/lib/dealers/selection-clipboard.ts', 'apps/web/lib/dealers/selection-share-server.ts', 'apps/web/lib/dealers/selection-share.ts', 'apps/web/lib/dealers/social-preview-assets.ts', 'apps/web/lib/encyclopedia/calculation-index.ts', 'apps/web/lib/encyclopedia/japan-chassis-drive.ts', 'apps/web/lib/encyclopedia/japan-chassis-drive/manifest.ts', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0000.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0001.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0002.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0003.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0004.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0005.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0006.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0007.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0008.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0009.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0010.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0011.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0012.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0013.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0014.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0015.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0016.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0017.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0018.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0019.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0020.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0021.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0022.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0023.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0024.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0025.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0026.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0027.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0028.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0029.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0030.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0031.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0032.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0033.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0034.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0035.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0036.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0037.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0038.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0039.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0040.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0041.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0042.json', 'apps/web/lib/encyclopedia/japan-chassis-drive/part-0043.json', 'apps/web/lib/lead-intake.ts', 'apps/web/lib/lead-submit-client.ts', 'apps/web/lib/location/selected-city.ts', 'apps/web/lib/metrika-client.ts', 'apps/web/lib/metrika-crm.ts', 'apps/web/lib/metrika-pageviews.ts', 'apps/web/lib/metrika-reports.ts', 'apps/web/lib/privacy-consent.ts', 'apps/web/lib/privacy-documents.ts', 'docs/advertising/yandex-direct-feed.md', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/README.md', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/canonical-make-names.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/extraction-issues.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/inputs.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/manifest.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/manufacturer-evidence.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0000.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0001.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0002.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0003.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0004.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0005.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0006.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0007.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0008.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0009.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0010.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0011.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0012.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0013.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0014.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0015.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0016.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0017.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0018.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0019.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0020.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0021.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0022.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0023.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0024.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0025.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0026.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0027.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0028.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0029.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0030.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0031.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0032.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0033.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0034.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0035.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0036.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0037.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0038.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0039.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0040.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/mlit-groups-0041.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/prior-runtime.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/qualified-brand-code-evidence.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/reviewed-make-aliases.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/source-cell-verification.json', 'docs/encyclopedia/japan-chassis-drive-2026-12-08/source-manifest.json', 'docs/integrations/metrika-crm.md', 'scripts/catalog-next/europe-pricing-worker-prices.mjs', 'scripts/catalog-next/europe-query-index.mjs', 'scripts/catalog-next/europe-query-semantics.mjs', 'scripts/catalog-next/georgia-generation.mjs', 'scripts/catalog-next/georgia-query-index.mjs', 'scripts/catalog-next/green-generation.mjs', 'scripts/catalog-next/green-query-index.mjs', 'scripts/catalog-next/korea-pricing-worker-prices.mjs', 'scripts/catalog-next/korea-query-index.mjs', 'scripts/catalog-next/korea-query-semantics.mjs', 'scripts/catalog-next/uae-pricing-worker-prices.mjs', 'scripts/catalog-next/uae-query-index.mjs', 'scripts/catalog-next/uae-query-semantics.mjs', 'scripts/crm-metrika-delivery.ts', 'scripts/encyclopedia/build-japan-drive-reference-20261208.py', 'scripts/encyclopedia/research-batch.mjs', 'scripts/encyclopedia/test-japan-drive-reference-20261208.py', 'scripts/publish-yandex-direct-feed.mjs', 'scripts/verify-lead-recovery.ts', 'tests/ajes-admitted-pricing.test.ts', 'tests/ajes-catalog-count-continuation.test.ts', 'tests/ajes-catalog-failure-diagnostic.test.ts', 'tests/ajes-catalog-progressive.test.ts', 'tests/ajes-census.test.ts', 'tests/ajes-count-display.test.ts', 'tests/ajes-count-pricing-context.test.ts', 'tests/ajes-count-progressive.test.ts', 'tests/ajes-count-unavailable.test.ts', 'tests/ajes-critical-read-recovery.test.ts', 'tests/ajes-detail-queue-recovery.test.ts', 'tests/ajes-disabled-response.test.ts', 'tests/ajes-empty-detail-validation.test.ts', 'tests/ajes-empty-page-validation.test.ts', 'tests/ajes-filtered-page.test.ts', 'tests/ajes-http-failure-diagnostic.test.ts', 'tests/ajes-japan-feed.test.ts', 'tests/ajes-japan-only.test.ts', 'tests/ajes-list-admission.test.ts', 'tests/ajes-model-cursor-continuity.test.ts', 'tests/ajes-model-loader.test.ts', 'tests/ajes-model-recovery.test.ts', 'tests/ajes-prepared-admission.test.ts', 'tests/ajes-pricing-read-recovery.test.ts', 'tests/ajes-query-stability.test.ts', 'tests/ajes-queue-fallback.test.ts', 'tests/ajes-rail-late-count.test.ts', 'tests/ajes-read-receipt.test.ts', 'tests/ajes-ready-metadata.test.ts', 'tests/ajes-recovery-isolation.test.ts', 'tests/ajes-saved-source-fields.test.ts', 'tests/ajes-source-count-display.test.ts', 'tests/ajes-source-count.test.ts', 'tests/ajes-source-selection-page.test.ts', 'tests/ajes-source-selection.test.ts', 'tests/ajes-ssr-read-evidence.test.ts', 'tests/browser/ajes-pagination-fixture.tsx', 'tests/browser/ajes-pagination.mjs', 'tests/browser/analytics-choice-fixture.tsx', 'tests/browser/analytics-choice.mjs', 'tests/browser/catalog-filter-controls-fixture.tsx', 'tests/browser/catalog-filter-controls.mjs', 'tests/browser/catalog-filter-persistence-fixture.tsx', 'tests/browser/catalog-filter-persistence.mjs', 'tests/browser/catalog-load-more.mjs', 'tests/browser/catalog-navigation-recovery.mjs', 'tests/browser/catalog-photo-retry-fixture.tsx', 'tests/browser/catalog-photo-retry.mjs', 'tests/browser/catalog-range-commit-fixture.tsx', 'tests/browser/catalog-range-commit.mjs', 'tests/browser/catalog-short-results-layout-fixture.tsx', 'tests/browser/catalog-short-results-layout.mjs', 'tests/browser/catalog-sidebar-check.mjs', 'tests/browser/catalog-sidebar-fixture.tsx', 'tests/browser/collection-controls.mjs', 'tests/browser/cookie-notice-fixture.tsx', 'tests/browser/cookie-notice.mjs', 'tests/browser/crm-mobile-layout.mjs', 'tests/browser/dealer-selection-share-fallback-fixture.tsx', 'tests/browser/dealer-selection-share-fallback.mjs', 'tests/browser/dealer-selection.mjs', 'tests/browser/europe-local-reader-fixture.tsx', 'tests/browser/europe-local-reader.mjs', 'tests/browser/georgia-local-reader-fixture.tsx', 'tests/browser/georgia-local-reader.mjs', 'tests/browser/georgia-related-offers-fixture.tsx', 'tests/browser/georgia-related-offers.mjs', 'tests/browser/green-local-reader-fixture.tsx', 'tests/browser/green-local-reader.mjs', 'tests/browser/home-count.mjs', 'tests/browser/japan-catalog-city-fixture.tsx', 'tests/browser/japan-catalog-city.mjs', 'tests/browser/japan-chassis-reliability-fixture.tsx', 'tests/browser/japan-chassis-reliability.mjs', 'tests/browser/japan-drive-count-fixture.tsx', 'tests/browser/japan-drive-count.mjs', 'tests/browser/japan-drive-fixture.tsx', 'tests/browser/japan-drive.mjs', 'tests/browser/japan-filter-directory.mjs', 'tests/browser/japan-mini-related-count-fixture.tsx', 'tests/browser/japan-mini-related-count.mjs', 'tests/browser/japan-sanctions-guide-fixture.tsx', 'tests/browser/japan-sanctions-guide.mjs', 'tests/browser/japan-shared-links-fixture.tsx', 'tests/browser/japan-shared-links.mjs', 'tests/browser/metrika-fixture.tsx', 'tests/browser/metrika.mjs', 'tests/browser/mobile-filter-overlays.mjs', 'tests/browser/model-search-controls.mjs', 'tests/browser/model-suggestions.mjs', 'tests/browser/offer-share-fixture.tsx', 'tests/browser/offer-share.mjs', 'tests/browser/paid-korea-report-fixture.tsx', 'tests/browser/paid-korea-report.mjs', 'tests/browser/prepared-china-detail-city-fixture.tsx', 'tests/browser/prepared-china-detail-city.mjs', 'tests/browser/qr-gallery-preview.mjs', 'tests/browser/review-management.mjs', 'tests/browser/selection-filter-usability-fixture.tsx', 'tests/browser/selection-filter-usability.mjs', 'tests/browser/selection-navigation-fixture.tsx', 'tests/browser/selection-navigation.mjs', 'tests/browser/selection-social-preview.mjs', 'tests/browser/site-chat.mjs', 'tests/browser/staff-selection-entry-fixture.tsx', 'tests/browser/staff-selection-entry.mjs', 'tests/browser/sticky-catalog.mjs', 'tests/browser/uae-local-reader-fixture.tsx', 'tests/browser/uae-local-reader.mjs', 'tests/catalog-brand-navigation.test.ts', 'tests/catalog-current-read-model-empty-market-policy.test.ts', 'tests/catalog-editable-power-scenario.test.ts', 'tests/catalog-filter-scroll.test.ts', 'tests/catalog-japan-filter-rail.test.ts', 'tests/catalog-japan-price-display.test.ts', 'tests/catalog-japan-redirect.test.ts', 'tests/catalog-market-page-boundary.test.ts', 'tests/catalog-market-page-city.test.ts', 'tests/catalog-model-year-quota.test.ts', 'tests/catalog-multiselect.test.ts', 'tests/catalog-next-home-isolation.test.ts', 'tests/catalog-next-home-parallel.test.ts', 'tests/catalog-next-home-phase-timing.test.ts', 'tests/catalog-next-local-reader.test.ts', 'tests/catalog-next-query-index.test.ts', 'tests/catalog-operations.test.ts', 'tests/catalog-owner-open-inventory.test.ts', 'tests/catalog-page-request.test.ts', 'tests/catalog-photo-retry.test.ts', 'tests/catalog-reference-routes.test.ts', 'tests/china-catalog-status.test.ts', 'tests/china-year-policy.test.ts', 'tests/cookie-notice.test.ts', 'tests/crm-new-section-access.test.ts', 'tests/crm-staff-permissions-route.test.ts', 'tests/dealer-document-workspace.test.ts', 'tests/dealer-selection-clipboard.test.ts', 'tests/dealer-selection-share.test.ts', 'tests/encyclopedia-directory-aliases.test.ts', 'tests/europe-local-reader.test.ts', 'tests/fixtures/paid-korea-report.json', 'tests/georgia-composite-reader.test.ts', 'tests/georgia-local-reader.test.ts', 'tests/georgia-offer-structured-data.test.ts', 'tests/georgia-price-trend-render.test.ts', 'tests/georgia-recommendations.test.ts', 'tests/georgia-year-policy.test.ts', 'tests/green-local-reader.test.ts', 'tests/green-offer-structured-data.test.ts', 'tests/helpers/europe-local-reader-fixture.mjs', 'tests/helpers/georgia-local-reader-fixture.mjs', 'tests/helpers/green-local-reader-fixture.mjs', 'tests/helpers/japan-chassis-public-offers.ts', 'tests/helpers/korea-local-reader-fixture.mjs', 'tests/helpers/selection-social-preview-fixture.mjs', 'tests/helpers/uae-local-reader-fixture.mjs', 'tests/home-editorial-empty.test.ts', 'tests/home-initial-catalog.test.ts', 'tests/home-japan-preview.test.ts', 'tests/japan-auction-sort-label.test.ts', 'tests/japan-body-evidence.test.ts', 'tests/japan-body-selection.test.ts', 'tests/japan-catalog-city.test.ts', 'tests/japan-chassis-corpus.test.ts', 'tests/japan-chassis-directory.test.ts', 'tests/japan-chassis-drive.test.ts', 'tests/japan-chassis-parser.test.ts', 'tests/japan-chassis-route-integration.test.ts', 'tests/japan-count-lifecycle.test.ts', 'tests/japan-default-fuel.test.ts', 'tests/japan-delivered-preview.test.ts', 'tests/japan-drive-admission.test.ts', 'tests/japan-drive-candidate-page.test.ts', 'tests/japan-drive-pricing-regression.test.ts', 'tests/japan-drive-saved-search.test.ts', 'tests/japan-drive-sql-budget.test.ts', 'tests/japan-drive.test.ts', 'tests/japan-literal-source-selection.test.ts', 'tests/japan-mini-presentation.test.ts', 'tests/japan-model-directory-metadata.test.ts', 'tests/japan-multi-chassis.test.ts', 'tests/japan-observed-chassis.test.ts', 'tests/japan-preview-consistency.test.ts', 'tests/japan-rail-visibility.test.ts', 'tests/japan-recommendations.test.ts', 'tests/japan-sanctions-guide.test.ts', 'tests/japan-shared-links-routing.test.ts', 'tests/japan-shared-query.test.ts', 'tests/japan-source-body.test.ts', 'tests/japan-source-power.test.ts', 'tests/japan-source-selection-completeness.test.ts', 'tests/japan-source-selection.test.ts', 'tests/japan-ui-completion.test.ts', 'tests/japan-vehicle-policy.test.ts', 'tests/kcar-calendar-year.test.ts', 'tests/korea-local-reader.test.ts', 'tests/korea-year-policy.test.ts', 'tests/lead-submit-client.test.ts', 'tests/metrika-crm.test.ts', 'tests/miniapp-lead-source.test.ts', 'tests/model-directory-markets.test.ts', 'tests/offer-navigation-performance.test.ts', 'tests/offer-share.test.ts', 'tests/offer-url-ajes-identity.test.ts', 'tests/paid-korea-report-contract.test.ts', 'tests/paid-korea-report-reader.test.ts', 'tests/paid-korea-report-render.test.ts', 'tests/prepared-china-detail-city.test.ts', 'tests/privacy-consent.test.ts', 'tests/privacy-routes.test.ts', 'tests/public-page-recovery.test.ts', 'tests/reg-service-destinations.test.mjs', 'tests/related-offer-selection.test.ts', 'tests/selection-social-preview.test.ts', 'tests/short-share.test.ts', 'tests/uae-local-reader.test.ts', 'tests/yandex-direct-feed.test.ts', 'tests/yandex-metrika.test.ts')
+EUROPE_LOCAL_ROOT = Path('/opt/avtocena/catalog-europe')
+EUROPE_LOCAL_MOUNT = '/run/avtocena-europe-catalog'
+
 UAE_LOCAL_ROOT = Path('/opt/avtocena/catalog-uae')
 UAE_LOCAL_MOUNT = '/run/avtocena-uae-catalog'
 
@@ -1429,7 +1446,7 @@ GEORGIA_FILTER_RUNTIME_TEST_NAMES = ['Georgia actual year control uses the fixed
 GEORGIA_FILTER_CODE_FILES = {row['path'] for row in GEORGIA_FILTER_REVIEWED_FILES}
 
 
-CODE_SCOPE_FILES = {GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+CODE_SCOPE_FILES = {EUROPE_LOCAL_CODE_SCOPE: EUROPE_LOCAL_CODE_FILES, GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -1712,7 +1729,7 @@ def backend(raw):
     return int(found[0])
 
 
-def response_json(port, route, timeout=30, korea_target=None, uae_target=None, green_target=None, georgia_target=None):
+def response_json(port, route, timeout=30, korea_target=None, uae_target=None, green_target=None, georgia_target=None, europe_target=None):
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=timeout)
     try:
         connection.request('GET', route, headers={'Host': 'avtocena.com', 'Accept': 'application/json', 'Connection': 'close'})
@@ -1723,6 +1740,10 @@ def response_json(port, route, timeout=30, korea_target=None, uae_target=None, g
             target=checked_korea_target(korea_target)
             need(response.getheader('x-avtocena-korea-generation') == target['generationId']
                  and response.getheader('x-avtocena-korea-manifest') == target['manifestSha256'], 'korea_response_generation')
+        if europe_target is not None:
+            target=checked_europe_target(europe_target)
+            need(response.getheader('x-avtocena-europe-generation') == target['generationId']
+                 and response.getheader('x-avtocena-europe-manifest') == target['manifestSha256'], 'europe_response_generation')
         if uae_target is not None:
             target=checked_uae_target(uae_target)
             need(response.getheader('x-avtocena-uae-generation') == target['generationId']
@@ -2129,6 +2150,230 @@ def uae_live_passed(report,plan,oracle_sha):
     except (ReleaseError,KeyError,TypeError):
         return False
 
+
+
+# Europe has its own paid feed authority and preserves every installed local market.
+def europe_local_binding_ready():
+    proof, rows = EUROPE_LOCAL_EXACT_SOURCE_PROOF, EUROPE_LOCAL_REVIEWED_FILES
+    if not (isinstance(proof, dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and proof.get('version') == 1 and proof.get('kind') == 'catalog-europe-local-source-v1'
+            and proof.get('retainedRuntime') == EUROPE_LOCAL_RETAINED and type(proof.get('files')) is int
+            and proof['files'] > 0 and len(rows) == proof['files'] and len(EUROPE_LOCAL_CODE_FILES) == len(rows)
+            and EUROPE_LOCAL_REQUIRED_FILES <= EUROPE_LOCAL_CODE_FILES
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{40}', proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] not in (EUROPE_LOCAL_RETAINED, '0' * 40)
+            and proof['runtimeTree'] != '0' * 40
+            and isinstance(EUROPE_LOCAL_RETAINED_IMAGE,str) and re.fullmatch(r'sha256:[a-f0-9]{64}',EUROPE_LOCAL_RETAINED_IMAGE)
+            and EUROPE_LOCAL_RETAINED_IMAGE != 'sha256:' + '0' * 64
+            and all(isinstance(proof.get(key), str) and re.fullmatch(r'[a-f0-9]{64}', proof[key]) for key in ('runtimeDiffSha256','manifestSha256'))):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))):
+            return False
+        for prefix in ('before','after'):
+            if not ((row[prefix+'Mode'] is None and row[prefix+'Sha256'] is None) or
+                    row[prefix+'Mode'] in ('100644','100755') and isinstance(row[prefix+'Sha256'],str)
+                    and re.fullmatch(r'[a-f0-9]{64}',row[prefix+'Sha256'])):
+                return False
+        if row['beforeMode'] == row['afterMode'] and row['beforeSha256'] == row['afterSha256']:
+            return False
+    return [row['path'] for row in rows] == sorted(EUROPE_LOCAL_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
+
+def europe_local_identity(plan):
+    return europe_local_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE and \
+        plan.get('retainedRuntime') == EUROPE_LOCAL_RETAINED and all(plan.get(key) == EUROPE_LOCAL_EXACT_SOURCE_PROOF[key]
+            for key in ('runtimeSha','runtimeTree','runtimeDiffSha256')) and \
+        plan.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+def europe_local_plan(plan):
+    return europe_local_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and \
+        len(plan['runtimeFiles']) == len(EUROPE_LOCAL_CODE_FILES) and all(isinstance(name,str) for name in plan['runtimeFiles']) and \
+        set(plan['runtimeFiles']) == EUROPE_LOCAL_CODE_FILES
+
+def europe_observed_timing(plan):
+    return code_update(plan) and europe_local_identity(plan)
+
+def europe_timing_fields(value):
+    return isinstance(value,dict) and value.get('timingPolicy') == EUROPE_LOCAL_TIMING_POLICY and \
+        value.get('speedGateRequired') is False and 'speedPassed' in value and value['speedPassed'] is None and \
+        value.get('timingObserved') is True
+
+def checked_europe_target(value):
+    need(isinstance(value,dict) and set(value) == {'generationId','manifestSha256'} and
+         isinstance(value.get('generationId'),str) and re.fullmatch(r'gen_europe_[1-9][0-9]*_[1-9][0-9]*',value['generationId']) and
+         isinstance(value.get('manifestSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['manifestSha256']), 'europe_target')
+    return dict(value)
+
+def read_europe_generation_manifest(target, *, verify_files=False):
+    target=checked_europe_target(target)
+    for directory in (EUROPE_LOCAL_ROOT,EUROPE_LOCAL_ROOT / 'generations',EUROPE_LOCAL_ROOT / 'generations' / target['generationId']):
+        info=directory.lstat()
+        need(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode) and directory.resolve() == directory
+             and info.st_uid == 0 and stat.S_IMODE(info.st_mode) in (0o555,0o755), 'europe_directory')
+    directory=EUROPE_LOCAL_ROOT / 'generations' / target['generationId']
+    manifest_file=directory / 'GENERATION.json';info=regular(manifest_file,1024*1024)
+    need(stat.S_IMODE(info.st_mode) in (0o400,0o444) and info.st_size > 0,'europe_manifest_file')
+    raw=manifest_file.read_bytes();manifest=json.loads(raw)
+    need(isinstance(manifest,dict) and sha(raw) == target['manifestSha256'] and manifest.get('version') == 1
+         and manifest.get('kind') == 'europe-local-generation-v1' and manifest.get('market') == 'europe'
+         and manifest.get('schemaVersion') == 1 and manifest.get('generationId') == target['generationId']
+         and 'minimumYear' in manifest and manifest['minimumYear'] is None
+         and type(manifest.get('rows')) is int and 0 < manifest['rows'] <= 9007199254740991
+         and type(manifest.get('sourceRows')) is int and manifest['rows'] <= manifest['sourceRows'] <= 9007199254740991,
+         'europe_manifest')
+    source=manifest.get('source');identity=source.get('identity') if isinstance(source,dict) else None
+    need(isinstance(identity,dict) and set(identity) == {'version','market','provider','runId','attempt','producerSha','scope','scopeSha256'}
+         and identity.get('version') == 2 and identity.get('provider') == 'auto_api_mobilede' and identity.get('market') == 'europe'
+         and identity.get('scope') == {'platform':'mobilede','endpoint':'offers'}
+         and identity.get('scopeSha256') == '2a138a1b8919ca5651d7d95f6e765dea158acf5319a2fd6ee4c3508980daa2b8'
+         and all(isinstance(identity.get(key),str) and re.fullmatch(r'[1-9][0-9]*',identity[key])
+             and int(identity[key]) <= 9007199254740991 for key in ('runId','attempt'))
+         and isinstance(identity.get('producerSha'),str) and re.fullmatch(r'[a-f0-9]{40}',identity['producerSha'])
+         and identity['producerSha'] != '0' * 40
+         and source.get('sourceRoot') == 'catalog/market-rebuild/v1/europe/runs/'+identity['runId']+'/'+identity['attempt']+'/source/'
+         and isinstance(source.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',source['receiptSha256']), 'europe_source')
+    reconciliation=manifest.get('reconciliation')
+    need(isinstance(reconciliation,dict) and reconciliation.get('kind') == 'europe-generation-reconciliation-v1'
+         and reconciliation.get('generationId') == target['generationId'] and reconciliation.get('market') == 'europe'
+         and 'minimumYear' in reconciliation and reconciliation['minimumYear'] is None
+         and reconciliation.get('sourceComplete') is True and reconciliation.get('allInputRowsAccountedFor') is True
+         and reconciliation.get('sourceRows') == manifest['sourceRows'] and reconciliation.get('admittedRows') == manifest['rows'],
+         'europe_reconciliation')
+    expected={'details':'details.sqlite','semantics':'FILTER_SEMANTICS.json','fx':'FX_RECEIPT.json','context':'RUNTIME_CONTEXT.json',
+              'source':'SOURCE.json','dispositions':'DISPOSITIONS.ndjson','reconciliation':'RECONCILIATION.json'}
+    files=manifest.get('files');query=manifest.get('queryIndex')
+    need(isinstance(files,dict) and set(files) == set(expected) and isinstance(query,dict)
+         and query.get('kind') == 'europe-query-index-v1' and query.get('rows') == manifest['rows']
+         and query.get('binding',{}).get('market') == 'europe' and query.get('binding',{}).get('generationId') == target['generationId']
+         and query.get('binding',{}).get('sourceReceiptSha256') == source['receiptSha256'], 'europe_generation_files')
+    descriptors=[(files[key],name) for key,name in expected.items()]+[(query.get('file'),'query.sqlite')]
+    # Private source/context archives stay in REG; only serving data is installed.
+    private_names={'SOURCE.json','RUNTIME_CONTEXT.json'}
+    need({path.name for path in directory.iterdir()} == {'GENERATION.json','query.sqlite'} | (set(expected.values()) - private_names),
+         'europe_generation_file_set')
+    for row,name in descriptors:
+        need(isinstance(row,dict) and set(row) == {'name','bytes','sha256'} and row.get('name') == name
+             and type(row.get('bytes')) is int and 0 < row['bytes'] <= 9007199254740991
+             and isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']), 'europe_generation_file')
+        if name in private_names:continue
+        path=directory / name;before=regular(path)
+        need(before.st_size == row['bytes'] and stat.S_IMODE(before.st_mode) in (0o400,0o444),'europe_generation_file')
+        if verify_files:
+            need(file_sha(path) == row['sha256'],'europe_generation_checksum')
+            after=regular(path)
+            need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns) ==
+                 (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),'europe_generation_file_changed')
+    if verify_files:
+        for name in ('query.sqlite','details.sqlite'):
+            database=sqlite3.connect('file:'+str(directory / name)+'?mode=ro&immutable=1',uri=True)
+            try:need(database.execute('PRAGMA quick_check').fetchone() == ('ok',),'europe_generation_integrity')
+            finally:database.close()
+    need(manifest_file.read_bytes() == raw,'europe_manifest_changed')
+    return manifest
+
+
+def read_europe_local_target(*, verify_files=False):
+    # Check the immutable full data once in preflight/start. Later guards keep
+    # checking exact root-owned pointer, manifest, descriptors and file metadata.
+    pointer=EUROPE_LOCAL_ROOT / 'accepted.json';info=regular(pointer,4096)
+    need(stat.S_IMODE(info.st_mode) in (0o400,0o600) and info.st_size > 0,'europe_pointer')
+    raw=pointer.read_bytes();value=json.loads(raw)
+    need(isinstance(value,dict) and set(value) == {'version','kind','market','current','rollback'} and value.get('version') == 1
+         and value.get('kind') == 'europe-local-accepted-v1' and value.get('market') == 'europe','europe_pointer')
+    target=checked_europe_target(value.get('current'))
+    if value.get('rollback') is not None:checked_europe_target(value['rollback'])
+    read_europe_generation_manifest(target,verify_files=verify_files)
+    need(pointer.read_bytes() == raw,'europe_pointer_changed')
+    return target
+
+
+def checked_europe_preserved_targets(value):
+    return {'preservedKoreaTarget':checked_korea_target(value.get('preservedKoreaTarget')),
+            'preservedUaeTarget':checked_uae_target(value.get('preservedUaeTarget')),
+            'preservedGreenTarget':checked_green_target(value.get('preservedGreenTarget')),
+            'preservedGeorgiaTarget':checked_georgia_target(value.get('preservedGeorgiaTarget'))}
+
+
+def assert_europe_preserved_targets(plan, *, verify_files=False):
+    need(read_europe_local_target(verify_files=verify_files) == checked_europe_target(plan.get('europeTarget')),'europe_target_changed')
+    expected=checked_europe_preserved_targets(plan)
+    for market,field,reader in (('korea','preservedKoreaTarget',read_korea_local_target),('uae','preservedUaeTarget',read_uae_local_target),
+            ('green','preservedGreenTarget',read_green_local_target),('georgia','preservedGeorgiaTarget',read_georgia_local_target)):
+        need(reader() == expected[field],'europe_'+market+'_target_changed')
+
+def europe_local_source_passed(value,plan):
+    exact=EUROPE_LOCAL_EXACT_SOURCE_PROOF
+    return europe_local_plan(plan) and isinstance(value,dict) and set(value) == set(exact) and all(
+        type(value[key]) is type(expected) and value[key] == expected for key,expected in exact.items())
+
+
+def add_europe_local_mount(plan,env,mounts,binds,candidate_env):
+    need(europe_observed_timing(plan), 'europe_mount_scope');assert_europe_preserved_targets(plan,verify_files=True)
+    for market,root,mount in (('korea',KOREA_LOCAL_ROOT,KOREA_LOCAL_MOUNT),('uae',UAE_LOCAL_ROOT,UAE_LOCAL_MOUNT),
+            ('green',GREEN_LOCAL_ROOT,GREEN_LOCAL_MOUNT),('georgia',GEORGIA_LOCAL_ROOT,GEORGIA_LOCAL_MOUNT)):
+        retained=[row for row in mounts if row.get('Destination') == mount or row.get('Source') == str(root)]
+        entry='CATALOG_'+market.upper()+'_LOCAL_ROOT'
+        need(env.get(entry) == mount and len(retained) == 1 and retained[0].get('Type') == 'bind'
+             and retained[0].get('Source') == str(root) and retained[0].get('Destination') == mount and retained[0].get('RW') is False
+             and binds.count(str(root)+':'+mount+':ro') == 1 and sum(row.split(':',1)[0] == str(root) for row in binds) == 1
+             and candidate_env.count(entry+'='+mount) == 1 and sum(row.split('=',1)[0] == entry for row in candidate_env) == 1,
+             'europe_'+market+'_mount')
+    need('CATALOG_EUROPE_LOCAL_ROOT' not in env and not any(row.get('Destination') == EUROPE_LOCAL_MOUNT
+         or row.get('Source') == str(EUROPE_LOCAL_ROOT) for row in mounts)
+         and not any(row.split('=',1)[0] == 'CATALOG_EUROPE_LOCAL_ROOT' for row in candidate_env)
+         and not any(row.split(':',1)[0] == str(EUROPE_LOCAL_ROOT) or row.split(':')[1:2] == [EUROPE_LOCAL_MOUNT] for row in binds),
+         'europe_mount_collision')
+    return (list(binds)+[str(EUROPE_LOCAL_ROOT)+':'+EUROPE_LOCAL_MOUNT+':ro'],
+            list(candidate_env)+['CATALOG_EUROPE_LOCAL_ROOT='+EUROPE_LOCAL_MOUNT])
+
+def europe_local_pricing_passed(proof,plan):
+    p=proof.get('europeLocalPricingProjection') if isinstance(proof,dict) else None
+    shared=next((row for row in EUROPE_LOCAL_REVIEWED_FILES if row['path'] == 'apps/web/lib/catalog/live-business-pricing.ts'),{})
+    return europe_local_identity(plan) and isinstance(proof,dict) and type(proof.get('version')) is int and proof['version'] == 1 and \
+        proof.get('kind') == 'china-serving-pricing-compatibility-v1' and \
+        proof.get('pricingToServingDiffSha256') == EUROPE_LOCAL_CANDIDATE_PRICING_DIFF and \
+        isinstance(proof.get('pricingToServingFiles'),list) and proof['pricingToServingFiles'] == list(EUROPE_LOCAL_CANDIDATE_PRICING_FILES) and \
+        isinstance(p,dict) and p.get('version') == 1 and \
+        p.get('kind') == 'europe-local-pricing-projection-v1' and p.get('runtimeSha') == plan.get('runtimeSha') and \
+        p.get('retainedRuntime') == EUROPE_LOCAL_RETAINED and p.get('reviewedManifestSha256') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and \
+        all(p.get(key) is True for key in ('formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged',
+            'greenPricingUnchanged','georgiaPricingUnchanged','encyclopediaBytesPreserved')) and \
+        isinstance(shared.get('beforeSha256'),str) and p.get('sharedPricingOriginalSha256') == shared['beforeSha256'] and \
+        proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True and \
+        proof.get('runtimeSha') == plan.get('runtimeSha') and proof.get('runtimeTree') == plan.get('runtimeTree') and \
+        proof.get('pricingRuntimeSha') == EUROPE_LOCAL_PRICING_RUNTIME and proof.get('pricingRuntimeTree') == EUROPE_LOCAL_PRICING_TREE and \
+        proof.get('retainedPricingToServingDiffSha256') == EUROPE_LOCAL_RETAINED_PRICING_DIFF and 'sharedPricingExportOnly' not in proof
+
+def europe_local_fixture_passed(value,plan):
+    names=[str(width)+'-'+kind+'.png' for width in (390,1440) for kind in ('catalog','detail')]
+    return europe_local_plan(plan) and isinstance(value,dict) and value.get('version') == 1 and \
+        value.get('kind') == 'europe-local-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture' and value.get('runtimeSha') == plan.get('runtimeSha') and value.get('runtimeTree') == plan.get('runtimeTree') and \
+        value.get('reviewedManifestSha256') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['manifestSha256'] and value.get('passed') is True and value.get('allPhotosPassed') is True and \
+        isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) and value.get('cases') == 6 and \
+        isinstance(value.get('screenshots'),list) and len(value['screenshots']) == 4 and all(isinstance(row,dict) and row.get('name') == names[index] and
+            isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
+            for index,row in enumerate(value['screenshots']))
+
+def europe_live_passed(report,plan,oracle_sha):
+    try:
+        return isinstance(report,dict) and report.get('version') == 1 and report.get('kind') == 'europe-local-browser-v1' and \
+            report.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE and europe_timing_fields(report) and report.get('passed') is True and \
+            report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce'] and \
+            report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha and \
+            checked_europe_target(report.get('europeTarget')) == checked_europe_target(plan.get('europeTarget')) and \
+            checked_europe_preserved_targets(report) == checked_europe_preserved_targets(plan) and \
+            report.get('allPhotosPassed') is True and type(report.get('galleryImageCount')) is int and report['galleryImageCount'] >= 2 and \
+            report.get('galleryViewports') == [390,1440] and \
+            all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
+                'identityPassed','readOnlyBrowserFence','generationPinnedPassed')) and \
+            all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) and \
+            type(report.get('apiRequests')) is int and 6 <= report['apiRequests'] <= 32 and \
+            type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 256 and \
+            type(report.get('elapsedMs')) in (int,float) and math.isfinite(report['elapsedMs']) and 0 <= report['elapsedMs'] <= 240000
+    except (ReleaseError,KeyError,TypeError):
+        return False
 
 
 # Exact Japan shared-link successor of the installed C7 runtime. These pins
@@ -4690,6 +4935,10 @@ def serving_pricing_compatibility_passed(proof, plan):
     """Only the exact admitted-pricing profile may present the fixed byte proof."""
     if not isinstance(proof, dict) or not isinstance(plan, dict):
         return False
+    if plan.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE:
+        return europe_local_pricing_passed(proof,plan)
+    if 'europeLocalPricingProjection' in proof:
+        return False
     if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE:
         return georgia_local_pricing_passed(proof,plan)
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE:
@@ -6643,6 +6892,17 @@ def accepted_reference_receipt(reference):
             checked_green_bundled_knowledge(receipt.get('greenBundledKnowledge'))
             checked_korea_target(receipt.get('preservedKoreaTarget'))
             checked_uae_target(receipt.get('preservedUaeTarget'))
+    if receipt.get('release') == EUROPE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE:
+        if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
+            need(europe_local_binding_ready() and receipt.get('transition') == 'code-update'
+                 and receipt.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY
+                 and 'countAcceptance' not in receipt and receipt.get('release') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
+                 and receipt.get('retainedRuntimeSha') == EUROPE_LOCAL_RETAINED and receipt.get('retainedImageId') == EUROPE_LOCAL_RETAINED_IMAGE,
+                 'europe_code_receipt')
+            checked_europe_target(receipt.get('europeTarget'))
+            checked_europe_preserved_targets(receipt)
+    elif 'europeTarget' in receipt or 'preservedGeorgiaTarget' in receipt:
+        need(False,'europe_receipt_scope')
     if receipt.get('release') == UAE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == UAE_LOCAL_CODE_SCOPE:
         if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
             need(uae_local_binding_ready() and receipt.get('transition') == 'code-update'
@@ -7059,6 +7319,13 @@ def validate_terminal_rollback_plan(plan, image_receipt_raw=None, *, terminal_in
 
 def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
+    if plan.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE or code_update(plan) and (
+            EUROPE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') != '0' * 40 and plan.get('runtimeSha') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
+        need(code_update(plan) and europe_local_identity(plan), 'europe_code_identity')
+        checked_europe_target(plan.get('europeTarget'));checked_europe_preserved_targets(plan)
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == EUROPE_LOCAL_RETAINED_IMAGE, 'europe_retained_image')
+    elif 'europeTarget' in plan or 'preservedGeorgiaTarget' in plan:
+        need(False,'europe_target_scope')
     if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GEORGIA_LOCAL_RETAINED
             or GEORGIA_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') is not None and plan.get('runtimeSha') == GEORGIA_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
@@ -7071,7 +7338,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         retained_image = JAPAN_DRIVE_CODE125_RETAINED_IMAGE if terminal_japan_drive else georgia_profile_retained_image(plan)
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == retained_image
              and plan['georgiaBundledKnowledge']['imageId'] == retained_image, 'georgia_retained_image')
-    elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan or 'georgiaBundledKnowledge' in plan:
+    elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan and not europe_observed_timing(plan) or 'georgiaBundledKnowledge' in plan:
         need(False, 'georgia_target_scope')
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED
@@ -7082,7 +7349,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         checked_uae_target(plan.get('preservedUaeTarget'))
         checked_green_bundled_knowledge(plan.get('greenBundledKnowledge'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GREEN_LOCAL_RETAINED_IMAGE, 'green_retained_image')
-    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan and not (georgia_observed_timing(plan) or terminal_japan_drive) or 'greenBundledKnowledge' in plan:
+    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan and not (europe_observed_timing(plan) or georgia_observed_timing(plan) or terminal_japan_drive) or 'greenBundledKnowledge' in plan:
         need(False, 'green_target_scope')
     if plan.get('codeScope') == UAE_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == UAE_LOCAL_RETAINED
@@ -7091,7 +7358,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         checked_uae_target(plan.get('uaeTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == UAE_LOCAL_RETAINED_IMAGE, 'uae_retained_image')
-    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green or terminal_japan_drive):
+    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (europe_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green or terminal_japan_drive):
         need(False, 'uae_target_scope')
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
         need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
@@ -7114,7 +7381,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green or terminal_japan_drive, 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or europe_observed_timing(plan) or terminal_green or terminal_japan_drive, 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -7812,6 +8079,7 @@ def code_preflight(params):
     need(isinstance(params, dict) and (set(params) == {'previousAccepted'}
          or set(params) == {'previousAccepted','koreaLocal'} and params['koreaLocal'] is True
          or set(params) == {'previousAccepted','uaeLocal'} and params['uaeLocal'] is True
+         or set(params) == {'previousAccepted','europeLocal'} and params['europeLocal'] is True
          or set(params) == {'previousAccepted','greenLocal'} and params['greenLocal'] is True
          or set(params) == {'previousAccepted','georgiaLocal'} and params['georgiaLocal'] is True), 'code_preflight_parameters')
     state = checked_accepted_observation(params['previousAccepted'])
@@ -7856,6 +8124,9 @@ def code_preflight(params):
                 'acceptanceBase64': base64.b64encode(raw_oracle).decode(),
                 'supplierRequests': 0, 'generationWrites': 0,
                 **({'koreaTarget': read_korea_local_target()} if params.get('koreaLocal') is True else {}),
+                **({'europeTarget':read_europe_local_target(verify_files=True),'preservedKoreaTarget':read_korea_local_target(),
+                    'preservedUaeTarget':read_uae_local_target(),'preservedGreenTarget':read_green_local_target(),
+                    'preservedGeorgiaTarget':read_georgia_local_target()} if params.get('europeLocal') is True else {}),
                 **({'uaeTarget': read_uae_local_target(), 'preservedKoreaTarget':read_korea_local_target()}
                    if params.get('uaeLocal') is True else {}),
                 **({'georgiaTarget':georgia_target,'preservedKoreaTarget':read_korea_local_target(),
@@ -9554,6 +9825,11 @@ class Host:
                  and korea_local_fixture_passed(image.get('koreaLocalFixtures'),image), 'korea_image_binding')
         else:
             need('koreaLocalReviewedSource' not in image and 'koreaLocalFixtures' not in image, 'korea_image_scope')
+        if scope == EUROPE_LOCAL_CODE_SCOPE:
+            need(europe_local_source_passed(image.get('europeLocalReviewedSource'),image)
+                 and europe_local_fixture_passed(image.get('europeLocalFixtures'),image), 'europe_image_binding')
+        else:
+            need('europeLocalReviewedSource' not in image and 'europeLocalFixtures' not in image, 'europe_image_scope')
         if scope == UAE_LOCAL_CODE_SCOPE:
             need(uae_local_source_passed(image.get('uaeLocalReviewedSource'),image)
                  and uae_local_fixture_passed(image.get('uaeLocalFixtures'),image), 'uae_image_binding')
@@ -9943,6 +10219,8 @@ class Host:
             binds.append(str(self.generation) + ':' + GENERATION_MOUNT + ':ro')
         if korea_observed_timing(self.plan):
             binds,candidate_env=add_korea_local_mount(self.plan,env,mounts,binds,candidate_env)
+        if europe_observed_timing(self.plan):
+            binds,candidate_env=add_europe_local_mount(self.plan,env,mounts,binds,candidate_env)
         if uae_observed_timing(self.plan):
             binds,candidate_env=add_uae_local_mount(self.plan,env,mounts,binds,candidate_env)
         if georgia_observed_timing(self.plan):
@@ -10039,6 +10317,8 @@ class Host:
 
     def verify_candidate(self):
         self.guard()
+        if europe_observed_timing(self.plan):
+            assert_europe_preserved_targets(self.plan)
         if georgia_observed_timing(self.plan):
             assert_georgia_preserved_targets(self.plan)
         if green_observed_timing(self.plan):
@@ -10108,6 +10388,28 @@ class Host:
             need(read_korea_local_target() == target, 'korea_target_changed')
             korea_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
                          'catalogPassed':True,'historyPassed':True,'inspectionPassed':True}
+        europe_check=None
+        if europe_observed_timing(self.plan):
+            target=self.plan['europeTarget'];manifest=read_europe_generation_manifest(target)
+            value=response_json(self.port,'/api/catalog/search?'+urlencode({'market':'europe','city':'Новокузнецк',
+                                'page':'1','pageSize':'24','preparedCut':target['generationId']}),europe_target=target)
+            need(value.get('ok') is True and value.get('generationId') == target['generationId']
+                 and value.get('preparedEurope',{}).get('generationId') == target['generationId']
+                 and value.get('preparedEurope',{}).get('manifestSha256') == target['manifestSha256']
+                 and type(value.get('total')) is int and value['total'] == manifest['rows'] and isinstance(value.get('items'),list)
+                 and len(value['items']) == min(24,manifest['rows']) and not any(value.get(key) for key in ('partial','stale','interrupted','countIncomplete')), 'europe_candidate_search')
+            ids=set()
+            for row in value['items']:
+                need(isinstance(row,dict) and row.get('market') == 'europe' and row.get('paidMobilede') is True
+                     and isinstance(row.get('id'),str) and re.fullmatch(r'[a-f0-9]{24}',row['id']) and row['id'] not in ids
+                     and row.get('preparedEuropeSelection',{}).get('generationId') == target['generationId']
+                     and row.get('preparedEuropeSelection',{}).get('city') == 'Новокузнецк', 'europe_candidate_admission')
+                ids.add(row['id'])
+            assert_europe_preserved_targets(self.plan)
+            europe_check={'generationId':target['generationId'],'manifestSha256':target['manifestSha256'],
+                       'rows':manifest['rows'],'sourceRows':manifest['sourceRows'],
+                       'catalogPassed':True,'identityPassed':True,'retainedKoreaPointerPassed':True,'retainedUaePointerPassed':True,
+                       'retainedGreenPointerPassed':True,'retainedGeorgiaPointerPassed':True,**checked_europe_preserved_targets(self.plan)}
         uae_check=None
         if uae_observed_timing(self.plan):
             target=self.plan['uaeTarget']
@@ -10171,7 +10473,7 @@ class Host:
                          'preservedKoreaTarget':self.plan['preservedKoreaTarget'],'preservedUaeTarget':self.plan['preservedUaeTarget']}
         self.functional_passed = True
         return {'functionalPassed': True, 'cases': checked, **({'korea':korea_check} if korea_check is not None else {}),
-                **({'uae':uae_check} if uae_check is not None else {}), **({'green':green_check} if green_check is not None else {}), **({'georgia':georgia_check} if georgia_check is not None else {})}
+                **({'uae':uae_check} if uae_check is not None else {}), **({'europe':europe_check} if europe_check is not None else {}), **({'green':green_check} if green_check is not None else {}), **({'georgia':georgia_check} if georgia_check is not None else {})}
 
     def save_home_timing(self, since):
         self.home_phase_timing = None
@@ -10193,16 +10495,16 @@ class Host:
 
     def speed(self):
         self.verify_candidate()
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             # Owner-authorized Japan policy: measure actual health, without
             # replaying unrelated home/China latency benchmarks. Readiness and
             # the immutable retained-data oracle remain functional gates.
             need(self.functional_passed, 'timing_before_functional')
             started = time.monotonic()
             health(self.port, self.plan['runtimeSha'])
-            report = {'version': 1, 'kind': 'georgia-server-timing-observation-v1' if georgia_observed_timing(self.plan) else 'green-server-timing-observation-v1' if green_observed_timing(self.plan) else 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
+            report = {'version': 1, 'kind': 'europe-server-timing-observation-v1' if europe_observed_timing(self.plan) else 'georgia-server-timing-observation-v1' if georgia_observed_timing(self.plan) else 'green-server-timing-observation-v1' if green_observed_timing(self.plan) else 'uae-server-timing-observation-v1' if uae_observed_timing(self.plan) else 'korea-server-timing-observation-v1' if korea_observed_timing(self.plan) else 'japan-server-timing-observation-v1',
                       'release': self.plan['runtimeSha'], 'nonce': self.plan['nonce'],
-                      'timingPolicy': GEORGIA_LOCAL_TIMING_POLICY if georgia_observed_timing(self.plan) else GREEN_LOCAL_TIMING_POLICY if green_observed_timing(self.plan) else UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
+                      'timingPolicy': EUROPE_LOCAL_TIMING_POLICY if europe_observed_timing(self.plan) else GEORGIA_LOCAL_TIMING_POLICY if georgia_observed_timing(self.plan) else GREEN_LOCAL_TIMING_POLICY if green_observed_timing(self.plan) else UAE_LOCAL_TIMING_POLICY if uae_observed_timing(self.plan) else KOREA_LOCAL_TIMING_POLICY if korea_observed_timing(self.plan) else JAPAN_OBSERVED_TIMING_POLICY, 'speedGateRequired': False,
                       'speedPassed': None, 'timingObserved': True, 'broadServerBenchmarkExecuted': False,
                       'healthSeconds': round(time.monotonic() - started, 4),
                       'baselineSha256': '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'}
@@ -10247,7 +10549,7 @@ class Host:
         command(['/usr/bin/systemctl', 'reload', 'nginx'])
 
     def switch(self):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
             need(self.functional_passed and self.speed_passed and not self.switched and not self.accepted, 'switch_before_checks')
@@ -10263,7 +10565,7 @@ class Host:
         return {'switched': True, 'nonce': self.plan['nonce'], 'release': self.plan['runtimeSha']}
 
     def accept(self, verdict):
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan):
+        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
             need(self.switched and self.functional_passed and self.speed_passed and not self.accepted, 'accept_before_switch')
@@ -10273,7 +10575,7 @@ class Host:
              verdict.get('countAcceptance') == self.plan.get('countAcceptance') and
              ('countAcceptance' in verdict) == ('countAcceptance' in self.plan) and
              verdict.get('passed') is True and verdict.get('functionalPassed') is True and
-             (georgia_timing_fields(verdict) if georgia_observed_timing(self.plan) else green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
+             (europe_timing_fields(verdict) if europe_observed_timing(self.plan) else georgia_timing_fields(verdict) if georgia_observed_timing(self.plan) else green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
              all(re.fullmatch(r'[a-f0-9]{64}', verdict.get(key, '')) for key in
                  ('reportSha256', 'speedReportSha256', 'detailsReportSha256')), 'browser_verdict')
         reports = []
@@ -10302,6 +10604,9 @@ class Host:
                          retainedRuntimeSha=retained_runtime(self.plan), retainedImageId=self.retained['Image'])
         if korea_observed_timing(self.plan):
             proof.update(acceptancePolicy=KOREA_LOCAL_TIMING_POLICY,codeScope=KOREA_LOCAL_CODE_SCOPE,koreaTarget=self.plan['koreaTarget'])
+        if europe_observed_timing(self.plan):
+            proof.update(acceptancePolicy=EUROPE_LOCAL_TIMING_POLICY,codeScope=EUROPE_LOCAL_CODE_SCOPE,
+                         europeTarget=self.plan['europeTarget'],**checked_europe_preserved_targets(self.plan))
         if uae_observed_timing(self.plan):
             proof.update(acceptancePolicy=UAE_LOCAL_TIMING_POLICY,codeScope=UAE_LOCAL_CODE_SCOPE,
                          uaeTarget=self.plan['uaeTarget'],preservedKoreaTarget=self.plan['preservedKoreaTarget'])
@@ -10365,19 +10670,20 @@ class Host:
         details_raw, details = decode_report(params.get('detailsBase64'), browser_report_limit(self.plan, 'BROWSER_DETAILS.json'))
         korea = korea_observed_timing(self.plan)
         uae = uae_observed_timing(self.plan)
+        europe = europe_observed_timing(self.plan)
         georgia = georgia_observed_timing(self.plan)
         green = green_observed_timing(self.plan)
         observed = japan_observed_timing(self.plan)
         mini_related_count = japan_mini_related_count_plan(self.plan)
         social_preview = selection_social_preview_family_host_plan(self.plan)
-        timing_bound = georgia_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_georgia_generation_manifest(self.plan['georgiaTarget'])['rows']) if georgia else green_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_green_generation_manifest(self.plan['greenTarget'])['rows']) if green else uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
+        timing_bound = europe_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if europe else georgia_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_georgia_generation_manifest(self.plan['georgiaTarget'])['rows']) if georgia else green_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json'),read_green_generation_manifest(self.plan['greenTarget'])['rows']) if green else uae_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if uae else korea_live_passed(speed,self.plan,file_sha(self.directory / 'acceptance.json')) if korea else (observed_timing_fields(speed) and speed.get('kind') ==
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
              all(value.get('countAcceptance') == self.plan.get('countAcceptance') and
                  ('countAcceptance' in value) == ('countAcceptance' in self.plan) for value in (speed, details)) and
-             details.get('kind') == ('georgia-code-browser-details-v1' if georgia else 'green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
+             details.get('kind') == ('europe-code-browser-details-v1' if europe else 'georgia-code-browser-details-v1' if georgia else 'green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
              details.get('passed') is True and
              details.get('release') == self.plan['runtimeSha'] and details.get('nonce') == self.plan['nonce'] and
              details.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
@@ -10419,6 +10725,18 @@ class Host:
                  and checked_uae_target(details.get('preservedUaeTarget')) == self.plan['preservedUaeTarget'], 'green_browser_binding')
             regular(self.directory / 'SERVER_TIMING.json',16*1024)
             need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'green_server_timing_binding')
+        if europe:
+            need(europe_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
+                 and details.get('unrelatedBrowserBenchmarksExecuted') is False
+                 and details.get('oracleSha256') == file_sha(self.directory / 'acceptance.json')
+                 and details.get('europeReportBase64') == params['speedBase64']
+                 and details.get('europeReportSha256') == sha(speed_raw)
+                 and checked_europe_target(details.get('europeTarget')) == self.plan['europeTarget']
+                 and all(details.get(key) is True for key in ('retainedKoreaPointerPassed','retainedUaePointerPassed',
+                     'retainedGreenPointerPassed','retainedGeorgiaPointerPassed'))
+                 and checked_europe_preserved_targets(details) == checked_europe_preserved_targets(self.plan), 'europe_browser_binding')
+            regular(self.directory / 'SERVER_TIMING.json',16*1024)
+            need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'europe_server_timing_binding')
         if uae:
             need(uae_timing_fields(details) and details.get('retainedChinaOraclePassed') is True
                  and details.get('unrelatedBrowserBenchmarksExecuted') is False

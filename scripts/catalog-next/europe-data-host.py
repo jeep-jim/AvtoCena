@@ -1,0 +1,559 @@
+"""Independent Europe data mirror. No container, nginx or other-market writes.
+
+Only the controller's authenticated SSH stream supplies immutable files. The
+local pointer is compared, atomically replaced and checked against the running
+application. First preparation is dormant until the exact Europe code release.
+"""
+import base64
+import datetime
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import sqlite3
+import stat
+import sys
+import time
+
+ROOT = Path('/opt/avtocena/catalog-europe')
+CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+LOCK = Path('/run/lock/avtocena-europe-generation.lock')
+RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
+# A new Europe feed is bound to one exact runtime by the reviewed controller.
+FILES = {'GENERATION.json','details.sqlite','query.sqlite',
+         'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
+REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
+SHA = re.compile(r'[a-f0-9]{64}')
+GEN = re.compile(r'gen_europe_[1-9]\d{0,19}_[1-9]\d{0,5}')
+RESERVE = 2 * 1024 ** 3
+CHUNK = 4 * 1024 ** 2
+
+def need(value, code):
+    if not value:
+        raise RuntimeError('europe_host_' + code)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def encoded(value):
+    return (json.dumps(value, separators=(',', ':'), ensure_ascii=False) + '\n').encode()
+
+def regular(path, maximum=None):
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == 0, 'regular_file')
+    need(maximum is None or info.st_size <= maximum, 'file_size')
+    return info
+
+def directory(path, create=False):
+    if create:
+        path.mkdir(mode=0o755, parents=False, exist_ok=True)
+    info = path.lstat()
+    need(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022, 'directory')
+
+def file_sha(path):
+    before = regular(path)
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for part in iter(lambda: stream.read(CHUNK), b''):
+            digest.update(part)
+    after = regular(path)
+    need((before.st_ino,before.st_size,before.st_mtime_ns) ==
+         (after.st_ino,after.st_size,after.st_mtime_ns), 'file_changed')
+    return digest.hexdigest()
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+def atomic_json(path, value, nonce):
+    temporary = path.parent / ('.' + path.name + '.' + nonce)
+    raw = encoded(value)
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        sync_directory(path.parent)
+        need(path.read_bytes() == raw, 'atomic_readback')
+    finally:
+        temporary.unlink(missing_ok=True)
+    return sha(raw)
+
+def reference(row):
+    need(isinstance(row,dict) and set(row) == {'generationId','manifestSha256'} and
+         isinstance(row['generationId'],str) and GEN.fullmatch(row['generationId']) and
+         isinstance(row['manifestSha256'],str) and SHA.fullmatch(row['manifestSha256']), 'reference')
+    return row
+
+def pointer(value):
+    need(isinstance(value,dict) and set(value) == {'version','kind','market','current','rollback'} and
+         value['version'] == 1 and value['kind'] == 'europe-local-accepted-v1' and value['market'] == 'europe', 'pointer')
+    reference(value['current'])
+    if value['rollback'] is not None:
+        reference(value['rollback'])
+        need(value['rollback']['generationId'] != value['current']['generationId'], 'pointer_duplicate')
+    return value
+
+def read_pointer():
+    path = ROOT / 'accepted.json'
+    if not path.exists():
+        need(not path.is_symlink(), 'pointer_symlink')
+        return None, None
+    regular(path, 4096)
+    raw = path.read_bytes()
+    return pointer(json.loads(raw)), sha(raw)
+
+def backend():
+    regular(CONFIG, 1024 ** 2)
+    raw = CONFIG.read_text()
+    matches = re.findall(r'proxy_pass\s+http://127\.0\.0\.1:(\d+)\s*;',raw)
+    need(len(set(matches)) == 1 and 3000 <= int(matches[0]) <= 3010, 'backend')
+    return int(matches[0])
+
+def http_json(port, target):
+    connection = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
+    try:
+        connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
+        response = connection.getresponse()
+        raw = response.read(4 * 1024 ** 2 + 1)
+        need(response.status == 200 and len(raw) <= 4 * 1024 ** 2, 'http')
+        return json.loads(raw), dict((key.lower(),value) for key,value in response.getheaders())
+    finally:
+        connection.close()
+
+class DockerConnection(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
+        self.sock.settimeout(30)
+        self.sock.connect('/var/run/docker.sock')
+
+def docker_get(target):
+    connection = DockerConnection('localhost',timeout=30)
+    try:
+        connection.request('GET','/v1.52' + target)
+        response = connection.getresponse()
+        raw = response.read(8 * 1024 ** 2 + 1)
+        need(response.status == 200 and len(raw) <= 8 * 1024 ** 2, 'docker_read')
+        return json.loads(raw)
+    finally:
+        connection.close()
+
+def running_runtime():
+    port = backend()
+    found = []
+    for row in docker_get('/containers/json'):
+        if any(str(binding.get('PublicPort')) == str(port) and binding.get('IP') in ('127.0.0.1','0.0.0.0')
+               for binding in row.get('Ports',[])):
+            found.append(docker_get('/containers/' + row['Id'] + '/json'))
+    need(len(found) == 1,'running_container')
+    container = found[0]
+    entries = container['Config']['Env']
+    env = dict(item.split('=',1) for item in entries)
+    need(len(env) == len(entries) and container['State']['Running'] and not container['HostConfig']['Privileged'], 'runtime')
+    release = env.get('AVTOCENA_RELEASE_SHA')
+    need(isinstance(release,str) and re.fullmatch(r'[a-f0-9]{40}',release),'runtime_sha')
+    health,_ = http_json(port,'/api/health')
+    need(health.get('ok') is True and health.get('releaseSha') == release and
+         health.get('calculationVersion') == '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','health')
+    return {'release':release,'port':port,'container':container['Id']}
+
+def validate_plan(value):
+    fields = {'version','kind','market','runtimeSha','nonce','generation','previousPointerSha256','files','bootstrap'}
+    need(isinstance(value,dict) and set(value) in (fields,fields | {'supersededBootstrap'}),'plan_fields')
+    need(value['version'] == 1 and value['kind'] == 'europe-data-install-v1' and value['market'] == 'europe'
+         and isinstance(value['runtimeSha'],str) and re.fullmatch(r'[a-f0-9]{40}',value['runtimeSha'])
+         and isinstance(value['nonce'],str) and re.fullmatch(r'[a-f0-9]{32}',value['nonce'])
+         and type(value['bootstrap']) is bool,'plan')
+    reference(value['generation'])
+    need(value['previousPointerSha256'] is None or isinstance(value['previousPointerSha256'],str)
+         and SHA.fullmatch(value['previousPointerSha256']),'previous_hash')
+    if 'supersededBootstrap' in value:
+        superseded = reference(value['supersededBootstrap'])
+        need(value['bootstrap'] and value['previousPointerSha256'] is not None
+             and superseded['generationId'] != value['generation']['generationId'],'superseded_bootstrap')
+    need(isinstance(value['files'],list) and len(value['files']) == len({row.get('name') for row in value['files']})
+         and REQUIRED <= {row.get('name') for row in value['files']} <= FILES,'files')
+    for row in value['files']:
+        need(set(row) == {'name','bytes','sha256'} and type(row['bytes']) is int and row['bytes'] > 0
+             and isinstance(row['sha256'],str) and SHA.fullmatch(row['sha256']),'file_descriptor')
+    need(next(row['sha256'] for row in value['files'] if row['name'] == 'GENERATION.json') ==
+         value['generation']['manifestSha256'],'manifest_binding')
+    return value
+
+def pinned_generations():
+    if not (ROOT / 'generations').exists():
+        return []
+    files = {}
+    for folder in (ROOT / 'generations').iterdir():
+        if not GEN.fullmatch(folder.name):
+            continue
+        directory(folder)
+        for name in ('details.sqlite','query.sqlite'):
+            target = folder / name
+            if target.exists():
+                info = regular(target)
+                files[(info.st_dev,info.st_ino)] = folder.name
+    found = set()
+    for process in Path('/proc').iterdir():
+        if not process.name.isdigit():
+            continue
+        try:
+            descriptors = list((process / 'fd').iterdir())
+        except FileNotFoundError:
+            continue
+        except PermissionError:
+            need(False,'reader_pins_unavailable')
+        for descriptor in descriptors:
+            try:
+                info = descriptor.stat()
+            except FileNotFoundError:
+                continue
+            except PermissionError:
+                need(False,'reader_pins_unavailable')
+            generation = files.get((info.st_dev,info.st_ino))
+            if generation:
+                found.add(generation)
+    return sorted(found)
+
+class Session:
+    def __init__(self):
+        self.plan = None
+        self.lock = None
+        self.runtime_lock = None
+        self.ready = False
+        self.published = False
+        self.offsets = {}
+
+    def acquire_lock(self):
+        need(self.lock is None,'lock_sequence')
+        self.lock = os.open(LOCK,os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW,0o600)
+        info = os.fstat(self.lock)
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1,'lock')
+        fcntl.flock(self.lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def acquire_runtime_lock(self):
+        # The application installer uses this exact lock. A dormant bootstrap
+        # replacement cannot race a code release that starts reading the mirror.
+        need(self.runtime_lock is None,'runtime_lock_sequence')
+        self.runtime_lock = os.open(RUNTIME_LOCK,os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        info = os.fstat(self.runtime_lock)
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1,'runtime_lock')
+        fcntl.flock(self.runtime_lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def assert_dormant_supersession(self):
+        need(self.runtime_lock is not None,'supersede_runtime_lock')
+        container = docker_get('/containers/' + self.runtime['container'] + '/json')
+        entries = container.get('Config',{}).get('Env')
+        mounts = container.get('Mounts')
+        need(isinstance(entries,list) and all(isinstance(item,str) and '=' in item for item in entries)
+             and isinstance(mounts,list) and all(isinstance(row,dict) for row in mounts),'supersede_runtime')
+        need(not any(item.split('=',1)[0] == 'CATALOG_EUROPE_LOCAL_ROOT' for item in entries)
+             and not any(row.get('Destination') == '/run/avtocena-europe-catalog'
+                 or row.get('Source') == str(ROOT) or str(row.get('Source','')).startswith(str(ROOT) + '/')
+                 for row in mounts),'supersede_live_runtime')
+        protected = {self.plan['generation']['generationId'],self.plan['supersededBootstrap']['generationId']}
+        need(not protected.intersection(pinned_generations()),'supersede_reader_pinned')
+
+    def observe(self,params):
+        need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)
+             and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+        allowed = (params['runtimeSha'],)
+        runtime = running_runtime()
+        need(runtime['release'] in allowed,'runtime_changed')
+        if ROOT.exists():
+            directory(ROOT)
+            value,digest = read_pointer()
+        else:
+            need(not ROOT.is_symlink(),'root_symlink')
+            value,digest = None,None
+        need(running_runtime() == runtime,'runtime_changed')
+        return {'version':1,'kind':'europe-host-observation-v1','runtimeSha':runtime['release'],
+                'pointer':value,'pointerSha256':digest}
+
+    def pins(self):
+        directory(ROOT)
+        return {'version':1,'kind':'europe-reader-pins-v1','generations':pinned_generations()}
+
+    def verify_reference(self,params):
+        need(set(params) == {'runtimeSha','generation','nonce'} and
+             re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']) and
+             re.fullmatch(r'[a-f0-9]{32}',params['nonce']),'verify_input')
+        expected = reference(params['generation'])
+        directory(ROOT)
+        value,digest = read_pointer()
+        need(value is not None and value['current'] == expected,'verify_pointer')
+        runtime = running_runtime()
+        need(runtime['release'] == params['runtimeSha'],'runtime_changed')
+        result,headers = http_json(runtime['port'],'/api/catalog/search?market=europe&page=1&pageSize=1')
+        prepared = result.get('preparedEurope') or {}
+        need(result.get('ok') is True and type(result.get('total')) is int and result['total'] > 0
+             and prepared.get('generationId') == expected['generationId'] and prepared.get('manifestSha256') == expected['manifestSha256']
+             and headers.get('x-avtocena-europe-generation') == expected['generationId']
+             and headers.get('x-avtocena-europe-manifest') == expected['manifestSha256'],'served_generation')
+        need(read_pointer()[1] == digest and running_runtime() == runtime,'verification_changed')
+        return {'version':1,'kind':'europe-data-verification-v1','market':'europe','runtimeSha':runtime['release'],
+                'generationId':expected['generationId'],'manifestSha256':expected['manifestSha256'],
+                'nonce':params['nonce'],'pointerSha256':digest,'total':result['total'],'verified':True,
+                'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+
+    def retire(self,params):
+        need(self.plan is None and set(params) == {'generation','pointerSha256'},'retire_input')
+        target = reference(params['generation'])
+        need(isinstance(params['pointerSha256'],str) and SHA.fullmatch(params['pointerSha256']),'retire_pointer')
+        directory(ROOT)
+        # A follower can collect several queued generations in this session.
+        # Keep the same exclusive lock; every target still re-reads the pointer,
+        # current/rollback set and open-reader descriptors below.
+        if self.lock is None:
+            self.acquire_lock()
+        accepted,digest = read_pointer()
+        need(digest == params['pointerSha256'] and accepted is not None,'retire_pointer_changed')
+        protected = {row['generationId'] for row in (accepted['current'],accepted['rollback']) if row is not None}
+        need(target['generationId'] not in protected,'retire_protected')
+        need(target['generationId'] not in pinned_generations(),'retire_reader_pinned')
+        folder = ROOT / 'generations' / target['generationId']
+        if not folder.exists():
+            need(not folder.is_symlink(),'retire_symlink')
+            return {'removed':False,'alreadyAbsent':True,'generation':target}
+        directory(folder)
+        need(time.time() - folder.stat().st_mtime >= 3600,'retire_grace')
+        manifest = folder / 'GENERATION.json'
+        need(file_sha(manifest) == target['manifestSha256'],'retire_manifest')
+        files = list(folder.iterdir())
+        need(all(file.name in FILES for file in files),'retire_file_scope')
+        for file in files:
+            regular(file)
+        need(read_pointer()[1] == digest,'retire_pointer_changed')
+        removed = 0
+        for file in sorted(files,key=lambda file:file.name == 'GENERATION.json'):
+            removed += file.stat().st_size
+            file.unlink()
+        folder.rmdir()
+        sync_directory(folder.parent)
+        need(not folder.exists(),'retire_not_confirmed')
+        return {'removed':True,'alreadyAbsent':False,'generation':target,'removedBytes':removed}
+
+    def init(self, value):
+        need(self.plan is None,'sequence')
+        plan = validate_plan(value)
+        if 'supersededBootstrap' in plan:
+            self.acquire_runtime_lock()
+        directory(ROOT.parent)
+        directory(ROOT,create=True)
+        directory(ROOT / 'generations',create=True)
+        directory(ROOT / 'operations',create=True)
+        self.acquire_lock()
+        self.runtime = running_runtime()
+        need(self.runtime['release'] == plan['runtimeSha'],'runtime_changed')
+        previous,previous_sha = read_pointer()
+        need(previous_sha == plan['previousPointerSha256'],'pointer_changed')
+        if 'supersededBootstrap' in plan:
+            need(previous is not None and previous['current'] == plan['supersededBootstrap']
+                 and previous['rollback'] is None,'superseded_pointer')
+        else:
+            need(not plan['bootstrap'] or previous is None,'bootstrap_existing')
+        self.plan,self.previous,self.previous_sha = plan,previous,previous_sha
+        if 'supersededBootstrap' in plan:
+            self.assert_dormant_supersession()
+        self.destination = ROOT / 'generations' / plan['generation']['generationId']
+        need(not self.destination.is_symlink(),'generation_symlink')
+        self.staging = ROOT / 'generations' / ('.stage-' + plan['nonce'])
+        if self.destination.exists():
+            directory(self.destination)
+            need({file.name for file in self.destination.iterdir()} == {row['name'] for row in plan['files']},'generation_file_set')
+            for row in plan['files']:
+                need(regular(self.destination / row['name']).st_size == row['bytes'] and
+                     file_sha(self.destination / row['name']) == row['sha256'],'generation_existing_changed')
+                self.offsets[row['name']] = row['bytes']
+            self.ready = True
+        else:
+            directory(self.staging,create=True)
+            existing = {file.name for file in self.staging.iterdir()}
+            need(existing <= {row['name'] for row in plan['files']},'stage_file_set')
+            for row in plan['files']:
+                target = self.staging / row['name']
+                if target.exists():
+                    info = regular(target)
+                    need(info.st_size <= row['bytes'],'stage_size')
+                    if info.st_size == row['bytes']:
+                        need(file_sha(target) == row['sha256'],'stage_checksum')
+                        self.offsets[row['name']] = row['bytes']
+                    else:
+                        # An incomplete acknowledged transfer was never exposed.
+                        # Recreate only this private staging file from its exact
+                        # immutable saved object; no provider request is involved.
+                        target.unlink()
+        usage = os.statvfs(ROOT)
+        total = sum(row['bytes'] for row in plan['files'])
+        # Existing complete files were just hash-verified and need no second
+        # allocation. Incomplete staging files were reset above and must be
+        # uploaded from zero; retain the same fixed reserve in either case.
+        remaining = sum(row['bytes'] - self.offsets.get(row['name'],0) for row in plan['files'])
+        need(usage.f_bavail * usage.f_frsize >= remaining + RESERVE,'disk_space')
+        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
+        if self.journal.exists():
+            regular(self.journal,1024 ** 2)
+            prior = json.loads(self.journal.read_bytes())
+            same_previous = prior.get('plan') == plan and prior.get('previous') == previous and \
+                prior.get('previousPointerSha256') == previous_sha
+            # A rollback can restore the exact previous pointer and then lose
+            # its journal acknowledgement. Only that same pointer/plan and the
+            # fully verified immutable candidate can resume. An unknown or
+            # third pointer was already refused before any staging operation.
+            restored_before_journal = self.ready and prior.get('status') in ('dormant','published_unconfirmed','verified')
+            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
+                 or restored_before_journal),'journal_changed')
+        self.save('staging')
+        return {'version':1,'kind':'europe-data-stage-ready-v1','nonce':plan['nonce'],
+                'generation':plan['generation'],'bytes':total,'remainingUploadBytes':remaining,
+                'availableDiskBytes':usage.f_bavail * usage.f_frsize,
+                'ready':self.ready,'received':self.offsets}
+
+    def save(self,status):
+        return atomic_json(self.journal,{'version':1,'kind':'europe-host-operation-v1',
+            'plan':self.plan,'previous':self.previous,'previousPointerSha256':self.previous_sha,
+            'status':status,'at':datetime.datetime.now(datetime.timezone.utc).isoformat()},self.plan['nonce'])
+
+    def upload(self,params):
+        need(self.plan is not None and not self.ready and set(params) == {'name','offset','bytes','sha256'},'upload')
+        name = params['name']
+        row = next((item for item in self.plan['files'] if item['name'] == name),None)
+        offset = self.offsets.get(name,0)
+        need(row and type(params['offset']) is int and params['offset'] == offset
+             and type(params['bytes']) is int and 0 < params['bytes'] <= CHUNK
+             and offset + params['bytes'] <= row['bytes'] and SHA.fullmatch(params['sha256']),'upload_scope')
+        raw = sys.stdin.buffer.read(params['bytes'])
+        need(len(raw) == params['bytes'] and sha(raw) == params['sha256'],'upload_bytes')
+        path = self.staging / name
+        flags = os.O_WRONLY | os.O_NOFOLLOW | (os.O_CREAT | os.O_EXCL if offset == 0 else os.O_APPEND)
+        fd = os.open(path,flags,0o600)
+        try:
+            need(os.fstat(fd).st_size == offset,'upload_offset')
+            with os.fdopen(fd,'ab') as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+        except BaseException:
+            raise
+        self.offsets[name] = offset + len(raw)
+        if self.offsets[name] == row['bytes']:
+            need(file_sha(path) == row['sha256'],'upload_checksum')
+            path.chmod(0o400)
+        return {'name':name,'receivedBytes':self.offsets[name],'complete':self.offsets[name] == row['bytes']}
+
+    def finish(self):
+        need(self.plan is not None and not self.ready,'sequence')
+        for row in self.plan['files']:
+            need(self.offsets.get(row['name']) == row['bytes'] and file_sha(self.staging / row['name']) == row['sha256'],'file_incomplete')
+        manifest = json.loads((self.staging / 'GENERATION.json').read_bytes())
+        need(manifest.get('version') == 1 and manifest.get('kind') == 'europe-local-generation-v1'
+             and manifest.get('market') == 'europe' and 'minimumYear' in manifest and manifest['minimumYear'] is None
+             and manifest.get('generationId') == self.plan['generation']['generationId'],'manifest')
+        for name in ['query.sqlite','details.sqlite']:
+            database = sqlite3.connect('file:' + str(self.staging / name) + '?mode=ro&immutable=1',uri=True)
+            try:
+                need(database.execute('PRAGMA quick_check').fetchone() == ('ok',),'database_integrity')
+            finally:
+                database.close()
+        need(read_pointer()[1] == self.previous_sha,'pointer_changed')
+        need(running_runtime() == self.runtime,'runtime_changed')
+        os.rename(self.staging,self.destination)
+        sync_directory(self.destination.parent)
+        self.ready = True
+        self.save('prepared')
+        return {'version':1,'kind':'europe-data-prepared-v1','generation':self.plan['generation'],'verified':True}
+
+    def publish(self):
+        need(self.ready and not self.published,'sequence')
+        need(read_pointer()[1] == self.previous_sha and running_runtime() == self.runtime,'publication_changed')
+        if 'supersededBootstrap' in self.plan:
+            self.assert_dormant_supersession()
+            need(read_pointer()[1] == self.previous_sha and running_runtime() == self.runtime,'publication_changed')
+        self.next = pointer({'version':1,'kind':'europe-local-accepted-v1','market':'europe',
+                             'current':self.plan['generation'],
+                             'rollback':None if self.plan['bootstrap'] or self.previous is None else self.previous['current']})
+        self.next_sha = atomic_json(ROOT / 'accepted.json',self.next,self.plan['nonce'])
+        self.published = True
+        self.save('dormant' if self.plan['bootstrap'] else 'published_unconfirmed')
+        return {'version':1,'kind':'europe-data-published-v1','generation':self.plan['generation'],
+                'pointerSha256':self.next_sha,'bootstrap':self.plan['bootstrap']}
+
+    def verify(self):
+        need(self.published and not self.plan['bootstrap'],'sequence')
+        need(read_pointer()[1] == self.next_sha and running_runtime() == self.runtime,'verification_changed')
+        value,headers = http_json(self.runtime['port'],'/api/catalog/search?market=europe&page=1&pageSize=1')
+        prepared = value.get('preparedEurope') or {}
+        expected = self.plan['generation']
+        need(value.get('ok') is True and type(value.get('total')) is int and value['total'] > 0
+             and prepared.get('generationId') == expected['generationId'] and prepared.get('manifestSha256') == expected['manifestSha256']
+             and headers.get('x-avtocena-europe-generation') == expected['generationId']
+             and headers.get('x-avtocena-europe-manifest') == expected['manifestSha256'],'served_generation')
+        need(read_pointer()[1] == self.next_sha and running_runtime() == self.runtime,'verification_changed')
+        self.save('verified')
+        return {'version':1,'kind':'europe-data-verification-v1','market':'europe','runtimeSha':self.runtime['release'],
+                'generationId':expected['generationId'],'manifestSha256':expected['manifestSha256'],
+                'nonce':self.plan['nonce'],'pointerSha256':self.next_sha,'total':value['total'],'verified':True,
+                'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+
+    def rollback(self):
+        need(self.published and read_pointer()[1] == self.next_sha,'rollback_changed')
+        if 'supersededBootstrap' in self.plan:
+            need(running_runtime() == self.runtime,'rollback_runtime_changed')
+            self.assert_dormant_supersession()
+        if self.previous is None:
+            (ROOT / 'accepted.json').unlink()
+            sync_directory(ROOT)
+            need(read_pointer() == (None,None),'rollback_readback')
+        else:
+            atomic_json(ROOT / 'accepted.json',self.previous,self.plan['nonce'])
+            need(read_pointer()[0] == self.previous,'rollback_readback')
+        self.published = False
+        self.save('rolled_back')
+        return {'rolledBack':True,'generation':None if self.previous is None else self.previous['current']}
+
+    def close(self):
+        if self.lock is not None:
+            os.close(self.lock)
+            self.lock = None
+        if self.runtime_lock is not None:
+            os.close(self.runtime_lock)
+            self.runtime_lock = None
+        return {'closed':True}
+
+def main():
+    session = Session()
+    print(json.dumps({'version':1,'kind':'europe-host-ready-v1'}),flush=True)
+    sequence = 0
+    try:
+        for raw in sys.stdin.buffer:
+            need(len(raw) <= 1024 ** 2,'input_size')
+            request = json.loads(raw)
+            need(set(request) == {'id','method','params'} and request['id'] == sequence + 1,'protocol')
+            sequence += 1
+            method,params = request['method'],request['params']
+            need(method in {'init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'},'method')
+            result = getattr(session,method)(params) if method in {'init','upload','observe','verify_reference','retire'} else getattr(session,method)()
+            print(json.dumps({'id':sequence,'ok':True,'result':result},separators=(',',':')),flush=True)
+            if method == 'close':
+                return
+    except BaseException as error:
+        code = str(error)
+        if not re.fullmatch(r'europe_host_[a-z0-9_]+',code):
+            code = 'europe_host_failed'
+        print(json.dumps({'id':sequence,'ok':False,'error':code}),flush=True)
+        raise SystemExit(1)
+    finally:
+        session.close()
+
+if __name__ == '__main__':
+    main()

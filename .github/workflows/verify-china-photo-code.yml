@@ -52,6 +52,11 @@ on:
       - tests/helpers/green-live-browser-production.mjs
       - tests/catalog-next-green-live-browser-production.test.mjs
       - .github/workflows/catalog-next-green-browser-diagnostic.yml
+      - scripts/catalog-next/europe-*.mjs
+      - scripts/catalog-next/europe-data-host.py
+      - scripts/lib/auto-api-mobilede-client.mjs
+      - .github/operations/catalog-next/europe-serving-plan.json
+      - tests/catalog-next-europe-*.test.py
       - scripts/catalog-next/uae-local-code-*.mjs
       - scripts/catalog-next/uae-local-live.mjs
       - scripts/catalog-next/uae-data-host.py
@@ -202,6 +207,7 @@ jobs:
           python3 -I -B tests/catalog-next-georgia-release-host.test.py
           python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
           python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py
+          python3 -I -B tests/catalog-next-europe-release-host.test.py
       - name: Checkout and verify the exact isolated code candidate
         run: |
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
@@ -261,7 +267,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
           JS
       - name: Prepare Chromium for the required runtime browser fixture
-        if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         run: |
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
@@ -444,6 +450,22 @@ jobs:
           const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
           const proof=await readGreenLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved EUROPE catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_CODE_SHA"
+          node --import tsx tests/browser/europe-local-reader.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readEuropeLocalFixtures} from './scripts/catalog-next/europe-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readEuropeLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/europe-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved UAE catalog and detail with controlled real components
         if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
@@ -1199,6 +1221,18 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/*.png
             catalog-next-green-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve EUROPE controlled fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: europe-local-code-evidence
+          path: |
+            ${{ runner.temp }}/europe-local-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/*.png
+            catalog-next-europe-local-browser.json
           if-no-files-found: error
           retention-days: 14
       - name: Preserve UAE controlled fixture and actual live evidence

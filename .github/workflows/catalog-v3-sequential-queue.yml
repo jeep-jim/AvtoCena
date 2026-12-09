@@ -71,7 +71,8 @@ jobs:
 
   europe:
     needs: [plan, uae]
-    if: always() && needs.plan.result == 'success'
+    # Direct Europe collection was retired when the owner purchased Auto API.
+    if: ${{ false }}
     uses: ./.github/workflows/catalog-v3-market-10k-reusable.yml
     with:
       market: europe

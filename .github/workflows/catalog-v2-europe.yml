@@ -1,23 +1,11 @@
-name: Catalog V3 · Europe · 10k
-run-name: Catalog V3 · Europe · 10k · ${{ github.sha }}
-
+name: Retired Europe parser · purchased feed replaces direct collection
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/market-runs/europe"
-
-# Automatic scheduling lives only in catalog-v3-sequential-queue.yml.
 permissions:
   contents: read
-
 jobs:
-  europe:
-    uses: ./.github/workflows/catalog-v3-market-10k-reusable.yml
-    with:
-      market: europe
-      display_name: Европа
-      reset_cursor: ${{ github.event_name != 'schedule' }}
-      priority_target: "500"
-    secrets: inherit
+  retired:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Explain replacement
+        run: echo 'Europe direct parsers are retired. The purchased feed is managed by catalog-next-europe-cycle.yml every 48 elapsed hours.'

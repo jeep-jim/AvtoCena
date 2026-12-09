@@ -1,0 +1,101 @@
+name: Refresh independent EUROPE catalog
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-europe-cycle.json]
+  schedule:
+    # Check elapsed 48 hours. An hourly clock avoids day-of-month resets and
+    # a delayed prior run accidentally turning the cadence into three days.
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Exact reviewed main controller commit
+        required: true
+        type: string
+  workflow_run:
+    workflows: ['Publish reviewed catalog code with accepted China data']
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-next-europe
+  cancel-in-progress: false
+  queue: max
+jobs:
+  cycle:
+    if: >-
+      github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+      && github.run_attempt == '1'
+      && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success'
+         && github.event.workflow_run.head_branch == 'main'
+         && github.event.workflow_run.head_repository.id == 1289722938))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact invocation and EUROPE publication contracts before credentials
+        run: |
+          node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --verify
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-*.test.mjs
+          python3 -I -B tests/catalog-next-europe-data-host.test.py
+      - name: Check out the exact reviewed EUROPE runtime and unchanged formulas
+        run: node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --checkout
+      - name: Verify real producer to runtime contract before provider or host contact
+        run: |
+          EUROPE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/europe-serving-plan.json')).runtimeSha")
+          EUROPE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/europe-runtime-$EUROPE_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-runtime-integration.test.mjs
+      - name: Prepare full paid mobile.de data or finalize the installed EUROPE generation
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          MOBILEDE_KEY: ${{ secrets.AUTO_API_MOBILEDE_KEY }}
+          ENCAR_KEY: ${{ secrets.AUTO_API_ENCAR_KEY }}
+          CHE168_KEY: ${{ secrets.AUTO_API_CHE168_KEY }}
+          DUBICARS_KEY: ${{ secrets.AUTO_API_DUBICARS_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const expected='d3e4b6434e4f1531917218566f8229dbfe8fb40bbc8f6ef9218078cbb79a23ef';
+          const key=['MOBILEDE_KEY','ENCAR_KEY','CHE168_KEY','DUBICARS_KEY'].map(name=>process.env[name]||'')
+            .find(value=>value.length>0 && createHash('sha256').update(value).digest('hex')===expected);
+          if(!key || /[\r\n]/.test(key))throw Error('europe_configured_credential_missing');
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/europe-provider.env','AUTO_API_MOBILEDE_KEY='+key+'\n',{mode:0o600});
+          JS
+          set -a
+          source "$RUNNER_TEMP/europe-provider.env"
+          set +a
+          rm "$RUNNER_TEMP/europe-provider.env"
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --finalize
+          else
+            node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --cycle
+          fi
+      - name: Save bounded aggregate result without private supplier data
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-europe-cycle
+          path: catalog-next-europe-cycle-report.json
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,3 +1,4 @@
+import {projectEuropeDailyRelease} from './europe-daily-release-projection.mjs';
 import {projectGeorgiaRecommendationsDailyRelease} from './georgia-recommendations-daily-release-projection.mjs';
 import assert from 'node:assert/strict';
 // Exact reviewed additive Georgia installer blocks. Reversing only these
@@ -26,7 +27,7 @@ export function projectJapanDriveDailyRelease(value){
 // Gallery adds only an exact family import. Restore that one reviewed line
 // before applying the unchanged drive, recommendations and installer checks.
 export function projectGeorgiaGalleryDailyRelease(value){
- let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ let source=projectEuropeDailyRelease(value);
  const before="import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './japan-drive-code-scope.mjs';\n";
  const after="import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './georgia-gallery-code-scope.mjs';\n";
  if(source.includes("from './georgia-gallery-code-scope.mjs'")){

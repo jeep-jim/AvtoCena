@@ -1,21 +1,11 @@
-name: Catalog refresh europe
+name: Retired Europe parser · purchased feed replaces direct collection
 on:
   workflow_dispatch:
-  schedule:
-    # 00:00 Asia/Novokuznetsk (UTC+7); existing source/cadence guards remain.
-    - cron: "0 17 * * *"
-  push:
-    branches: [main]
-    paths: ['.github/market-runs/europe-refresh.json']
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: catalog-refresh-europe
-  cancel-in-progress: false
 jobs:
-  refresh:
-    uses: ./.github/workflows/catalog-market-refresh.yml
-    with:
-      market: europe
-    secrets: inherit
+  retired:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Explain replacement
+        run: echo 'Europe direct parsers are retired. The purchased feed is managed by catalog-next-europe-cycle.yml every 48 elapsed hours.'

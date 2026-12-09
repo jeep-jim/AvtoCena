@@ -1,3 +1,5 @@
+import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
+import {EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady} from './europe-local-code-scope.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,japanDriveCountBindingReady} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
@@ -149,9 +151,10 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
  const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
  need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
- const servingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ const publishedServingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ const {servingCodePlan,europeServingCodePlan}=unwrapEuropeServingPlan(publishedServingCodePlan);
  need(isGeorgiaLocalProfile(servingCodePlan),'serving_plan_profile');
- const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
+ const inheritedRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
   isJapanDrivePageFillProfile(servingCodePlan)?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]
    :isJapanDriveCountProfile(servingCodePlan)?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]
    :isGeorgiaGalleryProfile(servingCodePlan)?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]
@@ -161,6 +164,7 @@ export async function readGeorgiaCyclePlans(root=ROOT){
    :georgiaFilterBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
+ const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,europeServingCodePlan?[...inheritedRuntimeShas,europeServingCodePlan.runtimeSha]:inheritedRuntimeShas);
  return {plan,preparationPlan,servingRuntimeShas};
 }
 
@@ -503,7 +507,7 @@ function pickCycleResult(value){
  if(/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(value.generationId??''))result.generationId=value.generationId;
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
- if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaGalleryBindingReady()?[GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(europeLocalBindingReady()?[EUROPE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaGalleryBindingReady()?[GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;

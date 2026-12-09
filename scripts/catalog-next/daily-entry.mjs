@@ -1,3 +1,4 @@
+import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,isEuropeLocalProfile} from './europe-local-code-scope.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_RETAINED_SERVING_PLAN} from './georgia-gallery-code-scope.mjs';
@@ -124,6 +125,10 @@ export async function readChinaDailyPlans(root = ROOT) {
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const latestCodePlan=codePlan;
+  const europe=isEuropeLocalProfile(latestCodePlan);
+  if(latestCodePlan?.codeScope===EUROPE_LOCAL_CODE_SCOPE)need(europe,'europe_plan_profile');
+  if(europe)codePlan=EUROPE_LOCAL_RETAINED_SERVING_PLAN;
   const georgia = codePlan?.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
   const gallery=isGeorgiaGalleryProfile(codePlan);
   if(gallery)need(isGeorgiaRecommendationsProfile(GEORGIA_GALLERY_RETAINED_SERVING_PLAN)
@@ -204,6 +209,7 @@ export async function readChinaDailyPlans(root = ROOT) {
       && successor.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
   }
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
+    ...(europe ? [latestCodePlan] : []),
     ...(retainedPlan === undefined ? [] : [retainedPlan]),
     ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
     ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan]),

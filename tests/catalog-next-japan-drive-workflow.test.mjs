@@ -4,11 +4,15 @@ import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+import {isJapanSharedLinksFamilyProfile,galleryJapanSharedLinksExactSourceProof as japanSharedLinksFamilyExactSourceProof}
+ from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
+import {isEuropeLocalProfile} from '../scripts/catalog-next/europe-local-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_RUNTIME,japanDriveBindingReady}
  from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,isJapanDriveCountProfile,japanDriveCountBindingReady}
  from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
-import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,
+import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,JAPAN_DRIVE_PAGE_FILL_CODE_PATHS,
  isJapanDrivePageFillProfile,japanDrivePageFillBindingReady}
  from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import {runJapanSharedLinksLiveRuntimeFixture}
@@ -114,15 +118,28 @@ test('completed cleanup CI remains exact and future host changes are still cover
  assert.equal(gitBlob(await read('scripts/catalog-next/release123-cleanup-entry.mjs')),'1c50e7dd197934c4c09b80fbd0e76624c42f6851');
 });
 
-test('pressure fixture accepts the selected drive successor and still rejects a different runtime checkout',async()=>{
+test('pressure fixture retains exact drive successors and rejects a different runtime checkout or foreign selected market',async()=>{
  const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
  assert.equal(isJapanDriveCountProfile(JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN),true,'the accepted count profile stays bound');
- const selected=isJapanDrivePageFillProfile(plan)?JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
- assert.equal(isJapanDrivePageFillProfile(plan)||isJapanDriveCountProfile(plan),true);
- await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:await fs.realpath(root)}}),{
-  name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,
-  expected:selected.runtimeSha,operator:'strictEqual',
- });
+ const runtime=await fs.realpath(root),exact=JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,
+  pageFill={...JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,runtimeSha:exact.runtimeSha,runtimeTree:exact.runtimeTree,
+   retainedRuntime:exact.retainedRuntime,runtimeDiffSha256:exact.runtimeDiffSha256,runtimeFiles:[...JAPAN_DRIVE_PAGE_FILL_CODE_PATHS]};
+ assert.equal(isJapanDrivePageFillProfile(pageFill),true);
+ for(const retained of [JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,pageFill]){
+  const selected=japanSharedLinksFamilyExactSourceProof(retained);
+  const run=vm.runInNewContext('('+String(runJapanSharedLinksLiveRuntimeFixture)+')',{
+   fs:{realpath:fs.realpath,readFile:async file=>{assert.equal(file,path.join(runtime,'.github/operations/catalog-next/china-code-serving-plan.json'));return JSON.stringify(retained);}},
+   ROOT:runtime,path,assert,execFileSync,isJapanSharedLinksFamilyProfile,japanSharedLinksFamilyExactSourceProof,
+  });
+  await assert.rejects(run({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
+   name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,
+   expected:selected.runtimeSha,operator:'strictEqual',
+  });
+ }
+ assert.equal(isJapanDrivePageFillProfile(plan)||isJapanDriveCountProfile(plan)||isEuropeLocalProfile(plan),true);
+ const expected=isEuropeLocalProfile(plan)?{name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_exact_profile/}
+  :{name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,expected:japanSharedLinksFamilyExactSourceProof(plan).runtimeSha,operator:'strictEqual'};
+ await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:runtime}}),expected);
 });
 
 test('pressure fixture passes the selected source through its real setup call to the loopback health response',async()=>{

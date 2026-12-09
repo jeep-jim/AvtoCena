@@ -1,3 +1,4 @@
+import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_CODE_PATHS, EUROPE_LOCAL_RETAINED_SERVING_PLAN, EUROPE_LOCAL_PRICING_PATHS, isEuropeLocalProfile, europeLocalPricingProofPassed, verifyEuropeLocalPricingProjection} from './europe-local-code-scope.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, georgiaLocalRetainedServingPlan, georgiaLocalProtectedExceptions, georgiaLocalPricingExceptions, GEORGIA_LOCAL_PRICING_PATHS, isGeorgiaLocalProfile, georgiaLocalPricingProofPassed, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, GREEN_LOCAL_RETAINED_SERVING_PLAN, GREEN_LOCAL_PRICING_PATHS, isGreenLocalProfile, greenLocalPricingProofPassed, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, KOREA_LOCAL_RETAINED_SERVING_PLAN, KOREA_LOCAL_PRICING_PATHS, isKoreaLocalProfile, koreaLocalPricingProofPassed, verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
@@ -207,6 +208,7 @@ export function servingPricingCompatibilityPassed(proof, plan) {
   if (plan.codeScope === GEORGIA_LOCAL_CODE_SCOPE) return georgiaLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === GREEN_LOCAL_CODE_SCOPE) return greenLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === UAE_LOCAL_CODE_SCOPE) return uaeLocalPricingProofPassed(proof, plan);
+  if (plan.codeScope === EUROPE_LOCAL_CODE_SCOPE) return europeLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === KOREA_LOCAL_CODE_SCOPE) return koreaLocalPricingProofPassed(proof, plan);
   let admitted;
   try { admitted = japanAdmittedPricingRequired(plan); } catch { return false; }
@@ -244,19 +246,22 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     ? new Set([...allowedCrmJapanPhoto, ...japanStabilityCompatibilityPaths(servingPlan)]) : null;
   const korea = servingPlan.codeScope === KOREA_LOCAL_CODE_SCOPE;
   const uae = servingPlan.codeScope === UAE_LOCAL_CODE_SCOPE;
+  const europe = servingPlan.codeScope === EUROPE_LOCAL_CODE_SCOPE;
   const georgia = servingPlan.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
   need(!georgia || isGeorgiaLocalProfile(servingPlan), 'georgia_scope');
   const green = servingPlan.codeScope === GREEN_LOCAL_CODE_SCOPE;
   need(!green || isGreenLocalProfile(servingPlan), 'green_scope');
   need(!korea || isKoreaLocalProfile(servingPlan), 'korea_scope');
   need(!uae || isUaeLocalProfile(servingPlan), 'uae_scope');
+  need(!europe || isEuropeLocalProfile(servingPlan), 'europe_scope');
   const allowedKorea = new Set([...KOREA_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...KOREA_LOCAL_CODE_PATHS]);
   const allowedUae = new Set([...UAE_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...UAE_LOCAL_CODE_PATHS]);
+  const allowedEurope = new Set([...EUROPE_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...EUROPE_LOCAL_CODE_PATHS]);
   const allowedGeorgia = new Set([...georgiaLocalRetainedServingPlan(servingPlan).pricingToServingFiles, ...georgiaLocalCodePaths(servingPlan)]);
   const allowedGreen = new Set([...GREEN_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...GREEN_LOCAL_CODE_PATHS]);
   const files = servingPlan.pricingToServingFiles;
   need(Array.isArray(files) && new Set(files).size === files.length && files.every(name =>
-    typeof name === 'string' && (georgia ? allowedGeorgia.has(name) : green ? allowedGreen.has(name) : uae ? allowedUae.has(name) : korea ? allowedKorea.has(name)
+    typeof name === 'string' && (europe ? allowedEurope.has(name) : georgia ? allowedGeorgia.has(name) : green ? allowedGreen.has(name) : uae ? allowedUae.has(name) : korea ? allowedKorea.has(name)
       : servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE ? allowedJapanStability.has(name)
       : servingPlan.codeScope === JAPAN_PAGINATION_CODE_SCOPE ? allowedJapanPagination.has(name)
       : servingPlan.codeScope === CRM_JAPAN_PHOTO_CODE_SCOPE ? allowedCrmJapanPhoto.has(name)
@@ -309,6 +314,17 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     const greenLocalPricingProjection = await verifyGreenLocalPricingProjection({git,plan:servingPlan});
     pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
       retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,greenLocalPricingProjection};
+  } else if (europe) {
+    const retained = EUROPE_LOCAL_RETAINED_SERVING_PLAN;
+    need(String(git(['rev-parse', retained.runtimeSha + '^{tree}'])).trim() === retained.runtimeTree,
+      'europe_retained_tree');
+    const retainedDiff = git(['diff','--binary','--full-index','--no-ext-diff','--no-renames',pricingPlan.runtimeSha,retained.runtimeSha]);
+    need(hash(retainedDiff) === retained.pricingToServingDiffSha256, 'europe_retained_pricing_binding');
+    git(['diff','--quiet','--no-ext-diff',retained.runtimeSha,servingPlan.runtimeSha,'--',...CHINA_PROTECTED_PRICING_PATHS,
+      ...EUROPE_LOCAL_PRICING_PATHS.map(file => ':(exclude,literal)' + file)]);
+    const europeLocalPricingProjection = await verifyEuropeLocalPricingProjection({git,plan:servingPlan});
+    pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
+      retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,europeLocalPricingProjection};
   } else if (uae) {
     const retained = UAE_LOCAL_RETAINED_SERVING_PLAN;
     need(String(git(['rev-parse', retained.runtimeSha + '^{tree}'])).trim() === retained.runtimeTree,
@@ -350,7 +366,7 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     git(['diff', '--quiet', '--no-ext-diff', pricingPlan.runtimeSha, servingPlan.runtimeSha, '--', ...CHINA_PROTECTED_PRICING_PATHS]);
   }
   const typeOnlyChecks = [];
-  if (changed.includes(typeOnlyPath) && !korea && !uae && !green && !georgia) {
+  if (changed.includes(typeOnlyPath) && !korea && !uae && !europe && !green && !georgia) {
     // This one reader annotation fixes a union inference error. It may change
     // TypeScript declarations, but the emitted executable code must be byte
     // identical. Formula, request or fallback changes cannot use this exception.

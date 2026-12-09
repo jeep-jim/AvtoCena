@@ -1,3 +1,5 @@
+import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, isEuropeLocalProfile, europeLocalSourceProofPassed, checkedEuropeLocalTarget, checkedEuropeServerTimingObservation} from './europe-local-code-scope.mjs';
+import {readEuropeLocalFixtures, europeLocalFixtureProofPassed, europeLocalLiveAcceptancePassed} from './europe-local-code-browser.mjs';
 import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile as isGeorgiaRecommendationsProfile} from './georgia-gallery-code-scope.mjs';
 import {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
@@ -205,7 +207,15 @@ function decode(value, limit = 256 * 1024) {
 /** Authenticated host bytes remain private to the controller. The existing
  * immutable manifest/oracle and all seven local files must match the accepted
  * reference. Only the candidate UI revision may change in the reused oracle. */
-export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeManifestBytes = false, includeKorea = false, includeUae = false, includeGreen = false, includeGeorgia = false} = {}) {
+const europePreservedTargets = value => ({
+  preservedKoreaTarget:checkedKoreaLocalTarget(value.preservedKoreaTarget),
+  preservedUaeTarget:checkedUaeLocalTarget(value.preservedUaeTarget),
+  preservedGreenTarget:checkedGreenLocalTarget(value.preservedGreenTarget),
+  preservedGeorgiaTarget:checkedGeorgiaLocalTarget(value.preservedGeorgiaTarget),
+});
+const europePreservedPassed = Object.freeze(['retainedKoreaPointerPassed','retainedUaePointerPassed',
+  'retainedGreenPointerPassed','retainedGeorgiaPointerPassed']);
+export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeManifestBytes = false, includeKorea = false, includeUae = false, includeEurope = false, includeGreen = false, includeGeorgia = false} = {}) {
   const current = validateChinaGenerationReference(previous, {requireAccepted: true});
   need(value && HASH.test(value.previousPlanSha256 ?? '') && HASH.test(value.previousOracleSha256 ?? '')
     && /^[a-f0-9]{40}$/.test(runtimeSha ?? '') && runtimeSha !== current.runtimeSha, 'code_preflight');
@@ -245,6 +255,7 @@ export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeM
     generationFiles: value.generationFiles.map(row => ({...row})), generation,
     ...(includeManifestBytes ? {generationManifestBytes: manifestRaw} : {}),
     ...(includeKorea ? {koreaTarget:checkedKoreaLocalTarget(value.koreaTarget)} : {}),
+    ...(includeEurope ? {europeTarget:checkedEuropeLocalTarget(value.europeTarget),...europePreservedTargets(value)} : {}),
     ...(includeUae ? {uaeTarget:checkedUaeLocalTarget(value.uaeTarget),
       preservedKoreaTarget:checkedKoreaLocalTarget(value.preservedKoreaTarget)} : {}),
     ...(includeGeorgia ? {georgiaTarget:checkedGeorgiaLocalTarget(value.georgiaTarget),
@@ -300,11 +311,12 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     const codeUpdate = mode === 'code-update';
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
+    const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
     const georgia = codeUpdate && isGeorgiaLocalProfile(servingPlan);
     const green = codeUpdate && isGreenLocalProfile(servingPlan);
     const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
-    const observedTiming = georgia || green || uae || korea || observedJapanTiming;
-    const timingPolicy = georgia ? GEORGIA_LOCAL_TIMING_POLICY : green ? GREEN_LOCAL_TIMING_POLICY : uae ? UAE_LOCAL_TIMING_POLICY : korea ? KOREA_LOCAL_TIMING_POLICY : JAPAN_OBSERVED_TIMING_POLICY;
+    const observedTiming = europe || georgia || green || uae || korea || observedJapanTiming;
+    const timingPolicy = europe ? EUROPE_LOCAL_TIMING_POLICY : georgia ? GEORGIA_LOCAL_TIMING_POLICY : green ? GREEN_LOCAL_TIMING_POLICY : uae ? UAE_LOCAL_TIMING_POLICY : korea ? KOREA_LOCAL_TIMING_POLICY : JAPAN_OBSERVED_TIMING_POLICY;
     const stabilityCodeUpdate = codeUpdate && servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE;
     const paginationCodeUpdate = codeUpdate && (servingPlan.codeScope === JAPAN_PAGINATION_CODE_SCOPE || stabilityCodeUpdate);
     const photoRetryCodeUpdate = codeUpdate && (servingPlan.codeScope === CRM_JAPAN_PHOTO_CODE_SCOPE || paginationCodeUpdate);
@@ -335,6 +347,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       // build. Missing/failed evidence stops this exact scope before host contact.
       if (korea) await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (uae) await readUaeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
+      if (europe) await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (georgia) await readGeorgiaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (green) await readGreenLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (paginationCodeUpdate) await readJapanPaginationFixture(path.join(temporary, 'japan-pagination24-browser-report.json'),
@@ -350,8 +363,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         await guard(); await progress('code_verify_accepted_host_files');
         session = await use.openSession({root, directory, privateKey});
         codePreflight = checkedChinaCodePreflight(await session.call('code_preflight', {previousAccepted: previous,
-          ...(korea?{koreaLocal:true}:{}),...(uae?{uaeLocal:true}:{}),...(green?{greenLocal:true}:{}),...(georgia?{georgiaLocal:true}:{})}),
-          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea,includeUae:uae,includeGreen:green,includeGeorgia:georgia});
+          ...(europe?{europeLocal:true}:{}),...(korea?{koreaLocal:true}:{}),...(uae?{uaeLocal:true}:{}),...(green?{greenLocal:true}:{}),...(georgia?{georgiaLocal:true}:{})}),
+          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea,includeUae:uae,includeEurope:europe,includeGreen:green,includeGeorgia:georgia});
         oracle = codePreflight.oracle;
         await fs.writeFile(oraclePath, JSON.stringify(oracle) + '\n', {mode: 0o600, flag: 'wx'});
         if (crmCodeUpdate) {
@@ -393,6 +406,11 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             && koreaLocalFixtureProofPassed(imageReceipt.koreaLocalFixtures,servingPlan), 'korea_image_scope');
           need(equal(await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.koreaLocalFixtures), 'korea_fixture_binding');
         } else need(!Object.hasOwn(imageReceipt,'koreaLocalReviewedSource') && !Object.hasOwn(imageReceipt,'koreaLocalFixtures'), 'korea_image_scope');
+        if (europe) {
+          need(europeLocalSourceProofPassed(imageReceipt.europeLocalReviewedSource,servingPlan)
+            && europeLocalFixtureProofPassed(imageReceipt.europeLocalFixtures,servingPlan), 'europe_image_scope');
+          need(equal(await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.europeLocalFixtures), 'europe_fixture_binding');
+        } else need(!Object.hasOwn(imageReceipt,'europeLocalReviewedSource') && !Object.hasOwn(imageReceipt,'europeLocalFixtures'), 'europe_image_scope');
         if (uae) {
           need(uaeLocalSourceProofPassed(imageReceipt.uaeLocalReviewedSource,servingPlan)
             && uaeLocalFixtureProofPassed(imageReceipt.uaeLocalFixtures,servingPlan), 'uae_image_scope');
@@ -554,6 +572,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           ...(japanCountAcceptance(servingPlan) === undefined ? {} : {countAcceptance: japanCountAcceptance(servingPlan)}),
           ...(observedTiming ? {acceptancePolicy:timingPolicy} : {}),
           ...(korea?{koreaTarget:codePreflight.koreaTarget}:{}),
+          ...(europe?{europeTarget:codePreflight.europeTarget,...europePreservedTargets(codePreflight)}:{}),
           ...(uae?{uaeTarget:codePreflight.uaeTarget,preservedKoreaTarget:codePreflight.preservedKoreaTarget}:{}),
           ...(georgia?{georgiaTarget:codePreflight.georgiaTarget,preservedKoreaTarget:codePreflight.preservedKoreaTarget,
             preservedGreenTarget:codePreflight.preservedGreenTarget,preservedUaeTarget:codePreflight.preservedUaeTarget,georgiaBundledKnowledge:codePreflight.georgiaBundledKnowledge}:{}),
@@ -628,6 +647,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       if (korea) need(functional.korea?.generationId === plan.koreaTarget.generationId
         && functional.korea?.manifestSha256 === plan.koreaTarget.manifestSha256
         && ['catalogPassed','historyPassed','inspectionPassed'].every(key=>functional.korea[key]===true), 'korea_candidate_functional');
+      if (europe) need(functional.europe?.generationId === plan.europeTarget.generationId
+        && functional.europe?.manifestSha256 === plan.europeTarget.manifestSha256
+        && ['catalogPassed','identityPassed',...europePreservedPassed].every(key=>functional.europe[key]===true)
+        && equal(europePreservedTargets(functional.europe),europePreservedTargets(plan)),'europe_candidate_functional');
       if (uae) need(functional.uae?.generationId === plan.uaeTarget.generationId
         && functional.uae?.manifestSha256 === plan.uaeTarget.manifestSha256
         && ['catalogPassed','identityPassed','retainedKoreaPointerPassed'].every(key=>functional.uae[key]===true)
@@ -647,6 +670,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
       const speed = await session.call('speed');
       const serverTiming = georgia ? checkedGeorgiaServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : green ? checkedGreenServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
+        : europe ? checkedEuropeServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : uae ? checkedUaeServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : korea ? checkedKoreaServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;
@@ -671,7 +695,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             path.join(browserDirectory, 'docs/operations/2026-11-11-accepted-browser-speed-baseline.json'));
           const marker = path.join(browserDirectory, 'marker.json');
           await fs.writeFile(marker, JSON.stringify({release: candidate.runtimeSha,
-            phase: georgia ? 'independent-georgia-functional' : green ? 'independent-green-functional' : uae ? 'independent-uae-functional' : korea ? 'independent-korea-functional' : observedJapanTiming ? 'independent-japan-functional' : 'independent-china-daily',
+            phase: europe ? 'independent-europe-functional' : georgia ? 'independent-georgia-functional' : green ? 'independent-green-functional' : uae ? 'independent-uae-functional' : korea ? 'independent-korea-functional' : observedJapanTiming ? 'independent-japan-functional' : 'independent-china-daily',
             verifyPartnerBudgets: false, enforceSpeed: !observedTiming,
             ...(observedTiming ? {timingPolicy} : {})}), {mode: 0o600, flag: 'wx'});
           const browserEnv = {...childEnv(), CHROME_BIN: environment.CHROME_BIN, PLAYWRIGHT_MODULE: environment.PLAYWRIGHT_MODULE,
@@ -699,7 +723,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
           } else {
             // The own-market report will be the actual timing evidence. No
             // successful broad browser benchmark is invented for this policy.
-            details = {version: 1, kind: georgia ? 'georgia-code-browser-details-v1' : green ? 'green-code-browser-details-v1' : uae ? 'uae-code-browser-details-v1' : korea ? 'korea-code-browser-details-v1' : 'japan-code-browser-details-v1', passed: false,
+            details = {version: 1, kind: europe ? 'europe-code-browser-details-v1' : georgia ? 'georgia-code-browser-details-v1' : green ? 'green-code-browser-details-v1' : uae ? 'uae-code-browser-details-v1' : korea ? 'korea-code-browser-details-v1' : 'japan-code-browser-details-v1', passed: false,
               release: candidate.runtimeSha, nonce, generationManifestSha256: candidate.generationManifestSha256,
               timingPolicy, speedGateRequired: false, speedPassed: null,
               timingObserved: false, retainedChinaOraclePassed: true, unrelatedBrowserBenchmarksExecuted: false,
@@ -805,6 +829,29 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
               preservedKoreaTarget:plan.preservedKoreaTarget,preservedUaeTarget:plan.preservedUaeTarget,
               retainedKoreaPointerPassed:true,retainedUaePointerPassed:true,
               precedingSpeedReportSha256:hash(raw),greenReport:raw.toString('base64'),greenReportSha256:hash(raw)})+'\n');
+            need(detailsRaw.length <= 256*1024,'browser_details_size');
+            await fs.writeFile(detailsPath,detailsRaw,{mode:0o600});
+          }
+          if (europe) {
+            await activeGuard(); await progress('code_europe_browser');
+            const output=path.join(browserDirectory,'europe-local-browser.json');
+            const startedAt=new Date().toISOString(),oracleSha256=hash(await fs.readFile(oraclePath));
+            const exit=await use.runChild({root,script:path.join(root,'scripts/catalog-next/europe-local-live.mjs'),
+              args:[],cwd:browserDirectory,env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,
+                VERIFICATION_NONCE:nonce,EUROPE_GENERATION_ID:plan.europeTarget.generationId,
+                EUROPE_MANIFEST_SHA256:plan.europeTarget.manifestSha256,
+                ...Object.fromEntries(['Korea','Uae','Green','Georgia'].flatMap(name=>[
+                  ['PRESERVED_'+name.toUpperCase()+'_GENERATION_ID',plan['preserved'+name+'Target'].generationId],
+                  ['PRESERVED_'+name.toUpperCase()+'_MANIFEST_SHA256',plan['preserved'+name+'Target'].manifestSha256]])),OUTPUT:output}});
+            const raw=await fs.readFile(output); need(raw.length > 0 && raw.length <= 128*1024, 'europe_live_size');
+            await fs.writeFile(path.join(root,'catalog-next-europe-local-browser.json'),raw,{flag:'wx',mode:0o600});
+            need(exit === 0 && europeLocalLiveAcceptancePassed(JSON.parse(raw),{runtimeSha:candidate.runtimeSha,nonce,
+              generationManifestSha256:candidate.generationManifestSha256,oracleSha256,europeTarget:plan.europeTarget,...europePreservedTargets(plan),
+              startedAt,finishedAt:new Date().toISOString()}), 'europe_live_binding');
+            speedRaw=raw;
+            detailsRaw=Buffer.from(JSON.stringify({...details,passed:true,timingObserved:true,europeTarget:plan.europeTarget,
+              ...europePreservedTargets(plan),...Object.fromEntries(europePreservedPassed.map(key=>[key,true])),
+              precedingSpeedReportSha256:hash(raw),europeReportBase64:raw.toString('base64'),europeReportSha256:hash(raw)})+'\n');
             need(detailsRaw.length <= 256*1024,'browser_details_size');
             await fs.writeFile(detailsPath,detailsRaw,{mode:0o600});
           }

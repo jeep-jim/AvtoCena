@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import {isGeorgiaGalleryProfile,georgiaGalleryBindingReady,isJapanDriveFamilyProfile,
  isJapanSharedLinksFamilyProfile,isGeorgiaRecommendationsFamilyProfile}
  from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
+import {isEuropeLocalProfile} from '../scripts/catalog-next/europe-local-code-scope.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
 function step(source,name){const start=source.indexOf('      - name: '+name+'\n');assert(start>=0,name);
  const end=source.indexOf('\n      - ',start+1);return source.slice(start,end<0?undefined:end);}
@@ -11,9 +12,9 @@ function step(source,name){const start=source.indexOf('      - name: '+name+'\n'
 test('gallery CI and release execute the same exact runtime, browser, TAP and inherited fixtures before acceptance',async()=>{
  const plan=JSON.parse(await read('.github/operations/catalog-next/georgia-gallery-code-serving-plan.json'));
  const selected=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
- assert.equal(Number(isGeorgiaGalleryProfile(selected))+Number(isJapanDriveFamilyProfile(selected)),1,'exactly one reviewed sibling is selected');
+ assert.equal(Number(isGeorgiaGalleryProfile(selected))+Number(isJapanDriveFamilyProfile(selected))+Number(isEuropeLocalProfile(selected)),1,'exactly one reviewed sibling is selected');
  if(isGeorgiaGalleryProfile(selected))assert.deepEqual(selected,plan);
- assert.equal(isJapanSharedLinksFamilyProfile(selected),true);assert.equal(isGeorgiaRecommendationsFamilyProfile(selected),true);
+ assert.equal(isJapanSharedLinksFamilyProfile(selected),!isEuropeLocalProfile(selected));assert.equal(isGeorgiaRecommendationsFamilyProfile(selected),!isEuropeLocalProfile(selected));
  for(const predicate of [isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile,isGeorgiaRecommendationsFamilyProfile])
   assert.equal(predicate(plan),georgiaGalleryBindingReady());
  assert.equal(isJapanDriveFamilyProfile(plan),false,'standalone gallery preserves historical Drive code without requiring its live gate');
