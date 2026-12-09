@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createKoreaRegStorage} from './korea-reg-storage.mjs';
 import {createKoreaLeaseManager} from './korea-cycle-entry.mjs';
 import {readKoreaPlans,koreaServingObservationParameters,checkedKoreaServingRuntimeObservation} from './korea-prepare.mjs';
@@ -13,6 +14,8 @@ import {openKoreaDataSsh} from './korea-data-ssh.mjs';
 import {koreaRetentionFailure} from './korea-retention-diagnostics.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
+export const KOREA_RETENTION_MARKER = '.github/market-runs/catalog-next-korea-retention.json';
+export const KOREA_RETENTION_OPERATION = 'retire-unreferenced-korea-generations';
 const need = (v,c) => { if (!v) throw Error('korea_retention_entry_' + c); };
 const log = value => process.stdout.write(JSON.stringify(value) + '\n');
 
@@ -38,9 +41,16 @@ export function verifyKoreaRetentionInvocation({root = ROOT,environment = proces
     && environment.GITHUB_REF === 'refs/heads/main' && environment.GITHUB_RUN_ATTEMPT === '1'
     && environment.GITHUB_JOB === 'cleanup' && /^[a-f0-9]{40}$/.test(environment.GITHUB_SHA ?? '')
     && environment.GITHUB_WORKFLOW_REF === 'jeep-jim/AvtoCena/.github/workflows/catalog-next-korea-retention.yml@refs/heads/main'
-    && ['schedule','workflow_run','workflow_dispatch'].includes(environment.GITHUB_EVENT_NAME),'identity');
+    && ['schedule','workflow_run','workflow_dispatch','push'].includes(environment.GITHUB_EVENT_NAME),'identity');
   const git = args => execFileSync('git',['--no-optional-locks',...args],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
   need(git(['rev-parse','HEAD']).trim() === environment.GITHUB_SHA,'head'); git(['diff','--quiet','--no-ext-diff','HEAD','--']);
+  if (environment.GITHUB_EVENT_NAME === 'push') {
+    // Reuse the source-only verifier: the marker must be the sole change on
+    // top of an already-published controller. The existing retention policy,
+    // lease, publication witnesses and host reader pins still authorize GC.
+    verifyReadonlyInvocation({root,env:environment,markerPath:KOREA_RETENTION_MARKER,
+      operation:KOREA_RETENTION_OPERATION});
+  }
   if (environment.GITHUB_EVENT_NAME === 'workflow_dispatch') need(environment.EXPECTED_CONTROLLER_SHA === environment.GITHUB_SHA,'manual_source');
   if (environment.GITHUB_EVENT_NAME === 'workflow_run') {
     const event = JSON.parse(execFileSync('cat',[environment.GITHUB_EVENT_PATH],{encoding:'utf8'})),run = event.workflow_run;
