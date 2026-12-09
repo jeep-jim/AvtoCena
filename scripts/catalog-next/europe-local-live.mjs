@@ -12,7 +12,28 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const digits=value=>String(value).replace(/[^0-9]/g,'');
 const ERROR_CODES=new Set(['binding','oracle_size','oracle','search','items','generation_headers','budget','origin','http',
   'response_size','health','warm','pagination','priced_detail','filter','detail_url','detail_identity','same_city_price',
-  'overflow','page_error','report_binding','catalog_dom','gallery','gallery_count','gallery_selection'].map(code=>'europe_local_live_'+code));
+  'overflow','page_error','report_binding','catalog_dom','gallery','gallery_count','gallery_selection','back'].map(code=>'europe_local_live_'+code));
+
+/** Fixed aggregate buckets only. Rejected requests are never continued, and
+ * an exhausted budget remains exhausted even if the subsequent browser error
+ * is a generic navigation timeout. No URL, header or payload enters the report. */
+export function createEuropeLiveRequestBudget(report,{deadline,now=Date.now}) {
+  report.requestTypes={api:0,document:0,script:0,stylesheet:0,font:0,fetch:0,xhr:0,other:0};
+  report.budgetExceeded=false;report.budgetReason=null;
+  const exceed=reason=>{report.budgetExceeded=true;report.budgetReason??=reason;return false;};
+  return {
+    expire:()=>exceed('deadline'),
+    remaining(){const left=deadline-now();if(left<=0)exceed('deadline');need(!report.budgetExceeded,'budget');return left;},
+    admit({api=false,type='other'}={}) {
+      if(report.budgetExceeded)return false;
+      if(now()>=deadline)return exceed('deadline');
+      if(report.siteRequests>=256)return exceed('site_requests');
+      if(api&&report.apiRequests>=32)return exceed('api_requests');
+      const bucket=api?'api':type!=='api'&&Object.hasOwn(report.requestTypes,type)?type:'other';
+      report.siteRequests++;if(api)report.apiRequests++;report.requestTypes[bucket]++;return true;
+    }
+  };
+}
 
 export function checkedEuropeLiveSearch(value,target,{allowEmpty=false}={}) {
   const observedAt=value?.preparedEurope?.sourceObservedAt;
@@ -38,6 +59,17 @@ export function europeLiveDetailPathMatches(pathname,offerId) {
   const base='/cars/offer/'+offerId;
   return pathname===base||pathname.startsWith(base+'/')
     &&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname.slice(base.length+1))&&pathname.length<=base.length+161;
+}
+
+export function europeLiveDetailUrlMatches(value,offerId,target,{allowRsc=false}={}) {
+  try {
+    const url=value instanceof URL?value:new URL(value,ORIGIN),keys=[...url.searchParams.keys()];
+    return url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash&&europeLiveDetailPathMatches(url.pathname,offerId)
+      &&url.searchParams.get('market')==='europe'&&url.searchParams.get('city')===CITY
+      &&url.searchParams.get('preparedCut')===target.generationId&&new Set(keys).size===keys.length
+      &&keys.every(key=>['market','city','preparedCut'].includes(key)||allowRsc&&key==='_rsc')
+      &&(!url.searchParams.has('_rsc')||url.searchParams.get('_rsc').length>0&&url.searchParams.get('_rsc').length<=128);
+  }catch{return false;}
 }
 
 export function selectEuropeLivePricedDetail(items) {
@@ -66,14 +98,15 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     timingPolicy:EUROPE_LOCAL_TIMING_POLICY,speedGateRequired:false,speedPassed:null,timingObserved:false,
     passed:false,catalogPassed:false,filterPassed:false,paginationPassed:false,sameCityDetailPassed:false,
     identityPassed:false,readOnlyBrowserFence:false,generationPinnedPassed:false,allPhotosPassed:false,
-    galleryImageCount:0,galleryViewports:[],
+    galleryImageCount:0,galleryViewports:[],catalogViewports:[],filteredCatalogViewports:[],
+    detailClickAttempts:0,detailHttpResponses:0,detailHttpFailures:0,backNavigationPassed:false,
     productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,
     elapsedMs:0,checkedAt:new Date().toISOString()};
-  let browser,budgetExceeded=false,phase='initial',viewport=null;
-  const admit=()=>need(Date.now()<deadline&&report.apiRequests<32&&report.siteRequests<256,'budget');
-  const totalTimer=setTimeout(()=>{budgetExceeded=true;void browser?.close().catch(()=>{});},240000);totalTimer.unref();
+  let browser,phase='initial',viewport=null;
+  const budget=createEuropeLiveRequestBudget(report,{deadline});
+  const totalTimer=setTimeout(()=>{budget.expire();void browser?.close().catch(()=>{});},240000);totalTimer.unref();
   async function json(relative,{europe=true}={}) {
-    admit();report.apiRequests++;report.siteRequests++;
+    need(budget.admit({api:true}),'budget');
     const url=new URL(relative,ORIGIN);need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'origin');
     const response=await fetcher(url,{method:'GET',cache:'no-store',redirect:'error',credentials:'omit',
       signal:AbortSignal.timeout(Math.min(30000,deadline-Date.now()))});
@@ -97,21 +130,40 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     need(second.total===first.total&&second.page===2&&second.items.every(row=>!first.items.some(old=>old.id===row.id))
       &&second.items.length===Math.min(24,Math.max(0,first.total-24)),'pagination');
     report.catalogPassed=true;report.paginationPassed=true;
-    const car=selectEuropeLivePricedDetail([...first.items,...second.items]);
-    need(car,'priced_detail');query.set('page','1');query.set('make',car.make);
-    if(Number.isSafeInteger(car.year)&&car.year>=1886){query.set('yearFrom',String(car.year));query.set('yearTo',String(car.year));}
+    const filterCar=selectEuropeLivePricedDetail([...first.items,...second.items]);
+    need(filterCar,'priced_detail');query.set('page','1');query.set('make',filterCar.make);
+    if(Number.isSafeInteger(filterCar.year)&&filterCar.year>=1886){query.set('yearFrom',String(filterCar.year));query.set('yearTo',String(filterCar.year));}
     phase='search_filter';const filtered=checkedEuropeLiveSearch(await json('/api/catalog/search?'+query),target);
-    need(filtered.total<=first.total&&filtered.items.every(row=>row.make===car.make
-      &&(!query.has('yearFrom')||row.year===car.year)),'filter');report.filterPassed=true;
+    need(filtered.total<=first.total&&filtered.items.every(row=>row.make===filterCar.make
+      &&(!query.has('yearFrom')||row.year===filterCar.year)),'filter');report.filterPassed=true;
+    // Filtering can reorder the first page. Click a qualified row actually on
+    // that page, or explicitly visit its already checked unfiltered source page.
+    const filteredCar=selectEuropeLivePricedDetail(filtered.items),car=filteredCar||filterCar;
+    const baseQuery=new URLSearchParams({market:'europe',city:CITY,pageSize:'24',page:'1',preparedCut:target.generationId});
+    const witnessResult=filteredCar?filtered:first.items.some(row=>row.id===car.id)?first:second;
+    const witnessQuery=new URLSearchParams(filteredCar?query:baseQuery);
+    if(!filteredCar)witnessQuery.set('page',witnessResult===first?'1':'2');
     phase='browser_import';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright');
     const {chromium}=playwright.chromium?playwright:playwright.default;
     phase='browser_launch';browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,
       args:['--no-sandbox','--disable-dev-shm-usage']});
-    for(const width of [390,1440]){
-      viewport=width;phase='context';const context=await browser.newContext({viewport:{width,height:1000},serviceWorkers:'block'});
-      const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
-      let pageErrors=0;page.on('pageerror',()=>{pageErrors++;});
-      await context.route('**/*',async route=>{
+    viewport=390;phase='context';const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'});
+    const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);
+    let pageErrors=0;page.on('pageerror',()=>{pageErrors++;});
+    const detailResponses=new Set(),detailFailures=new Set();
+    // Observe ordinary responses, including the link's legitimate prefetch.
+    // Nothing fetches, replaces or fabricates the page response here.
+    page.on('response',response=>{
+      try {
+        const url=new URL(response.url());
+        if(response.request().method()==='GET'&&europeLiveDetailUrlMatches(url,car.id,target,{allowRsc:true})){
+          if(response.status()===200&&/^(?:text\/html|text\/x-component)(?:;|$)/i.test(response.headers()['content-type']||'')){
+            detailResponses.add(url.pathname);report.detailHttpResponses++;
+          }else{detailFailures.add(url.pathname);report.detailHttpFailures++;}
+        }
+      }catch{}
+    });
+    await context.route('**/*',async route=>{
         const request=route.request(),url=new URL(request.url());
         if(url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'
           ||url.pathname.startsWith('/api/')&&url.pathname!=='/api/catalog/search'
@@ -119,31 +171,57 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
           await route.abort('blockedbyclient');return;
         }
         const api=url.pathname.startsWith('/api/');
-        if(Date.now()>=deadline||report.siteRequests>=256||api&&report.apiRequests>=32){
-          budgetExceeded=true;await route.abort('blockedbyclient');return;
-        }
-        report.siteRequests++;if(api)report.apiRequests++;await route.continue();
-      });
-      const catalogPage=async(params,expected)=>{
-        const response=await page.goto(ORIGIN+'/cars/europe?'+params,{waitUntil:'domcontentloaded'});
-        need(response?.status()===200,'catalog_dom');
+        if(!budget.admit({api,type:request.resourceType()})){await route.abort('blockedbyclient');return;}
+        await route.continue();
+    });
+    const observeCatalog=async expected=>{
+        budget.remaining();
         const list=page.locator('[data-catalog-loaded-count]').first();await list.waitFor({state:'attached'});
         need(Number(await list.getAttribute('data-catalog-total'))===expected.total,'catalog_dom');
         const ids=await list.locator('article a[href*="/cars/offer/"]').evaluateAll(links=>[...new Set(links.map(link=>{
           try{return new URL(link.href).pathname.match(/^\/cars\/offer\/([a-f0-9]{24})(?:\/|$)/)?.[1];}catch{return null;}
         }).filter(Boolean))]);
         need(same([...ids].sort(),expected.items.map(row=>row.id).sort()),'catalog_dom');
-      };
-      phase='catalog_navigation';await catalogPage(new URLSearchParams({market:'europe',city:CITY,pageSize:'24',page:'1',preparedCut:target.generationId}),first);
-      phase='filtered_catalog_navigation';await catalogPage(query,filtered);
-      phase='detail_navigation';const navigation=await page.goto(ORIGIN+'/cars/offer/'+car.id+'?'
-        +new URLSearchParams({market:'europe',city:CITY,preparedCut:target.generationId}),{waitUntil:'domcontentloaded'});
-      const current=new URL(page.url());need(navigation?.status()===200&&current.origin===ORIGIN
-        &&europeLiveDetailPathMatches(current.pathname,car.id)&&current.searchParams.get('city')===CITY
-        &&current.searchParams.get('preparedCut')===target.generationId,'detail_url');
+        need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');need(pageErrors===0,'page_error');
+    };
+    const catalogPage=async(params,expected,completedWidths)=>{
+        budget.remaining();await page.setViewportSize({width:390,height:1000});viewport=390;
+        const response=await page.goto(ORIGIN+'/cars/europe?'+params,{waitUntil:'domcontentloaded'});
+        need(response?.status()===200,'catalog_dom');
+        const current=new URL(page.url());
+        need(current.origin===ORIGIN&&!current.username&&!current.password&&!current.hash
+          &&(current.pathname==='/cars/europe'||current.pathname.startsWith('/cars/europe/'))
+          &&current.searchParams.get('city')===CITY&&current.searchParams.get('preparedCut')===target.generationId,'catalog_dom');
+        for(const width of [390,1440]){
+          viewport=width;await page.setViewportSize({width,height:1000});await observeCatalog(expected);completedWidths?.push(width);
+        }
+        return current.href;
+    };
+    phase='catalog_navigation';await catalogPage(baseQuery,first,report.catalogViewports);
+    phase='filtered_catalog_navigation';let catalogUrl=await catalogPage(query,filtered,report.filteredCatalogViewports);
+    if(!filteredCar){phase='witness_catalog_navigation';catalogUrl=await catalogPage(witnessQuery,witnessResult);}
+    viewport=390;await page.setViewportSize({width:390,height:1000});
+    phase='detail_navigation';
+    const prefix='[data-catalog-loaded-count] article a[data-intent-prefetch="true"]';
+    const linkSelector=prefix+'[href^="/cars/offer/'+car.id+'/"],'+prefix+'[href^="/cars/offer/'+car.id+'?"]';
+    const link=page.locator(linkSelector).first();await link.waitFor({state:'visible'});
+    const href=await link.getAttribute('href');need(typeof href==='string'&&europeLiveDetailUrlMatches(href,car.id,target),'detail_url');
+    const detailUrl=new URL(href,ORIGIN);
+    // A genuine hydrated Next Link keeps this document and its loaded assets.
+    // Clicking the server-only anchor would start another complete page load.
+    await page.waitForFunction(selector=>{const node=document.querySelector(selector);return node&&Object.keys(node)
+      .some(key=>key.startsWith('__reactProps$')&&typeof node[key]?.onClick==='function');},linkSelector,
+      {timeout:Math.min(20000,budget.remaining())});
+    report.detailClickAttempts++;await link.click();
+    await page.waitForURL(url=>url.pathname===detailUrl.pathname&&europeLiveDetailUrlMatches(url,car.id,target),
+      {waitUntil:'domcontentloaded',timeout:Math.min(20000,budget.remaining())});
+    for(const width of [390,1440]){
+      viewport=width;await page.setViewportSize({width,height:1000});budget.remaining();
+      const current=new URL(page.url());need(current.pathname===detailUrl.pathname&&europeLiveDetailUrlMatches(current,car.id,target),'detail_url');
       phase='detail_identity';const main=page.locator('main[data-offer-id="'+car.id+'"]');await main.waitFor({state:'visible'});
       need((await main.locator('h1').innerText()).trim().length>0
         &&await main.getAttribute('data-prepared-europe-generation')===target.generationId,'detail_identity');
+      need(detailResponses.has(detailUrl.pathname)&&!detailFailures.has(detailUrl.pathname),'detail_url');
       phase='detail_price';need(Number(await main.getAttribute('data-offer-price-rub'))===car.totalRub
         &&digits(await main.locator('.ac-offer-price-panel').first().innerText()).includes(String(Math.round(car.totalRub))),'same_city_price');
       phase='gallery_count';need(Number(await main.getAttribute('data-offer-gallery-count'))===car.galleryImageCount,'gallery_count');
@@ -151,17 +229,37 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
         .map(node=>node.querySelectorAll('button[aria-label^="Открыть фото "]').length));
       need(rails.length===1&&rails[0]===car.galleryImageCount,'gallery_count');
       const rail=main.locator('[data-gallery-thumbnail-rail]:visible').first();
-      const last=rail.getByRole('button',{name:'Открыть фото '+car.galleryImageCount,exact:true});
-      phase='gallery_selection';await last.click();
-      await page.waitForFunction(({id,count})=>document.querySelector('main[data-offer-id="'+id+'"] [data-gallery-thumbnail-rail] button[aria-label="Открыть фото '+count+'"]')
-        ?.getAttribute('aria-pressed')==='true',{id:car.id,count:car.galleryImageCount});
-      need(await last.getAttribute('aria-pressed')==='true','gallery_selection');
-      need((await main.getByRole('button',{name:'Открыть фотографии автомобиля',exact:true}).innerText()).includes(car.galleryImageCount+' / '+car.galleryImageCount),'gallery_selection');
+      phase='gallery_selection';
+      // Reset after resizing so the second width proves a new state change,
+      // rather than accepting the last photo left selected on the first width.
+      for(const selected of [1,car.galleryImageCount]){
+        const thumbnail=rail.getByRole('button',{name:'Открыть фото '+selected,exact:true});
+        const button=await thumbnail.elementHandle();need(button,'gallery_selection');
+        try {
+          await page.waitForFunction(node=>node?.isConnected&&!node.disabled&&Object.keys(node)
+            .some(key=>key.startsWith('__reactProps$')&&typeof node[key]?.onClick==='function'),button,
+            {timeout:Math.min(20000,budget.remaining())});
+          // Blocked images can expose the nested "retry photo" control at a
+          // thumbnail's center. Activate the focused native thumbnail button
+          // with a real keypress, rather than accidentally pressing that retry.
+          await thumbnail.focus();need(await thumbnail.evaluate(node=>document.activeElement===node),'gallery_selection');
+          await thumbnail.press('Enter');
+        }finally{await button.dispose();}
+        await page.waitForFunction(({id,selected})=>[...document.querySelectorAll('main[data-offer-id="'+id+'"] [data-gallery-thumbnail-rail]')]
+          .filter(node=>node.clientWidth>0&&node.clientHeight>0).some(node=>node.querySelector('button[aria-label="Открыть фото '+selected+'"]')
+            ?.getAttribute('aria-pressed')==='true'),{id:car.id,selected});
+        need(await thumbnail.getAttribute('aria-pressed')==='true','gallery_selection');
+        need((await main.getByRole('button',{name:'Открыть фотографии автомобиля',exact:true}).innerText()).includes(selected+' / '+car.galleryImageCount),'gallery_selection');
+      }
       report.galleryViewports.push(width);report.galleryImageCount=car.galleryImageCount;
       phase='overflow';need(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow');
-      need(pageErrors===0,'page_error');await context.close();
+      need(pageErrors===0,'page_error');
     }
-    report.identityPassed=true;phase='final_health';await health();need(!budgetExceeded,'budget');
+    phase='back';budget.remaining();await page.goBack({waitUntil:'domcontentloaded'});
+    await page.waitForURL(url=>url.href===catalogUrl,{waitUntil:'domcontentloaded',timeout:Math.min(20000,budget.remaining())});
+    need(page.url()===catalogUrl,'back');await observeCatalog(witnessResult);report.backNavigationPassed=true;
+    await context.close();need(detailFailures.size===0,'detail_url');
+    report.identityPassed=true;phase='final_health';await health();budget.remaining();
     report.sameCityDetailPassed=true;report.generationPinnedPassed=true;report.readOnlyBrowserFence=true;report.allPhotosPassed=true;
     report.passed=true;report.timingObserved=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
     phase='report_binding';need(europeLocalLiveAcceptancePassed(report,{runtimeSha,nonce,
@@ -171,7 +269,8 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
   }catch(error){
     const message=Object.getOwnPropertyDescriptor(error||{},'message')?.value;
     report.failureDiagnostic={version:1,kind:'europe-local-browser-failure-v1',phase,viewport,
-      errorCode:ERROR_CODES.has(message)?message:'europe_local_live_operation_failed'};
+      errorCode:report.budgetExceeded?'europe_local_live_budget':ERROR_CODES.has(message)?message:'europe_local_live_operation_failed',
+      budgetExceeded:report.budgetExceeded,budgetReason:report.budgetReason};
     throw error;
   }finally{
     clearTimeout(totalTimer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();

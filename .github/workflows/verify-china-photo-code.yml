@@ -57,6 +57,7 @@ on:
       - scripts/lib/auto-api-mobilede-client.mjs
       - .github/operations/catalog-next/europe-serving-plan.json
       - tests/catalog-next-europe-*.test.py
+      - tests/catalog-next-europe-live-browser.check.mjs
       - scripts/catalog-next/uae-local-code-*.mjs
       - scripts/catalog-next/uae-local-live.mjs
       - scripts/catalog-next/uae-data-host.py
@@ -467,6 +468,13 @@ jobs:
           const proof=await readEuropeLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/europe-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
+      - name: Verify EUROPE live navigation request budgets with real browser
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          EUROPE_LIVE_BROWSER_REPORT="$RUNNER_TEMP/europe-live-regression.json" node tests/catalog-next-europe-live-browser.check.mjs "$RUNNER_TEMP/china-serving-runtime-$EUROPE_CODE_SHA"
       - name: Verify saved UAE catalog and detail with controlled real components
         if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
         timeout-minutes: 10
@@ -1230,6 +1238,7 @@ jobs:
           name: europe-local-code-evidence
           path: |
             ${{ runner.temp }}/europe-local-fixtures.json
+            ${{ runner.temp }}/europe-live-regression.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/*.png
             catalog-next-europe-local-browser.json

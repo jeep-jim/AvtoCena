@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "code_release_in_progress",
+  "status": "prepared_generation_observer_fix_ci_pending",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -719,6 +719,45 @@
         ],
         "scope": "Required free-space lower bound relative to a post-CODE state retaining one Europe generation, when retaining a second Europe generation alongside a China DATA stage. Not a forecast of post-CODE free space."
       }
+    },
+    "latestTerminalReleaseCleanup": {
+      "workflowRun": 48264444198,
+      "finishedAt": "2026-12-09T09:19:22.298Z",
+      "runtimeRestored": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "retentionPreserved": true,
+      "appImageCleanup": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
+        "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
+        "diskFreeBytesBefore": 18747674624,
+        "diskFreeBytesAfter": 19944206336,
+        "measuredFreeBytesChange": 1196531712,
+        "reason": "exact_terminal_image"
+      },
+      "availableBytes": 19944206336,
+      "scope": "Measured by the terminal failed-candidate image cleanup, after rollback. This supersedes the temporary in-flight capacity12 free-space observation."
+    },
+    "privateServiceInventory": {
+      "workflowRuns": [
+        48266987132,
+        48268759768
+      ],
+      "latestObservedAt": "2026-12-09T09:15:52.905422Z",
+      "latestArtifactId": 16265054525,
+      "latestArtifactZipSha256": "9bf5f2e02b41192cfb5e6706bedfe1f0bfef66f9ee106178d3e229000e9d645b",
+      "completeFixedParents": 4,
+      "unknownParents": 0,
+      "readOnly": true,
+      "directoryNamesPublished": false,
+      "provenFreeableBytes": null,
+      "deletions": 0,
+      "interpretation": "The previously unexplained large one-level directories belong to separate projects. They are not proven obsolete AvtoCena data and were preserved. The private metadata remained encrypted in the workflow artifact."
     }
   },
   "koreaReconciliation": {
@@ -816,7 +855,7 @@
   },
   "codePublication": {
     "verified": false,
-    "status": "in_progress",
+    "status": "rolled_back",
     "workflowRun": 48264444198,
     "attempt": 1,
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48264444198",
@@ -828,11 +867,223 @@
     "europeGenerationId": "gen_europe_48250285356_1",
     "europeManifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
     "acceptanceVerified": false,
-    "terminalConclusion": null,
-    "provenance": "CODE marker and in-progress workflow identity supplied by the root release operator. No terminal acceptance or public-serving proof has been recorded."
+    "terminalConclusion": "failure",
+    "provenance": "Verified terminal CODE133 artifact and job stdout. Candidate d507 was rolled back, its unaccepted container/data/image cleaned through the normal release path, and the prior runtime restored. No successful Europe acceptance is claimed.",
+    "jobId": 148166175089,
+    "completed": false,
+    "published": false,
+    "recovered": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-12-09T09:19:22.298Z",
+    "errorCode": "china_daily_release_europe_live_binding",
+    "artifactId": 16265044825,
+    "artifactZipSha256": "5ca7c9cfa1fa266a04644323f65cfc32c939532dafeb7662488bbed6b8c13c78",
+    "artifactReportEqualsTerminalStdout": true,
+    "imageReceiptEqualsImageReadyStdout": true,
+    "evidenceSha256": "246252f3d8dcb0be151d37715f747dff8436dde329ac165f4ed9a2f85e65fbd8",
+    "report": {
+      "version": 1,
+      "kind": "china-code-cycle-v1",
+      "market": "china",
+      "completed": false,
+      "published": false,
+      "status": "rolled_back",
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "codeScope": "catalog-europe-local-v1",
+      "acceptancePolicy": "europe-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "appImageCleanupBeforeReserve": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "already_absent",
+        "uncertain": false,
+        "imagesRemoved": 0,
+        "runtimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+        "imageId": "sha256:dfce92a8f2e731d4fa3c8ba0cac76b9c8123b7238f0ccdd91d46b2f591cc4ef9",
+        "witnessSha256": "93d0f7d3de85d0cfda64f2f3d2f472cb0ea8e5872a853755d2d5744d3de30817",
+        "diskFreeBytesBefore": 19945496576,
+        "diskFreeBytesAfter": 19945496576,
+        "measuredFreeBytesChange": 0,
+        "reason": "already_absent"
+      },
+      "retentionPreserved": true,
+      "serverTiming": {
+        "version": 1,
+        "kind": "europe-server-timing-observation-v1",
+        "release": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
+        "timingPolicy": "europe-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": true,
+        "broadServerBenchmarkExecuted": false,
+        "healthSeconds": 0.007,
+        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+      },
+      "recovered": true,
+      "appImageCleanup": {
+        "version": 1,
+        "kind": "china-terminal-app-image-cleanup-v1",
+        "completed": true,
+        "status": "removed",
+        "uncertain": false,
+        "imagesRemoved": 1,
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
+        "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
+        "diskFreeBytesBefore": 18747674624,
+        "diskFreeBytesAfter": 19944206336,
+        "measuredFreeBytesChange": 1196531712,
+        "reason": "exact_terminal_image"
+      },
+      "errorCode": "china_daily_release_europe_live_binding",
+      "finishedAt": "2026-12-09T09:19:22.298Z",
+      "leaseReleased": true
+    },
+    "followers": [
+      {
+        "runId": 48269599276,
+        "name": "Retire unreferenced EUROPE generations",
+        "status": "completed",
+        "conclusion": "skipped",
+        "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
+        "event": "workflow_run",
+        "path": ".github/workflows/catalog-next-europe-retention.yml",
+        "createdAt": "2026-12-09T09:19:47Z",
+        "updatedAt": "2026-12-09T09:19:49Z"
+      },
+      {
+        "runId": 48269587715,
+        "name": "Refresh independent EUROPE catalog",
+        "status": "completed",
+        "conclusion": "skipped",
+        "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
+        "event": "workflow_run",
+        "path": ".github/workflows/catalog-next-europe-cycle.yml",
+        "createdAt": "2026-12-09T09:19:43Z",
+        "updatedAt": "2026-12-09T09:19:44Z"
+      }
+    ]
   },
   "liveVerification": {
-    "verified": false
+    "verified": false,
+    "workflowRun": 48264444198,
+    "artifactId": 16266781280,
+    "artifactZipSha256": "7a798d89db65806bf6687de3053dbfb55446d43096d429f93173416f9df58e69",
+    "artifactIntegrityPassed": true,
+    "fixture": {
+      "nativeReadValidatorPassed": true,
+      "nativeProofPredicatePassed": true,
+      "imageReceiptProofMatches": true,
+      "cases": 6,
+      "screenshots": [
+        {
+          "name": "390-catalog.png",
+          "sha256": "2edcd6661044908a9e69d99403bb8ae829ff63f1ca024f8cd49bdc2f064faf0f",
+          "bytes": 59706
+        },
+        {
+          "name": "390-detail.png",
+          "sha256": "8df705ddf5e8113b4d78c01e489ef7a3622813f9e798507a1fbfcba0f980a17f",
+          "bytes": 49987
+        },
+        {
+          "name": "1440-catalog.png",
+          "sha256": "10b7afc2db18b14463dd307890211b484582437915a37e7aa2cd02e981131577",
+          "bytes": 107235
+        },
+        {
+          "name": "1440-detail.png",
+          "sha256": "3394415583320df2ce36f78a31266f04c9f6cbc9534b941d9b8a62d5698ec1c0",
+          "bytes": 56611
+        }
+      ],
+      "externalRequests": 0,
+      "allPhotosPassed": true,
+      "reportSha256": "e9d49b148fc1c762834299797c970550c2e1899201961a103849cf22975cf357",
+      "decodedPngs": [
+        {
+          "name": "390-catalog.png",
+          "width": 390,
+          "height": 1000,
+          "fullyDecoded": true
+        },
+        {
+          "name": "390-detail.png",
+          "width": 390,
+          "height": 1000,
+          "fullyDecoded": true
+        },
+        {
+          "name": "1440-catalog.png",
+          "width": 1440,
+          "height": 1000,
+          "fullyDecoded": true
+        },
+        {
+          "name": "1440-detail.png",
+          "width": 1440,
+          "height": 1000,
+          "fullyDecoded": true
+        }
+      ]
+    },
+    "live": {
+      "nativeAcceptancePredicatePassed": false,
+      "reportSha256": "cb617753f06b70a7bebbe89243355af4d7e8cbdfe837dc718d970ea5b3b39585",
+      "nonceMatchesIndependentCycleServerTiming": true,
+      "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
+      "oracleSha256": "34257be96d8dcd0dc9984b7f267d0c37e8ba836c33401dc97c4545b6e291988e",
+      "oracleIndependentlyExported": false,
+      "runtimeMatches": true,
+      "chinaManifestMatches": true,
+      "europePairMatches": true,
+      "allFourPreservedPairsMatch": true,
+      "passed": false,
+      "timingObserved": false,
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "europe-local-browser-failure-v1",
+        "phase": "detail_navigation",
+        "viewport": 1440,
+        "errorCode": "europe_local_live_operation_failed"
+      },
+      "flags": {
+        "catalogPassed": true,
+        "filterPassed": true,
+        "paginationPassed": true,
+        "sameCityDetailPassed": false,
+        "identityPassed": false,
+        "readOnlyBrowserFence": false,
+        "generationPinnedPassed": false,
+        "allPhotosPassed": false
+      },
+      "galleryImageCount": 14,
+      "galleryViewports": [
+        390
+      ],
+      "apiRequests": 5,
+      "siteRequests": 256,
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "elapsedMs": 19071,
+      "checkedAt": "2026-12-09T09:18:19.409Z"
+    },
+    "evidenceSha256": "66ee352cd73ee8ddcb9be06b2858dff4fa38091098d548d70685efe6fc320369",
+    "diagnosis": "At desktop detail_navigation the live observer had recorded exactly 256 site requests and 5 API requests; mobile width 390 had completed a 14-photo gallery. The final required health request and desktop gallery proof were not completed. The historical report does not export request-type counts, budgetExceeded or the original exception, so it does not identify the first rejected request. The source/tree/nonce/generation bindings were verified separately.",
+    "nextStep": "Reduce redundant full-document browser navigations while preserving the existing 256/32 request budgets, 240-second deadline, both viewports, all functional and immutable-binding checks; verify the correction before a new CODE marker."
   },
   "preservedConcurrentController": {
     "commit": "231524acb6b8ce45a3747a6e50f4fe7c678a4bfa",
@@ -1002,6 +1253,10 @@
       "status": "prepared_for_code_release_capacity_hold",
       "scope": "After completed preparation and verified rollback reader warmup, before standard Korea retention completed and the separate CODE attempt started.",
       "nextStep": "Complete standard Korea retention, verify fresh CODE capacity, then perform and verify the separate code publication."
+    },
+    {
+      "status": "code_release_in_progress",
+      "scope": "CODE133 was in progress; its terminal report subsequently proved rollback after Europe live-browser acceptance failed."
     }
   ],
   "completedPreparation": {
@@ -1201,5 +1456,138 @@
       "scope": "Prepared generation for the separate CODE release; this is not public serving acceptance."
     },
     "publicServingVerified": false
+  },
+  "browserObserverRecovery": {
+    "status": "locally_verified_ci_pending",
+    "productionAccepted": false,
+    "nativeRuntimeUnchanged": true,
+    "acceptancePredicateUnchanged": true,
+    "siteRequestLimit": 256,
+    "apiRequestLimit": 32,
+    "deadlineMs": 240000,
+    "navigation": "One browser context; two full catalog loads, with a third known-source-page load only when the filtered page lacks a qualified witness; genuine hydrated Next Link and exact Back URL/DOM; every catalog/filter/detail/gallery width retained.",
+    "gallerySelection": "Wait for the actual thumbnail handler, focus its native button and press Enter; verify first and final photo states independently at both widths. This avoids activating the nested retry-photo control when the observation deliberately blocks image downloads.",
+    "localFocusedVerification": {
+      "passed": 47,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/catalog-next-europe-local-live.test.mjs",
+        "tests/catalog-next-europe-code-release.test.mjs",
+        "tests/catalog-next-europe-release-projection.test.mjs"
+      ]
+    },
+    "localBrowserReportSha256": "353bd9ebaefeaf06f72ae41c18d4589887a7457ac5adbe1356d2399864aff056",
+    "localBrowserReport": {
+      "version": 1,
+      "kind": "europe-live-observer-regression-v1",
+      "mode": "loopback-next-fixture",
+      "passed": true,
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+      "nativeComponents": [
+        {
+          "name": "apps/web/components/catalog/IntentPrefetchLink.tsx",
+          "sha256": "4504a5a21ec853c17c7355b26af602f795ace4d1166f2019582121aef47f1623"
+        },
+        {
+          "name": "apps/web/components/catalog/VehicleGallery.tsx",
+          "sha256": "b74dc19435df013117b5c256792038f57eabd9dc36f37f4c9d7073e00872c210"
+        }
+      ],
+      "assetRequestsPerDocument": 48,
+      "realNextNavigation": true,
+      "realNativeGallery": true,
+      "responseSubstitutions": 0,
+      "productionRequests": 0,
+      "externalRequests": 0,
+      "cases": [
+        {
+          "name": "filtered_witness",
+          "passed": true,
+          "contexts": 1,
+          "pages": 1,
+          "documents": 2,
+          "assets": 96,
+          "rsc": 1,
+          "backTraversals": 1,
+          "detailClicks": 1,
+          "catalogViewports": [
+            390,
+            1440
+          ],
+          "filteredCatalogViewports": [
+            390,
+            1440
+          ],
+          "galleryViewports": [
+            390,
+            1440
+          ],
+          "galleryImageCount": 19,
+          "firstThenLastSelectionsPerWidth": true,
+          "backExactUrlAndDom": true,
+          "apiRequests": 6,
+          "siteRequests": 117,
+          "requestTypes": {
+            "api": 6,
+            "document": 2,
+            "script": 105,
+            "stylesheet": 3,
+            "font": 0,
+            "fetch": 1,
+            "xhr": 0,
+            "other": 0
+          },
+          "budgetExceeded": false,
+          "deniedProxyTunnels": 0,
+          "elapsedMs": 2418
+        },
+        {
+          "name": "source_page2",
+          "passed": true,
+          "contexts": 1,
+          "pages": 1,
+          "documents": 3,
+          "assets": 144,
+          "rsc": 1,
+          "backTraversals": 1,
+          "detailClicks": 1,
+          "catalogViewports": [
+            390,
+            1440
+          ],
+          "filteredCatalogViewports": [
+            390,
+            1440
+          ],
+          "galleryViewports": [
+            390,
+            1440
+          ],
+          "galleryImageCount": 14,
+          "firstThenLastSelectionsPerWidth": true,
+          "backExactUrlAndDom": true,
+          "apiRequests": 6,
+          "siteRequests": 171,
+          "requestTypes": {
+            "api": 6,
+            "document": 3,
+            "script": 157,
+            "stylesheet": 4,
+            "font": 0,
+            "fetch": 1,
+            "xhr": 0,
+            "other": 0
+          },
+          "budgetExceeded": false,
+          "deniedProxyTunnels": 0,
+          "elapsedMs": 2349
+        }
+      ]
+    },
+    "requiredCiStatus": "pending",
+    "requiredCiWorkflow": ".github/workflows/verify-china-photo-code.yml",
+    "nextStep": "Require the fresh full controller/native/typecheck/real-browser CI and fresh capacity observation before a separate marker-only CODE attempt."
   }
 }
