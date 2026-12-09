@@ -22,6 +22,7 @@ import {ATOMIC_DIAGNOSTIC_RUNTIME as RUNTIME,ATOMIC_DIAGNOSTIC_INDEX as INDEX,
 const CONFIG='integrations/ajes/config.json',QUOTA='catalog/operations/ajes-quota-stats.json',EDITORIAL='catalog-editorial/current.json';
 const STORAGE_BODY_LIMIT=512*1024,EDITORIAL_BODY_LIMIT=8*1024*1024,PROVIDER_BODY_LIMIT=2*1024*1024,STORAGE_REQUEST_LIMIT=128;
 const ENDPOINTS=new Set(['http://87.242.72.57/api/','http://78.46.90.228/api/']);
+const ENDPOINT_IDS=new Map([['http://87.242.72.57/api/','aj_endpoint_1'],['http://78.46.90.228/api/','aj_endpoint_2']]);
 const params=Object.freeze({market:'japan',drive:'awd',city:'Новокузнецк'});
 const input=Object.freeze({table:'stats' as const,drive:'awd'});
 const requiredFields=['ID','YEAR','FINISH','STATUS','AUCTION_TYPE','MARKA_NAME','MODEL_NAME','GRADE','PRIV','KUZOV','BODY_TYPE','VEHICLE_CATEGORY'];
@@ -30,6 +31,32 @@ const reasonCodes=new Set(['client_ip_missing','not_configured','configuration_u
 const need=(ok:unknown,code='scope_refused')=>{if(!ok)throw Error('atomic_count_'+code);};
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
+/** Finite summaries of provider wording, never a claim that POST/SQL works.
+ * Only three known fields are inspected; no raw string, code or unknown key
+ * leaves this function. Nested/overlong/conflicting values stay unclassified. */
+const classifyProviderObject=(value:object)=>{
+ const knownKeys={error:false,message:false,code:false},categories=new Set<string>();let ambiguous=false;
+ const patterns:[string,RegExp][]=[
+  ['query_missing',/\b(?:(?:no|missing|empty) (?:sql(?: query)?|query)(?: parameter)?|(?:sql(?: query)?|query)(?: parameter)? (?:is )?(?:missing|empty|required|not (?:set|specified|provided|found)))\b/],
+  ['sql_invalid',/\b(?:invalid (?:sql(?: query)?|query)|(?:sql(?: query)?|query) (?:is )?(?:invalid|malformed|not allowed)|(?:sql|mysql) syntax|syntax error|unknown column|unknown table)\b/],
+  ['auth',/\b(?:authentication (?:failed|required)|unauthori[sz]ed|(?:invalid|incorrect|missing) (?:api (?:key|code)|password)|(?:api (?:key|code)|password) (?:is )?(?:invalid|incorrect|missing)|access denied)\b/],
+  ['quota',/\b(?:quota (?:exceeded|exhausted)|(?:request|rate|daily|hourly) limit (?:exceeded|reached)|too many requests)\b/],
+  ['visitor',/\b(?:(?:visitor|client|ip)(?: address)? (?:is )?(?:blocked|banned|restricted|denied)|(?:blocked|banned|restricted) (?:visitor|client|ip)|bot\d*|ban\d*)\b/],
+  ['method_unsupported',/\b(?:(?:http )?method (?:is )?(?:not allowed|unsupported|not supported)|(?:post|get) (?:is )?(?:not allowed|unsupported|not supported)|(?:only get|get only))\b/],
+  ['internal',/\b(?:internal (?:server )?error|service unavailable|database (?:connection )?(?:failed|unavailable)|server error)\b/],
+ ];
+ for(const key of ['error','message','code'] as const){
+  const aliases=[key,key[0].toUpperCase()+key.slice(1),key.toUpperCase()].filter(alias=>Object.hasOwn(value,alias));
+  knownKeys[key]=aliases.length>0;if(aliases.length>1){ambiguous=true;continue;}
+  if(!aliases.length)continue;const item=(value as Record<string,unknown>)[aliases[0]];
+  if(typeof item==='string'){
+   if(Buffer.byteLength(item)>512){ambiguous=true;continue;}
+   const text=item.trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+   for(const [category,pattern]of patterns)if(pattern.test(text))categories.add(category);
+  }else if(item!==null&&typeof item!=='boolean'&&!(typeof item==='number'&&Number.isSafeInteger(item)))ambiguous=true;
+ }
+ return {knownKeys,category:!ambiguous&&categories.size===1?[...categories][0]:'unclassified'};
+};
 const metadataFields=['requestedQueryHash','sourceQueryHash','queryHash','countQueryHash','predicateHash','constantsSha256',
  'evidenceEpoch','schemaHash','runtimeSha','indexDigest','editorialRevisionSha256','sourceReviewSha256','witnessQueryHash',
  'queryBytes','encodedSqlParameterBytes','countQueryBytes','countEncodedSqlParameterBytes','requestLineForApiPathConstant',
@@ -71,6 +98,7 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
  let exactTotal:number|null=null,scopeStable=false,completionValidated=false,reason:string|null=null;
  let capabilityChecks:Record<string,boolean>|null=null;
  let responseShape:any={classification:'unobserved',phase:null,code:null,rootKind:null,rowCount:null,wireBytes:null,decodedBytes:null};
+ const providerObservation:{endpointId:string|null;objectError:ReturnType<typeof classifyProviderObject>|null}={endpointId:null,objectError:null};
  const schemaObservations:any[]=[];
  const originalFetch=globalThis.fetch;let releaseStorage:()=>void=()=>{};
  const checkClean=()=>{io.assertFilesystemSafe();need(counters.blockedIoAttempts===0);};
@@ -145,6 +173,7 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
    allowedKeys.add(location.key);allowedUrls.set(keyUrl(location.key),location.key);}
   let routed:string|undefined,expectedQueryHash:string|null=null;
   const deps={
+   observeAtomicDiagnosticObject:(value:object)=>{providerObservation.objectError=classifyProviderObject(value);},
    // Capture only existing sanitized shape facts in this process. This callback
    // is not a persistence adapter and never retains raw errors or column names.
    saveRequestFailure:async(value:any)=>{
@@ -180,6 +209,7 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
      &&JSON.stringify([...new URLSearchParams(formBody).keys()])===JSON.stringify(['sql'])
      &&hash(new URLSearchParams(formBody).get('sql')||'')===expectedQueryHash
      &&Buffer.byteLength(formBody)<=32768);
+    providerObservation.endpointId=ENDPOINT_IDS.get(routed||'')||null;need(providerObservation.endpointId!==null);
     counters.requestLineBytes=Buffer.byteLength('POST '+postUrl.pathname+postUrl.search+' HTTP/1.1\r\n');
     counters.providerRequestBodyBytes=Buffer.byteLength(formBody);
     counters.providerRequests++;counters.providerPostRequests++;
@@ -263,7 +293,7 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
   completed,passed:completed&&exactTotal!==null,status:completed?(exactTotal!==null?'exact':'unproven'):'refused',reason,
   exactTotal,observedAt:observation?.observedAt??null,scopeStable,query:queryMetadata,evidence,
   aggregate:row,capabilityChecks,capabilityEstablished:completed&&capabilityChecks!==null&&Object.values(capabilityChecks).every(Boolean),
-  diagnosticOnly:true,productionCapabilityActivated:false,responseShape,schemaObservations,
+  diagnosticOnly:true,productionCapabilityActivated:false,responseShape,providerObservation,schemaObservations,
   physicalTableReferences:queryMetadata?.physicalTableReferences??null,databaseRowsScanned:null,
   sourceRowsExported:0,sourceCacheWrites:0,otherStorageWrites:0,localFileWrites:0,
   sharedPersistentUsage:true,sharedInstalledProcessCooldown:false,sharedInstalledProcessQueue:false,counters};

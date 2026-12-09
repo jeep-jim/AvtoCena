@@ -30,7 +30,7 @@ CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
 ACCEPTED_RECEIPT = '46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9'
 KNOWN_REFUSED_UNTIL_MS = 1796799317540
 SCOPE_SHA256 = '0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94'
-EXPECTED_PROGRAM_SHA256 = 'bb296ef7cbcff6ed94394734ea393e14b158e9da10250fe9508a7455dac06fef'
+EXPECTED_PROGRAM_SHA256 = '81f148a45f61c434d447a850cdc3e74ca96466e0cda5cf506fe70e929eccdb65'
 MAX_FRAME_BYTES = 1024
 MAX_REPORT_BYTES = 16384
 HOST_SECONDS = 60
@@ -416,7 +416,7 @@ SCHEMA_CONTRACT_SHA256 = '33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297b
 PRIOR_CONSTANT_RECEIPT_SHA256 = '999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d'
 RUNTIME_KEYS = {'version', 'kind', 'runtimeSha', 'startedAt', 'finishedAt', 'completed', 'passed', 'status', 'reason',
                 'exactTotal', 'observedAt', 'scopeStable', 'query', 'evidence', 'aggregate', 'capabilityChecks',
-                'capabilityEstablished', 'diagnosticOnly', 'productionCapabilityActivated', 'responseShape',
+                'capabilityEstablished', 'diagnosticOnly', 'productionCapabilityActivated', 'responseShape', 'providerObservation',
                 'schemaObservations', 'physicalTableReferences', 'databaseRowsScanned', 'sourceRowsExported',
                 'sourceCacheWrites', 'otherStorageWrites', 'localFileWrites', 'sharedPersistentUsage',
                 'sharedInstalledProcessCooldown', 'sharedInstalledProcessQueue', 'counters'}
@@ -583,6 +583,23 @@ def checked_runtime_report(raw):
         need(shape['rootKind'] in {'string', 'number', 'boolean', 'null'}, 'node_output')
     if shape['classification'] == 'non_json':
         need(shape['phase'] == 'decode' and shape['code'] == 'json_invalid', 'node_output')
+    provider = value['providerObservation']
+    need(report_exact(provider, {'endpointId', 'objectError'})
+         and (provider['endpointId'] is None if c['providerRequests'] == 0
+              else provider['endpointId'] in ('aj_endpoint_1', 'aj_endpoint_2')), 'node_output')
+    if provider['objectError'] is not None:
+        error = provider['objectError']
+        need(report_exact(error, {'knownKeys', 'category'})
+             and report_exact(error['knownKeys'], {'error', 'message', 'code'})
+             and all(type(item) is bool for item in error['knownKeys'].values())
+             and error['category'] in ('query_missing', 'sql_invalid', 'auth', 'quota', 'visitor',
+                                       'method_unsupported', 'internal', 'unclassified')
+             and (error['category'] == 'unclassified' or any(error['knownKeys'].values()))
+             and c['providerRequests'] == 1 and c['providerHttpStatus'] is not None and 200 <= c['providerHttpStatus'] < 300
+             and shape['classification'] == 'object' and shape['phase'] == 'page_shape'
+             and shape['code'] == 'root_not_array', 'node_output')
+    else:
+        need(shape['classification'] != 'object', 'node_output')
     observations = value['schemaObservations']
     need(isinstance(observations, list) and len(observations) <= 2, 'node_output')
     widths = []

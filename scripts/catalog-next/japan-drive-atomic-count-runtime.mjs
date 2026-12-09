@@ -85,7 +85,7 @@ export const WITNESS_SHA256='42b63909886247386bb6abd7ac1ac9911c269f546651da814af
 export const SCHEMA_CONTRACT_SHA256='33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0';
 const RESULT_KEYS=['version','kind','runtimeSha','startedAt','finishedAt','completed','passed','status','reason','exactTotal','observedAt',
  'scopeStable','query','evidence','aggregate','capabilityChecks','capabilityEstablished','diagnosticOnly','productionCapabilityActivated',
- 'responseShape','schemaObservations','physicalTableReferences','databaseRowsScanned','sourceRowsExported','sourceCacheWrites','otherStorageWrites','localFileWrites',
+ 'responseShape','providerObservation','schemaObservations','physicalTableReferences','databaseRowsScanned','sourceRowsExported','sourceCacheWrites','otherStorageWrites','localFileWrites',
  'sharedPersistentUsage','sharedInstalledProcessCooldown','sharedInstalledProcessQueue','counters'];
 const COUNTER_KEYS=['providerRequests','providerPostRequests','providerRequestBodyBytes','storageGetRequests','storagePutRequests','storageResponseBytes','storageResponseBytesExact',
  'usageReservationCalls','usageCasAttempts','usageCasConfirmed','providerBodyBytesRead','providerBodyBytesExact','providerHttpStatus','blockedIoAttempts',
@@ -170,6 +170,16 @@ export function boundFixedRuntimeReport(value,{indexBinding=INDEX_BINDING}={}){
  if(shape.classification==='object')need(shape.rootKind==='object');
  if(shape.classification==='scalar')need(['string','number','boolean','null'].includes(shape.rootKind));
  if(shape.classification==='non_json')need(shape.phase==='decode'&&shape.code==='json_invalid');
+ const provider=value.providerObservation;need(exact(provider,['endpointId','objectError'])
+  &&(c.providerRequests===0?provider.endpointId===null:['aj_endpoint_1','aj_endpoint_2'].includes(provider.endpointId)));
+ if(provider.objectError!==null){const error=provider.objectError;
+  need(exact(error,['knownKeys','category'])&&exact(error.knownKeys,['error','message','code'])
+   &&Object.values(error.knownKeys).every(item=>typeof item==='boolean')
+   &&['query_missing','sql_invalid','auth','quota','visitor','method_unsupported','internal','unclassified'].includes(error.category)
+   &&(error.category==='unclassified'||Object.values(error.knownKeys).some(Boolean))
+   &&c.providerRequests===1&&c.providerHttpStatus>=200&&c.providerHttpStatus<300
+   &&shape.classification==='object'&&shape.phase==='page_shape'&&shape.code==='root_not_array');
+ }else need(shape.classification!=='object');
  need(Array.isArray(value.schemaObservations)&&value.schemaObservations.length<=2
   &&new Set(value.schemaObservations.map(row=>row.pageSize)).size===value.schemaObservations.length);
  for(const o of value.schemaObservations){need(exact(o,['pageSize','sourceQueryHash','objectKeySha256','cachedQueryMatched','nativeMetadataEligible',

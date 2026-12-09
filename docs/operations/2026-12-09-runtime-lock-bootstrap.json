@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "prepared_and_independently_verified_not_invoked",
+  "status": "completed_two_exclusive_creates_runtime_unchanged",
   "reason": {
     "runId": "48298245815",
     "reportSha256": "c15de8d430220689db69d184c1205586f2b659f4c44799f110f1e6ebdf4b559e",
@@ -74,5 +74,78 @@
     "independentlyRepeated": true,
     "reviewSha256": "35aa188336a6aa118c9c4b130fd9b4fe4d1f8b6f6e8cae7dfd7bc9bc805602f5"
   },
-  "applicationReleaseUnchanged": true
+  "applicationReleaseUnchanged": true,
+  "actual": {
+    "runId": "48300553406",
+    "jobId": "148291383894",
+    "artifactId": "16283066242",
+    "artifactSha256": "0734a0b2f5c019a30a1db66cf189cb886f1dabd59c9b959f4e24a6799b6b0645",
+    "reportSha256": "44cc40583537e2d94e54a91e02cf505b76c5f4dd38b6020948ec75629bdc8732",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "1f67d1c7c4dcbc5d79e87c9014ec41ffa4a4c661",
+      "approvedSourceSha": "5e4b106019aa05b4ccb36dd750af9dec162c674e",
+      "markerPath": ".github/market-runs/runtime-lock-bootstrap.json"
+    },
+    "host": {
+      "atomicProcSnapshotClaimed": false,
+      "bootConfigCreated": 1,
+      "completed": true,
+      "dataChanges": 0,
+      "errno": null,
+      "errorCode": null,
+      "healthAfter": true,
+      "healthBefore": true,
+      "image": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+      "kind": "fixed-runtime-lock-bootstrap-v1",
+      "lockCreated": 1,
+      "lockHeld": true,
+      "otherHostFileWrites": 0,
+      "procAfter": {
+        "fds": 9059,
+        "matching": 1,
+        "processes": 263,
+        "threads": 476,
+        "vanished": 1
+      },
+      "procBefore": {
+        "fds": 9058,
+        "matching": 0,
+        "processes": 263,
+        "threads": 476,
+        "vanished": 1
+      },
+      "processSignals": 0,
+      "runtime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "runtimeChanges": 0,
+      "runtimeUnchanged": true,
+      "serviceCommands": 0,
+      "supplierRequests": 0,
+      "version": 1,
+      "writerQuiescenceVerifiedByThisScript": false
+    },
+    "archiveDigestAndCrcVerified": true
+  },
+  "quiescenceObservation": {
+    "activeBeforeInvocation": [
+      {
+        "runId": "48298211169",
+        "kind": "required_ci_without_host_publication"
+      }
+    ],
+    "queuedHistoricalRunsWithNoJobs": [
+      "38994950593",
+      "38994894574",
+      "38994824794",
+      "31164670128"
+    ],
+    "historicalQueueDates": [
+      "2026-10-17",
+      "2026-08-07"
+    ],
+    "historicalQueueScope": "Yandex deployment, object-backed Prestige recovery and DubiCars smoke; no active REG runtime operation or job observed",
+    "queueWasNotCancelled": true,
+    "atomicWriterSnapshotClaimed": false
+  }
 }

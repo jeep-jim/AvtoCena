@@ -9,20 +9,22 @@ const source=fs.readFileSync(new URL('../native/japan-drive-atomic-count/apps/we
 const begin='fetcher:(async(value:any,options:any)=>{',end='}) as typeof fetch,';
 assert.equal(source.split(begin).length,2);
 const body=source.split(begin)[1].split(end)[0].replace("get('sql')!","get('sql')");
-const bind=new Function('checkClean','need','hash','expectedQueryHash','counters','routed','peer','originalFetch','PROVIDER_BODY_LIMIT',
+const bind=new Function('checkClean','need','hash','expectedQueryHash','counters','routed','peer','originalFetch','PROVIDER_BODY_LIMIT','providerObservation','ENDPOINT_IDS',
   'return async function(value,options){'+body+'}');
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=ok=>{if(!ok)throw Error('scope_refused');};
 const sql="select count(*) s from stats where model_name='A+B & C/%25' and grade='日本'";
 function fixture(options={}){
- const peer='8.8.8.8',routed='http://78.46.90.228/api/';
+ const peer='8.8.8.8',routed=options.endpoint||'http://78.46.90.228/api/';
  const url=new URL(routed);url.search=new URLSearchParams({ip:peer,json:'',code:'SYNTHETIC_SECRET',sql}).toString();
  const controller=new AbortController(),calls=[],counters={providerRequests:0,providerPostRequests:0,providerRequestBodyBytes:0,
   requestLineBytes:null,providerHttpStatus:null,providerBodyBytesRead:0,providerBodyBytesExact:true};
+ const providerObservation={endpointId:null,objectError:null};
  const fetcher=async(value,request)=>{calls.push({url:new URL(value),request});
   return options.respond?options.respond(value,request):new Response('[{"s":7}]');};
- return {url,controller,calls,counters,input:{signal:controller.signal,redirect:'error',cache:'no-store'},
-  run:bind(()=>{},need,hash,hash(sql),counters,routed,peer,fetcher,2*1024*1024)};
+ return {url,controller,calls,counters,providerObservation,input:{signal:controller.signal,redirect:'error',cache:'no-store'},
+  run:bind(()=>{},need,hash,hash(sql),counters,routed,peer,fetcher,2*1024*1024,providerObservation,
+   new Map([['http://87.242.72.57/api/','aj_endpoint_1'],['http://78.46.90.228/api/','aj_endpoint_2']]))};
 }
 test('one POST keeps endpoint, authentication, visitor and exact decoded SQL, without a GET',async()=>{
  const f=fixture(),original=f.url.href,response=await f.run(f.url,f.input);
@@ -36,8 +38,18 @@ test('one POST keeps endpoint, authentication, visitor and exact decoded SQL, wi
  assert.equal(request.signal,f.controller.signal);assert.equal(request.redirect,'error');assert.equal(request.cache,'no-store');
  assert.equal(f.url.href,original);assert.equal(f.counters.providerRequests,1);assert.equal(f.counters.providerPostRequests,1);
  assert.equal(f.counters.providerRequestBodyBytes,Buffer.byteLength(request.body));
+ assert.deepEqual(f.providerObservation,{endpointId:'aj_endpoint_2',objectError:null});
  assert.equal(f.counters.requestLineBytes,Buffer.byteLength('POST '+url.pathname+url.search+' HTTP/1.1\r\n'));
  assert(f.counters.requestLineBytes<Buffer.byteLength('GET '+f.url.pathname+f.url.search+' HTTP/1.1\r\n'));
+});
+test('endpoint metadata is taken from the exact request endpoint and remains null before admission',async()=>{
+ for(const [endpoint,endpointId]of [['http://87.242.72.57/api/','aj_endpoint_1'],['http://78.46.90.228/api/','aj_endpoint_2']]){
+  const f=fixture({endpoint});assert.equal(f.providerObservation.endpointId,null);
+  const response=await f.run(f.url,f.input);await response.text();assert.equal(f.providerObservation.endpointId,endpointId);
+ }
+ const f=fixture();f.url.searchParams.set('sql',sql+' ');
+ await assert.rejects(f.run(f.url,f.input));assert.deepEqual(f.providerObservation,{endpointId:null,objectError:null});
+ assert.equal(f.calls.length,0);
 });
 test('the original exact GET descriptor remains mandatory before transformation',async()=>{
  for(const change of [u=>u.searchParams.append('sql',sql),u=>u.searchParams.set('sql',sql+' '),

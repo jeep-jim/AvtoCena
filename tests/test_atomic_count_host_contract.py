@@ -53,6 +53,7 @@ def runtime_result():
             'diagnosticOnly': True, 'productionCapabilityActivated': False,
             'responseShape': {'classification': 'array', 'phase': None, 'code': None, 'rootKind': 'array',
                               'rowCount': 1, 'wireBytes': 180, 'decodedBytes': None},
+            'providerObservation': {'endpointId': 'aj_endpoint_2', 'objectError': None},
             'schemaObservations': [{'pageSize': 48, 'sourceQueryHash': h, 'objectKeySha256': h,
                                     'cachedQueryMatched': True, 'nativeMetadataEligible': True, 'fieldCount': 36,
                                     'knownFieldCount': 12, 'caseEvidence': 'exact-wire-v2', 'nativeAdmissionObserved': True,
@@ -75,6 +76,7 @@ def refused_result():
                  capabilityChecks=None, capabilityEstablished=False, schemaObservations=[], physicalTableReferences=None)
     value['responseShape'] = {'classification': 'unobserved', 'phase': None, 'code': None, 'rootKind': None,
                               'rowCount': None, 'wireBytes': None, 'decodedBytes': None}
+    value['providerObservation'] = {'endpointId': None, 'objectError': None}
     value['counters'].update({key: 0 for key in m.COUNTER_KEYS -
                              {'storageResponseBytesExact', 'providerBodyBytesExact', 'providerHttpStatus', 'requestLineBytes'}})
     value['counters'].update(providerHttpStatus=None, requestLineBytes=None)
@@ -446,9 +448,34 @@ def runtime_parity_cases():
     invalid_response.update(reason='invalid_response')
     invalid_response['counters'].update(providerRequests=1, providerPostRequests=1, providerRequestBodyBytes=1000, providerHttpStatus=200, providerBodyBytesRead=2,
                                         usageReservationCalls=1, usageCasAttempts=1, usageCasConfirmed=1)
+    invalid_response['providerObservation']['endpointId'] = 'aj_endpoint_2'
     invalid_response['responseShape'].update(classification='empty_array', phase='aggregate_shape', code='count_row_count',
                                               rootKind='array', rowCount=0, wireBytes=2, decodedBytes=2)
     cases.append(('synthetic_empty_array_is_not_proved_zero', invalid_response, True))
+    for category in ['query_missing', 'sql_invalid', 'auth', 'quota', 'visitor', 'method_unsupported', 'internal', 'unclassified']:
+        object_error = copy.deepcopy(invalid_response)
+        object_error['responseShape'].update(classification='object', phase='page_shape', code='root_not_array', rootKind='object', rowCount=None)
+        object_error['providerObservation']['objectError'] = {'knownKeys': {'error': True, 'message': False, 'code': False}, 'category': category}
+        cases.append(('object_error_' + category, object_error, True))
+    for label, change in [
+        ('private_error_value', lambda e: e.update(raw='SYNTHETIC_PRIVATE')),
+        ('private_error_category', lambda e: e.update(category='SYNTHETIC_PRIVATE')),
+        ('private_error_key', lambda e: e['knownKeys'].update(PRIVATE=True)),
+        ('error_key_not_bool', lambda e: e['knownKeys'].update(error=1)),
+        ('error_key_missing', lambda e: e['knownKeys'].pop('message')),
+        ('category_without_key', lambda e: e.update(category='auth', knownKeys={'error': False, 'message': False, 'code': False})),
+    ]:
+        bad = copy.deepcopy(object_error)
+        change(bad['providerObservation']['objectError'])
+        cases.append((label, bad, False))
+    for label, change in [
+        ('object_without_summary', lambda r: r['providerObservation'].update(objectError=None)),
+        ('object_without_request', lambda r: r['counters'].update(providerRequests=0, providerPostRequests=0, providerRequestBodyBytes=0)),
+        ('object_non_success', lambda r: r['counters'].update(providerHttpStatus=403)),
+    ]:
+        bad = copy.deepcopy(object_error)
+        change(bad)
+        cases.append((label, bad, False))
     for reason in ['process_failed', 'process_deadline', 'process_output']:
         cases.append((reason, {'version': 1, 'kind': 'japan-drive-atomic-count-fatal-v1', 'reason': reason,
                                'providerRequests': None, 'usageWritesMayHaveOccurred': True}, True))
@@ -483,6 +510,11 @@ def runtime_parity_cases():
         ('false_exact_with_witness', lambda r: r['capabilityChecks'].update(q=False)),
         ('private_witness', lambda r: r['capabilityChecks'].update(sql='SYNTHETIC_PRIVATE')),
         ('extra_response_shape', lambda r: r['responseShape'].update(raw='SYNTHETIC_PRIVATE')),
+        ('private_provider_endpoint', lambda r: r['providerObservation'].update(endpointId='http://SYNTHETIC_PRIVATE')),
+        ('unknown_provider_endpoint', lambda r: r['providerObservation'].update(endpointId='aj_endpoint_3')),
+        ('missing_provider_endpoint', lambda r: r['providerObservation'].update(endpointId=None)),
+        ('extra_provider_observation', lambda r: r['providerObservation'].update(ip='SYNTHETIC_PRIVATE')),
+        ('false_object_summary', lambda r: r['providerObservation'].update(objectError={'knownKeys': {'error': True, 'message': False, 'code': False}, 'category': 'auth'})),
         ('bad_response_phase', lambda r: r['responseShape'].update(phase='private', code='private')),
         ('shape_object', lambda r: r['responseShape'].update(classification={})),
         ('false_empty_shape', lambda r: r['responseShape'].update(classification='empty_array')),

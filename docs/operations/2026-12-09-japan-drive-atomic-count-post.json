@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "actual_lock_path_missing_before_any_post_request",
+  "status": "actual_post_http200_object_without_count_or_semantic_witnesses",
   "task": "Single bounded POST capability observation for the fixed Japan AWD atomic COUNT",
   "ownerSelection": {
     "market": "japan",
@@ -218,9 +218,9 @@
   "productionCapabilityActivated": false,
   "applicationInstalled": false,
   "remaining": [
-    "Restore the missing coordination file with exclusive creation and preserve every existing runtime lock guard; add its boot initialization",
-    "Run the fixed POST observation after the runtime lock and exact accepted runtime checks pass",
-    "Use actual count/coverage evidence before any production integration"
+    "Clarify the bounded provider error classification and routed endpoint without exporting private response values",
+    "Keep production capability disabled until an actual exact aggregate and its semantic witnesses are accepted",
+    "Publish the independently verified grid/page-fill correction through CODE135"
   ],
   "actualObservation": {
     "runId": "48297077398",
@@ -312,5 +312,48 @@
     "publicationOperations": 0,
     "exactTotal": null,
     "causeOfMissingPath": "not_established"
+  },
+  "actualProviderObservation": {
+    "runId": "48300829682",
+    "jobId": "148292349021",
+    "artifactId": "16283381301",
+    "artifactSha256": "7215b189f0bd69037f3197ad7db05da8c2ac1e9d6365705aba281cf021ceb950",
+    "reportSha256": "b5e2ce2e671b5eba511abe561c15d758442960a26ada5f01dd9e72a45a1c2947",
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "1ec0a07bada9e711b2c2b9430550f621847fffa6",
+      "approvedSourceSha": "1f67d1c7c4dcbc5d79e87c9014ec41ffa4a4c661",
+      "markerPath": ".github/market-runs/japan-drive-atomic-count.json"
+    },
+    "startedAt": "2026-12-09T12:23:18.375Z",
+    "finishedAt": "2026-12-09T12:23:28.110Z",
+    "hostBindingBefore": true,
+    "hostBindingAfter": true,
+    "providerRequests": 1,
+    "providerPostRequests": 1,
+    "requestLineBytes": 62,
+    "providerRequestBodyBytes": 21084,
+    "providerHttpStatus": 200,
+    "responseShape": {
+      "classification": "object",
+      "phase": "page_shape",
+      "code": "root_not_array",
+      "rootKind": "object",
+      "rowCount": null,
+      "wireBytes": 55,
+      "decodedBytes": 55
+    },
+    "queryHash": "aff8c803631beaec128992300be10275d483c00274060673fe4c9393ef4e3089",
+    "sameSqlAsGet414": true,
+    "countEstablished": false,
+    "exactTotal": null,
+    "capabilityEstablished": false,
+    "aggregate": null,
+    "capabilityChecks": null,
+    "responseObjectContents": "not_exported",
+    "providerEndpoint": "not_exported",
+    "failureCauseBeyondResponseShape": "not_established",
+    "oneNativeQuotaReservationConfirmed": true
   }
 }

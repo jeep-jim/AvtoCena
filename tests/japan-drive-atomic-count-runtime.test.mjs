@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {gzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {fixture,prepared,encrypted,PASSWORD,CONFIG,QUOTA,REQUIRED,OPTIONAL,hash} from './helpers/atomic-count-fixture.mjs';
 import {PROFILE} from '../scripts/catalog-next/japan-drive-atomic-count-package.mjs';
@@ -19,6 +20,7 @@ test('one combined native read uses encrypted settings, real routing, quota CAS 
  const f=fixture();try{
   const report=f.validate(await f.run());assert.equal(report.passed,true);assert.equal(report.exactTotal,37);
   assert.equal(report.counters.providerRequests,1);assert.equal(report.counters.providerPostRequests,1);
+  assert.deepEqual(report.providerObservation,{endpointId:'aj_endpoint_2',objectError:null});
   assert.equal(report.counters.providerRequestBodyBytes,report.query.encodedSqlParameterBytes);
   assert.equal(report.counters.usageReservationCalls,1);
   assert.equal(report.counters.usageCasConfirmed,1);assert.equal(report.counters.editorialReads,2);
@@ -48,6 +50,7 @@ test('missing, expired, collision, wrong-case and unsupported legacy metadata re
   {legacy:true,noAdmittedItem:true},{legacy:true,fields:[...REQUIRED,...OPTIONAL]}]){
   const f=fixture(options);try{const r=f.validate(await f.run());assert.equal(r.completed,false);assert.equal(r.exactTotal,null);
    assert.equal(r.counters.providerRequests,0);assert.equal(r.counters.usageReservationCalls,0);assert(r.counters.sourceCacheReads<=2);
+   assert.deepEqual(r.providerObservation,{endpointId:null,objectError:null});
    assert(['schema_unknown','scope_unavailable'].includes(r.reason),r.reason);assert(r.schemaObservations.length>0);
   }finally{f.clean();}
  }
@@ -117,6 +120,42 @@ test('actual empty aggregate can establish zero only with all 22 fields and witn
  const f=fixture({provider:({answer})=>Response.json(answer({s:0,m:0,u:0,vi:0,di:0,h:null}))});try{
   const r=f.validate(await f.run());assert.equal(r.passed,true);assert.equal(r.exactTotal,0);assert.equal(r.capabilityEstablished,true);
  }finally{f.clean();}
+});
+test('decoded provider objects export only finite wording categories, preserve failure, and make no second read',async()=>{
+ const cases=[
+  [{error:'Missing SQL query',code:400},'query_missing'],
+  [{message:'query is empty'},'query_missing'],
+  [{Error:'You have an error in your SQL syntax'},'sql_invalid'],
+  [{error:true,message:'Invalid API key'},'auth'],
+  [{CODE:'QUOTA_EXCEEDED'},'quota'],
+  [{error:'IP address is blocked'},'visitor'],
+  [{error:'HTTP method not allowed'},'method_unsupported'],
+  [{error:'Internal server error'},'internal'],
+  [{error:'Unknown SYNTHETIC_PRIVATE object',code:1234},'unclassified'],
+  [{PRIVATE_COLUMN:'SYNTHETIC_PRIVATE'},'unclassified'],
+  [{error:'Invalid API key',message:'query is empty'},'unclassified'],
+  [{error:{message:'query is empty'}},'unclassified'],
+  [{error:'query is empty',Error:'query is empty'},'unclassified'],
+  [{error:'query is empty'+' SYNTHETIC_PRIVATE'.repeat(80)},'unclassified'],
+  [{error:'query is not empty'},'unclassified'],
+ ];
+ for(const [value,category]of cases){
+  const wire=gzipSync(JSON.stringify({...value,PRIVATE_COLUMN:'SYNTHETIC_PRIVATE 8.8.8.8'}));
+  const f=fixture({provider:()=>new Response(wire)});try{
+   const r=f.validate(await f.run());
+   assert.equal(r.providerObservation.endpointId,'aj_endpoint_2');assert.equal(r.providerObservation.objectError.category,category);
+   assert.deepEqual(Object.keys(r.providerObservation.objectError).sort(),['category','knownKeys']);
+   for(const key of ['error','message','code'])assert.equal(r.providerObservation.objectError.knownKeys[key],
+    [key,key[0].toUpperCase()+key.slice(1),key.toUpperCase()].some(alias=>Object.hasOwn(value,alias)));
+   assert.equal(r.responseShape.classification,'object');assert.equal(r.responseShape.code,'root_not_array');
+   assert.equal(r.responseShape.wireBytes,wire.length);assert.equal(r.counters.providerBodyBytesRead,wire.length);
+   assert.equal(r.reason,'invalid_response');assert.equal(r.completed,false);assert.equal(r.exactTotal,null);
+   assert.equal(r.capabilityEstablished,false);assert.equal(r.productionCapabilityActivated,false);
+   assert.equal(r.counters.providerRequests,1);assert.equal(r.counters.providerPostRequests,1);assert.equal(r.counters.usageReservationCalls,1);
+   assert.equal(f.calls.filter(row=>row.url.protocol==='http:').length,1);
+   assert.doesNotMatch(JSON.stringify(r),/SYNTHETIC_PRIVATE|PRIVATE_COLUMN|8\.8\.8\.8|Missing SQL query|Invalid API key/);
+  }finally{f.clean();}
+ }
 });
 test('index or editorial mutation after the single request removes exact evidence and never retries',async()=>{
  for(const options of [{mutateIndexAtProvider:true},{changedEditorial:true}]){const f=fixture(options);try{

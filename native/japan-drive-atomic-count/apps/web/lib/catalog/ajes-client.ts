@@ -79,7 +79,7 @@ function verifiedEmptyDirectory(value:any,sourceSql?:string,countSql?:string,fre
 }
 const directoryObservationTime=(value:any)=>Math.max(Date.parse(value?.observedAt||''),
   value?.emptyPageEvidence?.kind?Date.parse(value.emptyPageEvidence.countObservedAt||''):0);
-type Dependencies={saveRequestFailure?:(value:AjesRequestDiagnostic)=>Promise<unknown>;calculationIndex?:()=>CalculationIndex|null;password:()=>string|undefined|Promise<string|undefined>; assertEnabled:(table?:AjesTable)=>Promise<void>; reserve:(table:AjesTable,kind?:string)=>Promise<void>; fetcher?:typeof fetch; endpoint?:(ip:string)=>string|Promise<string>; saveEvidence?:(table:AjesTable,value:any)=>Promise<void>; saveAggregateEvidence?:(kind:string,value:any)=>Promise<void>; readQuery?:(sql:string)=>Promise<any|null>; readLegacyQuery?:(sql:string)=>Promise<any|null>; saveQuery?:(sql:string,value:any)=>Promise<void>; readDetail?:(table:AjesTable,id:string)=>Promise<any|null>; readSavedSearch?:(input:AjesQuery)=>Promise<any|null>; readListedDetail?:(table:AjesTable,id:string)=>Promise<any|null>; saveDetail?:(table:AjesTable,id:string,value:any)=>Promise<void>};
+type Dependencies={observeAtomicDiagnosticObject?:(value:object)=>void;saveRequestFailure?:(value:AjesRequestDiagnostic)=>Promise<unknown>;calculationIndex?:()=>CalculationIndex|null;password:()=>string|undefined|Promise<string|undefined>; assertEnabled:(table?:AjesTable)=>Promise<void>; reserve:(table:AjesTable,kind?:string)=>Promise<void>; fetcher?:typeof fetch; endpoint?:(ip:string)=>string|Promise<string>; saveEvidence?:(table:AjesTable,value:any)=>Promise<void>; saveAggregateEvidence?:(kind:string,value:any)=>Promise<void>; readQuery?:(sql:string)=>Promise<any|null>; readLegacyQuery?:(sql:string)=>Promise<any|null>; saveQuery?:(sql:string,value:any)=>Promise<void>; readDetail?:(table:AjesTable,id:string)=>Promise<any|null>; readSavedSearch?:(input:AjesQuery)=>Promise<any|null>; readListedDetail?:(table:AjesTable,id:string)=>Promise<any|null>; saveDetail?:(table:AjesTable,id:string,value:any)=>Promise<void>};
 export function createAjesClient(deps:Dependencies) {
   const assertEnabled=(table?:AjesTable)=>readCriticalAjesSetting(()=>deps.assertEnabled(table));
   // Scalar ordering only; actual payload ownership remains with the bounded
@@ -349,6 +349,10 @@ export function createAjesClient(deps:Dependencies) {
           }catch(error){if(error instanceof AjesUnavailable)throw error;throw invalidResponse('decode',decodeCode);}
           responseFacts.rootKind=rows===null?'null':Array.isArray(rows)?'array':typeof rows as AjesResponseValidation['rootKind'];
           if(Array.isArray(rows))responseFacts.rowCount=rows.length;
+          // Isolated diagnostic only: classify this already bounded, decoded
+          // object in memory. It still fails the unchanged array admission.
+          if(compiledQuery?.atomicDiagnostic&&rows!==null&&typeof rows==='object'&&!Array.isArray(rows))
+            deps.observeAtomicDiagnosticObject?.(rows);
           if(query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='chassis'||query.kind==='census'){
             const first=Array.isArray(rows)?rows[0]:rows;
             const aggregateEvidence={observedAt:new Date().toISOString(),array:Array.isArray(rows),length:Array.isArray(rows)?rows.length:null,fields:first&&typeof first==='object'?Object.keys(first).slice(0,30):[],numeric:first&&typeof first==='object'?Object.fromEntries(Object.entries(first).filter(([k,v])=>/^(?:total|count(?:\(\*\))?|tag[012])$/i.test(k)&&/^\d+$/.test(String(v)))):{}};

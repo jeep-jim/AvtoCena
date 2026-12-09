@@ -10,7 +10,7 @@ test('review overlay contains only twelve named files over accepted d507 and no 
   assert.equal(f.api.ATOMIC_DIAGNOSTIC_POLICY.priorCapabilityEstablished,false);assert.equal(f.compiled.metadata.physicalTableReferences,2);
   assert.equal(f.compiled.metadata.statementCount,1);assert.equal(f.compiled.metadata.listingRowsReturned,0);
   assert.equal(f.compiled.metadata.witnessQueryHash,'42b63909886247386bb6abd7ac1ac9911c269f546651da814af45e1046d5a6ef');
-  assert.equal(f.compiled.metadata.sourceReviewSha256,'cd90b71d5a3897eb1d91ec3b8900d5311d9563a77f0ee69f5e5bdcb1d9b0a157');
+  assert.equal(f.compiled.metadata.sourceReviewSha256,'5c8f5765e29563077c0dfbca3fc932916c6e2d992ea49bc326bf892182494c0e');
  }finally{f.clean();}
 });
 test('diagnostic plan is opaque, fixed and one-use; ordinary request grammar cannot smuggle it or SQL',async()=>{
@@ -58,5 +58,16 @@ test('known native visitor refusal cannot be bypassed by a new diagnostic token 
    endpoint:()=> 'http://87.242.72.57/api/',fetcher:async()=>{calls++;return new Response('bot2 SYNTHETIC');}});
   await assert.rejects(client.read({table:'stats',aggregate:'count'},'8.8.8.8'),e=>e.reason==='visitor_restricted');
   await assert.rejects(client.readAtomicDiagnostic(f.compiled.plan,'8.8.8.8'),e=>e.reason==='visitor_restricted');assert.equal(calls,1);
+ }finally{f.clean();}
+});
+test('ordinary reads cannot enable the diagnostic object observer through request fields',async()=>{
+ const f=fixture();try{let observed=0,requests=0;
+  const client=f.api.createAjesClient({password:()=> 'SYNTHETIC',assertEnabled:async()=>{},reserve:async()=>{},
+   observeAtomicDiagnosticObject:()=>{observed++;},endpoint:()=> 'http://87.242.72.57/api/',
+   fetcher:async()=>{requests++;return Response.json({error:'Missing SQL query'});}});
+  await assert.rejects(client.read({table:'stats',aggregate:'count'},'8.8.8.8'),e=>e.reason==='invalid_response');
+  assert.equal(requests,1);assert.equal(observed,0);
+  await assert.rejects(client.read({table:'stats',aggregate:'count',atomicDiagnostic:true},'8.8.8.8'));
+  assert.equal(observed,0);
  }finally{f.clean();}
 });

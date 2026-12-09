@@ -1,0 +1,156 @@
+{
+  "kind": "japan-count-provider-clarification-source-review-v1",
+  "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "compilerFoundationManifestSha256": "cd90b71d5a3897eb1d91ec3b8900d5311d9563a77f0ee69f5e5bdcb1d9b0a157",
+  "reviewedCompilerInputsSha256": "5c8f5765e29563077c0dfbca3fc932916c6e2d992ea49bc326bf892182494c0e",
+  "reviewedCompilerInputs": [
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-compiler.mjs",
+      "bytes": 24941,
+      "sha256": "5ea1ee573d4e5411d0ea3fb960a2c6f1c0333ea2b28d25736d56422608f74ab8"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-count-proof.ts",
+      "bytes": 8028,
+      "sha256": "8a91f4f794d78d2d30129b72c5ce67ee0265c6c8017fa540e662797162db205d"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-builder.ts",
+      "bytes": 7760,
+      "sha256": "a0aec06fc810a95744f0e92881ae773721d8e857560077561250f966675076bf"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-plan.ts",
+      "bytes": 1703,
+      "sha256": "d4951b8f5a36b3dbdb1d740c04a4db9971416f7302fe0f5808f3c3040e7dd939"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-protocol.ts",
+      "bytes": 4587,
+      "sha256": "0c564c9e95118d874b587b5f40d2018793f3bb98be0231d2065ef3cd42301277"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-drive-core.mjs",
+      "bytes": 14532,
+      "sha256": "385a17e501a67b3463bbb9483671b0ed474fc82d70fcefbe290ad51ad26e82d1"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-plan.ts",
+      "bytes": 1369,
+      "sha256": "2e301ba523a6606d0af17e26b07f542aee4b622388b5fe07208a66986181c5f2"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-query.ts",
+      "bytes": 13685,
+      "sha256": "2199e9bfe8b370b86ba4874dbf3ecbf657f7e51e1499d1525d95670347b052a1"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-client.ts",
+      "bytes": 60692,
+      "sha256": "60f8a16601bf7da028b3b1099a91b3ffc69ecc4b8dc9502dd10220942036ffc9"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/brands.ts",
+      "bytes": 13331,
+      "sha256": "a6917d98335e4cf96bb658a4b9c6cfc7d4124a348ef93f92881c6936712a0eb7"
+    }
+  ],
+  "hashEncoding": "sha256 of compact UTF-8 JSON reviewedCompilerInputs array, preserving key order file,bytes,sha256",
+  "compilerDelta": "Only ajes-client.ts adds a callback for an already decoded root object during the opaque atomic diagnostic; all nine other compiler/input overlay files are unchanged. SQL compilation and admission rules are unchanged.",
+  "permissionsChanged": false,
+  "productionCapabilityActivated": false,
+  "actualBaseline": {
+    "runId": "48300829682",
+    "reportSha256": "b5e2ce2e671b5eba511abe561c15d758442960a26ada5f01dd9e72a45a1c2947",
+    "providerRequests": 1,
+    "providerPostRequests": 1,
+    "httpStatus": 200,
+    "wireBytes": 55,
+    "rootKind": "object",
+    "causeEstablished": false
+  },
+  "clarification": {
+    "maxProviderRequests": 1,
+    "transport": "same bound POST form; no GET or retry",
+    "endpointIdMap": {
+      "aj_endpoint_1": "http://87.242.72.57/api/",
+      "aj_endpoint_2": "http://78.46.90.228/api/"
+    },
+    "objectErrorKnownKeys": [
+      "error",
+      "message",
+      "code"
+    ],
+    "objectErrorCategories": [
+      "query_missing",
+      "sql_invalid",
+      "auth",
+      "quota",
+      "visitor",
+      "method_unsupported",
+      "internal",
+      "unclassified"
+    ],
+    "fieldStringLimitBytes": 512,
+    "interpretation": "Category summarizes recognized provider wording only; no category proves SQL dialect, POST support, completeness or exact total. Unknown, nested, overlong or conflicting values remain unclassified. Raw values and unknown field names are never exported.",
+    "nativeReadLimitBytes": 2097152,
+    "nativeDecodedLimitBytes": 2097152,
+    "additionalResponseReads": 0,
+    "additionalFetches": 0,
+    "endpointMeaning": "The ID is the fixed routing destination selected for the single request; selection alone does not prove that the provider was reached."
+  },
+  "runtimeBinding": {
+    "nativeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "nativeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "acceptedImage": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+    "acceptedReceiptSha256": "46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9"
+  },
+  "preparedPins": {
+    "reviewedSourcesSha256": "bd8ee7f82ab1e6b3de21e9c949622435a64aae7e9d1ade825f8639b09f0c3b19",
+    "reviewedRuntimeManifestSha256": "58a192e5124c5a962160c1bd7a6314598462fd7cf4cf62f0751825937a1a6b77",
+    "reviewedProgramSha256": "81f148a45f61c434d447a850cdc3e74ca96466e0cda5cf506fe70e929eccdb65",
+    "reviewedDiagnosticPermissionSha256": "ab1f4251447b473ced26bce94d83ac5df1d76783892ad731c21ccdffad3ac9a2",
+    "reviewedHostProgramSha256": "4d8894e1c3b7b219a27c744914f5c1c53e6d187a64bdc3f9b98d69b12c7b256e"
+  },
+  "preparedSourceAudit": {
+    "nativeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "nativeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "installedRuntimeClaimed": false,
+    "moduleCount": 137,
+    "sourceBytes": 821168,
+    "sourceManifestSha256": "58a192e5124c5a962160c1bd7a6314598462fd7cf4cf62f0751825937a1a6b77",
+    "reviewedSourcesSha256": "bd8ee7f82ab1e6b3de21e9c949622435a64aae7e9d1ade825f8639b09f0c3b19",
+    "bundleSha256": "2c3ff7339f3a195ed877af518cd30b410041aed5aa5106603a3263d8ebeb8a84",
+    "bundleBytes": 497886,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "credentialReads": 0,
+    "deniedIo": 0,
+    "externals": [
+      "geoip-country",
+      "node:assert/strict",
+      "node:async_hooks",
+      "node:crypto",
+      "node:fs",
+      "node:net",
+      "node:path",
+      "node:timers/promises",
+      "node:util",
+      "node:zlib",
+      "server-only"
+    ]
+  },
+  "preparedProgramBytes": 503717,
+  "verification": {
+    "nodeTestsPassed": 54,
+    "pythonTestsPassed": 24,
+    "runtimeSchemaParityCases": 76,
+    "failed": 0,
+    "skipped": 0,
+    "enforcedPrepareFixedCountRuntimePassed": true,
+    "independentReadOnlyReview": "page_fill checked callback scope, finite metadata, symmetric validators and all ten input hashes; no blockers reported",
+    "providerRequestsInThisPreparation": 0,
+    "hostRequestsInThisPreparation": 0,
+    "actualClarificationExecuted": false
+  }
+}
