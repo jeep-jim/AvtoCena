@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "status": "candidate_committed_required_ci_and_live_acceptance_pending",
+  "status": "candidate_failed_live_scalar_acceptance_rolled_back",
   "native": {
     "runtimeSha": "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6",
     "parent": "5750359b0f5b04584f96d239fce4158cd2a4a863",
@@ -198,5 +198,6 @@
     "codeMarkerInvoked": false,
     "nativeFailureLogSha256": "072fe99d58955b4272cd37ca409d789258d0b085cc7770f5eaaf9c45b979be6a"
   },
-  "requiredCi": "A fresh complete required CI must pass on the updated controller and exact bd4 native before the marker-only CODE invocation."
+  "requiredCi": "CI397 completed successfully on source4aa7 and exact nativebd4; CODE137 failed the normal scalar count live acceptance and rolled back.",
+  "code137Result": "2026-12-09-japan-count-code137-rollback.json"
 }
