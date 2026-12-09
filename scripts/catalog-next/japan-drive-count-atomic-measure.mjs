@@ -200,12 +200,15 @@ export function measureJapanAnnualAdmissionRisk(index,options){
  for(const [model,rows]of entries){
   if(typeof model!=='string'||model.length>1024||!Array.isArray(rows))fail();
   for(const fact of rows){
-   if(++facts>1000000||!fact||!Number.isSafeInteger(fact.year)||!fact.values
-    ||typeof fact.values!=='object'||Array.isArray(fact.values))fail();
-   if(fact.year<options.yearFrom||fact.year>options.yearTo){outsideYearFacts++;continue;}
+   if(++facts>1000000||!fact||typeof fact!=='object'||Array.isArray(fact))fail();
+   // Both native drive grouping and the annual lookup require an integer year.
+   // Strings/fractions and numeric years outside the source scope cannot match;
+   // do not impose value/source grammar on facts the native lookup never reads.
+   if(!Number.isInteger(fact.year)||fact.year<options.yearFrom||fact.year>options.yearTo){outsideYearFacts++;continue;}
    // modelKey(make,model) has exactly one delimiter. Covered source strings
    // are ASCII and canonical catalog brand names/aliases are ASCII as well.
    if(!/^[\p{L}\p{N}]*:[\p{L}\p{N}]*$/u.test(model)){unreachableBucketFacts++;continue;}
+   if(!fact.values||typeof fact.values!=='object'||Array.isArray(fact.values))fail();
    inScopeFacts++;
    const body=fact.values.bodyType,mass=fact.values.grossVehicleWeightKg;
    for(const value of [body,mass])if(value!==undefined&&value!==null

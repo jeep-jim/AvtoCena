@@ -81,3 +81,17 @@ test('missing completeness or unsupported private value shapes refuse explicitly
  assert.throws(()=>measureJapanAnnualAdmissionRisk(index({'toyota:corolla':[fact({bodyType:{unreviewed:true}})]}),options));
  assert.throws(()=>measureJapanAnnualAdmissionRisk({...i,digest:'x'.repeat(64)},options));
 });
+
+test('native noninteger years are unreachable and irrelevant values remain uninspected',()=>{
+ const ignored=[undefined,null,'2020',2020.5,0,2007,2028,1e30];
+ const rows=ignored.map(year=>fact(undefined,{year}));
+ const i=index({'toyota:corolla':rows});
+ assert.equal(native(i),true);
+ const r=measureJapanAnnualAdmissionRisk(i,options);
+ assert.equal(r.facts,ignored.length);assert.equal(r.outsideYearFacts,ignored.length);
+ assert.equal(r.bodyRiskKeys,0);assert.equal(r.massRiskKeys,0);
+ const unreachable=index({'@technical:only':[fact(undefined)]});
+ assert.equal(native(unreachable),true);
+ assert.equal(measureJapanAnnualAdmissionRisk(unreachable,options).unreachableBucketFacts,1);
+ assert.throws(()=>measureJapanAnnualAdmissionRisk(index({'toyota:corolla':[fact(undefined)]}),options));
+});

@@ -24,7 +24,7 @@ export const PROFILE=Object.freeze({
  indexDigest:'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
  indexContentSha256:'66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c',
  indexDecodedBytes:122298260,
- measurementSourceSha256:'16bc85d2d8f1e10f1b179838f95337bb3386204a417fb6b65b49e089aa5d6313',
+ measurementSourceSha256:'117cfe6a6691f9fb206a7c8ec062754f01d4905d9280c36b5abfcaceaf3ad399',
 });
 // Historical accepted baseline, verified from the exact CODE131 cycle bytes.
 // This is not a claim that research69 (or this baseline) is currently installed.
@@ -273,29 +273,21 @@ export async function prepareDriveRulesRuntime(runtimeRoot,{deadline=Date.now()+
   acceptedSourceComparisonSha256:hash(JSON.stringify(compared))}};
 }
 
-const FACT_FIELDS=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','power30MinKw','transmission',
- 'drive','bodyType','engineCode','grossVehicleWeightKg'];
-// compileAstraPower30Facts emits a separate technical-only bucket. Its year=0
-// records retain motor/battery constraints and a structured official identity;
-// they do not widen the ordinary annual-fact grammar or contribute Japan drive.
-const ASTRA_FIELDS=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','motorPeakKw',
- 'drive','transmission','bodyType','engineCode','batteryKwh'];
-const ASTRA_IDENTITY_FIELDS=['approval','approvalCH','type','variant','version'];
-const FACT_KEYS=['make','model','chassisDriveComplete','modelId','variantId','revision','year','trims','constraints','values','sources'];
-const SOURCE_KEYS=['kind','url','batchId','markets'];
 const MARKETS=['japan','china','korea','uae','europe','georgia'];
-const scalar=value=>value===null||typeof value==='boolean'||typeof value==='string'&&value.length<=4096
- ||typeof value==='number'&&Number.isFinite(value);
 const allowedKeys=(value,keys)=>record(value)&&Object.keys(value).every(key=>keys.includes(key));
-function factConstraintsSupported(fact,bucket){
- if(!own(fact.constraints??{},'astraIdentity'))return allowedKeys(fact.constraints,[...FACT_FIELDS,'generation','chassisCode'])
-  &&Object.values(fact.constraints).every(scalar);
- return bucket.startsWith('@astra-power30:')&&fact.year===0&&fact.trims.length===0
-  &&allowedKeys(fact.constraints,[...ASTRA_FIELDS,'astraIdentity'])
-  &&Object.entries(fact.constraints).every(([key,value])=>key==='astraIdentity'||scalar(value))
-  &&allowedKeys(fact.constraints.astraIdentity,ASTRA_IDENTITY_FIELDS)
-  &&Object.values(fact.constraints.astraIdentity).every(value=>typeof value==='string'&&value.length<=4096)
-  &&allowedKeys(fact.values,['power30MinKw'])&&allowedKeys(fact.sources,['power30MinKw']);
+const SCHEMA_COUNT_KEYS=['modelBuckets','visitedBuckets','facts','ignoredRootFields','ignoredFactMetadataFields',
+ 'ignoredConstraintFields','ignoredValueFields','ignoredSourceMetadataFields','nonIntegerYearFacts',
+ 'nonRecordConstraintsFacts','missingSourcesFacts','missingValuesFacts','structuredIdentityFacts',
+ 'structuredDriveFacts','nonBooleanCompleteFacts','nonArrayMarketsFacts','structuredAnnualValueFacts'];
+const SCHEMA_CATEGORIES=['metadata','raw_binding','root_container','version','models_container','bucket_limit',
+ 'bucket_array','fact_limit','fact_container','constraints_unreadable','semantic_digest','deadline',
+ 'native_projection_execution','native_projection_shape'];
+const SCHEMA_STAGES=['not_started','metadata','raw_binding','root','models','facts','semantic_digest','native_projection','complete'];
+export function emptySchemaDiagnostics(){return {version:1,scope:'native-drive-and-annual-risk-inputs',status:'not_started',
+ stage:'not_started',category:null,rawBindingVerified:false,semanticDigestVerified:false,nativeProjectionVerified:false,
+ counts:Object.fromEntries(SCHEMA_COUNT_KEYS.map(key=>[key,0]))};}
+function schemaFailure(diagnostics,category,code='index_schema'){
+ diagnostics.status='rejected';diagnostics.category=category;throw new DriveRulesError(code);
 }
 function validMetadata(envelope,role,now){
  need(exact(envelope,['value','metadata'])&&exact(envelope.metadata,
@@ -306,36 +298,55 @@ function validMetadata(envelope,role,now){
   &&finiteInt(m.decodedBytes,LIMIT.indexBytes)&&m.decodedBytes>0,'metadata_unavailable');
  return m;
 }
-export function validateDriveIndex(envelope,profile=PROFILE,{deadline=Date.now()+LIMIT.totalMs,now=Date.now}={}){
- const metadata=validMetadata(envelope,'index',now()),index=envelope.value;
- need(metadata.contentSha256===profile.indexContentSha256&&metadata.decodedBytes===profile.indexDecodedBytes,'index_binding');
- need(exact(index,['version','digest','manifestDigest','createdAt','models'])&&index.version===1
-  &&index.digest===profile.indexDigest&&hash64(index.digest)&&hash64(index.manifestDigest)
-  &&Number.isFinite(at(index.createdAt))&&at(index.createdAt)<=now()&&record(index.models),'index_schema');
- const keys=Object.keys(index.models);need(keys.length<=LIMIT.modelBuckets,'index_schema');
- let facts=0;
- for(const key of keys){
-  need(str(key,1024)&&Array.isArray(index.models[key]),'index_schema');
-  for(const fact of index.models[key]){
-   if((++facts&1023)===0)checkTime(deadline,now);
-   need(facts<=LIMIT.facts&&allowedKeys(fact,FACT_KEYS)
-    &&['modelId','variantId','revision'].every(k=>str(fact[k],1024))
-    &&Number.isSafeInteger(fact.year)&&Array.isArray(fact.trims)&&fact.trims.length<=1000
-    &&fact.trims.every(value=>typeof value==='string'&&value.length<=1024)
-    &&(!own(fact,'make')||str(fact.make,512))&&(!own(fact,'model')||str(fact.model,512))
-    &&(!own(fact,'chassisDriveComplete')||typeof fact.chassisDriveComplete==='boolean')
-    &&factConstraintsSupported(fact,key)&&allowedKeys(fact.values,FACT_FIELDS)
-    &&Object.values(fact.values).every(scalar)&&allowedKeys(fact.sources,FACT_FIELDS),'index_schema');
-   for(const source of Object.values(fact.sources)){
-    need(allowedKeys(source,SOURCE_KEYS)&&['manufacturer','official_registry','manual','owner_reference'].includes(source.kind)
-     &&(!own(source,'url')||str(source.url,4096))&&(!own(source,'batchId')||str(source.batchId,1024))
-     &&(!own(source,'markets')||Array.isArray(source.markets)&&source.markets.length<=MARKETS.length
-      &&source.markets.every(value=>MARKETS.includes(value))&&new Set(source.markets).size===source.markets.length),'index_schema');
+export function validateDriveIndex(envelope,profile=PROFILE,{deadline=Date.now()+LIMIT.totalMs,now=Date.now,
+ diagnostics=emptySchemaDiagnostics()}={}){
+ const require=(value,category,code)=>{if(!value)schemaFailure(diagnostics,category,code);};
+ try{
+  diagnostics.status='checking';diagnostics.stage='metadata';
+  const metadata=validMetadata(envelope,'index',now()),index=envelope.value;
+  diagnostics.stage='raw_binding';
+  require(metadata.contentSha256===profile.indexContentSha256&&metadata.decodedBytes===profile.indexDecodedBytes,'raw_binding','index_binding');
+  diagnostics.rawBindingVerified=true;diagnostics.stage='root';
+  require(record(index),'root_container');require(index.version===1,'version');
+  require(index.digest===profile.indexDigest&&hash64(index.digest),'semantic_digest','index_binding');
+  require(record(index.models),'models_container');
+  diagnostics.counts.ignoredRootFields=Object.keys(index).filter(key=>!['version','digest','models'].includes(key)).length;
+  diagnostics.stage='semantic_digest';checkTime(deadline,now);
+  require(hash(JSON.stringify(index.models))===index.digest,'semantic_digest','index_binding');checkTime(deadline,now);
+  diagnostics.semanticDigestVerified=true;diagnostics.stage='models';
+  const keys=Object.keys(index.models),counts=diagnostics.counts;counts.modelBuckets=keys.length;
+  require(keys.length<=LIMIT.modelBuckets,'bucket_limit');
+  const ignored=(value,used)=>record(value)?Object.keys(value).filter(key=>!used.includes(key)).length:0;
+  for(const key of keys){
+   counts.visitedBuckets++;require(Array.isArray(index.models[key]),'bucket_array');diagnostics.stage='facts';
+   for(const fact of index.models[key]){
+    if((++counts.facts&1023)===0)checkTime(deadline,now);
+    require(counts.facts<=LIMIT.facts,'fact_limit');require(record(fact),'fact_container');
+    // Native reads constraints.chassisCode before its continue condition.
+    // Other fields are passed unchanged; unknown drive/markets/complete values
+    // remain native blockers instead of being dropped or normalized here.
+    require(fact.constraints!==null&&fact.constraints!==undefined,'constraints_unreadable');
+    counts.ignoredFactMetadataFields+=ignored(fact,['make','model','year','constraints','values','sources','chassisDriveComplete']);
+    counts.ignoredConstraintFields+=ignored(fact.constraints,['chassisCode']);
+    counts.ignoredValueFields+=ignored(fact.values,['drive','bodyType','grossVehicleWeightKg']);
+    counts.ignoredSourceMetadataFields+=ignored(fact.sources,['drive'])+ignored(fact.sources?.drive,['markets']);
+    counts.nonIntegerYearFacts+=Number(!Number.isInteger(fact.year));
+    counts.nonRecordConstraintsFacts+=Number(!record(fact.constraints));
+    counts.missingSourcesFacts+=Number(fact.sources===null||fact.sources===undefined);
+    counts.missingValuesFacts+=Number(fact.values===null||fact.values===undefined);
+    counts.structuredIdentityFacts+=Number([fact.make,fact.model,fact.constraints.chassisCode].some(value=>value!==null&&typeof value==='object'));
+    counts.structuredDriveFacts+=Number(fact.values?.drive!==null&&typeof fact.values?.drive==='object');
+    counts.nonBooleanCompleteFacts+=Number(own(fact,'chassisDriveComplete')&&typeof fact.chassisDriveComplete!=='boolean');
+    const markets=fact.sources?.drive?.markets;
+    counts.nonArrayMarketsFacts+=Number(markets!==undefined&&!Array.isArray(markets));
+    counts.structuredAnnualValueFacts+=Number([fact.values?.bodyType,fact.values?.grossVehicleWeightKg].some(value=>value!==null&&typeof value==='object'));
    }
   }
+  checkTime(deadline,now);diagnostics.status='validated';diagnostics.stage='complete';
+  return {index,counts:{modelBuckets:keys.length,facts:counts.facts}};
+ }catch(error){
+  diagnostics.status='rejected';diagnostics.category??=error?.code==='deadline'?'deadline':'metadata';throw error;
  }
- checkTime(deadline,now);need(hash(JSON.stringify(index.models))===index.digest,'index_binding');checkTime(deadline,now);
- return {index,counts:{modelBuckets:keys.length,facts}};
 }
 
 const EDITORIAL_KEYS=['id','market','sourceId','sourceOfferId','make','model','title','photos','status','reason',
@@ -490,14 +501,17 @@ export function createDriveRulesReader({environment,fetcher=globalThis.fetch,now
 }
 
 export async function collectDriveRules({readObject,compiler,deadline=Date.now()+LIMIT.totalMs,now=Date.now,
- projectionBytes=LIMIT.projectionBytes},profile=PROFILE){
+ projectionBytes=LIMIT.projectionBytes,schemaDiagnostics=emptySchemaDiagnostics()},profile=PROFILE){
  need(typeof readObject==='function'&&compiler&&Number.isSafeInteger(projectionBytes)
   &&projectionBytes>0&&projectionBytes<=LIMIT.projectionBytes,'arguments');
  const before=await readObject('editorialBefore');checkTime(deadline,now);
  const editorial=projectJapanEditorial(before,compiler.editorialOptions,'editorialBefore',now());
  const rawIndex=await readObject('index');checkTime(deadline,now);
- const {index,counts:indexCounts}=validateDriveIndex(rawIndex,profile,{deadline,now});
- const groups=validateGroupProjection(compiler.project(index));checkTime(deadline,now);
+ const {index,counts:indexCounts}=validateDriveIndex(rawIndex,profile,{deadline,now,diagnostics:schemaDiagnostics});
+ schemaDiagnostics.stage='native_projection';let rawGroups,groups;
+ try{rawGroups=compiler.project(index);}catch{schemaFailure(schemaDiagnostics,'native_projection_execution','projection_invalid');}
+ try{groups=validateGroupProjection(rawGroups);}catch{schemaFailure(schemaDiagnostics,'native_projection_shape','projection_invalid');}
+ schemaDiagnostics.nativeProjectionVerified=true;schemaDiagnostics.stage='complete';checkTime(deadline,now);
  // The full private package never leaves this stack or enters stdout/artifacts.
  const packageBytes=Buffer.from(JSON.stringify({version:1,scope:'japan-default-drive-and-admission',
   researchRuntimeSha:profile.researchRuntimeSha,acceptedRuntimeSha:profile.acceptedRuntimeSha,
@@ -535,7 +549,7 @@ export async function collectDriveRules({readObject,compiler,deadline=Date.now()
   editorial:editorial.counts,unsupported};
  return {completed:projectionComplete&&measurement!==null&&annualRisk!==null,status:!supported?'counts_only_unsupported'
   :!packageWithinLimit?'counts_only_projection_limit':measurementFailure||annualRiskFailure?'counts_only_measurement_failed':'complete',
-  projectionComplete,countsComplete:true,snapshotStable:true,counts,measurement,measurementFailure,annualRisk,annualRiskFailure,
+  projectionComplete,countsComplete:true,snapshotStable:true,counts,measurement,measurementFailure,annualRisk,annualRiskFailure,schemaDiagnostics,
   evidence:{indexDigest:index.digest,indexContentSha256:rawIndex.metadata.contentSha256,indexBytes:rawIndex.metadata.decodedBytes,
    editorialRevisionSha256:hash(editorial.revision),editorialContentSha256:before.metadata.contentSha256,
    editorialBytes:before.metadata.decodedBytes,editorialUnchanged:true,
@@ -612,7 +626,7 @@ const REPORT_KEYS=['version','kind','researchRuntimeSha','researchRuntimeTree','
  'acceptedReleaseCode','acceptedBindingHistorical','installedRuntimeClaimed','releaseBindingSha256','guardOrder',
  'capturedAt','completed','status','projectionComplete','countsComplete','snapshotStable','privateProjectionExported',
  'rawObjectsExported','vehicleCountEstablished','scope','sourceVerified','counts','evidence','sizing','measurement','measurementFailure',
- 'annualRisk','annualRiskFailure','sourceAudit','counters'];
+ 'annualRisk','annualRiskFailure','schemaDiagnostics','sourceAudit','counters'];
 export function boundDriveRulesReport(report,profile=PROFILE){
  need(exact(report,REPORT_KEYS)&&report.version===1&&report.kind==='japan-drive-rules-readonly-v1'
   &&report.researchRuntimeSha===PROFILE.researchRuntimeSha&&report.researchRuntimeTree===PROFILE.researchRuntimeTree
@@ -652,6 +666,19 @@ export function boundDriveRulesReport(report,profile=PROFILE){
    &&report.annualRisk.sourcePolicyYearTo===new Date(report.capturedAt).getUTCFullYear()+1,'output_schema');
  }
  need(report.annualRiskFailure===null||ERROR_CODES.has(report.annualRiskFailure),'output_schema');
+ const diagnostic=report.schemaDiagnostics;
+ need(exact(diagnostic,['version','scope','status','stage','category','rawBindingVerified','semanticDigestVerified','nativeProjectionVerified','counts'])
+  &&diagnostic.version===1&&diagnostic.scope==='native-drive-and-annual-risk-inputs'
+  &&['not_started','validated','rejected'].includes(diagnostic.status)&&SCHEMA_STAGES.includes(diagnostic.stage)
+  &&(diagnostic.category===null||SCHEMA_CATEGORIES.includes(diagnostic.category))
+  &&['rawBindingVerified','semanticDigestVerified','nativeProjectionVerified'].every(key=>typeof diagnostic[key]==='boolean')
+  &&exact(diagnostic.counts,SCHEMA_COUNT_KEYS)&&Object.values(diagnostic.counts).every(value=>finiteInt(value))
+  &&(!diagnostic.semanticDigestVerified||diagnostic.rawBindingVerified)
+  &&(!diagnostic.nativeProjectionVerified||diagnostic.semanticDigestVerified)
+  &&(diagnostic.status!=='rejected'||diagnostic.category!==null)
+  &&(diagnostic.status!=='validated'||diagnostic.category===null&&diagnostic.rawBindingVerified&&diagnostic.semanticDigestVerified)
+  &&(!report.countsComplete||diagnostic.status==='validated'&&diagnostic.nativeProjectionVerified
+   &&diagnostic.counts.facts===report.counts?.facts&&diagnostic.counts.modelBuckets===report.counts?.modelBuckets),'output_schema');
  if(report.sourceAudit!==null){
   const a=report.sourceAudit;
   need(exact(a,AUDIT_KEYS)&&['moduleCount','sourceBytes','bundleBytes'].every(k=>finiteInt(a[k]))
@@ -659,6 +686,7 @@ export function boundDriveRulesReport(report,profile=PROFILE){
    &&a.blockedIoAttempts===0&&a.nativeSourcesEqual===true&&a.acceptedModuleCount===a.moduleCount
    &&a.moduleCount===52&&a.acceptedSourceComparisonSha256===PROFILE.acceptedNativeSourceComparisonSha256,'output_schema');
  }
+ need(!report.sourceVerified||report.sourceAudit!==null,'output_schema');
  const c=report.counters;
  need(exact(c,COUNTER_KEYS)&&c.objectGets<=LIMIT.objects&&COUNTER_KEYS.filter(k=>k!=='objectEvidence').every(k=>finiteInt(c[k]))
   &&['supplierRequests','hostRequests','storageWrites','bucketListings','historyReads'].every(k=>c[k]===0)
@@ -699,16 +727,17 @@ export function emptyDriveRulesReport(now=Date.now()){
   capturedAt:new Date(now).toISOString(),completed:false,status:'compiler_failed',projectionComplete:false,countsComplete:false,
   snapshotStable:false,privateProjectionExported:false,rawObjectsExported:false,vehicleCountEstablished:false,
   scope:'japan-chassis-consensus-and-default-drive-admission-editorial',sourceVerified:false,
-  counts:null,evidence:null,sizing:null,measurement:null,measurementFailure:null,annualRisk:null,annualRiskFailure:null,sourceAudit:null,counters:newCounters()};
+  counts:null,evidence:null,sizing:null,measurement:null,measurementFailure:null,annualRisk:null,annualRiskFailure:null,
+  schemaDiagnostics:emptySchemaDiagnostics(),sourceAudit:null,counters:newCounters()};
 }
 export async function snapshotJapanDriveRules(runtimeRoot,{environment=process.env,fetcher=globalThis.fetch,now=Date.now}={}){
  const report=emptyDriveRulesReport(now()),deadline=now()+LIMIT.totalMs,credentials=takeDriveRulesCredentials(environment);
  try{
   report.releaseBindingSha256=assertAcceptedRelease();
   try{verifyJapanDriveRulesInvocation({environment});}catch{throw new DriveRulesError('invocation_invalid');}
-  const compiler=await prepareDriveRulesRuntime(runtimeRoot,{deadline,now});report.sourceVerified=true;
+  const compiler=await prepareDriveRulesRuntime(runtimeRoot,{deadline,now});report.sourceVerified=true;report.sourceAudit=compiler.sourceAudit;
   const readObject=createDriveRulesReader({environment:credentials,fetcher,now,deadline,counters:report.counters});
-  Object.assign(report,await collectDriveRules({readObject,compiler,now,deadline}));
+  Object.assign(report,await collectDriveRules({readObject,compiler,now,deadline,schemaDiagnostics:report.schemaDiagnostics}));
  }catch(error){report.status=safeCode(error);}
  return boundDriveRulesReport(report);
 }

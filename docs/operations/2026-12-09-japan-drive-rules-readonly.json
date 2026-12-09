@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "reviewed_not_invoked",
+  "status": "schema_successor_reviewed_not_invoked",
   "task": "Exact Japan AWD count; inspect existing private rule sizes without exposing their content",
   "nativeResearchSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
   "acceptedBaselineSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
@@ -10,8 +10,8 @@
   "sourceManifest": [
     {
       "path": "scripts/catalog-next/japan-drive-rules-snapshot.mjs",
-      "bytes": 53998,
-      "sha256": "4bc036ad04ca17200a42a44617f6a092a28e17c4a9c8ee28c7dfe168dd801f99"
+      "bytes": 57111,
+      "sha256": "4b21071edc382cea17c9e01647359487eb0c7a9181549f97d7d705a127f80b57"
     },
     {
       "path": "scripts/catalog-next/japan-drive-rules-snapshot-entry.mjs",
@@ -20,18 +20,18 @@
     },
     {
       "path": "scripts/catalog-next/japan-drive-count-atomic-measure.mjs",
-      "bytes": 21278,
-      "sha256": "16bc85d2d8f1e10f1b179838f95337bb3386204a417fb6b65b49e089aa5d6313"
+      "bytes": 21569,
+      "sha256": "117cfe6a6691f9fb206a7c8ec062754f01d4905d9280c36b5abfcaceaf3ad399"
     },
     {
       "path": "tests/catalog-next-japan-drive-rules-snapshot.test.mjs",
-      "bytes": 39358,
-      "sha256": "bef0e289dbaefedc2fb71710db55db08b16ff88a85667a1910f3c6d9468824c4"
+      "bytes": 44255,
+      "sha256": "4b152b15bc129a5d245d7d44d318b232e6309523621ff3585e2a99032a7134a3"
     },
     {
       "path": "tests/catalog-next-japan-annual-risk-native.check.mjs",
-      "bytes": 6231,
-      "sha256": "7d99f533f27f044212d0695dbce8931e31e6f40dc90d8de1e40e8dbdc0db422e"
+      "bytes": 7031,
+      "sha256": "3b1b90c79fd435cb4ec2102e577b0fac5cc1b6c5d456084a957227faad9c395e"
     },
     {
       "path": ".github/workflows/japan-drive-rules-snapshot-readonly.yml",
@@ -39,17 +39,17 @@
       "sha256": "ceb6a40cb2cd7cfae5fd5045943795a7356145294630d17d2786d717e7852f42"
     }
   ],
-  "manifestSha256": "2ccc18ef90d97181d339b3407be09ef2dea26eddab2964d2f20bcf4f840ea1a7",
+  "manifestSha256": "82db82791774191a52d51402749a2d92a5f38aefa98e844057bae9073d468353",
   "verification": {
-    "diagnosticTests": 31,
-    "diagnosticPassed": 31,
+    "diagnosticTests": 34,
+    "diagnosticPassed": 34,
     "diagnosticSkipped": 0,
-    "actualNativeAnnualRiskTests": 8,
-    "actualNativeAnnualRiskPassed": 8,
+    "actualNativeAnnualRiskTests": 9,
+    "actualNativeAnnualRiskPassed": 9,
     "actualNativeAnnualRiskSkipped": 0,
     "existingMarkerTests": 6,
     "existingMarkerPassed": 6,
-    "totalPassed": 45,
+    "totalPassed": 49,
     "syntaxChecks": 3
   },
   "nativeEquivalentModules": 52,
@@ -73,5 +73,26 @@
   },
   "interpretation": "Drive and annual body/mass rule sizes guide the exact scalar compiler. This operation does not count vehicles or prove provider SQL dialect support. Missing or changed private inputs remain a failed measurement, never empty facts.",
   "publicationScope": "Additive read-only workflow. Active Europe code plan, native runtime, generation pointers and publication marker are unchanged.",
-  "preparedAt": "2026-12-09T05:46:32.752218+00:00"
+  "preparedAt": "2026-12-09T06:06:24.581164+00:00",
+  "previousInvocation": {
+    "controllerSha": "46bbdb5d94849d5cae34ecb9c62bd1ed8c04c1b4",
+    "markerSha": "38404f8390426108c117e586a0701b09887adc0f",
+    "runId": "48238682130",
+    "jobId": "148080061857",
+    "attempt": 1,
+    "status": "index_schema",
+    "completed": false,
+    "objectGets": 2,
+    "indexBindingVerified": true,
+    "exactFailedPredicateIdentified": false,
+    "reportSha256": "adcfd61f19e110ff5e6934ff2d41326ae7ab16a6d804526abac69e3fb15dd858",
+    "artifactSha256": "a234c2281acf130758dea12cd0bc2139a3b71cbf4c16053a6875ebdd09ee6f04"
+  },
+  "independentVerification": {
+    "diagnosticPassed": 34,
+    "actualNativeAnnualRiskPassed": 9,
+    "totalPassed": 43,
+    "skipped": 0
+  },
+  "schemaCorrection": "Validate exact immutable bytes, version, semantic models checksum and consumed containers; preserve original private facts for the native projection. Remove requirements on metadata the native reader does not consume. Retain source audit before GET and finite failure categories. No private fact values or keys are exported."
 }

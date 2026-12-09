@@ -316,7 +316,7 @@ test('annual risk private key budget refuses before compiling an oversized regul
  const index={version:1,digest:hash(JSON.stringify(models)),models};
  assert.throws(()=>c.annualRisk(index,2027),{code:'compiler_failed'});
 });
-test('raw SHA, exact byte length, internal digest, schema and bounded private fields are mandatory',()=>{
+test('raw SHA, exact byte length, semantic digest and consumed containers remain mandatory',()=>{
  const original=indexOf([fact('PRIVATE MAKE','PRIVATE MODEL','PRIVATECODE','awd')]);
  const valid=envelope('index',original.index);
  assert.equal(validateDriveIndex(valid,original.profile,{now}).counts.facts,1);
@@ -324,10 +324,10 @@ test('raw SHA, exact byte length, internal digest, schema and bounded private fi
  assert.throws(()=>validateDriveIndex({...valid,metadata:{...valid.metadata,decodedBytes:1}},original.profile,{now}),{code:'index_binding'});
  for(const mutate of [
   index=>{index.models.PRIVATE_BUCKET_0[0].constraints=null;},
-  index=>{index.models.PRIVATE_BUCKET_0[0].sources.drive.markets=['PRIVATE_UNKNOWN_MARKET'];},
-  index=>{index.models.PRIVATE_BUCKET_0[0].chassisDriveComplete='true';},
-  index=>{index.models.PRIVATE_BUCKET_0[0].values.drive={PRIVATE:'object'};},
-  index=>{index.extra='PRIVATE_LEAK';},
+  index=>{delete index.models.PRIVATE_BUCKET_0[0].constraints;},
+  index=>{index.models.PRIVATE_BUCKET_0={PRIVATE:'not_array'};},
+  index=>{index.models.PRIVATE_BUCKET_0[0]=null;},
+  index=>{index.version=2;},
  ]){
   const index=structuredClone(original.index);mutate(index);
   index.digest=hash(JSON.stringify(index.models));
@@ -355,6 +355,7 @@ test('actual native Astra year-zero facts retain technical constraints without c
  assert.deepEqual(facts[0].constraints.astraIdentity,identity);assert.deepEqual(facts[1].values,{});
  const input=fixture(c),previousGroups=JSON.parse(JSON.stringify(c.project(input.index)));
  const bucket=native.astraPower30Key('private:ev');input.index.models[bucket]=facts;
+ input.index=structuredClone(input.index);
  input.index.digest=hash(JSON.stringify(input.index.models));const e=envelope('index',input.index);
  input.profile={...input.profile,indexDigest:input.index.digest,indexContentSha256:e.metadata.contentSha256,indexDecodedBytes:e.metadata.decodedBytes};
  assert.equal(validateDriveIndex(e,input.profile,{now}).counts.facts,7);
@@ -370,7 +371,8 @@ test('actual native Astra year-zero facts retain technical constraints without c
   const invalid=structuredClone(input.index);mutate(invalid.models[bucket][0]);invalid.digest=hash(JSON.stringify(invalid.models));
   const bad=envelope('index',invalid),profile={...input.profile,indexDigest:invalid.digest,
    indexContentSha256:bad.metadata.contentSha256,indexDecodedBytes:bad.metadata.decodedBytes};
-  assert.throws(()=>validateDriveIndex(bad,profile,{now}),{code:'index_schema'});
+  assert.equal(validateDriveIndex(bad,profile,{now}).index,invalid);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.project(invalid))),previousGroups,'unconsumed Astra annotations never manufacture drive groups');
  }
  for(const mutate of [
   index=>{index.models.PRIVATE_BUCKET_0[0].constraints.motorPeakKw=150;},
@@ -380,7 +382,64 @@ test('actual native Astra year-zero facts retain technical constraints without c
   const invalid=structuredClone(input.index);mutate(invalid);invalid.digest=hash(JSON.stringify(invalid.models));
   const bad=envelope('index',invalid),profile={...input.profile,indexDigest:invalid.digest,
    indexContentSha256:bad.metadata.contentSha256,indexDecodedBytes:bad.metadata.decodedBytes};
-  assert.throws(()=>validateDriveIndex(bad,profile,{now}),{code:'index_schema'});
+  assert.equal(validateDriveIndex(bad,profile,{now}).index,invalid);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.project(invalid))),previousGroups);
+ }
+});
+test('legacy unconsumed metadata remains private and byte-for-byte input to native projection',async t=>{
+ const c=await compiler(t);if(!c)return;const input=fixture(c);
+ const expected=JSON.parse(JSON.stringify(c.project(input.index)));
+ delete input.index.manifestDigest;delete input.index.createdAt;input.index.PRIVATE_OLD_METADATA={secret:'PRIVATE_ROOT'};
+ for(const rows of Object.values(input.index.models))for(const row of rows){
+  delete row.modelId;row.variantId=null;row.revision={PRIVATE:'OPAQUE'};row.trims={PRIVATE:'LEGACY'};
+  row.PRIVATE_ANNOTATION=['PRIVATE'];row.constraints.PRIVATE_ANNOTATION={PRIVATE:'CONSTRAINT'};
+  row.values.PRIVATE_UNUSED={PRIVATE:'VALUE'};
+  row.sources.drive.kind='PRIVATE_LEGACY_KIND';row.sources.drive.url='PRIVATE'.repeat(800);
+  row.sources.drive.batchId=null;row.sources.drive.PRIVATE_UNUSED={PRIVATE:'SOURCE'};
+  if(row.sources.drive.markets.includes('japan'))row.sources.drive.markets=['japan','PRIVATE_OTHER_MARKET','japan'];
+ }
+ input.index=structuredClone(input.index);
+ input.index.digest=hash(JSON.stringify(input.index.models));const e=envelope('index',input.index);
+ input.profile={...input.profile,indexDigest:input.index.digest,indexContentSha256:e.metadata.contentSha256,indexDecodedBytes:e.metadata.decodedBytes};
+ const before=JSON.stringify(input.index),{report}=await collect(c,input);
+ assert.equal(JSON.stringify(input.index),before);assert.equal(report.completed,true);
+ assert.deepEqual(JSON.parse(JSON.stringify(c.project(input.index))),expected);
+ assert.equal(report.schemaDiagnostics.nativeProjectionVerified,true);assert(report.schemaDiagnostics.counts.ignoredFactMetadataFields>0);
+ assert(report.schemaDiagnostics.counts.ignoredSourceMetadataFields>0);onlyMetadata(report);
+});
+test('unknown drive values and nontrue completeness remain native blockers, without sanitizing facts',async t=>{
+ const c=await compiler(t);if(!c)return;
+ for(const change of [row=>{row.values.drive={PRIVATE:'UNKNOWN'};},row=>{row.chassisDriveComplete='true';}]){
+  const input=fixture(c),row=Object.values(input.index.models).flat().find(row=>row.model==='PRIVATE_ADDITION');change(row);
+  input.index.digest=hash(JSON.stringify(input.index.models));const e=envelope('index',input.index);
+  input.profile={...input.profile,indexDigest:input.index.digest,indexContentSha256:e.metadata.contentSha256,indexDecodedBytes:e.metadata.decodedBytes};
+  const {report}=await collect(c,input);assert.equal(report.counts.awdAdditions,0);assert.equal(report.counts.incompleteGroups,2);
+  const actual=c.project(input.index).find(group=>group.model==='PRIVATE_ADDITION');
+  assert.equal(actual.blockReason,'chassis_incomplete');assert.equal(actual.resolvedDrive,null);onlyMetadata(report);
+ }
+});
+test('consumed-shape failures retain finite diagnostics and exact source proof after only two GETs',async t=>{
+ const c=await compiler(t);if(!c)return;
+ for(const [mutate,category,status]of [
+  [index=>{index.models.PRIVATE_BUCKET_0[0].constraints=null;},'constraints_unreadable','index_schema'],
+  [index=>{index.models.PRIVATE_BUCKET_0[0].sources=null;},'native_projection_execution','projection_invalid'],
+  [index=>{index.models.PRIVATE_BUCKET_0={PRIVATE:'not_array'};},'bucket_array','index_schema'],
+ ]){
+  const input=fixture(c);mutate(input.index);input.index.digest=hash(JSON.stringify(input.index.models));
+  const e=envelope('index',input.index);input.profile={...input.profile,indexDigest:input.index.digest,
+   indexContentSha256:e.metadata.contentSha256,indexDecodedBytes:e.metadata.decodedBytes};
+  const f=fixtureReader(input),report={...emptyDriveRulesReport(NOW),sourceVerified:true,sourceAudit:c.sourceAudit,
+   releaseBindingSha256:assertAcceptedRelease(accepted),counters:f.counters};
+  await assert.rejects(collectDriveRules({readObject:f.read,compiler:c,now,deadline:NOW+LIMIT.totalMs,
+   schemaDiagnostics:report.schemaDiagnostics},input.profile),{code:status});
+  report.status=status;boundDriveRulesReport(report,input.profile);
+  assert.equal(report.schemaDiagnostics.category,category);assert.equal(report.schemaDiagnostics.status,'rejected');
+  assert.equal(report.schemaDiagnostics.rawBindingVerified,true);assert.equal(report.schemaDiagnostics.semanticDigestVerified,true);
+  assert.equal(report.sourceAudit.acceptedModuleCount,52);assert.equal(report.countsComplete,false);assert.equal(report.completed,false);
+  assert.equal(f.calls.length,2);onlyMetadata(report);
+  assert.throws(()=>boundDriveRulesReport({...report,sourceAudit:null},input.profile),{code:'output_schema'});
+  const leaked=structuredClone(report);leaked.schemaDiagnostics.category='PRIVATE_FIELD_NAME';
+  assert.throws(()=>boundDriveRulesReport(leaked,input.profile),{code:'output_schema'});
  }
 });
 test('group validator rejects missing blockers, duplicate identities and extra private fields',async t=>{
