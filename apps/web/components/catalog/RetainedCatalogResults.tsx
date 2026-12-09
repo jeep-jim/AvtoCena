@@ -6,7 +6,7 @@ import {CatalogUnavailable} from './CatalogUnavailable';
 // Only this mounted results area holds one successful render, never a shared
 // server cache or another dealer/market. It is display-only after a failure.
 const RETAIN_MS=2*60*1000;
-export function RetainedCatalogResults({scope,error,children}:{scope:string;error?:string;children:ReactNode}) {
+export function RetainedCatalogResults({scope,error,children,recoveryPresentation,recoveryHref}:{scope:string;error?:string;children:ReactNode;recoveryPresentation?:'japan';recoveryHref?:string}) {
  const dealer=useDealerBrowsing();scope=JSON.stringify([scope,dealer?.id||'public',Boolean(dealer?.preview)]);
  const last=useRef<{scope:string;children:ReactNode;at:number}|null>(null);
  const [,expire]=useState(0);
@@ -21,11 +21,11 @@ export function RetainedCatalogResults({scope,error,children}:{scope:string;erro
   return()=>clearTimeout(timer);
  },[error,saved]);
  return <>
-  {error?<CatalogUnavailable retained={Boolean(saved)} message={error}/>:null}
+  {error?<CatalogUnavailable retained={Boolean(saved)} message={error} recoveryPresentation={recoveryPresentation} recoveryHref={recoveryHref}/>:null}
   <div data-catalog-retained={saved?'true':undefined}>
    {error?saved?.children:children}
   </div>
-  {saved&&<CatalogPageRecovery/>}
+  {saved&&<CatalogPageRecovery recoveryPresentation={recoveryPresentation} recoveryHref={recoveryHref}/>}
   <style>{'[data-catalog-retained="true"] .ac-pagination,[data-catalog-retained="true"] .ac-catalog-more{display:none!important}'}</style>
  </>;
 }

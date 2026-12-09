@@ -27,6 +27,7 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
   const dealer=useDealerBrowsing();
   const streamedCount=useCatalogResultCount(resultQueryKey);
   const green = greenQuery !== undefined;
+  const continuousJapanGrid = query.market === 'japan' && !green;
   const basePath = green ? "/cars/green" : "/cars";
   const key = JSON.stringify([dealer?.id,basePath, greenQuery, Object.entries(query).sort(([a],[b])=>a.localeCompare(b)), initialPage, initialPageKey]);
   const [batches, setBatches] = useState<Batch[]>([{incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor}]);
@@ -108,6 +109,7 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
   }
   const incomplete=Boolean(batches.at(-1)!.incomplete);
   const more = batches.at(-1)!.hasMore ?? (knownTotal===null ? page<pageCount : page * 24 < knownTotal && batches[batches.length - 1].count > 0);
+  const moreLabel=continuousJapanGrid&&error?'Повторить поиск':'Показать ещё';
   function prepareNext() {
     if (prepared.current?.key === key && prepared.current.page === page + 1 && Date.now()-prepared.current.at<60_000) return prepared.current.promise;
     const promise = green ? loadMoreGreenCorner(greenQuery, page + 1) : loadMoreCatalog(query, page + 1, nextCursor);
@@ -140,21 +142,22 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
       if (mounted.current && activeKey.current===key) {
         if(query.market==='japan'&&error instanceof JapanCatalogRefreshRequired){
           setRefreshRequired(true);prepared.current=null;
-          setError('Данные подбора обновились. Откройте первую страницу — выбранные фильтры сохранены.');
-        }else setError(catalogPageErrorMessage(error));
+          setError(continuousJapanGrid?'Обновить подборку':'Данные подбора обновились. Откройте первую страницу — выбранные фильтры сохранены.');
+        }else setError(continuousJapanGrid?'Повторить поиск':catalogPageErrorMessage(error));
       }
     } finally {lock.current = false; if (mounted.current && activeKey.current===key) setBusy(false);}
   }
-  return <div ref={list} data-catalog-loaded-count={count} data-catalog-total={knownTotal??undefined}>
+  return <div ref={list} data-catalog-loaded-count={count} data-catalog-total={knownTotal??undefined} data-catalog-incomplete={continuousJapanGrid?String(incomplete):undefined} data-catalog-error={continuousJapanGrid&&error?'true':undefined} data-catalog-refresh-required={continuousJapanGrid&&refreshRequired?'true':undefined}>
     {query.market==='japan'&&resultQueryKey&&<CatalogLoadedCountUpdate queryKey={resultQueryKey} count={count}/>}
     {query.market==='japan'&&resultQueryKey&&countSummary&&<CatalogResultCountUpdate queryKey={resultQueryKey} summary={countSummary} text={ajesCountText(countSummary)} total={exactAjesCount(countSummary)}/>}
-    {batches.map(batch => <div key={batch.page} data-catalog-batch={batch.page} className="mb-2.5 grid min-w-0 grid-cols-2 gap-2.5 sm:mb-3 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{batch.cards}</div>)}
+    {continuousJapanGrid ? <div data-catalog-japan-grid className="mb-2.5 grid min-w-0 grid-cols-2 gap-2.5 sm:mb-3 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
+      {batches.map(batch => <div key={batch.page} data-catalog-batch={batch.page} className="contents">{batch.cards}</div>)}
+    </div> : batches.map(batch => <div key={batch.page} data-catalog-batch={batch.page} className="mb-2.5 grid min-w-0 grid-cols-2 gap-2.5 sm:mb-3 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{batch.cards}</div>)}
     <div className="mx-auto mt-7 flex w-full flex-col items-center gap-3">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">Загружено автомобилей: {count.toLocaleString("ru-RU")}</p>
-      {query.market==='japan'&&incomplete&&more&&<p role="status" className="max-w-md text-center text-sm text-[var(--ac-muted)]">Показана часть автомобилей. Полный список пока недоступен.</p>}
       {!refreshRequired&&pageCount > 1 ? <CatalogPagination page={page} pageCount={pageCount} links={numberedPages.map(number=>({page:number,href:pageHref(number)}))} previousHref={page>1&&(!cursorPaging||page===2||batches.some(batch=>batch.page===page-1))?pageHref(page-1):undefined} nextHref={page<pageCount?pageHref(page+1):undefined}/> : null}
-      {refreshRequired?null:more ? <a href={pageHref(page+1)} data-no-route-loader="true" role="button" aria-disabled={busy} aria-busy={busy} aria-label={busy ? "Загружаем варианты" : "Показать ещё"} onClick={event => {if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void load();}} onKeyDown={event => {if (event.key === " ") {event.preventDefault(); void load();}}} className={`ac-catalog-more ${green ? "ac-green-button" : ""} min-h-12 w-full md:w-[calc((100%_-_24px)/3*2_+_12px)] xl:w-[calc((100%_-_12px)/2)] rounded-2xl bg-red-500 px-8 py-3 text-center text-sm font-black text-white transition hover:bg-red-600 ${busy ? "cursor-wait" : ""}`} style={{color:"#fff"}}>{busy ? <><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Загружаем варианты</span></> : "Показать ещё"}</a> : incomplete ? <div className="max-w-md text-center text-sm text-[var(--ac-muted)]"><p role="status">Показаны сохранённые автомобили. Полный список пока недоступен.</p><button type="button" data-no-route-loader="true" disabled={busy} aria-busy={busy} onClick={()=>void load(true)} className="ac-catalog-more relative mt-3 rounded-2xl bg-red-500 px-8 py-3 font-black text-white">{busy?<><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Обновляем список</span></>:"Повторить"}</button></div> : count>0 ? <p className="text-sm text-[var(--ac-muted)]">{sourceScopeComplete===false?"Вы просмотрели эту подборку.":"Вы посмотрели все доступные предложения"}</p> : null}
-      {error ? <div className="max-w-md text-center text-sm text-[var(--ac-text)]"><p role="alert">{error}</p>{query.market==='japan'&&cursorPaging&&<Link href={pageHref(1)} prefetch={false} className="mt-2 inline-block font-bold underline">Открыть первую страницу</Link>}</div> : null}
+      {refreshRequired?null:more ? <a href={pageHref(page+1)} data-no-route-loader="true" role="button" aria-disabled={busy} aria-busy={busy} aria-label={busy ? "Загружаем варианты" : moreLabel} onClick={event => {if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void load();}} onKeyDown={event => {if (event.key === " ") {event.preventDefault(); void load();}}} className={`ac-catalog-more ${green ? "ac-green-button" : ""} min-h-12 w-full md:w-[calc((100%_-_24px)/3*2_+_12px)] xl:w-[calc((100%_-_12px)/2)] rounded-2xl bg-red-500 px-8 py-3 text-center text-sm font-black text-white transition hover:bg-red-600 ${busy ? "cursor-wait" : ""}`} style={{color:"#fff"}}>{busy ? <><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Загружаем варианты</span></> : moreLabel}</a> : incomplete ? <div className="max-w-md text-center text-sm text-[var(--ac-muted)]">{!continuousJapanGrid&&<p role="status">Показаны сохранённые автомобили. Полный список пока недоступен.</p>}<button type="button" data-no-route-loader="true" disabled={busy} aria-busy={busy} onClick={()=>void load(true)} className="ac-catalog-more relative mt-3 rounded-2xl bg-red-500 px-8 py-3 font-black text-white">{busy?<><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Обновляем список</span></>:continuousJapanGrid?"Повторить поиск":"Повторить"}</button></div> : count>0 ? <p className="text-sm text-[var(--ac-muted)]">{sourceScopeComplete===false?"Вы просмотрели эту подборку.":"Вы посмотрели все доступные предложения"}</p> : null}
+      {error ? <div className="max-w-md text-center text-sm text-[var(--ac-text)]"><p role="alert" className={continuousJapanGrid?'sr-only':undefined}>{error}</p>{query.market==='japan'&&cursorPaging&&<Link href={pageHref(1)} prefetch={false} className="mt-2 inline-block font-bold underline">{continuousJapanGrid?'Обновить подборку':'Открыть первую страницу'}</Link>}</div> : null}
     </div>
   </div>;
 }

@@ -365,7 +365,8 @@ test('the actual append client and rendered controls retain the partial selectio
  const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const html=renderToStaticMarkup(createElement(mod.exports.CatalogLoadMore,{query:params,initialPage:1,initialTotal:null,
   initialCount:first.items.length,initialCards:null,initialIncomplete:first.partial,initialHasMore:first.hasMore,initialNextCursor:first.nextCursor}));
- assert.match(html,/Показана часть автомобилей/);assert.match(html,/aria-label="Показать ещё"/);
+ assert.doesNotMatch(html,/Показана часть автомобилей|Полный список пока недоступен/);
+ assert.match(html,/data-catalog-incomplete="true"/);assert.match(html,/aria-label="Показать ещё"/);
  assert.ok(html.includes('after='+first.nextCursor));assert.doesNotMatch(html,/Вы посмотрели все доступные предложения/);
  let requests=0;
  t.mock.method(globalThis,'fetch',async(input:any)=>{
