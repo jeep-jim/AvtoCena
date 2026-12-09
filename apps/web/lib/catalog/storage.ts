@@ -78,8 +78,8 @@ import { catalogOfferVisibleRub, catalogRequiredSpecificationRejectionReason, is
 import { normalizeVehicleOfferSpecs } from "./spec-normalization";
 import { CATALOG_CHUNK_SIZE, PUBLIC_CATALOG_MARKETS } from "./runtime-config";
 import { enforceCatalogModelYearQuota, selectCatalogShowcaseDiversity } from "./inventory-quota";
-import { resolveVehicleModelQuery, vehicleKnowledgeCompact } from "./vehicle-knowledge";
-import { matchesCatalogModel } from "./model-filter";
+import { readVehicleKnowledgeModels } from "./vehicle-knowledge";
+import {catalogDiscoveryCandidates,matchesCatalogDiscoveryFamily,matchesCatalogDiscoveryModel} from './model-discovery-query';
 import { enrichOfferWithKnowledgeCore } from "./knowledge-core";
 import { applyEncyclopediaDisplayIdentityBatch } from "./display-identity";
 import { catalogPublicPriority, findCatalogPriceOutliers } from "./public-priority";
@@ -658,6 +658,7 @@ let offerLocationIndexCache: Promise<{ generationId?: string; byId: Record<strin
 const offerChunkCache = new Map<string, Promise<VehicleOffer[]>>();
 const OFFER_CHUNK_CACHE_MAX = Math.max(1, Math.min(24, Number(process.env.CATALOG_OFFER_CHUNK_CACHE_MAX || 8)));
 export function resetCatalogReadCachesForTests() {
+  projectionModelKeyCache.clear();projectionModelDirectory=null;
   resetBudgetSourceIndexes();
   unavailableReadCache.clear();
   previousLocationCache.clear();
@@ -882,8 +883,8 @@ function projectionIdentityMatches(row: Pick<CatalogSearchProjection,'market'|'m
   if (params.model) {
     const prefix = `${lower(row.make)}:`;
     const canonical = modelKeys ? [...modelKeys].some(key => key.startsWith(prefix)
-      && matchesCatalogModel(row.model, key.slice(prefix.length), row.make)) : false;
-    if (!canonical && !matchesCatalogModel(row.model, params.model, row.make)) return false;
+      && matchesCatalogDiscoveryFamily(row.model, key.slice(prefix.length), row.make)) : false;
+    if (!canonical && !matchesCatalogDiscoveryModel(row.model, params.model, row.make)) return false;
   }
   return true;
 }
@@ -982,25 +983,20 @@ function sortCatalogSearchRows(rows: CatalogSearchProjection[], params: CatalogS
     rows.sort(catalogDisplayOrderComparator());
   }
 }
+const projectionModelKeyCache=new Map<string,Set<string>>();
+let projectionModelDirectory:Awaited<ReturnType<typeof readVehicleKnowledgeModels>>|null=null;
 async function projectionModelKeys(params: CatalogSearchParams) {
   if (!params.model) return null;
-  if (String(params.model).includes("|")) {
-    const sets = await Promise.all(String(params.model).split("|").filter(Boolean).map(model => projectionModelKeys({...params,model})));
-    return new Set(sets.flatMap(set => [...(set || [])]));
-  }
   const lower = (value: unknown) => cleanFacet(value).toLocaleLowerCase("ru-RU");
   const makes = catalogMakeFilterValues(params.make);
-  const scopes: Array<string | undefined> = makes.length ? makes : [undefined];
-  const matches = (await Promise.all(scopes.map((make) => resolveVehicleModelQuery(params.model, make, 100)))).flat();
-  const exact = matches.filter((match) => [match.model, ...(match.aliases || [])]
-    .some((name) => vehicleKnowledgeCompact(name) === vehicleKnowledgeCompact(params.model)));
-  const selected = exact.length ? exact : matches;
-  const candidates = selected.length
-    ? selected.flatMap((match) => [match.model, ...(match.aliases || [])].map((model) => ({ make: match.make, model })))
-    : makes.length
-      ? makes.map((make) => ({ make, model: String(params.model) }))
-      : [];
-  return new Set(candidates.map((item) => `${lower(item.make)}:${lower(item.model)}`));
+  const models=await readVehicleKnowledgeModels();
+  if(projectionModelDirectory!==models){projectionModelKeyCache.clear();projectionModelDirectory=models;}
+  const key=JSON.stringify([makes,params.model]),cached=projectionModelKeyCache.get(key);
+  if(cached)return cached;
+  const candidates=catalogDiscoveryCandidates(models,params.model,makes);
+  const result=new Set(candidates.map(item=>`${lower(item.make)}:${lower(item.model)}`));
+  if(projectionModelKeyCache.size>=256)projectionModelKeyCache.delete(projectionModelKeyCache.keys().next().value!);
+  projectionModelKeyCache.set(key,result);return result;
 }
 async function readProjectionRows(manifest: CatalogManifest, params: CatalogSearchParams) {
   const markets = params.market && params.market !== "any" ? [String(params.market)] : MARKETS.filter(legacyAggregateMarketAllowed);
@@ -3370,6 +3366,15 @@ async function withIndependentKoreaOffer(id:string,legacy:()=>Promise<VehicleOff
  const previous=await legacy();
  return previous?.market==='korea'?null:previous;
 }
+/** An explicit save must use the accepted local China source and its marker.
+ * A missing or unavailable current row cannot be revived from old REG shards. */
+async function withCurrentLocalChinaOffer(id:string,legacy:()=>Promise<VehicleOffer|null>) {
+ if(!chinaLocalRuntimeConfigured())return legacy();
+ const local=await readLocalChinaOffer(id).catch(()=>null);
+ if(local?.offer)return local.offer;
+ const previous=await legacy();
+ return previous?.market==='china'?null:previous;
+}
 async function withIndependentEuropeOffer(id:string,legacy:()=>Promise<VehicleOffer|null>) {
  if(!europeLocalRuntimeConfigured())return legacy();
  const local=await readLocalEuropeOffer(id).catch(()=>null);
@@ -3392,7 +3397,7 @@ async function withIndependentGeorgiaOffer(id:string,legacy:()=>Promise<VehicleO
  return previous?.market==='georgia'?null:previous;
 }
 export async function getOfferWithoutEditorial(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferWithoutEditorialLegacy(id)))));}
-export async function getOfferFromCurrentShard(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentShardLegacy(id)))));}
+export async function getOfferFromCurrentShard(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>withCurrentLocalChinaOffer(id,()=>getOfferFromCurrentShardLegacy(id))))));}
 export async function getOfferFromCurrentProjection(id:string){return withIndependentEuropeOffer(id,()=>withIndependentGeorgiaOffer(id,()=>withIndependentUaeOffer(id,()=>withIndependentKoreaOffer(id,()=>getOfferFromCurrentProjectionLegacy(id)))));}
 
 const includesIndependentKorea=(market?:string)=>koreaLocalRuntimeConfigured()&&(!market||market==='any'||market.split('|').includes('korea'));

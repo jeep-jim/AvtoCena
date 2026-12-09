@@ -22,7 +22,7 @@ const path='catalog-editorial/current.json';
 const empty:CatalogEditorialIndex={revision:'0',entries:{}};
 const reads=new DetailReadCache<CatalogEditorialIndex>({maxEntries:1,maxBytes:8*1024*1024,ttlMs:5_000,concurrency:1});
 const context=new AsyncLocalStorage<CatalogEditorialIndex>();
-export const readCatalogEditorial=()=>reads.get(path,()=>readDataJson(path,empty));
+export const readCatalogEditorial=()=>context.getStore()?Promise.resolve(context.getStore()!):reads.get(path,()=>readDataJson(path,empty));
 /** Preparation fences must bypass the visitor's five-second read cache. */
 export const readCatalogEditorialFresh=()=>readDataJson(path,empty);
 export function withCatalogEditorialSnapshot<T>(index:CatalogEditorialIndex,fn:()=>Promise<T>):Promise<T>{

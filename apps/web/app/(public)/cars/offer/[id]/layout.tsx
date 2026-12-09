@@ -1,7 +1,7 @@
 import {parseSpecialId,specialTitle} from "@/lib/dealers/showcase-model";
 import {getSpecialOffer} from "@/lib/dealers/public-showcase";
 import { offerPath, offerRouteId } from "@/lib/catalog/offer-url";
-import { getSavedOfferCalculation } from "@/lib/catalog/saved-offer-calculation";
+import { getSavedOfferEditForEditor } from "@/lib/catalog/saved-offer-calculation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { OfferSpecGridStabilizer } from "@/components/catalog/OfferSpecGridStabilizer";
@@ -11,6 +11,8 @@ import { offerStructuredData, safeJsonLd, verifiedPreparedGreenDetail, verifiedP
 import { readOfferDetailForPage } from "@/lib/catalog/offer-page-data";
 import { normalizeVehicleOfferSpecs } from "@/lib/catalog/spec-normalization";
 import { catalogMarketLabel } from "@/lib/catalog/runtime-config";
+import {editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
+import {withCatalogEditorialSnapshot} from '@/lib/catalog/editorial';
 
 export default async function OfferLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const id = offerRouteId((await params).id);
@@ -19,14 +21,17 @@ export default async function OfferLayout({ children, params }: { children: Reac
   const storedOffer = detail.offer;
   const preparedGreen = verifiedPreparedGreenDetail(detail);
   const preparedGeorgia = verifiedPreparedGeorgiaDetail(detail);
-  // This layout has no searchParams. The leaf emits the selected Green or Georgia quote;
-  // reading the ID-only mutable saved record here would start a fresh calculation.
-  const offer = storedOffer && !(preparedGreen || preparedGeorgia) ? normalizeVehicleOfferSpecs(storedOffer) : null;
-  const saved = storedOffer && !(preparedGreen || preparedGeorgia) ? await getSavedOfferCalculation(storedOffer) : null;
+  // This layout has no city/cut searchParams. The leaf emits every prepared
+  // quote and saved edit; the ID-only legacy getter would recalculate fresh FX.
+  const prepared=detail.prepared===true||preparedGreen||preparedGeorgia;
+  const editorial = storedOffer && !prepared ? await editorialCalculationOffer(storedOffer) : null;
+  const source = editorial?.sourceResetPending ? null : editorial?.offer;
+  const offer = source ? normalizeVehicleOfferSpecs(source) : null;
+  const saved = source ? await withCatalogEditorialSnapshot(editorial!.snapshot,()=>getSavedOfferEditForEditor(source)) : null;
   const structuredData = offer ? offerStructuredData(offer) : null;
   if (saved && structuredData) {
     structuredData.vehicleModelDate = saved.draft.year;
-    structuredData.offers = {"@type":"Offer",url:catalogOfferUrl(offer),price:Math.round(saved.calculation.totalRub),priceCurrency:"RUB",availability:"https://schema.org/InStock",seller:{"@type":"Organization",name:"АвтоЦена",url:"https://avtocena.com"}};
+    structuredData.offers = saved.calculation?{"@type":"Offer",url:catalogOfferUrl(offer),price:Math.round(saved.calculation.totalRub),priceCurrency:"RUB",availability:"https://schema.org/InStock",seller:{"@type":"Organization",name:"АвтоЦена",url:"https://avtocena.com"}}:undefined;
   }
 
   return <>
