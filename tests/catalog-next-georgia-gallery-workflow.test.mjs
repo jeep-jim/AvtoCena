@@ -2,16 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {isGeorgiaGalleryProfile,georgiaGalleryBindingReady,isJapanDriveFamilyProfile,
- isJapanSharedLinksFamilyProfile,isGeorgiaRecommendationsFamilyProfile}
+ isJapanSharedLinksFamilyProfile,isGeorgiaRecommendationsFamilyProfile,galleryJapanSharedLinksExactSourceProof}
  from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {isEuropeLocalProfile} from '../scripts/catalog-next/europe-local-code-scope.mjs';
+import {isEuropeLocalProfile as isEuropeFamilyProfile} from '../scripts/catalog-next/europe-code-family.mjs';
+import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as combined,
+ JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as historicalEurope}
+ from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
 function step(source,name){const start=source.indexOf('      - name: '+name+'\n');assert(start>=0,name);
  const end=source.indexOf('\n      - ',start+1);return source.slice(start,end<0?undefined:end);}
 
 test('gallery CI and release execute the same exact runtime, browser, TAP and inherited fixtures before acceptance',async()=>{
  const plan=JSON.parse(await read('.github/operations/catalog-next/georgia-gallery-code-serving-plan.json'));
- const selected=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
+ const selected=historicalEurope;
  assert.equal(Number(isGeorgiaGalleryProfile(selected))+Number(isJapanDriveFamilyProfile(selected))+Number(isEuropeLocalProfile(selected)),1,'exactly one reviewed sibling is selected');
  if(isGeorgiaGalleryProfile(selected))assert.deepEqual(selected,plan);
  assert.equal(isJapanSharedLinksFamilyProfile(selected),!isEuropeLocalProfile(selected));assert.equal(isGeorgiaRecommendationsFamilyProfile(selected),!isEuropeLocalProfile(selected));
@@ -45,6 +49,20 @@ test('gallery CI and release execute the same exact runtime, browser, TAP and in
  }
  const ci=await read('.github/workflows/verify-china-photo-code.yml');
  for(const path of ['scripts/catalog-next/georgia-gallery-*.mjs','.github/operations/catalog-next/georgia-gallery-*.json'])assert(ci.includes('      - '+path));
+});
+
+test('selected 575 retains Europe and enables exact Japan gates without selecting the standalone Georgia gallery',async()=>{
+ const selected=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
+ assert.equal(selected.runtimeSha,combined.runtimeSha);assert.equal(isJapanDrivePageFillEuropeProfile(selected),true);
+ assert.equal(isEuropeLocalProfile(selected),false,'the immutable d507 profile stays exact');
+ assert.deepEqual([isEuropeFamilyProfile(selected),isJapanDriveFamilyProfile(selected),isJapanSharedLinksFamilyProfile(selected),
+  isGeorgiaRecommendationsFamilyProfile(selected),isGeorgiaGalleryProfile(selected)],[true,true,true,false,false]);
+ assert.deepEqual(galleryJapanSharedLinksExactSourceProof(selected),combined);
+ for(const delta of [{runtimeSha:historicalEurope.runtimeSha},{runtimeTree:'0'.repeat(40)},{retainedRuntime:'f'.repeat(40)}]){
+  const changed={...selected,...delta};
+  for(const predicate of [isJapanDrivePageFillEuropeProfile,isEuropeFamilyProfile,isJapanDriveFamilyProfile,isJapanSharedLinksFamilyProfile])
+   assert.equal(predicate(changed),false,'a foreign identity cannot select a combined runtime gate');
+ }
 });
 
 test('runtime and live acceptance retain recommendations and shared links with the separate historical drive gate',async()=>{

@@ -29,7 +29,7 @@ jobs:
         run: npm ci --ignore-scripts
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: cddbf8b56612f71b4a18f55417adde16704109ad
+          ref: d507e2cf1b5821d47497023e79150a45ea57a8af
           path: .japan-atomic-count-runtime
           fetch-depth: 1
           persist-credentials: false
@@ -41,7 +41,7 @@ jobs:
           node --check scripts/catalog-next/japan-drive-atomic-count.mjs
           node --check scripts/catalog-next/japan-drive-atomic-count-runtime.mjs
           node --check scripts/catalog-next/japan-drive-atomic-count-entry.mjs
-          node --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-atomic-count-package.test.mjs tests/japan-drive-atomic-count-filesystem.test.mjs tests/japan-drive-atomic-count-runtime.test.mjs tests/japan-drive-atomic-count-entry.test.mjs tests/japan-drive-atomic-count-ssh.test.mjs tests/readonly-marker-invocation.test.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-atomic-count-package.test.mjs tests/japan-drive-atomic-count-filesystem.test.mjs tests/japan-drive-atomic-count-runtime.test.mjs tests/japan-drive-atomic-count-post-transport.test.mjs tests/japan-drive-atomic-count-entry.test.mjs tests/japan-drive-atomic-count-ssh.test.mjs tests/readonly-marker-invocation.test.mjs
           python3 -B -m unittest discover -s tests -p 'test_atomic_count_host_contract.py'
           node scripts/catalog-next/japan-drive-atomic-count.mjs --verify-native "$GITHUB_WORKSPACE/.japan-atomic-count-runtime"
       - name: Execute the one reviewed aggregate through the authenticated host

@@ -1,4 +1,4 @@
-// Exact accepted cdd Git blobs plus the separately reviewed atomic extensions.
+// Exact accepted d507 Git blobs plus the separately reviewed atomic extensions.
 import {build} from 'esbuild';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -11,16 +11,16 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('japan_atomic_count_'+code);};
 export const PROFILE=Object.freeze({
  kind:'japan-drive-atomic-count-review-v1',executionEnabled:true,
- nativeSha:'cddbf8b56612f71b4a18f55417adde16704109ad',nativeTree:'6bf127fe2e950022ab0827ad425acb79845d3261',
+ nativeSha:'d507e2cf1b5821d47497023e79150a45ea57a8af',nativeTree:'0fa80e3bf6d2f17fdd519865a052a0434d705d81',
  originalClientSha256:'d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c',
  originalBrandsSha256:'41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282',
- reviewedModuleCount:136,reviewedSourcesSha256:'10bd0044f9ab49e729581763393db2686d0b1b96b15cebe106db47c3b513fde3',reviewedProgramSha256:'922d8610825ce9116c1fa77faa6ca19e4b4a1c110f98f1777c77d6975f072fb0',reviewedRuntimeManifestSha256:'60c0a3ef1202f0fc5a11b7f96c60405400cc01616ffdab5100dd2a70a1585226',reviewedHostProgramSha256:'8312d291ede2f23cd6a2be94c3d7240e1e3de41d25968603bdc4cf4062ed078b',
- reviewedDiagnosticPermissionSha256:'81ab594cfc68072b0ca20b03b4d89edf4ba960c34aad5bf29aa8b63e15345f2e',scopeSha256:'0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94',
+ reviewedModuleCount:137,reviewedSourcesSha256:'f5a3bbc54c192261fe460d90714c8c500b1f2abae238c2400eba2c8d66ed63fb',reviewedProgramSha256:'bb296ef7cbcff6ed94394734ea393e14b158e9da10250fe9508a7455dac06fef',reviewedRuntimeManifestSha256:'02c2e7503a2f77568ccfe4dbe2b4fd96dcbbb568afac726e5a8fe946d3798bfa',reviewedHostProgramSha256:'ab5555faa2c388ec1d2e9193558f971a60e1e28d0a339bcf6c32980f36f32d91',
+ reviewedDiagnosticPermissionSha256:'01beb68e724567770a376e05ba29b76c601e908a38cc99c88f07e1455979e7b4',scopeSha256:'0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94',
  priorConstantReceiptSha256:'999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d',priorConstantRunId:'48247375197',constantCapabilityEstablished:false,
- acceptedServingRuntime:'cddbf8b56612f71b4a18f55417adde16704109ad',
- acceptedServingImage:'sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693',
- acceptedReleaseCode:'CODE131',acceptedRunId:'48200130860',
- acceptedReceiptSha256:'1a5b9ec474fbe019a6257b2dfe7ca40d0d869503f74eae4fdcf06131e8e40c89',
+ acceptedServingRuntime:'d507e2cf1b5821d47497023e79150a45ea57a8af',
+ acceptedServingImage:'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46',
+ acceptedReleaseCode:'CODE134',acceptedRunId:'48277705652',
+ acceptedReceiptSha256:'46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9',
  calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90',
  knownRefusedUntilMs:1796799317540,knownRefusalScope:'reviewed-operation-evidence-only',
  knownHostsSha256:'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c',

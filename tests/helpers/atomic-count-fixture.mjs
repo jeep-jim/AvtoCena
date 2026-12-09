@@ -55,7 +55,10 @@ export function fixture(options={}){
   const url=new URL(input);calls.push({url,method:request.method||'GET',headers:new Headers(request.headers),body:request.body});
   if(['http://87.242.72.57','http://78.46.90.228'].includes(url.origin)){
    assert.equal(url.searchParams.get('ip'),PEER);assert.equal(url.searchParams.get('code'),options.expectedPassword||PASSWORD);
-   assert.equal(hash(url.searchParams.get('sql')),compiled.metadata.queryHash);
+   assert.equal(request.method,'POST');assert.equal(url.searchParams.has('sql'),false);
+   assert.equal(new Headers(request.headers).get('content-type'),'application/x-www-form-urlencoded;charset=UTF-8');
+   const form=new URLSearchParams(request.body);assert.deepEqual([...form.keys()],['sql']);
+   assert.equal(hash(form.get('sql')),compiled.metadata.queryHash);
    if(options.mutateIndexAtProvider)fs.writeFileSync(indexPath,Buffer.from(indexBytes).fill(32,0,1));
    return options.provider?options.provider({url,request,answer,indexBinding}):Response.json(answer());
   }

@@ -18,13 +18,18 @@ test('compiler uses exact accepted native controls, settings, storage, index and
 test('one combined native read uses encrypted settings, real routing, quota CAS and stable before/after rules',async()=>{
  const f=fixture();try{
   const report=f.validate(await f.run());assert.equal(report.passed,true);assert.equal(report.exactTotal,37);
-  assert.equal(report.counters.providerRequests,1);assert.equal(report.counters.usageReservationCalls,1);
+  assert.equal(report.counters.providerRequests,1);assert.equal(report.counters.providerPostRequests,1);
+  assert.equal(report.counters.providerRequestBodyBytes,report.query.encodedSqlParameterBytes);
+  assert.equal(report.counters.usageReservationCalls,1);
   assert.equal(report.counters.usageCasConfirmed,1);assert.equal(report.counters.editorialReads,2);
   assert.equal(report.counters.sourceCacheReads,1);assert.equal(report.counters.indexReads,3);
   assert.equal(report.capabilityEstablished,true);assert.equal(report.productionCapabilityActivated,false);
   assert.equal(report.physicalTableReferences,2);assert.equal(report.databaseRowsScanned,null);
   const provider=f.calls.filter(row=>row.url.protocol==='http:');assert.equal(provider.length,1);
-  assert.equal(provider[0].url.origin,'http://78.46.90.228');assert.equal(report.schemaObservations[0].pageSize,48);
+  assert.equal(provider[0].url.origin,'http://78.46.90.228');assert.equal(provider[0].method,'POST');
+  assert.equal(provider[0].url.searchParams.has('sql'),false);
+  assert.equal(report.counters.requestLineBytes,Buffer.byteLength('POST '+provider[0].url.pathname+provider[0].url.search+' HTTP/1.1\r\n'));
+  assert.equal(report.schemaObservations[0].pageSize,48);
   assert(f.calls.filter(row=>row.method==='PUT').every(row=>row.url.pathname.endsWith(QUOTA)));
   assert.doesNotMatch(JSON.stringify(report),/SYNTHETIC|8\.8\.8\.8|https?:|encryptedPassword|buckets|select |SYNTHETIC_LOT/);
   const before=f.calls.length,second=f.validate(await f.run());assert.equal(second.reason,'already_attempted');assert.equal(f.calls.length,before);
@@ -138,7 +143,8 @@ test('closed metadata validator rejects private fields and false success/provena
  const f=fixture({legacy:true});try{const r=f.validate(await f.run());
   for(const change of [v=>{v.sql='SYNTHETIC';},v=>{v.query.private='SYNTHETIC';},v=>{v.schemaObservations[0].rawFields=[];},
    v=>{v.query.sourceBodyTypeMode='observed-column';},v=>{v.counters.usageCasConfirmed=0;},v=>{v.scopeStable=false;},
-   v=>{v.aggregate.uncoveredTotal=1;},v=>{v.physicalTableReferences=0;},v=>{v.capabilityChecks.q=false;}]){
+   v=>{v.aggregate.uncoveredTotal=1;},v=>{v.physicalTableReferences=0;},v=>{v.capabilityChecks.q=false;},v=>{v.counters.providerPostRequests=0;},
+   v=>{v.counters.providerRequestBodyBytes--;}]){
    const bad=structuredClone(r);change(bad);assert.throws(()=>f.validate(bad));
   }
  }finally{f.clean();}

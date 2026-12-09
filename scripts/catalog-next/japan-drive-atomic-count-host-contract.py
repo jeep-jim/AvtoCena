@@ -23,13 +23,13 @@ import time
 
 METHOD = 'japan_drive_atomic_count_v1'
 EXECUTION_ENABLED = True
-ACCEPTED_RUNTIME = 'cddbf8b56612f71b4a18f55417adde16704109ad'
-ACCEPTED_IMAGE = 'sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693'
+ACCEPTED_RUNTIME = 'd507e2cf1b5821d47497023e79150a45ea57a8af'
+ACCEPTED_IMAGE = 'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46'
 CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
-ACCEPTED_RECEIPT = '1a5b9ec474fbe019a6257b2dfe7ca40d0d869503f74eae4fdcf06131e8e40c89'
+ACCEPTED_RECEIPT = '46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9'
 KNOWN_REFUSED_UNTIL_MS = 1796799317540
 SCOPE_SHA256 = '0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94'
-EXPECTED_PROGRAM_SHA256 = '922d8610825ce9116c1fa77faa6ca19e4b4a1c110f98f1777c77d6975f072fb0'
+EXPECTED_PROGRAM_SHA256 = 'bb296ef7cbcff6ed94394734ea393e14b158e9da10250fe9508a7455dac06fef'
 MAX_FRAME_BYTES = 1024
 MAX_REPORT_BYTES = 16384
 HOST_SECONDS = 60
@@ -378,7 +378,7 @@ RUNTIME_KEYS = {'version', 'kind', 'runtimeSha', 'startedAt', 'finishedAt', 'com
                 'schemaObservations', 'physicalTableReferences', 'databaseRowsScanned', 'sourceRowsExported',
                 'sourceCacheWrites', 'otherStorageWrites', 'localFileWrites', 'sharedPersistentUsage',
                 'sharedInstalledProcessCooldown', 'sharedInstalledProcessQueue', 'counters'}
-COUNTER_KEYS = {'providerRequests', 'storageGetRequests', 'storagePutRequests', 'storageResponseBytes',
+COUNTER_KEYS = {'providerRequests', 'providerPostRequests', 'providerRequestBodyBytes', 'storageGetRequests', 'storagePutRequests', 'storageResponseBytes',
                 'storageResponseBytesExact', 'usageReservationCalls', 'usageCasAttempts', 'usageCasConfirmed',
                 'providerBodyBytesRead', 'providerBodyBytesExact', 'providerHttpStatus', 'blockedIoAttempts',
                 'seedConfigReads', 'indexReads', 'indexBytesRead', 'blockedFilesystemAttempts',
@@ -470,7 +470,10 @@ def checked_runtime_report(raw):
     need(report_exact(c, COUNTER_KEYS), 'node_output')
     need(all(report_integer(c[key]) for key in COUNTER_KEYS -
              {'providerBodyBytesExact', 'storageResponseBytesExact', 'providerHttpStatus', 'requestLineBytes'}), 'node_output')
-    need(c['providerRequests'] <= 1 and c['usageReservationCalls'] <= 1 and c['usageCasAttempts'] <= 8
+    need(c['providerRequests'] <= 1 and c['providerPostRequests'] == c['providerRequests']
+         and c['providerRequestBodyBytes'] <= 32768
+         and (c['providerRequestBodyBytes'] == 0 if c['providerRequests'] == 0 else c['providerRequestBodyBytes'] > 0)
+         and c['usageReservationCalls'] <= 1 and c['usageCasAttempts'] <= 8
          and c['usageCasConfirmed'] <= min(1, c['usageCasAttempts'])
          and c['storageGetRequests'] + c['storagePutRequests'] <= 128
          and c['storageResponseBytes'] <= 128 * (8 * 1024 * 1024 + 1) and type(c['storageResponseBytesExact']) is bool
@@ -497,7 +500,8 @@ def checked_runtime_report(raw):
                   or q['schemaCaseEvidence'] == 'legacy-folded-contract-v1'
                   and q['schemaContractSha256'] == SCHEMA_CONTRACT_SHA256 and q['schemaNativeAdmissionObserved'] is True
                   and q['sourceBodyTypeMode'] == q['sourceVehicleCategoryMode'] == 'ambiguity-default')
-             and value['physicalTableReferences'] == q['physicalTableReferences'], 'node_output')
+             and value['physicalTableReferences'] == q['physicalTableReferences']
+             and (c['providerRequests'] == 0 or c['providerRequestBodyBytes'] == q['encodedSqlParameterBytes']), 'node_output')
     else:
         need(value['physicalTableReferences'] is None, 'node_output')
     e = value['evidence']

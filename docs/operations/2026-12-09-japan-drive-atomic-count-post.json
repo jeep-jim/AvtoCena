@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "status": "prepared_and_offline_verified_not_invoked",
+  "task": "Single bounded POST capability observation for the fixed Japan AWD atomic COUNT",
+  "ownerSelection": {
+    "market": "japan",
+    "drive": "awd",
+    "city": "Новокузнецк",
+    "sort": null
+  },
+  "priorObservation": {
+    "runId": "48254551736",
+    "jobId": "148132932464",
+    "providerRequests": 1,
+    "httpStatus": 414,
+    "reason": "query_too_large",
+    "queryBytes": 17514,
+    "encodedSqlParameterBytes": 21084,
+    "getRequestLineBytes": 21146,
+    "exactTotal": null
+  },
+  "acceptedRuntimeBinding": {
+    "nativeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "nativeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "imageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+    "releaseCode": "CODE134",
+    "runId": "48277705652",
+    "acceptedReceiptSha256": "46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9",
+    "receiptMeaning": "SHA256 of original accepted cycle report bytes; not a rewritten pretty JSON or the operation document",
+    "provenanceDocument": "docs/operations/2026-12-09-europe-paid-feed.json"
+  },
+  "transport": {
+    "supplierPostSupport": "unknown_until_actual_response",
+    "method": "POST",
+    "urlParameters": [
+      "ip",
+      "json",
+      "code"
+    ],
+    "formParameters": [
+      "sql"
+    ],
+    "contentType": "application/x-www-form-urlencoded;charset=UTF-8",
+    "nativeGetDescriptorValidatedBeforeTransformation": true,
+    "exactSqlHashRecheckedAfterTransformation": true,
+    "sameNativeEndpointAuthenticationAndPeer": true,
+    "getSent": false,
+    "maxProviderAttempts": 1,
+    "redirect": "error",
+    "cache": "no-store",
+    "fallbackOrRetry": false,
+    "maxEncodedSqlParameterBytes": 32768,
+    "providerTimeoutMs": 20000,
+    "maxWireBytes": 2097152,
+    "maxDecodedBytes": 2097152,
+    "recordedMetadata": [
+      "requestLineBytes",
+      "providerPostRequests",
+      "providerRequestBodyBytes",
+      "providerHttpStatus"
+    ],
+    "publicDocs": [
+      "https://avto.jp/api?enter=",
+      "https://ajes.com/api/search"
+    ],
+    "publicDocsEstablishPostSupport": false
+  },
+  "preservedBoundaries": [
+    "Native collection switches, password resolution, geographic routing and one stats/count quota reservation remain authoritative",
+    "One real sshd peer; no visitor IP replacement",
+    "Exact previously requested page metadata keys only; no source listing or mirror",
+    "Only the existing native quota CAS storage write",
+    "Host runtime lock, before/after ingress/container/health guards and exact index/editorial checks unchanged",
+    "No execution or authorization flag changed",
+    "No source-cache, application, publication, lease, release-marker or installed-capability mutation"
+  ],
+  "scopeSha256": "0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94",
+  "scopeBindingRetained": "Same fixed Japan AWD Novokuznetsk selection and authorization; runtime source/program pins were recomputed separately",
+  "compilerSourceReviewSha256": "cd90b71d5a3897eb1d91ec3b8900d5311d9563a77f0ee69f5e5bdcb1d9b0a157",
+  "unchangedCompilerOverlayFiles": [
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-compiler.mjs",
+      "sha256": "5ea1ee573d4e5411d0ea3fb960a2c6f1c0333ea2b28d25736d56422608f74ab8"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-count-proof.ts",
+      "sha256": "8a91f4f794d78d2d30129b72c5ce67ee0265c6c8017fa540e662797162db205d"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-builder.ts",
+      "sha256": "a0aec06fc810a95744f0e92881ae773721d8e857560077561250f966675076bf"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-plan.ts",
+      "sha256": "d4951b8f5a36b3dbdb1d740c04a4db9971416f7302fe0f5808f3c3040e7dd939"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-diagnostic-protocol.ts",
+      "sha256": "0c564c9e95118d874b587b5f40d2018793f3bb98be0231d2065ef3cd42301277"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-drive-core.mjs",
+      "sha256": "385a17e501a67b3463bbb9483671b0ed474fc82d70fcefbe290ad51ad26e82d1"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-plan.ts",
+      "sha256": "2e301ba523a6606d0af17e26b07f542aee4b622388b5fe07208a66986181c5f2"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-atomic-query.ts",
+      "sha256": "2199e9bfe8b370b86ba4874dbf3ecbf657f7e51e1499d1525d95670347b052a1"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/ajes-client.ts",
+      "sha256": "353c44a6a418735a54dacb0b3861f583d9c95202977b137650f8ac1fb1d7490e"
+    },
+    {
+      "file": "native/japan-drive-atomic-count/apps/web/lib/catalog/brands.ts",
+      "sha256": "a6917d98335e4cf96bb658a4b9c6cfc7d4124a348ef93f92881c6936712a0eb7"
+    }
+  ],
+  "nativeGraphReview": {
+    "modules": 137,
+    "unchangedNativeGitModules": 120,
+    "changedNativeGitModules": [
+      {
+        "file": "apps/web/lib/catalog/card-city-delivery.ts",
+        "beforeSha256": "26ca62a3ff2b0966b78226a4189198994a4b966d661b6656baa92157470d4e19",
+        "afterSha256": "7f361a233716128807bc5325b635f76cc3cfd530b19e9c69b2860fc93c0f71c4"
+      },
+      {
+        "file": "apps/web/lib/catalog/collection-controls-schema.ts",
+        "beforeSha256": "2bfd1ad9e391406665c572cd0491b8a29283b90569b7df1d04b318f43c6691b5",
+        "afterSha256": "5447233e523cb4b2250699a979d48924b904bb24c5ce3ea444e07c600fb6d99d"
+      },
+      {
+        "file": "apps/web/lib/catalog/collection-controls.ts",
+        "beforeSha256": "c8a7cbedd86f44d5b25eb764a2c858b53e720f85f3f15af92ab7b546ef331a4d",
+        "afterSha256": "c75685826ce33c24a4d807e48afb63996bf56a88e9098d7a907a5ea078ac7d15"
+      },
+      {
+        "file": "apps/web/lib/catalog/inventory-admission.ts",
+        "beforeSha256": "d35f6a29970333aaeaa5150aef3b6abce1d42e58b0cc2bf596222306ac97b124",
+        "afterSha256": "84ad58ee77f76268ae74875f5f6efa779f978216ef6e91f80fc85aa119a6b472"
+      },
+      {
+        "file": "apps/web/lib/catalog/mobilede-owner-policy.ts",
+        "beforeSha256": null,
+        "afterSha256": "e0a93096a9b2cfdb14fe087aabd625d2d5d6c254d76442f2c8cd731db167217e"
+      }
+    ],
+    "reviewedOverlayFiles": 12,
+    "reviewConclusion": "Five native graph differences add Europe paid-feed behavior. isAllMobiledeOffer requires market europe; Japan source client, query, drive and ten compiler overlay files retain their bytes."
+  },
+  "sourceAudit": {
+    "nativeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "nativeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "installedRuntimeClaimed": false,
+    "moduleCount": 137,
+    "sourceBytes": 817794,
+    "sourceManifestSha256": "02c2e7503a2f77568ccfe4dbe2b4fd96dcbbb568afac726e5a8fe946d3798bfa",
+    "reviewedSourcesSha256": "f5a3bbc54c192261fe460d90714c8c500b1f2abae238c2400eba2c8d66ed63fb",
+    "bundleSha256": "f549596f61c3d5157aee82c876d03fbcd0700e46f04bf4ad6d4bdd869c7651be",
+    "bundleBytes": 494807,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "credentialReads": 0,
+    "deniedIo": 0,
+    "externals": [
+      "geoip-country",
+      "node:assert/strict",
+      "node:async_hooks",
+      "node:crypto",
+      "node:fs",
+      "node:net",
+      "node:path",
+      "node:timers/promises",
+      "node:util",
+      "node:zlib",
+      "server-only"
+    ],
+    "programBytes": 500638,
+    "programSha256": "bb296ef7cbcff6ed94394734ea393e14b158e9da10250fe9508a7455dac06fef"
+  },
+  "reviewedBindings": {
+    "reviewedSourcesSha256": "f5a3bbc54c192261fe460d90714c8c500b1f2abae238c2400eba2c8d66ed63fb",
+    "reviewedProgramSha256": "bb296ef7cbcff6ed94394734ea393e14b158e9da10250fe9508a7455dac06fef",
+    "reviewedRuntimeManifestSha256": "02c2e7503a2f77568ccfe4dbe2b4fd96dcbbb568afac726e5a8fe946d3798bfa",
+    "reviewedHostProgramSha256": "ab5555faa2c388ec1d2e9193558f971a60e1e28d0a339bcf6c32980f36f32d91",
+    "reviewedDiagnosticPermissionSha256": "01beb68e724567770a376e05ba29b76c601e908a38cc99c88f07e1455979e7b4"
+  },
+  "offlineValidation": {
+    "node": {
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "javascriptPythonParityCases": 54
+    },
+    "prepareFixedCountRuntime": "passed with all exact source/program/host pins",
+    "markerGate": "existing real marker verification remains mandatory; no marker created in this preparation",
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "credentialReads": 0
+  },
+  "exactCountAcceptance": [
+    "All thirteen inline witnesses pass in the actual same response",
+    "Zero uncovered admission cases",
+    "Valid source identities equal distinct identities",
+    "Stable index, editorial, schema and host binding",
+    "Fresh native receipt from the one request"
+  ],
+  "exactTotal": null,
+  "productionCapabilityActivated": false,
+  "applicationInstalled": false,
+  "remaining": [
+    "Parent publishes the reviewed source and a separate exact marker transition",
+    "Observe at most one supplier POST response; unsupported or failed response terminates without GET fallback",
+    "Use actual count/coverage evidence before any production integration"
+  ]
+}

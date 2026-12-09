@@ -63,7 +63,7 @@ export const runFixedCount=(peer:string,io:PrivateIo)=>executeFixedAtomicCount(p
 export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:AtomicDiagnosticPolicy,
  expectedIndex:{digest:string;rawSha256:string;bytes:number}=INDEX){
  const startedAt=new Date().toISOString();
- const counters={providerRequests:0,storageGetRequests:0,storagePutRequests:0,storageResponseBytes:0,storageResponseBytesExact:true,
+ const counters={providerRequests:0,providerPostRequests:0,providerRequestBodyBytes:0,storageGetRequests:0,storagePutRequests:0,storageResponseBytes:0,storageResponseBytesExact:true,
   usageReservationCalls:0,usageCasAttempts:0,usageCasConfirmed:0,providerBodyBytesRead:0,providerBodyBytesExact:true,
   providerHttpStatus:null as number|null,blockedIoAttempts:0,seedConfigReads:0,indexReads:0,indexBytesRead:0,
   blockedFilesystemAttempts:0,sourceCacheReads:0,editorialReads:0,requestLineBytes:null as number|null};
@@ -167,9 +167,25 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
      &&url.searchParams.get('ip')===peer&&url.searchParams.get('json')===''&&Boolean(url.searchParams.get('code'))
      &&url.username===''&&url.password===''&&url.hash===''&&hash(url.searchParams.get('sql')||'')===expectedQueryHash
      &&new URLSearchParams({sql:url.searchParams.get('sql')||''}).toString().length<=32768
-     &&options?.redirect==='error'&&options?.cache==='no-store'&&options?.signal);
-    counters.requestLineBytes=Buffer.byteLength('GET '+url.pathname+url.search+' HTTP/1.1\r\n');
-    counters.providerRequests++;const response=await originalFetch(value,options);counters.providerHttpStatus=response.status;
+     &&options?.redirect==='error'&&options?.cache==='no-store'&&options?.signal
+     &&(options.method===undefined||options.method==='GET')&&options.body===undefined
+     &&[...new Headers(options.headers).keys()].length===0);
+    // Diagnostic-only transport capability observation. The native client has
+    // already reserved its one COUNT. Keep the same endpoint, visitor IP and
+    // authentication query; move only the exact bound SQL into a form body.
+    // The oversized GET is never sent, and a failed POST is never retried.
+    const formBody=new URLSearchParams({sql:url.searchParams.get('sql')!}).toString();
+    const postUrl=new URL(url);postUrl.searchParams.delete('sql');
+    need(JSON.stringify([...postUrl.searchParams.keys()])===JSON.stringify(['ip','json','code'])
+     &&JSON.stringify([...new URLSearchParams(formBody).keys()])===JSON.stringify(['sql'])
+     &&hash(new URLSearchParams(formBody).get('sql')||'')===expectedQueryHash
+     &&Buffer.byteLength(formBody)<=32768);
+    counters.requestLineBytes=Buffer.byteLength('POST '+postUrl.pathname+postUrl.search+' HTTP/1.1\r\n');
+    counters.providerRequestBodyBytes=Buffer.byteLength(formBody);
+    counters.providerRequests++;counters.providerPostRequests++;
+    const response=await originalFetch(postUrl,{...options,method:'POST',
+     headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:formBody});
+    counters.providerHttpStatus=response.status;
     if(!response.body)return response;
     const reader=response.body.getReader();const body=new ReadableStream({async pull(controller){
      try{const {done,value:chunk}=await reader.read();if(done){reader.releaseLock();controller.close();return;}

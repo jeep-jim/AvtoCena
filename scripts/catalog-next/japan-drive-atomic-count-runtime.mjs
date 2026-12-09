@@ -1,5 +1,5 @@
 // Bounded filesystem bridge and metadata-only runtime report contract.
-export const FIXED_RUNTIME='cddbf8b56612f71b4a18f55417adde16704109ad';
+export const FIXED_RUNTIME='d507e2cf1b5821d47497023e79150a45ea57a8af';
 export const INDEX_BINDING=Object.freeze({digest:'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
  rawSha256:'66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c',bytes:122298260});
 export function createGuardedCountFs(fs,path,crypto,cwd,indexBinding){
@@ -87,7 +87,7 @@ const RESULT_KEYS=['version','kind','runtimeSha','startedAt','finishedAt','compl
  'scopeStable','query','evidence','aggregate','capabilityChecks','capabilityEstablished','diagnosticOnly','productionCapabilityActivated',
  'responseShape','schemaObservations','physicalTableReferences','databaseRowsScanned','sourceRowsExported','sourceCacheWrites','otherStorageWrites','localFileWrites',
  'sharedPersistentUsage','sharedInstalledProcessCooldown','sharedInstalledProcessQueue','counters'];
-const COUNTER_KEYS=['providerRequests','storageGetRequests','storagePutRequests','storageResponseBytes','storageResponseBytesExact',
+const COUNTER_KEYS=['providerRequests','providerPostRequests','providerRequestBodyBytes','storageGetRequests','storagePutRequests','storageResponseBytes','storageResponseBytesExact',
  'usageReservationCalls','usageCasAttempts','usageCasConfirmed','providerBodyBytesRead','providerBodyBytesExact','providerHttpStatus','blockedIoAttempts',
  'seedConfigReads','indexReads','indexBytesRead','blockedFilesystemAttempts','sourceCacheReads','editorialReads','requestLineBytes'];
 const HASH_KEYS=['requestedQueryHash','sourceQueryHash','queryHash','countQueryHash','predicateHash','constantsSha256','evidenceEpoch','schemaHash',
@@ -124,7 +124,9 @@ export function boundFixedRuntimeReport(value,{indexBinding=INDEX_BINDING}={}){
   &&(value.reason===null||REASONS.has(value.reason)));
  const c=value.counters;need(exact(c,COUNTER_KEYS));
  for(const key of COUNTER_KEYS.filter(key=>!['providerBodyBytesExact','storageResponseBytesExact','providerHttpStatus','requestLineBytes'].includes(key)))need(integer(c[key]));
- need(c.providerRequests<=1&&c.usageReservationCalls<=1&&c.usageCasAttempts<=8&&c.usageCasConfirmed<=1&&c.usageCasConfirmed<=c.usageCasAttempts
+ need(c.providerRequests<=1&&c.providerPostRequests===c.providerRequests
+  &&c.providerRequestBodyBytes<=32768&&(c.providerRequests===0?c.providerRequestBodyBytes===0:c.providerRequestBodyBytes>0)
+  &&c.usageReservationCalls<=1&&c.usageCasAttempts<=8&&c.usageCasConfirmed<=1&&c.usageCasConfirmed<=c.usageCasAttempts
   &&c.storageGetRequests+c.storagePutRequests<=128&&c.storageResponseBytes<=128*(8*1024*1024+1)&&typeof c.storageResponseBytesExact==='boolean'
   &&c.providerBodyBytesRead<=2*1024*1024+1&&typeof c.providerBodyBytesExact==='boolean'
   &&(c.providerHttpStatus===null||integer(c.providerHttpStatus,599)&&c.providerHttpStatus>=100)
@@ -141,7 +143,8 @@ export function boundFixedRuntimeReport(value,{indexBinding=INDEX_BINDING}={}){
    &&(q.schemaCaseEvidence==='exact-wire-v2'&&q.schemaContractSha256===null
     ||q.schemaCaseEvidence==='legacy-folded-contract-v1'&&q.schemaContractSha256===SCHEMA_CONTRACT_SHA256&&q.schemaNativeAdmissionObserved===true
      &&q.sourceBodyTypeMode==='ambiguity-default'&&q.sourceVehicleCategoryMode==='ambiguity-default')
-   &&value.physicalTableReferences===q.physicalTableReferences);
+   &&value.physicalTableReferences===q.physicalTableReferences
+   &&(c.providerRequests===0||c.providerRequestBodyBytes===q.encodedSqlParameterBytes));
  }else need(value.physicalTableReferences===null);
  if(value.evidence!==null){const e=value.evidence;need(exact(e,['indexDigest','indexRawSha256','indexBytes','editorialRevisionSha256',
     'editorialRawSha256','priorConstantReceiptSha256','sourceReviewSha256'])&&e.indexDigest===indexBinding.digest

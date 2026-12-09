@@ -59,7 +59,7 @@ def runtime_result():
             'physicalTableReferences': 2, 'databaseRowsScanned': None, 'sourceRowsExported': 0,
             'sourceCacheWrites': 0, 'otherStorageWrites': 0, 'localFileWrites': 0,
             'sharedPersistentUsage': True, 'sharedInstalledProcessCooldown': False, 'sharedInstalledProcessQueue': False,
-            'counters': {'providerRequests': 1, 'storageGetRequests': 6, 'storagePutRequests': 1,
+            'counters': {'providerRequests': 1, 'providerPostRequests': 1, 'providerRequestBodyBytes': 1000, 'storageGetRequests': 6, 'storagePutRequests': 1,
                          'storageResponseBytes': 9000, 'storageResponseBytesExact': True, 'usageReservationCalls': 1,
                          'usageCasAttempts': 1, 'usageCasConfirmed': 1, 'providerBodyBytesRead': 180,
                          'providerBodyBytesExact': True, 'providerHttpStatus': 200, 'blockedIoAttempts': 0,
@@ -208,8 +208,8 @@ class HostContractTest(unittest.TestCase):
         self.assertEqual(io.events.count('execute'), 1)
 
     def test_cdd_image_and_receipt_are_concrete_but_execution_remains_dormant(self):
-        self.assertEqual(m.ACCEPTED_RUNTIME, 'cddbf8b56612f71b4a18f55417adde16704109ad')
-        self.assertEqual(m.ACCEPTED_IMAGE, 'sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693')
+        self.assertEqual(m.ACCEPTED_RUNTIME, 'd507e2cf1b5821d47497023e79150a45ea57a8af')
+        self.assertEqual(m.ACCEPTED_IMAGE, 'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46')
         self.assertIs(type(m.EXECUTION_ENABLED), bool)
         self.assertNotIn('Config.Env', m.INSPECT_FORMAT)
         io = HostFixture(); program = b'// disabled'
@@ -362,7 +362,7 @@ def runtime_parity_cases():
     cases.append(('legacy_contract_guarded', legacy, True))
     invalid_response = refused_result()
     invalid_response.update(reason='invalid_response')
-    invalid_response['counters'].update(providerRequests=1, providerHttpStatus=200, providerBodyBytesRead=2,
+    invalid_response['counters'].update(providerRequests=1, providerPostRequests=1, providerRequestBodyBytes=1000, providerHttpStatus=200, providerBodyBytesRead=2,
                                         usageReservationCalls=1, usageCasAttempts=1, usageCasConfirmed=1)
     invalid_response['responseShape'].update(classification='empty_array', phase='aggregate_shape', code='count_row_count',
                                               rootKind='array', rowCount=0, wireBytes=2, decodedBytes=2)
@@ -381,6 +381,8 @@ def runtime_parity_cases():
         ('source_write', lambda r: r.update(sourceCacheWrites=1)),
         ('unreserved_source', lambda r: r['counters'].update(usageCasConfirmed=0)),
         ('repeated_source', lambda r: r['counters'].update(providerRequests=2)),
+        ('wrong_post_count', lambda r: r['counters'].update(providerPostRequests=0)),
+        ('wrong_post_body_bytes', lambda r: r['counters'].update(providerRequestBodyBytes=999)),
         ('bool_counter', lambda r: r['counters'].update(providerRequests=True)),
         ('unsafe_counter', lambda r: r['counters'].update(indexReads=9007199254740992)),
         ('extra_counter', lambda r: r['counters'].update(sql='SYNTHETIC_PRIVATE')),
