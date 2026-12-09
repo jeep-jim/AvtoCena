@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as pause} from 'node:timers/promises';
 import {EUROPE_PREPARATION_PIN as PIN, EUROPE_PREPARATION_RECEIPTS as KEYS,
+  EUROPE_PREPARATION_GENERATION_PIN as GENERATION_PIN, EUROPE_PREPARATION_GENERATION_ROOT as GENERATION_ROOT,
   EUROPE_PREPARATION_INSTALL_FILES as INSTALL, EUROPE_PREPARATION_LIMITS as LIMITS,
   EUROPE_PREPARATION_REPORT, createEuropePreparationRequestGuard, summarizeEuropeSourceReceipt,
   summarizeEuropeGenerationReceipt, observeEuropePreparationState, verifyEuropePreparationInvocation}
@@ -30,7 +31,7 @@ const AT = '2026-12-09T05:40:00.000Z', hash = bytes => createHash('sha256').upda
 const acl = (owner = CANARY) => `<AccessControlPolicy><Owner><ID>${owner}</ID></Owner><AccessControlList><Grant>`
   + `<Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>${owner}</ID></Grantee>`
   + '<Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
-let directory, sourceBytes, generationBytes, savedGeneration;
+let directory, sourceBytes, generationBytes, oldGenerationBytes, savedGeneration;
 
 before(async () => {
   directory = await fs.mkdtemp(path.join(os.tmpdir(), 'europe-receipt-observer-'));
@@ -55,16 +56,22 @@ before(async () => {
     await fs.writeFile(files[name], name === 'details.sqlite' ? Buffer.alloc(8 * 1024 ** 2 + 17, 7)
       : Buffer.from(JSON.stringify({synthetic: name, privateValue: CANARY})));
   }
-  const parts = new Map(), owner = {runId: PIN.runId, attempt: PIN.attempt, revision: PIN.producerSha};
-  const stored = await savePrivateEuropeGeneration({owner, files,
-    binding: {market: 'europe', generationId: `gen_europe_${PIN.runId}_${PIN.attempt}`, runtimeSha: PIN.runtimeSha,
-      sourceDescriptorSha256: hash(await fs.readFile(files['SOURCE.json'])),
-      generationManifestSha256: hash(await fs.readFile(files['GENERATION.json']))},
-    assertAuthority: async () => true,
-    storage: {assertPrivateBucket: async () => ({verified: true}),
-      async getBinary(key) {if (!parts.has(key)) throw Error('europe_private_read_missing'); return {data: parts.get(key)};},
-      async putBinary(key, body) {assert.equal(parts.has(key), false); parts.set(key, Buffer.from(body));}}});
-  generationBytes = parts.get(KEYS.generation); savedGeneration = stored.receipt; assert.ok(generationBytes);
+  async function writeGeneration(pin) {
+    const parts = new Map(), owner = {runId: pin.runId, attempt: pin.attempt, revision: pin.producerSha};
+    const stored = await savePrivateEuropeGeneration({owner, files,
+      binding: {market: 'europe', generationId: `gen_europe_${pin.runId}_${pin.attempt}`, runtimeSha: pin.runtimeSha,
+        sourceDescriptorSha256: hash(await fs.readFile(files['SOURCE.json'])),
+        generationManifestSha256: hash(await fs.readFile(files['GENERATION.json']))},
+      assertAuthority: async () => true,
+      storage: {assertPrivateBucket: async () => ({verified: true}),
+        async getBinary(key) {if (!parts.has(key)) throw Error('europe_private_read_missing'); return {data: parts.get(key)};},
+        async putBinary(key, body) {assert.equal(parts.has(key), false); parts.set(key, Buffer.from(body));}}});
+    return {receipt: stored.receipt, bytes: parts.get(stored.receipt.root + '/complete.json')};
+  }
+  const current = await writeGeneration(GENERATION_PIN), original = await writeGeneration(PIN);
+  generationBytes = current.bytes; savedGeneration = current.receipt; oldGenerationBytes = original.bytes;
+  assert.equal(savedGeneration.root + '/complete.json', KEYS.generation);
+  assert.ok(generationBytes); assert.ok(oldGenerationBytes);
 });
 after(async () => {if (directory) await fs.rm(directory, {recursive: true, force: true});});
 
@@ -100,6 +107,21 @@ const observe = async options => {
   privateProjection(report); return {...f, report};
 };
 
+test('immutable source and retry-generation pins bind distinct exact roots without changing the original archive identity', () => {
+  assert.deepEqual(PIN, {runId: '48237367830', attempt: '1',
+    producerSha: 'f2ddb2624001554a96ee15605cdfc8d5863961e9',
+    runtimeSha: 'd507e2cf1b5821d47497023e79150a45ea57a8af'});
+  assert.deepEqual(GENERATION_PIN, {runId: '48250285356', attempt: '1',
+    producerSha: 'e0efeafb0c5d4a0a24d3cc8bcb9d732ff03363eb',
+    runtimeSha: 'd507e2cf1b5821d47497023e79150a45ea57a8af'});
+  assert.ok(Object.isFrozen(PIN)); assert.ok(Object.isFrozen(GENERATION_PIN)); assert.ok(Object.isFrozen(KEYS));
+  assert.equal(GENERATION_ROOT, 'catalog/market-rebuild/v1/europe/runs/48250285356/1/generation');
+  assert.deepEqual(KEYS, {
+    source: 'catalog/market-rebuild/v1/europe/runs/48237367830/1/source/PACKED_COMPLETE.json',
+    generation: 'catalog/market-rebuild/v1/europe/runs/48250285356/1/generation/complete.json'});
+  assert.deepEqual(JSON.parse(sourceBytes).identity, SOURCE_IDENTITY);
+});
+
 test('two real writer receipts produce aggregate counts and all seven exact install byte sizes in six GETs', async () => {
   const {report, calls} = await observe();
   assert.equal(report.observationCompleted, true); assert.equal(report.status, 'observed');
@@ -114,6 +136,18 @@ test('two real writer receipts produce aggregate counts and all seven exact inst
   assert.ok(report.generation.totalBytes > report.generation.hostInstallBytes);
   assert.deepEqual(report.requests, {gets: 6, bucketPrivacyGets: 2, objectAclGets: 2, receiptGets: 2});
   assert.equal(calls.length, 6);
+  assert.deepEqual(calls.map(call => call.url.href).sort(), [ORIGIN + BUCKET + '?acl=', ORIGIN + BUCKET + '?policy=',
+    ...Object.values(KEYS).flatMap(key => [ORIGIN + PREFIX + key, ORIGIN + PREFIX + key + '?acl='])].sort());
+});
+
+test('a fully valid original-run generation receipt cannot be substituted at the retry receipt key', async () => {
+  const original = JSON.parse(oldGenerationBytes);
+  assert.equal(original.owner.runId, PIN.runId); assert.equal(original.owner.revision, PIN.producerSha);
+  assert.equal(original.root, KEYS.source.replace('/source/PACKED_COMPLETE.json', '/generation'));
+  const {report} = await observe({generation: oldGenerationBytes});
+  assert.equal(report.observationCompleted, false); assert.equal(report.errorCode, 'generation_receipt_invalid');
+  assert.equal(report.source.completed, true); assert.equal(report.generation.completed, null);
+  assert.equal(report.generation.hostInstallBytes, null);
 });
 
 test('confirmed missing receipts are a successful observation with unknown counts, never an empty feed', async () => {
@@ -153,6 +187,16 @@ test('every generation identity, file, part, checksum binding and total is verif
     version: value => {value.version = true;}, kind: value => {value.kind = CANARY;},
     owner: value => {value.owner.revision = 'a'.repeat(40);}, run: value => {value.owner.runId = '48237367831';},
     attempt: value => {value.owner.attempt = '2';}, root: value => {value.root += '/extra';},
+    originalOwner: value => {value.owner = {runId: PIN.runId, attempt: PIN.attempt, revision: PIN.producerSha};},
+    originalRoot: value => {
+      const oldRoot = KEYS.source.replace('/source/PACKED_COMPLETE.json', '/generation');
+      for (const file of value.files) for (const part of file.parts) part.key = part.key.replace(value.root + '/', oldRoot + '/');
+      value.root = oldRoot;
+    },
+    originalGeneration: value => {value.binding.generationId = `gen_europe_${PIN.runId}_${PIN.attempt}`;},
+    originalPartRoot: value => {
+      for (const file of value.files) for (const part of file.parts) part.key = part.key.replace(GENERATION_PIN.runId, PIN.runId);
+    },
     runtime: value => {value.binding.runtimeSha = 'b'.repeat(40);}, generation: value => {value.binding.generationId += '0';},
     sourceHash: value => {value.binding.sourceDescriptorSha256 = '0'.repeat(64);},
     manifestHash: value => {value.binding.generationManifestSha256 = '0'.repeat(64);},
@@ -204,6 +248,8 @@ test('a read error is unknown/failure rather than confirmed absence, and arbitra
 
 test('network boundary refuses writes, lists, providers, host, mutable state and parts before fetch', async t => {
   const sourceUrl = ORIGIN + PREFIX + KEYS.source;
+  const oldGenerationUrl = ORIGIN + PREFIX + KEYS.generation.replace(GENERATION_PIN.runId, PIN.runId);
+  const retrySourceUrl = sourceUrl.replace(PIN.runId, GENERATION_PIN.runId);
   const base = {method: 'GET', redirect: 'error', signal: AbortSignal.timeout(1000)};
   const cases = [
     ['PUT', sourceUrl, {...base, method: 'PUT'}], ['POST', sourceUrl, {...base, method: 'POST'}],
@@ -216,6 +262,8 @@ test('network boundary refuses writes, lists, providers, host, mutable state and
     ['page', sourceUrl.replace('PACKED_COMPLETE.json', 'pages/1.json'), base],
     ['foreign-run', sourceUrl.replace(PIN.runId, '48237367831'), base], ['query', sourceUrl + '?private=' + CANARY, base],
     ['fragment', sourceUrl + '#private', base], ['acl-query', sourceUrl + '?acl=&private=1', base],
+    ['original-generation', oldGenerationUrl, base], ['original-generation-acl', oldGenerationUrl + '?acl=', base],
+    ['retry-source', retrySourceUrl, base], ['retry-source-acl', retrySourceUrl + '?acl=', base],
   ];
   for (const [name, url, options] of cases) await t.test(name, async () => {
     let calls = 0; const guard = createEuropePreparationRequestGuard({fetcher: async () => {calls++; return new Response('');}, deadlineAt: Date.now() + 1000});

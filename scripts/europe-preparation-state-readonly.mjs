@@ -7,14 +7,20 @@ import {createEuropeSourceIdentity, EUROPE_SOURCE_SCOPE, readEuropeSourceJson} f
 import {checkedEuropeSourceArchiveReceipt} from './catalog-next/europe-source-archive.mjs';
 import {EUROPE_REG_GENERATION_FILES} from './catalog-next/europe-reg-keys.mjs';
 
-// One observation of the already-running bootstrap. These are never inputs.
+// The completed source remains owned by the first bootstrap. The retry reuses
+// that archive but writes its own generation. Neither fixed pin is an input.
 export const EUROPE_PREPARATION_PIN = Object.freeze({runId: '48237367830', attempt: '1',
   producerSha: 'f2ddb2624001554a96ee15605cdfc8d5863961e9',
   runtimeSha: 'd507e2cf1b5821d47497023e79150a45ea57a8af'});
+export const EUROPE_PREPARATION_GENERATION_PIN = Object.freeze({runId: '48250285356', attempt: '1',
+  producerSha: 'e0efeafb0c5d4a0a24d3cc8bcb9d732ff03363eb',
+  runtimeSha: 'd507e2cf1b5821d47497023e79150a45ea57a8af'});
 const PIN = EUROPE_PREPARATION_PIN;
+const GENERATION_PIN = EUROPE_PREPARATION_GENERATION_PIN;
 const RUN_ROOT = `catalog/market-rebuild/v1/europe/runs/${PIN.runId}/${PIN.attempt}/`;
+export const EUROPE_PREPARATION_GENERATION_ROOT = `catalog/market-rebuild/v1/europe/runs/${GENERATION_PIN.runId}/${GENERATION_PIN.attempt}/generation`;
 export const EUROPE_PREPARATION_RECEIPTS = Object.freeze({
-  source: RUN_ROOT + 'source/PACKED_COMPLETE.json', generation: RUN_ROOT + 'generation/complete.json'});
+  source: RUN_ROOT + 'source/PACKED_COMPLETE.json', generation: EUROPE_PREPARATION_GENERATION_ROOT + '/complete.json'});
 export const EUROPE_PREPARATION_INSTALL_FILES = Object.freeze(['GENERATION.json', 'details.sqlite', 'query.sqlite',
   'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson']);
 export const EUROPE_PREPARATION_LIMITS = Object.freeze({workMs: 120000, requestMs: 20000,
@@ -103,14 +109,14 @@ export function summarizeEuropeGenerationReceipt(raw) {
     need(exact(receipt, ['version', 'kind', 'market', 'owner', 'root', 'binding', 'files', 'totalBytes', 'storedBytes',
       'published', 'liveCatalogWrites', 'deletions']) && receipt.version === 1
       && receipt.kind === 'europe-private-generation-v1' && receipt.market === 'europe'
-      && receipt.root === RUN_ROOT + 'generation' && receipt.published === false
+      && receipt.root === EUROPE_PREPARATION_GENERATION_ROOT && receipt.published === false
       && receipt.liveCatalogWrites === 0 && receipt.deletions === 0, 'generation_receipt_invalid');
-    need(exact(receipt.owner, ['runId', 'attempt', 'revision']) && receipt.owner.runId === PIN.runId
-      && receipt.owner.attempt === PIN.attempt && receipt.owner.revision === PIN.producerSha, 'generation_receipt_invalid');
+    need(exact(receipt.owner, ['runId', 'attempt', 'revision']) && receipt.owner.runId === GENERATION_PIN.runId
+      && receipt.owner.attempt === GENERATION_PIN.attempt && receipt.owner.revision === GENERATION_PIN.producerSha, 'generation_receipt_invalid');
     const binding = receipt.binding;
     need(exact(binding, ['market', 'generationId', 'runtimeSha', 'sourceDescriptorSha256', 'generationManifestSha256'])
-      && binding.market === 'europe' && binding.generationId === `gen_europe_${PIN.runId}_${PIN.attempt}`
-      && binding.runtimeSha === PIN.runtimeSha && SHA.test(binding.sourceDescriptorSha256 ?? '')
+      && binding.market === 'europe' && binding.generationId === `gen_europe_${GENERATION_PIN.runId}_${GENERATION_PIN.attempt}`
+      && binding.runtimeSha === GENERATION_PIN.runtimeSha && SHA.test(binding.sourceDescriptorSha256 ?? '')
       && SHA.test(binding.generationManifestSha256 ?? ''), 'generation_receipt_invalid');
     const expectedNames = [...EUROPE_REG_GENERATION_FILES].sort();
     need(Array.isArray(receipt.files) && receipt.files.length === expectedNames.length
