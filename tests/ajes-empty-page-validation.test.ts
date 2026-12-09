@@ -402,13 +402,13 @@ test('public empty responses omit internal verification and source evidence',asy
   './ajes-runtime':'export const ajesClient={read:async()=>globalThis.__emptyPageFixture};',
   './editorial':'export const readCatalogEditorial=async()=>({});export const editorialHidden=()=>false;export const applyCatalogEditorial=x=>x;',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
-  './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',
+  './japan-drive':`export {japanDriveCountRules,japanDriveGroups} from ${JSON.stringify(require.resolve('../apps/web/lib/catalog/japan-drive.ts'))};export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];`,
   '../encyclopedia/japan-fuel-reference':'export const applyJapanFactoryFuel=x=>x;',
-  '../encyclopedia/calculation-index':'export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;',
+  '../encyclopedia/calculation-index':`export {modelKey} from ${JSON.stringify(require.resolve('../apps/web/lib/encyclopedia/calculation-index.ts'))};export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;`,
   './rates':'export const convertToRub=()=>{throw Error("empty response must not request currency");};',
  };
  try{
-  const built=await build({entryPoints:['apps/web/lib/catalog/ajes-public.ts'],bundle:true,platform:'node',format:'cjs',write:false,external:['react'],plugins:[{name:'empty-public-fixture',setup(b){b.onResolve({filter:/.*/},a=>a.path in stubs?{path:a.path,namespace:'stub'}:undefined);b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:stubs[a.path]}));}}]});
+  const built=await build({entryPoints:['apps/web/lib/catalog/ajes-public.ts'],bundle:true,platform:'node',format:'cjs',write:false,external:['react'],plugins:[{name:'empty-public-fixture',setup(b){b.onResolve({filter:/.*/},a=>a.path in stubs?{path:a.path,namespace:'stub'}:undefined);b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:stubs[a.path],resolveDir:process.cwd()}));}}]});
   const mod={exports:{} as any};new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);
   const result=await mod.exports.readAjesPublic({});assert.deepEqual(result.items,[]);assert.equal(result.received,0);assert.equal(result.stale,false);
   for(const field of ['emptyPageEvidence','sourceEvidence','sourceEvidenceById'])assert.equal(field in result,false);

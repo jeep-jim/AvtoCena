@@ -319,15 +319,15 @@ async function cachedPowerEvidenceFixture(){
   'server-only':'','next/headers':'export const headers=async()=>new Map();',
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
   './ajes-runtime':'export const ajesClient={read:async()=>{throw Error("unexpected source read");}};',
-  '../data':'export class StorageConflictError extends Error{};export const getJsonStorage=()=>{throw Error("unexpected storage read");};export const readDataJson=async path=>{if(path!=="catalog-editorial/current.json")throw Error("unexpected private path");const s=globalThis.__japanPowerEvidenceFixture;s.reads++;return structuredClone(s.stored);};export const mutateDataJson=()=>{throw Error("unexpected private write");};',
-  '../encyclopedia/calculation-index':'export const readCalculationIndex=()=>globalThis.__japanPowerEvidenceFixture.index;export const applyEncyclopediaCalculation=x=>x;',
+  '../data':'export class StorageConflictError extends Error{};export const getDataRoot=()=>{throw Error("unexpected data root read");};export const getJsonStorage=()=>{throw Error("unexpected storage read");};export const readDataJson=async path=>{if(path!=="catalog-editorial/current.json")throw Error("unexpected private path");const s=globalThis.__japanPowerEvidenceFixture;s.reads++;return structuredClone(s.stored);};export const mutateDataJson=()=>{throw Error("unexpected private write");};',
+  '../encyclopedia/calculation-index':`export {modelKey} from ${JSON.stringify(createRequire(import.meta.url).resolve('../apps/web/lib/encyclopedia/calculation-index.ts'))};export const readCalculationIndex=()=>globalThis.__japanPowerEvidenceFixture.index;export const applyEncyclopediaCalculation=x=>x;`,
  };
  const bundle=await build({stdin:{contents:`
   export {readAjesPublicEvidenceSnapshot as snapshot} from './apps/web/lib/catalog/ajes-public';
   export {readCatalogEditorial as cached,readCatalogEditorialFresh as fresh,applyCatalogEditorial as apply} from './apps/web/lib/catalog/editorial';
  `,resolveDir:process.cwd(),loader:'ts'},bundle:true,platform:'node',format:'cjs',write:false,packages:'external',plugins:[{name:'power-evidence-fixture',setup(builder){
   builder.onResolve({filter:/.*/},args=>args.path in stubs?{path:args.path,namespace:'power-evidence-fixture'}:undefined);
-  builder.onLoad({filter:/.*/,namespace:'power-evidence-fixture'},args=>({contents:stubs[args.path]}));
+  builder.onLoad({filter:/.*/,namespace:'power-evidence-fixture'},args=>({contents:stubs[args.path],resolveDir:process.cwd()}));
  }}]});
  const module={exports:{} as any};new Function('require','module','exports',bundle.outputFiles[0].text)(createRequire(import.meta.url),module,module.exports);
  return {...module.exports,state,close:()=>{delete (globalThis as any).__japanPowerEvidenceFixture;}};
@@ -336,8 +336,9 @@ function editorialPower(input:any,hp:number){
  return {id:input.id,market:input.market,sourceId:input.sourceId,sourceOfferId:input.sourceOfferId,status:'visible',specifications:{powerHp:hp,powerDataSource:'manual',powerDataConfidence:'verified'}};
 }
 
-test('power snapshots share the actual five-second editorial cache with pricing, while a fresh-only read cannot replace it',async()=>{
+test('power snapshots share the actual five-second editorial cache with pricing, while a fresh-only read cannot replace it',async(t)=>{
  let now=Date.now();const clock=mock.method(Date,'now',()=>now);
+ t.after(()=>clock.mock.restore());
  const evidence=await cachedPowerEvidenceFixture();
  const input={...offer(200,'cache-authority'),catalogPricingMode:undefined,totalRub:500000};
  evidence.state.stored.entries[input.id]=editorialPower(input,150);
@@ -365,9 +366,10 @@ test('power snapshots share the actual five-second editorial cache with pricing,
  }finally{fixture.close();evidence.close();clock.mock.restore();}
 });
 
-test('an actual editorial cache expiry during pricing resets before publishing changed power or starting unknown',async()=>{
+test('an actual editorial cache expiry during pricing resets before publishing changed power or starting unknown',async(t)=>{
  for(const initialPower of [150,undefined]){
   let now=Date.now();const clock=mock.method(Date,'now',()=>now);
+  t.after(()=>clock.mock.restore());
   const evidence=await cachedPowerEvidenceFixture();
   const input={...offer('','cache-mid-price'),catalogPricingMode:undefined,totalRub:500000};
   if(initialPower)evidence.state.stored.entries[input.id]=editorialPower(input,initialPower);

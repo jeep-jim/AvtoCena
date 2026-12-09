@@ -10,7 +10,7 @@ import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,sub
 export function JapanCatalogCount({queryKey,summary,initialCount,request,serverPending=false,retryKey=0}:{queryKey:string;summary?:AjesCountSummary|null;initialCount?:number;request?:JapanCountParams;serverPending?:boolean;retryKey?:number}) {
  const loaded=useCatalogLoadedCount();
  const streamed=useCatalogResultCount(queryKey);
- const [,refreshClock]=useState(0);
+ const [freshnessTick,refreshClock]=useState(0);
  const requestKey=request?japanCountQueryKey(request):undefined;
  const [received,setReceived]=useState<{key:string;summary:AjesCountSummary}|null>(null);
  const selection=request??queryKey;
@@ -24,7 +24,7 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
   // scalar. A completed null result gets one client recovery, never a LIST.
   if(serverPending||!requestKey||current&&!current.stale)return;
   return subscribeJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
- },[requestKey,serverPending,retryKey]);
+ },[requestKey,serverPending,retryKey,freshnessTick]);
  useEffect(()=>{
   if(!current||current.stale)return;
   const expiresAt=Date.parse(current.observedAt)+AJES_COUNT_FRESH_MS;

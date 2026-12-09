@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {stripTypeScriptTypes} from 'node:module';
 import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {readAjesScalarCount} from '../apps/web/lib/catalog/ajes-count-unavailable';
+import {isAjesAdmittedScalarSummary} from '../apps/web/lib/catalog/ajes-count-display';
 import {createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_FRESH_MS,AJES_SOURCE_COUNT_RETAINED_MS,AJES_SOURCE_COUNT_PREDICATE_VERSION} from '../apps/web/lib/catalog/ajes-source-count';
 
 const observedAt='2026-11-28T08:00:00Z',observed=Date.parse(observedAt),now=observed+15*60_000;
@@ -82,7 +83,7 @@ function fixture(){
   source:{total:84,stale:false,observedAt} as any,onRead:null as null|(()=>void)};
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
  const dependencies={
-  normalizeJapanCatalogParams,readAjesScalarCount,
+  normalizeJapanCatalogParams,readAjesScalarCount,isAjesAdmittedScalarSummary,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,
   AJES_CENSUS_PREDICATE_VERSION:'japan-admitted-census-zero-v2',

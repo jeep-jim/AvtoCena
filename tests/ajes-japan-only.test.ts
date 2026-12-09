@@ -11,7 +11,7 @@ async function fixture(entry:string,stubs:Record<string,string>={}){
  const mocks={'server-only':'',...stubs};
  const built=await build({entryPoints:[entry],bundle:true,platform:'node',format:'cjs',packages:'external',write:false,plugins:[{name:'japan-only-fixture',setup(b){
   b.onResolve({filter:/.*/},a=>a.path in mocks?{path:a.path,namespace:'fixture'}:undefined);
-  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'js'}));
+  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:mocks[a.path],loader:'js',resolveDir:process.cwd()}));
  }}]});
  const mod={exports:{} as any};new Function('require','module','exports',built.outputFiles[0].text)(require,mod,mod.exports);return mod.exports;
 }
@@ -109,9 +109,9 @@ test('public direct AJ IDs and retired queries stop before saved details, rates 
   './rates':'export const convertToRub=()=>{throw Error("must not read rates");};',
   './editorial':'export const applyCatalogEditorial=()=>{};export const editorialHidden=()=>{};export const matchingEditorial=()=>{throw Error("must not read editorial");};export const readCatalogEditorial=()=>{throw Error("must not read editorial");};',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
-  './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',
+  './japan-drive':`export {japanDriveCountRules,japanDriveGroups} from ${JSON.stringify(require.resolve('../apps/web/lib/catalog/japan-drive.ts'))};export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];`,
   '../encyclopedia/japan-fuel-reference':'export const applyJapanFactoryFuel=x=>x;',
-  '../encyclopedia/calculation-index':'export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;',
+  '../encyclopedia/calculation-index':`export {modelKey} from ${JSON.stringify(require.resolve('../apps/web/lib/encyclopedia/calculation-index.ts'))};export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;`,
  });
  for(const table of ['china','korea']){
   for(const query of [{table},{table,id:'old-car'},{table,aggregate:'count'}])await assert.rejects(api.readAjesPublic(query),/market_not_supported/);

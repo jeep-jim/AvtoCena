@@ -14,7 +14,7 @@ import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/
 import {ajesPowerEvidenceEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import * as census from '../apps/web/lib/catalog/ajes-census';
 import * as sourceCounts from '../apps/web/lib/catalog/ajes-source-count';
-import {exactAjesCount,ajesVisibleCount} from '../apps/web/lib/catalog/ajes-count-display';
+import {exactAjesCount,ajesVisibleCount,isAjesAdmittedScalarSummary} from '../apps/web/lib/catalog/ajes-count-display';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import {CollectionDisabledError} from '../apps/web/lib/catalog/collection-controls';
 import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
@@ -46,7 +46,7 @@ function fixture(){
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
   readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},
-  ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
+  ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,isAjesAdmittedScalarSummary,
   headers:async()=>new Map([['x-real-ip',state.ip]]),
   cappedAjesQuery:async(q:unknown)=>{if(state.cappedError)throw state.cappedError;return q;},
   ajesClient:{read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
