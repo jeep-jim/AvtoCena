@@ -26,7 +26,8 @@ jobs:
           compile(pathlib.Path('scripts/europe-server-capacity.py').read_bytes(),'capacity','exec')
           assert hashlib.sha256(pathlib.Path('docs/operations/regcloud-staging-known-hosts').read_bytes()).hexdigest()=='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c'
           PY
-      - name: Inspect current disk and exact container image and release references
+          python3 -I -B tests/europe-server-capacity.test.py
+      - name: Inspect current disk and exact reader handles and container references
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
