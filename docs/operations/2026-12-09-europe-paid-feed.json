@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "code_retry_in_progress",
+  "status": "published_capacity_expansion_pending",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -30,7 +30,7 @@
     "runtime": "cddbf8b56612f71b4a18f55417adde16704109ad",
     "image": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
     "rejectedCandidate69cdIncluded": false,
-    "stage": "accepted_runtime_before_europe_code_publication"
+    "stage": "verified_rollback_after_accepted_europe_code_publication"
   },
   "verification": {
     "exactNative": {
@@ -341,20 +341,20 @@
     "initialObservedFreeBytes": 5871198208,
     "afterCompletedRollbackFreeBytes": 19773247488,
     "rollbackRun": 48229415010,
-    "freshInventoryRun": 48247819413,
-    "freshAvailableBytes": 19982270464,
-    "observedAt": "2026-12-09T06:57:32.635934+00:00",
-    "oldKoreaGenerationPinnedBy": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+    "freshInventoryRun": 48285840460,
+    "freshAvailableBytes": 19697860608,
+    "observedAt": "2026-12-09T10:54:42.434275+00:00",
+    "oldKoreaGenerationPinnedBy": [],
     "pinInventoryComplete": true,
     "cleanupGuardBypassed": false,
-    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48247819413",
+    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285840460",
     "readOnly": true,
     "containerReferencesUnchanged": true,
     "koreaPointerUnchanged": true,
-    "previousInventoryRun": 48245659325,
-    "previousAvailableBytes": 19765264384,
+    "previousInventoryRun": 48247819413,
+    "previousAvailableBytes": 19982270464,
     "koreaPinsUnchanged": true,
-    "capacityEvidenceSha256": "9964fe16345f5e559a89ed739ab7f66f56762abb1c73a37bc6d95c9a3490fb94",
+    "capacityEvidenceSha256": "d5099f0ef91b65fce165f108a162ef17e9bceffe326c08484020552c09dbc1f7",
     "receiptObservation": {
       "phase": "source_receipt_complete",
       "sourceCompleted": true,
@@ -374,35 +374,56 @@
       "interpretation": "Earlier receipt observation; it does not contradict the later completed source archive."
     },
     "latestCapacityAssessment": {
-      "workflowRun": 48274965485,
-      "jobId": 148202215374,
+      "workflowRun": 48285840460,
+      "jobId": 148240145222,
       "attempt": 1,
-      "controllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48274965485",
+      "controllerSha": "5000c939d31b99a9c5c75ebc26efa1f29e9a79e8",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285840460",
       "conclusion": "success",
-      "artifactId": 16270325751,
-      "artifactZipBytes": 140013,
-      "artifactZipSha256": "b9d375b912a245192c13c2eff1d5c880932d251ef5ff234dbbf2e3ef5c6fac8e",
+      "artifactId": 16272544756,
+      "artifactZipBytes": 140488,
+      "artifactZipSha256": "148082582bf256c68a83df62c7b099bb5be9c952812f34340e1b2b5d022622ad",
       "artifactVerified": true,
       "logWitnessesMatchArtifact": true,
-      "evidenceSha256": "5ad605c517f6b67ccd7a756c32d976f92d09683d0f2a0cf6e2fa2e0e460fea69",
-      "observedAt": "2026-12-09T09:51:33.165001+00:00",
-      "availableBytes": 19941711872,
-      "scope": "After complete CODE133 rollback and cleanup; before CODE134. This is inventory, not publication authority.",
+      "evidenceSha256": "d5099f0ef91b65fce165f108a162ef17e9bceffe326c08484020552c09dbc1f7",
+      "observedAt": "2026-12-09T10:54:42.434275+00:00",
+      "observationStartedAt": "2026-12-09T10:54:38.408926+00:00",
+      "availableBytes": 19697860608,
+      "scope": "After accepted CODE134 and completed cleanup; before the owner-selected resize was verified.",
+      "postCodeCapacity": true,
+      "filesystem": {
+        "totalBytes": 102916472832,
+        "usedBytes": 83201835008,
+        "availableBytes": 19697860608,
+        "sameTotalBytesAsPriorSnapshot": true,
+        "resizeConfirmed": false,
+        "futurePeakCapacityGuaranteed": false
+      },
       "publicHealth": {
         "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
         "event": "public_health",
         "ok": true,
-        "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad"
+        "releaseSha": "d507e2cf1b5821d47497023e79150a45ea57a8af"
       },
       "containerReferencesUnchanged": true,
+      "containerCount": 4,
+      "imageCount": 7,
+      "acceptedRuntime": {
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "imageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+        "publicHealthVerified": true
+      },
+      "retainedRuntime": {
+        "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "imageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693"
+      },
       "china": {
         "complete": true,
         "stable": true,
         "contentVerified": false,
         "expectedFiles": 7,
         "logicalBytes": 12446320741,
-        "allocatedBytes": 12446380032
+        "allocatedBytes": 12446515200
       },
       "europe": {
         "complete": true,
@@ -412,8 +433,18 @@
         "logicalBytes": 6001576420,
         "allocatedBytes": 6001598464
       },
-      "allFiveLocalPointersEqualPriorPreCODEInventory": true,
-      "oldKoreaGenerationAbsent": true,
+      "allFiveLocalPointersEqualPriorInventory": true,
+      "localPointerHashes": {
+        "korea": "984c86892383d25d4d722dd64140932f676923a85b58db5107fb51860095d985",
+        "uae": "a07c23d4d47ba38e21c539272eb34b1babd4af7a0992e615080037d35205058a",
+        "green": "59fcf131e11d8a65f9339cce89d77c0f62a6ec36ba1af0cfffdbd220e22ce003",
+        "georgia": "8869d5f8d96685d6c276ae4151ec98e03314d5240132902f6b14d6854592ea35",
+        "europe": "967c488c4ad3b453a0e5bfef1a7b5ee89c9c47dd344714c07f87d8f8a98cb1f7"
+      },
+      "oldRuntimeContainerAbsent": true,
+      "oldRuntimeImageAbsent": true,
+      "oldRuntimeAuditFilesPreserved": true,
+      "oldPayloadMetadataLimitation": "The scanner maps every stat OSError to null; it does not export errno, so unobserved metadata alone does not prove ENOENT.",
       "source": {
         "rows": 107121,
         "rejectedRows": 0,
@@ -421,6 +452,8 @@
         "sourceCompletedAt": "2026-12-09T06:38:31.106Z",
         "actualPartBytesVerified": true,
         "sourceChainVerified": true,
+        "archiveParts": 119,
+        "pages": 5357,
         "providerRequests": 0
       },
       "writesToProduction": 0,
@@ -429,14 +462,14 @@
         "europeLogicalBytes": 6001576420,
         "operatingReserveBytes": 2147483648,
         "serialFutureDataKnownLowerBoundBytes": 20595380809,
-        "serialDeficitBeforeGzipAuxGrowthBytes": 653673033,
+        "serialDeficitBeforeGzipAuxGrowthBytes": 897520201,
         "overlappingFutureDataKnownLowerBoundBytes": 26596957229,
-        "overlapDeficitBeforeGzipAuxGrowthBytes": 6655249453,
+        "overlapDeficitBeforeGzipAuxGrowthBytes": 6899096621,
         "largestChinaWholeFileGzipBytes": null,
         "chinaAuxiliaryRawBytes": null,
         "futureDataGrowthBytes": null,
         "recurringCapacitySufficient": false,
-        "fullCodeImageAdmissionStillRequired": true
+        "publishedCodeAdmissionPassed": true
       }
     },
     "rollbackKoreaWarmup": {
@@ -708,6 +741,96 @@
         "capacityIsPublicationAuthority": false,
         "interpretation": "Europe installation was already allocated. The measured 19947388928 available bytes leave 5353584539 after one China generation copy and the 2 GiB reserve, before the separate exact image archive/content/unpacked proof and transfer overhead. The host CODE admission must enforce its full measured budget; this inventory does not waive it.",
         "provenance": "Previously saved and verified capacity10 artifact; no new server probe or artifact download while recording this evidence."
+      },
+      {
+        "workflowRun": 48274965485,
+        "jobId": 148202215374,
+        "attempt": 1,
+        "controllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48274965485",
+        "conclusion": "success",
+        "artifactId": 16270325751,
+        "artifactZipBytes": 140013,
+        "artifactZipSha256": "b9d375b912a245192c13c2eff1d5c880932d251ef5ff234dbbf2e3ef5c6fac8e",
+        "artifactVerified": true,
+        "logWitnessesMatchArtifact": true,
+        "evidenceSha256": "5ad605c517f6b67ccd7a756c32d976f92d09683d0f2a0cf6e2fa2e0e460fea69",
+        "observedAt": "2026-12-09T09:51:33.165001+00:00",
+        "availableBytes": 19941711872,
+        "scope": "After complete CODE133 rollback and cleanup; before CODE134. This is inventory, not publication authority.",
+        "publicHealth": {
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "event": "public_health",
+          "ok": true,
+          "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad"
+        },
+        "containerReferencesUnchanged": true,
+        "china": {
+          "complete": true,
+          "stable": true,
+          "contentVerified": false,
+          "expectedFiles": 7,
+          "logicalBytes": 12446320741,
+          "allocatedBytes": 12446380032
+        },
+        "europe": {
+          "complete": true,
+          "stable": true,
+          "contentVerified": false,
+          "expectedFiles": 7,
+          "logicalBytes": 6001576420,
+          "allocatedBytes": 6001598464
+        },
+        "allFiveLocalPointersEqualPriorPreCODEInventory": true,
+        "oldKoreaGenerationAbsent": true,
+        "source": {
+          "rows": 107121,
+          "rejectedRows": 0,
+          "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+          "sourceCompletedAt": "2026-12-09T06:38:31.106Z",
+          "actualPartBytesVerified": true,
+          "sourceChainVerified": true,
+          "providerRequests": 0
+        },
+        "writesToProduction": 0,
+        "budget": {
+          "chinaLogicalCopyBytes": 12446320741,
+          "europeLogicalBytes": 6001576420,
+          "operatingReserveBytes": 2147483648,
+          "serialFutureDataKnownLowerBoundBytes": 20595380809,
+          "serialDeficitBeforeGzipAuxGrowthBytes": 653673033,
+          "overlappingFutureDataKnownLowerBoundBytes": 26596957229,
+          "overlapDeficitBeforeGzipAuxGrowthBytes": 6655249453,
+          "largestChinaWholeFileGzipBytes": null,
+          "chinaAuxiliaryRawBytes": null,
+          "futureDataGrowthBytes": null,
+          "recurringCapacitySufficient": false,
+          "fullCodeImageAdmissionStillRequired": true
+        },
+        "availableBytesAtStart": 19941711872,
+        "availableBytesAtCompletion": 19941707776,
+        "budgetAvailableBytesUsed": 19941707776
+      },
+      {
+        "workflowRun": 48283839785,
+        "jobId": 148233143187,
+        "controllerSha": "31410ee841dc53f0d7b4633116992ead00dac48e",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48283839785",
+        "conclusion": "success",
+        "artifactId": 16273681244,
+        "artifactZipBytes": 140825,
+        "artifactZipSha256": "6af4be2440c80348308110f21b9616c067041708aeff97b11a70efd46b71c4c6",
+        "evidenceSha256": "9dc6821b344842713755cde16005eeaf7323254837975bdebff19e2299c693b3",
+        "observedAt": "2026-12-09T10:42:46.837592+00:00",
+        "availableBytes": 6034034688,
+        "scope": "During CODE134 staging; not post-publication capacity.",
+        "publicHealth": {
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "event": "public_health",
+          "ok": true,
+          "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad"
+        },
+        "postCodeCapacity": false
       }
     ],
     "completedKoreaRetention": {
@@ -787,27 +910,34 @@
       }
     },
     "latestTerminalReleaseCleanup": {
-      "workflowRun": 48264444198,
-      "finishedAt": "2026-12-09T09:19:22.298Z",
-      "runtimeRestored": "cddbf8b56612f71b4a18f55417adde16704109ad",
-      "retentionPreserved": true,
-      "appImageCleanup": {
+      "workflowRun": 48277705652,
+      "status": "accepted",
+      "finishedAt": "2026-12-09T10:51:36.229Z",
+      "hostCleanup": {
+        "completed": true,
+        "retiredContainers": 1
+      },
+      "imageCleanup": {
         "version": 1,
         "kind": "china-terminal-app-image-cleanup-v1",
         "completed": true,
         "status": "removed",
         "uncertain": false,
         "imagesRemoved": 1,
-        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
-        "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
-        "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
-        "diskFreeBytesBefore": 18747674624,
-        "diskFreeBytesAfter": 19944206336,
-        "measuredFreeBytesChange": 1196531712,
+        "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+        "imageId": "sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320",
+        "witnessSha256": "0c93d4b9c9f1e366d1ec442b3d0baf3f9b906928ac6d996175fb801081ae5591",
+        "diskFreeBytesBefore": 18502795264,
+        "diskFreeBytesAfter": 19697991680,
+        "measuredFreeBytesChange": 1195196416,
         "reason": "exact_terminal_image"
       },
-      "availableBytes": 19944206336,
-      "scope": "Measured by the terminal failed-candidate image cleanup, after rollback. This supersedes the temporary in-flight capacity12 free-space observation."
+      "exactHostPayloadDeletionCountExported": false,
+      "exactHostPayloadFreedBytesExported": false,
+      "currentAndVerifiedRollbackPreserved": true,
+      "postCleanupInventoryRun": 48285840460,
+      "postCleanupAvailableBytes": 19697860608,
+      "oldPayloadMetadataLimitation": "The scanner maps every stat OSError to null; it does not export errno, so unobserved metadata alone does not prove ENOENT."
     },
     "privateServiceInventory": {
       "workflowRuns": [
@@ -824,7 +954,75 @@
       "provenFreeableBytes": null,
       "deletions": 0,
       "interpretation": "The previously unexplained large one-level directories belong to separate projects. They are not proven obsolete AvtoCena data and were preserved. The private metadata remained encrypted in the workflow artifact."
-    }
+    },
+    "terminalReleaseCleanupHistory": [
+      {
+        "workflowRun": 48264444198,
+        "finishedAt": "2026-12-09T09:19:22.298Z",
+        "runtimeRestored": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "retentionPreserved": true,
+        "appImageCleanup": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "removed",
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+          "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
+          "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
+          "diskFreeBytesBefore": 18747674624,
+          "diskFreeBytesAfter": 19944206336,
+          "measuredFreeBytesChange": 1196531712,
+          "reason": "exact_terminal_image"
+        },
+        "availableBytes": 19944206336,
+        "scope": "Measured by the terminal failed-candidate image cleanup, after rollback. This supersedes the temporary in-flight capacity12 free-space observation."
+      }
+    ],
+    "ownerCapacityDecision": {
+      "ownerAlreadyRequestedExpansion": true,
+      "ownerReportsPanelNowAvailable": true,
+      "configurationShownBeforeChange": {
+        "vCpu": 8,
+        "ramGb": 16,
+        "diskGb": 100
+      },
+      "selectedPresetInEarlierScreenshots": {
+        "vCpu": 6,
+        "ramGb": 6,
+        "diskGb": 100,
+        "recommended": false
+      },
+      "newPriceKnown": true,
+      "resizeAppliedVerified": false,
+      "providerChangeStopsAndStartsVm": true,
+      "providerChangeDocumentation": "https://reg.cloud/support/cloud/oblachnyye-servery/zakaz-i-upravleniye-uslugoy-oblachnyye-servery/upravleniye-uslugoy-oblachnyye-servery",
+      "purchaseOrRestartPerformedByAssistant": false,
+      "postResizeFilesystemAndHealthVerificationRequired": true,
+      "earlierRecommendedConfiguration": {
+        "vCpu": 8,
+        "ramGb": 16,
+        "diskGb": 200,
+        "sameServerAndDiskClass": true
+      },
+      "selectedConfiguration": {
+        "vCpu": 10,
+        "ramGb": 20,
+        "diskGb": 240,
+        "sameServerAndDiskClass": true
+      },
+      "selectedHourlyPriceRub": 19.55,
+      "priorHourlyPriceRub": 14.0,
+      "ownerConfirmedBudgetAffordable": true,
+      "selectionStatus": "selected_by_owner_awaiting_host_verification",
+      "preResizeGithubCheckedAt": "2026-12-09T11:03:02Z",
+      "inProgressRunsAtCheck": 0,
+      "waitingRunsAtCheck": 0,
+      "unrelatedAncientQueuedRunsAtCheck": 4
+    },
+    "oldKoreaGenerationAbsent": true,
+    "oldKoreaPinScope": "Old generation path is absent; no claim that the skipped FD scan re-inspected live readers."
   },
   "koreaReconciliation": {
     "existingGeneration": "gen_korea_48208256829_1",
@@ -920,8 +1118,8 @@
     "hostUploads": 0
   },
   "codePublication": {
-    "verified": false,
-    "status": "in_progress",
+    "verified": true,
+    "status": "accepted",
     "workflowRun": 48277705652,
     "attempt": 1,
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48277705652",
@@ -934,17 +1132,190 @@
     "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
     "europeGenerationId": "gen_europe_48250285356_1",
     "europeManifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
-    "acceptanceVerified": false,
-    "terminalConclusion": null,
+    "acceptanceVerified": true,
+    "terminalConclusion": "success",
     "newSourceCaptureRequired": false,
-    "provenance": "New marker-only attempt after required CI d85 and capacity13 passed. No terminal publication, finalization or production live-browser success is claimed.",
+    "provenance": "Exact attempt 1 marker80d / approved controller d85. Terminal report, image, source/pricing proof, actual live browser and automatic Europe followers verified. No new source capture or neighboring-market preparation was used by this code publication.",
     "jobId": 148211699545,
-    "preflightEvidenceSha256": "5bab11d451998615a2451b29e8973bdd38a6e1aa12fa281d04e0259d28047644"
+    "preflightEvidenceSha256": "5bab11d451998615a2451b29e8973bdd38a6e1aa12fa281d04e0259d28047644",
+    "completed": true,
+    "published": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-12-09T10:51:36.229Z",
+    "imageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+    "retainedChinaGenerationId": "gen_china_48129741832_1",
+    "retainedChinaManifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+    "retainedChinaSourceObservedAt": "2026-12-08T18:59:01.564Z",
+    "artifactId": 16273162778,
+    "artifactZipBytes": 9131,
+    "artifactZipSha256": "3d22a827b750898ad1fa81876d58310e07e394e484db59cdb856dd471ed07de0",
+    "artifactCrcVerified": true,
+    "artifactReportEqualsTerminalStdout": true,
+    "imageReceiptEqualsImageReadyStdout": true,
+    "reportOriginalSha256": "46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9",
+    "evidenceSha256": "fb22b2f7320f2cc69c158cf7df94fe3d9cb40634a9963f8e47651c81212efd9e",
+    "imageEvidenceSha256": "0a29ef1efb7142ea497ff35ab77ec4c8000155b11d798eb48db7293130929200",
+    "fullJobLogSha256": "a78add78cb355f42a72ef4a89d023c508122c38bc47de928a460e7488fe637e7",
+    "retentionPreserved": true,
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": true,
+      "status": "removed",
+      "uncertain": false,
+      "imagesRemoved": 1,
+      "runtimeSha": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "imageId": "sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320",
+      "witnessSha256": "0c93d4b9c9f1e366d1ec442b3d0baf3f9b906928ac6d996175fb801081ae5591",
+      "diskFreeBytesBefore": 18502795264,
+      "diskFreeBytesAfter": 19697991680,
+      "measuredFreeBytesChange": 1195196416,
+      "reason": "exact_terminal_image"
+    },
+    "logicalMutationCounters": {
+      "sourceRequests": 0,
+      "generationRestores": 0,
+      "priceCalculations": 0,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0
+    },
+    "imageVerification": {
+      "sourceProfilePassed": true,
+      "reviewedSourceProofPassed": true,
+      "reviewedSourceFiles": 37,
+      "reviewedSourceManifestSha256": "4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4",
+      "pricingProjectionPassed": true,
+      "pricingProjectionFiles": 606,
+      "fixtureProofInImagePassed": true,
+      "storageProofPassed": true,
+      "archiveRoundTripVerified": true,
+      "imageReceiptSha256": "1fdfefc5e9d433944261c2d447d5f724ea38d651dce451031d01582c2d7493fb",
+      "imageStorageProofSha256": "90e83198ff39ca82027c706fc493346ee433a1861fd7b088b431fa2e69451a4b",
+      "archiveBytes": 259351040,
+      "contentBytes": 259333637,
+      "unpackedBytes": 1179283456,
+      "totalImageStorageBytes": 1438617093
+    },
+    "diskGuard": {
+      "timestamp": "2026-12-09T10:23:52.5792864Z",
+      "value": {
+        "phase": "code_capacity_checked",
+        "market": "china",
+        "generationBytes": 12446320741,
+        "availableDiskBytes": 19938086912,
+        "neededBytes": 16291859366
+      }
+    }
   },
   "liveVerification": {
-    "verified": false,
+    "verified": true,
     "workflowRun": 48277705652,
-    "status": "pending_actual_production_report"
+    "status": "passed",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48277705652",
+    "artifactId": 16272993218,
+    "artifactZipBytes": 261120,
+    "artifactZipSha256": "5577e34bd5f5491c4afcb8917bc8b2ffdcc37cfc0e7ad0bb952fc748b241be43",
+    "artifactCrcVerified": true,
+    "exactSevenExpectedFiles": true,
+    "evidenceSha256": "938f7b664d0b16e64c847481594aa6a5c20c3c77a2374f15b9cb9b1869e4eafa",
+    "reportSha256": "2bfefca1a7de91c3ca895e4acba3c814a3d4015536255eb02aecece609627101",
+    "report": {
+      "version": 1,
+      "kind": "europe-local-browser-v1",
+      "codeScope": "catalog-europe-local-v1",
+      "release": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "generationManifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+      "oracleSha256": "34257be96d8dcd0dc9984b7f267d0c37e8ba836c33401dc97c4545b6e291988e",
+      "europeTarget": {
+        "generationId": "gen_europe_48250285356_1",
+        "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+      },
+      "preservedKoreaTarget": {
+        "generationId": "gen_korea_48208256829_1",
+        "manifestSha256": "fd00ee4a314287fc3b1cd498a38a35fc70d5cf3d9338dcd09dae5fd4aa369920"
+      },
+      "preservedUaeTarget": {
+        "generationId": "gen_uae_47744373918_1",
+        "manifestSha256": "8cdc37ffcdd81205df85f22bc43f9fb1d673fc621241f5fff2c42bc4fea279bb"
+      },
+      "preservedGreenTarget": {
+        "generationId": "gen_green_48115311370_1",
+        "manifestSha256": "23973124d043e2ac781292c93f22473e8543e76e9fba7582b5f1d28210e2329d"
+      },
+      "preservedGeorgiaTarget": {
+        "generationId": "gen_georgia_48038561152_1",
+        "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6"
+      },
+      "timingPolicy": "europe-functional-observed-timing-v1",
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "timingObserved": true,
+      "passed": true,
+      "catalogPassed": true,
+      "filterPassed": true,
+      "paginationPassed": true,
+      "sameCityDetailPassed": true,
+      "identityPassed": true,
+      "readOnlyBrowserFence": true,
+      "generationPinnedPassed": true,
+      "allPhotosPassed": true,
+      "galleryImageCount": 14,
+      "galleryViewports": [
+        390,
+        1440
+      ],
+      "catalogViewports": [
+        390,
+        1440
+      ],
+      "filteredCatalogViewports": [
+        390,
+        1440
+      ],
+      "detailClickAttempts": 1,
+      "detailHttpResponses": 1,
+      "detailHttpFailures": 0,
+      "backNavigationPassed": true,
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "unexpectedRequests": 0,
+      "apiRequests": 6,
+      "siteRequests": 135,
+      "elapsedMs": 18507,
+      "checkedAt": "2026-12-09T10:50:45.284Z",
+      "requestTypes": {
+        "api": 6,
+        "document": 2,
+        "script": 76,
+        "stylesheet": 29,
+        "font": 8,
+        "fetch": 6,
+        "xhr": 0,
+        "other": 8
+      },
+      "budgetExceeded": false,
+      "budgetReason": null
+    },
+    "nativeJsAcceptancePredicatePassed": true,
+    "hostPythonAcceptancePredicatePassed": true,
+    "nonceMatchesIndependentCycleServerTiming": true,
+    "allFiveTargetsMatchIndependentPreCODEInventory": true,
+    "chinaManifestMatchesIndependentCycle": true,
+    "fixtureProofMatchesActualImageReceipt": true,
+    "controlledFixtureCases": 6,
+    "controlledFixturePhotoCountPerViewport": 40,
+    "controlledFixturePngsFullyDecoded": 4,
+    "productionGalleryPhotoCount": 14,
+    "liveImagesDownloadedOrDecodedByAudit": false,
+    "independentRawOracleVerified": false,
+    "independentRawPrivateHostReceiptRead": false,
+    "speedSlaClaimed": false
   },
   "preservedConcurrentController": {
     "commit": "231524acb6b8ce45a3747a6e50f4fe7c678a4bfa",
@@ -1122,6 +1493,10 @@
     {
       "status": "prepared_generation_observer_fix_ci_pending",
       "scope": "Before the complete d85 required CI and actual capacity13 audit passed."
+    },
+    {
+      "status": "code_retry_in_progress",
+      "scope": "Before terminal CODE134 production acceptance, completed Europe finalization and retention were verified."
     }
   ],
   "completedPreparation": {
@@ -1320,7 +1695,9 @@
       "lastUploadAt": "2026-12-09T07:59:14.0977683Z",
       "scope": "Prepared generation for the separate CODE release; this is not public serving acceptance."
     },
-    "publicServingVerified": false
+    "publicServingVerified": true,
+    "publicServingVerificationRun": 48277705652,
+    "initialPrivateAcceptanceVerificationRun": 48285521165
   },
   "browserObserverRecovery": {
     "status": "verified_before_code_retry",
@@ -1903,5 +2280,115 @@
       "diagnosis": "At desktop detail_navigation the live observer had recorded exactly 256 site requests and 5 API requests; mobile width 390 had completed a 14-photo gallery. The final required health request and desktop gallery proof were not completed. The historical report does not export request-type counts, budgetExceeded or the original exception, so it does not identify the first rejected request. The source/tree/nonce/generation bindings were verified separately.",
       "nextStep": "Reduce redundant full-document browser navigations while preserving the existing 256/32 request budgets, 240-second deadline, both viewports, all functional and immutable-binding checks; verify the correction before a new CODE marker."
     }
-  ]
+  ],
+  "europeFinalization": {
+    "verified": true,
+    "workflowRun": 48285521165,
+    "jobId": 148239017347,
+    "attempt": 1,
+    "headSha": "31410ee841dc53f0d7b4633116992ead00dac48e",
+    "event": "workflow_run",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285521165",
+    "conclusion": "success",
+    "artifactId": 16273038483,
+    "artifactZipBytes": 601,
+    "artifactZipSha256": "192f653232a71436984339a020498c28b356d1f2f592d761c90c5c251bc17558",
+    "artifactCrcVerified": true,
+    "reportSha256": "273016e3aea463a91a578ea0ff5c7e1b1c82811f741d39cb96539aa7503f175a",
+    "reportEqualsTerminalStdout": true,
+    "evidenceSha256": "6a7001f45188f8299450ee4d8d07a34fa06137164770dab1656dde3bf975a84c",
+    "report": {
+      "version": 1,
+      "kind": "europe-cycle-report-v1",
+      "market": "europe",
+      "minimumYear": null,
+      "intervalHours": 48,
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "leaseReleased": true,
+      "generationId": "gen_europe_48250285356_1",
+      "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+      "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+      "pricingAsOf": "2026-12-09T07:17:32.992Z",
+      "retention": {
+        "completed": true,
+        "cleanupPending": false,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0,
+        "acceptedStateWrites": 0
+      },
+      "finishedAt": "2026-12-09T10:53:39.684Z"
+    }
+  },
+  "completedEuropeRetention": {
+    "verified": true,
+    "workflowRun": 48285827845,
+    "jobId": 148240102150,
+    "attempt": 1,
+    "headSha": "31410ee841dc53f0d7b4633116992ead00dac48e",
+    "event": "workflow_run",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285827845",
+    "conclusion": "success",
+    "artifactId": 16274615493,
+    "artifactZipBytes": 494,
+    "artifactZipSha256": "6d45cac1f5d34395b404e404c698dc0408a0f9f43ec11436dd13789da4db16d0",
+    "artifactCrcVerified": true,
+    "reportSha256": "a20ca2715632250288b77a808bf2ae9835ddfcf6d3946808ec7173b49afaa858",
+    "reportEqualsTerminalStdout": true,
+    "evidenceSha256": "927e99bdcc2790b33404ba8829410da27948caa86ebe344ee68c8feb4fbc42ce",
+    "report": {
+      "version": 1,
+      "kind": "europe-retention-report-v1",
+      "market": "europe",
+      "completed": true,
+      "status": "nothing_to_retire",
+      "published": false,
+      "pending": 0,
+      "collected": 0,
+      "deletedObjects": 0,
+      "deletedBytes": 0,
+      "alreadyAbsentObjects": 0,
+      "completionReceiptsWritten": 0,
+      "completionReceiptsReused": 0,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "providerRequests": 0,
+      "applicationBuilds": 0,
+      "leaseReleased": true,
+      "enqueue": {
+        "completed": true,
+        "enqueued": 0,
+        "pending": 0,
+        "completedReceiptsSkipped": 0
+      },
+      "finishedAt": "2026-12-09T10:54:40.256Z"
+    }
+  },
+  "acceptedCadence": {
+    "kind": "europe-finalized-cadence-audit-v1",
+    "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+    "finalizedAt": "2026-12-09T10:53:39.684Z",
+    "intervalHours": 48,
+    "minimumYear": null,
+    "decision": {
+      "due": false,
+      "reason": "not_due",
+      "dueAt": "2026-12-11T06:38:31.106Z"
+    },
+    "calculation": "sourceObservedAt + 2 * 86400000 milliseconds",
+    "hourlyCron": "41 * * * *",
+    "nextNominalEligibleScheduleTickUtc": "2026-12-11T06:41:00.000Z",
+    "scheduleDeliveryTimeNotGuaranteed": true,
+    "sourceCodeBytesMatchFollowerHead": true,
+    "finalizeProviderRequestsCounterExported": false,
+    "noSourcePreparationBranchForWorkflowRunFinalization": true,
+    "verified": true,
+    "evidenceSha256": "98e1f0aa1b5d557da5d2d6b7cd9db40e44765c67a1f8528415d5d04073654294",
+    "timezone": "Asia/Krasnoyarsk",
+    "dueAtLocal": "2026-12-11T13:38:31.106+07:00",
+    "nextNominalEligibleScheduleTickLocal": "2026-12-11T13:41:00+07:00"
+  }
 }
