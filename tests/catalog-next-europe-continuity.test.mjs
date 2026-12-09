@@ -1,4 +1,5 @@
 import {isJapanDrivePageFillEuropeProfile} from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
+import {isEuropeModelSearchProfile} from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -153,7 +154,7 @@ for(const market of ['korea','uae'])test(market+' checkout verifies the Europe s
   }
   return {stdout:command(options.cwd,mapped)};
  };
- const context={fs,path,execute,systemPath:process.env.PATH,isJapanDrivePageFillEuropeProfile,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
+ const context={fs,path,execute,systemPath:process.env.PATH,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,isEuropeLocalProfile:value=>value===published,
   verifyGeorgiaLocalPricingProjection:async({plan})=>{assert.equal(plan,retained);unchanged();verified.push('retained');},
   verifyEuropeLocalPricingProjection:async({git,plan})=>{assert.equal(plan,published);unchanged();assert.equal((await git(['rev-list','--parents','-n','1',next])).trim(),next+' '+prior);verified.push('europe');},

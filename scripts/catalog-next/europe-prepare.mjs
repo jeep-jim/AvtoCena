@@ -91,7 +91,7 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
   }
   if(isEuropeModelSearchProfile(servingCodePlan)){
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      '--depth=6','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+      '--depth=7','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await verifyEuropeModelSearchPricingProjection({git,plan:servingCodePlan});
   }
   need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');

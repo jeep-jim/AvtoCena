@@ -5,6 +5,9 @@ import {isEuropeLocalProfile,EUROPE_LOCAL_EXACT_SOURCE_PROOF as europe} from '..
 import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as combined,
  JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as historicalEurope}
  from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
+import {EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as historicalCombined,isEuropeModelSearchProfile}
+ from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
+import {plan as modelSearchPlan} from './helpers/europe-model-search-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -19,12 +22,12 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/jap
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_CODE_PATHS,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 
-const selectedPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
 const galleryPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-gallery-code-serving-plan.json',import.meta.url),'utf8'));
 const drivePlan={...JAPAN_DRIVE_RETAINED_SERVING_PLAN,...Object.fromEntries(['runtimeSha','runtimeTree','retainedRuntime','runtimeDiffSha256'].map(key=>[key,JAPAN_DRIVE_EXACT_SOURCE_PROOF[key]])),runtimeFiles:[...JAPAN_DRIVE_CODE_PATHS]};
 const servingPlanFor=runtime=>runtime===gallery.runtimeSha?galleryPlan:runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?drivePlan
- :runtime===combined.runtimeSha?selectedPlan:historicalEurope;
-const selectedChild=plan=>isJapanDrivePageFillEuropeProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,europe.runtimeSha,combined.runtimeSha]
+ :runtime===combined.runtimeSha?historicalCombined:runtime===modelSearchPlan.runtimeSha?modelSearchPlan:historicalEurope;
+const selectedChild=plan=>isEuropeModelSearchProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,europe.runtimeSha,combined.runtimeSha,modelSearchPlan.runtimeSha]
+ :isJapanDrivePageFillEuropeProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,europe.runtimeSha,combined.runtimeSha]
  :isEuropeLocalProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,europe.runtimeSha]
  :isJapanDrivePageFillProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,drivePageFill.runtimeSha]
  :isJapanDriveCountProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha]
@@ -60,10 +63,11 @@ test('retention removes only the retired generation and its complete two-provide
 for(const [name,successor]of [['C4',null],['C5',GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha],['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha],['C7',GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha],['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ...(recommendations?[['Georgia recommendations',recommendations]]:[]),
  ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
- ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[]),['575',combined.runtimeSha]])
+ ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha]]:[]),['575',combined.runtimeSha],['model-search',modelSearchPlan.runtimeSha]])
 test('retention continues on accepted '+name+' and binds every later cleanup observation to that runtime',async t=>{
  const servingCodePlan=servingPlanFor(successor),f=await fixture(t,{servingCodePlan}),runtime=successor??f.plan.runtimeSha,observations=[];
  if(name==='575')assert.equal(isJapanDrivePageFillEuropeProfile(servingCodePlan),true);
+ if(name==='model-search')assert.equal(isEuropeModelSearchProfile(servingCodePlan),true);
  const beforeAccepted=await f.state.read('accepted'),beforeIntent=await f.state.read('intent');
  f.setRuntime(runtime);f.hooks.host=(method,params)=>{if(method==='observe')observations.push(structuredClone(params));};
  const report=await run(f);
@@ -112,7 +116,7 @@ for(const [name,runtime,previous]of [['C6',GEORGIA_UI_EXACT_SOURCE_PROOF.runtime
  ...(recommendations?[['Georgia recommendations',recommendations,JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
  ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
  ...(georgiaGalleryBindingReady()?[['Georgia gallery',gallery.runtimeSha,GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
- ['575',combined.runtimeSha,europe.runtimeSha]])
+ ['575',combined.runtimeSha,europe.runtimeSha],['model-search',modelSearchPlan.runtimeSha,combined.runtimeSha]])
 test('a serving '+name+' runtime change after selection stops the collector before host or REG deletion',async t=>{
  const f=await fixture(t,{servingCodePlan:servingPlanFor(runtime)});f.setRuntime(runtime);let observations=0;
  f.hooks.host=method=>{if(method==='observe'&&++observations===2)f.setRuntime(previous);};

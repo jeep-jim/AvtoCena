@@ -3,7 +3,7 @@
   "task": "All-market model-family search and vehicle-card persistence/recommendations",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "final_native_committed_required_ci_and_application_publication_pending",
+  "status": "final_native_committed_ci394_repairs_verified_fresh_ci_pending",
   "ownerRequested": [
     "All existing models searchable on every market and shared site search",
     "ярис must include Yaris model family",
@@ -862,5 +862,95 @@
     "editorialModalIssueOrigin": "Additional source-confirmed adjacent save/read path, not the editor originally reported by the owner",
     "adjacentEditorialFixAuthorized": true
   },
-  "baseRuntimeRole": "Original production baseline for the reported defects; the final committed candidate has accepted575 as its sole parent."
+  "baseRuntimeRole": "Original production baseline for the reported defects; the final committed candidate has accepted575 as its sole parent.",
+  "ci394": {
+    "controllerSha": "0ffb17c557c22b2b4b80c1a94b407c334cff9139",
+    "runId": "48320910454",
+    "runNumber": 394,
+    "attempt": 1,
+    "conclusion": "failure",
+    "failedStep": "controller publication/daily continuity/rollback/baseline suite",
+    "tests": 8679,
+    "passed": 8619,
+    "failed": 6,
+    "skipped": 54,
+    "nativeAndBrowserStepsExecuted": false,
+    "terminalJobLogSha256": "532da9c970406e542fabf9f65358f2d2fb734eb204b89e85d511811b2c79eef2",
+    "causes": [
+      "Four historical575 test cases incorrectly loaded the active34a plan instead of the exact historical575 plan.",
+      "Two historical reverse-projection negative tests addressed the combined575 installer directly although the selected34a installer has an additional exact model-search wrapper."
+    ],
+    "productionPublication": false,
+    "jobCompletedAt": "2026-12-09T14:19:31Z",
+    "runUpdatedAt": "2026-12-09T14:19:32Z",
+    "boundedEvidenceSha256": "ea3719bbc839b01ee436ac45b9ed2f31041dc362bf8da7f0842aa177f48fd48e"
+  },
+  "secondaryCi394": {
+    "evidenceSha256": "9c84a26dfaedfa77b6856d11eb57b62e1fcce61ab89be82b458770908165f3f1",
+    "korea": {
+      "runId": "48320910503",
+      "conclusion": "failure",
+      "unitPassed": 801,
+      "unitFailed": 0,
+      "unitSkipped": 1,
+      "subsequentError": "japan_drive_page_fill_europe_direct_parent"
+    },
+    "uae": {
+      "runId": "48320910685",
+      "conclusion": "failure",
+      "unitPassed": 356,
+      "unitFailed": 0,
+      "unitSkipped": 1,
+      "subsequentError": "japan_drive_page_fill_europe_direct_parent"
+    },
+    "georgia": {
+      "runId": "48320910499",
+      "conclusion": "failure",
+      "unitPassed": 891,
+      "unitFailed": 2,
+      "unitSkipped": 0
+    },
+    "sourceCheckoutCause": "The exact model-search profile was fetched at depth2;575 became a shallow boundary and its retained direct-parent proof correctly refused verification. The same new branch in Europe preparation also needs sufficient bounded ancestry.",
+    "repairRule": "Fetch seven commits only for the exact model-search profile; retain prior profile depths, exact parent/source/pricing predicates and the historical negative tests."
+  },
+  "ci394Repair": {
+    "productionChanges": [
+      "Exact model-search checkout depth7 for Korea, UAE and Europe; historical depths remain unchanged."
+    ],
+    "testChanges": [
+      "Retain explicit historical575 cases with their frozen plan.",
+      "Add exact34a family, field replacement, idempotency, retention, runtime-change refusal and pressure-fixture cases.",
+      "Apply historical negative projection mutations only after exact hash-bound removal of the34a wrapper."
+    ],
+    "nativeRuntimeUnchanged": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+    "sourceAndPricingGuardsChanged": false,
+    "targetedRuns": [
+      {
+        "scope": "shallow checkout and continuity",
+        "passed": 24,
+        "failed": 0
+      },
+      {
+        "scope": "Georgia field/retention and historical release projection",
+        "passed": 81,
+        "failed": 0
+      },
+      {
+        "scope": "Georgia gallery/Japan drive workflow fixtures",
+        "passed": 11,
+        "failed": 0
+      }
+    ],
+    "actualNativeShallowReview": {
+      "sha256": "665f8c7232688309adf947283803910f8befa74313a5e27b6edd4f49ea56ac47",
+      "depth2": "japan_drive_page_fill_europe_direct_parent",
+      "depth6": "georgia_recommendations_direct_parent",
+      "depth7": "full exact source/pricing projection passed",
+      "networkRequests": 0
+    },
+    "eightPathFreezeSha256": "2a6f91f01d3e36a11fe944ed3cff348eb9dd5e63937c60c2a54812b9d8a948cd",
+    "independentReviewSha256": "3537c1f30c1e3f3ef43142d5ed9819d5dbf8481dd23d92c20cdb8526b8910813",
+    "freshRequiredCiPending": true,
+    "applicationPublication": false
+  }
 }

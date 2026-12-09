@@ -11,6 +11,9 @@ import {isEuropeLocalProfile} from '../scripts/catalog-next/europe-local-code-sc
 import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as combined,
  JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as historicalEurope,japanDrivePageFillEuropeBindingReady}
  from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
+import {isEuropeModelSearchProfile,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF as modelSearch,
+ EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as historicalCombined,europeModelSearchBindingReady}
+ from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_RUNTIME,japanDriveBindingReady}
  from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,isJapanDriveCountProfile,japanDriveCountBindingReady}
@@ -149,12 +152,34 @@ test('pressure fixture retains exact drive successors and rejects a different ru
  await assert.rejects(historicalRun({environment:{PHOTO_RUNTIME_ROOT:runtime}}),expected);
 });
 
-test('selected 575 pressure fixture binds the combined source and rejects a controller checkout before browser or network',async()=>{
- const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json')),runtime=await fs.realpath(root);
+test('historical 575 pressure fixture binds the combined source and rejects a controller checkout before browser or network',async()=>{
+ const plan=historicalCombined,runtime=await fs.realpath(root);
  assert.equal(plan.runtimeSha,combined.runtimeSha);assert.equal(isJapanDrivePageFillEuropeProfile(plan),true);
  assert.equal(isJapanSharedLinksFamilyProfile(plan),true);assert.deepEqual(japanSharedLinksFamilyExactSourceProof(plan),combined);
- await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
+ const gitCalls=[];
+ const run=vm.runInNewContext('('+String(runJapanSharedLinksLiveRuntimeFixture)+')',{
+  fs:{realpath:fs.realpath,readFile:async file=>{assert.equal(file,path.join(runtime,'.github/operations/catalog-next/china-code-serving-plan.json'));return JSON.stringify(plan);},
+   mkdtemp:()=>assert.fail('a controller checkout must stop before fixture setup')},
+  ROOT:runtime,path,assert,isJapanSharedLinksFamilyProfile,japanSharedLinksFamilyExactSourceProof,
+  execFileSync:(command,args,options)=>{gitCalls.push([...args]);return execFileSync(command,args,options);},
+  existsSync:()=>assert.fail('a controller checkout must stop before Chromium discovery'),
+ });
+ await assert.rejects(run({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
   name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,expected:combined.runtimeSha,operator:'strictEqual',
+ });
+ assert.deepEqual(gitCalls,[['-C',runtime,'rev-parse','HEAD']]);
+});
+
+test('selected model-search pressure fixture uses its exact source and rejects the real controller checkout before browser or network',async()=>{
+ const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json')),runtime=await fs.realpath(root);
+ assert.equal(plan.runtimeSha,modelSearch.runtimeSha);assert.equal(isEuropeModelSearchProfile(plan),true);
+ assert.equal(plan.retainedRuntime,combined.runtimeSha);assert.equal(isJapanDrivePageFillEuropeProfile(plan),false);
+ assert.equal(isJapanSharedLinksFamilyProfile(plan),true);assert.deepEqual(japanSharedLinksFamilyExactSourceProof(plan),modelSearch);
+ const controller=execFileSync('git',['-C',runtime,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+ assert.notEqual(controller,modelSearch.runtimeSha);
+ await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
+  name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,actual:controller,
+  expected:modelSearch.runtimeSha,operator:'strictEqual',
  });
 });
 
@@ -168,7 +193,8 @@ test('pressure fixture passes the selected source through its real setup call to
  for(const runtimeSha of [JAPAN_DRIVE_RETAINED_RUNTIME,...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),
   ...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),
   ...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-  ...(japanDrivePageFillEuropeBindingReady()?[combined.runtimeSha]:[])]){
+  ...(japanDrivePageFillEuropeBindingReady()?[combined.runtimeSha]:[]),
+  ...(europeModelSearchBindingReady()?[modelSearch.runtimeSha]:[])]){
   const stop=Error('stop_before_network_or_browser'),observed=[];
   const context={assert,path,URL,Buffer,PUBLIC_ORIGIN:'https://avtocena.com',
    readFileSync:file=>{assert(['fixture.js','fixture.css','app.css'].includes(path.basename(file)));return Buffer.from('controlled asset');},

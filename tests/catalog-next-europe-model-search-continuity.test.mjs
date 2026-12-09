@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {plan} from './helpers/europe-model-search-fixture.mjs';
-import {EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as retained,EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN as europe,europeModelSearchBindingReady}
+import {EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as retained,EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN as europe,europeModelSearchBindingReady,isEuropeModelSearchProfile}
   from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
-import {JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as sibling} from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as sibling,isJapanDrivePageFillEuropeProfile,verifyJapanDrivePageFillEuropeReviewedSource} from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
 import {EUROPE_LOCAL_RETAINED_SERVING_PLAN as beforeEurope} from '../scripts/catalog-next/europe-local-code-scope.mjs';
 import {unwrapEuropeServingPlan} from '../scripts/catalog-next/europe-serving-continuity.mjs';
 import {readKoreaPlans,koreaServingObservationParameters} from '../scripts/catalog-next/korea-prepare.mjs';
@@ -17,6 +19,9 @@ import {readGeorgiaCyclePlans} from '../scripts/catalog-next/georgia-cycle-entry
 import {checkedParserServingRuntimeChoices} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {readEuropePlans,europeServingObservationParameters,checkedEuropeServingRuntimeObservation} from '../scripts/catalog-next/europe-prepare.mjs';
 import {readChinaDailyPlans,selectChinaDailyServingPlan} from '../scripts/catalog-next/daily-entry.mjs';
+import {isEuropeLocalProfile} from '../scripts/catalog-next/europe-code-family.mjs';
+import {JAPAN_DRIVE_RETAINED_SERVING_PLAN as recommendationsPlan} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {verifyGeorgiaRecommendationsReviewedSource} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url)),directoryName='.github/operations/catalog-next';
 const rejectedOldJapan='69cdca83705f61b76d8a11062b68b2cba996a710';
 const readers={korea:readKoreaPlans,uae:readUaePlans,green:readGreenCyclePlans,georgia:readGeorgiaCyclePlans,europe:readEuropePlans};
@@ -86,3 +91,76 @@ test('China daily retains every previous profile and the original pricing baseli
   assert.deepEqual(selectChinaDailyServingPlan(next,europe.runtimeSha),europe);
   assert.throws(()=>selectChinaDailyServingPlan(next,rejectedOldJapan),/accepted_runtime|serving_runtime|serving_plan/);
 });
+
+const command=(cwd,args)=>execFileSync('/usr/bin/git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+async function shallowCheckout(t,market,depthOverride){
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'model-search-shallow-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const origin=path.join(root,'origin');await fs.mkdir(origin);command(origin,['init','--quiet']);
+  command(origin,['config','user.name','Fixture']);command(origin,['config','user.email','fixture@example.invalid']);
+  const commit=async name=>{await fs.writeFile(path.join(origin,name),name+'\n');command(origin,['add',name]);command(origin,['commit','--quiet','-m',name]);return command(origin,['rev-parse','HEAD']).trim();};
+  const pricing=await commit('pricing'),pricingTree=command(origin,['rev-parse',pricing+'^{tree}']).trim();
+  const shared=await commit('shared'),recommendations=await commit('recommendations'),drive=await commit('drive'),count=await commit('count'),
+    savedEurope=await commit('europe'),combined=await commit('combined'),search=await commit('search');
+  const title={korea:'Korea',uae:'Uae',europe:'Europe'}[market],name='checkout'+title+'Runtime';
+  const raw=await fs.readFile(path.join(ROOT,'scripts/catalog-next/'+market+'-prepare.mjs'),'utf8');
+  const start=raw.indexOf('export async function '+name+'('),end=raw.indexOf('\nexport async function seal'+title+'File',start);
+  assert(start>=0&&end>start);let body=raw.slice(start,end).replace('export async function ','async function ');
+  if(depthOverride){assert.equal(body.split("'--depth=7'").length,2);body=body.replace("'--depth=7'",`'--depth=${depthOverride}'`);}
+  const directory=path.join(root,market+'-runtime-'+pricing),fetches=[];
+  const alias=new Map([[plan.runtimeSha,search],[retained.runtimeSha,combined],[europe.runtimeSha,savedEurope],
+    [beforeEurope.runtimeSha,count],[recommendationsPlan.runtimeSha,recommendations],[recommendationsPlan.retainedRuntime,shared]]);
+  const unchanged=()=>{assert.equal(command(directory,['rev-parse','HEAD']).trim(),pricing);assert.equal(command(directory,['status','--porcelain']),'');};
+  const execute=async(bin,args,options)=>{
+    assert.equal(bin,'/usr/bin/git');let mapped=args;
+    if(args.includes('fetch')){
+      assert([pricing,plan.runtimeSha].includes(args.at(-1)));
+      fetches.push({ref:args.at(-1),depth:args.find(value=>value.startsWith('--depth='))});
+      mapped=args.map(value=>value==='https://github.com/jeep-jim/AvtoCena.git'?'file://'+origin:alias.get(value)??value);
+    }
+    return {stdout:command(options.cwd,mapped)};
+  };
+  // Use the real unchanged parent guards against real shallow Git histories.
+  // Stop at their subsequent tree check: this is checkout acquisition evidence,
+  // never synthetic proof of the reviewed production source bytes.
+  const parentGuard=async(verify,checkedPlan,git)=>{
+    const reachedTree=Error('parent_verified');
+    try{
+      await verify({plan:checkedPlan,git:async args=>{
+        if(args[0]==='rev-parse')throw reachedTree;
+        assert.deepEqual(args,['rev-list','--parents','-n','1',checkedPlan.runtimeSha]);
+        let out=await git(args.map(value=>alias.get(value)??value));
+        for(const [runtime,fixture]of alias)out=out.replaceAll(fixture,runtime);
+        return out;
+      }});assert.fail('source verifier must reach its next tree gate');
+    }catch(error){if(error!==reachedTree)throw error;}
+  };
+  let checked=false;
+  const verifyPublished=async({git,plan:received})=>{
+    assert.equal(received,plan);unchanged();
+    assert.equal((await git(['rev-list','--parents','-n','1',search])).trim(),search+' '+combined);
+    await parentGuard(verifyJapanDrivePageFillEuropeReviewedSource,retained,git);
+    for(const [child,parent]of [[savedEurope,count],[count,drive],[drive,recommendations]])
+      assert.equal((await git(['rev-list','--parents','-n','1',child])).trim(),child+' '+parent);
+    await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
+  };
+  const context={fs,path,execute,systemPath:process.env.PATH,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
+    isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
+    verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,
+    verifyEuropeModelSearchPricingProjection:verifyPublished,
+    need:(value,code)=>{if(!value)throw Error(market+'_prepare_'+code);},
+    ['read'+title+'Plans']:async()=>({plan:{runtimeSha:pricing,runtimeTree:pricingTree},codePlan:{},servingCodePlan:plan,
+      inheritedServingCodePlan:{runtimeSha:pricing},greenServingPlan:null}),
+    ['verify'+title+'LocalReviewedSource']:async()=>unchanged(),
+    ...(market==='europe'?{}:{['verify'+title+'LocalPricingProjection']:async()=>unchanged()})};
+  const run=vm.runInNewContext(body+'\n'+name,context);
+  if(depthOverride)await assert.rejects(run({root:ROOT,runnerTemp:root,install:false}),
+    depthOverride===2?/japan_drive_page_fill_europe_direct_parent/:/georgia_recommendations_direct_parent/);
+  else assert.equal((await run({root:ROOT,runnerTemp:root,install:false})).directory,directory);
+  assert.equal(checked,!depthOverride);unchanged();
+  assert.deepEqual(fetches,[{ref:pricing,depth:'--depth=2'},{ref:plan.runtimeSha,depth:'--depth='+(depthOverride??7)}]);
+}
+for(const market of ['korea','uae','europe']){
+  test(market+' fresh shallow checkout preserves every inherited source parent and the pricing worktree',t=>shallowCheckout(t,market));
+  test(market+' two-commit checkout refuses the combined parent at its shallow boundary',t=>shallowCheckout(t,market,2));
+  test(market+' six-commit checkout still refuses the oldest required recommendations parent',t=>shallowCheckout(t,market,6));
+}

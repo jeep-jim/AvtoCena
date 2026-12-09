@@ -1,5 +1,5 @@
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
-import {europeModelSearchBindingReady,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF} from './europe-model-search-code-scope.mjs';
+import {isEuropeModelSearchProfile,europeModelSearchBindingReady,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF} from './europe-model-search-code-scope.mjs';
 import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
 import {isEuropeLocalProfile,EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady,verifyEuropeLocalPricingProjection} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from './japan-drive-page-fill-code-scope.mjs';
@@ -214,7 +214,7 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

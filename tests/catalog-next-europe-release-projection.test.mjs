@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {EUROPE_DAILY_RETAINED_SHA256,projectEuropeDailyRelease,
-  JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256,projectJapanDrivePageFillEuropeDailyRelease}
+  JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256,projectJapanDrivePageFillEuropeDailyRelease,
+  EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256,projectEuropeModelSearchDailyRelease}
   from './helpers/europe-daily-release-projection.mjs';
 import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
 
 const source=await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8');
 const hash=value=>createHash('sha256').update(value).digest('hex');
+const combinedSource=projectEuropeModelSearchDailyRelease(source);
+assert.equal(hash(combinedSource),EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256);
 
 test('the exact six combined-family additions restore the reviewed d507 installer before its historical projection',()=>{
   const retained=projectJapanDrivePageFillEuropeDailyRelease(source);
@@ -35,8 +38,8 @@ for(const [before,after] of [
   ['need(japanDrivePageFillEuropeLiveEvidencePassed(japanEvidence,{','need(true||japanDrivePageFillEuropeLiveEvidencePassed(japanEvidence,{'],
   ['JSON.stringify({...details,...japanEvidence,passed:true','JSON.stringify({...details,passed:true'],
 ])test('combined-family reverse projection refuses an altered admission or evidence predicate: '+before,()=>{
-  assert.equal(source.split(before).length,2);
-  assert.throws(()=>projectEuropeDailyRelease(source.replace(before,after)),
+  assert.equal(combinedSource.split(before).length,2);
+  assert.throws(()=>projectEuropeDailyRelease(combinedSource.replace(before,after)),
     /combined Japan\/Europe installer delta must match its exact reviewed bytes/);
 });
 

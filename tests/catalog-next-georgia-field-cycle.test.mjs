@@ -1,6 +1,9 @@
 import {JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF as combined,
  JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as historicalEurope,isJapanDrivePageFillEuropeProfile}
  from '../scripts/catalog-next/japan-drive-page-fill-europe-code-scope.mjs';
+import {EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as historicalCombined,isEuropeModelSearchProfile}
+ from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
+import {plan as modelSearchPlan} from './helpers/europe-model-search-fixture.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import {EUROPE_LOCAL_EXACT_SOURCE_PROOF as europe} from '../scripts/catalog-next/europe-local-code-scope.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
@@ -31,7 +34,6 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/jap
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
-const selectedPlan=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/china-code-serving-plan.json'),'utf8'));
 const historicalChildren=[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,europe.runtimeSha];
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,never=()=>assert.fail('field replacement cannot collect source, request FX or prepare prices');
@@ -186,9 +188,11 @@ test('shared field replacement publishes only Georgia with the same cadence, pre
 
 for(const [name,servingRuntimeSha,servingCodePlan,selectedChildren] of [
   ['J1',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,historicalEurope,historicalChildren],
-  ['J1 with selected 575 history',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,selectedPlan,[...historicalChildren,combined.runtimeSha]],
+  ['J1 with selected 575 history',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,historicalCombined,[...historicalChildren,combined.runtimeSha]],
+  ['J1 with selected model-search history',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha,modelSearchPlan,[...historicalChildren,combined.runtimeSha,modelSearchPlan.runtimeSha]],
 ])test(name+' field replacement publishes the exact candidate and repeats idempotently without another restore',async t=>{
-  if(servingCodePlan===selectedPlan)assert.equal(isJapanDrivePageFillEuropeProfile(servingCodePlan),true);
+  if(servingCodePlan===historicalCombined)assert.equal(isJapanDrivePageFillEuropeProfile(servingCodePlan),true);
+  if(servingCodePlan===modelSearchPlan)assert.equal(isEuropeModelSearchProfile(servingCodePlan),true);
   const f=await fixture(t,{servingRuntimeSha,servingCodePlan}),
     oldAccepted=await f.state.read('accepted'),oldDue=parserMarketRefreshDecision({market:'georgia',accepted:oldAccepted.value,
       intent:(await f.state.read('intent')).value});
@@ -215,8 +219,9 @@ for(const [name,servingRuntimeSha,servingCodePlan,selectedChildren] of [
   assert.deepEqual(f.events.slice(start).filter(row=>row.kind==='host').map(row=>row.method),['observe','verify_reference']);
 });
 
-test('575 serving history does not authorize the historical saved-field install on an unreviewed replacement runtime',async t=>{
-  const f=await fixture(t,{servingRuntimeSha:combined.runtimeSha,servingCodePlan:selectedPlan}),accepted=await f.state.read('accepted');
+for(const [name,servingCodePlan]of [['575',historicalCombined],['model-search',modelSearchPlan]])
+test(name+' serving history does not authorize the historical saved-field install on an unreviewed replacement runtime',async t=>{
+  const f=await fixture(t,{servingRuntimeSha:servingCodePlan.runtimeSha,servingCodePlan}),accepted=await f.state.read('accepted');
   await assert.rejects(runParserMarketCycle(f.input),/georgia_field_install_replacement/);
   assert.deepEqual(await f.state.read('accepted'),accepted);
   assert.equal(f.events.some(row=>row.kind==='upload'||row.kind==='host'&&['init','publish'].includes(row.method)),false);
