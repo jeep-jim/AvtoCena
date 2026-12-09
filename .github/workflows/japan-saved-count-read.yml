@@ -1,0 +1,46 @@
+name: Read one saved Japan COUNT shape
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/japan-saved-count-read.json]
+permissions:
+  contents: read
+concurrency:
+  group: japan-saved-count-readonly
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed saved-object scope before credentials
+        run: |
+          set -euo pipefail
+          node --check scripts/catalog-next/japan-saved-count-read.mjs
+          node --test tests/japan-saved-count-read.test.mjs tests/readonly-marker-invocation.test.mjs
+          node scripts/catalog-next/japan-saved-count-read.mjs --verify
+      - name: Read exactly one existing REG object
+        env:
+          REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node scripts/catalog-next/japan-saved-count-read.mjs --run > japan-saved-count-shape-report.json
+      - name: Preserve sanitized metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-saved-count-shape
+          path: japan-saved-count-shape-report.json
+          if-no-files-found: ignore
+          retention-days: 14
