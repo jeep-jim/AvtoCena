@@ -96,6 +96,16 @@ test('legacy and canonical shared links keep HTTP 200 empty scalar rejected but 
  assert.deepEqual(warm.countSummary,recovered.countSummary);assert.equal(f.calls.scalar,3);assert.equal(f.calls.supplier,2);
 });
 
+test('a successful drive scalar responds with unknown matching total without leaking the whole source inventory',async()=>{
+ const f=fixture();f.state.body=[{TOTAL:'654060'}];
+ const response=await f.response({...selection,drive:'awd'}),result=await response.json();
+ assert.equal(response.status,200);
+ assert.deepEqual({ok:result.ok,total:result.total,countSummary:result.countSummary,countIncomplete:result.countIncomplete,items:result.items},
+  {ok:true,total:null,countSummary:null,countIncomplete:true,items:[]});
+ assert.doesNotMatch(JSON.stringify(result),/654060/);
+ assert.equal(f.calls.scalar,1);assert.equal(f.calls.supplier,1);assert.equal(f.calls.list,0);
+});
+
 test('a fresh proven zero and a retained source count preserve their own observation/proof instead of becoming unknown',async()=>{
  const zero=fixture();zero.state.body=[{TOTAL:'0'}];const empty=await (await zero.response()).json();
  assert.equal(empty.total,0);assert.equal(empty.countIncomplete,false);assert.equal(empty.countSummary.countProof.complete,true);

@@ -236,7 +236,7 @@ test('ordinary positive, empty and stale wire COUNT responses cannot become exac
 });
 
 test('restricted candidate zero remains source evidence and cannot claim admitted zero',async()=>{
- for(const extra of [{color:'red'},{drive:'awd'},{fuel:'diesel'},{body:'pickup'},{transmission:'automatic'},{engineFrom:'1400'},{engineTo:'1600'}]){
+ for(const extra of [{color:'red'},{fuel:'diesel'},{body:'pickup'},{transmission:'automatic'},{engineFrom:'1400'},{engineTo:'1600'}]){
   const fixture=await catalogPowerFixture(()=>{throw Error('unexpected public LIST');});let savedReads=0;
   fixture.state.savedCount=async()=>{savedReads++;return null;};
   fixture.state.rawRead=async()=>({items:[],total:0,observedAt:new Date().toISOString(),stale:false});
@@ -244,6 +244,21 @@ test('restricted candidate zero remains source evidence and cannot claim admitte
    const sourceCount=await fixture.count({market:'japan',...extra});
    assert.equal(sourceCount.total,0);assert.equal(sourceCount.upperBound,true);assert.equal(sourceCount.sourceScopeComplete,false);
    assert.equal(Object.hasOwn(sourceCount,'countProof'),false);
+   assert.equal(savedReads,0);assert.equal(fixture.state.counts,1);assert.equal(fixture.state.countWrites.length,0);assert.equal(fixture.state.queries.length,0);
+  }finally{fixture.close();}
+ }
+});
+
+test('a fresh complete source zero proves each local drive selection without a LIST or saved census',async()=>{
+ for(const drive of ['awd','fwd','rwd']){
+  const fixture=await catalogPowerFixture(()=>{throw Error('unexpected public LIST');});let savedReads=0;
+  fixture.state.savedCount=async()=>{savedReads++;return null;};
+  fixture.state.rawRead=async()=>({items:[],total:0,observedAt:new Date().toISOString(),stale:false});
+  try{
+   const count=await fixture.count({market:'japan',drive});
+   assert.equal(count.total,0);assert.equal(count.upperBound,false);assert.equal(count.countProof.complete,true);
+   assert.equal(count.countProof.sourceTotal,0);assert.equal(count.countProof.sourceDistinctTotal,0);
+   assert.equal(count.countProof.requestedQueryHash,census.ajesRequestedCountQueryHash({market:'japan',drive}));
    assert.equal(savedReads,0);assert.equal(fixture.state.counts,1);assert.equal(fixture.state.countWrites.length,0);assert.equal(fixture.state.queries.length,0);
   }finally{fixture.close();}
  }

@@ -296,7 +296,7 @@ test('public diagnostic validation is exact, bounded and hook-free, with a fresh
  }
 });
 
-test('ordinary raw Japan rows are classified and filtered before pricing without an exact drive count',async()=>{
+test('one complete ordinary Japan response is locally classified before pricing and counted after drive filtering',async()=>{
  const f=fixture(ajesSourceScopeSupportsExactCount);
  const rows=[
   {ID:'chassis-awd',chassisCode:'RE4'},
@@ -319,5 +319,6 @@ test('ordinary raw Japan rows are classified and filtered before pricing without
  assert.equal(f.calls.source,1);assert.equal(f.calls.admission,rows.length);assert.equal(f.calls.pricing,1);assert.equal(f.calls.count,0);
  assert.equal(result.received,rows.length,'continuation uses the raw source window, not the filtered count');
  assert.equal(result.reads,1);assert.equal(result.hasMore,false);
- assert.equal(result.sourceScopeComplete,false);assert.equal(result.total,null);assert.equal(result.countSummary,null);
+ assert.equal(result.sourceScopeComplete,true);assert.equal(result.total,expected.length);
+ assert.equal(result.countSummary.total,expected.length);assert.equal(result.countSummary.upperBound,false);
 });

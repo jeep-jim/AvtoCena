@@ -6,6 +6,18 @@ export const AJES_COUNT_FRESH_MS=30*60_000;
 
 export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof;
  precision?:'source-upper-bound';selectionScope?:'source-candidates';sourceScopeComplete?:boolean;sourceCountProof?:AjesSourceCountProof};
+/** Drive is resolved after the source query. Its candidate COUNT does not
+ * describe the selected drive, including when retained from an older render.
+ * A complete, locally admitted count remains useful for this same selection. */
+export function ajesCountForSelection(summary:AjesCountSummary|null|undefined,selection:Record<string,unknown>|string):AjesCountSummary|null {
+ let params:Record<string,unknown>;
+ try{params=typeof selection==='string'?JSON.parse(selection):selection;}catch{return summary??null;}
+ if(!params||typeof params!=='object'||Array.isArray(params))return summary??null;
+ const drive=String(Array.isArray(params.drive)?params.drive[0]??'':params.drive??'').trim();
+ if(params.market==='japan'&&params.stock!=='green'&&drive
+  &&(summary?.upperBound||summary?.sourceCountProof||summary?.selectionScope==='source-candidates'))return null;
+ return summary??null;
+}
 /** A retained proof keeps its original observation time. Failed refreshes
  * cannot extend the backend counter's thirty-minute freshness window. */
 function agedCount(summary?:AjesCountSummary|null):AjesCountSummary|null {

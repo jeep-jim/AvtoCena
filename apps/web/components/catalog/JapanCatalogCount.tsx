@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountLabel,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
+import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountLabel,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 import {CatalogResultCountUpdate,useCatalogLoadedCount,useCatalogResultCount} from './CatalogSelectionContext';
 import {MarketResultCount} from './MarketResultCount';
 import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,type JapanCountParams} from './japan-count-request';
@@ -13,9 +13,10 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  const [,refreshClock]=useState(0);
  const requestKey=request?japanCountQueryKey(request):undefined;
  const [received,setReceived]=useState<{key:string;summary:AjesCountSummary}|null>(null);
- const initial=latestAjesCountSummary(summary,streamed?.summary);
+ const selection=request??queryKey;
+ const initial=latestAjesCountSummary(ajesCountForSelection(summary,selection),ajesCountForSelection(streamed?.summary,selection));
  const cached=requestKey?cachedJapanCountSummary(requestKey):null;
- const current=latestAjesCountSummary(initial,latestAjesCountSummary(cached,received?.key===requestKey?received?.summary:null));
+ const current=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);
  useEffect(()=>{

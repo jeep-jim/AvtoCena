@@ -1,10 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createAjesSourceCountSummary} from '../apps/web/lib/catalog/ajes-source-count';
-import {ajesCountText,ajesCountLabel,ajesCountExplanation,ajesVisibleCount,exactAjesCount,latestAjesCountSummary,ajesPaginationCountText} from '../apps/web/lib/catalog/ajes-count-display';
+import {ajesCountText,ajesCountLabel,ajesCountExplanation,ajesVisibleCount,exactAjesCount,latestAjesCountSummary,ajesPaginationCountText,ajesCountForSelection} from '../apps/web/lib/catalog/ajes-count-display';
 
 const observedAt='2026-11-28T08:00:00Z';
 const binding={requestedQueryHash:'a'.repeat(64),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true};
+test('only local Japanese drive queries suppress candidate counts, retaining exact counts and other market semantics',t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-11-28T08:15:00Z'));
+ const source=createAjesSourceCountSummary({total:600000,stale:false,observedAt},binding);
+ for(const drive of ['awd','fwd','rwd','awd|fwd']){
+  const params={market:'japan',drive};
+  for(const selection of [params,JSON.stringify(params)]){
+   assert.equal(ajesCountForSelection(source,selection),null);
+   assert.equal(ajesCountForSelection({...source,stale:true},selection),null);
+   assert.equal(ajesCountLabel(ajesCountForSelection(source,selection),24),'');
+   assert.equal(ajesCountLabel(ajesCountForSelection(source,selection),48),'');
+   const exact={total:3,stale:false,observedAt,upperBound:false};
+   assert.equal(ajesCountForSelection(exact,selection),exact);
+  }
+ }
+ for(const params of [{market:'japan'},{market:'japan',powerTo:'160'},{market:'japan',stock:'green',drive:'awd'},{market:'georgia',drive:'awd'}])
+  assert.equal(ajesCountForSelection(source,params),source);
+ assert.equal(ajesCountForSelection(source,'legacy-query-key'),source,'an opaque legacy key does not introduce a drive restriction');
+});
 test('a positive scalar displays only its number while remaining a source count, never a page or admitted total',t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-11-28T08:15:00Z'));
  const source=createAjesSourceCountSummary({total:147867,stale:false,observedAt},binding);

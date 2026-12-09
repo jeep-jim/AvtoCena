@@ -1,4 +1,4 @@
-import {latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
+import {ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
 import {CATALOG_PAGE_REQUEST_TIMEOUT_MS} from './page-request-error';
 
 export type JapanCountParams=Record<string,string|string[]|undefined>;
@@ -23,10 +23,10 @@ export function japanCountQueryKey(params:JapanCountParams):string {
  return JSON.stringify(Object.fromEntries(Object.entries(query).sort(([a],[b])=>a.localeCompare(b))));
 }
 export function cachedJapanCountSummary(key:string):AjesCountSummary|null {
- return latestAjesCountSummary(countCache.get(key));
+ return latestAjesCountSummary(ajesCountForSelection(countCache.get(key),key));
 }
 export function rememberJapanCountSummary(key:string,summary?:AjesCountSummary|null):AjesCountSummary|null {
- const retained=latestAjesCountSummary(countCache.get(key),summary);
+ const retained=latestAjesCountSummary(ajesCountForSelection(countCache.get(key),key),ajesCountForSelection(summary,key));
  if(!retained){countCache.delete(key);return null;}
  countCache.delete(key);countCache.set(key,retained);
  while(countCache.size>6)countCache.delete(countCache.keys().next().value!);
@@ -43,7 +43,7 @@ export function readJapanCountSummary(params:JapanCountParams):Promise<AjesCount
   const query=new URLSearchParams(JSON.parse(key));query.set('countOnly','1');
   const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
   const result=await response.json().catch(()=>null);
-  const summary=latestAjesCountSummary(null,result?.countSummary);
+  const summary=latestAjesCountSummary(null,ajesCountForSelection(result?.countSummary,key));
   if(!response.ok||result?.ok!==true||!summary)throw Error('japan_count_unavailable');
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
   const expected=Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');

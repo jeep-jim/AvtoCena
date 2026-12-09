@@ -1,7 +1,7 @@
 name: Verify Japan drive candidate with actual browser components
 on:
   push:
-    branches: [work/japan-drive-20261208-v7-r2]
+    branches: [work/japan-drive-20261208-v7-r2, fix/japan-drive-count-icon-20261209, fix/japan-drive-count-icon-v2-20261209]
 permissions:
   contents: read
 concurrency:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/work/japan-drive-20261208-v7-r2'
+    if: github.repository_id == '1289722938' && (github.ref == 'refs/heads/work/japan-drive-20261208-v7-r2' || github.ref == 'refs/heads/fix/japan-drive-count-icon-20261209' || github.ref == 'refs/heads/fix/japan-drive-count-icon-v2-20261209')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -25,7 +25,7 @@ jobs:
       - name: Check Japan classification, admission, pagination and pricing
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive*.test.ts tests/japan-chassis-drive.test.ts tests/ajes-admitted-pricing.test.ts tests/ajes-empty-page-validation.test.ts tests/ajes-query-stability.test.ts tests/ajes-saved-source-fields.test.ts tests/japan-default-fuel.test.ts tests/japan-source-selection.test.ts tests/catalog-multiselect.test.ts
       - name: Keep source count failures separate from available Japan cards
-        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-count-unavailable.test.ts tests/ajes-source-count.test.ts tests/ajes-catalog-failure-diagnostic.test.ts
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-count-unavailable.test.ts tests/ajes-source-count.test.ts tests/ajes-source-count-display.test.ts tests/ajes-count-display.test.ts tests/ajes-catalog-count-continuation.test.ts tests/ajes-count-progressive.test.ts tests/japan-count-lifecycle.test.ts tests/ajes-catalog-failure-diagnostic.test.ts tests/japan-source-power.test.ts
       - name: Reproduce the reviewed chassis reference without network access
         run: |
           python3 -I -B scripts/encyclopedia/build-japan-drive-reference-20261208.py --check
@@ -45,6 +45,8 @@ jobs:
           JS
       - name: Check global drive selection, shared URL and browser Back
         run: node tests/browser/japan-drive.mjs
+      - name: Check matching count semantics and the shared drive icon
+        run: node tests/browser/japan-drive-count.mjs
       - name: Preserve Japan shared links, chassis multiselect and both filter themes
         run: node tests/browser/japan-shared-links.mjs
       - name: Upload exact candidate browser reports and screenshots
@@ -54,6 +56,7 @@ jobs:
           name: japan-drive-native-browser-evidence
           path: |
             artifacts/japan-drive/**
+            artifacts/japan-drive-count/**
             artifacts/japan-shared-links/**
           if-no-files-found: error
           retention-days: 14

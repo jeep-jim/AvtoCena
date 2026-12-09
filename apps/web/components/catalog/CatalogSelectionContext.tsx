@@ -3,7 +3,7 @@ import {CatalogChassisProvider} from './CatalogChassisContext';
 import {CatalogViewIcon} from './CatalogViewIcon';
 import {createContext,useContext,useState,useEffect,useRef,useCallback,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {ajesCountText,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
+import {ajesCountText,exactAjesCount,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 type ResultCount={queryKey:string;text:string;total?:number;summary?:AjesCountSummary|null};
 type SelectionContext={target:HTMLDivElement|null;setTarget:(target:HTMLDivElement|null)=>void;view:"grid"|"list";setView:(view:"grid"|"list")=>void};
 const Context=createContext<SelectionContext|null>(null);
@@ -74,8 +74,10 @@ function ResultCountProvider({children}:{children:ReactNode}){
  const [counts,setCounts]=useState<{value:ResultCount|null;byQuery:Map<string,ResultCount>}>({value:null,byQuery:new Map()});
  const set=useCallback((incoming:ResultCount)=>setCounts(current=>{
   const previous=current.byQuery.get(incoming.queryKey);
-  const summary=latestAjesCountSummary(previous?.summary,incoming.summary);
-  const value=summary?{...incoming,summary,text:ajesCountText(summary),total:exactAjesCount(summary)}:incoming;
+  const eligible=ajesCountForSelection(incoming.summary,incoming.queryKey);
+  const summary=latestAjesCountSummary(ajesCountForSelection(previous?.summary,incoming.queryKey),eligible);
+  const value=summary?{...incoming,summary,text:ajesCountText(summary),total:exactAjesCount(summary)}
+   :incoming.summary&&!eligible?{...incoming,summary:null,text:'',total:undefined}:incoming;
   const byQuery=new Map(current.byQuery);byQuery.delete(value.queryKey);byQuery.set(value.queryKey,value);
   while(byQuery.size>6)byQuery.delete(byQuery.keys().next().value!);
   return {value,byQuery};

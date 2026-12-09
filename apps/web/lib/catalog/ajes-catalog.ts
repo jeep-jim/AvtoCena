@@ -60,7 +60,7 @@ const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries
  shouldCache:value=>!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
 const countDigest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCountSummary>=>{
+export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCountSummary|null>=>{
  const params=normalizeJapanCatalogParams(JSON.parse(key));
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
@@ -68,7 +68,10 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
  const resolved=await resolvedCatalogQuery(JSON.stringify(params));
  const directoryComplete=!resolved.modelDirectoryUnavailable&&!resolved.makeDirectoryUnavailable;
  const q={...resolved.query};delete q.page;delete q.pageSize;delete q.sort;
- const sourceScopeComplete=directoryComplete&&ajesSourceScopeSupportsExactCount(q);
+ // Drive is entirely local and does not narrow the ordinary source SQL.
+ // Its source superset can prove zero, but a positive scalar cannot count it.
+ const sourceScopeQuery=q.drive?{...q,drive:undefined}:q;
+ const sourceScopeComplete=directoryComplete&&ajesSourceScopeSupportsExactCount(sourceScopeQuery);
  const snapshot=await readAjesPublicEvidenceSnapshot();
  const sourceDefinition=ajesQuery({...q,aggregate:'count'},snapshot.calculationIndex).sql;
  const local=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
@@ -97,13 +100,13 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   if(candidate.total!==0||candidate.stale||!sourceScopeComplete)return candidate;
   // Only a fresh zero over a complete candidate superset proves admitted zero.
   // Positive source totals remain separately labelled candidate evidence.
-  return readAjesCensusCount({params:{...params,market:'japan'},query:q,fields:[],snapshot,evidenceEpoch,sourceCount,
+  return readAjesCensusCount({params:{...params,market:'japan'},query:sourceScopeQuery,fields:[],snapshot,evidenceEpoch,sourceCount,
    read:async()=>{throw new AjesUnavailable('census_source_snapshot_unavailable');},rate:async()=>null,assertCurrent});
  },ip+'\0'+cacheKey);
  await assertCurrent();
- return result;
+ return q.drive&&result.upperBound?null:result;
 });
-export const readAjesCount=cache(async(key='{}'):Promise<number> => (await readAjesCountSummary(key)).total);
+export const readAjesCount=cache(async(key='{}'):Promise<number|null> => (await readAjesCountSummary(key))?.total??null);
 const directories=new DetailReadCache<any>({maxEntries:16,maxBytes:4*1024*1024,ttlMs:30*60000,concurrency:2,shouldCache:value=>!value.stale});
 export const readAjesMakes=cache(async(key='{}')=>{
  const params=normalizeJapanCatalogParams(JSON.parse(key));assertAjesJapanMarket(params.market);
@@ -191,7 +194,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const selectedSource=await readAjesSourceSelection(resolvedQuery,params,evidenceSnapshot);
  const query=selectedSource.query;
  const selectionIncomplete=modelDirectoryUnavailable||makeDirectoryUnavailable||selectedSource.selectionIncomplete;
- const sourceScopeUnproven=!ajesSourceScopeSupportsExactCount(query)||!selectedSource.sourceScopeComplete;
+ const sourceScopeUnproven=!ajesSourceScopeSupportsExactCount(query.drive?{...query,drive:undefined}:query)||!selectedSource.sourceScopeComplete;
  const sourceQuery=query;
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  measure?.('query-resolution',performance.now()-resolveStarted);
