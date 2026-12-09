@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "operation": "observe-restore-staging-lock",
+  "approvedSourceSha": "1858aa04408b7f07b9bbc7a56628a8e8e20126b2"
+}
