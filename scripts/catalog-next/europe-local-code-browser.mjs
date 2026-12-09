@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {isEuropeLocalProfile, europeLocalExactSourceProof, EUROPE_LOCAL_CODE_SCOPE,
   EUROPE_LOCAL_TIMING_POLICY, checkedEuropeLocalTarget, europeObservedTiming} from './europe-code-family.mjs';
+import {EUROPE_MODEL_SEARCH_RUNTIME} from './europe-model-search-code-scope.mjs';
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const need = (value, code) => {if (!value) throw Error('europe_code_browser_' + code);};
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -63,6 +64,39 @@ export async function readEuropeLocalFixtures({runtimeRoot, plan}) {
     passed:true,allPhotosPassed:true,reportSha256:hash(raw),cases:6,screenshots};
   need(europeLocalFixtureProofPassed(proof,plan),'proof'); return proof;
 }
+export const EUROPE_MODEL_SEARCH_LIVE_QUERIES = Object.freeze(['Yaris Cross','ярис кросс','Cross','кросс','Yaris','ярис']);
+
+/** Bounded evidence of the six owner-reported query variants on the exact
+ * existing cut. Only counts and identity/price digests are exported. */
+export function europeModelSearchLiveProofPassed(report) {
+  const cases=report?.modelSearchCases;
+  return report?.modelSearchRequired===true&&report?.modelSearchPassed===true
+    &&Array.isArray(cases)&&cases.length===6
+    &&cases.every((row,index)=>object(row)
+      &&same(Object.keys(row).sort(),['identitySha256','matchedRows','query','total'])
+      &&row.query===EUROPE_MODEL_SEARCH_LIVE_QUERIES[index]
+      &&Number.isSafeInteger(row.total)&&row.total>0
+      &&row.matchedRows===Math.min(24,row.total)&&digest(row.identitySha256))
+    &&cases[0].total===cases[1].total&&cases[0].identitySha256===cases[1].identitySha256
+    &&cases[2].total===cases[3].total&&cases[2].identitySha256===cases[3].identitySha256
+    &&cases[4].total===cases[5].total&&cases[4].identitySha256===cases[5].identitySha256
+    &&cases[2].total>cases[0].total&&cases[4].total>=cases[0].total;
+}
+
+/** Availability of a neighboring model is inventory-dependent. Record the
+ * actual aggregate groups without treating an absent car as a route failure. */
+export function europeRecommendationsLiveProofPassed(report) {
+  const counts=report?.recommendationCounts;
+  return report?.recommendationsRequired===true&&report?.recommendationsPassed===true&&object(counts)
+    &&same(Object.keys(counts).sort(),['crossMarketGroups','crossMarketRows','marketRows','marketTotal','partial','sameModel'])
+    &&['sameModel','marketRows'].every(key=>Number.isSafeInteger(counts[key])&&counts[key]>=1&&counts[key]<=4)
+    &&Number.isSafeInteger(counts.crossMarketGroups)&&counts.crossMarketGroups>=0&&counts.crossMarketGroups<=4
+    &&Number.isSafeInteger(counts.crossMarketRows)&&counts.crossMarketRows>=counts.crossMarketGroups
+    &&counts.crossMarketRows<=4*counts.crossMarketGroups
+    &&Number.isSafeInteger(counts.marketTotal)&&counts.marketTotal>=counts.sameModel+counts.marketRows+1
+    &&typeof counts.partial==='boolean';
+}
+
 export function europeLocalLiveAcceptancePassed(report, binding) {
   try {
     const target=checkedEuropeLocalTarget(binding.europeTarget);
@@ -73,6 +107,7 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && report.oracleSha256 === binding.oracleSha256 && digest(report.oracleSha256)
       && same(checkedEuropeLocalTarget(report.europeTarget),target)
       && same(checkedEuropePreservedTargets(report),checkedEuropePreservedTargets(binding))
+      && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
         'identityPassed','readOnlyBrowserFence','generationPinnedPassed','allPhotosPassed'].every(key => report[key] === true)
       && Number.isSafeInteger(report.galleryImageCount) && report.galleryImageCount>=2

@@ -1,4 +1,5 @@
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeReleaseBindingReady,checkedJapanDrivePageFillEuropeAcceptedPredecessor,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {isEuropeModelSearchProfile,europeModelSearchReleaseBindingReady,checkedEuropeModelSearchAcceptedPredecessor,EUROPE_MODEL_SEARCH_RUNTIME} from './europe-model-search-code-scope.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_RETAINED_RUNTIME, EUROPE_LOCAL_TIMING_POLICY, EUROPE_LOCAL_EXACT_SOURCE_PROOF, isEuropeLocalProfile, checkedEuropeServerTimingObservation} from './europe-code-family.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_RETAINED_RUNTIME, GEORGIA_LOCAL_TIMING_POLICY, GEORGIA_LOCAL_EXACT_SOURCE_PROOF, isGeorgiaLocalProfile, checkedGeorgiaServerTimingObservation} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_RETAINED_RUNTIME, GREEN_LOCAL_TIMING_POLICY, GREEN_LOCAL_EXACT_SOURCE_PROOF, isGreenLocalProfile, checkedGreenServerTimingObservation} from './green-local-code-scope.mjs';
@@ -96,6 +97,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   if(plan.runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
     need(isJapanDrivePageFillEuropeProfile(plan),'japan_page_fill_europe_profile');
     need(japanDrivePageFillEuropeReleaseBindingReady(),'japan_page_fill_europe_parent_acceptance_unbound');
+  }
+  if(plan.runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME){
+    need(isEuropeModelSearchProfile(plan),'europe_model_search_profile');
+    need(europeModelSearchReleaseBindingReady(),'europe_model_search_parent_acceptance_unbound');
   }
   storage ??= createChinaStateStorage();
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
@@ -283,6 +288,7 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     }
     need(current.runtimeSha === plan.retainedRuntime, 'retained_runtime_changed');
     if(isJapanDrivePageFillEuropeProfile(plan))checkedJapanDrivePageFillEuropeAcceptedPredecessor(current);
+    if(isEuropeModelSearchProfile(plan))checkedEuropeModelSearchAcceptedPredecessor(current);
     const {proof, ...data} = current;
     candidate = {...data, runtimeSha: plan.runtimeSha, imageId};
     validateChinaCodeTransition(candidate, current);

@@ -25,6 +25,7 @@ CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-europe-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # A new Europe feed is bound to one exact runtime by the reviewed controller.
+EUROPE_MODEL_SEARCH_RUNTIME = '34a543698df47a25dfbf9ea614c26b15b7d6814a'
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -266,7 +267,12 @@ class Session:
 
     def observe(self,params):
         if set(params) == {'runtimeShas'}:
-            allowed = ('d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863')
+            parent = 'd507e2cf1b5821d47497023e79150a45ea57a8af'
+            historical = (parent,'5750359b0f5b04584f96d239fce4158cd2a4a863')
+            successor = historical + (EUROPE_MODEL_SEARCH_RUNTIME,)
+            model_search = isinstance(EUROPE_MODEL_SEARCH_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_RUNTIME) \
+                and EUROPE_MODEL_SEARCH_RUNTIME != '0' * 40 and params['runtimeShas'] == list(successor)
+            allowed = successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

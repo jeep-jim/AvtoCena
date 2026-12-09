@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "task": "All-market model-family search and vehicle-card persistence/recommendations",
+  "localDate": "2026-12-09",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "final_native_committed_required_ci_and_application_publication_pending",
+  "ownerRequested": [
+    "All existing models searchable on every market and shared site search",
+    "ярис must include Yaris model family",
+    "ярис кросс",
+    "кросс",
+    "Changed vehicle characteristics must survive reload",
+    "Same-market and cross-market related offers must load"
+  ],
+  "baseRuntime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "preservedEuropeGeneration": {
+    "generationId": "gen_europe_48250285356_1",
+    "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+  },
+  "liveBefore": {
+    "mode": "actual_public_browser",
+    "city": "Новокузнецк",
+    "noOtherFilters": true,
+    "yarisCyrillic": {
+      "input": "ярис кросс",
+      "action": "Apply without checking a suggestion",
+      "resolvedMake": "Toyota",
+      "resolvedModel": "Yaris Cross",
+      "total": 286
+    },
+    "crossCyrillic": {
+      "input": "кросс",
+      "action": "Apply without checking a suggestion",
+      "multipleMatchingSuggestionsVisible": true,
+      "resolvedMake": "Aixam",
+      "resolvedModel": "Cross",
+      "total": 2,
+      "defect": "Free text silently selected the exact named model and its make, hiding other matching models"
+    },
+    "reportedCard": {
+      "mode": "actual_public_browser",
+      "id": "43a5981cebeaf7b761e939e8",
+      "city": "Новокузнецк",
+      "generationId": "gen_europe_48250285356_1",
+      "galleryPhotos": 25,
+      "recommendationError": "Не удалось загрузить похожие предложения.",
+      "staffEditControlVisible": false,
+      "productionWrites": 0
+    },
+    "ordinaryApiModelQueries": {
+      "version": 1,
+      "kind": "europe-model-search-public-before-v1",
+      "mode": "ordinary anonymous public GET, before search fix deployment",
+      "generationId": "gen_europe_48250285356_1",
+      "city": "Новокузнецк",
+      "queries": [
+        {
+          "query": "Yaris Cross",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:10 GMT",
+          "total": 286,
+          "returnedRows": 24,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 5154,
+          "identitySha256": "e392e86862f58695dcef1072d3df542cb62d53a429b760eaa517b9a26ae9c7d2"
+        },
+        {
+          "query": "ярис кросс",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:15 GMT",
+          "total": 0,
+          "returnedRows": 0,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 3767,
+          "identitySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "query": "Cross",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:19 GMT",
+          "total": 3864,
+          "returnedRows": 24,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 5113,
+          "identitySha256": "ff812f45999d31d10a7e0339d58ccea87921a4da26541b7981a5d09bdb6c77d5"
+        },
+        {
+          "query": "кросс",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:24 GMT",
+          "total": 0,
+          "returnedRows": 0,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 4603,
+          "identitySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "query": "Yaris",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:28 GMT",
+          "total": 767,
+          "returnedRows": 24,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 4285,
+          "identitySha256": "168fd5b089ee6854daa887975510533c09cf6c853189aeda78ebd5ddcca89300"
+        },
+        {
+          "query": "ярис",
+          "status": 200,
+          "httpDate": "Wed, 09 Dec 2026 13:45:32 GMT",
+          "total": 0,
+          "returnedRows": 0,
+          "responseGeneration": "gen_europe_48250285356_1",
+          "generationHeader": "gen_europe_48250285356_1",
+          "manifestHeader": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+          "partial": null,
+          "stale": null,
+          "elapsedMs": 3289,
+          "identitySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      ],
+      "requests": 6,
+      "productionMutations": 0,
+      "directSupplierRequests": 0,
+      "startedAt": "2026-12-09T13:45:06.285502+00:00",
+      "finishedAt": "2026-12-09T13:45:32.498958+00:00",
+      "completed": true,
+      "reportSha256": "2c49611d182c6f391b0dc0e224c8ef8263404489590572753e65dab12396275e"
+    }
+  },
+  "backendBefore": {
+    "mode": "offline_real_sqlite_reader_with_synthetic_rows_and_real_4905_model_directory",
+    "evidenceSha256": "d7e97e53c40d5aec8e0f5d9a0d5d7f21afe4016375574e488cc614003f1fafa9",
+    "cyrillicYarisMatches": 0,
+    "cyrillicCrossMatches": 0,
+    "latinYarisMatches": 1,
+    "latinCrossMatches": 4,
+    "inventoryOnlySuffixMissed": true,
+    "candidateCountLimit": 100
+  },
+  "deployment": {
+    "published": false,
+    "newSourceCapture": false,
+    "generationRebuild": false,
+    "sourceCommitted": true,
+    "sourceCommit": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+    "installed": false,
+    "liveAccepted": false,
+    "requiredCIStatus": "pending"
+  },
+  "resizeVerification": {
+    "runId": 48292792862,
+    "filesystem": {
+      "totalBytes": 248735383552,
+      "usedBytes": 83200397312,
+      "availableBytes": 165518209024,
+      "priorTotalBytes": 102916472832,
+      "totalBytesIncrease": 145818910720,
+      "priorAvailableBytes": 19697860608,
+      "availableBytesChange": 145820348416,
+      "sameTotalBytesAsPriorSnapshot": false,
+      "resizeConfirmed": true,
+      "futurePeakCapacityGuaranteed": false
+    },
+    "evidenceSha256": "fae99ed500808b5990bddad442149d68ca9626bd402635dadf9794552d36a522"
+  },
+  "reportedCard": {
+    "id": "43a5981cebeaf7b761e939e8",
+    "market": "europe",
+    "model": "Yaris Cross",
+    "generationId": "gen_europe_48250285356_1"
+  },
+  "localVerification": {
+    "sharedSearchBrowser": {
+      "mode": "controlled_actual_Chromium_fixture",
+      "passedCases": 68,
+      "viewports": [
+        390,
+        1440
+      ],
+      "markets": [
+        "europe",
+        "china",
+        "korea",
+        "uae",
+        "georgia",
+        "green",
+        "japan"
+      ],
+      "homepageEnter": true,
+      "reportSha256": "563d47fdea7c363a1d62ebe6ef8e558003e18033c0c5923ffb225779b85cd335",
+      "productionEvidence": false
+    },
+    "recommendations": {
+      "mode": "actual_route_with_local_Europe_Korea_SQLite_fixtures",
+      "passedTests": 9,
+      "networkRequests": 0,
+      "sameMarketAndCrossMarket": true,
+      "cityAndGenerationPreserved": true
+    },
+    "liveObserver": {
+      "mode": "offline_regression",
+      "passedTests": 9,
+      "modelQueries": [
+        "Yaris Cross",
+        "ярис кросс",
+        "Cross",
+        "кросс",
+        "Yaris",
+        "ярис"
+      ],
+      "recommendationProbe": "GET existing saved neighbor branches, no mutations",
+      "unchangedLimits": {
+        "siteRequests": 256,
+        "apiRequests": 32,
+        "elapsedMs": 240000
+      }
+    },
+    "savedCharacteristics": {
+      "mode": "actual editor, save route, storage CAS and leaf/metadata snapshot reader; synthetic auth/current source/customs, isolated local files; no live account or inventory",
+      "passedCases": 20,
+      "viewports": [
+        390,
+        1440
+      ],
+      "saveRequests": 14,
+      "editorialRequests": 2,
+      "explicitCalculateRequests": 10,
+      "ordinaryServerPricingCalls": 0,
+      "ordinaryCalculateRequests": 0,
+      "rateIndicatorRequests": 2,
+      "externalRequests": 0,
+      "pageErrors": [],
+      "hydrationErrors": [],
+      "serverErrors": [],
+      "reportSha256": "b8a83ec92855601052cf1f87568c12f3e640db5bad4ed219ff06d876f53ea978",
+      "productionWrites": 0,
+      "productionEvidence": false,
+      "sourceFreeze": {
+        "exactFiles": 21,
+        "reportSha256": "337e4f0acc17118b2bc5b259b3ec5ddebb54230a9542496953bf796577e52767",
+        "sourceReviewWorkingHead": "715c70abf08fc6ac3bae88f1ad2c98c7293b4deb",
+        "includedUnchangedInNative": "34a543698df47a25dfbf9ea614c26b15b7d6814a"
+      },
+      "independentReview": {
+        "passed": true,
+        "exactFiles": 21,
+        "blockingFindings": 0,
+        "reportSha256": "4674ff1a39b33e9d83588c9a9ff1da5e93b9d6d99318095b5f705b5acc14a69b",
+        "testsRerunByReviewer": false
+      },
+      "unitSuites": {
+        "finalFocusedPassed": 37,
+        "relatedExistingPassed": 16,
+        "failed": 0,
+        "skipped": 0,
+        "purePartialInput12IncludedInFocused37": true,
+        "webTypecheckExit": 0,
+        "engineTypecheckExit": 0
+      },
+      "unknownHybrid30MinutePowerPreserved": true,
+      "preliminaryPowerWarningPreserved": true,
+      "savedVersionCASPreserved": true,
+      "sellerPriceChangedRequiresExplicitRecalculation": true,
+      "historicalOverlappingRun": {
+        "mode": "actual editor, save route, storage CAS and leaf/metadata snapshot reader; synthetic auth/current source/customs, isolated local files; no live account or inventory",
+        "passedCases": 10,
+        "viewports": [
+          390,
+          1440
+        ],
+        "saveRequests": 6,
+        "explicitCalculateRequests": 6,
+        "ordinaryServerPricingCalls": 0,
+        "ordinaryCalculateRequests": 0,
+        "externalRequests": 0,
+        "pageErrors": [],
+        "hydrationErrors": [],
+        "serverErrors": [],
+        "reportSha256": "e4e0166715dec03d69ceb000b8a9fd1be57f52a88c26f7160eea97ebdaf887f2",
+        "reloadObservationMs": 750,
+        "productionWrites": 0,
+        "productionEvidence": false,
+        "unitSuites": {
+          "savedAndPreparedRoutePassed": 34,
+          "snapshotSharePdfCityPassed": 35,
+          "setsOverlap": true
+        },
+        "unknownHybrid30MinutePowerPreserved": true,
+        "savedVersionCASPreserved": true,
+        "sellerPriceChangedRequiresExplicitRecalculation": true
+      },
+      "currentAndHistoricalBrowserCasesAreNotAdditive": true
+    },
+    "backendBeforePersistencePatch": {
+      "focusedPassed": 66,
+      "existingReadersPassed": 93,
+      "legacyBrowserCasesPassed": 4,
+      "failures": 0,
+      "skipped": 0,
+      "webAndEngineTypesPassed": true,
+      "logsSha256": {
+        "avtocena-model-search-focused.tap": "a2b332ca7c74c62a2dc40187704d078024a477415595959fd7e93822b2d28b56",
+        "avtocena-model-search-existing-readers.tap": "9c5e711415981fd95efdad0f2de365318ca24f7899c4c99ff7879531349beb4f",
+        "avtocena-model-search-typecheck.log": "c73e4ebb872da2155f03e93dce17a67f34841b7217647e5cd4eb238698b94290",
+        "avtocena-model-search-controls.log": "bcf988e91b1275d913ab21f0f7f8abe80eb0e54512aae536dfa6f9f721c03651"
+      }
+    },
+    "actualCurrentLookup": {
+      "mode": "real_local_SQLite_fixture_and_actual_storage_handoff",
+      "passedTests": 3,
+      "markets": [
+        "china",
+        "green"
+      ],
+      "chinaCurrentShardLookupAdded": true,
+      "greenExistingLookupVerified": true,
+      "legacyFallbackCannotReviveMissingCurrentChinaRow": true
+    },
+    "exactNativeObserverBrowser": {
+      "mode": "loopback-next-fixture",
+      "runtimeSha": "e8a856dbbc1a74270deb1ed2ba67801385049da4",
+      "passedCases": 2,
+      "reportSha256": "2c4cf3e824ab7a1082cf08bfe641255df9eeb0958a26c8f703273652b5367823",
+      "productionRequests": 0,
+      "externalRequests": 0,
+      "realNextNavigation": true,
+      "realNativeGallery": true,
+      "cases": [
+        {
+          "name": "filtered_witness",
+          "apiRequests": 13,
+          "siteRequests": 124,
+          "modelSearchPassed": true,
+          "recommendationsPassed": true
+        },
+        {
+          "name": "source_page2",
+          "apiRequests": 13,
+          "siteRequests": 178,
+          "modelSearchPassed": true,
+          "recommendationsPassed": true
+        }
+      ],
+      "historicalPreparationOnly": true,
+      "supersededByFinalNative": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+      "notFinalCandidateRequiredCIGate": true
+    },
+    "combinedSourceAndController": {
+      "runtimeSha": "715c70abf08fc6ac3bae88f1ad2c98c7293b4deb",
+      "realGitSourceAndPricingPassed": true,
+      "sourcePaths": 62,
+      "pricingPaths": 634,
+      "wholeFilePricingRestorations": 6,
+      "focusedAndHistoricalJsPassed": 53,
+      "pythonHostPassed": 14,
+      "mandatoryChangedNativeUnitFiles": 22,
+      "nativeUnitSelectionFiles": 138,
+      "nativeUnitSelectionOnly": true,
+      "reportSha256": "3aba73a641239409502171a6508d6e8d0e7b8f7ccc4383007d54300efe8ff483",
+      "historicalPreparationOnly": true,
+      "supersededByFinalNative": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+      "notFinalCandidateRequiredCIGate": true
+    }
+  },
+  "recommendationCause": {
+    "mode": "d507_handler_offline_reproduction",
+    "europePreparedCutStatus": 400,
+    "greenPreparedCutStatus": 400,
+    "koreaPreparedCutStatus": 200,
+    "fix": "Allow the existing Europe and Green generation formats to reach the already existing saved loaders"
+  },
+  "concurrency": {
+    "latestMergedController": "38d2da0f9b30c0f603c600d930f4046871c8f5ea",
+    "candidateJapanRuntime": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "acceptedPredecessorForNewRelease": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "preserveConcurrentChanges": true,
+    "predecessorRelease": {
+      "runId": 48301528707,
+      "status": "failed_before_reservation_or_publication",
+      "completed": false,
+      "published": false,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-09T12:42:27.637Z",
+      "failure": "china_code_app_image_cleanup_pending",
+      "phase": "host_prepare",
+      "diagnosticCode": "china_host_operation_failed",
+      "specificCauseEstablished": false
+    },
+    "selectedRetainedRuntime": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "candidateJapanRuntimeAccepted": true,
+    "nextReleaseStrategy": "Final reviewed native successor of accepted575, with its independently checked new4c38 image retained; no source or generation refresh for these user-requested fixes.",
+    "predecessorRetry": {
+      "runId": 48308486055,
+      "jobId": 148319042678,
+      "marker": "aa9056a3294699e3417ff951f70cdd13736e58b5",
+      "approvedController": "91c4e789bcf60a268c0ddd36dd30a6c173cab48a",
+      "status": "accepted",
+      "acceptedImage": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+      "note": "New build; failed CODE135 image is not an accepted rollback image.",
+      "completed": true,
+      "published": true,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-09T13:46:58.410Z",
+      "allSevenDataCountersZero": true,
+      "cycleSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+      "imageReceiptSha256": "1f35a41d6418fe25d98a7221e71dbf25604c009d45fbdbd2bf03e74eeaea701a",
+      "rootCoreProofSha256": "0e143cbf45481503f7dbcd1f0ca977cdb0e0335bf4a97330ebae322b5f81b273",
+      "browserAudit": "completed; actual ZIP, source/image/fixture bindings and approved JS/Python live predicates verified",
+      "independentAcceptanceAudit": {
+        "evidenceSha256": "3468ce2c8f0ad7cd59a03f828e3af873dabece4053c9c4a96ae585a48a2dad8b",
+        "artifactId": 16289549301,
+        "artifactZipBytes": 13412,
+        "artifactZipSha256": "2a346df1a95f4a14226015aa67bcd324599ce89564e04c109a60d52376735a8b",
+        "artifactZipCrcVerified": true,
+        "exactExpectedFiles": true,
+        "artifactReportEqualsTerminalStdout": true,
+        "imageReceiptEqualsImageReadyStdout": true,
+        "sourceProofPassed": true,
+        "pricingProofPassed": true,
+        "sourceRows": 24,
+        "fixtureProofsEqualActualImageReceipt": true,
+        "allBrowserPngsFullyDecoded": 28,
+        "approvedJsEuropeLivePassed": true,
+        "approvedJsJapanSharedLinksLivePassed": true,
+        "approvedJsJapanDriveLivePassed": true,
+        "approvedPythonEuropeLivePassed": true,
+        "approvedPythonJapanSharedLinksLivePassed": true,
+        "approvedPythonJapanDriveLivePassed": true,
+        "preservedFiveTargetsMatchPriorVerifiedSnapshot": true,
+        "chinaManifestMatches": true,
+        "europeLive": {
+          "passed": true,
+          "apiRequests": 7,
+          "siteRequests": 138,
+          "elapsedMs": 14361,
+          "checkedAt": "2026-12-09T13:44:39.191Z",
+          "productionMutations": 0,
+          "directSupplierApiRequests": 0,
+          "unexpectedRequests": 0,
+          "galleryImageCount": 14,
+          "galleryViewports": [
+            390,
+            1440
+          ],
+          "backNavigationPassed": true,
+          "detailClickAttempts": 1
+        },
+        "hostCleanup": {
+          "completed": true,
+          "retiredContainers": 1
+        },
+        "appImageCleanup": {
+          "completed": true,
+          "status": "removed",
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+          "imageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693"
+        },
+        "cycleDataCountersScope": "Seven zero counters belong to the publication cycle; ordinary live browser/image requests are separate.",
+        "auditLimits": {
+          "privateHostAcceptanceReceiptNotExportedInAggregate": true,
+          "rawOracleNotIndependentlyExported": true,
+          "oracleComparedAcrossAllThreeLiveReports": true,
+          "dockerArchiveNotDownloadedByAuditor": true,
+          "hostPayloadDeletionCountsNotExportedInCycle": true,
+          "postCodePhysicalInventoryNotProbedByAuditor": true,
+          "noSeparateCI390ArtifactDownload": true,
+          "nextModelSearchEditorialDraftFixNotIncludedIn575": true
+        },
+        "newProductionOrSupplierRequestsByAuditor": 0,
+        "remoteMutationsByAuditor": 0
+      }
+    },
+    "publicAvailabilityDuringPredecessorRetry": {
+      "version": 1,
+      "kind": "public-health-observation-v1",
+      "url": "https://avtocena.com/api/health",
+      "method": "GET",
+      "requests": 1,
+      "observedAt": "2026-12-09T13:43:47.192865+00:00",
+      "httpDate": "Wed, 09 Dec 2026 13:43:52 GMT",
+      "status": 200,
+      "ok": true,
+      "releaseSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "authenticated": false,
+      "mutation": false,
+      "releaseAcceptance": false,
+      "reportSha256": "932911647bdd89ee14ba5d26c157da7aeab8dcc6ff099403fc9cbd04d3f3bc7a"
+    }
+  },
+  "nativeCandidate": {
+    "runtimeSha": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+    "runtimeTree": "d4f795cd18249c5911041200232475446dd833ae",
+    "parentRuntime": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "changedFiles": 50,
+    "changedFileContentBytes": 951733,
+    "branch": "fix/catalog-model-search-editorial-20261209",
+    "canonicalDiffSha256": "1074c405b1cea2bc756932ae5b4ad430b24d0b65e831db280116381613232423",
+    "manifestSha256": "1db473defff5e99d780ce0e7cb7afc0ab273d4359fa3ddf0cb2faba9fb6a6a99",
+    "sourceCommitted": true,
+    "exactFetchedCommitVerified": true,
+    "requiredCIStatus": "pending",
+    "applicationPublicationStatus": "pending",
+    "installed": false,
+    "liveAccepted": false,
+    "includesFinalEditorialAndPartialSave": true,
+    "sourceOnlyPublicationIsNotApplicationAcceptance": true
+  },
+  "knownLimits": {
+    "productionStaffSaveNotExecuted": true,
+    "savedNeighborJapanUsesExistingPartialStatus": true,
+    "allPresentModelRowsCoveredBySharedInventoryDiscoveryNotClaimedAsFullLiveInventoryCensus": true,
+    "finalCandidateApplicationNotInstalled": true,
+    "noImmediateListingOrFilterIndexRebuildClaim": true,
+    "syntheticBrowserIsNotProductionStaffSave": true,
+    "noAdditionalSourceOrPricingGenerationPrepared": true
+  },
+  "priorUnpublishedNativeCandidates": [
+    {
+      "runtimeSha": "e8a856dbbc1a74270deb1ed2ba67801385049da4",
+      "runtimeTree": "0b45d77e1f75c09a8806a0ae2a8946c130bb74cf",
+      "parentRuntime": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+      "changedFiles": 39,
+      "branch": "fix/catalog-model-search-saved-parameters-20261209",
+      "installed": false,
+      "canonicalDiffSha256": "838f2ebdfd8ca7fa084d532af23b6b95135e044d4469b7d1e943f6a89db4c890",
+      "manifestSha256": "1ba27317134d08b0b42be3e7917e4459e6bcb0119964b9d9b8bd78b280b10a25",
+      "independentReview": {
+        "passed": true,
+        "exactFiles": 39,
+        "parentTreeBlobsAndModesVerified": true,
+        "recommendationsAndPreparedSaveHandoffReviewed": true
+      },
+      "sourceCommitted": true,
+      "applicationDeployed": false
+    },
+    {
+      "runtimeSha": "715c70abf08fc6ac3bae88f1ad2c98c7293b4deb",
+      "runtimeTree": "0b45d77e1f75c09a8806a0ae2a8946c130bb74cf",
+      "parentRuntime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "changedFiles": 62,
+      "branch": "fix/catalog-model-search-combined-20261209",
+      "canonicalDiffSha256": "90680cd15aef50aaa799f30e5aa1b2a287cef6a1c12537fd77974599f61c0bc0",
+      "manifestSha256": "67c26476bdd21caa37a34c947a26f0bf6f0b3fd8b91cf7659c71bef9c638c855",
+      "sameReviewedTreeAsPriorCandidate": true,
+      "includesReviewedJapan575Changes": true,
+      "additionalJapanPathsByteEqual575": 23,
+      "installed": false,
+      "supersededByAdditionalEditorialScope": true,
+      "sourceCommitted": true,
+      "applicationDeployed": false,
+      "status": "superseded_by_final_editorial_and_partial_save_candidate"
+    }
+  ],
+  "hostDiagnostic": {
+    "runId": 48306416717,
+    "jobId": 148311871065,
+    "status": "success",
+    "approvedSourceSha": "d3be04559ea0b79a268e84abaf7738e2c51a0177",
+    "markerSha": "687b26d0a2c62a1f67c7d166c8854b82cbec21af",
+    "reportSha256": "38b5dd40658ed6d4df62f61345314a88f1d663b1cd59ed7cdb962e05c4918fee",
+    "artifactSha256": "323d461c99b6bebfab00601adc0cf521ebce382e188303795cfd3c7808b2e35e",
+    "host": {
+      "version": 1,
+      "kind": "runtime-coordination-locks-readonly-v1",
+      "completed": true,
+      "locksReady": false,
+      "locks": [
+        {
+          "label": "runtime_change",
+          "status": "present",
+          "reason": "verified",
+          "errno": null,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": true,
+          "rootOwned": true,
+          "singleLink": true,
+          "writableByOthers": false
+        },
+        {
+          "label": "staging_prepare",
+          "status": "missing",
+          "reason": "missing",
+          "errno": 2,
+          "parentStable": true,
+          "identityStable": true,
+          "regular": null,
+          "rootOwned": null,
+          "singleLink": null,
+          "writableByOthers": null
+        }
+      ],
+      "fileBodiesRead": 0,
+      "filesystemWrites": 0,
+      "lockAcquisitions": 0,
+      "dockerRequests": 0,
+      "providerRequests": 0,
+      "serviceCommands": 0,
+      "releaseAuthority": false,
+      "writerQuiescenceVerified": false,
+      "errorCode": null
+    },
+    "interpretation": "The staging coordination file is missing at observation time; the exact historical Python exception of CODE135 remains unexported. Normal image preparation opens this fixed file without O_CREAT.",
+    "repairStatus": "completed_by_concurrent_verified_run",
+    "repairExecuted": true,
+    "ourDuplicateBootstrapInvoked": false,
+    "repairRun": {
+      "runId": 48308082722,
+      "jobId": 148317652132,
+      "status": "success",
+      "approvedSourceSha": "1858aa04408b7f07b9bbc7a56628a8e8e20126b2",
+      "markerSha": "91c4e789bcf60a268c0ddd36dd30a6c173cab48a",
+      "reportSha256": "070d7008dc4d3ae1cfa524058d0d6ba06fcad1a988968e14ef9696ec0c715a21",
+      "artifactSha256": "de564360dc13f2f2fb0260d62fb7919e1288f68ae186fc3728df3a9957a22750",
+      "auditSha256": "1b97bdb42e33f2996e6bc5dd1fc60f512eff300d050991e5a30adcdddf3bff77",
+      "host": {
+        "atomicProcSnapshotClaimed": false,
+        "bootConfigBeforeMissing": true,
+        "bootConfigCreated": 1,
+        "completed": true,
+        "dataChanges": 0,
+        "errno": null,
+        "errorCode": null,
+        "healthAfter": true,
+        "healthBefore": true,
+        "healthPreflight": true,
+        "image": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+        "kind": "fixed-staging-lock-bootstrap-v1",
+        "locksUnchanged": true,
+        "otherHostFileWrites": 0,
+        "procAfter": {
+          "fds": 8197,
+          "processes": 256,
+          "runtimeMatches": 1,
+          "stagingMatches": 1,
+          "threads": 465,
+          "vanished": 1
+        },
+        "procBefore": {
+          "fds": 8195,
+          "processes": 256,
+          "runtimeMatches": 0,
+          "stagingMatches": 0,
+          "threads": 465,
+          "vanished": 1
+        },
+        "processSignals": 0,
+        "runtime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "runtimeBeforeMissing": false,
+        "runtimeChanges": 0,
+        "runtimeLockHeld": true,
+        "runtimeLockPreserved": true,
+        "runtimeUnchanged": true,
+        "serviceCommands": 0,
+        "stagingBeforeMissing": true,
+        "stagingLockCreated": 1,
+        "stagingLockHeld": true,
+        "supplierRequests": 0,
+        "version": 1,
+        "writerQuiescenceVerifiedByThisScript": false
+      }
+    }
+  },
+  "editorialModalFollowup": {
+    "status": "implemented_independently_reviewed_awaiting_application_publication",
+    "mode": "source_review_not_production_staff_write",
+    "savePath": "/api/catalog/offer/[id]/editorial",
+    "fields": [
+      "bodyType",
+      "drive",
+      "transmission",
+      "color",
+      "sellerPrice",
+      "title",
+      "photos",
+      "status"
+    ],
+    "cause": "Versioned editorial storage is written, but ordinary prepared detail/display branches return immutable generation fields before applying the latest editorial entry.",
+    "requirements": [
+      "Preserve immutable generation identity and guards",
+      "Apply bounded local editorial display changes to detail and metadata",
+      "Invalidate stale quote when changed price or calculation-relevant fields no longer match",
+      "No ordinary supplier, FX, customs, or knowledge write",
+      "Preserve authentication and CAS",
+      "Real save/reload fixture checks before final native freeze"
+    ],
+    "deployed": false,
+    "baselineReproduction": {
+      "mode": "synthetic local source reproduction, not production staff edit",
+      "native": "715c70abf08fc6ac3bae88f1ad2c98c7293b4deb",
+      "reportSha256": "0af4ae469362cf5ebc6ac3d2c2a0475eaffe3e32c80ab0c7d8ca3b96b24324bf",
+      "actualSqliteMarkets": [
+        "europe",
+        "green",
+        "georgia"
+      ],
+      "editorialRecordsWritten": 3,
+      "staleVersionRefused": true,
+      "preparedRowsStillUnchanged": true,
+      "bodyContextPureCases": 6,
+      "bodyChangeReusedOldQuote": true,
+      "externalRequests": 0,
+      "productionRequests": 0
+    },
+    "scopeLimit": "Ordinary detail/metadata and subsequent explicit calculation/save; do not claim immediate rebuilding of listing/filter indexes or recovery of unknown provider originals from a generation containing baked editorial overrides.",
+    "design": {
+      "immutableReaderUnmodified": true,
+      "displayCopyAfterVerifiedGuard": true,
+      "exactEditorialIdentity": true,
+      "noGuardGrantedToModifiedDisplayCopy": true,
+      "frozenQuoteInvalidatedOnSellerPriceOrBodyChange": true,
+      "manualDraftAndCasVersionPreserved": true,
+      "explicitCalculateAndSaveUseCurrentEditorialInputs": true,
+      "sharedBrowserDriver": "tests/browser/prepared-saved-calculation.mjs",
+      "latestEditorialRead": "request-local fresh local read required; no process TTL reliance for immediate reload"
+    },
+    "verifiedBehavior": {
+      "freshRequestEditorialSnapshotBypassesProcessTTL": true,
+      "originalImmutableReaderRecordAndGuardsPreserved": true,
+      "modifiedPresentationCopyReceivesNoGuard": true,
+      "exactIdentityBeforeOverlay": true,
+      "hiddenOrArchivedBlockedBeforeExplicitLeafAndMetadataPaths": true,
+      "anonymousEditFlagDoesNotDetachPreparedReader": true,
+      "sellerCurrencyAndBodyChangesInvalidateIncompatibleQuote": true,
+      "bodyOverrideAddRemoveAndBakedResetChecked": true,
+      "unknownBakedOriginalNotInvented": true,
+      "explicitCalculateAndSaveUseSameFreshSnapshot": true,
+      "legacyJsonLdUsesFreshIdentityAndStatus": true,
+      "ordinaryPreparedPricingCalls": 0,
+      "localVerificationSection": "localVerification.savedCharacteristics"
+    },
+    "scopeOrigin": "Additional source-confirmed issue; the owner clarified that the original non-persistence report concerned the right calculation/parameters block."
+  },
+  "partialCharacteristicsFollowup": {
+    "status": "implemented_independently_reviewed_awaiting_application_publication",
+    "causeType": "preexisting_restriction_not_new_regression",
+    "reportedCardRelevance": "The owner-reported right calculation/parameters block has no 30-minute power value on the supplied hybrid card; the previous save button required a completed calculation, even when only known year/engine/power/fuel characteristics were edited.",
+    "sourceConfirmedBlocks": [
+      "Inline save disabled without calculation result",
+      "cleanSavedDraft requires complete validateCustomerParameters",
+      "save route requires calculation ok",
+      "priced matchingSavedCalculation requires positive totalRub"
+    ],
+    "design": [
+      "Separate strictly validated partial draft record with calculation null, no quote context",
+      "Same identity/latest/archive/CAS flow; no second competing latest store",
+      "Keep priced matcher and full engine validator strict",
+      "Preserve unknown inputs as empty",
+      "Restore draft and version through ordinary detail/metadata without fresh pricing",
+      "Do not turn incomplete facts into a ready public quote or publish unvalidated donor knowledge"
+    ],
+    "requiredChecks": [
+      "Real hybrid partial save -> reload -> second save",
+      "Stale revision rejects with409",
+      "Explicit complete calculation replaces draft-only state under same CAS",
+      "Unknown30-minute power stays empty",
+      "Invalid supplied numeric/enumerated/date values refused",
+      "No ordinary GET pricing/knowledge/source calls"
+    ],
+    "deployed": false,
+    "storageContract": {
+      "latestKey": "Existing per-offer calculation/edit key; no competing second latest store",
+      "editorialEditMatcher": "Exact offer identity and validated edit revision; both draft-only and priced records retain their CAS version",
+      "pricedMatcher": "Existing positive-price calculation matcher retained",
+      "partialQuote": null,
+      "partialQuoteContext": null,
+      "completeArchive": "Preserved immutable records",
+      "previewInvalidation": "Same latest/archive CAS counter plus a per-offer identity/revision/version barrier inside preview-index CAS; late publish and late invalidation cannot replace a newer edit",
+      "estimatedPower": "An incomplete edit does not remove the existing estimate warning",
+      "requiredZeroSideEffects": {
+        "customs": 0,
+        "fx": 0,
+        "knowledgeWrite": 0,
+        "pricedPreviewPublish": 0
+      },
+      "verificationStatus": "verified by final actual route/storage/leaf and two-worker CAS fixtures; see localVerification.savedCharacteristics",
+      "sideEffectScope": "The zero pricing/knowledge/preview-publication requirements apply to incomplete draft-only saves; explicit completed calculations retain the existing pricing path."
+    },
+    "pureInputValidation": {
+      "mode": "local pure validation and actual offerParameterDraft boundary; not complete browser or production save",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        {
+          "path": "apps/web/lib/catalog/partial-saved-calculation-input.ts",
+          "afterSha256": "db588bd68ad70ff3f62ddcca547ed0d23229925ac1976ad8f6dce164c6d63ad5"
+        },
+        {
+          "path": "tests/partial-saved-calculation-input.test.ts",
+          "afterSha256": "80752cabdd96cd8bd8ac526a49e0b32b8b7e86765442908b536ef22bee7e02e7"
+        }
+      ],
+      "strictEngineValidatorChanged": false,
+      "actualOwnerVisibleValuesPreservedWithoutInferringMissingMeasurements": true,
+      "unknownFuelSentinelFromActualInitialDraftHandled": true,
+      "russianFieldErrors": true
+    },
+    "previewOrdering": {
+      "status": "verified_with_two_real_route_worker_interleavings",
+      "confirmedRace": "Delayed preceding full-quote preview can arrive after newer draft-only edit",
+      "design": "Monotonic per-offer editRevision in same latest/archive/CAS plus one bounded exact-identity revision barrier per offer in preview index",
+      "noUnboundedVersionHistory": true,
+      "oldPricedMatcherKept": true,
+      "revisionAssignedBeforeArchive": true,
+      "latestArchiveAndResponseRevisionEqual": true,
+      "legacyMissingRevisionMeansZero": true,
+      "malformedOwnRevisionRejected": true,
+      "foreignIdentityRejected": true,
+      "latePricePublishAfterPartialCannotReviveQuote": true,
+      "lateInvalidationAfterNewFullSaveCannotDeleteNewQuote": true,
+      "previewIndexWriteLimitBytes": 8388608,
+      "independentReviewSha256": "4674ff1a39b33e9d83588c9a9ff1da5e93b9d6d99318095b5f705b5acc14a69b"
+    }
+  },
+  "priorCandidatePublicationMeaning": "The listed historical native candidates were committed source revisions but never installed; unpublished here refers to application publication, not absence of a commit.",
+  "currentAcceptedApplication": {
+    "runId": 48308486055,
+    "runNumber": 136,
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+    "imageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+    "finishedAt": "2026-12-09T13:46:58.410Z",
+    "status": "accepted",
+    "retainedRuntimeFromAcceptedCycle": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "retainedImageRequiredByApprovedController": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+    "currentRollbackPrivateStateIndependentlyExported": false,
+    "nextModelSearchEditorialDraftFixIncluded": false
+  },
+  "ownerClarification": {
+    "reportedEditor": "Right calculation and parameters block (InlineOfferParameters)",
+    "reportedFields": [
+      "year",
+      "engineCc",
+      "powerHp",
+      "fuel"
+    ],
+    "editorialModalIssueOrigin": "Additional source-confirmed adjacent save/read path, not the editor originally reported by the owner",
+    "adjacentEditorialFixAuthorized": true
+  },
+  "baseRuntimeRole": "Original production baseline for the reported defects; the final committed candidate has accepted575 as its sole parent."
+}

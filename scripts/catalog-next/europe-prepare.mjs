@@ -1,4 +1,5 @@
 import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
+import {isEuropeModelSearchProfile,EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN,EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF,europeModelSearchBindingReady,verifyEuropeModelSearchPricingProjection} from './europe-model-search-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF,japanDrivePageFillEuropeBindingReady,verifyJapanDrivePageFillEuropePricingProjection} from './japan-drive-page-fill-europe-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
@@ -30,9 +31,10 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readEuropePlans(root) {
   const [plan,publishedServingCodePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const successor=isJapanDrivePageFillEuropeProfile(publishedServingCodePlan);
+  const searchSuccessor=isEuropeModelSearchProfile(publishedServingCodePlan);
+  const successor=searchSuccessor||isJapanDrivePageFillEuropeProfile(publishedServingCodePlan);
   if(successor)unwrapEuropeServingPlan(publishedServingCodePlan);
-  const codePlan=successor?JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:publishedServingCodePlan;
+  const codePlan=searchSuccessor?EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN:successor?JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:publishedServingCodePlan;
   need(plan?.version === 1 && plan.market === 'europe' && plan.minimumYear === null && plan.intervalHours === 48
     && isEuropeLocalProfile(codePlan) && plan.runtimeSha === codePlan.runtimeSha && plan.runtimeTree === codePlan.runtimeTree
     && plan.retainedRuntime === codePlan.retainedRuntime
@@ -40,10 +42,18 @@ export async function readEuropePlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateEuropeCompleteSourceReference(plan.bootstrapSourceArchive);
   // Europe starts with this exact reviewed runtime. Previous unrelated market
   // profiles are neither source authority nor compatible Europe readers.
-  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:successor?[plan.runtimeSha,publishedServingCodePlan.runtimeSha]:[plan.runtimeSha]};
+  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:searchSuccessor
+    ?[plan.runtimeSha,EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN.runtimeSha,publishedServingCodePlan.runtimeSha]
+    :successor?[plan.runtimeSha,publishedServingCodePlan.runtimeSha]:[plan.runtimeSha]};
 }
 
 export function europeServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===3){
+    need(europeModelSearchBindingReady()&&runtimeShas[0]===EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN.runtimeSha
+      &&runtimeShas[1]===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.retainedRuntime
+      &&runtimeShas[2]===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
+    return {runtimeShas:[...runtimeShas]};
+  }
   if(Array.isArray(runtimeShas)&&runtimeShas.length===2){
     need(japanDrivePageFillEuropeBindingReady()&&runtimeShas[0]===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.retainedRuntime
       &&runtimeShas[1]===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
@@ -78,6 +88,11 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
       '--depth=6','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await verifyJapanDrivePageFillEuropePricingProjection({git,plan:servingCodePlan});
+  }
+  if(isEuropeModelSearchProfile(servingCodePlan)){
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=6','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+    await verifyEuropeModelSearchPricingProjection({git,plan:servingCodePlan});
   }
   need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
   await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

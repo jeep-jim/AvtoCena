@@ -51,6 +51,9 @@ EUROPE_LOCAL_RUNTIME = 'd507e2cf1b5821d47497023e79150a45ea57a8af'
 KOREA_REVIEWED_EUROPE_SERVING_CHAIN = KOREA_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN + (EUROPE_LOCAL_RUNTIME,)
 JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME = '5750359b0f5b04584f96d239fce4158cd2a4a863'
 KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN = KOREA_REVIEWED_EUROPE_SERVING_CHAIN + (JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME,)
+# Frozen separately for the exact model-search child of accepted Europe.
+EUROPE_MODEL_SEARCH_RUNTIME = '34a543698df47a25dfbf9ea614c26b15b7d6814a'
+KOREA_REVIEWED_MODEL_SEARCH_SERVING_CHAIN = KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
 KOREA_REVIEWED_GALLERY_SERVING_CHAIN = KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
@@ -298,6 +301,7 @@ class Session:
             # This observes a serving runtime, never selects a pricing context.
             gallery = isinstance(GEORGIA_GALLERY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_GALLERY_RUNTIME) and params['runtimeShas'] == list(KOREA_REVIEWED_GALLERY_SERVING_CHAIN)
             drive_count = isinstance(JAPAN_DRIVE_COUNT_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COUNT_RUNTIME) and params['runtimeShas'] == list(KOREA_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN)
+            model_search = isinstance(EUROPE_MODEL_SEARCH_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_RUNTIME) and EUROPE_MODEL_SEARCH_RUNTIME != '0' * 40 and params['runtimeShas'] == list(KOREA_REVIEWED_MODEL_SEARCH_SERVING_CHAIN)
             page_fill_europe = isinstance(JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME) and JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME != '0' * 40 and params['runtimeShas'] == list(KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN)
             europe = isinstance(EUROPE_LOCAL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_LOCAL_RUNTIME) and EUROPE_LOCAL_RUNTIME != '0' * 40 and params['runtimeShas'] == list(KOREA_REVIEWED_EUROPE_SERVING_CHAIN)
             drive_page_fill = isinstance(JAPAN_DRIVE_PAGE_FILL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_PAGE_FILL_RUNTIME) and params['runtimeShas'] == list(KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN)
@@ -309,8 +313,8 @@ class Session:
             presentation = params['runtimeShas'] == list(KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(KOREA_REVIEWED_GEORGIA_SERVING_CHAIN)
             green = params['runtimeShas'] == list(KOREA_REVIEWED_GREEN_SERVING_CHAIN)
-            allowed = KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN if page_fill_europe else KOREA_REVIEWED_EUROPE_SERVING_CHAIN if europe else KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN if drive_page_fill else KOREA_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN if drive_count else KOREA_REVIEWED_GALLERY_SERVING_CHAIN if gallery else KOREA_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else KOREA_REVIEWED_JAPAN_SERVING_CHAIN if japan else KOREA_REVIEWED_FILTER_SERVING_CHAIN if filters else KOREA_REVIEWED_UI_SERVING_CHAIN if ui else KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
-            count = 13 if page_fill_europe else 12 if europe else 12 if drive_page_fill else 11 if drive_count else 10 if gallery else 10 if drive else 9 if recommendations else 8 if japan else 7 if filters else 6 if ui else 5 if presentation else 4 if georgia else 3 if green else 2
+            allowed = KOREA_REVIEWED_MODEL_SEARCH_SERVING_CHAIN if model_search else KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN if page_fill_europe else KOREA_REVIEWED_EUROPE_SERVING_CHAIN if europe else KOREA_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN if drive_page_fill else KOREA_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN if drive_count else KOREA_REVIEWED_GALLERY_SERVING_CHAIN if gallery else KOREA_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else KOREA_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else KOREA_REVIEWED_JAPAN_SERVING_CHAIN if japan else KOREA_REVIEWED_FILTER_SERVING_CHAIN if filters else KOREA_REVIEWED_UI_SERVING_CHAIN if ui else KOREA_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else KOREA_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else KOREA_REVIEWED_GREEN_SERVING_CHAIN if green else KOREA_REVIEWED_SERVING_PAIR
+            count = 14 if model_search else 13 if page_fill_europe else 12 if europe else 12 if drive_page_fill else 11 if drive_count else 10 if gallery else 10 if drive else 9 if recommendations else 8 if japan else 7 if filters else 6 if ui else 5 if presentation else 4 if georgia else 3 if green else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

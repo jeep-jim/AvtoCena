@@ -1,4 +1,5 @@
 import {japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {europeModelSearchBindingReady,EUROPE_MODEL_SEARCH_RUNTIME} from './europe-model-search-code-scope.mjs';
 import {japanDriveCountBindingReady,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF} from './japan-drive-count-code-scope.mjs';
 import {japanDrivePageFillBindingReady,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -15,7 +16,8 @@ export const JAPAN_DRIVE_CITY='Владивосток';
 export const JAPAN_DRIVE_PAGE_FILL_CITY='Новокузнецк';
 export function japanDrivePageFillLiveRuntime(runtimeSha){
  return japanDrivePageFillBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha
-  ||japanDrivePageFillEuropeBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha;
+  ||japanDrivePageFillEuropeBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha
+  ||europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME;
 }
 export const japanDriveLiveCity=runtimeSha=>japanDrivePageFillLiveRuntime(runtimeSha)?JAPAN_DRIVE_PAGE_FILL_CITY:JAPAN_DRIVE_CITY;
 export const JAPAN_DRIVE_FIXTURE_FLAGS=Object.freeze(['candidateClassification','sourcePriority','ambiguousUnknown','twoWheelExclusion','manualPriority','noChassis','filterRoundTrip','sharedUrl','city','back']);

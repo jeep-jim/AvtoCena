@@ -67,6 +67,9 @@ GEORGIA_EUROPE_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_COUNT_SERVING_CHAIN + (EUROPE
 JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME = '5750359b0f5b04584f96d239fce4158cd2a4a863'
 GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN = GREEN_EUROPE_SERVING_CHAIN + (JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME,)
 GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN = GEORGIA_EUROPE_SERVING_CHAIN + (JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME,)
+EUROPE_MODEL_SEARCH_RUNTIME = '34a543698df47a25dfbf9ea614c26b15b7d6814a'
+GREEN_MODEL_SEARCH_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
+GEORGIA_MODEL_SEARCH_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
 GREEN_GALLERY_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
 GEORGIA_GALLERY_SERVING_CHAIN = GREEN_GALLERY_SERVING_CHAIN[1:]
@@ -315,6 +318,8 @@ class Session:
         drive_count_chain = GEORGIA_JAPAN_DRIVE_COUNT_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COUNT_SERVING_CHAIN
         drive_count = isinstance(JAPAN_DRIVE_COUNT_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COUNT_RUNTIME) and allowed == list(drive_count_chain)
         europe_chain = GEORGIA_EUROPE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_EUROPE_SERVING_CHAIN
+        model_search_chain = GEORGIA_MODEL_SEARCH_SERVING_CHAIN if MARKET == 'georgia' else GREEN_MODEL_SEARCH_SERVING_CHAIN
+        model_search = isinstance(EUROPE_MODEL_SEARCH_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_RUNTIME) and EUROPE_MODEL_SEARCH_RUNTIME != '0' * 40 and allowed == list(model_search_chain)
         page_fill_europe_chain = GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN
         page_fill_europe = isinstance(JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME) and JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME != '0' * 40 and allowed == list(page_fill_europe_chain)
         europe = isinstance(EUROPE_LOCAL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_LOCAL_RUNTIME) and EUROPE_LOCAL_RUNTIME != '0' * 40 and allowed == list(europe_chain)
@@ -326,16 +331,17 @@ class Session:
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
              or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
-             or allowed == list(japan_chain) or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe)
-             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe)
-             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive or drive_count or drive_page_fill or europe or page_fill_europe)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_COUNT_RUNTIME is None or JAPAN_DRIVE_COUNT_RUNTIME not in allowed or drive_count or drive_page_fill or europe or page_fill_europe)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_RUNTIME is None or JAPAN_DRIVE_PAGE_FILL_RUNTIME not in allowed or drive_page_fill or europe or page_fill_europe)
+             or allowed == list(japan_chain) or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive or drive_count or drive_page_fill or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_COUNT_RUNTIME is None or JAPAN_DRIVE_COUNT_RUNTIME not in allowed or drive_count or drive_page_fill or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_RUNTIME is None or JAPAN_DRIVE_PAGE_FILL_RUNTIME not in allowed or drive_page_fill or europe or page_fill_europe or model_search)
              and ('runtimeShas' not in params or GEORGIA_GALLERY_RUNTIME is None or GEORGIA_GALLERY_RUNTIME not in allowed or gallery)
-             and ('runtimeShas' not in params or EUROPE_LOCAL_RUNTIME is None or EUROPE_LOCAL_RUNTIME not in allowed or europe or page_fill_europe)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME not in allowed or page_fill_europe)
+             and ('runtimeShas' not in params or EUROPE_LOCAL_RUNTIME is None or EUROPE_LOCAL_RUNTIME not in allowed or europe or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME not in allowed or page_fill_europe or model_search)
+             and ('runtimeShas' not in params or EUROPE_MODEL_SEARCH_RUNTIME not in allowed or model_search)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')

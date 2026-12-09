@@ -209,6 +209,7 @@ jobs:
           python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
           python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py
           python3 -I -B tests/catalog-next-europe-release-host.test.py
+          python3 -I -B tests/catalog-next-europe-model-search-release-host.test.py
       - name: Checkout and verify the exact isolated code candidate
         run: |
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
@@ -236,6 +237,7 @@ jobs:
           import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isCatalogFilterControlsUiProfile} from './scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
+          import {isEuropeModelSearchProfile} from './scripts/catalog-next/europe-model-search-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
@@ -262,6 +264,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'europe_model_search_required=' + isEuropeModelSearchProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
@@ -468,6 +471,24 @@ jobs:
           const proof=await readEuropeLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/europe-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
+      - name: Verify model family search with real filter controls
+        if: steps.photo_scope.outputs.europe_model_search_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_SEARCH_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_SEARCH_SHA"
+          node --import tsx tests/browser/catalog-model-text-search.mjs
+          node --import tsx tests/browser/model-search-controls.mjs
+      - name: Verify saved vehicle parameters through reload and another save
+        if: steps.photo_scope.outputs.europe_model_search_required == 'true'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          EUROPE_SEARCH_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_SEARCH_SHA"
+          node --import tsx tests/browser/prepared-saved-calculation.mjs
       - name: Verify EUROPE live navigation request budgets with real browser
         if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
         timeout-minutes: 10
@@ -1241,6 +1262,11 @@ jobs:
             ${{ runner.temp }}/europe-live-regression.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/model-controls/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/*.png
             catalog-next-europe-local-browser.json
           if-no-files-found: error
           retention-days: 14

@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "published_capacity_expansion_pending",
+  "status": "published_capacity_expansion_verified",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -341,20 +341,20 @@
     "initialObservedFreeBytes": 5871198208,
     "afterCompletedRollbackFreeBytes": 19773247488,
     "rollbackRun": 48229415010,
-    "freshInventoryRun": 48285840460,
-    "freshAvailableBytes": 19697860608,
-    "observedAt": "2026-12-09T10:54:42.434275+00:00",
+    "freshInventoryRun": 48292792862,
+    "freshAvailableBytes": 165518209024,
+    "observedAt": "2026-12-09T11:35:18.433310+00:00",
     "oldKoreaGenerationPinnedBy": [],
     "pinInventoryComplete": true,
     "cleanupGuardBypassed": false,
-    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285840460",
+    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48292792862",
     "readOnly": true,
     "containerReferencesUnchanged": true,
     "koreaPointerUnchanged": true,
-    "previousInventoryRun": 48247819413,
-    "previousAvailableBytes": 19982270464,
+    "previousInventoryRun": 48285840460,
+    "previousAvailableBytes": 19697860608,
     "koreaPinsUnchanged": true,
-    "capacityEvidenceSha256": "d5099f0ef91b65fce165f108a162ef17e9bceffe326c08484020552c09dbc1f7",
+    "capacityEvidenceSha256": "fae99ed500808b5990bddad442149d68ca9626bd402635dadf9794552d36a522",
     "receiptObservation": {
       "phase": "source_receipt_complete",
       "sourceCompleted": true,
@@ -374,29 +374,33 @@
       "interpretation": "Earlier receipt observation; it does not contradict the later completed source archive."
     },
     "latestCapacityAssessment": {
-      "workflowRun": 48285840460,
-      "jobId": 148240145222,
+      "workflowRun": 48292792862,
+      "jobId": 148264342856,
       "attempt": 1,
-      "controllerSha": "5000c939d31b99a9c5c75ebc26efa1f29e9a79e8",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285840460",
+      "controllerSha": "3a6021693e1ff2239bea5133332613df7fab5a32",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48292792862",
       "conclusion": "success",
-      "artifactId": 16272544756,
-      "artifactZipBytes": 140488,
-      "artifactZipSha256": "148082582bf256c68a83df62c7b099bb5be9c952812f34340e1b2b5d022622ad",
+      "artifactId": 16278072426,
+      "artifactZipBytes": 140374,
+      "artifactZipSha256": "dcfd24f76d6ff013cbfaeb26b751c16a15fe63e9a3507b6c861b993ab0e962fd",
       "artifactVerified": true,
       "logWitnessesMatchArtifact": true,
-      "evidenceSha256": "d5099f0ef91b65fce165f108a162ef17e9bceffe326c08484020552c09dbc1f7",
-      "observedAt": "2026-12-09T10:54:42.434275+00:00",
-      "observationStartedAt": "2026-12-09T10:54:38.408926+00:00",
-      "availableBytes": 19697860608,
-      "scope": "After accepted CODE134 and completed cleanup; before the owner-selected resize was verified.",
+      "evidenceSha256": "fae99ed500808b5990bddad442149d68ca9626bd402635dadf9794552d36a522",
+      "observedAt": "2026-12-09T11:35:18.433310+00:00",
+      "observationStartedAt": "2026-12-09T11:35:12.449870+00:00",
+      "availableBytes": 165518209024,
+      "scope": "After the owner confirmed the REG change; actual filesystem expansion and unchanged active catalog pointers verified. CPU/RAM allocation was not measured by this observer.",
       "postCodeCapacity": true,
       "filesystem": {
-        "totalBytes": 102916472832,
-        "usedBytes": 83201835008,
-        "availableBytes": 19697860608,
-        "sameTotalBytesAsPriorSnapshot": true,
-        "resizeConfirmed": false,
+        "totalBytes": 248735383552,
+        "usedBytes": 83200397312,
+        "availableBytes": 165518209024,
+        "priorTotalBytes": 102916472832,
+        "totalBytesIncrease": 145818910720,
+        "priorAvailableBytes": 19697860608,
+        "availableBytesChange": 145820348416,
+        "sameTotalBytesAsPriorSnapshot": false,
+        "resizeConfirmed": true,
         "futurePeakCapacityGuaranteed": false
       },
       "publicHealth": {
@@ -462,14 +466,17 @@
         "europeLogicalBytes": 6001576420,
         "operatingReserveBytes": 2147483648,
         "serialFutureDataKnownLowerBoundBytes": 20595380809,
-        "serialDeficitBeforeGzipAuxGrowthBytes": 897520201,
+        "serialDeficitBeforeGzipAuxGrowthBytes": 0,
         "overlappingFutureDataKnownLowerBoundBytes": 26596957229,
-        "overlapDeficitBeforeGzipAuxGrowthBytes": 6899096621,
+        "overlapDeficitBeforeGzipAuxGrowthBytes": 0,
         "largestChinaWholeFileGzipBytes": null,
         "chinaAuxiliaryRawBytes": null,
         "futureDataGrowthBytes": null,
-        "recurringCapacitySufficient": false,
-        "publishedCodeAdmissionPassed": true
+        "recurringCapacitySufficient": null,
+        "publishedCodeAdmissionPassed": true,
+        "serialSurplusAboveKnownLowerBoundBytes": 144922828215,
+        "overlapSurplusAboveKnownLowerBoundBytes": 138921251795,
+        "assessment": "Measured headroom exceeds both known copy-plus-reserve lower bounds; gzip, auxiliary and future-growth values remain unmeasured."
       }
     },
     "rollbackKoreaWarmup": {
@@ -831,6 +838,105 @@
           "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad"
         },
         "postCodeCapacity": false
+      },
+      {
+        "workflowRun": 48285840460,
+        "jobId": 148240145222,
+        "attempt": 1,
+        "controllerSha": "5000c939d31b99a9c5c75ebc26efa1f29e9a79e8",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48285840460",
+        "conclusion": "success",
+        "artifactId": 16272544756,
+        "artifactZipBytes": 140488,
+        "artifactZipSha256": "148082582bf256c68a83df62c7b099bb5be9c952812f34340e1b2b5d022622ad",
+        "artifactVerified": true,
+        "logWitnessesMatchArtifact": true,
+        "evidenceSha256": "d5099f0ef91b65fce165f108a162ef17e9bceffe326c08484020552c09dbc1f7",
+        "observedAt": "2026-12-09T10:54:42.434275+00:00",
+        "observationStartedAt": "2026-12-09T10:54:38.408926+00:00",
+        "availableBytes": 19697860608,
+        "scope": "After accepted CODE134 and completed cleanup; before the owner-selected resize was verified.",
+        "postCodeCapacity": true,
+        "filesystem": {
+          "totalBytes": 102916472832,
+          "usedBytes": 83201835008,
+          "availableBytes": 19697860608,
+          "sameTotalBytesAsPriorSnapshot": true,
+          "resizeConfirmed": false,
+          "futurePeakCapacityGuaranteed": false
+        },
+        "publicHealth": {
+          "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+          "event": "public_health",
+          "ok": true,
+          "releaseSha": "d507e2cf1b5821d47497023e79150a45ea57a8af"
+        },
+        "containerReferencesUnchanged": true,
+        "containerCount": 4,
+        "imageCount": 7,
+        "acceptedRuntime": {
+          "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+          "imageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+          "publicHealthVerified": true
+        },
+        "retainedRuntime": {
+          "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+          "imageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693"
+        },
+        "china": {
+          "complete": true,
+          "stable": true,
+          "contentVerified": false,
+          "expectedFiles": 7,
+          "logicalBytes": 12446320741,
+          "allocatedBytes": 12446515200
+        },
+        "europe": {
+          "complete": true,
+          "stable": true,
+          "contentVerified": false,
+          "expectedFiles": 7,
+          "logicalBytes": 6001576420,
+          "allocatedBytes": 6001598464
+        },
+        "allFiveLocalPointersEqualPriorInventory": true,
+        "localPointerHashes": {
+          "korea": "984c86892383d25d4d722dd64140932f676923a85b58db5107fb51860095d985",
+          "uae": "a07c23d4d47ba38e21c539272eb34b1babd4af7a0992e615080037d35205058a",
+          "green": "59fcf131e11d8a65f9339cce89d77c0f62a6ec36ba1af0cfffdbd220e22ce003",
+          "georgia": "8869d5f8d96685d6c276ae4151ec98e03314d5240132902f6b14d6854592ea35",
+          "europe": "967c488c4ad3b453a0e5bfef1a7b5ee89c9c47dd344714c07f87d8f8a98cb1f7"
+        },
+        "oldRuntimeContainerAbsent": true,
+        "oldRuntimeImageAbsent": true,
+        "oldRuntimeAuditFilesPreserved": true,
+        "oldPayloadMetadataLimitation": "The scanner maps every stat OSError to null; it does not export errno, so unobserved metadata alone does not prove ENOENT.",
+        "source": {
+          "rows": 107121,
+          "rejectedRows": 0,
+          "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+          "sourceCompletedAt": "2026-12-09T06:38:31.106Z",
+          "actualPartBytesVerified": true,
+          "sourceChainVerified": true,
+          "archiveParts": 119,
+          "pages": 5357,
+          "providerRequests": 0
+        },
+        "writesToProduction": 0,
+        "budget": {
+          "chinaLogicalCopyBytes": 12446320741,
+          "europeLogicalBytes": 6001576420,
+          "operatingReserveBytes": 2147483648,
+          "serialFutureDataKnownLowerBoundBytes": 20595380809,
+          "serialDeficitBeforeGzipAuxGrowthBytes": 897520201,
+          "overlappingFutureDataKnownLowerBoundBytes": 26596957229,
+          "overlapDeficitBeforeGzipAuxGrowthBytes": 6899096621,
+          "largestChinaWholeFileGzipBytes": null,
+          "chinaAuxiliaryRawBytes": null,
+          "futureDataGrowthBytes": null,
+          "recurringCapacitySufficient": false,
+          "publishedCodeAdmissionPassed": true
+        }
       }
     ],
     "completedKoreaRetention": {
@@ -995,11 +1101,11 @@
         "recommended": false
       },
       "newPriceKnown": true,
-      "resizeAppliedVerified": false,
+      "resizeAppliedVerified": true,
       "providerChangeStopsAndStartsVm": true,
       "providerChangeDocumentation": "https://reg.cloud/support/cloud/oblachnyye-servery/zakaz-i-upravleniye-uslugoy-oblachnyye-servery/upravleniye-uslugoy-oblachnyye-servery",
       "purchaseOrRestartPerformedByAssistant": false,
-      "postResizeFilesystemAndHealthVerificationRequired": true,
+      "postResizeFilesystemAndHealthVerificationRequired": false,
       "earlierRecommendedConfiguration": {
         "vCpu": 8,
         "ramGb": 16,
@@ -1015,11 +1121,14 @@
       "selectedHourlyPriceRub": 19.55,
       "priorHourlyPriceRub": 14.0,
       "ownerConfirmedBudgetAffordable": true,
-      "selectionStatus": "selected_by_owner_awaiting_host_verification",
+      "selectionStatus": "owner_completed_filesystem_and_health_verified",
       "preResizeGithubCheckedAt": "2026-12-09T11:03:02Z",
       "inProgressRunsAtCheck": 0,
       "waitingRunsAtCheck": 0,
-      "unrelatedAncientQueuedRunsAtCheck": 4
+      "unrelatedAncientQueuedRunsAtCheck": 4,
+      "ownerReportedCompletion": true,
+      "actualCpuRamAllocationMeasured": false,
+      "verifiedRun": 48292792862
     },
     "oldKoreaGenerationAbsent": true,
     "oldKoreaPinScope": "Old generation path is absent; no claim that the skipped FD scan re-inspected live readers."
@@ -1497,6 +1606,10 @@
     {
       "status": "code_retry_in_progress",
       "scope": "Before terminal CODE134 production acceptance, completed Europe finalization and retention were verified."
+    },
+    {
+      "status": "published_capacity_expansion_pending",
+      "scope": "Before owner completion and the successful post-resize filesystem/health observation."
     }
   ],
   "completedPreparation": {
@@ -2390,5 +2503,11 @@
     "timezone": "Asia/Krasnoyarsk",
     "dueAtLocal": "2026-12-11T13:38:31.106+07:00",
     "nextNominalEligibleScheduleTickLocal": "2026-12-11T13:41:00+07:00"
+  },
+  "searchFollowup": {
+    "status": "implementation_in_progress",
+    "evidence": "2026-12-09-europe-model-search.json",
+    "sourceCaptureRequired": false,
+    "preparationRequired": false
   }
 }

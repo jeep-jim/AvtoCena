@@ -1,5 +1,25 @@
 import assert from 'node:assert/strict';
 
+// Reverse only the reviewed model-search family extension before applying the
+// older exact projections. The original installer hashes remain unchanged.
+export const EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256 = '0be9b0789c2da6b3410faf8cd8957999822cbcaefcf685697c1ae1066e408006';
+const modelSearchChanges=Object.freeze([
+  {before:'',after:"import {isEuropeModelSearchProfile,checkedEuropeModelSearchAcceptedPredecessor} from './europe-model-search-code-scope.mjs';\n"},
+  {before:'    const japanPageFillEurope=codeUpdate&&isJapanDrivePageFillEuropeProfile(servingPlan);\n',
+    after:'    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan));\n'},
+  {before:'    if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);\n',
+    after:'    if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);\n    else if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);\n'},
+].map(Object.freeze));
+export function projectEuropeModelSearchDailyRelease(value){
+  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  if(!source.includes("from './europe-model-search-code-scope.mjs'"))return source;
+  for(const {before,after} of modelSearchChanges){
+    assert.equal(source.split(after).length,2,'model-search installer delta must match its exact reviewed bytes');
+    source=source.replace(after,before);
+  }
+  return source;
+}
+
 // Exact six-hunk 76621e0 additive family delta over 6d6f667. Reverse this
 // layer before the existing Europe projection; no historical digest is repinned.
 export const JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256 = '44e747f3e55ae9f2bfe862e0880ab948f876bba8663184b47f48c2fb0386ddcf';
@@ -31,7 +51,7 @@ const familyChanges = Object.freeze([
 ].map(Object.freeze));
 
 export function projectJapanDrivePageFillEuropeDailyRelease(value) {
-  let source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  let source = projectEuropeModelSearchDailyRelease(value);
   if (!source.includes("from './europe-code-family.mjs'")) return source;
   for (const {before, after} of familyChanges) {
     assert.equal(source.split(after).length, 2, 'combined Japan/Europe installer delta must match its exact reviewed bytes');

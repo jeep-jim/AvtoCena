@@ -14,7 +14,8 @@ import {createRequire} from 'node:module';
 import {execFileSync,spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {runEuropeLocalLive} from '../scripts/catalog-next/europe-local-live.mjs';
-import {europeLocalLiveAcceptancePassed} from '../scripts/catalog-next/europe-local-code-browser.mjs';
+import {europeLocalLiveAcceptancePassed,europeModelSearchLiveProofPassed,europeRecommendationsLiveProofPassed} from '../scripts/catalog-next/europe-local-code-browser.mjs';
+import {EUROPE_MODEL_SEARCH_RUNTIME} from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
 
 const controller=fileURLToPath(new URL('..',import.meta.url)),runtime=path.resolve(process.argv[2]||'');
 const require=createRequire(import.meta.url),nativeRequire=createRequire(path.join(runtime,'package.json'));
@@ -51,7 +52,7 @@ try {
   await write('next.config.mjs',`export default {devIndicators:false,experimental:{externalDir:true},allowedDevOrigins:['avtocena.com'],
     webpack(config){config.cache=false;config.resolve.alias['@']=${JSON.stringify(path.join(runtime,'apps/web'))};return config;}};\n`);
   const rows=Array.from({length:48},(_,index)=>({id:hash('mobile_de_open:'+String(41000000+index)).slice(0,24),sourceOfferId:String(41000000+index),
-    market:'europe',paidMobilede:true,make:'Fixture',year:2024,totalRub:index===24?1000024:index===25?2000025:null,
+    market:'europe',paidMobilede:true,make:'Fixture',model:index<24?'Yaris Cross':index<36?'Yaris':'T-Cross',year:2024,totalRub:index===24?1000024:index===25?2000025:null,
     galleryImageCount:index===24?14:index===25?19:0,preparedEuropeSelection:{version:1,generationId:target.generationId,city:CITY}}));
   await write('fixture-data.mjs',`import fs from 'node:fs';
     export const target=${JSON.stringify(target)},rows=${JSON.stringify(rows)},city=${JSON.stringify(CITY)};
@@ -59,8 +60,11 @@ try {
     export function inventory(){const value=rows.map(row=>({...row}));if(scenario().name==='source_page2')value[25].totalRub=null;return value;}
     export function search(query){const all=inventory(),filtered=Boolean(query.make);let ordered=all;
       if(filtered&&scenario().name==='filtered_witness')ordered=[all[25],...all.slice(0,25),...all.slice(26)];
+      if(['Yaris Cross','ярис кросс'].includes(query.model))ordered=ordered.filter(row=>row.model==='Yaris Cross');
+      if(['Cross','кросс'].includes(query.model))ordered=ordered.filter(row=>row.model.includes('Cross'));
+      if(['Yaris','ярис'].includes(query.model))ordered=ordered.filter(row=>row.model.includes('Yaris'));
       const page=Number(query.page||1);return {ok:true,generationId:target.generationId,preparedEurope:{...target,sourceObservedAt:'2026-12-09T00:00:00.000Z'},
-        total:48,page,pageSize:24,items:ordered.slice((page-1)*24,page*24)};}
+        total:ordered.length,page,pageSize:24,items:ordered.slice((page-1)*24,page*24)};}
     export function href(row){return '/cars/offer/'+row.id+'/synthetic-2024?'+new URLSearchParams({market:'europe',city,preparedCut:target.generationId});}
     export function checkedQuery(query){if(query.city!==city||query.preparedCut!==target.generationId)throw Error('fixture_wrong_city_or_cut');}
   `);
@@ -91,6 +95,13 @@ try {
   await write('app/api/catalog/search/route.js',`import {search,target} from '../../../../fixture-data.mjs';
     export const dynamic='force-dynamic';export async function GET(request){return Response.json(search(Object.fromEntries(new URL(request.url).searchParams)),
       {headers:{'x-avtocena-europe-generation':target.generationId,'x-avtocena-europe-manifest':target.manifestSha256}});}
+  `);
+  await write('app/api/catalog/recommendations/route.js',`import {inventory,target,checkedQuery} from '../../../../fixture-data.mjs';
+    export const dynamic='force-dynamic';export async function GET(request){const query=Object.fromEntries(new URL(request.url).searchParams);
+      checkedQuery(query);if(query.kind!=='related'||query.markets!=='china,korea,uae,georgia')throw Error('fixture_recommendation_query');
+      const rows=inventory();if(!rows.some(row=>row.id===query.id))throw Error('fixture_recommendation_identity');
+      const others=rows.filter(row=>row.id!==query.id);return Response.json({kind:'related',current:{id:query.id,market:'europe'},
+        sameModel:others.slice(0,4),marketRows:others.slice(4,8),crossMarketGroups:[],marketTotal:rows.length,partial:false});}
   `);
   await write('app/api/health/route.js',`export const dynamic='force-dynamic';export async function GET(){return Response.json({ok:true,
     releaseSha:${JSON.stringify(plan.runtimeSha)},calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'});}
@@ -192,7 +203,7 @@ try {
       environment['PRESERVED_'+name+'_MANIFEST_SHA256']=value.manifestSha256;
     }
     let result;try{result=await runEuropeLocalLive({environment,fetcher:async(url,options)=>{
-      assert.equal(url.origin,origin);assert.equal(options.method,'GET');assert(url.pathname==='/api/health'||url.pathname==='/api/catalog/search');
+      assert.equal(url.origin,origin);assert.equal(options.method,'GET');assert(['/api/health','/api/catalog/search','/api/catalog/recommendations'].includes(url.pathname));
       return serverRead(url.pathname+url.search);
     }});}catch(error){
       const failed=JSON.parse(await fs.readFile(environment.OUTPUT,'utf8'));
@@ -203,6 +214,12 @@ try {
     const binding={runtimeSha:plan.runtimeSha,nonce:environment.VERIFICATION_NONCE,generationManifestSha256:'d'.repeat(64),
       oracleSha256:hash(oracleRaw),europeTarget:target,...preserved};
     assert.equal(europeLocalLiveAcceptancePassed(result,binding),true);
+    if(plan.runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME){
+      assert.equal(europeModelSearchLiveProofPassed(result),true);
+      assert.deepEqual(result.modelSearchCases.map(row=>row.total),[24,24,36,36,36,36]);
+      assert.equal(europeRecommendationsLiveProofPassed(result),true);
+      assert.deepEqual(result.recommendationCounts,{sameModel:4,marketRows:4,crossMarketGroups:0,crossMarketRows:0,marketTotal:48,partial:false});
+    }
     assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,1);
     const documents=name==='filtered_witness'?2:3,witness=name==='filtered_witness'?rows[25]:rows[24];
     assert.equal(trace.gotos.length,documents);assert.equal(trace.documents,documents,'hydrated Next Link and Back keep the document');
@@ -224,6 +241,8 @@ try {
       filteredCatalogViewports:result.filteredCatalogViewports,galleryViewports:result.galleryViewports,
       galleryImageCount:result.galleryImageCount,firstThenLastSelectionsPerWidth:true,backExactUrlAndDom:true,
       apiRequests:result.apiRequests,siteRequests:result.siteRequests,requestTypes:result.requestTypes,
+      modelSearchRequired:result.modelSearchRequired,modelSearchPassed:result.modelSearchPassed,modelSearchCases:result.modelSearchCases,
+      recommendationsRequired:result.recommendationsRequired,recommendationsPassed:result.recommendationsPassed,recommendationCounts:result.recommendationCounts,
       budgetExceeded:result.budgetExceeded,deniedProxyTunnels:proxyDenied,elapsedMs:result.elapsedMs});
     activeBrowser=null;
   }

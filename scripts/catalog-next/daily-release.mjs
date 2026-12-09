@@ -1,3 +1,4 @@
+import {isEuropeModelSearchProfile,checkedEuropeModelSearchAcceptedPredecessor} from './europe-model-search-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,checkedJapanDrivePageFillEuropeAcceptedPredecessor} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {readJapanDrivePageFillEuropeFixtures,japanDrivePageFillEuropeFixtureProofPassed,japanDrivePageFillEuropeLiveEvidencePassed} from './japan-drive-page-fill-europe-code-browser.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, isEuropeLocalProfile, europeLocalSourceProofPassed, checkedEuropeLocalTarget, checkedEuropeServerTimingObservation} from './europe-code-family.mjs';
@@ -314,7 +315,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
     const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
-    const japanPageFillEurope=codeUpdate&&isJapanDrivePageFillEuropeProfile(servingPlan);
+    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan));
     const georgia = codeUpdate && isGeorgiaLocalProfile(servingPlan);
     const green = codeUpdate && isGreenLocalProfile(servingPlan);
     const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
@@ -341,7 +342,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         && candidate.pricingRuntimeSha === prior.current.pricingRuntimeSha && candidate.runtimeSha === servingPlan.runtimeSha
         && candidate.pricingRuntimeSha === pricingPlan.runtimeSha && candidate.generationId !== prior.current.generationId, 'retained_image');
     const guard = async () => { await assertAuthority(); await use.checkControl(); };
-    if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);
+    if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);
+    else if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);
     await verifyRuntime(); await guard(); await use.health(prior.current.runtimeSha);
     const temporary = await fs.realpath(runnerTemp), directory = await fs.mkdtemp(path.join(temporary, 'china-daily-release-'));
     let session, activated = false, closed = false, acceptedReceiptSha256;

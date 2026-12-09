@@ -1,4 +1,5 @@
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {europeModelSearchBindingReady,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF} from './europe-model-search-code-scope.mjs';
 import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
 import {isEuropeLocalProfile,EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady,verifyEuropeLocalPricingProjection} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from './japan-drive-page-fill-code-scope.mjs';
@@ -80,9 +81,14 @@ export async function readUaePlans(root) {
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 12
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 13
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.at(-1)===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.runtimeSha){
+    need(europeModelSearchBindingReady()&&runtimeShas.length===13
+      &&runtimeShas.at(-2)===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.at(-1)===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
     need(japanDrivePageFillEuropeBindingReady()&&runtimeShas.length===12
       &&runtimeShas.at(-2)===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

@@ -11,7 +11,7 @@ export function unwrapEuropeServingPlan(publishedPlan){
     ||JSON.stringify(publishedPlan.encyclopedia)!==JSON.stringify(predecessor.encyclopedia))
     throw Error('europe_continuity_serving_plan_binding');
   const history=europeLocalServingHistory(publishedPlan);
-  if(history.length===2){
+  if(history.length===2||history.length===3){
     const inherited=unwrapEuropeServingPlan(predecessor);
     return {servingCodePlan:inherited.servingCodePlan,europeServingCodePlan:publishedPlan,europeServingPlans:history};
   }

@@ -3,7 +3,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_TIMING_POLICY,checkedEuropeLocalTarget} from './europe-local-code-scope.mjs';
-import {checkedEuropePreservedTargets,europeLocalLiveAcceptancePassed} from './europe-local-code-browser.mjs';
+import {checkedEuropePreservedTargets,europeLocalLiveAcceptancePassed,EUROPE_MODEL_SEARCH_LIVE_QUERIES,
+  europeModelSearchLiveProofPassed,europeRecommendationsLiveProofPassed} from './europe-local-code-browser.mjs';
+import {EUROPE_MODEL_SEARCH_RUNTIME} from './europe-model-search-code-scope.mjs';
 
 const ORIGIN='https://avtocena.com',CITY='Новокузнецк',MAX_BYTES=4*1024**2;
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
@@ -12,7 +14,8 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const digits=value=>String(value).replace(/[^0-9]/g,'');
 const ERROR_CODES=new Set(['binding','oracle_size','oracle','search','items','generation_headers','budget','origin','http',
   'response_size','health','warm','pagination','priced_detail','filter','detail_url','detail_identity','same_city_price',
-  'overflow','page_error','report_binding','catalog_dom','gallery','gallery_count','gallery_selection','back'].map(code=>'europe_local_live_'+code));
+  'overflow','page_error','report_binding','catalog_dom','gallery','gallery_count','gallery_selection','back',
+  'model_search','recommendations'].map(code=>'europe_local_live_'+code));
 
 /** Fixed aggregate buckets only. Rejected requests are never continued, and
  * an exhausted budget remains exhausted even if the subsequent browser error
@@ -100,6 +103,8 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     identityPassed:false,readOnlyBrowserFence:false,generationPinnedPassed:false,allPhotosPassed:false,
     galleryImageCount:0,galleryViewports:[],catalogViewports:[],filteredCatalogViewports:[],
     detailClickAttempts:0,detailHttpResponses:0,detailHttpFailures:0,backNavigationPassed:false,
+    modelSearchRequired:runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME,modelSearchPassed:false,modelSearchCases:[],
+    recommendationsRequired:runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME,recommendationsPassed:false,recommendationCounts:null,
     productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,
     elapsedMs:0,checkedAt:new Date().toISOString()};
   let browser,phase='initial',viewport=null;
@@ -130,6 +135,50 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     need(second.total===first.total&&second.page===2&&second.items.every(row=>!first.items.some(old=>old.id===row.id))
       &&second.items.length===Math.min(24,Math.max(0,first.total-24)),'pagination');
     report.catalogPassed=true;report.paginationPassed=true;
+    if(report.modelSearchRequired){
+      phase='model_search';
+      let recommendationWitness;
+      for(const model of EUROPE_MODEL_SEARCH_LIVE_QUERIES){
+        const modelQuery=new URLSearchParams({market:'europe',city:CITY,pageSize:'24',page:'1',
+          preparedCut:target.generationId,model});
+        const found=checkedEuropeLiveSearch(await json('/api/catalog/search?'+modelQuery),target);
+        recommendationWitness??=found.items[0];
+        report.modelSearchCases.push({query:model,total:found.total,matchedRows:found.items.length,
+          identitySha256:hash(JSON.stringify(found.items.map(row=>[row.id,row.totalRub??null])))});
+      }
+      report.modelSearchPassed=europeModelSearchLiveProofPassed({...report,modelSearchPassed:true});
+      need(report.modelSearchPassed,'model_search');
+      phase='recommendations';
+      // These four existing neighboring branches read saved catalogs. Japan's
+      // ordinary supplier reader is deliberately not requested by this probe.
+      const neighborMarkets=['china','korea','uae','georgia'];
+      const relatedQuery=new URLSearchParams({kind:'related',id:recommendationWitness.id,
+        markets:neighborMarkets.join(','),city:CITY,preparedCut:target.generationId});
+      const related=await json('/api/catalog/recommendations?'+relatedQuery,{europe:false});
+      need(related?.kind==='related'&&related.current?.id===recommendationWitness.id&&related.current?.market==='europe'
+        &&related.marketTotal===first.total&&Array.isArray(related.sameModel)&&Array.isArray(related.marketRows)
+        &&Array.isArray(related.crossMarketGroups)&&typeof related.partial==='boolean','recommendations');
+      const own=[...related.sameModel,...related.marketRows],groups=related.crossMarketGroups;
+      need(own.every(row=>row.market==='europe'&&row.preparedEuropeSelection?.generationId===target.generationId
+          &&row.preparedEuropeSelection?.city===CITY)
+        &&new Set(groups.map(group=>group.market)).size===groups.length
+        &&groups.every(group=>neighborMarkets.includes(group.market)&&Array.isArray(group.items)
+          &&group.items.length>=1&&group.items.length<=4&&group.items.every(row=>row.market===group.market)),'recommendations');
+      const rows=[...own,...groups.flatMap(group=>group.items)];
+      need(rows.every(row=>typeof row.id==='string'&&row.id.length>0&&row.id.length<=200
+          &&!/[\x00-\x1f]/.test(row.id)&&row.id!==recommendationWitness.id&&row.operational===undefined)
+        &&new Set(rows.map(row=>row.id)).size===rows.length,'recommendations');
+      for(const [name,market] of [['Korea','korea'],['Uae','uae'],['Georgia','georgia']]){
+        need(groups.filter(group=>group.market===market).every(group=>group.items.every(row=>
+          row['prepared'+name+'Selection']?.generationId===preserved['preserved'+name+'Target'].generationId
+          &&row['prepared'+name+'Selection']?.city===CITY)),'recommendations');
+      }
+      report.recommendationCounts={sameModel:related.sameModel.length,marketRows:related.marketRows.length,
+        crossMarketGroups:groups.length,crossMarketRows:groups.reduce((total,group)=>total+group.items.length,0),
+        marketTotal:related.marketTotal,partial:related.partial};
+      report.recommendationsPassed=europeRecommendationsLiveProofPassed({...report,recommendationsPassed:true});
+      need(report.recommendationsPassed,'recommendations');
+    }
     const filterCar=selectEuropeLivePricedDetail([...first.items,...second.items]);
     need(filterCar,'priced_detail');query.set('page','1');query.set('make',filterCar.make);
     if(Number.isSafeInteger(filterCar.year)&&filterCar.year>=1886){query.set('yearFrom',String(filterCar.year));query.set('yearTo',String(filterCar.year));}
