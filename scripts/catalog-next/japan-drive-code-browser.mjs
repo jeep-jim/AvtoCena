@@ -16,7 +16,7 @@ export const JAPAN_DRIVE_CITY='Владивосток';
 export const JAPAN_DRIVE_PAGE_FILL_CITY='Новокузнецк';
 // Filled only with the immutable combined native binding before source sealing.
 // A pending observer cannot add COUNT acceptance to an older released runtime.
-export const JAPAN_DRIVE_SCALAR_COUNT_RUNTIME='c558f455e4490ef40d7b5e0ff9802c8bf0f36194';
+export const JAPAN_DRIVE_SCALAR_COUNT_RUNTIME='bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6';
 export function japanDriveScalarCountLiveRuntime(runtimeSha){
  return typeof JAPAN_DRIVE_SCALAR_COUNT_RUNTIME==='string'&&/^[a-f0-9]{40}$/.test(JAPAN_DRIVE_SCALAR_COUNT_RUNTIME)
   &&europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME&&runtimeSha===JAPAN_DRIVE_SCALAR_COUNT_RUNTIME;

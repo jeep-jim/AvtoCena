@@ -1,23 +1,31 @@
 {
-  "version": 1,
+  "version": 2,
   "status": "candidate_committed_required_ci_and_live_acceptance_pending",
   "native": {
+    "runtimeSha": "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6",
     "parent": "5750359b0f5b04584f96d239fce4158cd2a4a863",
-    "europeSource": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
-    "baseTree": "d4f795cd18249c5911041200232475446dd833ae",
-    "tree": "50c8ff50432d28473bfe85e06d0ea9239506f277",
-    "runtimeDiffSha256": "5c0d5d035c849f9afa6b1a269cc16c72cddb86663c7bd4244c52cf9e05038fd4",
-    "files": 64,
-    "uploadedChanges": 17,
+    "base": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
+    "tree": "f1b6280359a3d4423031ca3e72874e084cd53cf7",
+    "branch": "work/japan-count-speed-model-search-fixtures-20261209",
+    "runtimeDiffSha256": "33f9ae3676f0958a25c82a7af5bf1fdcef151d3e5597f999fbb55e0dc8afb22f",
+    "files": 69,
     "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
-    "pricingToServingDiffSha256": "ffbe9d253eb0e4c2812e9fd15e4a314318c79bc574f742659051da8b971c5cc6",
+    "pricingToServingDiffSha256": "f4739aae5c0ed175b725ea0692a8f39e9825fafde51472847979b36b6a657619",
     "pricingFiles": 647,
-    "europeProductionPreserved": true,
-    "scalarCountLiveProven": false,
-    "runtimeSha": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
-    "branch": "work/japan-count-speed-model-search-20261209",
+    "productionChangedFromC558": false,
+    "changedFixtureFiles": [
+      "tests/ajes-count-unavailable.test.ts",
+      "tests/ajes-empty-page-validation.test.ts",
+      "tests/ajes-japan-only.test.ts",
+      "tests/ajes-source-count.test.ts",
+      "tests/japan-source-power.test.ts"
+    ],
     "accepted": false,
-    "mainChanged": false
+    "scalarCountLiveProven": false,
+    "europeSource": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+    "europeProductionPreserved": true,
+    "baseTree": "50c8ff50432d28473bfe85e06d0ea9239506f277",
+    "uploadedChanges": 5
   },
   "ownerGoal": [
     "Show the matching AWD count for Japan.",
@@ -54,7 +62,7 @@
         390,
         1280
       ],
-      "note": "The later decoder-only change was covered by its native suite. The committed final browser test is required again by CI."
+      "note": "Historical local v1 evidence; final decoder-v2 browser cases all passed in CI396."
     },
     "countCacheCases": 6,
     "membershipCases": 22,
@@ -89,10 +97,40 @@
       "apiCases": 25,
       "fullReportCases": 34,
       "externalRequests": 0
+    },
+    "countBrowserFinalRevision": {
+      "passed": 22,
+      "failed": 0,
+      "widths": [
+        390,
+        1280
+      ],
+      "revision": "decoder-v2",
+      "ciRunUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48332946433"
+    },
+    "nativeFixtureRepair": {
+      "manifestSha256": "4699ce140be1035250766b2c14bbca092baae1f61fa0cd438c7974adcd2bfa76",
+      "patchSha256": "2d4696db602ee76da5645b42a66e689a7c61fae44d6ca97d8b06a7565b1e1141",
+      "independentReviewSha256": "3256a437aaa55c716187c4bba3a37f11914ab25d65289b24f37c58c922d8e5a0",
+      "changedTestFiles": [
+        "tests/ajes-count-unavailable.test.ts",
+        "tests/ajes-empty-page-validation.test.ts",
+        "tests/ajes-japan-only.test.ts",
+        "tests/ajes-source-count.test.ts",
+        "tests/japan-source-power.test.ts"
+      ],
+      "testsPassed": 110,
+      "failed": 0,
+      "skipped": 0,
+      "productionBytesChangedFromC558": false,
+      "assertionsChanged": false,
+      "countHarnessCause": "Extracted factories omitted the real isAjesAdmittedScalarSummary dependency; production imports are present.",
+      "mockExportsCause": "Isolated fixtures omitted real modelKey/japanDriveCountRules/japanDriveGroups exports.",
+      "clockCause": "Two failed async setups bypassed a later finally and leaked mocked Date.now. Registering cleanup before await prevents the later cache observation from appearing future-dated. The isolated original cache case already passed; cached reads remain 0/0/1/1."
     }
   },
   "requiredLiveAcceptance": {
-    "runtimeSha": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
+    "runtimeSha": "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6",
     "path": "/api/catalog/search?market=japan&drive=awd&city=Новокузнецк&countOnly=1",
     "requests": 1,
     "requiredTotal": "fresh safe integer >= 48",
@@ -118,5 +156,47 @@
     "note": "A Unicode/entity or unresolved annual admission case can make the guarded count unknown. The normal candidate acceptance must establish a positive count; controlled fixtures do not prove this."
   },
   "diagnosticBranch": "Closed per owner clarification; this candidate does not revive supplier-error probing or change the working LIST selection.",
-  "approval": "Continue the already authorized implementation and release. No new provider probe, permission prompt or alternate endpoint was introduced."
+  "approval": "Continue the already authorized implementation and release. No new provider probe, permission prompt or alternate endpoint was introduced.",
+  "previousCandidate": {
+    "native": {
+      "parent": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+      "europeSource": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+      "baseTree": "d4f795cd18249c5911041200232475446dd833ae",
+      "tree": "50c8ff50432d28473bfe85e06d0ea9239506f277",
+      "runtimeDiffSha256": "5c0d5d035c849f9afa6b1a269cc16c72cddb86663c7bd4244c52cf9e05038fd4",
+      "files": 64,
+      "uploadedChanges": 17,
+      "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+      "pricingToServingDiffSha256": "ffbe9d253eb0e4c2812e9fd15e4a314318c79bc574f742659051da8b971c5cc6",
+      "pricingFiles": 647,
+      "europeProductionPreserved": true,
+      "scalarCountLiveProven": false,
+      "runtimeSha": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
+      "branch": "work/japan-count-speed-model-search-20261209",
+      "accepted": false,
+      "mainChanged": false
+    },
+    "controllerSourceSha": "1690bf657e7347766ff9e72ca2bb4caf1ea09582",
+    "ciRunUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48332946433",
+    "ciRunNumber": 396,
+    "conclusion": "failure",
+    "nativeTests": {
+      "total": 1380,
+      "passed": 1372,
+      "failed": 8,
+      "skipped": 0
+    },
+    "controllerTests": {
+      "total": 8696,
+      "passed": 8642,
+      "failed": 0,
+      "skipped": 54
+    },
+    "allBrowserGatesPassed": true,
+    "scalarBrowserCasesPassed": 22,
+    "typechecksRan": false,
+    "codeMarkerInvoked": false,
+    "nativeFailureLogSha256": "072fe99d58955b4272cd37ca409d789258d0b085cc7770f5eaaf9c45b979be6a"
+  },
+  "requiredCi": "A fresh complete required CI must pass on the updated controller and exact bd4 native before the marker-only CODE invocation."
 }

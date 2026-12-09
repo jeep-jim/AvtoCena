@@ -62,7 +62,11 @@ const need = (condition, code) => { if (!condition) throw Error('china_photo_run
 // Every changed unit test in the reviewed model/search/save and Japan delta is
 // mandatory alongside the retained native suites. Browser fixtures run in CI.
 export const EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES=Object.freeze([
+  'tests/ajes-count-unavailable.test.ts',
+  'tests/ajes-empty-page-validation.test.ts',
+  'tests/ajes-japan-only.test.ts',
   'tests/ajes-model-recovery.test.ts',
+  'tests/ajes-source-count.test.ts',
   'tests/catalog-deferred-recommendations.test.ts',
   'tests/catalog-filter-facets-wire.test.ts',
   'tests/catalog-model-text-selection.test.ts',
@@ -72,6 +76,7 @@ export const EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES=Object.freeze([
   'tests/green-offer-structured-data.test.ts',
   'tests/japan-drive-count.test.ts',
   'tests/japan-drive-visible-pricing.test.ts',
+  'tests/japan-source-power.test.ts',
   'tests/market-model-discovery.test.ts',
   'tests/model-discovery-query.test.ts',
   'tests/offer-navigation-performance.test.ts',

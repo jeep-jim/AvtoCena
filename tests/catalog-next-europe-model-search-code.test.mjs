@@ -23,7 +23,7 @@ const exact=search.EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF,retained=search.EUROPE
 test('every reviewed model search, saved-edit and recommendation unit file remains mandatory in the native gate',()=>{
   assert.deepEqual(EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES,
     search.EUROPE_MODEL_SEARCH_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)));
-  assert.equal(EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES.length,22);
+  assert.equal(EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES.length,27);
 });
 
 test('new installer dispatch preserves every retained byte outside its three exact family hunks',()=>{
