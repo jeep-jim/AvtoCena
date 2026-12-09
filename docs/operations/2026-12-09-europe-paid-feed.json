@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "prepared_for_code_release_capacity_hold",
+  "status": "code_release_in_progress",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -374,60 +374,166 @@
       "interpretation": "Earlier receipt observation; it does not contradict the later completed source archive."
     },
     "latestCapacityAssessment": {
-      "workflowRun": 48256393462,
-      "jobId": 148139080208,
+      "workflowRun": 48263360820,
+      "jobId": 148162508570,
       "attempt": 1,
-      "controllerSha": "ae27882fc84ad29a9af9ed3f9bc11b207f783da9",
-      "controllerTree": "c5d4a48b96aeda8215689503a1163e2b121705d9",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48256393462",
+      "controllerSha": "ad8ff5be5f006ddf0d5dee8e64aa63f766ecd834",
+      "controllerTree": "b187c9aa7ca8814b0a2f7ce15230b474c25f00fa",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48263360820",
       "conclusion": "success",
-      "artifactId": 16259939625,
-      "artifactZipBytes": 97761,
-      "artifactZipSha256": "8aa87bb21e69520a7228594c2f420ba17c4b52e990f40192ef1ec0b316c57f86",
+      "artifactId": 16263932961,
+      "artifactZipBytes": 98477,
+      "artifactZipSha256": "0e9de160ad88c45748a34efe672f47b7aef9293c393192cd5645eb81776d483e",
       "artifactVerified": true,
       "logWitnessesMatchArtifact": true,
-      "evidenceSha256": "b27f57e01a964dbaaa07d1a1a354f183ed23c9f9508211e861a09682c202acce",
-      "capacityReportSha256": "c2aca9a0cf850c3de14cb3c13aabce366c5da0d1c1dd0d30135d27cd8bc69c1e",
-      "observedAt": "2026-12-09T07:57:52.619515+00:00",
-      "scope": "During the Europe host upload, before the completed preparation and subsequent warmup.",
-      "availableBytes": 14404206592,
+      "evidenceSha256": "c75a5ce23909e47c4db86c968d27d010f8598d1fe1d39052324375c9f140c16f",
+      "capacityReportSha256": "2efacd12a28ccbcc32b83b2f6659ffb7e79fcf8b95fe2c807ad9d1ea066a0781",
+      "observedAt": "2026-12-09T08:42:42.455578+00:00",
+      "cacheObservedAt": "2026-12-09T08:42:57.288309+00:00",
+      "scope": "After the old Korea host generation was absent and Europe preparation finished; the separate REG retention completed later at 08:45:19.476Z. Before the Europe CODE attempt.",
+      "availableBytes": 19947388928,
       "acceptedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
-      "acceptedImageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
       "publicHealthOk": true,
-      "chinaGenerationId": "gen_china_48129741832_1",
-      "chinaManifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
-      "chinaLogicalCopyBytes": 12446320741,
-      "chinaBoundToRunningReadOnlyMount": true,
-      "expectedEuropeInstallLogicalBytes": 6001576420,
-      "europeStageAlreadyPresent": true,
-      "europeGenerationCompletedAtObservation": false,
-      "generationReceiptCompleted": true,
-      "generationReceiptValidated": true,
-      "actualGenerationPartBytesVerifiedByReceiptObserver": false,
+      "containerReferencesUnchanged": true,
+      "china": {
+        "complete": true,
+        "stable": true,
+        "logicalBytes": 12446320741,
+        "allocatedBytes": 12446380032,
+        "contentVerified": false,
+        "files": [
+          {
+            "name": "DISPOSITIONS.ndjson",
+            "logicalBytes": 124340628,
+            "allocatedBytes": 124342272
+          },
+          {
+            "name": "FILTER_SEMANTICS.json",
+            "logicalBytes": 520404,
+            "allocatedBytes": 524288
+          },
+          {
+            "name": "FX_RECEIPT.json",
+            "logicalBytes": 910,
+            "allocatedBytes": 4096
+          },
+          {
+            "name": "GENERATION.json",
+            "logicalBytes": 5556,
+            "allocatedBytes": 8192
+          },
+          {
+            "name": "RECONCILIATION.json",
+            "logicalBytes": 1211,
+            "allocatedBytes": 4096
+          },
+          {
+            "name": "details.sqlite",
+            "logicalBytes": 8933462016,
+            "allocatedBytes": 8933474304
+          },
+          {
+            "name": "query.sqlite",
+            "logicalBytes": 3387990016,
+            "allocatedBytes": 3388022784
+          }
+        ],
+        "generationId": "gen_china_48129741832_1",
+        "manifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+        "boundToRunningReadOnlyMount": true
+      },
+      "europe": {
+        "complete": true,
+        "logicalBytes": 6001576420,
+        "allocatedBytes": 6001598464,
+        "observedFinalGenerationCount": 1,
+        "expected": {
+          "generationId": "gen_europe_48250285356_1",
+          "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+        },
+        "expectedLogicalBytes": 6001576420,
+        "stable": true,
+        "contentVerified": false,
+        "files": [
+          {
+            "name": "DISPOSITIONS.ndjson",
+            "logicalBytes": 36176249,
+            "allocatedBytes": 36179968
+          },
+          {
+            "name": "FILTER_SEMANTICS.json",
+            "logicalBytes": 457648,
+            "allocatedBytes": 458752
+          },
+          {
+            "name": "FX_RECEIPT.json",
+            "logicalBytes": 745,
+            "allocatedBytes": 4096
+          },
+          {
+            "name": "GENERATION.json",
+            "logicalBytes": 5847,
+            "allocatedBytes": 8192
+          },
+          {
+            "name": "RECONCILIATION.json",
+            "logicalBytes": 763,
+            "allocatedBytes": 4096
+          },
+          {
+            "name": "details.sqlite",
+            "logicalBytes": 4617314304,
+            "allocatedBytes": 4617318400
+          },
+          {
+            "name": "query.sqlite",
+            "logicalBytes": 1347620864,
+            "allocatedBytes": 1347624960
+          }
+        ],
+        "localPointer": {
+          "current": {
+            "generationId": "gen_europe_48250285356_1",
+            "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+          },
+          "kind": "europe-local-accepted-v1",
+          "market": "europe",
+          "version": 1
+        }
+      },
+      "korea": {
+        "targetGenerationId": "gen_korea_47367462427_1",
+        "targetPresentBefore": false,
+        "targetPresentAfter": false,
+        "reportedFdCount": 0,
+        "pointerUnchanged": true,
+        "pointer": {
+          "current": {
+            "generationId": "gen_korea_48208256829_1",
+            "manifestSha256": "fd00ee4a314287fc3b1cd498a38a35fc70d5cf3d9338dcd09dae5fd4aa369920"
+          },
+          "found": true,
+          "rollback": {
+            "generationId": "gen_korea_47646496901_1",
+            "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88"
+          },
+          "sha256": "984c86892383d25d4d722dd64140932f676923a85b58db5107fb51860095d985"
+        },
+        "fdScanSkippedIfTargetAbsent": true
+      },
       "budget": {
         "chinaLogicalCopyBytes": 12446320741,
         "operatingReserveBytes": 2147483648,
-        "availableBytesAtObservation": 14404206592,
-        "remainingAfterChinaAndReserveBytes": -189597797,
-        "knownMinimumFits": false,
-        "imageArchiveAndStorageBytes": null,
-        "remainingEuropeTransferBytes": null,
+        "remainingAfterChinaAndReserveBytes": 5353584539,
         "fullCodeBudgetKnown": false,
-        "stageAlreadyContributesToMeasuredDiskUsage": true
+        "d507ImageArchiveAndStorageBytes": null,
+        "futureEuropePlusChinaKnownLowerBoundBytes": 20595380809,
+        "futureChinaCompressedPeakAndMetadataBytes": null,
+        "futureDataGrowthBytes": null
       },
-      "containerReferencesUnchanged": true,
-      "koreaPins": {
-        "complete": true,
-        "unchanged": true,
-        "fdCount": 4,
-        "containerRevision": "8f04ee098658b4c0930f3c47e69a23040a8af462",
-        "targetGenerationId": "gen_korea_47367462427_1",
-        "pointerUnchanged": true
-      },
-      "inventoryOnly": true,
-      "releaseAuthority": false,
-      "writesToProduction": 0,
-      "interpretation": "At this observation, free bytes minus the required China copy and 2 GiB reserve were -189597797, before image costs and the remaining Europe transfer. Europe staging already occupied disk; its full size is not subtracted again. A fresh post-retention capacity check is required before CODE."
+      "capacityIsPublicationAuthority": false,
+      "interpretation": "Europe installation was already allocated. The measured 19947388928 available bytes leave 5353584539 after one China generation copy and the 2 GiB reserve, before the separate exact image archive/content/unpacked proof and transfer overhead. The host CODE admission must enforce its full measured budget; this inventory does not waive it.",
+      "provenance": "Previously saved and verified capacity10 artifact; no new server probe or artifact download while recording this evidence."
     },
     "rollbackKoreaWarmup": {
       "workflowRun": 48258446087,
@@ -479,6 +585,140 @@
       },
       "diskReclaimedBytes": null,
       "interpretation": "One verified ordinary request to the inactive rollback reader was followed by a complete observation of four old descriptors becoming zero. No restart, forced garbage collection or deletion occurred. Only the separate standard retention path may recheck its protections and remove eligible files."
+    },
+    "previousCapacityAssessments": [
+      {
+        "workflowRun": 48256393462,
+        "jobId": 148139080208,
+        "attempt": 1,
+        "controllerSha": "ae27882fc84ad29a9af9ed3f9bc11b207f783da9",
+        "controllerTree": "c5d4a48b96aeda8215689503a1163e2b121705d9",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48256393462",
+        "conclusion": "success",
+        "artifactId": 16259939625,
+        "artifactZipBytes": 97761,
+        "artifactZipSha256": "8aa87bb21e69520a7228594c2f420ba17c4b52e990f40192ef1ec0b316c57f86",
+        "artifactVerified": true,
+        "logWitnessesMatchArtifact": true,
+        "evidenceSha256": "b27f57e01a964dbaaa07d1a1a354f183ed23c9f9508211e861a09682c202acce",
+        "capacityReportSha256": "c2aca9a0cf850c3de14cb3c13aabce366c5da0d1c1dd0d30135d27cd8bc69c1e",
+        "observedAt": "2026-12-09T07:57:52.619515+00:00",
+        "scope": "During the Europe host upload, before the completed preparation and subsequent warmup.",
+        "availableBytes": 14404206592,
+        "acceptedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "acceptedImageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
+        "publicHealthOk": true,
+        "chinaGenerationId": "gen_china_48129741832_1",
+        "chinaManifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+        "chinaLogicalCopyBytes": 12446320741,
+        "chinaBoundToRunningReadOnlyMount": true,
+        "expectedEuropeInstallLogicalBytes": 6001576420,
+        "europeStageAlreadyPresent": true,
+        "europeGenerationCompletedAtObservation": false,
+        "generationReceiptCompleted": true,
+        "generationReceiptValidated": true,
+        "actualGenerationPartBytesVerifiedByReceiptObserver": false,
+        "budget": {
+          "chinaLogicalCopyBytes": 12446320741,
+          "operatingReserveBytes": 2147483648,
+          "availableBytesAtObservation": 14404206592,
+          "remainingAfterChinaAndReserveBytes": -189597797,
+          "knownMinimumFits": false,
+          "imageArchiveAndStorageBytes": null,
+          "remainingEuropeTransferBytes": null,
+          "fullCodeBudgetKnown": false,
+          "stageAlreadyContributesToMeasuredDiskUsage": true
+        },
+        "containerReferencesUnchanged": true,
+        "koreaPins": {
+          "complete": true,
+          "unchanged": true,
+          "fdCount": 4,
+          "containerRevision": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+          "targetGenerationId": "gen_korea_47367462427_1",
+          "pointerUnchanged": true
+        },
+        "inventoryOnly": true,
+        "releaseAuthority": false,
+        "writesToProduction": 0,
+        "interpretation": "At this observation, free bytes minus the required China copy and 2 GiB reserve were -189597797, before image costs and the remaining Europe transfer. Europe staging already occupied disk; its full size is not subtracted again. A fresh post-retention capacity check is required before CODE."
+      }
+    ],
+    "completedKoreaRetention": {
+      "workflowRun": 48258990790,
+      "jobId": 148147747950,
+      "controllerSha": "6a48257248333c2ed4855375632f979d946f5434",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48258990790",
+      "artifactId": 16263294362,
+      "artifactZipBytes": 969,
+      "artifactZipSha256": "eec305c168656f7314815369671c758cc93f9bd5623a4826a9664ff4f1dca9de",
+      "stdoutArtifactEqual": true,
+      "reportSha256": "623252cdff619e6867109bc9d3e085fcb23e38c2a2ad55fad07bfe99509732df",
+      "evidenceSha256": "39d848a598cbd5e43da715cdea1f06231b013c2039e83018cf3c5941c0acba21",
+      "generationId": "gen_korea_47367462427_1",
+      "manifestSha256": "a1f06bbb7222d333a67d185a7e3824f028a215356fcacaf0b6bd29834176bc6d",
+      "status": "complete",
+      "completed": true,
+      "pending": 0,
+      "collected": 1,
+      "deletedObjects": 1062,
+      "deletedBytes": 1204402736,
+      "deletedBytesMeaning": "REG immutable object bytes; not host freed bytes",
+      "alreadyAbsentObjects": 0,
+      "completionReceiptsWritten": 1,
+      "acceptedStateWrites": 0,
+      "intentStateWrites": 0,
+      "providerRequests": 0,
+      "applicationBuilds": 0,
+      "hostRetirementGatePassed": true,
+      "hostRemovedVersusAlreadyAbsent": "not_exported",
+      "hostRemovedBytes": null,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-09T08:45:19.476Z",
+      "hostAbsenceSeparatelyObservedByWorkflowRun": 48263360820,
+      "protectedKoreaCurrent": {
+        "generationId": "gen_korea_48208256829_1",
+        "manifestSha256": "fd00ee4a314287fc3b1cd498a38a35fc70d5cf3d9338dcd09dae5fd4aa369920"
+      },
+      "protectedKoreaRollback": {
+        "generationId": "gen_korea_47646496901_1",
+        "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88"
+      },
+      "pointerEvidenceScope": "Current and rollback identities were separately observed unchanged during capacity10; the retention report itself does not export them.",
+      "provenance": "Previously saved complete retention report and verified artifact evidence; the REG deleted-byte count is not a claim of physical host free space."
+    },
+    "capacity10UnattributedMeasurements": {
+      "workflowRun": 48263360820,
+      "observedAt": "2026-12-09T08:42:57.288309+00:00",
+      "atomicSnapshot": false,
+      "nonAdditive": true,
+      "optAllocatedBytes": 57715331072,
+      "avtocenaAllocatedBytes": 48479916032,
+      "optResidualBytes": 9235415040,
+      "varAllocatedBytes": 22725365760,
+      "varKnownNonNestedRoots": {
+        "/var/lib/containerd": 13441392640,
+        "/var/lib/docker": 34017280,
+        "/var/log": 650162176,
+        "/var/cache": 157741056,
+        "/var/lib/apt/lists": 170356736
+      },
+      "varKnownNonNestedRootsSumBytes": 14453669888,
+      "varResidualBytes": 8271695872,
+      "contentsVerified": false,
+      "cleanupAuthority": false,
+      "freeableBytes": null,
+      "interpretation": "These differences compare separate allocated-size measurements. They do not identify obsolete files or prove reclaimable space. Parent and child directory measurements must not be added together.",
+      "futureDataBudget": {
+        "currentEuropePlusChinaAndReserveLowerBoundBytes": 20595380809,
+        "formula": "6001576420 Europe + 12446320741 China + 2147483648 operating reserve",
+        "excludes": [
+          "largest incoming whole-file China gzip",
+          "auxiliary files and allocation overhead",
+          "future inventory growth"
+        ],
+        "scope": "Required free-space lower bound relative to a post-CODE state retaining one Europe generation, when retaining a second Europe generation alongside a China DATA stage. Not a forecast of post-CODE free space."
+      }
     }
   },
   "koreaReconciliation": {
@@ -489,7 +729,11 @@
     "retentionRun": 48233954798,
     "retentionError": "korea_retention_protected",
     "deletedObjects": 0,
-    "pending": 1
+    "pending": 1,
+    "scope": "Earlier successful Korea reconciliation and initially blocked retention; the completed later retention is recorded in disk.completedKoreaRetention.",
+    "latestRetentionWorkflowRun": 48258990790,
+    "latestRetentionCompleted": true,
+    "latestRetentionPending": 0
   },
   "activation": {
     "verified": true,
@@ -571,7 +815,21 @@
     "hostUploads": 0
   },
   "codePublication": {
-    "verified": false
+    "verified": false,
+    "status": "in_progress",
+    "workflowRun": 48264444198,
+    "attempt": 1,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48264444198",
+    "markerSha": "6195ffe4ad93a568f7cf6b3aed6e24b71434b508",
+    "markerPublishedAt": "2026-12-09T08:48:47Z",
+    "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "europeGenerationId": "gen_europe_48250285356_1",
+    "europeManifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+    "acceptanceVerified": false,
+    "terminalConclusion": null,
+    "provenance": "CODE marker and in-progress workflow identity supplied by the root release operator. No terminal acceptance or public-serving proof has been recorded."
   },
   "liveVerification": {
     "verified": false
@@ -584,7 +842,7 @@
   "normalizationRecovery": {
     "status": "completed_preparation",
     "actualRejectedUrlShapeVerified": true,
-    "nextStep": "Complete standard Korea retention, verify fresh CODE capacity, then perform and verify the separate code publication.",
+    "nextStep": "Await the separate CODE attempt, verify its terminal acceptance and public Europe behavior, then reconcile the accepted Europe cycle. Keep the future DATA capacity gap explicit.",
     "newProviderCaptureRequired": false,
     "savedSourceReuseActivated": true,
     "preparedGenerationVerified": true,
@@ -739,6 +997,11 @@
     {
       "status": "source_saved_normalization_recovery_in_preparation",
       "scope": "Before the corrected full-source scan and completed saved-source preparation."
+    },
+    {
+      "status": "prepared_for_code_release_capacity_hold",
+      "scope": "After completed preparation and verified rollback reader warmup, before standard Korea retention completed and the separate CODE attempt started.",
+      "nextStep": "Complete standard Korea retention, verify fresh CODE capacity, then perform and verify the separate code publication."
     }
   ],
   "completedPreparation": {

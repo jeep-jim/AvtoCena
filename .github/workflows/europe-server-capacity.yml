@@ -39,7 +39,8 @@ jobs:
           PY
           python3 -I -B tests/europe-server-capacity.test.py
           python3 -I -B tests/europe-disk-cache-capacity.test.py
-      - name: Measure current headroom and fixed cache sizes
+          python3 -I -B tests/europe-service-disk-capacity.test.py
+      - name: Measure release headroom and private service allocations
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -51,6 +52,7 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-server-capacity.py | tee europe-server-capacity.jsonl
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-disk-cache-capacity.py | tee -a europe-server-capacity.jsonl
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-service-disk-capacity.py | tee -a europe-server-capacity.jsonl
       - name: Read original source and retry generation sizes during transfer
         env:
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
