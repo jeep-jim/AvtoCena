@@ -38,7 +38,8 @@ jobs:
           assert hashlib.sha256(pathlib.Path('docs/operations/regcloud-staging-known-hosts').read_bytes()).hexdigest()=='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c'
           PY
           python3 -I -B tests/europe-server-capacity.test.py
-      - name: Measure exact generation copies and current server headroom
+          python3 -I -B tests/europe-disk-cache-capacity.test.py
+      - name: Measure current headroom and fixed cache sizes
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -49,6 +50,7 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-server-capacity.py | tee europe-server-capacity.jsonl
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'nice -n 15 python3 -I -B -' < scripts/europe-disk-cache-capacity.py | tee -a europe-server-capacity.jsonl
       - name: Read original source and retry generation sizes during transfer
         env:
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud

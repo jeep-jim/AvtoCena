@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "source_saved_normalization_recovery_in_preparation",
+  "status": "prepared_for_code_release_capacity_hold",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -239,6 +239,93 @@
         "passed": true
       },
       "scope": "before the pending Europe normalizer and saved-source reuse correction"
+    },
+    "savedSourceRecoveryCi": {
+      "workflowRun": 48249564926,
+      "jobId": 148116308054,
+      "attempt": 1,
+      "controllerSha": "006d909c8a603df34e7d0e696c3b39c16ff881f1",
+      "conclusion": "success",
+      "finishedStatusAt": "2026-12-09T07:19:57Z",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48249564926",
+      "controllerTests": {
+        "total": 8646,
+        "passed": 8592,
+        "failed": 0,
+        "skipped": 54,
+        "cancelled": 0,
+        "skipNamesIdenticalToRun": 48247232793,
+        "introducedSkips": 0
+      },
+      "nativeTests": {
+        "total": 327,
+        "passed": 327,
+        "failed": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "testFiles": 39,
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+        "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true
+      },
+      "controlledBrowser": {
+        "cases": 6,
+        "screenshots": 4,
+        "externalRequests": 0,
+        "passed": true
+      },
+      "typechecks": {
+        "web": true,
+        "engine": true
+      },
+      "artifactMetadata": {
+        "id": 16259080709,
+        "name": "europe-local-code-evidence",
+        "archiveBytes": 259863,
+        "advertisedDigest": "sha256:52133235e56121dc7df94c2282c1ee27bb91426e12ee8f2c9d64c0527bb32d1f",
+        "downloadedAgain": false
+      },
+      "sameExactNativeProofAsPreviouslyAuditedRun": 48236947486,
+      "auditSha256": "4d7916570420136a6e79b4348b26425bc8120014510106cfcf920acde54a8fcc",
+      "evidenceExcerptSha256": "15da25326f1e98aa9210e12185baa3468af9cc83e5bf95031b61369725dd616c",
+      "provenance": "Previously saved required-CI audit and job-log excerpt; no repeated artifact download.",
+      "deploymentVerified": false
+    },
+    "preparationObserverCi": {
+      "workflowRun": 48254486412,
+      "jobId": 148132712268,
+      "controllerSha": "a767debb8f0f909149db1ae67e5700e52efeb837",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48254486412",
+      "controllerTests": {
+        "total": 8646,
+        "passed": 8592,
+        "failed": 0,
+        "skipped": 54
+      },
+      "nativeTests": {
+        "total": 327,
+        "passed": 327,
+        "failed": 0,
+        "skipped": 0,
+        "testFiles": 39,
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true,
+        "exitCode": 0
+      },
+      "controlledBrowser": {
+        "passed": true,
+        "cases": 6,
+        "screenshots": 4,
+        "externalRequests": 0
+      },
+      "evidenceSha256": "f6a062af6ef705d707bf667feb4742ab223ef2d5777187941ca0b30d8427aa77",
+      "provenance": "Previously saved required-CI evidence and verified job-log counts; no repeated artifact download.",
+      "deploymentVerified": false
     }
   },
   "providerAccess": {
@@ -285,6 +372,113 @@
       "generationBytesAtObservation": null,
       "reportSha256": "b6dba850885722c9662875356807d2ef0ae4850e6b81b798a2b7ee3e051713fd",
       "interpretation": "Earlier receipt observation; it does not contradict the later completed source archive."
+    },
+    "latestCapacityAssessment": {
+      "workflowRun": 48256393462,
+      "jobId": 148139080208,
+      "attempt": 1,
+      "controllerSha": "ae27882fc84ad29a9af9ed3f9bc11b207f783da9",
+      "controllerTree": "c5d4a48b96aeda8215689503a1163e2b121705d9",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48256393462",
+      "conclusion": "success",
+      "artifactId": 16259939625,
+      "artifactZipBytes": 97761,
+      "artifactZipSha256": "8aa87bb21e69520a7228594c2f420ba17c4b52e990f40192ef1ec0b316c57f86",
+      "artifactVerified": true,
+      "logWitnessesMatchArtifact": true,
+      "evidenceSha256": "b27f57e01a964dbaaa07d1a1a354f183ed23c9f9508211e861a09682c202acce",
+      "capacityReportSha256": "c2aca9a0cf850c3de14cb3c13aabce366c5da0d1c1dd0d30135d27cd8bc69c1e",
+      "observedAt": "2026-12-09T07:57:52.619515+00:00",
+      "scope": "During the Europe host upload, before the completed preparation and subsequent warmup.",
+      "availableBytes": 14404206592,
+      "acceptedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "acceptedImageId": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
+      "publicHealthOk": true,
+      "chinaGenerationId": "gen_china_48129741832_1",
+      "chinaManifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+      "chinaLogicalCopyBytes": 12446320741,
+      "chinaBoundToRunningReadOnlyMount": true,
+      "expectedEuropeInstallLogicalBytes": 6001576420,
+      "europeStageAlreadyPresent": true,
+      "europeGenerationCompletedAtObservation": false,
+      "generationReceiptCompleted": true,
+      "generationReceiptValidated": true,
+      "actualGenerationPartBytesVerifiedByReceiptObserver": false,
+      "budget": {
+        "chinaLogicalCopyBytes": 12446320741,
+        "operatingReserveBytes": 2147483648,
+        "availableBytesAtObservation": 14404206592,
+        "remainingAfterChinaAndReserveBytes": -189597797,
+        "knownMinimumFits": false,
+        "imageArchiveAndStorageBytes": null,
+        "remainingEuropeTransferBytes": null,
+        "fullCodeBudgetKnown": false,
+        "stageAlreadyContributesToMeasuredDiskUsage": true
+      },
+      "containerReferencesUnchanged": true,
+      "koreaPins": {
+        "complete": true,
+        "unchanged": true,
+        "fdCount": 4,
+        "containerRevision": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+        "targetGenerationId": "gen_korea_47367462427_1",
+        "pointerUnchanged": true
+      },
+      "inventoryOnly": true,
+      "releaseAuthority": false,
+      "writesToProduction": 0,
+      "interpretation": "At this observation, free bytes minus the required China copy and 2 GiB reserve were -189597797, before image costs and the remaining Europe transfer. Europe staging already occupied disk; its full size is not subtracted again. A fresh post-retention capacity check is required before CODE."
+    },
+    "rollbackKoreaWarmup": {
+      "workflowRun": 48258446087,
+      "jobId": 148145908498,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48258446087",
+      "controllerSha": "ce6e6f2311ef6f00707f74d83129e710d73feb09",
+      "markerSha": "3cf6390416f5c56361a3423fc77cb75ea445d669",
+      "conclusion": "success",
+      "artifactId": 16262730397,
+      "artifactZipBytes": 536,
+      "artifactZipSha256": "a3074008f2224229a0b593edaf29d0bc99cf8ed7fef5bf58f1b7370432452e46",
+      "reportSha256": "ec857bf13cec212013879405166b932bd9d6f0041dcf986128de5f4c38977a96",
+      "evidenceSha256": "5fdfdc06d2b9fedacecef0b7a80d320814c6abd841e4028187a7b1318087b0c3",
+      "targetRuntime": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+      "oldGenerationId": "gen_korea_47367462427_1",
+      "report": {
+        "cleanupAuthorized": false,
+        "completed": true,
+        "containerIdentitiesUnchanged": true,
+        "deletions": 0,
+        "diagnosticOnly": true,
+        "directSupplierRequests": 0,
+        "dockerWrites": 0,
+        "elapsedSeconds": 91.078,
+        "filesystemWrites": 0,
+        "forcedGc": 0,
+        "healthRequests": 6,
+        "healthUnchanged": true,
+        "kind": "europe-rollback-korea-warmup-v1",
+        "koreaPointerUnchanged": true,
+        "oldPinsClearedObserved": true,
+        "phase": "complete",
+        "pinsAfter": 0,
+        "pinsBefore": 4,
+        "postPinScans": 1,
+        "readOnly": true,
+        "releaseAuthority": false,
+        "requestOutcome": "verified",
+        "response": {
+          "items": 1,
+          "total": 120850
+        },
+        "restarts": 0,
+        "routingUnchanged": true,
+        "status": "unpin_observed",
+        "version": 1,
+        "warmRequests": 1,
+        "warmResponseVerified": true
+      },
+      "diskReclaimedBytes": null,
+      "interpretation": "One verified ordinary request to the inactive rollback reader was followed by a complete observation of four old descriptors becoming zero. No restart, forced garbage collection or deletion occurred. Only the separate standard retention path may recheck its protections and remove eligible files."
     }
   },
   "koreaReconciliation": {
@@ -388,15 +582,15 @@
     "nativeRuntimeChanged": false
   },
   "normalizationRecovery": {
-    "status": "in_preparation",
+    "status": "completed_preparation",
     "actualRejectedUrlShapeVerified": true,
-    "nextStep": "Correct the proven same-ID source URL path restriction without excluding rows, verify the combined controller, then prepare a new generation from the verified saved source.",
+    "nextStep": "Complete standard Korea retention, verify fresh CODE capacity, then perform and verify the separate code publication.",
     "newProviderCaptureRequired": false,
-    "savedSourceReuseActivated": false,
-    "preparedGenerationVerified": false,
-    "hostInstallationVerified": false,
+    "savedSourceReuseActivated": true,
+    "preparedGenerationVerified": true,
+    "hostInstallationVerified": true,
     "nativeRuntimeChanged": false,
-    "controllerFixFullCiVerified": false,
+    "controllerFixFullCiVerified": true,
     "diagnostic": {
       "workflowRun": 48247819413,
       "jobId": 148110562768,
@@ -479,6 +673,270 @@
       "releaseAuthority": false,
       "urlFailuresMayMaskLaterChecks": true,
       "correctedFullArchiveScanRequired": true
+    },
+    "supersededPlan": {
+      "status": "in_preparation",
+      "nextStep": "Correct the proven same-ID source URL path restriction without excluding rows, verify the combined controller, then prepare a new generation from the verified saved source.",
+      "savedSourceReuseActivated": false,
+      "preparedGenerationVerified": false,
+      "hostInstallationVerified": false,
+      "controllerFixFullCiVerified": false
+    },
+    "hostInstallationScope": "All seven generation files uploaded and preparation completed; public CODE serving remains unverified.",
+    "correctedFullArchiveScanRequired": false,
+    "normalizerControllerSha": "006d909c8a603df34e7d0e696c3b39c16ff881f1",
+    "normalizerCorrection": "For verified HTTPS suchen.mobile.de source URLs with a literal matching numeric-ID path suffix and no id query, normalize to the fixed same-ID details URL. Existing host, identity, authentication, port and fragment guards remain.",
+    "correctedFullArchiveScan": {
+      "workflowRun": 48249564915,
+      "jobId": 148116307572,
+      "controllerSha": "006d909c8a603df34e7d0e696c3b39c16ff881f1",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48249564915",
+      "artifactId": 16257967121,
+      "artifactZipBytes": 77028,
+      "artifactZipSha256": "dc74a5e2cdedfdb5b2a93267953aeadd673e3a45367973abc94cc54345908b1b",
+      "reportSha256": "124471bd12c1dcdeba87b4c376455e97363408b1d5746fc01939da84d64a7fa1",
+      "observationCompleted": true,
+      "normalizationPassed": true,
+      "sourceRows": 107121,
+      "normalizedRows": 107121,
+      "rejectedRows": 0,
+      "errors": {
+        "source_url": 0,
+        "currency": 0,
+        "identity": 0,
+        "observed_at": 0,
+        "other": 0
+      },
+      "windowRows": 64,
+      "windowNormalizedRows": 64,
+      "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+      "sourceCompletedAt": "2026-12-09T06:38:31.106Z",
+      "archiveParts": 119,
+      "archiveRawBytes": 991197229,
+      "archiveStoredBytes": 225639386,
+      "actualPartBytesVerified": true,
+      "sourceChainVerified": true,
+      "allSourceRowsScanned": true,
+      "temporaryFilesRemoved": true,
+      "requests": {
+        "gets": 248,
+        "bucketPrivacyGets": 2,
+        "objectAclGets": 123,
+        "receiptGets": 4,
+        "partGets": 119
+      },
+      "providerRequests": 0,
+      "hostRequests": 0,
+      "storageWrites": 0,
+      "stateReads": 0,
+      "stateWrites": 0,
+      "leaseRequests": 0,
+      "sitePublicationVerified": false,
+      "releaseAuthority": false
     }
+  },
+  "statusHistory": [
+    {
+      "status": "source_saved_normalization_recovery_in_preparation",
+      "scope": "Before the corrected full-source scan and completed saved-source preparation."
+    }
+  ],
+  "completedPreparation": {
+    "workflowRun": 48250285356,
+    "jobId": 148118696039,
+    "attempt": 1,
+    "controllerSha": "e0efeafb0c5d4a0a24d3cc8bcb9d732ff03363eb",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48250285356",
+    "conclusion": "success",
+    "completed": true,
+    "published": false,
+    "status": "prepared_for_code_release",
+    "finishedAt": "2026-12-09T08:00:41.807Z",
+    "leaseReleased": true,
+    "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "generationId": "gen_europe_48250285356_1",
+    "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+    "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+    "pricingAsOf": "2026-12-09T07:17:32.992Z",
+    "artifactId": 16259989670,
+    "artifactZipBytes": 514,
+    "artifactZipSha256": "097d01a2ab48db0d6269a93f9afac0f996fb3067e259d428a4c8d3afff3573cf",
+    "evidenceSha256": "bffaf45d39662bff60115bf7319ef9a7a2dc8575cf5c6b7b9261822a83a261e4",
+    "progressSha256": "c56cb3415b828fe7c540bfe42dd6f1688cf01431bd32a81d5417662b954abf10",
+    "reportSha256": "cc9531e01cae52633022dff09b56440e024700fa2315ffa70d852ae57b89cd65",
+    "stdoutArtifactEqual": true,
+    "sourceReceiptBindingVerified": true,
+    "originalSourceIdentity": {
+      "version": 2,
+      "market": "europe",
+      "provider": "auto_api_mobilede",
+      "runId": "48237367830",
+      "attempt": "1",
+      "producerSha": "f2ddb2624001554a96ee15605cdfc8d5863961e9",
+      "scope": {
+        "platform": "mobilede",
+        "endpoint": "offers"
+      },
+      "scopeSha256": "2a138a1b8919ca5651d7d95f6e765dea158acf5319a2fd6ee4c3508980daa2b8"
+    },
+    "sourceReuse": {
+      "phase": "europe_source_reused",
+      "pages": 5357,
+      "rows": 107121,
+      "sourceRunId": "48237367830",
+      "sourceAttempt": "1",
+      "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+      "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+      "archiveReceiptSha256": "897320d02861a5c5d8ff534dc093250e1bd74edd1da1e3aa02a359cf5dc56fbd",
+      "providerRequests": 0,
+      "sourceWrites": 0
+    },
+    "sourceObservedAtEqualsOriginalCompleteAt": true,
+    "newProviderCapture": false,
+    "pricing": {
+      "completed": true,
+      "published": false,
+      "finishedAt": "2026-12-09T07:25:37.460Z",
+      "networkAfterFxCapture": 0,
+      "reconciliation": {
+        "version": 1,
+        "kind": "europe-generation-reconciliation-v1",
+        "market": "europe",
+        "generationId": "gen_europe_48250285356_1",
+        "minimumYear": null,
+        "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "sourceRows": 107121,
+        "admittedRows": 107121,
+        "excludedRows": 0,
+        "identicalDuplicateRows": 0,
+        "pricedRows": 81572,
+        "sellerOnlyRows": 25549,
+        "unpricedRows": 0,
+        "paidPriceVerifiedRows": 107121,
+        "sellerStatusVerifiedRows": 25549,
+        "missingPhotoRows": 2733,
+        "unknownYearRows": 0,
+        "missingMakeModelRows": 90,
+        "exclusions": {},
+        "maxCityMapJsonBytes": 33031,
+        "cityCount": 33,
+        "cityPriceRows": 3534993,
+        "sourceComplete": true,
+        "allInputRowsAccountedFor": true,
+        "sourceApiCalls": 0,
+        "otherMarketsWritten": false,
+        "encyclopediaWritten": false,
+        "missingValuesInvented": false,
+        "published": false
+      },
+      "rowAccountingEquation": "107121 source = 107121 admitted + 0 excluded + 0 identical duplicates",
+      "priceStatusEquation": "107121 admitted = 81572 priced + 25549 seller-only + 0 unpriced",
+      "cityMatrixEquation": "107121 admitted x 33 cities = 3534993 city-price rows",
+      "reconciliationEquationsVerified": true
+    },
+    "privateGeneration": {
+      "uniqueFiles": 13,
+      "totalLogicalBytes": 6123886033,
+      "storedBytes": 1078374657,
+      "parts": 741,
+      "files": [
+        {
+          "file": "DISPOSITIONS.ndjson",
+          "bytes": 36176249,
+          "storedBytes": 14440748,
+          "parts": 5
+        },
+        {
+          "file": "FILTER_SEMANTICS.json",
+          "bytes": 457648,
+          "storedBytes": 44770,
+          "parts": 1
+        },
+        {
+          "file": "FX_RECEIPT.json",
+          "bytes": 745,
+          "storedBytes": 336,
+          "parts": 1
+        },
+        {
+          "file": "GENERATION.json",
+          "bytes": 5847,
+          "storedBytes": 2440,
+          "parts": 1
+        },
+        {
+          "file": "RECONCILIATION.json",
+          "bytes": 763,
+          "storedBytes": 440,
+          "parts": 1
+        },
+        {
+          "file": "RUNTIME_CONTEXT.json",
+          "bytes": 3989,
+          "storedBytes": 1730,
+          "parts": 1
+        },
+        {
+          "file": "SOURCE.json",
+          "bytes": 1150,
+          "storedBytes": 536,
+          "parts": 1
+        },
+        {
+          "file": "details.sqlite",
+          "bytes": 4617314304,
+          "storedBytes": 682920356,
+          "parts": 551
+        },
+        {
+          "file": "editorial.json",
+          "bytes": 1241,
+          "storedBytes": 652,
+          "parts": 1
+        },
+        {
+          "file": "encyclopedia.json",
+          "bytes": 122298260,
+          "storedBytes": 5754506,
+          "parts": 15
+        },
+        {
+          "file": "europe-market.json",
+          "bytes": 3937,
+          "storedBytes": 873,
+          "parts": 1
+        },
+        {
+          "file": "exchange-rates.json",
+          "bytes": 1036,
+          "storedBytes": 316,
+          "parts": 1
+        },
+        {
+          "file": "query.sqlite",
+          "bytes": 1347620864,
+          "storedBytes": 375206954,
+          "parts": 161
+        }
+      ]
+    },
+    "hostInstallation": {
+      "files": {
+        "GENERATION.json": 5847,
+        "details.sqlite": 4617314304,
+        "query.sqlite": 1347620864,
+        "FILTER_SEMANTICS.json": 457648,
+        "FX_RECEIPT.json": 745,
+        "RECONCILIATION.json": 763,
+        "DISPOSITIONS.ndjson": 36176249
+      },
+      "fileCount": 7,
+      "logicalBytes": 6001576420,
+      "allSevenUploadsComplete": true,
+      "lastUploadAt": "2026-12-09T07:59:14.0977683Z",
+      "scope": "Prepared generation for the separate CODE release; this is not public serving acceptance."
+    },
+    "publicServingVerified": false
   }
 }
