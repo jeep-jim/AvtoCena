@@ -1,0 +1,62 @@
+name: Inspect fixed Japan SQL capabilities - bounded owner diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/japan-drive-constant-probe.json']
+permissions:
+  contents: read
+concurrency:
+  group: japan-drive-constant-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Verify the new marker without credentials
+        run: node scripts/catalog-next/japan-drive-constant-probe-entry.mjs --verify
+      - name: Install pinned compiler dependencies without credentials
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cddbf8b56612f71b4a18f55417adde16704109ad
+          path: .japan-constant-probe-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the fixed query, runtime isolation, host guards and marker offline
+        env:
+          JAPAN_CONSTANT_PROBE_TEST_RUNTIME: ${{ github.workspace }}/.japan-constant-probe-runtime
+          JAPAN_CONSTANT_PROBE_CONTROLLER_ROOT: ${{ github.workspace }}
+        run: |
+          node --check scripts/catalog-next/japan-drive-constant-probe.mjs
+          node --check scripts/catalog-next/japan-drive-constant-probe-runtime.mjs
+          node --check scripts/catalog-next/japan-drive-constant-probe-entry.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-constant-probe-package.test.mjs tests/japan-drive-constant-probe-runtime.test.mjs tests/japan-drive-constant-probe-entry.test.mjs tests/japan-drive-constant-probe-ssh.test.mjs tests/readonly-marker-invocation.test.mjs
+          python3 -B -m unittest discover -s tests -p 'test_constant_probe_host_contract.py'
+          node scripts/catalog-next/japan-drive-constant-probe.mjs --verify-native "$GITHUB_WORKSPACE/.japan-constant-probe-runtime"
+      - name: Execute the single reviewed capability through the authenticated host
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -u SSH_PRIVATE_KEY node scripts/catalog-next/japan-drive-constant-probe-entry.mjs --verify
+          node scripts/catalog-next/japan-drive-constant-probe.mjs --run "$GITHUB_WORKSPACE/.japan-constant-probe-runtime" > japan-drive-constant-probe-report.json
+      - name: Preserve bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-constant-probe
+          path: japan-drive-constant-probe-report.json
+          if-no-files-found: ignore
+          retention-days: 14

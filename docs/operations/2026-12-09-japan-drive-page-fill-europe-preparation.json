@@ -79,5 +79,54 @@
   "productionSpeedupEstablished": false,
   "publishedApplication": false,
   "nextStep": "Keep the current d507 activation plan. After the actual accepted Europe image receipt, bind the retained image and proposed575 plan, require CI on the exact combined controller and only then invoke a new code release. Continue exact count/compiler work separately.",
-  "preparedAt": "2026-12-09T06:23:11.656647+00:00"
+  "preparedAt": "2026-12-09T06:23:11.656647+00:00",
+  "controllerPublication": {
+    "sourceSha": "76621e099eff3105a3871416d82726da1e5365d3",
+    "parentSha": "6d6f6679c7cb75d346c27245fb13b8aaa4c8662e",
+    "treeSha": "f3fa6343653eebebfd81bc35409a7c07a32ec501",
+    "applicationInstalled": false,
+    "activePlanChanged": false,
+    "requiredCi": {
+      "runId": "48243621473",
+      "jobId": "148096534037",
+      "attempt": 1,
+      "conclusion": "failure",
+      "tests": 8630,
+      "passed": 8540,
+      "failed": 36,
+      "skipped": 54,
+      "stage": "publication, daily continuity, rollback and unchanged baselines",
+      "failureClasses": {
+        "entrypointVmPureImportMissing": 25,
+        "additiveDailyReleaseProjectionMissing": 11
+      }
+    }
+  },
+  "ciRepair": {
+    "productionSourceChanged": false,
+    "historicExpectedHashesChanged": false,
+    "description": "The concurrent a109 commit supplies the equivalent pure-import and exact six-block reverse projection fix. Its four test/helper files are preserved byte-for-byte; the independently tested local patch is evidence only.",
+    "reviewedProjectionPatchSha256": "eb884cbd62057b74acba3bc7e26dc684309232b32f3d27992f28f9fd06477868",
+    "retainedDailyReleaseSha256": "44e747f3e55ae9f2bfe862e0880ab948f876bba8663184b47f48c2fb0386ddcf",
+    "localRegression": {
+      "tests": 124,
+      "passed": 124,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "d36020267749e44db189fbc9d4d42d1324bbc6698d2f4016e0adab84383ecf66"
+    },
+    "freshRequiredCiPending": true,
+    "adoptedConcurrentRepairSha": "a109cb34f79089cfea782e4415026b59b5d823a0",
+    "localPatchPublished": false,
+    "adoptedSourceValidation": {
+      "sourceSha": "a109cb34f79089cfea782e4415026b59b5d823a0",
+      "tests": 126,
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "b5c1899a3101936cf19a73783ba5579c1547b7639dc94c2def8d632972462a10",
+      "requiredCiRunId": "48245659504",
+      "requiredCiConclusion": null
+    }
+  }
 }
