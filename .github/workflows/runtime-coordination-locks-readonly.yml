@@ -1,0 +1,46 @@
+name: Observe two fixed runtime coordination lock files
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/runtime-coordination-locks-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: runtime-coordination-locks-readonly
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed readonly source and focused tests before credentials
+        run: |
+          node --check scripts/catalog-next/runtime-coordination-locks-readonly-entry.mjs
+          node --test tests/runtime-coordination-locks-readonly.test.mjs
+          python3 -B -m unittest discover -s tests -p 'test_runtime_coordination_locks_readonly.py'
+          node scripts/catalog-next/runtime-coordination-locks-readonly-entry.mjs --verify
+      - name: Observe the two fixed lock metadata identities without acquiring them
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -u SSH_PRIVATE_KEY node scripts/catalog-next/runtime-coordination-locks-readonly-entry.mjs --verify
+          node scripts/catalog-next/runtime-coordination-locks-readonly-entry.mjs --run > runtime-coordination-locks-readonly-report.json
+      - name: Preserve bounded readonly metadata evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-coordination-locks-readonly
+          path: runtime-coordination-locks-readonly-report.json
+          if-no-files-found: ignore
+          retention-days: 14
