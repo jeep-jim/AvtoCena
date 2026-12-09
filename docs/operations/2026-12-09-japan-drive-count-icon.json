@@ -47,7 +47,42 @@
     "v2DeltaFromF48": [
       ".github/workflows/verify-japan-drive-native.yml",
       "tests/japan-source-power.test.ts"
-    ]
+    ],
+    "selectedRuntimeFinal": {
+      "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "tests": 1272,
+      "passed": 1272,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "releaseIntegrationStep14": {
+      "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "passed": true,
+      "layoutTests": 5,
+      "leafTests": 7,
+      "flowCases": 99,
+      "readerTests": 13,
+      "compositeTests": 39,
+      "browserCases": 6,
+      "browserPngs": 4,
+      "existingAggregateReaderAndPredicatePassed": true,
+      "providerRequests": 0,
+      "productionAcceptance": false,
+      "artifactOrigins": {
+        "japanNativeCi": 48194543611,
+        "georgiaRecommendationsCi": 48195064719,
+        "georgiaRecommendationsArtifact": 16233934152
+      },
+      "relatedControllerTests": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 0
+      },
+      "independentRemainingEnabledCallpathReview": "approved; no additional concrete missing profile consumer"
+    }
   },
   "controllerCiAttempts": [
     {
@@ -64,6 +99,33 @@
       "exactCandidateCheckout": "passed",
       "sharedLinksBrowser": "passed on clean f48: 10 cases and 8 PNGs",
       "failure": "The subsequent controller pressure fixture imported the historical drive-family router and rejected the new exact f48 profile with fixture_exact_profile before starting its scenarios.",
+      "productionAcceptance": false
+    },
+    {
+      "runId": 48195064719,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48195064719",
+      "controllerSha": "7a6ae2cdeb8d2e90aa93dea35b75a61683b182fc",
+      "conclusion": "failure",
+      "controllerTests": {
+        "tests": 8134,
+        "passed": 8101,
+        "failed": 0,
+        "historicalSkipped": 33
+      },
+      "exactCandidateCheckout": "passed",
+      "pressureCases": 3,
+      "japanDriveBrowser": "passed",
+      "japanCountIconBrowser": {
+        "cases": 11,
+        "pngs": 2,
+        "passed": true
+      },
+      "georgiaRecommendationsBrowser": {
+        "cases": 4,
+        "pngs": 4,
+        "passed": true
+      },
+      "failure": "The first saved-layout integration wrapper still selected the historical Georgia runtime pin. It rejected cdd at the identity guard before its component checks. Four integration wrappers now admit only the exact bound count successor while preserving the historical identity and byte checks.",
       "productionAcceptance": false
     }
   ],
@@ -111,6 +173,33 @@
     "headSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
     "status": "completed",
     "productionAcceptance": false,
-    "conclusion": "success"
+    "conclusion": "success",
+    "allJobStepsPassed": true,
+    "artifactId": 16234120422,
+    "artifactBytes": 799405,
+    "artifactSha256": "f4030ffd807d1aab825aa9e20f3c45aa00e2448f9b3d088252878770cd696b43",
+    "actualZipChecked": true,
+    "crcPassed": true,
+    "pathsSafe": true,
+    "files": 15,
+    "fullyDecodedPngs": 12,
+    "reportsBoundToCleanRuntime": true,
+    "existingReadersReplayed": {
+      "count": 11,
+      "drive": 6,
+      "sharedLinks": 10
+    }
+  },
+  "concurrentGeorgiaRefresh": {
+    "runId": 48178347973,
+    "terminal": "failure",
+    "published": false,
+    "runtimeChanged": false,
+    "preparedGenerations": 0,
+    "restoredGenerations": 0,
+    "leaseReleased": false,
+    "generationNotExported": true,
+    "evidence": "2026-12-09-georgia-refresh-48178347973.json",
+    "releaseCoordination": "Waited for the scheduled job to become terminal. No Georgia lease or accepted state is reset; ordinary application-release preflight must read and preserve the actual accepted target and stop on lock/state/target conflicts."
   }
 }
