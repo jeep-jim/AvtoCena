@@ -1,5 +1,6 @@
 "use client";
 import {CalculatedAuctionPrice} from "./PriceTrend";
+import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy';
 import {isPriceOnRequestDubicarsOffer} from "@/lib/catalog/dubicars-owner-policy";
 import {isRetroOffer} from "@/lib/catalog/retro-offer";
 import { isGreenCornerOffer } from "../../lib/catalog/green-corner-contract";
@@ -68,11 +69,11 @@ function CatalogPriceContent({
 }
 
 export function CatalogPrice(props: Parameters<typeof CatalogPriceContent>[0]) {
- const selection = props.offer?.preparedGeorgiaSelection || props.offer?.preparedGreenSelection || props.offer?.preparedChinaSelection;
- const initialCity = (props.offer?.market === "georgia" || props.offer?.market === "china" || isGreenCornerOffer(props.offer)) && selection?.version === 1 && typeof selection.city === "string" ? selection.city : "";
+ const selection = props.offer?.preparedEuropeSelection || props.offer?.preparedGeorgiaSelection || props.offer?.preparedGreenSelection || props.offer?.preparedChinaSelection;
+ const initialCity = (props.offer?.market === "europe" || props.offer?.market === "georgia" || props.offer?.market === "china" || isGreenCornerOffer(props.offer)) && selection?.version === 1 && typeof selection.city === "string" ? selection.city : "";
  const selectedCity = useSelectedCity(initialCity);
  const city = props.deliveryCity ?? selectedCity;
- if(isPriceOnRequestDubicarsOffer(props.offer))return <div data-price-on-request>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
+ if(isPriceOnRequestDubicarsOffer(props.offer)||isPriceOnRequestMobiledeOffer(props.offer))return <div data-price-on-request>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  if(isRetroOffer(props.offer))return <div data-retro-price>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  const priced = priceCardForCity(props.offer,city);
  return <CatalogPriceContent {...props} offer={priced.offer} deliveryCity={city} />;

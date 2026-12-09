@@ -1,3 +1,5 @@
+import {europeLocalOfferGuard,europeLocalRuntimeConfigured,readLocalEuropeOffer} from '@/lib/catalog/europe-local-reader';
+import {loadPreparedEuropeRecommendations} from '@/lib/catalog/europe-saved-recommendations';
 import {georgiaLocalOfferGuard,georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer} from '@/lib/catalog/georgia-local-reader';
 import {loadPreparedGeorgiaRecommendations} from '@/lib/catalog/georgia-saved-recommendations';
 import {greenLocalOfferGuard,greenLocalRuntimeConfigured,readLocalGreenOffer} from '@/lib/catalog/green-local-reader';
@@ -54,6 +56,11 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
     if(!scoped?.offer||!greenLocalOfferGuard(scoped.offer))throw Error('green_recommendation_cut_changed');
     return loadPreparedGreenRecommendations(scoped.offer,markets);
   }
+  if(preparedCut?.startsWith('gen_europe_')){
+    const scoped=europeLocalRuntimeConfigured()?await readLocalEuropeOffer(id,city,preparedCut):null;
+    if(!scoped?.offer||!europeLocalOfferGuard(scoped.offer))throw Error('europe_recommendation_cut_changed');
+    return loadPreparedEuropeRecommendations(scoped.offer,markets);
+  }
   if(preparedCut?.startsWith('gen_uae_')){
     const scoped=uaeLocalRuntimeConfigured()?await readLocalUaeOffer(id,city,preparedCut):null;
     if(!scoped?.offer||!uaeLocalOfferGuard(scoped.offer))throw Error('uae_recommendation_cut_changed');
@@ -68,6 +75,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   if(!current)throw Error('recommendation_offer_unavailable');
   if(georgiaLocalOfferGuard(current))return loadPreparedGeorgiaRecommendations(current,markets);
   if(greenLocalOfferGuard(current))return loadPreparedGreenRecommendations(current,markets);
+  if(europeLocalOfferGuard(current))return loadPreparedEuropeRecommendations(current,markets);
   if(uaeLocalOfferGuard(current))return loadPreparedUaeRecommendations(current,markets);
   if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);
   const make=String(current.make||'').trim();

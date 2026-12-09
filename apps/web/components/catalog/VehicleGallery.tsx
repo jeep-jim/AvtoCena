@@ -15,8 +15,8 @@ function dominantWheelDelta(event: WheelEvent) {
   return Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
 }
 
-export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor }: { editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
-  const cleanImages = offerImages(images);
+export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor, preserveAllImages = false }: { preserveAllImages?: boolean; editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
+  const cleanImages = preserveAllImages ? [...new Set(images.filter(Boolean))] : offerImages(images);
   const album = cleanImages.join("|");
   const [decoded, setDecoded] = useState({album, sources: [] as string[]});
   const decodedImages = decoded.album === album ? decoded.sources : [];

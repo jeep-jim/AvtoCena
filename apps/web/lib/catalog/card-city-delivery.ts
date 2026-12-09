@@ -58,6 +58,16 @@ export function priceCardForCity(offer: any, city: string) {
   if(Number.isSafeInteger(rub)&&rub>0)return {offer:{...offer,totalRub:rub,publicVisibleRub:rub},quote,included:quote.status==='estimated'};
   return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
  }
+ const europeFrozen=offer?.preparedEuropeCityPrices;
+ if(offer?.market==='europe'&&europeFrozen?.version===1&&europeFrozen.generationId===offer.preparedEuropeSelection?.generationId){
+  const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+  const key=name?Object.keys(europeFrozen.values||{}).find(key=>key.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')===name)||'__unquoted__':undefined;
+  const rub=key?europeFrozen.values?.[key]:europeFrozen.baseRub;
+  const quote={...(offer.calculationSnapshot?.deliveryQuote||{}),city:normalizeDeliveryCity(city),status:!name?'not_selected':europeFrozen.quoteStatuses?.[key||'__unquoted__']==='estimated'?'estimated':'needs_quote'};
+  if(rub===null)return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
+  if(Number.isSafeInteger(rub)&&rub>0)return {offer:{...offer,totalRub:rub,publicVisibleRub:rub},quote,included:quote.status==='estimated'};
+  return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
+ }
  const uaeFrozen=offer?.preparedUaeCityPrices;
  if(offer?.market==='uae'&&uaeFrozen?.version===1&&uaeFrozen.generationId===offer.preparedUaeSelection?.generationId){
   const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');

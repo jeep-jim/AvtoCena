@@ -1,3 +1,4 @@
+import {europeLocalRuntimeConfigured,localEuropeFacets} from '@/lib/catalog/europe-local-reader';
 import {georgiaLocalRuntimeConfigured,localGeorgiaFacets} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenFacets} from '@/lib/catalog/green-local-reader';
 import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
@@ -118,6 +119,13 @@ export async function GET(request: Request) {
   }
   const rawQuery = clean(url.searchParams.get("q"));
   const rawMake = clean(url.searchParams.get("make"));
+  if(europeLocalRuntimeConfigured()&&url.searchParams.get('market')==='europe'&&url.searchParams.get('scope')!=='autocalc'){
+    const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
+    const facets=(await localEuropeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    if(scope==='facets')return NextResponse.json({facets});
+    if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
+    return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
+  }
   if(uaeLocalRuntimeConfigured()&&url.searchParams.get('market')==='uae'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
     const facets=(await localUaeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;

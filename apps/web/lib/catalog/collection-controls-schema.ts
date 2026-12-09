@@ -6,7 +6,9 @@ export const COLLECTION_MARKETS = [
 export type CollectionMarket = typeof COLLECTION_MARKETS[number]['id'];
 /** Retired by the owner: AJ System supplies Japan only. These IDs cannot be re-enabled. */
 export const RETIRED_AJES_COLLECTION_SOURCES = ['ajes_china_feed','ajes_korea_feed'] as const;
+export const RETIRED_EUROPE_COLLECTION_SOURCES = ['mobile_de_open','autoscout_europe_open'] as const;
 export const COLLECTION_SOURCES = [
+  {id:'mobilede_feed',market:'europe',label:'mobile.de · платный фид Auto API',url:'https://auto-api.com/ru/mobile-de',kind:'feed',defaultEnabled:true,frequency:'Раз в два дня',description:'Объявления, отобранные поставщиком для АвтоЦены.',settings:'Полная загрузка и замена каталога после успешной проверки.'},
   {id:'encar_feed',market:'korea',label:'Encar · платный фид Auto API',url:'https://auto-api.com/ru/encar',kind:'feed',defaultEnabled:false,frequency:'По расписанию обновления Кореи',description:'Корейские объявления Encar из оплаченного API.',settings:'Обновление из сохранённой выгрузки. Переключение выдачи после проверки цен, фотографий и карточек.'},
   {id:'dubicars_feed',market:'uae',label:'DubiCars · платный фид Auto API',url:'https://auto-api.com/ru/dubicars',kind:'feed',defaultEnabled:true,frequency:'В плановое окно обновления ОАЭ',description:'Все предложения DubiCars без ограничений года, цены и мощности.',settings:'Полный каталог и изменения; публикация только завершённого обновления.'},
   {id:'ajes_japan_feed',market:'japan',label:'AJ System · платный фид Японии',url:'https://avto.jp/',kind:'feed',defaultEnabled:false,frequency:'По запросу пользователя',description:'Аукционы и результаты торгов. Подключение проверяется владельцем до публикации.',settings:'До 48 лотов за запрос; карточка запрашивается по ID; фотографии загружаются по прямым ссылкам.'},
@@ -19,8 +21,6 @@ export const COLLECTION_SOURCES = [
     ['uae','dubizzle_uae_open','Dubizzle','https://uae.dubizzle.com/'],
     ['uae','dubicars_uae_exact','DubiCars','https://www.dubicars.com/'],
     ['uae','carswitch_uae_open','CarSwitch','https://carswitch.com/'],
-    ['europe','mobile_de_open','mobile.de','https://www.mobile.de/'],
-    ['europe','autoscout_europe_open','AutoScout24','https://www.autoscout24.com/'],
     ['georgia','myauto_georgia_list','MyAuto','https://www.myauto.ge/'],
     ['georgia','autopapa_georgia_open','AutoPapa','https://autopapa.ge/'],
   ].map(([market,id,label,url])=>({id,market:market as CollectionMarket,label,url,kind:'parser',defaultEnabled:true,
@@ -36,7 +36,7 @@ export function defaultCollectionControls():CollectionControls {
   return {version:1,revision:0,updatedAt:null,markets:Object.fromEntries(COLLECTION_MARKETS.map(m=>[m.id,value(true)])),sources:Object.fromEntries(COLLECTION_SOURCES.map(s=>[s.id,value(s.defaultEnabled)])),history:[]};
 }
 export function collectionEnabled(controls:CollectionControls,id:string):boolean {
-  if (RETIRED_AJES_COLLECTION_SOURCES.some(source=>source===id)) return false;
+  if (RETIRED_AJES_COLLECTION_SOURCES.some(source=>source===id)||RETIRED_EUROPE_COLLECTION_SOURCES.some(source=>source===id)) return false;
   if (['proauctions_japan_stat','jptrade_japan_stat'].includes(id)) return false;
   const source=COLLECTION_SOURCES.find(s=>s.id===id);
   if(!source)throw Error('unknown_collection_source');
@@ -46,7 +46,7 @@ export function collectionMarketEnabled(controls:CollectionControls,market:strin
   return COLLECTION_SOURCES.some(s=>s.market===market && collectionEnabled(controls,s.id));
 }
 
-export const COLLECTION_WORKFLOWS:Record<string,string>={china:'catalog-next-china-daily.yml',korea:'catalog-refresh-korea.yml',uae:'catalog-refresh-uae.yml',europe:'catalog-refresh-europe.yml',georgia:'catalog-refresh-georgia.yml',japan:'catalog-refresh-green.yml'};
+export const COLLECTION_WORKFLOWS:Record<string,string>={china:'catalog-next-china-daily.yml',korea:'catalog-refresh-korea.yml',uae:'catalog-refresh-uae.yml',europe:'catalog-next-europe-cycle.yml',georgia:'catalog-refresh-georgia.yml',japan:'catalog-refresh-green.yml'};
 
 export function collectionWorkflowEnabled(controls:CollectionControls,market:string){
   return market==='green'?collectionEnabled(controls,'akebono_green'):market==='japan'?false:COLLECTION_SOURCES.some(s=>s.market===market&&collectionEnabled(controls,s.id));

@@ -1,3 +1,4 @@
+import {isAllMobiledeOffer} from './mobilede-owner-policy';
 import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {CHINA_MIN_MODEL_YEAR} from './china-year-policy';
 import {KOREA_MIN_MODEL_YEAR} from './korea-year-policy';
@@ -20,6 +21,7 @@ export function catalogInventoryDate(offer: any): string | undefined {
  }
 }
 export function catalogInventoryAgeDecision(offer:any,now=new Date()){
+ if(isAllMobiledeOffer(offer))return {eligible:true,basis:'supplier_selected_mobilede'};
  if(isAllDubicarsOffer(offer))return {eligible:true,basis:'owner_all_dubicars'};
  const today=new Date(now.getTime()+7*3600000).toISOString().slice(0,10);
  const year=Number(offer.year),current=Number(today.slice(0,4));
@@ -52,6 +54,7 @@ export function catalogGrossVehicleWeightKg(offer:any):number|undefined {
 }
 /** GVWR is the permitted loaded mass; curb weight is never a substitute. */
 export function catalogHeavyVehicleExcluded(offer:any){
+ if(isAllMobiledeOffer(offer))return false;
  if(knownHeavyVehicleFamily(offer.make,offer.model))return true;
  const snapshot=offer.operational?.sourceSpecifications;
  // Legacy paid replay rows may predate body normalization. Only use named,
@@ -77,4 +80,4 @@ export function catalogHeavyVehicleExcluded(offer:any){
 }
 
 /** Shared display guard, including retained projections and disabled archive reads. */
-export function catalogVehicleExcluded(offer:any){return motorcycleExcluded(offer)||catalogHeavyVehicleExcluded(offer);}
+export function catalogVehicleExcluded(offer:any){return !isAllMobiledeOffer(offer)&&(motorcycleExcluded(offer)||catalogHeavyVehicleExcluded(offer));}

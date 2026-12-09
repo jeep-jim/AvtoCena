@@ -1,3 +1,4 @@
+import {europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
 import {georgiaLocalOfferGuard,PreparedGeorgiaUnavailable} from './georgia-local-reader';
 import {greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
 import {publicGreenOffer} from './green-corner';
@@ -47,6 +48,20 @@ export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeReq
   }
   if(green){green();storedOffer={...storedOffer,preparedGreenSelection:undefined,preparedGreenCityPrices:undefined,preparedGreenCalculation:undefined} as VehicleOffer;}
 
+  const europePrepared=europeLocalOfferGuard(storedOffer);
+  if(europePrepared&&!(safeRequestedPowerHp||modificationId)){
+    europePrepared();
+    const raw=publicOffer(storedOffer),visibleRub=catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
+    if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedEuropeUnavailable('saved_price');
+    return {offer:storedOffer,sellerPricing:pending,selectionRequired:pending&&hasModificationSelection(storedOffer),selectedModification:null,enrichedOffer:storedOffer,
+      normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub};
+  }
+  if(europePrepared){
+    europePrepared();
+    // An explicit individual scenario is a new calculation. Its detached row
+    // cannot be mistaken for the immutable catalog quote or mutate that quote.
+    storedOffer={...storedOffer,preparedEuropeSelection:undefined,preparedEuropeCityPrices:undefined} as VehicleOffer;
+  }
   const uaePrepared=uaeLocalOfferGuard(storedOffer);
   if(uaePrepared&&!(safeRequestedPowerHp||modificationId)){
     uaePrepared();

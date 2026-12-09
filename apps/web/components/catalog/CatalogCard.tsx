@@ -2,6 +2,7 @@
 import {useObserveJapanChassis} from './CatalogChassisContext';
 import {japanPowerEstimateLabel} from "@/lib/catalog/ajes-power-estimate";
 import {isAjesJapanOffer,japanSupplierPowerLabel,japanUnknownPower} from "@/lib/catalog/japan-source-power";
+import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy';
 import {isPriceOnRequestDubicarsOffer} from "@/lib/catalog/dubicars-owner-policy";
 import {isRetroOffer} from "@/lib/catalog/retro-offer";
 import {useState} from "react";
@@ -10,7 +11,7 @@ import {publicationWithdrawn} from "@/lib/catalog/publication-policy";
 import {chinaCardVariant} from "@/lib/catalog/china-card-variant";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
-import {offerCardPath,preparedChinaCardContext,preparedGreenCardContext,preparedGeorgiaCardContext} from "@/lib/catalog/offer-url";
+import {offerCardPath,preparedEuropeCardContext,preparedChinaCardContext,preparedGreenCardContext,preparedGeorgiaCardContext} from "@/lib/catalog/offer-url";
 import {useSavedCalculationPreview} from "./useSavedCalculationPreview";
 import {offerWithSavedPreview,savedCalculationPreviewRub} from "../../lib/catalog/saved-calculation-preview";
 import { isGreenCornerOffer } from "../../lib/catalog/green-corner-contract";
@@ -66,13 +67,13 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const retro=isRetroOffer(offer);
   const dealer=useDealerBrowsing();
   const view=useCatalogView();
-  const cut=preparedChinaCardContext(offer),greenCut=preparedGreenCardContext(offer),georgiaCut=preparedGeorgiaCardContext(offer);
-  const candidatePreview = useSavedCalculationPreview(cut||greenCut||georgiaCut?{id:""}:offer);
-  const savedPreview = greenCut||georgiaCut?offer.savedCalculationPreview:!cut&&savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
+  const europeCut=preparedEuropeCardContext(offer),cut=preparedChinaCardContext(offer),greenCut=preparedGreenCardContext(offer),georgiaCut=preparedGeorgiaCardContext(offer);
+  const candidatePreview = useSavedCalculationPreview(cut||europeCut||greenCut||georgiaCut?{id:""}:offer);
+  const savedPreview = greenCut||georgiaCut?offer.savedCalculationPreview:!cut&&!europeCut&&savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
   offer = {...offer,savedCalculationPreview:savedPreview};
   const selectionRequired = !retro && !savedPreview && hasModificationSelection(offer);
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
-  const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : greenCut || georgiaCut || selectionRequired || sellerPricing ? offer : normalizeVehicleOfferSpecs(offer);
+  const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : europeCut || greenCut || georgiaCut || selectionRequired || sellerPricing ? offer : normalizeVehicleOfferSpecs(offer);
   const projectedCover = catalogImageDeliveryUrl((offer as any)?.cardImageUrl);
   const rankedImages = projectedCover ? [projectedCover] : rankedCatalogImageUrls(normalizedOffer);
   const presented = presentCatalogOffer(normalizedOffer);
@@ -99,15 +100,16 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   /* Imported prices pass the public gate. The separate manager overlay comes
      only from the saved, server-calculated scenario used by the detail page. */
   const visibleRub = retro ? 0 : savedCalculationPreviewRub(savedPreview) || catalogOfferVisibleRub(normalizedOffer);
-  useObserveJapanChassis(!publicationWithdrawn(offer)&&(retro||visibleRub||selectionRequired||sellerPricing||isPriceOnRequestDubicarsOffer(normalizedOffer))?offer:null);
+  useObserveJapanChassis(!publicationWithdrawn(offer)&&(retro||visibleRub||selectionRequired||sellerPricing||isPriceOnRequestDubicarsOffer(normalizedOffer)||isPriceOnRequestMobiledeOffer(normalizedOffer))?offer:null);
   // Defence in depth for an older immutable generation during deployment: the
   // publication gate removes these rows permanently on the next market write,
   // while the card renderer hides them immediately.
-  if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !greenCut && !georgiaCut) return null;
+  if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null;
   const displayOffer = {
     ...o,
     ...(greenCut?{sourceId:offer.sourceId,preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     ...(georgiaCut?{preparedGeorgiaSelection:offer.preparedGeorgiaSelection,preparedGeorgiaCityPrices:offer.preparedGeorgiaCityPrices}:{}),
+    ...(europeCut?{paidMobilede:true,preparedEuropeSelection:offer.preparedEuropeSelection,preparedEuropeCityPrices:offer.preparedEuropeCityPrices}:{}),
     japanDeliveredPreview: savedPreview ? undefined : offer.japanDeliveredPreview,
     savedCalculationPreview: savedPreview,
     deliveredCalculationPreview: savedPreview ? undefined : offer.deliveredCalculationPreview,
@@ -119,6 +121,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     sourceId: offer.sourceId, offerType: offer.offerType,
     ...(greenCut?{preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     ...(georgiaCut?{preparedGeorgiaSelection:offer.preparedGeorgiaSelection,preparedGeorgiaCityPrices:offer.preparedGeorgiaCityPrices}:{}),
+    ...(europeCut?{paidMobilede:true,preparedEuropeSelection:offer.preparedEuropeSelection,preparedEuropeCityPrices:offer.preparedEuropeCityPrices}:{}),
     fuel:normalizedOffer.fuel,powertrainKind:normalizedOffer.powertrainKind,
     japanDeliveredPreview: savedPreview ? undefined : offer.japanDeliveredPreview,
     savedCalculationPreview: savedPreview,

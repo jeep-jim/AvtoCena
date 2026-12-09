@@ -1,3 +1,4 @@
+import {europeLocalOfferGuard} from './europe-local-reader';
 import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard} from './green-prepared-guard';
 import {hasAstraPower30Evidence} from '../encyclopedia/astra-power30-evidence';
@@ -25,7 +26,7 @@ import { safePublicPricing } from './safe-public-pricing';
 import {chinaLocalOfferGuard} from './china-local-reader';
 import {koreaLocalOfferGuard} from './korea-local-reader';
 import {uaeLocalOfferGuard} from './uae-local-reader';
-const preparedMarketOfferGuard = (offer: object) => chinaLocalOfferGuard(offer) || koreaLocalOfferGuard(offer) || uaeLocalOfferGuard(offer) || (greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));
+const preparedMarketOfferGuard = (offer: object) => chinaLocalOfferGuard(offer) || koreaLocalOfferGuard(offer) || uaeLocalOfferGuard(offer) || europeLocalOfferGuard(offer) || (greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));
 
 function positive(value: unknown) {
   const parsed = Number(value);
