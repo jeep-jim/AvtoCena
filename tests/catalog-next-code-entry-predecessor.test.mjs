@@ -63,7 +63,7 @@ for(const specifier of ['./japan-mini-related-count-code-scope.mjs','./selection
   './selection-social-preview-code-scope.mjs','./selection-sharing-compatibility-code-scope.mjs','./sharing-restoration-code-scope.mjs',
   './selection-usability-code-scope.mjs','./japan-chassis-reliability-code-scope.mjs',
   './japan-chassis-fixture-compatibility-code-scope.mjs','./japan-chassis-public-dto-code-scope.mjs',
-  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs','./korea-local-code-scope.mjs','./uae-local-code-scope.mjs','./europe-local-code-scope.mjs','./green-local-code-scope.mjs','./georgia-local-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
+  './japan-detail-filter-stability-code-scope.mjs','./catalog-filter-controls-ui-code-scope.mjs','./korea-local-code-scope.mjs','./uae-local-code-scope.mjs','./europe-code-family.mjs','./green-local-code-scope.mjs','./georgia-local-code-scope.mjs']) pure[specifier]=await import(new URL(specifier,pathToFileURL(entry)));
 const forbidden=()=>assert.fail('release capability forbidden in source verification');
 const results=[];
 for(const input of inputs){

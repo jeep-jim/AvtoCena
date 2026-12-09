@@ -2,11 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {EUROPE_DAILY_RETAINED_SHA256,projectEuropeDailyRelease} from './helpers/europe-daily-release-projection.mjs';
+import {EUROPE_DAILY_RETAINED_SHA256,projectEuropeDailyRelease,
+  JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256,projectJapanDrivePageFillEuropeDailyRelease}
+  from './helpers/europe-daily-release-projection.mjs';
 import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
 
 const source=await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8');
 const hash=value=>createHash('sha256').update(value).digest('hex');
+
+test('the exact six combined-family additions restore the reviewed d507 installer before its historical projection',()=>{
+  const retained=projectJapanDrivePageFillEuropeDailyRelease(source);
+  assert.equal(hash(retained),JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256);
+  assert.equal(projectJapanDrivePageFillEuropeDailyRelease(retained),retained);
+  assert.equal(hash(projectEuropeDailyRelease(retained)),EUROPE_DAILY_RETAINED_SHA256);
+  assert.notEqual(hash(projectJapanDrivePageFillEuropeDailyRelease(source+'\n// unrelated installer mutation\n')),
+    JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256);
+});
+
+for(const [before,after] of [
+  ["import {isJapanDrivePageFillEuropeProfile,checkedJapanDrivePageFillEuropeAcceptedPredecessor}",
+    "import {isJapanDrivePageFillEuropeProfile,unreviewedAcceptedPredecessor}"],
+  ['const japanPageFillEurope=codeUpdate&&isJapanDrivePageFillEuropeProfile(servingPlan);','const japanPageFillEurope=true;'],
+  ['if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);',
+    'if(false)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);'],
+  ['if (japanPageFillEurope) await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan});',
+    'if (false) await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan});'],
+  ['need(japanDrivePageFillEuropeFixtureProofPassed(imageReceipt.japanDrivePageFillEuropeFixtures,servingPlan)',
+    'need(true||japanDrivePageFillEuropeFixtureProofPassed(imageReceipt.japanDrivePageFillEuropeFixtures,servingPlan)'],
+  ['need(equal(await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.japanDrivePageFillEuropeFixtures)',
+    'need(true||equal(await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.japanDrivePageFillEuropeFixtures)'],
+  ['need(exit===0&&validate(JSON.parse(bytes),','need(true&&validate(JSON.parse(bytes),'],
+  ['need(japanDrivePageFillEuropeLiveEvidencePassed(japanEvidence,{','need(true||japanDrivePageFillEuropeLiveEvidencePassed(japanEvidence,{'],
+  ['JSON.stringify({...details,...japanEvidence,passed:true','JSON.stringify({...details,passed:true'],
+])test('combined-family reverse projection refuses an altered admission or evidence predicate: '+before,()=>{
+  assert.equal(source.split(before).length,2);
+  assert.throws(()=>projectEuropeDailyRelease(source.replace(before,after)),
+    /combined Japan\/Europe installer delta must match its exact reviewed bytes/);
+});
 
 test('exact Europe additions preserve the retained installer and every independently frozen historical gate',()=>{
   const retained=projectEuropeDailyRelease(source);

@@ -1,5 +1,45 @@
 import assert from 'node:assert/strict';
 
+// Exact six-hunk 76621e0 additive family delta over 6d6f667. Reverse this
+// layer before the existing Europe projection; no historical digest is repinned.
+export const JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256 = '44e747f3e55ae9f2bfe862e0880ab948f876bba8663184b47f48c2fb0386ddcf';
+const familyChanges = Object.freeze([
+  {
+    "before": "import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, isEuropeLocalProfile, europeLocalSourceProofPassed, checkedEuropeLocalTarget, checkedEuropeServerTimingObservation} from './europe-local-code-scope.mjs';\n",
+    "after": "import {isJapanDrivePageFillEuropeProfile,checkedJapanDrivePageFillEuropeAcceptedPredecessor} from './japan-drive-page-fill-europe-code-scope.mjs';\nimport {readJapanDrivePageFillEuropeFixtures,japanDrivePageFillEuropeFixtureProofPassed,japanDrivePageFillEuropeLiveEvidencePassed} from './japan-drive-page-fill-europe-code-browser.mjs';\nimport {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, isEuropeLocalProfile, europeLocalSourceProofPassed, checkedEuropeLocalTarget, checkedEuropeServerTimingObservation} from './europe-code-family.mjs';\n"
+  },
+  {
+    "before": "",
+    "after": "    const japanPageFillEurope=codeUpdate&&isJapanDrivePageFillEuropeProfile(servingPlan);\n"
+  },
+  {
+    "before": "",
+    "after": "    if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);\n"
+  },
+  {
+    "before": "",
+    "after": "      if (japanPageFillEurope) await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan});\n"
+  },
+  {
+    "before": "",
+    "after": "        if(japanPageFillEurope){\n          need(japanDrivePageFillEuropeFixtureProofPassed(imageReceipt.japanDrivePageFillEuropeFixtures,servingPlan),'japan_page_fill_europe_image_scope');\n          need(equal(await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.japanDrivePageFillEuropeFixtures),'japan_page_fill_europe_fixture_binding');\n        }else need(!Object.hasOwn(imageReceipt,'japanDrivePageFillEuropeFixtures'),'japan_page_fill_europe_image_scope');\n"
+  },
+  {
+    "before": "            detailsRaw=Buffer.from(JSON.stringify({...details,passed:true,timingObserved:true,europeTarget:plan.europeTarget,\n",
+    "after": "            let japanEvidence={};\n            if(japanPageFillEurope){\n              // A code-only successor preserves the existing Europe cut and\n              // independently exercises the owner's unsorted Japan route.\n              for(const [label,script,outputName,validate] of [\n                ['japanSharedLinks','japan-shared-links-live.mjs','catalog-next-japan-shared-links-browser.json',japanSharedLinksLiveAcceptancePassed],\n                ['japanDrive','japan-drive-live.mjs','catalog-next-japan-drive-browser.json',japanDriveLiveAcceptancePassed],\n              ]){\n                await activeGuard();await progress(label==='japanDrive'?'code_japan_drive_browser':'code_japan_shared_links_browser');\n                const output=path.join(browserDirectory,outputName),startedAt=new Date().toISOString();\n                const exit=await use.runChild({root,script:path.join(root,'scripts/catalog-next',script),args:[],cwd:browserDirectory,\n                  env:{...browserEnv,ORACLE_PATH:oraclePath,EXPECTED_RELEASE_SHA:candidate.runtimeSha,VERIFICATION_NONCE:nonce,OUTPUT:output}});\n                const bytes=await fs.readFile(output);need(bytes.length>0&&bytes.length<=128*1024,'japan_page_fill_europe_live_size');\n                await fs.writeFile(path.join(root,outputName),bytes,{flag:'wx',mode:0o600});\n                need(exit===0&&validate(JSON.parse(bytes),{runtimeSha:candidate.runtimeSha,nonce,\n                  generationManifestSha256:candidate.generationManifestSha256,oracleSha256,\n                  startedAt,finishedAt:new Date().toISOString()}),'japan_page_fill_europe_live_binding');\n                Object.assign(japanEvidence,{[label+'Required']:true,[label+'Report']:bytes.toString('base64'),[label+'ReportSha256']:hash(bytes)});\n              }\n              need(japanDrivePageFillEuropeLiveEvidencePassed(japanEvidence,{runtimeSha:candidate.runtimeSha,nonce,\n                generationManifestSha256:candidate.generationManifestSha256,oracleSha256}),'japan_page_fill_europe_live_evidence');\n            }\n            detailsRaw=Buffer.from(JSON.stringify({...details,...japanEvidence,passed:true,timingObserved:true,europeTarget:plan.europeTarget,\n"
+  }
+].map(Object.freeze));
+
+export function projectJapanDrivePageFillEuropeDailyRelease(value) {
+  let source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  if (!source.includes("from './europe-code-family.mjs'")) return source;
+  for (const {before, after} of familyChanges) {
+    assert.equal(source.split(after).length, 2, 'combined Japan/Europe installer delta must match its exact reviewed bytes');
+    source = source.replace(after, before);
+  }
+  return source;
+}
+
 // Exact additive Europe installer delta. Only these reviewed bytes are reversed;
 // historical Japan/Georgia installer hashes and their predicates remain fixed.
 export const EUROPE_DAILY_RETAINED_SHA256 = '657ee23fd2829479d45b513aee610ed1fac911eff9c89695942662d874f90127';
@@ -63,7 +103,7 @@ const changes = Object.freeze([
 ].map(Object.freeze));
 
 export function projectEuropeDailyRelease(value) {
-  let source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  let source = projectJapanDrivePageFillEuropeDailyRelease(value);
   if (!source.includes("from './europe-local-code-scope.mjs'")) return source;
   for (const {before, after} of changes) {
     assert.equal(source.split(after).length, 2, 'Europe installer delta must match its exact reviewed bytes');
