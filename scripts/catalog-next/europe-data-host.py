@@ -25,7 +25,7 @@ CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-europe-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # A new Europe feed is bound to one exact runtime by the reviewed controller.
-EUROPE_MODEL_SEARCH_RUNTIME = '34a543698df47a25dfbf9ea614c26b15b7d6814a'
+EUROPE_MODEL_SEARCH_RUNTIME = "c558f455e4490ef40d7b5e0ff9802c8bf0f36194"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}

@@ -480,6 +480,15 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_SEARCH_SHA"
           node --import tsx tests/browser/catalog-model-text-search.mjs
           node --import tsx tests/browser/model-search-controls.mjs
+      - name: Verify Japan numeric drive count through API and hydrated controls
+        if: steps.photo_scope.outputs.europe_model_search_required == 'true'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAPAN_COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_COUNT_SHA"
+          node --import tsx tests/browser/japan-drive-scalar-count.mjs
       - name: Verify saved vehicle parameters through reload and another save
         if: steps.photo_scope.outputs.europe_model_search_required == 'true'
         timeout-minutes: 10
@@ -1265,6 +1274,7 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/*.png
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/model-controls/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive-scalar-count/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/report.json
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/*.png
             catalog-next-europe-local-browser.json

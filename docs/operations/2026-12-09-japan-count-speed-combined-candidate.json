@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "status": "candidate_committed_required_ci_and_live_acceptance_pending",
+  "native": {
+    "parent": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "europeSource": "34a543698df47a25dfbf9ea614c26b15b7d6814a",
+    "baseTree": "d4f795cd18249c5911041200232475446dd833ae",
+    "tree": "50c8ff50432d28473bfe85e06d0ea9239506f277",
+    "runtimeDiffSha256": "5c0d5d035c849f9afa6b1a269cc16c72cddb86663c7bd4244c52cf9e05038fd4",
+    "files": 64,
+    "uploadedChanges": 17,
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingToServingDiffSha256": "ffbe9d253eb0e4c2812e9fd15e4a314318c79bc574f742659051da8b971c5cc6",
+    "pricingFiles": 647,
+    "europeProductionPreserved": true,
+    "scalarCountLiveProven": false,
+    "runtimeSha": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
+    "branch": "work/japan-count-speed-model-search-20261209",
+    "accepted": false,
+    "mainChanged": false
+  },
+  "ownerGoal": [
+    "Show the matching AWD count for Japan.",
+    "Keep full pages and continuous tiles when showing more.",
+    "Remove unnecessary work that delays the current working selection."
+  ],
+  "acceptedRuntime": {
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "imageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+    "reportSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48308486055"
+  },
+  "change": {
+    "japanPaths": 11,
+    "japanProductionPaths": 7,
+    "count": "Reuse the existing native count route, real visitor IP, shared quota, decoder, query cache and original observation date. Compile the existing AWD rules into a single guarded scalar; only a valid numeric response can become an admitted count.",
+    "visiblePricing": "For the reviewed broad AWD branch, choose the final visible page before applying the unchanged delivered-price calculation. Native source pages, classification, order, cursors and all other filtering/pricing branches remain unchanged.",
+    "countDecoder": "For the opaque compiled scalar only, parse the sole numeric cell independent of its SQL expression label. Preserve NULL/type/safe-integer checks and reject error/message/status/code labels. Ordinary GET decoding is unchanged.",
+    "ui": "Keep a validated count through pagination, query changes and refresh failure with its original observation date; fix expiry refresh scheduling.",
+    "europe": "Preserve every production byte of the pending 34a model-search and saved-parameter candidate. Repair six native test fixtures against its current exports, editorial read and editor authorization semantics."
+  },
+  "focusedEvidence": {
+    "japanManifestSha256": "2b4bbc66d677ad175d1b0ccbaf75a05b70ffb9ca16a72d7e6e753308703f0d10",
+    "countManifestSha256": "7ca5f8fdab5463e728856a9fff283f478ba39deaa41d6b49ca8e38f3f4ca54a6",
+    "countNativeTests": {
+      "passed": 7,
+      "failed": 0,
+      "revision": "decoder-v2"
+    },
+    "countBrowserEarlierRevision": {
+      "passed": 22,
+      "failed": 0,
+      "widths": [
+        390,
+        1280
+      ],
+      "note": "The later decoder-only change was covered by its native suite. The committed final browser test is required again by CI."
+    },
+    "countCacheCases": 6,
+    "membershipCases": 22,
+    "visiblePricing": {
+      "first24": {
+        "beforePricedRows": 30,
+        "afterPricedRows": 24
+      },
+      "append24": {
+        "beforePricedRows": 47,
+        "afterPricedRows": 24
+      },
+      "returnedOutputMatchesAcceptedBaseline": true,
+      "sameSourcePageSequence": true,
+      "liveSpeedChangeMeasured": false
+    },
+    "europeFixtureRepair": {
+      "manifestSha256": "ca3711bcea23e72bad9fe18ab7d214b2fd08699f6409c172623d5fd94a36a3da",
+      "testsPassed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "productionBytesChanged": false
+    },
+    "previousCiFailure": {
+      "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48323836540",
+      "sourceSha": "4759c1524e1f889b298657a6cf860133e246d266",
+      "nativeFailedTests": 15
+    },
+    "liveAcceptanceFixture": {
+      "manifestSha256": "8687245c7776607e70b2bcf9c0bf93c653c97da5f4268ce7343533573ba595c8",
+      "testsPassed": 2,
+      "apiCases": 25,
+      "fullReportCases": 34,
+      "externalRequests": 0
+    }
+  },
+  "requiredLiveAcceptance": {
+    "runtimeSha": "c558f455e4490ef40d7b5e0ff9802c8bf0f36194",
+    "path": "/api/catalog/search?market=japan&drive=awd&city=Новокузнецк&countOnly=1",
+    "requests": 1,
+    "requiredTotal": "fresh safe integer >= 48",
+    "requiredProof": "japan-admitted-scalar; complete; upperBound=false; query, SQL and local epoch bindings; original observedAt",
+    "ui": "Same total/requestedQueryHash/observedAt in AWD and Back at both widths and after 24 to 48. FWD and all historical runtime checks keep their existing unknown-total contract.",
+    "preservedChecks": [
+      "24 cards then 48 unique cards",
+      "prefix order",
+      "cursor and query",
+      "delivery city",
+      "classification and icons",
+      "source receipts and freshness",
+      "existing timing observations and request budgets"
+    ],
+    "onUnknown": "The candidate does not pass acceptance with a missing number."
+  },
+  "limitations": {
+    "realBroadAwdCountKnown": false,
+    "realSqlExecutionVerified": false,
+    "realDomainCoverageVerified": false,
+    "candidateInstalled": false,
+    "candidateAccepted": false,
+    "note": "A Unicode/entity or unresolved annual admission case can make the guarded count unknown. The normal candidate acceptance must establish a positive count; controlled fixtures do not prove this."
+  },
+  "diagnosticBranch": "Closed per owner clarification; this candidate does not revive supplier-error probing or change the working LIST selection.",
+  "approval": "Continue the already authorized implementation and release. No new provider probe, permission prompt or alternate endpoint was introduced."
+}

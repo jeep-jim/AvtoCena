@@ -59,7 +59,7 @@ const JAPAN_COMPLETION_SCOPE = 'catalog-japan-completion-v1';
 const JAPAN_COMPLETION_V2_SCOPE = 'catalog-japan-completion-v2';
 const JAPAN_USABILITY_SCOPE = 'catalog-japan-usability-v1';
 const need = (condition, code) => { if (!condition) throw Error('china_photo_runtime_tests_' + code); };
-// Every changed unit test in the exact 34a5436 model/search/save delta is
+// Every changed unit test in the reviewed model/search/save and Japan delta is
 // mandatory alongside the retained native suites. Browser fixtures run in CI.
 export const EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES=Object.freeze([
   'tests/ajes-model-recovery.test.ts',
@@ -68,9 +68,13 @@ export const EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES=Object.freeze([
   'tests/catalog-model-text-selection.test.ts',
   'tests/europe-model-search.test.ts',
   'tests/georgia-offer-structured-data.test.ts',
+  'tests/georgia-recommendations.test.ts',
   'tests/green-offer-structured-data.test.ts',
+  'tests/japan-drive-count.test.ts',
+  'tests/japan-drive-visible-pricing.test.ts',
   'tests/market-model-discovery.test.ts',
   'tests/model-discovery-query.test.ts',
+  'tests/offer-navigation-performance.test.ts',
   'tests/offer-share.test.ts',
   'tests/partial-saved-calculation-input.test.ts',
   'tests/prepared-china-detail-city.test.ts',
@@ -78,6 +82,7 @@ export const EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES=Object.freeze([
   'tests/prepared-editorial-detail.test.ts',
   'tests/prepared-recommendations-route.test.ts',
   'tests/prepared-saved-calculation.test.ts',
+  'tests/public-page-recovery.test.ts',
   'tests/saved-offer-route.test.ts',
 ]);
 // This is the previous photo CI common suite. AJ and PW globs below expand

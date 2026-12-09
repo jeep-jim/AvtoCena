@@ -14,6 +14,51 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const need=(value,code)=>{if(!value)throw Error('japan_drive_browser_'+code);};
 export const JAPAN_DRIVE_CITY='Владивосток';
 export const JAPAN_DRIVE_PAGE_FILL_CITY='Новокузнецк';
+// Filled only with the immutable combined native binding before source sealing.
+// A pending observer cannot add COUNT acceptance to an older released runtime.
+export const JAPAN_DRIVE_SCALAR_COUNT_RUNTIME='c558f455e4490ef40d7b5e0ff9802c8bf0f36194';
+export function japanDriveScalarCountLiveRuntime(runtimeSha){
+ return typeof JAPAN_DRIVE_SCALAR_COUNT_RUNTIME==='string'&&/^[a-f0-9]{40}$/.test(JAPAN_DRIVE_SCALAR_COUNT_RUNTIME)
+  &&europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME&&runtimeSha===JAPAN_DRIVE_SCALAR_COUNT_RUNTIME;
+}
+export const JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH=hash(JSON.stringify({city:JAPAN_DRIVE_PAGE_FILL_CITY,drive:'awd',market:'japan'}));
+export function japanDriveScalarCountApiUrl(){return '/api/catalog/search?'+new URLSearchParams({market:'japan',drive:'awd',city:JAPAN_DRIVE_PAGE_FILL_CITY,countOnly:'1'});}
+const scalarKeys=(value,keys)=>object(value)&&same(Object.keys(value).sort(),[...keys].sort());
+const scalarDate=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)
+ &&Number(value.slice(0,4))>=1&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
+/** One ordinary COUNT observation. It must prove the selected membership;
+ * loaded cards, an upper bound, zero and a refusal cannot satisfy this check. */
+export function japanDriveScalarCountApiPassed(value){
+ try{
+  if(!scalarKeys(value,['url','httpStatus','mimeCategory','bodySha256','checkedAt','total','countIncomplete','itemRows','countSummary'])
+   ||value.url!==japanDriveScalarCountApiUrl()||value.httpStatus!==200||value.mimeCategory!=='json'||!digest(value.bodySha256)
+   ||!scalarDate(value.checkedAt)||!Number.isSafeInteger(value.total)||value.total<48||value.countIncomplete!==false||value.itemRows!==0)return false;
+  const summary=value.countSummary,proof=summary?.countProof;
+  return scalarKeys(summary,['total','stale','observedAt','upperBound','countProof'])&&summary.total===value.total&&summary.stale===false
+   &&summary.upperBound===false&&scalarDate(summary.observedAt)&&Date.parse(summary.observedAt)<=Date.parse(value.checkedAt)
+   &&Date.parse(value.checkedAt)-Date.parse(summary.observedAt)<30*60000
+   &&scalarKeys(proof,['version','kind','complete','predicateVersion','requestedQueryHash','queryHash','localEpoch','admittedTotal'])
+   &&proof.version===1&&proof.kind==='japan-admitted-scalar'&&proof.complete===true&&proof.predicateVersion==='japan-drive-flat-v1'
+   &&proof.requestedQueryHash===JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH&&digest(proof.queryHash)&&digest(proof.localEpoch)&&proof.admittedTotal===value.total;
+ }catch{return false;}
+}
+/** Existing DOM attributes bind the visible number to the same observation. */
+export function japanDriveScalarCountDomPassed(value,count,rows){
+ const label=String(count?.total).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ return japanDriveScalarCountApiPassed(count)&&object(value)&&Number.isSafeInteger(rows)&&rows>=24&&rows<=48
+  &&value.countStatus==='exact'&&typeof value.countLabel==='string'&&value.countLabel.replace(/\s+/gu,' ').trim()===label
+  &&value.sourceTotal===null&&value.marketTotal===String(count.total)&&value.countProof==='japan-admitted-scalar'
+  &&value.countQueryHash===JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH&&value.countObservedAt===count.countSummary.observedAt
+  &&value.countLoadedRows===rows&&count.total>=rows;
+}
+export function japanDriveScalarCountReportPassed(report){
+ const count=report?.scalarCount;
+ return report?.driveScalarCountPassed===true&&japanDriveScalarCountApiPassed(count)
+  &&scalarDate(report.checkedAt)&&Date.parse(report.checkedAt)>=Date.parse(count.checkedAt)
+  &&Array.isArray(report.browserObservations)&&report.browserObservations.length===6
+  &&report.browserObservations.every((row,i)=>i===2||i===3||japanDriveScalarCountDomPassed(row,count,24))
+  &&japanDriveScalarCountDomPassed(report.continuation,count,48);
+}
 export function japanDrivePageFillLiveRuntime(runtimeSha){
  return japanDrivePageFillBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha
   ||japanDrivePageFillEuropeBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha
@@ -119,19 +164,21 @@ export function japanDrivePageFillTimingsPassed(report,runtimeSha){
    &&(i===0||digest(value.idsSha256));
  });
 }
-export function japanDriveCountContinuationPassed(value,query){
+export function japanDriveCountContinuationPassed(value,query,scalarCount=null){
  return object(value)&&value.drive==='awd'&&value.width===1280&&value.clicked===true
   &&value.firstRows===24&&query?.rows===24&&query.hasMore===true&&value.rows===48&&value.uniqueIds===48
   &&value.firstIdsSha256===query.idsSha256&&digest(value.idsSha256)&&digest(value.apiIdsSha256)
   &&value.retainedPrefix===true&&value.apiPage===2&&value.apiRows===24&&value.nextPage===3
   &&value.queryPreserved===true&&value.cursorMatched===true&&value.total===null&&value.sourceScopeComplete===true
-  &&value.countLabel===''&&value.sourceTotal===null&&value.marketTotal===null&&value.iconRows===48;
+  &&(scalarCount?japanDriveScalarCountDomPassed(value,scalarCount,48):value.countLabel===''&&value.sourceTotal===null&&value.marketTotal===null)
+  &&value.iconRows===48;
 }
 export function japanDriveCountLiveRuntime(runtimeSha){return japanDriveCountBindingReady()&&runtimeSha===JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha
  ||japanDrivePageFillLiveRuntime(runtimeSha);}
 export function japanDriveLiveAcceptancePassed(report,binding){
  const countFix=japanDriveCountLiveRuntime(binding?.runtimeSha);
  const pageFill=japanDrivePageFillLiveRuntime(binding?.runtimeSha);
+ const scalarCount=japanDriveScalarCountLiveRuntime(binding?.runtimeSha);
  try{return object(report)&&report.version===1&&report.kind==='japan-drive-live-v1'&&report.passed===true
   &&report.release===binding.runtimeSha&&report.nonce===binding.nonce&&report.generationManifestSha256===binding.generationManifestSha256
   &&report.oracleSha256===binding.oracleSha256&&digest(report.oracleSha256)&&report.city===japanDriveLiveCity(binding.runtimeSha)&&same(report.viewports,[390,1280])
@@ -146,9 +193,13 @@ export function japanDriveLiveAcceptancePassed(report,binding){
   &&Array.isArray(report.browserObservations)&&report.browserObservations.length===6
   &&report.browserObservations.every((row,i)=>{const drive=i<2||i>=4?'awd':'fwd',query=report.queries[drive==='awd'?0:1];
    return object(row)&&row.label===(i<2?'awd':i<4?'fwd':'back')&&row.width===[390,1280][i%2]&&row.drive===drive
-    &&row.rows===query.rows&&row.idsSha256===query.idsSha256&&['stale','bounded','source','partial','pending'].includes(row.countStatus)
-    &&(!countFix||['partial','pending','stale'].includes(row.countStatus)&&row.countLabel===''&&row.sourceTotal===null&&row.marketTotal===null&&row.iconRows===row.rows);})
-  &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0]))
+    &&row.rows===query.rows&&row.idsSha256===query.idsSha256
+    &&(scalarCount&&drive==='awd'?japanDriveScalarCountDomPassed(row,report.scalarCount,query.rows)
+     :['stale','bounded','source','partial','pending'].includes(row.countStatus)
+      &&(!countFix||['partial','pending','stale'].includes(row.countStatus)&&row.countLabel===''&&row.sourceTotal===null&&row.marketTotal===null))
+    &&(!countFix||row.iconRows===row.rows);})
+  &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0],scalarCount?report.scalarCount:null))
+  &&(!scalarCount||japanDriveScalarCountReportPassed(report)&&(!binding.startedAt||Date.parse(report.scalarCount.checkedAt)>=Date.parse(binding.startedAt)))
   &&(!pageFill||japanDrivePageFillTimingsPassed(report,binding.runtimeSha))
   &&['productionMutations','directSupplierApiRequests','unexpectedRequests'].every(k=>report[k]===0)
   &&Number.isSafeInteger(report.apiRequests)&&report.apiRequests>=4&&report.apiRequests<=20

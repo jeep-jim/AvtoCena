@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "status": "closed_diagnostic_branch_not_a_provider_outage",
+  "runId": 48317785081,
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48317785081",
+  "markerSha": "5b0b2c11dee3f04846db46dfda23ddeb94be4c28",
+  "approvedSourceSha": "49c59fbde4d47d9a7c712704d5b3d757648a9e92",
+  "reportSha256": "4e79f6c2c1ae9b6215ff23681b2b0e4aeca5d9e6e447a264f6345f9265d30ae3",
+  "artifactId": 16292336714,
+  "artifactZipSha256": "7d7f5b5e47c2fd3726ea45835f4b79d167b16e97cca5a27fd35ee7bdd04b601d",
+  "artifactDigestAndCrcVerified": true,
+  "boundReportValidatorPassed": true,
+  "acceptedRuntimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+  "acceptedImageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+  "acceptedReceiptSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+  "programSha256": "98c57fbc86bc1a75bbf329fd1c09fdd7a5faa39709835ad18fa8a7bbe05e0a6b",
+  "bindingVerifiedBefore": true,
+  "bindingVerifiedAfter": true,
+  "providerRequests": 1,
+  "providerEndpointId": "aj_endpoint_2",
+  "providerHttpStatus": 200,
+  "responseShape": {
+    "classification": "object",
+    "phase": "page_shape",
+    "code": "root_not_array",
+    "rootKind": "object",
+    "rowCount": null,
+    "wireBytes": 55,
+    "decodedBytes": 55
+  },
+  "knownErrorValue": "sql not correct. or no access to this table",
+  "knownErrorObservation": {
+    "method": "verified RSA-OAEP-SHA256 envelope, decrypted locally with matching private key",
+    "bytes": 43,
+    "publicKeySha256": "7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d",
+    "plaintextContainsCredentialsOrPeer": false
+  },
+  "exactTotal": null,
+  "countEstablished": false,
+  "productionCapabilityActivated": false,
+  "conclusion": "The ordinary COUNT of stats succeeded earlier. This generic error rejects the new complex query but does not identify a specific function, SQL shape, size or table permission cause. Do not call it an established supplier outage.",
+  "ownerScopeClarification": [
+    "The existing AWD selection already works. Finish its number, full grid and speed; do not rebuild the selection or continue an unrelated provider investigation.",
+    "Compatibility/probe workflow preparation was stopped before implementation. No extra probe or supplier invocation was made after this clarification.",
+    "Trace accepted575 existing total path: drive is not part of ordinary COUNT WHERE; its positive source total is deliberately removed for the drive selection. No positive exact total exists for the large AWD selection. Do not substitute source643442 or loaded24/48.",
+    "Keep the native LIST classifier unchanged. Prepare the smallest correction to existing count, and remove redundant price calculation before final visible-page slicing."
+  ],
+  "currentNativeStatus": "575 remains accepted; no successor yet installed."
+}
