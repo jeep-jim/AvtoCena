@@ -1,0 +1,13 @@
+--- cdd/apps/web/lib/catalog/brands.ts
++++ reviewed/apps/web/lib/catalog/brands.ts
+@@ -335,3 +335,10 @@
+ export function catalogBrandFilter(value:string){
+  return [...new Set(value.split(',').map(v=>v.trim()).filter(Boolean).map(v=>catalogBrandPresentation(v).name))].join(',');
+ }
++
++/** Complete canonical alias vocabulary for internal membership compilation.
++ * Exporting keys does not change normalization or source/public identities. */
++export function catalogBrandCanonicalSamples():string[]{
++ return [...Object.keys(ALIASES),...Object.keys(LOCALIZED_ALIASES),
++  ...CATALOG_BRANDS.flatMap(brand=>[brand.name,brand.slug,brand.aliasSlug])];
++}

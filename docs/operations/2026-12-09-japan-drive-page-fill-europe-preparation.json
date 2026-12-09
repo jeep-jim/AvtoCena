@@ -115,7 +115,7 @@
       "skipped": 0,
       "logSha256": "d36020267749e44db189fbc9d4d42d1324bbc6698d2f4016e0adab84383ecf66"
     },
-    "freshRequiredCiPending": true,
+    "freshRequiredCiPending": false,
     "adoptedConcurrentRepairSha": "a109cb34f79089cfea782e4415026b59b5d823a0",
     "localPatchPublished": false,
     "adoptedSourceValidation": {
@@ -126,7 +126,18 @@
       "skipped": 0,
       "logSha256": "b5c1899a3101936cf19a73783ba5579c1547b7639dc94c2def8d632972462a10",
       "requiredCiRunId": "48245659504",
-      "requiredCiConclusion": null
+      "requiredCiConclusion": "success"
+    },
+    "successorSourceValidation": {
+      "runId": "48247232793",
+      "jobId": "148108610576",
+      "attempt": 1,
+      "conclusion": "success",
+      "controllerPassed": 8586,
+      "controllerFailed": 0,
+      "controllerSkipped": 54,
+      "runtimePassed": 327,
+      "runtimeSkipped": 0
     }
   }
 }

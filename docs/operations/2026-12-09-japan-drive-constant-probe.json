@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "status": "reviewed_prepared_not_invoked",
+  "status": "first_invocation_failed_preserved",
   "task": "Verify the fixed SQL operations needed by the exact Japan AWD count",
   "applicationInstalled": false,
   "vehicleCountEstablished": false,
-  "providerRequestsObserved": 0,
-  "hostRequestsObserved": 0,
+  "providerRequestsObserved": 1,
+  "hostRequestsObserved": 1,
   "sourceBaseSha": "a109cb34f79089cfea782e4415026b59b5d823a0",
   "sourceReviewManifestSha256": "d26cfab7d5a8a506f01ac7d9ee252d4838f740865d196edca91d418858b3f894",
   "activationPatchSha256": "367af9241e34cdf2e301930dcd3f48cf81c3f7f54c72428e6f4bce1d8a4a3859",
@@ -191,5 +191,75 @@
     "Actual global filtered vehicle total",
     "Application installation",
     "Production response time"
-  ]
+  ],
+  "supplierFunctionsEstablished": false,
+  "actualInvocation": {
+    "sourceSha": "5ba737a3859aef2eb2ca98f357dd42615d9c573f",
+    "markerSha": "65e612072b372b7fb795f9697bbc40fb71495caa",
+    "runId": "48247375197",
+    "jobId": "148109087298",
+    "attempt": 1,
+    "conclusion": "failure",
+    "startedAt": "2026-12-09T06:54:41.772Z",
+    "finishedAt": "2026-12-09T06:54:47.855Z",
+    "artifactId": "16256334195",
+    "artifactBytes": 1715,
+    "artifactSha256": "448225186cdd3e8a17ed6d5513d70781c1b3d07dc1e4a6543a5ed540756f7c95",
+    "reportSha256": "999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d",
+    "automaticRetryPerformed": false
+  },
+  "observedResult": {
+    "sourceVerified": true,
+    "bindingVerifiedBefore": true,
+    "bindingVerifiedAfter": false,
+    "hostErrorCode": "runtime_binding",
+    "runtimeCompleted": false,
+    "runtimeReason": "invalid_response",
+    "counters": {
+      "providerRequests": 1,
+      "storageGetRequests": 3,
+      "storagePutRequests": 1,
+      "storageResponseBytes": 6039,
+      "storageResponseBytesExact": true,
+      "usageReservationCalls": 1,
+      "usageCasAttempts": 1,
+      "usageCasConfirmed": 1,
+      "providerBodyBytesRead": 2,
+      "providerBodyBytesExact": true,
+      "providerHttpStatus": 200,
+      "blockedIoAttempts": 0,
+      "seedConfigReads": 0,
+      "blockedFilesystemAttempts": 0
+    },
+    "hostReads": {
+      "ingress": 2,
+      "containerProjection": 2,
+      "health": 1
+    },
+    "applicationOrHostFileWrites": 0,
+    "otherStorageWrites": 0,
+    "sourceRowsReturned": 0,
+    "sourceCacheReads": 0,
+    "supplierBodyKindKnown": false,
+    "supplierResponseCauseEstablished": false
+  },
+  "analysis": {
+    "containerProjectionOrderSensitivityReproducedOffline": true,
+    "actualPostCheckFailureCauseEstablished": false,
+    "supplierEmptyArrayClaimed": false,
+    "supplierFunctionUnsupportedClaimed": false,
+    "supplierRequiresStatsFromClaimed": false
+  },
+  "sourceCi": {
+    "runId": "48247232793",
+    "jobId": "148108610576",
+    "attempt": 1,
+    "conclusion": "success",
+    "controllerPassed": 8586,
+    "controllerFailed": 0,
+    "controllerSkipped": 54,
+    "runtimePassed": 327,
+    "runtimeSkipped": 0
+  },
+  "nextStep": "Preserve this failed invocation. Prepare one separate fixed owner AWD atomic COUNT with its synthetic SQL witnesses, strict aggregate evidence, bounded schema observations, unchanged private rules, and canonical exact container projection. No repeat of this failed fixed query and no production capability activation from it."
 }

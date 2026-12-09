@@ -1,0 +1,143 @@
+--- cdd/apps/web/lib/catalog/ajes-client.ts
++++ reviewed/apps/web/lib/catalog/ajes-client.ts
+@@ -1,3 +1,7 @@
++import {ajesAtomicCompiledQuery,ajesAtomicCompiledListQuery,type AjesAtomicCountPlan} from './ajes-atomic-plan';
++import {isAjesAtomicCountRow,parseAjesAtomicCountRows} from './ajes-atomic-count-proof';
++import {consumeAjesAtomicDiagnosticQuery,type AjesAtomicDiagnosticPlan} from './ajes-atomic-diagnostic-plan';
++import {parseAjesAtomicDiagnosticRows,isAjesAtomicDiagnosticObservation} from './ajes-atomic-diagnostic-protocol';
+ import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
+ import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
+ import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
+@@ -10,6 +14,7 @@
+ import {readCriticalAjesSetting} from './ajes-critical-read';
+ import {ajesQuery,ajesLot,ajesText,ajesSourceCacheSql,AjesInputError,AJES_CENSUS_FIELDS,type AjesTable,type AjesQuery} from './ajes-query';
+ import {AjesUnavailable,assertAjesJapanTable} from './ajes-access-policy';
++import {JAPAN_MIN_MODEL_YEAR} from './japan-year-policy';
+ 
+ export {AjesUnavailable} from './ajes-access-policy';
+ // Release supplier admission before consulting historical
+@@ -135,12 +140,13 @@
+     return value;
+   };
+   const cooling=(key:string)=>{const value=failures.get(key);if(value&&value.until>Date.now())return value.reason;failures.delete(key);return null;};
+-    async function read(input:unknown,clientIp:string,compiledQuery?:ReturnType<typeof ajesQuery>,trace?:AjesReadTrace):Promise<any> {
++    async function read(input:unknown,clientIp:string,compiledQuery?:(ReturnType<typeof ajesQuery>&{atomicCount?:{constantsSha256:string};atomicListCount?:ReturnType<typeof ajesQuery>;atomicDiagnostic?:true}),trace?:AjesReadTrace):Promise<any> {
+       // Retired tables cannot read caches, credentials, quota or the supplier,
+       // even when an old link or saved owner setting still requests them.
+       assertAjesJapanTable(input&&typeof input==='object'?(input as AjesQuery).table:undefined);
+       const calculationIndex=compiledQuery?null:deps.calculationIndex?.()||null;
+       const query=compiledQuery??ajesQuery(input,calculationIndex);
++      const atomic=compiledQuery?.atomicCount;
+       if(trace){trace.query={queryHash:sqlHash(query.sql),table:query.table,kind:query.kind,page:query.page,pageSize:query.pageSize};trace.stage='access';}
+       const cacheSql=ajesSourceCacheSql(query.sql);
+       const sourceKey=query.kind==='list'?sqlHash(cacheSql):'';
+@@ -148,7 +154,7 @@
+       // change the WHERE used to verify this exact source selection.
+       const firstDirectory=(query.kind==='makes'||query.kind==='models'||query.kind==='chassis')&&query.page===1;
+       const countInput=query.kind==='list'||firstDirectory?{...(input as AjesQuery),aggregate:'count' as const}:null;
+-      const countQuery=countInput?ajesQuery(countInput,calculationIndex):null;
++      const countQuery=countInput?(compiledQuery?.atomicListCount??ajesQuery(countInput,calculationIndex)):null;
+       const countSql=countQuery?ajesSourceCacheSql(countQuery.sql):'';
+       const unprovedDirectory=(value:any,fresh=true)=>firstDirectory&&emptyDirectoryKind(value)
+         &&(value.emptyPageEvidence?.kind!==query.kind||!verifiedEmptyDirectory(value,cacheSql,countSql,fresh));
+@@ -164,7 +170,7 @@
+       const quotaKey='quota:'+query.table+((query.kind==='count'||query.kind==='makes'||query.kind==='census')?':count':'');
+       const isUsable=(saved:any)=>{const age=Date.now()-Date.parse(saved?.observedAt||'');return age>=0&&age<7*24*60*60*1000&&Array.isArray(saved?.items)&&saved.items.length<=query.pageSize
+           &&saved.page===query.page&&saved.pageSize===query.pageSize
+-          &&(query.kind==='count'?Number.isSafeInteger(saved.total)&&saved.total>=0:query.kind==='census'?Array.isArray(saved.groups)&&saved.groups.length===saved.received&&saved.groups.length<=500:query.kind==='colors'?Array.isArray(saved.colors):query.kind==='chassis'?checkedAjesChassisCodes(saved.chassis,saved.received):query.kind==='makes'?Array.isArray(saved.makes):query.kind==='models'?Array.isArray(saved.models):saved.items.every((lot:any)=>lot?.table===query.table&&typeof lot.id==='string'))
++          &&(query.kind==='count'?(atomic?saved.items.length===0&&saved.received===1&&saved.rejected===0&&isAjesAtomicCountRow(saved.atomicCount,atomic.constantsSha256)&&saved.total===saved.atomicCount.matchedTotal&&(!compiledQuery?.atomicDiagnostic||isAjesAtomicDiagnosticObservation(saved,atomic.constantsSha256)):Number.isSafeInteger(saved.total)&&saved.total>=0):query.kind==='census'?Array.isArray(saved.groups)&&saved.groups.length===saved.received&&saved.groups.length<=500:query.kind==='colors'?Array.isArray(saved.colors):query.kind==='chassis'?checkedAjesChassisCodes(saved.chassis,saved.received):query.kind==='makes'?Array.isArray(saved.makes):query.kind==='models'?Array.isArray(saved.models):saved.items.every((lot:any)=>lot?.table===query.table&&typeof lot.id==='string'))
+           &&(query.kind!=='detail'||(saved.items.length===1&&saved.items[0].id===query.id))
+           &&!unprovedDirectory(saved,false);};
+       const newerDirectory=(value:any)=>firstDirectory?[cache.peekFresh(cacheSql),preparedReads.peekFresh(cacheSql)]
+@@ -376,6 +382,16 @@
+             if(deps.saveQuery)persist(()=>deps.saveQuery!(cacheSql,result));
+             return result;
+           }
++          if(atomic){
++            let observation;try{observation=compiledQuery?.atomicDiagnostic?parseAjesAtomicDiagnosticRows(rows,atomic.constantsSha256)
++              :{atomicCount:parseAjesAtomicCountRows(rows,atomic.constantsSha256)};}
++            catch{throw invalidResponse('aggregate_shape','total_invalid');}
++            const result={items:[],...observation,total:observation.atomicCount.matchedTotal,page:query.page,pageSize:query.pageSize,
++              ...(compiledQuery?.atomicDiagnostic&&'atomicWitnesses' in observation&&!observation.atomicWitnesses.passed?{partial:true}:{}),
++              received:rows.length,rejected:0,stale:false,observedAt:new Date().toISOString()};
++            if(deps.saveQuery&&!compiledQuery?.atomicDiagnostic)persist(()=>deps.saveQuery!(cacheSql,result));
++            return result;
++          }
+           if(query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='chassis'){
+             const totalOf=(r:any)=>{const match=Object.entries(r).find(([key])=>['total','count(*)','count',query.kind==='count'?'tag0':(query.kind==='makes'||query.kind==='colors')?'tag1':'tag2'].includes(key.toLowerCase().replace(/\s/g,'')));const value=match?.[1];if(typeof value!=='number'&&typeof value!=='string'||!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw invalidResponse('aggregate_shape','total_invalid');return Number(value);};
+             if(query.kind==='count'&&rows.length!==1)throw invalidResponse('aggregate_shape','count_row_count');
+@@ -454,8 +470,8 @@
+             return result;
+           }
+           const items=rows.map(r=>ajesLot(r,query.table,query.kind==='detail')).filter(Boolean);
+-          const sourceFields=[...new Set(rows.flatMap(row=>Object.keys(row).filter(key=>/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(key)).map(key=>key.toUpperCase())))].sort();
+-          const result={schemaVersion:2,stale:false,items,sourceFields,page:query.page,pageSize:query.pageSize,received:rows.length,rejected:rows.length-items.length,observedAt:new Date().toISOString(),
++          const sourceFields=[...new Set(rows.flatMap(row=>Object.keys(row).filter(key=>/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(key))))].sort();
++          const result={schemaVersion:2,stale:false,items,sourceFields,sourceFieldCase:'exact-wire-v2',page:query.page,pageSize:query.pageSize,received:rows.length,rejected:rows.length-items.length,observedAt:new Date().toISOString(),
+             quota:{counter:quotaNumber(response.headers.get('api-counter')),limit:quotaNumber(response.headers.get('api-limit')),remaining:quotaNumber(response.headers.get('api-rest'))}};
+           if(query.kind==='list'&&rows.length===0){
+             // An empty wire array is not proof of inventory exhaustion. Do not
+@@ -605,7 +621,7 @@
+   /** Inspect only an exact already-requested first LIST page. Schema discovery
+    * never spends supplier quota, obtains credentials or performs an AJ request.
+    * A missing/expired saved page leaves source schema unknown. */
+-  async function readSavedSourceFields(input:unknown):Promise<string[]|undefined>{
++  async function readSavedSourceFieldObservation(input:unknown):Promise<{fields:string[];caseEvidence:'exact-wire-v2'|'legacy-folded-v1';nativeAdmissionObserved:boolean}|undefined>{
+     assertAjesJapanTable(input&&typeof input==='object'?(input as AjesQuery).table:undefined);
+     const calculationIndex=deps.calculationIndex?.()||null;
+     const requested=ajesQuery(input,calculationIndex);
+@@ -616,12 +632,22 @@
+     await assertEnabled(query.table);
+     if(query.empty)return undefined;
+     const cacheSql=ajesSourceCacheSql(query.sql);
+-    const fields=(value:any):string[]|undefined=>{
++    const fields=(value:any):{fields:string[];caseEvidence:'exact-wire-v2'|'legacy-folded-v1';nativeAdmissionObserved:boolean}|undefined=>{
+       const age=Date.now()-Date.parse(value?.observedAt||'');
+       if(value?.schemaVersion!==2||value.page!==query.page||value.pageSize!==query.pageSize
+         ||!Number.isFinite(age)||age<0||age>=7*86400000||!Array.isArray(value.sourceFields)
+-        ||value.sourceFields.some((field:unknown)=>typeof field!=='string'||!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field)))return undefined;
+-      return [...new Set<string>(value.sourceFields.map((field:string)=>field.toUpperCase()).filter((field:string)=>savedSourceFieldNames.has(field)))].sort();
++        ||value.sourceFields.some((field:unknown)=>typeof field!=='string'||!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field))
++        ||value.sourceFieldCase!==undefined&&value.sourceFieldCase!=='exact-wire-v2')return undefined;
++      if(new Set(value.sourceFields.map((field:string)=>field.toUpperCase())).size!==value.sourceFields.length)return undefined;
++      // The allowlist is case-insensitive only for privacy filtering; preserve
++      // exact wire keys so the atomic schema guard can reject native mismatch.
++      const nativeAdmissionObserved=Array.isArray(value.items)&&value.items.some((lot:any)=>lot?.table===query.table
++        &&lot.kind==='auction_result'&&typeof lot.id==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(lot.id)
++        &&typeof lot.make==='string'&&lot.make.length>0&&typeof lot.model==='string'&&lot.model.length>0
++        &&Number.isInteger(lot.year)&&lot.year>=JAPAN_MIN_MODEL_YEAR&&lot.year<=new Date().getUTCFullYear()+1
++        &&typeof lot.status==='string'&&/^sold$/i.test(lot.status)&&Number.isFinite(lot.finalPriceJpy)&&lot.finalPriceJpy>0);
++      return {fields:value.sourceFields.filter((field:string)=>savedSourceFieldNames.has(field.toUpperCase())).sort(),
++        caseEvidence:value.sourceFieldCase==='exact-wire-v2'?'exact-wire-v2':'legacy-folded-v1',nativeAdmissionObserved};
+     };
+     for(const value of [cache.peekFresh(cacheSql),preparedReads.peekFresh(cacheSql)]){
+       const observed=fields(value);if(observed!==undefined)return observed;
+@@ -643,10 +669,13 @@
+     await assertEnabled(query.table);
+     return fields(saved);
+   }
+-  return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
++  async function readSavedSourceFields(input:unknown):Promise<string[]|undefined>{
++    return (await readSavedSourceFieldObservation(input))?.fields;
++  }
++  async function publicRead(input:unknown,clientIp:string,compiled?:ReturnType<typeof ajesAtomicCompiledQuery>|ReturnType<typeof ajesAtomicCompiledListQuery>|ReturnType<typeof consumeAjesAtomicDiagnosticQuery>){
+     const trace=startAjesReadTrace();
+     try{
+-      const value=await read(input,clientIp,undefined,trace);
++      const value=await read(input,clientIp,compiled,trace);
+       // Include the fast recovery path, whose owner read may cross expiry.
+       const age=Date.now()-Date.parse(value?.observedAt||'');
+       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
+@@ -660,7 +689,11 @@
+       // with this request's receipt or turn raw exceptions into public text.
+       throw Object.assign(new AjesUnavailable(error.reason),sourceReceipt?{sourceReceipt}:{});
+     }
+-  }};
++  }
++  return {readSavedSourceFields,readSavedAtomicSourceFields:readSavedSourceFieldObservation,read:(input:unknown,clientIp:string)=>publicRead(input,clientIp),
++    readAtomicDiagnostic:(plan:AjesAtomicDiagnosticPlan,clientIp:string)=>publicRead({table:'stats',aggregate:'count'},clientIp,consumeAjesAtomicDiagnosticQuery(plan)),
++    readAtomicCount:(plan:AjesAtomicCountPlan,clientIp:string)=>publicRead({table:'stats',aggregate:'count'},clientIp,ajesAtomicCompiledQuery(plan)),
++    readAtomicList:(plan:AjesAtomicCountPlan,input:AjesQuery,clientIp:string)=>publicRead(input,clientIp,ajesAtomicCompiledListQuery(plan,input))};
+ }
+ function quotaNumber(value:string|null){return value!==null&&/^\d+$/.test(value)?Number(value):null;}
+ 

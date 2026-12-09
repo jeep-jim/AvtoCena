@@ -1,0 +1,494 @@
+import importlib.util
+import contextlib
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+import sys
+import subprocess
+import unittest
+from unittest.mock import patch
+
+path = Path(__file__).resolve().parents[1] / 'scripts/catalog-next/japan-drive-atomic-count-host-contract.py'
+spec = importlib.util.spec_from_file_location('probe_contract', path)
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+
+def frame(**changes):
+    return json.dumps({'version': 1, 'id': 1, 'method': m.METHOD, 'params': {}, **changes}).encode()
+
+
+def container():
+    return {'id': 'a' * 64, 'image': m.ACCEPTED_IMAGE, 'running': True, 'privileged': False,
+            'ports': {'3000/tcp': [{'HostIp': '127.0.0.1', 'HostPort': '3001'}]}, 'revision': m.ACCEPTED_RUNTIME,
+            'source': 'https://github.com/jeep-jim/AvtoCena', 'application': 'web',
+            'mountDestinations': ['/app/data', '/app/catalog-korea', None]}
+
+
+def runtime_result():
+    h = 'd' * 64
+    query = {key: h for key in m.HASH_KEYS}
+    query.update(runtimeSha=m.ACCEPTED_RUNTIME, indexDigest=m.INDEX_DIGEST, witnessQueryHash=m.WITNESS_SHA256,
+                 queryBytes=800, encodedSqlParameterBytes=1000, countQueryBytes=600, countEncodedSqlParameterBytes=700,
+                 requestLineForApiPathConstant=1037, physicalTableReferences=2, statementCount=1, listingRowsReturned=0,
+                 schemaFieldCount=12, annualBodyKeys=0, annualMassKeys=0, annualPickupKeys=0, registryMakes=1,
+                 sourceSchemaGuardMode='observed-or-ambiguous-default-v1', sourceBodyTypeMode='observed-column',
+                 sourceVehicleCategoryMode='observed-column', schemaCaseEvidence='exact-wire-v2', schemaContractSha256=None,
+                 schemaNativeAdmissionObserved=True)
+    return {'version': 1, 'kind': 'japan-drive-atomic-count-runtime-v1', 'runtimeSha': m.ACCEPTED_RUNTIME,
+            'startedAt': '2026-12-09T12:00:00.000Z', 'finishedAt': '2026-12-09T12:00:02.000Z',
+            'completed': True, 'passed': True, 'status': 'exact', 'reason': None, 'exactTotal': 37,
+            'observedAt': '2026-12-09T12:00:01.000Z', 'scopeStable': True, 'query': query,
+            'evidence': {'indexDigest': m.INDEX_DIGEST, 'indexRawSha256': m.INDEX_RAW_SHA256, 'indexBytes': m.INDEX_BYTES,
+                         'editorialRevisionSha256': h, 'editorialRawSha256': h, 'sourceReviewSha256': h,
+                         'priorConstantReceiptSha256': m.PRIOR_CONSTANT_RECEIPT_SHA256},
+            'aggregate': {'sourceTotal': 100, 'matchedTotal': 37, 'uncoveredTotal': 0, 'validIdTotal': 100,
+                          'distinctIdTotal': 100, 'constantsSha256': h, 'uncoveredDomain': 0, 'uncoveredBody': 0, 'uncoveredMass': 0},
+            'capabilityChecks': dict.fromkeys(m.CHECKS, True), 'capabilityEstablished': True,
+            'diagnosticOnly': True, 'productionCapabilityActivated': False,
+            'responseShape': {'classification': 'array', 'phase': None, 'code': None, 'rootKind': 'array',
+                              'rowCount': 1, 'wireBytes': 180, 'decodedBytes': None},
+            'schemaObservations': [{'pageSize': 48, 'sourceQueryHash': h, 'objectKeySha256': h,
+                                    'cachedQueryMatched': True, 'nativeMetadataEligible': True, 'fieldCount': 36,
+                                    'knownFieldCount': 12, 'caseEvidence': 'exact-wire-v2', 'nativeAdmissionObserved': True,
+                                    'fieldsSha256': h, 'requiredPresence': dict.fromkeys(m.REQUIRED_FIELDS, True)}],
+            'physicalTableReferences': 2, 'databaseRowsScanned': None, 'sourceRowsExported': 0,
+            'sourceCacheWrites': 0, 'otherStorageWrites': 0, 'localFileWrites': 0,
+            'sharedPersistentUsage': True, 'sharedInstalledProcessCooldown': False, 'sharedInstalledProcessQueue': False,
+            'counters': {'providerRequests': 1, 'storageGetRequests': 6, 'storagePutRequests': 1,
+                         'storageResponseBytes': 9000, 'storageResponseBytesExact': True, 'usageReservationCalls': 1,
+                         'usageCasAttempts': 1, 'usageCasConfirmed': 1, 'providerBodyBytesRead': 180,
+                         'providerBodyBytesExact': True, 'providerHttpStatus': 200, 'blockedIoAttempts': 0,
+                         'seedConfigReads': 0, 'indexReads': 3, 'indexBytesRead': 3 * m.INDEX_BYTES,
+                         'blockedFilesystemAttempts': 0, 'sourceCacheReads': 1, 'editorialReads': 2, 'requestLineBytes': 1100}}
+
+
+def refused_result():
+    value = runtime_result()
+    value.update(completed=False, passed=False, status='refused', reason='schema_unknown', exactTotal=None,
+                 observedAt=None, scopeStable=False, query=None, evidence=None, aggregate=None,
+                 capabilityChecks=None, capabilityEstablished=False, schemaObservations=[], physicalTableReferences=None)
+    value['responseShape'] = {'classification': 'unobserved', 'phase': None, 'code': None, 'rootKind': None,
+                              'rowCount': None, 'wireBytes': None, 'decodedBytes': None}
+    value['counters'].update({key: 0 for key in m.COUNTER_KEYS -
+                             {'storageResponseBytesExact', 'providerBodyBytesExact', 'providerHttpStatus', 'requestLineBytes'}})
+    value['counters'].update(providerHttpStatus=None, requestLineBytes=None)
+    return value
+
+class HostFixture:
+    def __init__(self):
+        self.events, self.held = [], False
+        self.row = container()
+        self.answer = runtime_result()
+        self.error_at = None
+        self.after_changed = False
+
+    @contextlib.contextmanager
+    def lock(self):
+        self.events.append('lock')
+        if self.error_at == 'lock':
+            raise m.ProbeRefused('runtime_lock')
+        self.held = True
+        try:
+            yield
+        finally:
+            self.events.append('unlock')
+            self.held = False
+
+    def ingress(self):
+        assert self.held
+        self.events.append('ingress')
+        return b'proxy_pass http://127.0.0.1:3001;\n' if self.error_at != 'ingress' else b'proxy_pass http://unbound;'
+
+    def active_container(self, port, deadline):
+        assert self.held and port == 3001
+        self.events.append('container')
+        return copy.deepcopy(self.row)
+
+    def container(self, identity, port, deadline):
+        assert self.held and identity == 'a' * 64 and port == 3001
+        self.events.append('container')
+        value = copy.deepcopy(self.row)
+        if self.after_changed:
+            value['image'] = 'sha256:' + '0' * 64
+        return value
+
+    def health(self, port, deadline):
+        assert self.held and port == 3001
+        self.events.append('health')
+        if self.error_at == 'health':
+            raise m.ProbeRefused('runtime_health')
+
+    def execute(self, identity, program, peer, deadline):
+        assert self.held and self.events[-1] == 'health' and peer == '8.8.8.8'
+        self.events.append('execute')
+        if self.error_at == 'execute':
+            raise RuntimeError('PRIVATE_HOST_ERROR')
+        raw = m.encoded(self.answer)
+        return (0 if self.answer.get('completed') else 1), raw
+
+
+def adapter(fixture):
+    program = b'// synthetic reviewed program'
+    class OfflineAdapter(m.FixedHostAdapter):
+        def run(self, peer):
+            assert isinstance(self.io, HostFixture)
+            with patch.object(m, 'EXECUTION_ENABLED', True):
+                return super().run(peer)
+    with patch.object(m, 'EXPECTED_PROGRAM_SHA256', hashlib.sha256(program).hexdigest()):
+        return OfflineAdapter(program, hashlib.sha256(program).hexdigest(), io=fixture)
+
+
+class HostContractTest(unittest.TestCase):
+    def test_actual_sshd_peer_only(self):
+        # Synthetic protocol fixtures; none of these addresses are contacted.
+        self.assertEqual(m.ssh_peer({'SSH_CONNECTION': '8.8.8.8 50000 151.248.113.177 22'}), '8.8.8.8')
+        self.assertEqual(m.ssh_peer({'SSH_CONNECTION': '2606:4700:4700::1111 50000 151.248.113.177 22'}), '2606:4700:4700::1111')
+        with self.assertRaises(m.ProbeRefused):
+            m.ssh_peer({'AJES_DIAG_IP': '8.8.8.8'})
+
+    def test_missing_private_reserved_and_forged_chains_refuse(self):
+        for value in ['', '8.8.8.8', '1.2.3.4,8.8.8.8 50000 151.248.113.177 22',
+                      '8.8.8.8 0 151.248.113.177 22', '8.8.8.8 65536 151.248.113.177 22',
+                      '8.8.8.8 50000 151.248.113.177 22\n']:
+            with self.assertRaises(m.ProbeRefused):
+                m.ssh_peer({'SSH_CONNECTION': value})
+        for address in ['127.0.0.1', '10.1.2.3', '192.0.2.1', '100.64.0.1', '224.0.0.1', '::1', 'fc00::1', 'fe80::1']:
+            with self.assertRaises(m.ProbeRefused):
+                m.ssh_peer({'SSH_CONNECTION': address + ' 50000 151.248.113.177 22'})
+
+    def test_protocol_never_accepts_caller_ip_sql_endpoint_or_shell(self):
+        self.assertEqual(m.fixed_frame(frame())['method'], m.METHOD)
+        for params in [{'ip': '8.8.8.8'}, {'sql': 'select 1'}, {'endpoint': 'http://example.invalid'},
+                       {'container': 'other'}, {'command': 'sh'}, {'table': 'stats'}]:
+            with self.assertRaises(m.ProbeRefused):
+                m.fixed_frame(frame(params=params))
+        for change in [{'version': True}, {'id': True}, {'method': 'run'}, {'extra': True}]:
+            with self.assertRaises(m.ProbeRefused):
+                m.fixed_frame(frame(**change))
+
+    def test_ambiguous_oversize_or_malformed_frame_refuses(self):
+        for raw in [b'x' * 1025, b'\xff', b'{}', b'[]',
+                    b'{"version":1,"id":1,"method":"x","params":{},"params":{}}']:
+            with self.assertRaises(m.ProbeRefused):
+                m.fixed_frame(raw)
+
+    def test_execution_disabled_and_attempt_not_reused(self):
+        p = m.FixedCountProtocol({'SSH_CONNECTION': '8.8.8.8 50000 151.248.113.177 22'})
+        with patch.object(m, 'EXECUTION_ENABLED', False):
+            with self.assertRaisesRegex(m.ProbeRefused, '^execution_disabled$'):
+                p.accept(frame())
+        with self.assertRaisesRegex(m.ProbeRefused, '^already_attempted$'):
+            p.accept(frame())
+        self.assertEqual(p.accept(frame(id=2, method='close')), {'closed': True, 'providerRequests': 0})
+        with self.assertRaisesRegex(m.ProbeRefused, '^closed$'):
+            p.accept(frame())
+
+    def test_known_refusal_stop_has_no_peer_rotation_or_clock_guess(self):
+        self.assertTrue(m.known_refusal_blocks(100, 101))
+        self.assertFalse(m.known_refusal_blocks(100, 100))
+        self.assertFalse(m.known_refusal_blocks(100, None))
+        with self.assertRaises(m.ProbeRefused):
+            m.known_refusal_blocks(100, 'later')
+
+    def test_enabled_protocol_passes_only_the_sshd_peer_to_one_fixed_operation(self):
+        io = HostFixture()
+        p = m.FixedCountProtocol({'SSH_CONNECTION': '8.8.8.8 50000 151.248.113.177 22'}, host=adapter(io))
+        with patch.object(m, 'EXECUTION_ENABLED', True):
+            result = p.accept(frame())
+            self.assertTrue(result['completed'])
+            self.assertEqual(result['providerRequests'], 1)
+            with self.assertRaisesRegex(m.ProbeRefused, '^already_attempted$'):
+                p.accept(frame())
+            self.assertEqual(p.accept(frame(id=2, method='close')), {'closed': True, 'providerRequests': 1})
+        self.assertEqual(io.events.count('execute'), 1)
+
+    def test_cdd_image_and_receipt_are_concrete_but_execution_remains_dormant(self):
+        self.assertEqual(m.ACCEPTED_RUNTIME, 'cddbf8b56612f71b4a18f55417adde16704109ad')
+        self.assertEqual(m.ACCEPTED_IMAGE, 'sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693')
+        self.assertIs(type(m.EXECUTION_ENABLED), bool)
+        self.assertNotIn('Config.Env', m.INSPECT_FORMAT)
+        io = HostFixture(); program = b'// disabled'
+        with patch.object(m, 'EXECUTION_ENABLED', False), patch.object(m, 'EXPECTED_PROGRAM_SHA256', hashlib.sha256(program).hexdigest()):
+            result = m.FixedHostAdapter(program, hashlib.sha256(program).hexdigest(), io=io).run('8.8.8.8')
+        self.assertEqual(result['errorCode'], 'execution_disabled')
+        self.assertEqual(io.events, [])
+
+    def test_actual_exclusive_flock_refuses_contention_and_symlinks_without_creating_a_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lock = Path(directory) / 'lock'
+            lock.write_bytes(b'')
+            lock.chmod(0o600)
+            original = m.os.fstat
+            # CI's temporary file is runner-owned; the production uid0 predicate
+            # stays unchanged. The actual open/O_NOFOLLOW/flock calls run here.
+            def root_stat(fd):
+                info = original(fd)
+                return type('LockStat', (), dict(st_mode=info.st_mode, st_uid=0, st_nlink=info.st_nlink))()
+            with patch.object(m.os, 'fstat', side_effect=root_stat):
+                with m.existing_lock(lock):
+                    with self.assertRaisesRegex(m.ProbeRefused, '^runtime_lock$'):
+                        with m.existing_lock(lock):
+                            self.fail('second lock admitted')
+                alias = Path(directory) / 'alias'
+                alias.symlink_to(lock)
+                with self.assertRaises(m.ProbeRefused):
+                    with m.existing_lock(alias):
+                        self.fail('symlink admitted')
+            missing = Path(directory) / 'missing'
+            with self.assertRaises(m.ProbeRefused):
+                with m.existing_lock(missing):
+                    self.fail('missing lock created')
+            self.assertFalse(missing.exists())
+
+    def test_binding_and_health_are_verified_under_lock_before_and_after_one_node_process(self):
+        f = HostFixture()
+        result = adapter(f).run('8.8.8.8')
+        self.assertTrue(result['completed'])
+        self.assertEqual(result['providerRequests'], 1)
+        self.assertTrue(result['usageWritesMayHaveOccurred'])
+        self.assertTrue(result['bindingVerifiedBefore'] and result['bindingVerifiedAfter'])
+        self.assertEqual(f.events, ['lock', 'ingress', 'container', 'health', 'execute', 'ingress', 'container', 'health', 'unlock'])
+        self.assertNotIn('8.8.8.8', json.dumps(result))
+        self.assertNotIn('a' * 64, json.dumps(result))
+
+    def test_wrong_ingress_image_runtime_health_or_code_mount_stops_before_node(self):
+        for mutate in [lambda f: setattr(f, 'error_at', 'lock'), lambda f: setattr(f, 'error_at', 'ingress'),
+                       lambda f: setattr(f, 'error_at', 'health'), lambda f: f.row.update(image='sha256:' + '0' * 64),
+                       lambda f: f.row.update(revision='69cdca83705f61b76d8a11062b68b2cba996a710'),
+                       lambda f: f.row.update(privileged=True), lambda f: f.row.update(running=False),
+                       lambda f: f.row.update(mountDestinations=['/app/node_modules', None]),
+                       lambda f: f.row.update(mountDestinations=['/app', None])]:
+            f = HostFixture(); mutate(f)
+            result = adapter(f).run('8.8.8.8')
+            self.assertFalse(result['completed'])
+            self.assertNotIn('execute', f.events)
+            self.assertFalse(result['nodeStarted'])
+            self.assertEqual(result['providerRequests'], 0)
+            self.assertFalse(result['usageWritesMayHaveOccurred'])
+
+    def test_changed_binding_after_execution_retains_real_attempt_and_usage(self):
+        f = HostFixture(); f.after_changed = True
+        result = adapter(f).run('8.8.8.8')
+        self.assertFalse(result['completed'])
+        self.assertEqual(result['errorCode'], 'runtime_binding')
+        self.assertTrue(result['nodeStarted'] and result['nodeExited'])
+        self.assertEqual(result['providerRequests'], 1)
+        self.assertTrue(result['usageWritesMayHaveOccurred'])
+
+    def test_unknown_process_failure_does_not_invent_zero_attempts_or_echo_private_error(self):
+        f = HostFixture(); f.error_at = 'execute'
+        result = adapter(f).run('8.8.8.8')
+        self.assertFalse(result['completed'])
+        self.assertIsNone(result['providerRequests'])
+        self.assertTrue(result['usageWritesMayHaveOccurred'])
+        self.assertNotIn('PRIVATE', json.dumps(result))
+
+    def test_known_active_refusal_stops_before_host_or_configuration_read(self):
+        f = HostFixture()
+        with patch.object(m, 'KNOWN_REFUSED_UNTIL_MS', 9999999999999):
+            result = adapter(f).run('8.8.8.8')
+        self.assertEqual(result['errorCode'], 'known_refusal')
+        self.assertEqual(f.events, [])
+        self.assertEqual(result['providerRequests'], 0)
+
+    def test_node_result_rejects_private_fields_false_write_claims_and_malformed_time(self):
+        for mutate in [lambda r: r.update(raw='PRIVATE'), lambda r: r['capabilityChecks'].update(sql='PRIVATE'),
+                       lambda r: r['counters'].update(usageCasConfirmed=0), lambda r: r.update(sourceCacheWrites=1),
+                       lambda r: r.update(startedAt='2026-99-09T12:00:00.000Z')]:
+            value = runtime_result(); mutate(value)
+            with self.assertRaises(m.ProbeRefused):
+                m.runtime_report(m.encoded(value))
+        with self.assertRaises(m.ProbeRefused):
+            m.runtime_report(b'{}' * 8193)
+
+    def test_program_mutation_and_repeat_are_refused(self):
+        with self.assertRaisesRegex(m.ProbeRefused, '^program_binding$'):
+            m.FixedHostAdapter(b'changed', '0' * 64, io=HostFixture())
+        f = HostFixture(); host = adapter(f)
+        host.run('8.8.8.8')
+        with self.assertRaisesRegex(m.ProbeRefused, '^already_attempted$'):
+            host.run('8.8.8.8')
+
+    def test_real_pipe_pump_preserves_stdin_and_bounds_output_without_echoing_child_errors(self):
+        with patch.object(m, 'DOCKER', sys.executable):
+            code, raw = m.bounded_command([sys.executable, '-c', 'import sys; data=sys.stdin.buffer.read(); sys.stdout.buffer.write(data)'],
+                                         payload=b'fixed-pipe', deadline=time.monotonic() + 3)
+            self.assertEqual((code, raw), (0, b'fixed-pipe'))
+            with self.assertRaisesRegex(m.ProbeRefused, '^node_output$'):
+                m.bounded_command([sys.executable, '-c', 'print("SYNTHETIC_PRIVATE"*1000)'],
+                                  deadline=time.monotonic() + 3, max_stdout=32)
+            with self.assertRaisesRegex(m.ProbeRefused, '^host_deadline$'):
+                m.bounded_command([sys.executable, '-c', 'import time; time.sleep(5)'], deadline=time.monotonic() + 0.1)
+
+    def test_docker_exec_contains_no_peer_or_native_credentials_in_arguments(self):
+        captured = {}
+        def command(args, **options):
+            captured.update(args=args, **options)
+            return 1, b'{}'
+        with patch.object(m, 'bounded_command', side_effect=command):
+            m.SystemHostIo().execute('a' * 64, b'// fixed public bundle', '8.8.8.8', time.monotonic() + 20)
+        self.assertNotIn('8.8.8.8', ' '.join(captured['args']))
+        self.assertNotIn('AJES_API_PASSWORD', ' '.join(captured['args']))
+        self.assertIn(b'const __atomicCountSshPeer="8.8.8.8";', captured['payload'])
+        self.assertIn('/usr/local/bin/node', captured['args'])
+        self.assertIn('--no-addons', captured['args'])
+
+
+def runtime_parity_cases():
+    cases = [('exact', runtime_result(), True), ('refused_before_source', refused_result(), True)]
+    empty = runtime_result()
+    empty['aggregate'].update(sourceTotal=0, matchedTotal=0, validIdTotal=0, distinctIdTotal=0, constantsSha256=None)
+    empty['exactTotal'] = 0
+    cases.append(('proved_empty', empty, True))
+    for reason in ['coverage_unknown', 'duplicate_identity', 'witness_failed']:
+        value = runtime_result()
+        value.update(passed=False, exactTotal=None, status='unproven', reason=reason)
+        if reason == 'coverage_unknown':
+            value['aggregate'].update(uncoveredTotal=2, uncoveredDomain=1, uncoveredBody=1)
+        elif reason == 'duplicate_identity':
+            value['aggregate']['distinctIdTotal'] = 99
+        else:
+            value['capabilityChecks']['q'] = False
+            value['capabilityEstablished'] = False
+        cases.append((reason, value, True))
+    legacy = runtime_result()
+    legacy['query'].update(schemaCaseEvidence='legacy-folded-contract-v1', schemaContractSha256=m.SCHEMA_CONTRACT_SHA256,
+                            sourceBodyTypeMode='ambiguity-default', sourceVehicleCategoryMode='ambiguity-default')
+    cases.append(('legacy_contract_guarded', legacy, True))
+    invalid_response = refused_result()
+    invalid_response.update(reason='invalid_response')
+    invalid_response['counters'].update(providerRequests=1, providerHttpStatus=200, providerBodyBytesRead=2,
+                                        usageReservationCalls=1, usageCasAttempts=1, usageCasConfirmed=1)
+    invalid_response['responseShape'].update(classification='empty_array', phase='aggregate_shape', code='count_row_count',
+                                              rootKind='array', rowCount=0, wireBytes=2, decodedBytes=2)
+    cases.append(('synthetic_empty_array_is_not_proved_zero', invalid_response, True))
+    for reason in ['process_failed', 'process_deadline', 'process_output']:
+        cases.append((reason, {'version': 1, 'kind': 'japan-drive-atomic-count-fatal-v1', 'reason': reason,
+                               'providerRequests': None, 'usageWritesMayHaveOccurred': True}, True))
+    mutations = [
+        ('extra_raw', lambda r: r.update(raw='SYNTHETIC_PRIVATE')),
+        ('private_reason', lambda r: r.update(reason='SYNTHETIC_PRIVATE')),
+        ('status_object', lambda r: r.update(status={})),
+        ('wrong_runtime', lambda r: r.update(runtimeSha='0' * 40)),
+        ('capability_activated', lambda r: r.update(productionCapabilityActivated=True)),
+        ('pretended_scan_count', lambda r: r.update(databaseRowsScanned=100)),
+        ('source_rows_exported', lambda r: r.update(sourceRowsExported=1)),
+        ('source_write', lambda r: r.update(sourceCacheWrites=1)),
+        ('unreserved_source', lambda r: r['counters'].update(usageCasConfirmed=0)),
+        ('repeated_source', lambda r: r['counters'].update(providerRequests=2)),
+        ('bool_counter', lambda r: r['counters'].update(providerRequests=True)),
+        ('unsafe_counter', lambda r: r['counters'].update(indexReads=9007199254740992)),
+        ('extra_counter', lambda r: r['counters'].update(sql='SYNTHETIC_PRIVATE')),
+        ('too_many_cache_reads', lambda r: r['counters'].update(sourceCacheReads=3)),
+        ('too_many_index_bytes', lambda r: r['counters'].update(indexBytesRead=3 * (m.INDEX_BYTES + 1) + 1)),
+        ('inexact_body', lambda r: r['counters'].update(providerBodyBytesExact=False)),
+        ('wrong_index', lambda r: r['query'].update(indexDigest='0' * 64)),
+        ('wrong_witness', lambda r: r['query'].update(witnessQueryHash='0' * 64)),
+        ('raw_query', lambda r: r['query'].update(sql='SYNTHETIC_PRIVATE')),
+        ('wrong_source_review', lambda r: r['evidence'].update(sourceReviewSha256='0' * 64)),
+        ('wrong_index_bytes', lambda r: r['evidence'].update(indexBytes=m.INDEX_BYTES + 1)),
+        ('wrong_prior_receipt', lambda r: r['evidence'].update(priorConstantReceiptSha256='0' * 64)),
+        ('counter_hash', lambda r: r['aggregate'].update(constantsSha256='0' * 64)),
+        ('uncovered_sum', lambda r: r['aggregate'].update(uncoveredDomain=1)),
+        ('false_exact_with_duplicates', lambda r: r['aggregate'].update(distinctIdTotal=99)),
+        ('false_exact_with_witness', lambda r: r['capabilityChecks'].update(q=False)),
+        ('private_witness', lambda r: r['capabilityChecks'].update(sql='SYNTHETIC_PRIVATE')),
+        ('extra_response_shape', lambda r: r['responseShape'].update(raw='SYNTHETIC_PRIVATE')),
+        ('bad_response_phase', lambda r: r['responseShape'].update(phase='private', code='private')),
+        ('shape_object', lambda r: r['responseShape'].update(classification={})),
+        ('false_empty_shape', lambda r: r['responseShape'].update(classification='empty_array')),
+        ('duplicate_schema_width', lambda r: r['schemaObservations'].append(copy.deepcopy(r['schemaObservations'][0]))),
+        ('schema_private_field', lambda r: r['schemaObservations'][0]['requiredPresence'].update(PRIVATE=True)),
+        ('schema_ineligible_claim', lambda r: r['schemaObservations'][0].update(cachedQueryMatched=False)),
+        ('schema_wrong_bool', lambda r: r['schemaObservations'][0]['requiredPresence'].update(ID='SYNTHETIC_PRIVATE')),
+        ('clock_reversed', lambda r: r.update(finishedAt='2026-12-09T11:59:59.000Z')),
+        ('old_count', lambda r: r.update(observedAt='2026-12-09T10:00:00.000Z')),
+    ]
+    for label, mutation in mutations:
+        row = runtime_result()
+        mutation(row)
+        cases.append((label, row, False))
+    for field in ['sourceBodyTypeMode', 'sourceVehicleCategoryMode']:
+        bad = copy.deepcopy(legacy)
+        bad['query'][field] = 'observed-column'
+        cases.append(('legacy_optional_' + field, bad, False))
+    for field, value in [('providerRequests', 0), ('usageWritesMayHaveOccurred', False)]:
+        fatal = {'version': 1, 'kind': 'japan-drive-atomic-count-fatal-v1', 'reason': 'process_deadline',
+                 'providerRequests': None, 'usageWritesMayHaveOccurred': True}
+        fatal[field] = value
+        cases.append(('fatal_unknown_' + field, fatal, False))
+    return cases
+
+
+class AtomicRuntimeContractTest(unittest.TestCase):
+    def test_closed_runtime_schema_and_javascript_counterpart_agree(self):
+        cases = runtime_parity_cases()
+        actual = []
+        for label, value, expected in cases:
+            with self.subTest(label=label):
+                try:
+                    self.assertEqual(m.runtime_report(m.encoded(value)), value)
+                    accepted = True
+                except m.ProbeRefused as error:
+                    self.assertEqual(str(error), 'node_output')
+                    accepted = False
+                self.assertEqual(accepted, expected)
+                actual.append(accepted)
+        script = """
+import fs from 'node:fs';
+const {boundFixedRuntimeReport}=await import(process.argv[1]);
+const rows=JSON.parse(fs.readFileSync(0,'utf8'));
+process.stdout.write(JSON.stringify(rows.map(row=>{try{boundFixedRuntimeReport(row);return true;}catch{return false;}})));
+"""
+        source = (Path(__file__).resolve().parents[1] / 'scripts/catalog-next/japan-drive-atomic-count-runtime.mjs').as_uri()
+        result = subprocess.run(['node', '--input-type=module', '-e', script, source],
+                                input=json.dumps([row for _, row, _ in cases]), text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), actual)
+
+    def test_fatal_deadline_preserves_unknown_attempt_after_node_started(self):
+        f = HostFixture()
+        f.answer = {'version': 1, 'kind': 'japan-drive-atomic-count-fatal-v1', 'reason': 'process_deadline',
+                    'providerRequests': None, 'usageWritesMayHaveOccurred': True}
+        result = adapter(f).run('8.8.8.8')
+        self.assertFalse(result['completed'])
+        self.assertEqual(result['errorCode'], 'node_failed')
+        self.assertTrue(result['nodeStarted'] and result['nodeExited'] and result['bindingVerifiedAfter'])
+        self.assertIsNone(result['providerRequests'])
+        self.assertTrue(result['usageWritesMayHaveOccurred'])
+        self.assertEqual(f.events.count('execute'), 1)
+
+    def test_mount_and_port_reordering_passes_without_masking_real_content_changes(self):
+        for change in [None, 'mount', 'port']:
+            with self.subTest(change=change):
+                f = HostFixture()
+                f.row['ports']['3000/tcp'].append({'HostIp': '0.0.0.0', 'HostPort': '3001'})
+                original = f.container
+                def reordered(identity, port, deadline):
+                    value = original(identity, port, deadline)
+                    value['mountDestinations'] = list(reversed(value['mountDestinations'][:-1])) + [None]
+                    value['ports']['3000/tcp'].reverse()
+                    if change == 'mount':
+                        value['mountDestinations'][0] = '/app/SYNTHETIC_PRIVATE_CHANGE'
+                    if change == 'port':
+                        value['ports']['3000/tcp'][0]['extra'] = 'SYNTHETIC_PRIVATE_CHANGE'
+                    return value
+                f.container = reordered
+                result = adapter(f).run('8.8.8.8')
+                self.assertEqual(result['passed'], change is None)
+                self.assertEqual(result['bindingVerifiedAfter'], change is None)
+                self.assertEqual(result['guardStage'], 'complete' if change is None else 'after_container_compare')
+                self.assertEqual(result['bindingChanges'], {key: key == ('mountDestinations' if change == 'mount' else 'ports')
+                                                          and change is not None for key in m.CONTAINER_FIELDS})
+                self.assertEqual(result['providerRequests'], 1)
+                self.assertEqual(f.events.count('execute'), 1)
+                self.assertNotIn('SYNTHETIC_PRIVATE', json.dumps(result))
+
+
+if __name__ == '__main__':
+    unittest.main()

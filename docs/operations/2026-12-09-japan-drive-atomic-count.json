@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "status": "reviewed_prepared_not_invoked",
+  "task": "Exact overall Japan AWD count, complete pages and faster filtering",
+  "ownerSelection": {
+    "market": "japan",
+    "drive": "awd",
+    "city": "Новокузнецк",
+    "sort": null
+  },
+  "applicationInstalled": false,
+  "productionCapabilityActivated": false,
+  "exactTotal": null,
+  "providerRequestsObservedThisOperation": 0,
+  "priorConstantRunId": "48247375197",
+  "priorConstantReportSha256": "999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d",
+  "priorConstantOperationRepeated": false,
+  "nativePreparation": {
+    "manifestSha256": "cd90b71d5a3897eb1d91ec3b8900d5311d9563a77f0ee69f5e5bdcb1d9b0a157",
+    "files": 15,
+    "operationOverlayFiles": 10,
+    "rootVerifiedFileHashes": 15,
+    "nativeIntegrationTests": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "isolatedTypecheck": {
+      "modifiedFiles": 11,
+      "modifiedFileErrors": 0,
+      "transitiveDiagnostics": 0
+    },
+    "fullApplicationBuildPerformed": false,
+    "independentReviewSha256": "86ad8484aa775681e3daa81162ee722fdcc692e9f0680516bb1c00c24bc4c3b6",
+    "independentFocusedTests": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "requestDesign": {
+    "providerRequests": 1,
+    "statements": 1,
+    "physicalStatsReferences": 2,
+    "databaseRowsScanned": null,
+    "listingRowsExported": 0,
+    "aggregateColumns": 9,
+    "inlineWitnessColumns": 13,
+    "witnessQuerySha256": "42b63909886247386bb6abd7ac1ac9911c269f546651da814af45e1046d5a6ef",
+    "maxEncodedSqlParameterBytes": 32768,
+    "supplierUrlLimitEstablished": false,
+    "actualPrivateQuerySizeMeasured": false,
+    "sourceWherePreserved": true,
+    "optionalAbsenceGuard": "unqualified same-name defaults in the actual COUNT/LIST source scope; a real column must make the query ambiguous",
+    "legacyFieldEvidence": "required core names only, contract-supported and backed by admitted rows from the same saved query; never labelled observed raw wire case",
+    "legacyOptionalPresentAccepted": false,
+    "supplierSchemaSha256": "33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0",
+    "explicitJsonCharset": "utf8mb4",
+    "priorFailureCauseEstablished": false
+  },
+  "exactAcceptance": [
+    "All thirteen inline SQL witnesses pass in the same actual response",
+    "No uncovered admission cases",
+    "Valid and distinct source identity totals are equal",
+    "Fresh single-request native count receipt",
+    "Unchanged current index, editorial and source-schema bindings before and after"
+  ],
+  "boundaries": [
+    "Current native collection switches, password resolution, geographic routing and quota remain authoritative",
+    "One actual sshd peer, no visitor-IP substitution",
+    "Only the two exact previously requested first-page cache keys may supply source metadata",
+    "No full source dump, listing crawl, source-cache write or provider retry",
+    "Native quota CAS is the only permitted storage mutation",
+    "A diagnostic result does not publish the application or activate production capability"
+  ],
+  "invocation": null,
+  "remaining": [
+    "Observe the one real aggregate and retain its actual result",
+    "Complete any admission cases the real result leaves uncovered",
+    "Install the complete Japan change while preserving the current Europe integration",
+    "Verify the exact visible count, 24-to-48 continuation, neutral messages, drive icon and actual filter response time"
+  ],
+  "executionEnabledInPreparedSource": true,
+  "sourceBaseSha": "4fc56da22614ede08a54bc8dd6eb5bcec585689d",
+  "sourceReviewManifestSha256": "d33700984a127446b4381dc56c9a95345ac98373ba0052c72c8db2a42ad07b4c",
+  "activationPatchSha256": "d17af550d9be658fcddd88a5416d6b9810f64b7b139c4abb32c63211d0344f59",
+  "preparedSourceFiles": 27,
+  "rootVerifiedEnabledFiles": 27,
+  "operationSourceAudit": {
+    "nativeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "nativeTree": "6bf127fe2e950022ab0827ad425acb79845d3261",
+    "installedRuntimeClaimed": false,
+    "moduleCount": 136,
+    "sourceBytes": 813693,
+    "sourceManifestSha256": "60c0a3ef1202f0fc5a11b7f96c60405400cc01616ffdab5100dd2a70a1585226",
+    "reviewedSourcesSha256": "10bd0044f9ab49e729581763393db2686d0b1b96b15cebe106db47c3b513fde3",
+    "bundleSha256": "09180e895f5923f46c2eeae844a95ae02176d662acae3acc5eca2a594d645f55",
+    "bundleBytes": 492868,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "credentialReads": 0,
+    "deniedIo": 0,
+    "externals": [
+      "geoip-country",
+      "node:assert/strict",
+      "node:async_hooks",
+      "node:crypto",
+      "node:fs",
+      "node:net",
+      "node:path",
+      "node:timers/promises",
+      "node:util",
+      "node:zlib",
+      "server-only"
+    ],
+    "programBytes": 498699,
+    "programSha256": "922d8610825ce9116c1fa77faa6ca19e4b4a1c110f98f1777c77d6975f072fb0"
+  },
+  "offlineValidation": {
+    "disabled": {
+      "nodePassed": 44,
+      "pythonPassed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "enabledPreview": {
+      "nodePassed": 44,
+      "pythonPassed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "reportSha256": "2d8ff5c9547df9f816533ed4a3294563e008cf72f1762a17284cb37981ea7b1a",
+    "actualProviderRequests": 0
+  },
+  "activation": {
+    "changedFiles": 3,
+    "scope": "three fixed execution flags plus dependent reviewed source/program/host pins",
+    "hostSha256": "8312d291ede2f23cd6a2be94c3d7240e1e3de41d25968603bdc4cf4062ed078b",
+    "policySha256": "81ab594cfc68072b0ca20b03b4d89edf4ba960c34aad5bf29aa8b63e15345f2e",
+    "applicationActivated": false
+  },
+  "enabledIndependentReview": {
+    "sha256": "a071e489d092b0f3dec83774e7c652a43d95e6712e31a1345d15d0c036753f83",
+    "nodePassed": 44,
+    "pythonPassed": 21,
+    "failed": 0,
+    "skipped": 0,
+    "actualRemoteCalls": 0
+  },
+  "rootCopyValidation": {
+    "sourceFilesHashMatched": 27,
+    "entryTestsPassed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "actualRemoteCalls": 0
+  }
+}
