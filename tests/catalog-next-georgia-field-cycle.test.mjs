@@ -1,3 +1,4 @@
+import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
 import test from 'node:test';
@@ -28,7 +29,7 @@ import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
 const selectedSha=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/china-code-serving-plan.json'),'utf8')).runtimeSha;
-const selectedChild=selectedSha===gallery.runtimeSha?gallery.runtimeSha:selectedSha===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha:null;
+const selectedChildren=selectedSha===driveCount.runtimeSha?[driveCount.retainedRuntime,driveCount.runtimeSha]:selectedSha===gallery.runtimeSha?[gallery.runtimeSha]:selectedSha===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[];
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,never=()=>assert.fail('field replacement cannot collect source, request FX or prepare prices');
 
@@ -185,9 +186,9 @@ test('J1 field replacement publishes the exact candidate and repeats idempotentl
   assert.deepEqual(observedChoices,[f.plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,
     GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,servingRuntimeSha,
     ...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),
-    ...(selectedChild?[selectedChild]:[])]);
-  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-Number(Boolean(selectedChild))),servingRuntimeSha);
-  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1-Number(Boolean(selectedChild))),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
+    ...selectedChildren]);
+  assert.equal(observedChoices.at(-1-Number(georgiaRecommendationsBindingReady())-selectedChildren.length),servingRuntimeSha);
+  if(georgiaRecommendationsBindingReady())assert.equal(observedChoices.at(-1-selectedChildren.length),GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha);
   const accepted=await f.state.read('accepted');
   assert.deepEqual(accepted.value.current,f.candidate.reference);assert.deepEqual(accepted.value.rollback,f.previous.reference);
   assert.deepEqual(f.pointer(),{current:pair(f.candidate.reference),rollback:pair(f.previous.reference)});

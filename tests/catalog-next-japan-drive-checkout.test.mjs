@@ -1,3 +1,4 @@
+import {isJapanDriveCountProfile} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,7 +89,7 @@ async function runCheckout(t,market,{historical=false,legacyDepth=false}={}){
    assert.fail('the retained verifier must reach its tree check');
   }catch(error){if(error!==reachedTree)throw error;retainedParentVerified=true;}
  };
- const context={fs,path,execute,systemPath:process.env.PATH,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
+ const context={fs,path,execute,systemPath:process.env.PATH,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,verifyGeorgiaLocalPricingProjection:verifyServing,
   need:(value,code)=>{if(!value)throw Error(market+'_prepare_'+code);},
   ['read'+title+'Plans']:async()=>({plan:pricingPlan,codePlan:pricingPlan,servingCodePlan:serving,greenServingPlan:null}),

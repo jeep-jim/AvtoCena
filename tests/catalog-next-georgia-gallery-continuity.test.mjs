@@ -1,3 +1,4 @@
+import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -93,7 +94,7 @@ test('gallery serving plans preserve exact pricing and preparation while changed
 
 test('Georgia scheduled choices and Korea/UAE observations retain the exact bound branch',async()=>{
  const result=await readGeorgiaCyclePlans(ROOT),ready=georgiaGalleryBindingReady();
- assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(selectedSha===exact.runtimeSha?[exact.runtimeSha]:selectedSha===drive.runtimeSha?[drive.runtimeSha]:[])]);
+ assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(selectedSha===driveCount.runtimeSha?[drive.runtimeSha,driveCount.runtimeSha]:selectedSha===exact.runtimeSha?[exact.runtimeSha]:selectedSha===drive.runtimeSha?[drive.runtimeSha]:[])]);
  assert.equal(result.plan.runtimeSha,c4.runtimeSha);
  for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){
   const chain=ready?choices(market):prefixes[market];

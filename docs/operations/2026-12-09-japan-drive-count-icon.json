@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "japan-drive-count-icon-followup-v1",
+  "status": "prepared_not_installed",
+  "productionAcceptance": false,
+  "runtimeSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
+  "runtimeTree": "8fd61983bb354110cc877dc6220df35e1bc5cc31",
+  "retainedRuntime": "8f04ee098658b4c0930f3c47e69a23040a8af462",
+  "runtimeDiffSha256": "b83d8adc5b72265b7a41c2c0db1e38b6862fef7538b3374ab19342776d537282",
+  "reviewedManifestSha256": "50d8231be1694124f7a9cdffaee7234bd939022c4e4bedd8d5da9618c1e2c262",
+  "changedFiles": 15,
+  "behavior": {
+    "positiveSourceCandidateTotalForDrive": "null at the API, heading, filter context and client cache boundaries",
+    "exactCounts": "Preserve proven exact source zero and the locally matched count of one fresh complete short source response; existing completeness guards remain required.",
+    "unknownGlobalDriveTotal": "blank; neither the complete source count nor loaded 24 or 48 cards is substituted",
+    "previewIcon": "shared SpecIcon drive in Japan grid and list cards",
+    "preserved": "accepted drive classifier and cursor continuation, supplier IP/quotas/freshness, pricing, encyclopedia, Georgia galleries and saved generations"
+  },
+  "nativeCi": {
+    "runId": 48190814415,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48190814415",
+    "headSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
+    "conclusion": "success",
+    "allJobStepsPassed": true,
+    "artifactId": 16230838212,
+    "artifactBytes": 797772,
+    "artifactSha256": "306abb78ed46ccbe01c0695ab2c7c64fe71caa4b75b45a9c9f12b053a6c1a155",
+    "actualZipChecked": true,
+    "crcPassed": true,
+    "pathsSafe": true,
+    "files": 15,
+    "fullyDecodedPngs": 12,
+    "reportsBoundToCleanRuntime": true,
+    "driveBrowserCases": 6,
+    "countIconBrowserCases": 11,
+    "sharedLinksBrowserCases": 10,
+    "countIconChecksPassed": 8,
+    "viewports": [390, 1280],
+    "productionAcceptance": false
+  },
+  "localVerification": {
+    "focusedTests": {"passed": 80, "failed": 0},
+    "webTypecheck": "passed",
+    "engineTypecheck": "passed",
+    "independentRuntimeReview": "approved; no concrete blocker",
+    "broadNpmTest": "Stopped after encountering three historical failures. The same three files on unchanged accepted 8f04 reproduce 29 pass and 3 fail; no full-suite success is claimed.",
+    "historicalFailureFiles": ["tests/ajes-census.test.ts", "tests/autocatalog-ui.test.ts", "tests/autopapa-georgia-current-parser-20260812.test.ts"]
+  },
+  "limits": [
+    "No exact global drive census is introduced; the source query does not count the local drive selection.",
+    "Controlled browser fixtures use synthetic listing identities and source totals; live acceptance is still required after installation.",
+    "The prior visitor_restricted supplier response is not declared fixed by this count/icon change."
+  ]
+}

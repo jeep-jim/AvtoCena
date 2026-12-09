@@ -1,3 +1,4 @@
+import {isJapanDriveCountProfile} from './japan-drive-count-code-scope.mjs';
 import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isGeorgiaGalleryProfile,isGeorgiaRecommendationsFamilyProfile} from './georgia-gallery-code-scope.mjs';
 import {JAPAN_DRIVE_CODE_PATHS} from './japan-drive-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_CODE_PATHS} from './japan-shared-links-code-scope.mjs';
@@ -228,6 +229,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...(isGeorgiaRecommendationsFamilyProfile(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...(isGeorgiaRecommendationsFamilyProfile(plan)?GEORGIA_RECOMMENDATIONS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...(isGeorgiaGalleryProfile(plan)?GEORGIA_RECOMMENDATIONS_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...(isJapanDriveCountProfile(plan)?JAPAN_DRIVE_CODE_PATHS:[]).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...georgiaLocalCodePaths(plan).filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...UAE_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
     // Both source contracts must be exercised by the exact reviewed C3 tree;

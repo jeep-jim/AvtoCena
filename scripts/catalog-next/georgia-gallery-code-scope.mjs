@@ -1,3 +1,4 @@
+import {isJapanDriveCountProfile,japanDriveCountReceipt,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF} from './japan-drive-count-code-scope.mjs';
 import {createHash} from 'node:crypto';
 import {isJapanDriveProfile,japanDriveReceipt,isJapanSharedLinksFamilyProfile as inheritedJapanSharedLinksProfile,
  japanSharedLinksFamilyReceipt as inheritedJapanSharedLinksReceipt,isGeorgiaRecommendationsFamilyProfile as inheritedRecommendationsProfile,
@@ -145,12 +146,12 @@ export function buildGeorgiaGalleryGeorgiaRuntimeProof({tap,plan}){
 }
 
 // Extend only exact reviewed successors; historical profiles remain unchanged.
-export const isJapanDriveFamilyProfile=plan=>isJapanDriveProfile(plan);
-export const japanDriveFamilyReceipt=receipt=>japanDriveReceipt(receipt);
-export const japanDriveFamilyExactSourceProof=plan=>JAPAN_DRIVE_EXACT_SOURCE_PROOF;
-export const isJapanSharedLinksFamilyProfile=plan=>isGeorgiaGalleryProfile(plan)||inheritedJapanSharedLinksProfile(plan);
-export const japanSharedLinksFamilyReceipt=receipt=>georgiaGalleryReceipt(receipt)||inheritedJapanSharedLinksReceipt(receipt);
-export const galleryJapanSharedLinksExactSourceProof=plan=>isGeorgiaGalleryProfile(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:japanSharedLinksFamilyExactSourceProof(plan);
-export const isGeorgiaRecommendationsFamilyProfile=plan=>isGeorgiaGalleryProfile(plan)||inheritedRecommendationsProfile(plan);
-export const georgiaRecommendationsFamilyReceipt=receipt=>georgiaGalleryReceipt(receipt)||inheritedRecommendationsReceipt(receipt);
-export const galleryRecommendationsExactSourceProof=plan=>isGeorgiaGalleryProfile(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:georgiaRecommendationsFamilyExactSourceProof(plan);
+export const isJapanDriveFamilyProfile=plan=>isJapanDriveCountProfile(plan)||isJapanDriveProfile(plan);
+export const japanDriveFamilyReceipt=receipt=>japanDriveCountReceipt(receipt)||japanDriveReceipt(receipt);
+export const japanDriveFamilyExactSourceProof=plan=>isJapanDriveCountProfile(plan)?JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF:JAPAN_DRIVE_EXACT_SOURCE_PROOF;
+export const isJapanSharedLinksFamilyProfile=plan=>isJapanDriveCountProfile(plan)||isGeorgiaGalleryProfile(plan)||inheritedJapanSharedLinksProfile(plan);
+export const japanSharedLinksFamilyReceipt=receipt=>japanDriveCountReceipt(receipt)||georgiaGalleryReceipt(receipt)||inheritedJapanSharedLinksReceipt(receipt);
+export const galleryJapanSharedLinksExactSourceProof=plan=>isJapanDriveCountProfile(plan)?JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF:isGeorgiaGalleryProfile(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:japanSharedLinksFamilyExactSourceProof(plan);
+export const isGeorgiaRecommendationsFamilyProfile=plan=>isJapanDriveCountProfile(plan)||isGeorgiaGalleryProfile(plan)||inheritedRecommendationsProfile(plan);
+export const georgiaRecommendationsFamilyReceipt=receipt=>japanDriveCountReceipt(receipt)||georgiaGalleryReceipt(receipt)||inheritedRecommendationsReceipt(receipt);
+export const galleryRecommendationsExactSourceProof=plan=>isJapanDriveCountProfile(plan)?JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF:isGeorgiaGalleryProfile(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:georgiaRecommendationsFamilyExactSourceProof(plan);

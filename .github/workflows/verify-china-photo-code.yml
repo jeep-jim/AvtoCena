@@ -211,6 +211,7 @@ jobs:
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
+          import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -230,6 +231,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_count_required=' + isJapanDriveCountProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_gallery_required=' + isGeorgiaGalleryProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
@@ -301,6 +303,22 @@ jobs:
           const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
           const proof=await readJapanDriveFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify Japan filtered count and drivetrain icons with real components
+        if: steps.photo_scope.outputs.japan_drive_count_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          JAPAN_DRIVE_COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_DRIVE_COUNT_SHA"
+          node --import tsx tests/browser/japan-drive-count.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDriveCountFixtures} from './scripts/catalog-next/japan-drive-count-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDriveCountFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-count-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved Georgia recommendations with real components
         if: steps.photo_scope.outputs.georgia_recommendations_required == 'true'
@@ -1062,6 +1080,16 @@ jobs:
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive/*
             ${{ runner.temp }}/japan-drive-fixtures.json
             catalog-next-japan-drive-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Japan filtered count and icon evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_count_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-count-code-evidence
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive-count/*
+            ${{ runner.temp }}/japan-drive-count-fixtures.json
           if-no-files-found: error
           retention-days: 14
       - name: Upload Japan shared-links code evidence

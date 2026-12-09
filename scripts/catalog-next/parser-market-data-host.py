@@ -54,6 +54,9 @@ GEORGIA_RECOMMENDATIONS_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN[1:]
 JAPAN_DRIVE_RUNTIME = '8f04ee098658b4c0930f3c47e69a23040a8af462'
 GREEN_JAPAN_DRIVE_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN + (JAPAN_DRIVE_RUNTIME,)
 GEORGIA_JAPAN_DRIVE_SERVING_CHAIN = GREEN_JAPAN_DRIVE_SERVING_CHAIN[1:]
+JAPAN_DRIVE_COUNT_RUNTIME = 'f48b188b5e1f88597531ac90d148bf1bf015ef43'
+GREEN_JAPAN_DRIVE_COUNT_SERVING_CHAIN = GREEN_JAPAN_DRIVE_SERVING_CHAIN + (JAPAN_DRIVE_COUNT_RUNTIME,)
+GEORGIA_JAPAN_DRIVE_COUNT_SERVING_CHAIN = GREEN_JAPAN_DRIVE_COUNT_SERVING_CHAIN[1:]
 GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
 GREEN_GALLERY_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
 GEORGIA_GALLERY_SERVING_CHAIN = GREEN_GALLERY_SERVING_CHAIN[1:]
@@ -299,17 +302,20 @@ class Session:
         recommendations_chain = GEORGIA_RECOMMENDATIONS_SERVING_CHAIN if MARKET == 'georgia' else GREEN_RECOMMENDATIONS_SERVING_CHAIN
         recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and allowed == list(recommendations_chain)
         drive_chain = GEORGIA_JAPAN_DRIVE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_SERVING_CHAIN
+        drive_count_chain = GEORGIA_JAPAN_DRIVE_COUNT_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COUNT_SERVING_CHAIN
+        drive_count = isinstance(JAPAN_DRIVE_COUNT_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COUNT_RUNTIME) and allowed == list(drive_count_chain)
         drive = isinstance(JAPAN_DRIVE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_RUNTIME) and allowed == list(drive_chain)
         gallery_chain = GEORGIA_GALLERY_SERVING_CHAIN if MARKET == 'georgia' else GREEN_GALLERY_SERVING_CHAIN
         gallery = isinstance(GEORGIA_GALLERY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_GALLERY_RUNTIME) and allowed == list(gallery_chain)
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
              or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
-             or allowed == list(japan_chain) or recommendations or drive or gallery) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or gallery)
-             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or gallery)
-             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or gallery)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive)
+             or allowed == list(japan_chain) or recommendations or drive or drive_count or gallery) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or drive_count or gallery)
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or drive_count or gallery)
+             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or drive_count or gallery)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive or drive_count)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_COUNT_RUNTIME is None or JAPAN_DRIVE_COUNT_RUNTIME not in allowed or drive_count)
              and ('runtimeShas' not in params or GEORGIA_GALLERY_RUNTIME is None or GEORGIA_GALLERY_RUNTIME not in allowed or gallery)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()

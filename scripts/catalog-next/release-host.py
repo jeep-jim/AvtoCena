@@ -2800,17 +2800,100 @@ def georgia_gallery_fixture_passed(value,plan):
                 and type(row.get('bytes')) is int and 24 < row['bytes'] <= 8*1024**2 for i,row in enumerate(value['screenshots']))
 
 
-def japan_drive_family_identity(plan):return japan_drive_identity(plan)
-def japan_drive_family_plan(plan):return japan_drive_plan(plan)
-def japan_drive_family_source(plan):return JAPAN_DRIVE_EXACT_SOURCE_PROOF
 
-def japan_shared_links_family_identity(plan):return georgia_gallery_identity(plan) or japan_drive_identity(plan) or japan_shared_links_identity(plan)
-def japan_shared_links_family_plan(plan):return georgia_gallery_plan(plan) or japan_drive_plan(plan) or japan_shared_links_plan(plan)
-def japan_shared_links_family_source(plan):return GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
+# Exact count/icon successor of accepted CODE130; all historical profiles remain valid.
+JAPAN_DRIVE_COUNT_RETAINED = '8f04ee098658b4c0930f3c47e69a23040a8af462'
+JAPAN_DRIVE_COUNT_RETAINED_IMAGE = 'sha256:676ae9a23bbde92b3112bc58510614b7c07d629451b4eed6c46673919ba8b320'
+JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF = {'version': 1, 'kind': 'japan-drive-count-source-v1', 'retainedRuntime': '8f04ee098658b4c0930f3c47e69a23040a8af462', 'runtimeSha': 'f48b188b5e1f88597531ac90d148bf1bf015ef43', 'runtimeTree': '8fd61983bb354110cc877dc6220df35e1bc5cc31', 'runtimeDiffSha256': 'b83d8adc5b72265b7a41c2c0db1e38b6862fef7538b3374ab19342776d537282', 'manifestSha256': '50d8231be1694124f7a9cdffaee7234bd939022c4e4bedd8d5da9618c1e2c262', 'files': 15}
+JAPAN_DRIVE_COUNT_REVIEWED_FILES = [{'path': '.github/workflows/verify-japan-drive-native.yml', 'beforeMode': '100644', 'beforeSha256': 'cd44410b0301f43c7800c5f50cf25ccb7fe9c67ef2dfaae68a61a126d04f2fe8', 'afterMode': '100644', 'afterSha256': '4e36eb39203e29e8b50bf91bdf6581a97fe0fee52d561286c37053e5e5c5dc77'}, {'path': 'apps/web/components/catalog/CatalogCard.tsx', 'beforeMode': '100644', 'beforeSha256': '34564fd793a6e27361fb74202fd980053bdcb4cd4344b5a14c1e1179d8a3c734', 'afterMode': '100644', 'afterSha256': '42cbe46d661705470d2a251fc593ee580978d3f3d95660ccf90da91630eb44e1'}, {'path': 'apps/web/components/catalog/CatalogSelectionContext.tsx', 'beforeMode': '100644', 'beforeSha256': 'b00d3bedc048f348e8499afbb9e8084b5524abe82f86350f3a645b57f032236e', 'afterMode': '100644', 'afterSha256': '2a0232eaf4a75a8b15463b6acd597c68e1774f19ba9c95b350776189c1e4d9c2'}, {'path': 'apps/web/components/catalog/JapanCatalogCount.tsx', 'beforeMode': '100644', 'beforeSha256': 'b805f303baf22d0961858e99f4f320049d794b9e157b8c510e419ce2f3e9f005', 'afterMode': '100644', 'afterSha256': '1d158b578bfc54923e6c7583c51240ccc817b15b89ad5935919526511b6bcf19'}, {'path': 'apps/web/components/catalog/japan-count-request.ts', 'beforeMode': '100644', 'beforeSha256': '8c81ef62ed190ed75ae33e10062b9412e7e997d806e9d1cf314c3287d37be50f', 'afterMode': '100644', 'afterSha256': 'e339df27a205628004eb2e6359082862d2671b6f211dc7bb39f09ca510208f7a'}, {'path': 'apps/web/lib/catalog/ajes-catalog.ts', 'beforeMode': '100644', 'beforeSha256': '6ee8d524f26aecacf766a005c48e211f3e274d9daa1e74b1065d222b2bf555f5', 'afterMode': '100644', 'afterSha256': 'c14c777ed0a19bb230717d9c7fab3d432a9f750eceb7a4abf16da0a7bbaa4d52'}, {'path': 'apps/web/lib/catalog/ajes-count-display.ts', 'beforeMode': '100644', 'beforeSha256': 'b4f004f4bd4488b7d1731055e2cad82cf77486e61407738be449dc45365d9db9', 'afterMode': '100644', 'afterSha256': '50f81f3d6cae802d9075583b479ae5cc84f4cff8cbf123a9e5f378eb162231a3'}, {'path': 'tests/ajes-catalog-count-continuation.test.ts', 'beforeMode': '100644', 'beforeSha256': '4a3ee246386a99c4e0561bc5315778d0170846e99cc97a4e1f3d310ae74bf372', 'afterMode': '100644', 'afterSha256': 'c54a3e2cbc781707a93c30ae29a6b6ac15bf5d254a8b9336905cab2acd264331'}, {'path': 'tests/ajes-catalog-failure-diagnostic.test.ts', 'beforeMode': '100644', 'beforeSha256': 'd1d1d4228a12dded9596053be103e7b8c49e120cab719fabe12932780fbb5ee1', 'afterMode': '100644', 'afterSha256': '8a58314707a43173c5d2a93471df884a95ba5c876dc7adf3dde6bcaad91fcb76'}, {'path': 'tests/ajes-count-unavailable.test.ts', 'beforeMode': '100644', 'beforeSha256': '7b2b7c3a917fc1fdeb124f226cf630cdcdc1eb2a93138c39a579b25007521204', 'afterMode': '100644', 'afterSha256': '6563f5d3caf2db3f195f90cf932dbdffa9593ff50964da5eaa9dded8cea2bdf1'}, {'path': 'tests/ajes-source-count-display.test.ts', 'beforeMode': '100644', 'beforeSha256': 'af07de20d881a7253f2134d1973dee566c43ed13ca52ab468df3600f194a9ffa', 'afterMode': '100644', 'afterSha256': 'adbda7f66807301bdbe9d2d01cf3361df96d93a79941977dc5d2e0d0790385a0'}, {'path': 'tests/ajes-source-count.test.ts', 'beforeMode': '100644', 'beforeSha256': 'c26977403ecf08ec182c7cd8251b7e124ea9921eafed488f8af20dd265611c91', 'afterMode': '100644', 'afterSha256': '5e691b3ae994aa41492a2815eda9ca295d3029b6c35c14277b65eeff35544aac'}, {'path': 'tests/browser/japan-drive-count-fixture.tsx', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '9c8c4eacef3db4bf289b302dde09b35b22b22f59f3f61713958f9697d3a98d5f'}, {'path': 'tests/browser/japan-drive-count.mjs', 'beforeMode': None, 'beforeSha256': None, 'afterMode': '100644', 'afterSha256': '60e134ae6397d906e06f8c24c5bdbdf5f62b6ced821c20b694773af010cf62d3'}, {'path': 'tests/japan-count-lifecycle.test.ts', 'beforeMode': '100644', 'beforeSha256': '755a0f25de90509bb23ac2f6ddfb821077013954f4efb8884917c762a2c961f5', 'afterMode': '100644', 'afterSha256': '94ea250b6bc384432280f5bf32605ace6c91c3c1c0d8465a3d425c129195acfa'}]
+JAPAN_DRIVE_COUNT_REQUIRED_FILES = set(['.github/workflows/verify-japan-drive-native.yml', 'apps/web/components/catalog/CatalogCard.tsx', 'apps/web/components/catalog/CatalogSelectionContext.tsx', 'apps/web/components/catalog/JapanCatalogCount.tsx', 'apps/web/components/catalog/japan-count-request.ts', 'apps/web/lib/catalog/ajes-catalog.ts', 'apps/web/lib/catalog/ajes-count-display.ts', 'tests/ajes-catalog-count-continuation.test.ts', 'tests/ajes-catalog-failure-diagnostic.test.ts', 'tests/ajes-count-unavailable.test.ts', 'tests/ajes-source-count-display.test.ts', 'tests/ajes-source-count.test.ts', 'tests/browser/japan-drive-count-fixture.tsx', 'tests/browser/japan-drive-count.mjs', 'tests/japan-count-lifecycle.test.ts'])
+JAPAN_DRIVE_COUNT_CODE_FILES = {row['path'] for row in JAPAN_DRIVE_COUNT_REVIEWED_FILES}
+JAPAN_DRIVE_COUNT_PRICING_ORIGINALS = {'apps/web/lib/catalog/live-business-pricing.ts': '335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430', 'apps/web/lib/catalog/editorial.ts': 'cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff', 'scripts/catalog-next/georgia-generation.mjs': '4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912', 'scripts/catalog-next/georgia-query-index.mjs': '0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135', 'apps/web/lib/encyclopedia/calculation-index.ts': 'ffbd985c8112ad1c56ab926af869d3a1daac774e60ff8c9e96912bb0029a81d9'}
+JAPAN_DRIVE_COUNT_RETAINED_PRICING_DIFF = '82241c3db27dbeb5e919b6f18239fc6acdba573124f5b1e6ca7e4bbb50c539cc'
 
-def georgia_recommendations_family_identity(plan):return georgia_gallery_identity(plan) or japan_drive_identity(plan) or georgia_recommendations_identity(plan)
-def georgia_recommendations_family_plan(plan):return georgia_gallery_plan(plan) or japan_drive_plan(plan) or georgia_recommendations_plan(plan)
-def georgia_recommendations_family_source(plan):return GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF
+def japan_drive_count_binding_ready():
+    proof,rows=JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,JAPAN_DRIVE_COUNT_REVIEWED_FILES
+    if not (isinstance(JAPAN_DRIVE_COUNT_RETAINED_IMAGE,str) and re.fullmatch(r'sha256:[a-f0-9]{64}',JAPAN_DRIVE_COUNT_RETAINED_IMAGE)
+            and isinstance(proof,dict) and set(proof) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+            and type(proof.get('version')) is int and proof['version'] == 1 and proof.get('kind') == 'japan-drive-count-source-v1'
+            and proof.get('retainedRuntime') == JAPAN_DRIVE_COUNT_RETAINED
+            and type(proof.get('files')) is int and proof['files'] > 0 and len(rows) == proof['files']
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',proof[key]) for key in ('runtimeSha','runtimeTree'))
+            and proof['runtimeSha'] != proof['retainedRuntime']
+            and all(isinstance(proof.get(key),str) and re.fullmatch(r'[a-f0-9]{64}',proof[key]) for key in ('runtimeDiffSha256','manifestSha256'))
+            and JAPAN_DRIVE_COUNT_CODE_FILES == JAPAN_DRIVE_COUNT_REQUIRED_FILES and len(JAPAN_DRIVE_COUNT_CODE_FILES) == len(rows)):
+        return False
+    for row in rows:
+        if not (isinstance(row,dict) and set(row) == {'path','beforeMode','afterMode','beforeSha256','afterSha256'}
+                and isinstance(row.get('path'),str) and row['path'] and not row['path'].startswith('/')
+                and not re.search(r'[\x00-\x1f\x7f\\]',row['path']) and all(part not in ('','.','..') for part in row['path'].split('/'))):return False
+        if not (row['afterMode'] == '100644' and isinstance(row['afterSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['afterSha256'])
+                and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
+                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']))
+                and row['beforeSha256'] != row['afterSha256']):return False
+    return [row['path'] for row in rows] == sorted(JAPAN_DRIVE_COUNT_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256'] \
+        and japan_drive_binding_ready() and JAPAN_DRIVE_EXACT_SOURCE_PROOF['runtimeSha'] == JAPAN_DRIVE_COUNT_RETAINED \
+        and not (JAPAN_DRIVE_COUNT_CODE_FILES & set(JAPAN_DRIVE_COUNT_PRICING_ORIGINALS)) \
+        and not any(name.startswith('apps/web/lib/encyclopedia/') for name in JAPAN_DRIVE_COUNT_CODE_FILES)
+
+
+def japan_drive_count_identity(plan):
+    return japan_drive_count_binding_ready() and isinstance(plan,dict) and plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and all(plan.get(key) == JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def japan_drive_count_plan(plan):
+    return japan_drive_count_identity(plan) and isinstance(plan.get('runtimeFiles'),list) and len(plan['runtimeFiles']) == len(JAPAN_DRIVE_COUNT_CODE_FILES) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) and set(plan['runtimeFiles']) == JAPAN_DRIVE_COUNT_CODE_FILES
+
+
+def japan_drive_count_receipt(receipt):
+    return japan_drive_count_binding_ready() and isinstance(receipt,dict) and receipt.get('release') == JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF['runtimeSha'] \
+        and receipt.get('transition') == 'code-update' and receipt.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == GEORGIA_LOCAL_TIMING_POLICY and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == JAPAN_DRIVE_COUNT_RETAINED and receipt.get('retainedImageId') == JAPAN_DRIVE_COUNT_RETAINED_IMAGE
+
+
+def japan_drive_count_pricing_passed(proof,plan):
+    p=proof.get('georgiaLocalPricingProjection') if isinstance(proof,dict) else None
+    return japan_drive_count_identity(plan) and isinstance(p,dict) and type(p.get('version')) is int and p['version'] == 1 \
+        and p.get('kind') == 'japan-drive-count-pricing-projection-v1' and p.get('runtimeSha') == plan['runtimeSha'] \
+        and p.get('retainedRuntime') == JAPAN_DRIVE_COUNT_RETAINED and p.get('reviewedManifestSha256') == JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and p.get('originalPricingFiles') == JAPAN_DRIVE_COUNT_PRICING_ORIGINALS \
+        and all(p.get(key) is True for key in ('acceptedPricingPathsUnchanged','formulasUnchanged','chinaPricingUnchanged',
+            'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','encyclopediaBytesPreserved')) \
+        and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+        and proof.get('runtimeSha') == plan['runtimeSha'] and proof.get('runtimeTree') == plan['runtimeTree'] \
+        and proof.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15' \
+        and proof.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3' \
+        and proof.get('retainedPricingToServingDiffSha256') == JAPAN_DRIVE_COUNT_RETAINED_PRICING_DIFF and 'sharedPricingExportOnly' not in proof
+
+
+def japan_drive_count_georgia_runtime_passed(value,plan):
+    fields={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','reportSha256','tests','passed','failures','cancelled','skipped','todo','testNames','budgetAliasPageApiCountsPassed','filterQueryMatrixPassed'}
+    return japan_drive_count_plan(plan) and isinstance(value,dict) and set(value) == fields and type(value.get('version')) is int and value['version'] == 1 \
+        and value.get('kind') == 'japan-drive-count-georgia-runtime-tests-v1' and value.get('runtimeSha') == plan['runtimeSha'] \
+        and value.get('runtimeTree') == plan['runtimeTree'] and value.get('reviewedManifestSha256') == JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and isinstance(value.get('reportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['reportSha256']) \
+        and type(value.get('tests')) is int and value['tests'] == len(GEORGIA_FILTER_RUNTIME_TEST_NAMES) and value.get('passed') is True \
+        and all(type(value.get(key)) is int and value[key] == 0 for key in ('failures','cancelled','skipped','todo')) \
+        and value.get('testNames') == GEORGIA_FILTER_RUNTIME_TEST_NAMES \
+        and value.get('budgetAliasPageApiCountsPassed') is True and value.get('filterQueryMatrixPassed') is True
+
+
+
+def japan_drive_family_identity(plan):return japan_drive_count_identity(plan) or japan_drive_identity(plan)
+def japan_drive_family_plan(plan):return japan_drive_count_plan(plan) or japan_drive_plan(plan)
+def japan_drive_family_source(plan):return JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF
+
+def japan_shared_links_family_identity(plan):return japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or japan_shared_links_identity(plan)
+def japan_shared_links_family_plan(plan):return japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or japan_shared_links_plan(plan)
+def japan_shared_links_family_source(plan):return JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
+
+def georgia_recommendations_family_identity(plan):return japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or georgia_recommendations_identity(plan)
+def georgia_recommendations_family_plan(plan):return japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or georgia_recommendations_plan(plan)
+def georgia_recommendations_family_source(plan):return JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF
 
 
 def japan_drive_pricing_passed(proof,plan):
@@ -2860,12 +2943,77 @@ def japan_drive_fixture_passed(value,plan):
                 and row.get('pngDecoded') is True for i,row in enumerate(value['screenshots']))
 
 
+JAPAN_DRIVE_COUNT_FIXTURE_FLAGS=('sourceTotal','unknownTotal','exactTotal','queryRoundTrip','mobileCount','gridIcons','listIcons','accessibleDrive')
+JAPAN_DRIVE_COUNT_SCREENSHOTS=('japan-drive-count-390.png','japan-drive-count-1280.png')
+
+
+def japan_drive_count_fixture_passed(value,plan):
+    try:
+        digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
+        if not (japan_drive_count_plan(plan) and isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1
+                and value.get('kind') == 'japan-drive-count-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture'
+                and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree']
+                and value.get('reviewedManifestSha256') == JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF['manifestSha256']
+                and value.get('runtimeDirty') is False and 'baselineRef' in value and value['baselineRef'] is None
+                and value.get('passed') is True and digest(value.get('reportSha256')) and type(value.get('cases')) is int and value['cases'] == 11
+                and all(type(value.get(key)) is int and value[key] == 0 for key in ('externalRequests','unexpectedRequests'))
+                and value.get('viewports') == [390,1280] and isinstance(value.get('checks'),dict)
+                and set(value['checks']) == set(JAPAN_DRIVE_COUNT_FIXTURE_FLAGS) and all(value['checks'][key] is True for key in JAPAN_DRIVE_COUNT_FIXTURE_FLAGS)):
+            return False
+        expected=[]
+        for width in (390,1280):
+            for name in ('unfiltered-source-count','awd-unknown-count','grid-drive-icon',*(['list-drive-icon'] if width == 1280 else []),'filter-switch-and-back','exact-complete-awd-count'):
+                expected.append((name,width))
+        observations=value.get('caseObservations')
+        if not isinstance(observations,list) or len(observations) != len(expected):return False
+        for row,(name,width) in zip(observations,expected):
+            if not (isinstance(row,dict) and row.get('name') == name and type(row.get('viewport')) is int and row['viewport'] == width and row.get('passed') is True):return False
+            details={key:item for key,item in row.items() if key not in ('name','viewport','passed')}
+            if name == 'unfiltered-source-count':
+                if details != {'text':'600000'}:return False
+            elif name == 'awd-unknown-count':
+                if details != {'loaded':24,'text':'','sourceCandidateCount':600000,'status':'partial','visibleSourceTotal':None,'visibleMarketTotal':None}:return False
+            elif name == 'filter-switch-and-back':
+                if details != {'restoredSourceCount':600000}:return False
+            elif name == 'exact-complete-awd-count':
+                if details != {'total':3,'loaded':3,'status':'exact','visibleMarketTotal':'3'}:return False
+            else:
+                drawing=details.get('drawing')
+                if set(details) != {'drawing'} or not isinstance(drawing,dict) or set(drawing) != {'width','height','labelLeft','iconRight','aligned','rects','path','hidden','stroke','ariaLabel'}:return False
+                if not (all(type(drawing.get(key)) in (int,float) and math.isfinite(drawing[key]) for key in ('width','height','labelLeft','iconRight'))
+                        and drawing['width'] >= 12 and drawing['height'] >= 12 and drawing['labelLeft'] > drawing['iconRight']
+                        and drawing.get('aligned') is True and type(drawing.get('rects')) is int and drawing['rects'] == 4
+                        and drawing.get('path') == 'M8.2 6.5h7.6M12 6.5v11M8.2 17.5h7.6' and drawing.get('hidden') == 'true' and drawing.get('ariaLabel') == 'Привод: полный'
+                        and isinstance(drawing.get('stroke'),str) and 0 < len(drawing['stroke']) <= 100 and drawing['stroke'] != 'none'):return False
+        screenshots=value.get('screenshots')
+        return isinstance(screenshots,list) and len(screenshots) == 2 and all(isinstance(row,dict)
+            and row.get('name') == JAPAN_DRIVE_COUNT_SCREENSHOTS[i] and digest(row.get('sha256')) and type(row.get('bytes')) is int and 24 < row['bytes'] <= 8*1024**2
+            and type(row.get('width')) is int and row['width'] == (390,1280)[i] and type(row.get('height')) is int and 0 < row['height'] <= 16000
+            and row.get('pngDecoded') is True for i,row in enumerate(screenshots))
+    except (KeyError,TypeError,ValueError,AttributeError):return False
+
+
+def japan_drive_count_continuation_passed(value,query):
+    digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
+    return isinstance(value,dict) and value.get('drive') == 'awd' and type(value.get('width')) is int and value['width'] == 1280 and value.get('clicked') is True \
+        and type(value.get('firstRows')) is int and value['firstRows'] == 24 and query.get('rows') == 24 and query.get('hasMore') is True \
+        and type(value.get('rows')) is int and value['rows'] == 48 and type(value.get('uniqueIds')) is int and value['uniqueIds'] == 48 \
+        and value.get('firstIdsSha256') == query.get('idsSha256') and digest(value.get('idsSha256')) and digest(value.get('apiIdsSha256')) \
+        and value.get('retainedPrefix') is True and type(value.get('apiPage')) is int and value['apiPage'] == 2 \
+        and type(value.get('apiRows')) is int and value['apiRows'] == 24 and type(value.get('nextPage')) is int and value['nextPage'] == 3 \
+        and value.get('queryPreserved') is True and value.get('cursorMatched') is True and 'total' in value and value['total'] is None \
+        and value.get('sourceScopeComplete') is True and value.get('countLabel') == '' \
+        and 'sourceTotal' in value and value['sourceTotal'] is None and 'marketTotal' in value and value['marketTotal'] is None \
+        and type(value.get('iconRows')) is int and value['iconRows'] == 48
+
+
 def japan_drive_catalog_url(drive):
     return 'https://avtocena.com/cars/japan?'+urlencode([('drive',drive),('sort','totalRub'),('city','Владивосток')])
 
 
 def japan_drive_live_passed(report,plan,oracle_sha):
     try:
+        count_fix=japan_drive_count_identity(plan)
         digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
         checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
         if not (japan_drive_family_identity(plan) and isinstance(report,dict) and type(report.get('version')) is int and report.get('version') == 1 and report.get('kind') == 'japan-drive-live-v1'
@@ -2877,7 +3025,8 @@ def japan_drive_live_passed(report,plan,oracle_sha):
         for i,row in enumerate(report['queries']):
             if not (isinstance(row,dict) and row.get('drive') == ('awd','fwd')[i] and row.get('url') == japan_drive_catalog_url(row['drive'])
                     and row.get('passed') is True and type(row.get('rows')) is int and 0 < row['rows'] <= 24 and digest(row.get('idsSha256'))
-                    and row.get('sourceState') == 'source_incomplete' and row.get('sourceScopeComplete') is False
+                    and ((row.get('sourceState') == 'local_drive_selection' and row.get('sourceScopeComplete') is True and 'countSummary' in row and row['countSummary'] is None) if count_fix
+                         else row.get('sourceState') == 'source_incomplete' and row.get('sourceScopeComplete') is False)
                     and type(row.get('hasMore')) is bool and 'total' in row and row['total'] is None):return False
         observations=report.get('browserObservations')
         if not isinstance(observations,list) or len(observations) != 6:return False
@@ -2885,7 +3034,12 @@ def japan_drive_live_passed(report,plan,oracle_sha):
             drive='awd' if i < 2 or i >= 4 else 'fwd';query=report['queries'][0 if drive == 'awd' else 1]
             if not (isinstance(row,dict) and row.get('label') == ('awd' if i < 2 else 'fwd' if i < 4 else 'back')
                     and row.get('width') == (390,1280)[i%2] and row.get('drive') == drive and type(row.get('rows')) is int and row['rows'] == query['rows']
-                    and row.get('idsSha256') == query['idsSha256'] and row.get('countStatus') in ('stale','bounded','source','partial','pending')):return False
+                    and row.get('idsSha256') == query['idsSha256'] and row.get('countStatus') in ('stale','bounded','source','partial','pending')
+                    and (not count_fix or row.get('countStatus') in ('partial','pending','stale') and row.get('countLabel') == ''
+                         and 'sourceTotal' in row and row['sourceTotal'] is None and 'marketTotal' in row and row['marketTotal'] is None
+                         and type(row.get('iconRows')) is int and row['iconRows'] == row['rows'])):return False
+        if count_fix and not (report.get('driveCountIconPassed') is True and report.get('driveContinuationPassed') is True
+                              and japan_drive_count_continuation_passed(report.get('continuation'),report['queries'][0])):return False
         return valid_time and all(type(report.get(key)) is int and report[key] == 0 for key in ('productionMutations','directSupplierApiRequests','unexpectedRequests')) \
             and type(report.get('apiRequests')) is int and 4 <= report['apiRequests'] <= 20 \
             and type(report.get('siteRequests')) is int and report['apiRequests'] <= report['siteRequests'] <= 240 \
@@ -2894,6 +3048,7 @@ def japan_drive_live_passed(report,plan,oracle_sha):
 
 
 def georgia_profile_source(plan):
+    if japan_drive_count_identity(plan):return JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF
     if georgia_gallery_identity(plan):return GEORGIA_GALLERY_EXACT_SOURCE_PROOF
     if japan_drive_identity(plan):return JAPAN_DRIVE_EXACT_SOURCE_PROOF
     if georgia_recommendations_identity(plan):return GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF
@@ -2904,6 +3059,7 @@ def georgia_profile_source(plan):
 
 
 def georgia_profile_retained_image(plan):
+    if japan_drive_count_identity(plan):return JAPAN_DRIVE_COUNT_RETAINED_IMAGE
     if georgia_gallery_identity(plan):return GEORGIA_GALLERY_RETAINED_IMAGE
     if japan_drive_identity(plan):return JAPAN_DRIVE_RETAINED_IMAGE
     if georgia_recommendations_identity(plan):return GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE
@@ -2914,6 +3070,7 @@ def georgia_profile_retained_image(plan):
 
 
 def georgia_receipt_identity(receipt):
+    if japan_drive_count_receipt(receipt):return True
     if georgia_gallery_receipt(receipt):return True
     if japan_drive_receipt(receipt):return True
     if georgia_recommendations_receipt(receipt):return True
@@ -2966,6 +3123,7 @@ def georgia_local_binding_ready():
 
 
 def georgia_local_identity(plan):
+    if japan_drive_count_identity(plan):return True
     if georgia_gallery_identity(plan):return True
     if japan_drive_identity(plan):return True
     if georgia_recommendations_identity(plan):return True
@@ -2980,6 +3138,7 @@ def georgia_local_identity(plan):
 
 
 def georgia_local_plan(plan):
+    if japan_drive_count_identity(plan):return japan_drive_count_plan(plan)
     if georgia_gallery_identity(plan):return georgia_gallery_plan(plan)
     if japan_drive_identity(plan):return japan_drive_plan(plan)
     if georgia_recommendations_identity(plan):return georgia_recommendations_plan(plan)
@@ -3040,9 +3199,10 @@ def georgia_local_fixture_passed(value,plan):
         (not (georgia_recommendations_identity(plan) or japan_shared_links_family_identity(plan) or georgia_ui_identity(plan)) or all(value.get(key) is True for key in GEORGIA_UI_FIXTURE_FLAGS)) and \
         (not georgia_filter_identity(plan) or georgia_filter_fixture_passed(value,plan)) and \
         (not japan_shared_links_family_identity(plan) or japan_shared_links_fixture_passed(value.get('japanSharedLinksFixtures'),plan)
-         and (georgia_gallery_georgia_runtime_passed(value.get('filterRuntimeProof'),plan) if georgia_gallery_identity(plan) else japan_drive_georgia_runtime_passed(value.get('filterRuntimeProof'),plan) if japan_drive_identity(plan) else japan_shared_links_georgia_runtime_passed(value.get('filterRuntimeProof'),plan))
+         and (japan_drive_count_georgia_runtime_passed(value.get('filterRuntimeProof'),plan) if japan_drive_count_identity(plan) else georgia_gallery_georgia_runtime_passed(value.get('filterRuntimeProof'),plan) if georgia_gallery_identity(plan) else japan_drive_georgia_runtime_passed(value.get('filterRuntimeProof'),plan) if japan_drive_identity(plan) else japan_shared_links_georgia_runtime_passed(value.get('filterRuntimeProof'),plan))
          and all(value.get(key) is True for key in GEORGIA_FILTER_FIXTURE_FLAGS)) and \
         (not japan_drive_family_identity(plan) or japan_drive_fixture_passed(value.get('japanDriveFixtures'),plan)) and \
+        (not japan_drive_count_identity(plan) or japan_drive_count_fixture_passed(value.get('japanDriveCountFixtures'),plan)) and \
         (not georgia_recommendations_identity(plan) or georgia_recommendations_japan_fixture_passed(value.get('japanSharedLinksFixtures'),plan)
          and georgia_recommendations_georgia_runtime_passed(value.get('filterRuntimeProof'),plan)
          and georgia_recommendations_fixture_passed(value.get('recommendationFixtures'),plan)
@@ -3573,6 +3733,7 @@ def georgia_ui_pricing_passed(proof,plan):
 
 
 def georgia_local_pricing_passed(proof,plan):
+    if japan_drive_count_identity(plan):return japan_drive_count_pricing_passed(proof,plan)
     if georgia_gallery_identity(plan):return georgia_gallery_pricing_passed(proof,plan)
     if japan_drive_identity(plan):return japan_drive_pricing_passed(proof,plan)
     if georgia_recommendations_identity(plan):return georgia_recommendations_pricing_passed(proof,plan)
@@ -3613,7 +3774,7 @@ def georgia_local_image_passed(image,plan):
         and ('runtimeFiles' not in plan or georgia_local_plan(plan)) \
         and all(image.get(key) == plan.get(key) for key in ('codeScope','retainedRuntime',
             'runtimeSha','runtimeTree','runtimeDiffSha256','acceptancePolicy')) \
-        and image.get('protectedPathExceptions') == (JAPAN_DRIVE_PROTECTED_EXCEPTIONS if japan_drive_identity(plan) else [] if georgia_gallery_identity(plan) or georgia_recommendations_identity(plan) or japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
+        and image.get('protectedPathExceptions') == (JAPAN_DRIVE_PROTECTED_EXCEPTIONS if japan_drive_identity(plan) else [] if japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or georgia_recommendations_identity(plan) or japan_shared_links_identity(plan) or georgia_filter_identity(plan) or georgia_ui_identity(plan) or georgia_presentation_identity(plan) else GEORGIA_LOCAL_PROTECTED_EXCEPTIONS) \
         and georgia_local_source_passed(image.get('georgiaLocalReviewedSource'),image) \
         and georgia_local_fixture_passed(image.get('georgiaLocalFixtures'),image) \
         and georgia_local_pricing_passed(image.get('servingCompatibility'),plan)
@@ -3673,7 +3834,7 @@ def checked_georgia_bundled_knowledge(proof):
     need(isinstance(proof,dict) and set(proof) == fields and proof.get('version') == 1
          and proof.get('kind') == 'georgia-accepted-bundled-knowledge-v1'
          and proof.get('runtimeSha') == GEORGIA_BUNDLED_RUNTIME and proof.get('runtimeTree') == GEORGIA_BUNDLED_RUNTIME_TREE
-         and isinstance(proof.get('imageId'),str) and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE,GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE,*([JAPAN_DRIVE_RETAINED_IMAGE] if japan_drive_binding_ready() else []),*([GEORGIA_GALLERY_RETAINED_IMAGE] if georgia_gallery_binding_ready() else []))
+         and isinstance(proof.get('imageId'),str) and proof.get('imageId') in (GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE,GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE,*([JAPAN_DRIVE_RETAINED_IMAGE] if japan_drive_binding_ready() else []),*([JAPAN_DRIVE_COUNT_RETAINED_IMAGE] if japan_drive_count_binding_ready() else []),*([GEORGIA_GALLERY_RETAINED_IMAGE] if georgia_gallery_binding_ready() else []))
          and proof.get('gitInventorySha256') == GEORGIA_BUNDLED_GIT_INVENTORY_SHA256
          and isinstance(proof.get('receiptSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',proof['receiptSha256'])
          and type(proof.get('files')) is int and proof['files'] == 250
@@ -3723,7 +3884,7 @@ def verify_georgia_bundled_knowledge(container):
     Whole chunk directories prove absence of extra reader-matching filenames."""
     readonly=georgia_knowledge_mount_guard(container)
     retained_image=container.get('Image')
-    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED,**({JAPAN_SHARED_LINKS_RETAINED_IMAGE:JAPAN_SHARED_LINKS_RETAINED} if japan_shared_links_binding_ready() else {}),**({GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE:GEORGIA_RECOMMENDATIONS_RETAINED} if georgia_recommendations_binding_ready() else {}),**({JAPAN_DRIVE_RETAINED_IMAGE:JAPAN_DRIVE_RETAINED} if japan_drive_binding_ready() else {}),**({GEORGIA_GALLERY_RETAINED_IMAGE:GEORGIA_GALLERY_RETAINED} if georgia_gallery_binding_ready() else {})}
+    retained_runtimes={GEORGIA_LOCAL_RETAINED_IMAGE:GEORGIA_LOCAL_RETAINED,GEORGIA_PRESENTATION_RETAINED_IMAGE:GEORGIA_PRESENTATION_RETAINED,GEORGIA_UI_RETAINED_IMAGE:GEORGIA_UI_RETAINED,GEORGIA_FILTER_RETAINED_IMAGE:GEORGIA_FILTER_RETAINED,**({JAPAN_SHARED_LINKS_RETAINED_IMAGE:JAPAN_SHARED_LINKS_RETAINED} if japan_shared_links_binding_ready() else {}),**({GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE:GEORGIA_RECOMMENDATIONS_RETAINED} if georgia_recommendations_binding_ready() else {}),**({JAPAN_DRIVE_RETAINED_IMAGE:JAPAN_DRIVE_RETAINED} if japan_drive_binding_ready() else {}),**({JAPAN_DRIVE_COUNT_RETAINED_IMAGE:JAPAN_DRIVE_COUNT_RETAINED} if japan_drive_count_binding_ready() else {}),**({GEORGIA_GALLERY_RETAINED_IMAGE:GEORGIA_GALLERY_RETAINED} if georgia_gallery_binding_ready() else {})}
     need(retained_image in retained_runtimes
          and env_map(container).get('AVTOCENA_RELEASE_SHA') == retained_runtimes[retained_image]
          and re.fullmatch(r'[a-f0-9]{64}',container.get('Id','')), 'georgia_knowledge_runtime')
@@ -7964,6 +8125,11 @@ class TerminalAppImageCleanup:
                     receipt.get('imageId') == 'sha256:f46f9894861ebc10842cd8713612782c0facbec0782120f39d098841c1ce5c60' and
                     receipt.get('retainedImageId') == JAPAN_SHARED_LINKS_RETAINED_IMAGE):
                 runtime, retained = JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF['runtimeSha'], JAPAN_SHARED_LINKS_RETAINED
+            elif (field == 'georgiaBundledKnowledge' and japan_drive_count_binding_ready() and japan_drive_binding_ready() and
+                    receipt.get('release') == JAPAN_DRIVE_EXACT_SOURCE_PROOF['runtimeSha'] == JAPAN_DRIVE_COUNT_RETAINED and
+                    receipt.get('imageId') == JAPAN_DRIVE_COUNT_RETAINED_IMAGE and
+                    receipt.get('retainedImageId') == JAPAN_DRIVE_RETAINED_IMAGE):
+                runtime, retained = JAPAN_DRIVE_EXACT_SOURCE_PROOF['runtimeSha'], JAPAN_DRIVE_RETAINED
             elif (field == 'georgiaBundledKnowledge' and japan_drive_binding_ready() and georgia_recommendations_binding_ready() and
                     receipt.get('release') == GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF['runtimeSha'] == JAPAN_DRIVE_RETAINED and
                     receipt.get('imageId') == JAPAN_DRIVE_RETAINED_IMAGE and
@@ -9150,6 +9316,8 @@ class Host:
         required_code_files = CODE_SCOPE_FILES[scope]
         if scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_gallery_identity(self.plan):
             required_code_files=GEORGIA_GALLERY_CODE_FILES
+        elif scope == GEORGIA_LOCAL_CODE_SCOPE and japan_drive_count_identity(self.plan):
+            required_code_files=JAPAN_DRIVE_COUNT_CODE_FILES
         elif scope == GEORGIA_LOCAL_CODE_SCOPE and japan_drive_identity(self.plan):
             required_code_files=JAPAN_DRIVE_CODE_FILES
         elif scope == GEORGIA_LOCAL_CODE_SCOPE and georgia_recommendations_identity(self.plan):

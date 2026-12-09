@@ -1,3 +1,4 @@
+import {japanDriveCountBindingReady,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF} from './japan-drive-count-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -84,18 +85,32 @@ export const JAPAN_DRIVE_LIVE_FLAGS=Object.freeze(['awdApiPassed','fwdApiPassed'
 export function japanDriveCatalogUrl(drive){
  need(['awd','fwd'].includes(drive),'drive');const url=new URL('https://avtocena.com/cars/japan');url.searchParams.set('drive',drive);url.searchParams.set('sort','totalRub');url.searchParams.set('city',JAPAN_DRIVE_CITY);return url.href;
 }
+export function japanDriveCountContinuationPassed(value,query){
+ return object(value)&&value.drive==='awd'&&value.width===1280&&value.clicked===true
+  &&value.firstRows===24&&query?.rows===24&&query.hasMore===true&&value.rows===48&&value.uniqueIds===48
+  &&value.firstIdsSha256===query.idsSha256&&digest(value.idsSha256)&&digest(value.apiIdsSha256)
+  &&value.retainedPrefix===true&&value.apiPage===2&&value.apiRows===24&&value.nextPage===3
+  &&value.queryPreserved===true&&value.cursorMatched===true&&value.total===null&&value.sourceScopeComplete===true
+  &&value.countLabel===''&&value.sourceTotal===null&&value.marketTotal===null&&value.iconRows===48;
+}
+export function japanDriveCountLiveRuntime(runtimeSha){return japanDriveCountBindingReady()&&runtimeSha===JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha;}
 export function japanDriveLiveAcceptancePassed(report,binding){
+ const countFix=japanDriveCountLiveRuntime(binding?.runtimeSha);
  try{return object(report)&&report.version===1&&report.kind==='japan-drive-live-v1'&&report.passed===true
   &&report.release===binding.runtimeSha&&report.nonce===binding.nonce&&report.generationManifestSha256===binding.generationManifestSha256
   &&report.oracleSha256===binding.oracleSha256&&digest(report.oracleSha256)&&report.city===JAPAN_DRIVE_CITY&&same(report.viewports,[390,1280])
   &&JAPAN_DRIVE_LIVE_FLAGS.every(k=>report[k]===true)&&Array.isArray(report.queries)&&report.queries.length===2
   &&report.queries.every((row,i)=>row?.drive===['awd','fwd'][i]&&row.url===japanDriveCatalogUrl(row.drive)&&row.passed===true
    &&Number.isSafeInteger(row.rows)&&row.rows>0&&row.rows<=24&&digest(row.idsSha256)
-   &&row.sourceState==='source_incomplete'&&row.sourceScopeComplete===false&&typeof row.hasMore==='boolean'&&row.total===null)
+   &&(countFix?row.sourceState==='local_drive_selection'&&row.sourceScopeComplete===true&&row.countSummary===null
+     :row.sourceState==='source_incomplete'&&row.sourceScopeComplete===false)
+   &&typeof row.hasMore==='boolean'&&row.total===null)
   &&Array.isArray(report.browserObservations)&&report.browserObservations.length===6
   &&report.browserObservations.every((row,i)=>{const drive=i<2||i>=4?'awd':'fwd',query=report.queries[drive==='awd'?0:1];
    return object(row)&&row.label===(i<2?'awd':i<4?'fwd':'back')&&row.width===[390,1280][i%2]&&row.drive===drive
-    &&row.rows===query.rows&&row.idsSha256===query.idsSha256&&['stale','bounded','source','partial','pending'].includes(row.countStatus);})
+    &&row.rows===query.rows&&row.idsSha256===query.idsSha256&&['stale','bounded','source','partial','pending'].includes(row.countStatus)
+    &&(!countFix||['partial','pending','stale'].includes(row.countStatus)&&row.countLabel===''&&row.sourceTotal===null&&row.marketTotal===null&&row.iconRows===row.rows);})
+  &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0]))
   &&['productionMutations','directSupplierApiRequests','unexpectedRequests'].every(k=>report[k]===0)
   &&Number.isSafeInteger(report.apiRequests)&&report.apiRequests>=4&&report.apiRequests<=20
   &&Number.isSafeInteger(report.siteRequests)&&report.siteRequests>=report.apiRequests&&report.siteRequests<=240
