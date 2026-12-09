@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "status": "reviewed_not_invoked",
+  "task": "Exact Japan AWD count; inspect existing private rule sizes without exposing their content",
+  "nativeResearchSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+  "acceptedBaselineSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+  "acceptedBaselineHistorical": true,
+  "installedRuntimeClaimed": false,
+  "acceptedReceiptSha256": "1a5b9ec474fbe019a6257b2dfe7ca40d0d869503f74eae4fdcf06131e8e40c89",
+  "sourceManifest": [
+    {
+      "path": "scripts/catalog-next/japan-drive-rules-snapshot.mjs",
+      "bytes": 53998,
+      "sha256": "4bc036ad04ca17200a42a44617f6a092a28e17c4a9c8ee28c7dfe168dd801f99"
+    },
+    {
+      "path": "scripts/catalog-next/japan-drive-rules-snapshot-entry.mjs",
+      "bytes": 1579,
+      "sha256": "c050099844a9c20b2fdb5d31b1987cc88d8b208fad4ee03357fe36fec574c3e7"
+    },
+    {
+      "path": "scripts/catalog-next/japan-drive-count-atomic-measure.mjs",
+      "bytes": 21278,
+      "sha256": "16bc85d2d8f1e10f1b179838f95337bb3386204a417fb6b65b49e089aa5d6313"
+    },
+    {
+      "path": "tests/catalog-next-japan-drive-rules-snapshot.test.mjs",
+      "bytes": 39358,
+      "sha256": "bef0e289dbaefedc2fb71710db55db08b16ff88a85667a1910f3c6d9468824c4"
+    },
+    {
+      "path": "tests/catalog-next-japan-annual-risk-native.check.mjs",
+      "bytes": 6231,
+      "sha256": "7d99f533f27f044212d0695dbce8931e31e6f40dc90d8de1e40e8dbdc0db422e"
+    },
+    {
+      "path": ".github/workflows/japan-drive-rules-snapshot-readonly.yml",
+      "bytes": 3150,
+      "sha256": "ceb6a40cb2cd7cfae5fd5045943795a7356145294630d17d2786d717e7852f42"
+    }
+  ],
+  "manifestSha256": "2ccc18ef90d97181d339b3407be09ef2dea26eddab2964d2f20bcf4f840ea1a7",
+  "verification": {
+    "diagnosticTests": 31,
+    "diagnosticPassed": 31,
+    "diagnosticSkipped": 0,
+    "actualNativeAnnualRiskTests": 8,
+    "actualNativeAnnualRiskPassed": 8,
+    "actualNativeAnnualRiskSkipped": 0,
+    "existingMarkerTests": 6,
+    "existingMarkerPassed": 6,
+    "totalPassed": 45,
+    "syntaxChecks": 3
+  },
+  "nativeEquivalentModules": 52,
+  "nativeComparisonSha256": "a5a650db66b909adb70f5bf39fe5356f97b90dded64b9bfcfed96559037230db",
+  "scope": {
+    "objectGets": 3,
+    "order": [
+      "editorial_before",
+      "fixed_immutable_calculation_index",
+      "editorial_after"
+    ],
+    "output": "fixed scalar counts, sizes and digests only",
+    "rawObjectsExported": false,
+    "privateProjectionExported": false,
+    "supplierRequests": 0,
+    "hostRequests": 0,
+    "storageWrites": 0,
+    "bucketListings": 0,
+    "vehicleCountEstablished": false,
+    "finalMembershipComplete": false
+  },
+  "interpretation": "Drive and annual body/mass rule sizes guide the exact scalar compiler. This operation does not count vehicles or prove provider SQL dialect support. Missing or changed private inputs remain a failed measurement, never empty facts.",
+  "publicationScope": "Additive read-only workflow. Active Europe code plan, native runtime, generation pointers and publication marker are unchanged.",
+  "preparedAt": "2026-12-09T05:46:32.752218+00:00"
+}

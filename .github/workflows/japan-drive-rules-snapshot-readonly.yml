@@ -1,0 +1,63 @@
+name: Inspect Japan drive rule sizes and digests - read only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/japan-drive-rules-snapshot-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: japan-drive-rules-snapshot-readonly
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Verify the marker without credentials
+        run: node scripts/catalog-next/japan-drive-rules-snapshot-entry.mjs --verify
+      - name: Install pinned compiler dependencies without credentials
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 69cdca83705f61b76d8a11062b68b2cba996a710
+          path: .japan-drive-rules-runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify native semantics, privacy and bounded transport offline
+        env:
+          JAPAN_DRIVE_RULES_TEST_RUNTIME: ${{ github.workspace }}/.japan-drive-rules-runtime
+          REQUIRE_JAPAN_DRIVE_RULES_RUNTIME: '1'
+        run: |
+          node --check scripts/catalog-next/japan-drive-rules-snapshot.mjs
+          node --check scripts/catalog-next/japan-drive-rules-snapshot-entry.mjs
+          node --check scripts/catalog-next/japan-drive-count-atomic-measure.mjs
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-japan-drive-rules-snapshot.test.mjs tests/readonly-marker-invocation.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-japan-annual-risk-native.check.mjs
+          node scripts/catalog-next/japan-drive-rules-snapshot.mjs --verify-native "$GITHUB_WORKSPACE/.japan-drive-rules-runtime"
+      - name: Read the three fixed objects and emit aggregate metadata only
+        env:
+          REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -u REGCLOUD_S3_ACCESS_KEY_ID -u REGCLOUD_S3_SECRET_ACCESS_KEY node scripts/catalog-next/japan-drive-rules-snapshot-entry.mjs --verify
+          node scripts/catalog-next/japan-drive-rules-snapshot.mjs "$GITHUB_WORKSPACE/.japan-drive-rules-runtime" > japan-drive-rules-readonly-report.json
+      - name: Preserve aggregate sizes and digests only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-rules-readonly
+          path: japan-drive-rules-readonly-report.json
+          if-no-files-found: ignore
+          retention-days: 14
