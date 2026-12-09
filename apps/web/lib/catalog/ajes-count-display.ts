@@ -4,7 +4,20 @@ import {isAjesSourceCountSummary,type AjesSourceCountProof} from './ajes-source-
 
 export const AJES_COUNT_FRESH_MS=30*60_000;
 
-export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof;
+export type AjesAdmittedScalarProof={version:1;kind:'japan-admitted-scalar';complete:true;predicateVersion:'japan-drive-flat-v1';
+ requestedQueryHash:string;queryHash:string;localEpoch:string;admittedTotal:number};
+export type AjesAdmittedScalarSummary={total:number;stale:boolean;observedAt:string;upperBound:false;countProof:AjesAdmittedScalarProof};
+export function isAjesAdmittedScalarSummary(summary:unknown):summary is AjesAdmittedScalarSummary {
+ if(!summary||typeof summary!=='object')return false;
+ const value=summary as AjesCountSummary,proof=value.countProof;
+ return value.upperBound===false&&typeof value.stale==='boolean'&&Number.isSafeInteger(value.total)&&value.total>=0
+  &&typeof value.observedAt==='string'&&Number.isFinite(Date.parse(value.observedAt))
+  &&!value.sourceCountProof&&value.selectionScope===undefined&&value.precision===undefined
+  &&proof?.version===1&&proof.kind==='japan-admitted-scalar'&&proof.complete===true&&proof.predicateVersion==='japan-drive-flat-v1'
+  &&proof.admittedTotal===value.total&&[proof.requestedQueryHash,proof.queryHash,proof.localEpoch].every(hash=>typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash));
+}
+
+export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof|AjesAdmittedScalarProof;
  precision?:'source-upper-bound';selectionScope?:'source-candidates';sourceScopeComplete?:boolean;sourceCountProof?:AjesSourceCountProof};
 /** Drive is resolved after the source query. Its candidate COUNT does not
  * describe the selected drive, including when retained from an older render.
@@ -33,6 +46,7 @@ function admittedCount(summary?:AjesCountSummary|null):summary is AjesCountSumma
  // Older completely exhausted pages also carry an exact count. When a census
  // proof is supplied, its coverage and admitted result must agree with it.
  const proof=summary.countProof;
+ if(proof?.kind==='japan-admitted-scalar')return isAjesAdmittedScalarSummary(summary);
  return proof===undefined||Boolean(proof)&&proof.version===1&&proof.kind==='japan-admitted-census'&&proof.complete===true
   &&proof.admittedTotal===summary.total&&proof.groupedTotal===proof.sourceTotal&&proof.sourceDistinctTotal===proof.sourceTotal
   &&[proof.sourceTotal,proof.knownTotal,proof.unknownTotal].every(value=>Number.isSafeInteger(value)&&value>=0)

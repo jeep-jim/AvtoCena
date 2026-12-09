@@ -1,0 +1,65 @@
+import {matchesCatalogModel} from './model-filter';
+import {suggestionKey} from './model-suggestion-search';
+
+export type DiscoveryModelPair = {make:string;model:string};
+export type DiscoveryDirectoryModel = DiscoveryModelPair & {aliases?:readonly string[];makeAliases?:readonly string[]};
+const clean=(value:unknown)=>String(value??'').replace(/\s+/g,' ').trim();
+const lower=(value:unknown)=>clean(value).toLocaleLowerCase('ru-RU');
+const makeKey=(value:unknown)=>lower(value).replace(/ё/g,'е').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,'');
+const selections=(query:unknown)=>[...new Set(String(query??'').split('|').map(clean).filter(Boolean))];
+
+/** Public discovery only: never use these spelling/fragment matches to copy
+ * technical facts, merge identities or change the source's stored model name.
+ * This shares the picker's Cyrillic/Latin fold, but not its fuzzy suggestions.
+ * Cross also finds Aircross; numeric tokens never turn A2 into A20/X5 into X50.
+ */
+export function matchesCatalogDiscoveryModel(value:unknown,query:unknown,make?:unknown):boolean {
+  const name=suggestionKey(clean(value)),words=name.split(' ');
+  if(!name)return false;
+  return selections(query).some(selection=>{
+    if(matchesCatalogModel(value,selection,make))return true;
+    const requested=suggestionKey(selection);
+    if(!requested)return false;
+    if(name.replace(/\s/g,'')===requested.replace(/\s/g,''))return true;
+    if(!/\d/.test(requested)&&name.includes(requested))return true;
+    return requested.split(' ').every(token=>words.some(word=>word.startsWith(token)
+      &&(!/\d/.test(token)||/^[a-z]*$/.test(word.slice(token.length)))));
+  });
+}
+
+/** Explicit directory aliases refer to a complete family name, not another
+ * free fragment. Preserve the existing base-model/trim relation and source
+ * spelling while allowing a Russian spelling of that same family.
+ */
+export function matchesCatalogDiscoveryFamily(value:unknown,family:unknown,make?:unknown):boolean {
+  return matchesCatalogModel(value,family,make)
+    ||matchesCatalogModel(suggestionKey(clean(value)),suggestionKey(clean(family)),make);
+}
+
+/** A captured directory supplies aliases, never inventory membership or a
+ * result limit. An exact Cross/Yaris entry must not hide other matching names.
+ */
+export function catalogDiscoveryCandidates(models:readonly DiscoveryDirectoryModel[],query:unknown,makes:readonly string[]=[]):DiscoveryModelPair[] {
+  const requestedMakes=new Set(makes.map(makeKey)),result=new Map<string,DiscoveryModelPair>();
+  for(const row of models){
+    if(requestedMakes.size&&![row.make,...(row.makeAliases||[])].some(make=>requestedMakes.has(makeKey(make))))continue;
+    const names=[row.model,...(row.aliases||[])];
+    if(!names.some(name=>matchesCatalogDiscoveryModel(name,query,row.make)))continue;
+    for(const model of names)result.set(JSON.stringify([lower(row.make),model]),{make:row.make,model});
+  }
+  return [...result.values()];
+}
+
+/** Evaluate the complete saved pair directory; callers map the selected pairs
+ * to their unchanged stored SQL terms. No feed/storage/price reader is called.
+ */
+export function matchingCatalogModelPairs<T extends DiscoveryModelPair>(pairs:readonly T[],models:readonly DiscoveryDirectoryModel[],query:unknown,makes:readonly string[]=[]):T[] {
+  const requestedMakes=new Set(makes.map(lower)),candidatesByMake=new Map<string,string[]>();
+  for(const row of catalogDiscoveryCandidates(models,query,makes)){
+    const key=lower(row.make),names=candidatesByMake.get(key)||[];
+    names.push(row.model);candidatesByMake.set(key,names);
+  }
+  return pairs.filter(pair=>(!requestedMakes.size||requestedMakes.has(lower(pair.make)))
+    &&(matchesCatalogDiscoveryModel(pair.model,query,pair.make)
+      ||(candidatesByMake.get(lower(pair.make))||[]).some(model=>matchesCatalogDiscoveryFamily(pair.model,model,pair.make))));
+}

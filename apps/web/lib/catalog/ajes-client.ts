@@ -10,6 +10,7 @@ import {DetailReadCache} from './detail-read-cache';
 import {readCriticalAjesSetting} from './ajes-critical-read';
 import {ajesQuery,ajesLot,ajesText,ajesSourceCacheSql,AjesInputError,AJES_CENSUS_FIELDS,type AjesTable,type AjesQuery} from './ajes-query';
 import {AjesUnavailable,assertAjesJapanTable} from './ajes-access-policy';
+import {isJapanDriveCountQuery,type JapanDriveCountQuery} from './japan-drive-count';
 
 export {AjesUnavailable} from './ajes-access-policy';
 // Release supplier admission before consulting historical
@@ -277,7 +278,9 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,sql:query.sql}).toString();
+        const driveCount=isJapanDriveCountQuery(query);
+        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveCount?{}:{sql:query.sql})}).toString();
+        const requestBody=driveCount?new URLSearchParams({sql:query.sql}).toString():undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         const startedAt=new Date().toISOString();
         const controller=new AbortController();
@@ -307,7 +310,8 @@ export function createAjesClient(deps:Dependencies) {
           await deps.reserve(query.table,query.kind);
           requestStarted=true;
           if(trace){trace.stage='supplier';trace.supplierAttempted=true;}
-          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store'});
+          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',
+            ...(driveCount?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:requestBody}:{})});
           httpStatus=response.status;
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
@@ -377,8 +381,18 @@ export function createAjesClient(deps:Dependencies) {
             return result;
           }
           if(query.kind==='count'||query.kind==='models'||query.kind==='makes'||query.kind==='colors'||query.kind==='chassis'){
-            const totalOf=(r:any)=>{const match=Object.entries(r).find(([key])=>['total','count(*)','count',query.kind==='count'?'tag0':(query.kind==='makes'||query.kind==='colors')?'tag1':'tag2'].includes(key.toLowerCase().replace(/\s/g,'')));const value=match?.[1];if(typeof value!=='number'&&typeof value!=='string'||!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw invalidResponse('aggregate_shape','total_invalid');return Number(value);};
+            const totalOf=(r:any)=>{
+              const cells=Object.entries(r);
+              // AJ's current scalar example reads the sole projected cell. A
+              // generated CASE can have an expression label instead of TAG0.
+              // This applies only to the opaque, one-column COUNT above.
+              const match=driveCount?(cells.length===1&&!['error','message','status','code','errorcode','statuscode']
+                .includes(cells[0][0].toLowerCase().replace(/[\s_-]/g,''))?cells[0]:undefined)
+                :cells.find(([key])=>['total','count(*)','count',query.kind==='count'?'tag0':(query.kind==='makes'||query.kind==='colors')?'tag1':'tag2'].includes(key.toLowerCase().replace(/\s/g,'')));
+              const value=match?.[1];if(typeof value!=='number'&&typeof value!=='string'||!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value)))throw invalidResponse('aggregate_shape','total_invalid');return Number(value);
+            };
             if(query.kind==='count'&&rows.length!==1)throw invalidResponse('aggregate_shape','count_row_count');
+            if(driveCount&&Object.keys(rows[0]).length!==1)throw invalidResponse('aggregate_shape','total_invalid');
             const models=query.kind==='models'?rows.map(r=>({make:String(r.MARKA_NAME??r.marka_name??'').trim(),model:String(r.MODEL_NAME??r.model_name??'').trim(),total:totalOf(r)})):undefined;
             // Dropping a nameless aggregate row would hide incomplete metadata
             // behind a successful cached page. Reject before any persistence.
@@ -643,10 +657,10 @@ export function createAjesClient(deps:Dependencies) {
     await assertEnabled(query.table);
     return fields(saved);
   }
-  return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+  async function readWithReceipt(input:unknown,clientIp:string,compiledQuery?:JapanDriveCountQuery){
     const trace=startAjesReadTrace();
     try{
-      const value=await read(input,clientIp,undefined,trace);
+      const value=await read(input,clientIp,compiledQuery,trace);
       // Include the fast recovery path, whose owner read may cross expiry.
       const age=Date.now()-Date.parse(value?.observedAt||'');
       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
@@ -660,7 +674,12 @@ export function createAjesClient(deps:Dependencies) {
       // with this request's receipt or turn raw exceptions into public text.
       throw Object.assign(new AjesUnavailable(error.reason),sourceReceipt?{sourceReceipt}:{});
     }
-  }};
+  }
+  return {readSavedSourceFields,read:(input:unknown,clientIp:string)=>readWithReceipt(input,clientIp),
+    readDriveCount:(program:JapanDriveCountQuery,clientIp:string)=>{
+      if(!isJapanDriveCountQuery(program))throw new AjesInputError();
+      return readWithReceipt({table:'stats',aggregate:'count'},clientIp,program);
+    }};
 }
 function quotaNumber(value:string|null){return value!==null&&/^\d+$/.test(value)?Number(value):null;}
 

@@ -1,3 +1,4 @@
+import {readPreparedEditorialIndex,matchingDetailEditorial,editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import {preparedEuropeDetailPresentation} from '@/lib/catalog/prepared-europe-detail-city';
 import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy';
 import { offerStructuredData, preparedGreenStructuredData, preparedGeorgiaStructuredData, safeJsonLd, verifiedPreparedGreenDetail, verifiedPreparedGeorgiaDetail } from '@/lib/catalog/offer-structured-data';
@@ -20,7 +21,7 @@ import {ajesPowerEstimateHp} from '@/lib/catalog/ajes-power-estimate';
 import {getOfferFromCurrentShard as getEditorialSourceOffer} from "@/lib/catalog/storage";
 import {CatalogEditorialEditor} from "@/components/catalog/CatalogEditorialEditor";
 import {canEditCatalog} from "@/lib/catalog/editorial-access";
-import {readCatalogEditorial,applyCatalogEditorial} from "@/lib/catalog/editorial";
+import {readCatalogEditorial,applyCatalogEditorial,matchingEditorial,withCatalogEditorialSnapshot} from "@/lib/catalog/editorial";
 import {commercialParameters} from "@/lib/catalog/commercial-parameters";
 import {decodeShareDraft} from '@/lib/catalog/offer-share';
 import {SpecTile,type SpecItem} from "@/components/catalog/OfferSpecTile";
@@ -37,7 +38,9 @@ import { OfferUpdatedStatus } from "@/components/catalog/OfferUpdatedStatus";
 import { protectedPhotoUrl } from "@/lib/catalog/photo-proxy-policy";
 import { readCrmUsers } from "@/lib/crm-users";
 import { getCurrentUser, isCrmRole } from "@/lib/auth";
-import { getSavedOfferCalculation } from "@/lib/catalog/saved-offer-calculation";
+import { getSavedOfferCalculation,getSavedOfferEditForEditor } from "@/lib/catalog/saved-offer-calculation";
+import {getPreparedSavedCalculation} from '@/lib/catalog/prepared-saved-calculation';
+import {absoluteAvtocenaUrl} from '@/lib/ai-discovery';
 import { PageLeadBanner } from "@/components/leads/PublicLeadCaptureV2";
 import {restoreProAuctionsPower,proAuctionsReportedVolume,proAuctionsHybridDraft} from "@/lib/catalog/proauctions-source-parameters";
 import { businessPaymentPlan } from "../../../../../../../packages/engine/src/calculation/calculateAvtocena";
@@ -207,11 +210,11 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   // markets keep the immutable detail record first because it retains exact
   // identity evidence (for example Encar's resolver-backed Lexus UX250h model)
   // which can be absent from a compact current shard.
-  const detail = await readOfferDetailForPage(id,!Boolean(query.calculation||query.estimate||query.edit||query.modificationId||safeRequestedPowerHp),{market:query.market,city:query.city,preparedCut:query.preparedCut});
+  const editorialPreview = query.edit === "1" && canEditCatalog(await getCurrentUser());
+  const detail = await readOfferDetailForPage(id,!Boolean(query.calculation||query.estimate||editorialPreview||query.modificationId||safeRequestedPowerHp),{market:query.market,city:query.city,preparedCut:query.preparedCut});
   if(detail.unavailable)return <SupplierUnavailableOffer disabled={'disabled' in detail&&detail.disabled}/>;
   if(detail.withdrawn)return <UnavailableOffer offer={detail.withdrawn} />;
   let storedOffer = detail.offer;
-  const editorialPreview = query.edit === "1" && canEditCatalog(await getCurrentUser());
   if(!storedOffer && editorialPreview){
     const source=await getEditorialSourceOffer(id);
     if(source)storedOffer=applyCatalogEditorial(source,await readCatalogEditorial());
@@ -223,6 +226,9 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   // turn valid Georgia cards into a soft 404.
   if (!storedOffer) return <UnavailableOffer offer={await getUnavailableOffer(id)} />;
   if(retiredAjesOffer(storedOffer.id,storedOffer.sourceId))return <UnavailableOffer offer={null}/>;
+  const editorialIndex=await readPreparedEditorialIndex();
+  const detailEditorial=matchingDetailEditorial(storedOffer,editorialIndex);
+  if(detailEditorial&&detailEditorial.status!=='visible'&&!editorialPreview)return <UnavailableOffer offer={unavailableOfferRecord(storedOffer)} />;
   if(storedOffer.market==='korea' &&
      (storedOffer.sourceId!=='encar_direct' || storedOffer.operational?.provider!=='auto_api_encar')) permanentRedirect('/cars?'+new URLSearchParams({market:'korea',make:storedOffer.make||'',model:storedOffer.model||''}));
   const canonicalPath = offerPath(storedOffer);
@@ -234,15 +240,19 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
     }
     permanentRedirect(canonicalPath + (preserved.size ? `?${preserved}` : ''));
   }
+  if(!detail.prepared){const explicit=await editorialCalculationOffer(storedOffer);if(explicit.sourceResetPending)return <UnavailableOffer offer={unavailableOfferRecord(storedOffer)} calculationUnavailable />;if(explicit.offer)storedOffer=explicit.offer;}
   const preparedGreen = verifiedPreparedGreenDetail(detail);
   const preparedGeorgia = verifiedPreparedGeorgiaDetail(detail);
-  const [savedCalculation,clientScenario,currentUser,display] = await Promise.all([detail.prepared?Promise.resolve(null):getSavedOfferCalculation(storedOffer),query.calculation ? getSavedOfferCalculation(storedOffer,query.calculation) : Promise.resolve(null),getCurrentUser(),resolveOfferDisplay(storedOffer,safeRequestedPowerHp,query.modificationId || '')]);
-  const sharedScenario = query.estimate ? await sharedOfferScenario(storedOffer,query.estimate) : null;
+  const [clientScenario,currentUser,display] = await withCatalogEditorialSnapshot(editorialIndex,()=>Promise.all([query.calculation ? getSavedOfferCalculation(storedOffer,query.calculation) : Promise.resolve(null),getCurrentUser(),resolveOfferDisplay(storedOffer,safeRequestedPowerHp,query.modificationId || '')]));
+  const preparedEditorial=display.preparedEditorial;
+  if(preparedEditorial?.hidden&&!editorialPreview)return <UnavailableOffer offer={unavailableOfferRecord(storedOffer)} />;
+  const savedCalculation=detail.prepared?await getPreparedSavedCalculation(display.offer,query.city??storedOffer.deliveryCity??'',!preparedEditorial?.sourceResetPending):await withCatalogEditorialSnapshot(editorialIndex,()=>getSavedOfferEditForEditor(storedOffer));
+  const sharedScenario = query.estimate ? await withCatalogEditorialSnapshot(editorialIndex,()=>sharedOfferScenario(storedOffer,query.estimate!)) : null;
   // The last saved edit belongs to the vehicle, independently of shared scenarios.
   const savedByName = isCrmRole(currentUser?.role) && savedCalculation
     ? savedCalculation.savedByName || (await readCrmUsers()).find(user=>user.id===savedCalculation.savedBy)?.displayName || "Сотрудник"
     : undefined;
-  const initialScenario = sharedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : detail.prepared&&storedOffer.market==='georgia'?georgiaPreparedInitialScenario(display.raw):detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
+  const initialScenario = sharedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : !preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&storedOffer.market==='georgia'?georgiaPreparedInitialScenario(display.raw):!preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
   const {offer,sellerPricing,selectionRequired,selectedModification,enrichedOffer,normalizedEnrichedOffer,initialPublic,pricedOffer,raw} = display;
   const retro=isRetroOffer(offer);
   const sourceUrl = enrichedOffer.market === "japan" && !isGreenCornerOffer(enrichedOffer)
@@ -268,17 +278,20 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   // one last chance to finish an older stored row. If that still cannot produce
   // an admitted delivered price, keep the row internal instead of rendering a
   // public page, except the explicitly admitted unpriced Dubicars inventory.
-  if (!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
-  const greenStructuredData = preparedGreen ? preparedGreenStructuredData(storedOffer)
+  if (!preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
+  const displayedRub=initialScenario?.calculation.totalRub || (savedCalculation?savedCalculation.calculation?.totalRub||0:visibleRub);
+  const structuredContext={totalRub:sellerPricing&&!savedCalculation&&!initialScenario?null:displayedRub||null,
+    parameters:initialScenario?.draft||savedCalculation?.draft,
+    ...(detail.prepared?{url:absoluteAvtocenaUrl(offerCardPath(raw))}:{})};
+  const greenStructuredData = preparedGreen&&!preparedEditorial?.changed&&!savedCalculation ? preparedGreenStructuredData(storedOffer)
     : isGreenCornerOffer(storedOffer) && greenLocalRuntimeConfigured() ? offerStructuredData(raw, {
-      totalRub: initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || (sellerPricing ? null : visibleRub || null),
-      parameters: initialScenario?.draft || savedCalculation?.draft,
+      ...structuredContext,
     }) : null;
-  const georgiaStructuredData = preparedGeorgia ? preparedGeorgiaStructuredData(storedOffer)
+  const georgiaStructuredData = preparedGeorgia&&!preparedEditorial?.changed&&!savedCalculation ? preparedGeorgiaStructuredData(storedOffer)
     : storedOffer.market === 'georgia' && georgiaLocalRuntimeConfigured() ? offerStructuredData(raw, {
-      totalRub: initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || (sellerPricing ? null : visibleRub || null),
-      parameters: initialScenario?.draft || savedCalculation?.draft,
+      ...structuredContext,
     }) : null;
+  const otherPreparedStructuredData=detail.prepared&&!preparedGreen&&!preparedGeorgia?offerStructuredData(raw,structuredContext):null;
   const specificationGroups = await translatedSpecificationGroups(offerSpecificationGroups(offer, { bodyLabel: presented.bodyLabel }));
   const o = {
     ...presented,
@@ -294,7 +307,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const updatedTime = Number.isNaN(updatedAt.getTime()) ? "" : updatedAt.toLocaleTimeString("ru-RU");
   const auctionAt = new Date(o.auctionDate || "");
   const auctionDateLabel = Number.isNaN(auctionAt.getTime()) ? "" : auctionAt.toLocaleDateString("ru-RU");
-  const favoriteRub = retro ? 0 : initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || catalogOfferVisibleRub(initialPublic);
+  const favoriteRub = retro ? 0 : displayedRub;
   const snapshot = { ...(detail.prepared&&offer.market==='europe'?{paidMobilede:true,preparedEuropeSelection:raw.preparedEuropeSelection,preparedEuropeCityPrices:raw.preparedEuropeCityPrices}:{}), sourceId: offer.sourceId, offerType: offer.offerType, ...(detail.prepared&&offer.market==='georgia'?{preparedGeorgiaSelection:raw.preparedGeorgiaSelection,preparedGeorgiaCityPrices:raw.preparedGeorgiaCityPrices,savedCalculationPreview:raw.savedCalculationPreview,deliveredCalculationPreview:raw.deliveredCalculationPreview}:{}), ...(detail.prepared&&isGreenCornerOffer(offer)?{preparedGreenSelection:raw.preparedGreenSelection,preparedGreenCityPrices:raw.preparedGreenCityPrices,savedCalculationPreview:raw.savedCalculationPreview,japanDeliveredPreview:raw.japanDeliveredPreview}:{}), fuel:offer.fuel,powertrainKind:offer.powertrainKind, catalogPricingMode: offer.catalogPricingMode, sellerPriceRub: offer.sellerPriceRub, calculationStatus: initialPublic.calculationStatus, catalogKind: offer.catalogKind, id: o.id, title: o.title, price: favoriteRub || null, totalRub: favoriteRub || null, previousTotalRub: o.previousTotalRub, priceDeltaRub: o.priceDeltaRub, priceChangedAt: o.priceChangedAt, sourcePrice: o.sourcePrice, sourceCurrency: o.sourceCurrency, calculationSnapshot: selectionRequired ? {} : initialPublic.calculationSnapshot, imageUrl: o.images[0], year: o.year, mileageKm: o.mileageKm, market: raw.market, marketLabel: o.marketLabel, auctionDate: o.auctionDate, auctionGrade: o.auctionGrade, japanExportRestriction: o.japanExportRestriction, href: detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'||offer.market==='europe')?offerCardPath(raw):offerPath(storedOffer) };
   const marketHref = isGreenCornerOffer(offer) ? "/cars/green" : `/cars?market=${encodeURIComponent(raw.market || "")}`;
   const makeHref = offerBrandPath(raw);
@@ -368,10 +381,12 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   </div> : null;
 
   const editorialSource = canEditCatalog(currentUser) ? await getOfferFromCurrentShard(o.id) : null;
+  const editorialEntry=editorialSource&&editorialIndex?matchingEditorial(editorialSource,editorialIndex):undefined;
   const history = koreaHistoryIdentity(storedOffer, o.id, retro);
   const updatedStatus = <OfferUpdatedStatus sourceUnavailable={enrichedOffer.market==="korea"&&!sourceUrl} date={updatedDate} time={updatedTime} sourceUrl={sourceUrl} />;
 
-  return <main data-offer-gallery-count={detail.prepared&&offer.market==='europe'?o.images.length:undefined} data-prepared-europe-generation={detail.prepared&&offer.market==='europe'?raw.preparedEuropeSelection?.generationId:undefined} data-prepared-georgia-generation={detail.prepared&&offer.market==='georgia'?raw.preparedGeorgiaSelection?.generationId:undefined} data-autobot-electrified={offer.fuel==='hybrid'||offer.fuel==='electric'?'true':'false'} data-autobot-missing={JSON.stringify(missingElectrifiedSpecifications(offer))} data-offer-id={o.id} data-offer-share-name={o.title} data-offer-share-year={initialScenario?.draft.year || savedCalculation?.draft.year || offer.year} data-offer-share-engine-cc={initialScenario?.draft.engineCc || savedCalculation?.draft.engineCc || offer.engineCc} data-offer-share-fuel={offer.fuel} data-offer-saved-version={clientScenario?.version} data-offer-price-rub={retro ? undefined : initialScenario?.calculation.totalRub || savedCalculation?.calculation.totalRub || (sellerPricing ? offer.sellerPriceRub : visibleRub || undefined)} data-offer-preview={JSON.stringify({id:o.id,title:o.title,imageUrl:o.images[0],fuel:offer.fuel,powertrainKind:offer.powertrainKind,year:o.year,totalRub:favoriteRub || null,marketLabel:o.marketLabel})} className="ac-offer-page ac-page-copy min-h-screen overflow-x-clip bg-[#07080d] text-white">
+  return <main data-offer-gallery-count={detail.prepared&&offer.market==='europe'?o.images.length:undefined} data-prepared-europe-generation={detail.prepared&&offer.market==='europe'?raw.preparedEuropeSelection?.generationId:undefined} data-prepared-georgia-generation={detail.prepared&&offer.market==='georgia'?raw.preparedGeorgiaSelection?.generationId:undefined} data-autobot-electrified={offer.fuel==='hybrid'||offer.fuel==='electric'?'true':'false'} data-autobot-missing={JSON.stringify(missingElectrifiedSpecifications(offer))} data-offer-id={o.id} data-offer-share-name={o.title} data-offer-share-year={initialScenario?.draft.year || savedCalculation?.draft.year || offer.year} data-offer-share-engine-cc={initialScenario?.draft.engineCc || savedCalculation?.draft.engineCc || offer.engineCc} data-offer-share-fuel={initialScenario?.draft.fuel || savedCalculation?.draft.fuel || offer.fuel} data-offer-saved-version={clientScenario?.version} data-offer-price-rub={retro ? undefined : displayedRub || (!savedCalculation&&sellerPricing ? offer.sellerPriceRub : undefined)} data-offer-preview={JSON.stringify({id:o.id,title:o.title,imageUrl:o.images[0],fuel:offer.fuel,powertrainKind:offer.powertrainKind,year:o.year,totalRub:favoriteRub || null,marketLabel:o.marketLabel})} className="ac-offer-page ac-page-copy min-h-screen overflow-x-clip bg-[#07080d] text-white">
+    {otherPreparedStructuredData ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(otherPreparedStructuredData) }} /> : null}
     {greenStructuredData ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(greenStructuredData) }} /> : null}
     {georgiaStructuredData ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(georgiaStructuredData) }} /> : null}
     <PublicHeader backHref="/cars" backLabel="В каталог" />
@@ -382,7 +397,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <nav aria-label="Хлебные крошки" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-black normal-case tracking-normal text-[var(--ac-muted)] md:text-xs"><Link href={marketHref} className="transition hover:text-red-500">{o.marketLabel}</Link><span aria-hidden="true">/</span><Link href={makeHref} className="transition hover:text-red-500">{o.makeLabel}</Link>{o.modelLabel && o.modelLabel !== o.makeLabel ? <><span aria-hidden="true">/</span><span className="min-w-0 truncate">{o.modelLabel}</span></> : null}</nav>
             <div className="relative mt-2 min-w-0"><h1 className="min-w-0 break-words text-3xl font-black leading-[1.02] tracking-[-0.04em] md:text-5xl">{o.title}</h1></div>
           </header>
-          <div className="mt-5 min-w-0 overflow-hidden"><VehicleGallery preserveAllImages={detail.prepared&&offer.market==='europe'} editor={canEditCatalog(currentUser)?<CatalogEditorialEditor offerId={o.id} originalTitle={o.title} sourcePrice={editorialSource?.sourcePrice} sourceCurrency={editorialSource?.sourceCurrency} sourcePhotos={rankedCatalogImageUrls(editorialSource)} sourceSpecifications={{bodyType:editorialSource?.bodyType,drive:editorialSource?.drive,transmission:editorialSource?.transmission,color:editorialSource?.color}} initial={(await readCatalogEditorial()).entries[o.id]||null}/>:undefined} images={o.images} title={o.title} offerId={o.id} snapshot={snapshot} auctionSheetUrls={catalogAuctionSheetUrls(storedOffer)} /></div>
+          <div className="mt-5 min-w-0 overflow-hidden"><VehicleGallery preserveAllImages={detail.prepared&&offer.market==='europe'} editor={canEditCatalog(currentUser)?<CatalogEditorialEditor offerId={o.id} originalTitle={o.title} sourcePrice={editorialSource?.editorialPriceKey?null:editorialSource?.sourcePrice} sourceCurrency={editorialSource?.sourceCurrency} sourcePhotos={rankedCatalogImageUrls(editorialSource)} sourceSpecifications={Object.fromEntries(['bodyType','drive','transmission','color'].map(key=>[key,editorialSource?.editorialSpecifications?.[key as keyof typeof editorialSource.editorialSpecifications]?undefined:(editorialSource as any)?.[key]]))} initial={editorialEntry||null}/>:undefined} images={o.images} title={o.title} offerId={o.id} snapshot={snapshot} auctionSheetUrls={catalogAuctionSheetUrls(storedOffer)} /></div>
           <OfferSpecificationsDisclosure historyOfferId={history?.offerId} historyLot={history?.lot} historyPreparedCut={detail.prepared === true && offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : undefined} groups={specificationGroups} title={o.title} mode="desktop" sourceUrl={sourceUrl} headerAside={auctionStatus || updatedStatus} />
           {!retro&&<OfferDesktopActions position="below" offerId={o.id} snapshot={snapshot} />}
         </div>
@@ -397,7 +412,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <p className="mt-2 text-sm leading-6 text-[var(--ac-muted)]">Стоимость покупки и доставки уточним индивидуально.</p>
             <OfferSpecificationsDisclosure historyOfferId={history?.offerId} historyLot={history?.lot} historyPreparedCut={detail.prepared === true && offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : undefined} groups={specificationGroups} title={o.title} mode="mobile" sourceUrl={sourceUrl}/>
             <OfferLeadForm offerId={o.id} title="Уточнить стоимость"/>
-          </section> : <InlineOfferParameters estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} preparedEuropeCityContext={detail.prepared === true && offer.market === "europe"} preparedGeorgiaCityContext={detail.prepared === true && offer.market === "georgia"} preparedGreenCityContext={detail.prepared === true && isGreenCornerOffer(offer)} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{preparedGeorgiaSelection:(offer as any).preparedGeorgiaSelection,preparedGreenSelection:(offer as any).preparedGreenSelection,id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={!(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'||offer.market==='europe'))&&(sellerPricing || (selectionRequired && !selectedModification))} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
+          </section> : <InlineOfferParameters calculationUnavailable={Boolean(preparedEditorial?.quoteInvalidated&&!savedCalculation?.calculation)} estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={detail.prepared === true && offer.market === "china" || offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} preparedEuropeCityContext={detail.prepared === true && offer.market === "europe"} preparedGeorgiaCityContext={detail.prepared === true && offer.market === "georgia"} preparedGreenCityContext={detail.prepared === true && isGreenCornerOffer(offer)} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{preparedGeorgiaSelection:(offer as any).preparedGeorgiaSelection,preparedGreenSelection:(offer as any).preparedGreenSelection,id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={!detail.prepared&&(sellerPricing || (selectionRequired && !selectedModification))} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
             ? <div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-5"><p className="text-xs font-bold normal-case">Цена продавца</p><p className={`ac-price mt-2 text-3xl font-black ${electrified ? "ac-price--electrified" : ""}`}>{Number(offer.sourcePrice).toLocaleString("ru-RU")} {offer.sourceCurrency}</p><p className="mt-2 text-xs text-[var(--ac-muted)]">Без доставки и платежей. Уточните параметры ниже для расчёта.</p></div>
             : japanAuction
             ? <AuctionResultPrice offer={{...o,auctionGrade:undefined,japanExportRestriction:undefined}} label="Завершённый аукцион" priceClassName="text-3xl md:text-4xl" className="ac-offer-price-panel" panel />

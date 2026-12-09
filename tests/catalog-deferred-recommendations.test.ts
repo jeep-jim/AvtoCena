@@ -62,3 +62,26 @@ test('unknown unavailable pages can request public alternatives without inventin
   const response=await get(request('kind=alternatives'));
   assert.equal(response.status,200);assert.deepEqual(seen,[{id:'',markets:undefined}]);
 });
+
+test('every supported prepared detail cut reaches its related-offer loader with the selected city intact',async()=>{
+  const seen:any[]=[];
+  const get=createRecommendationsHandler({related:async query=>{seen.push(query);return {kind:'related',sameModel:[{id:'same'}],crossMarketGroups:[{market:'china',items:[{id:'cross'}]}]};},alternatives:async()=>{throw Error('wrong_loader');}});
+  for(const market of ['europe','green','korea','uae','georgia']){
+    const cut=`gen_${market}_48250285356_1`;
+    const response=await get(request(new URLSearchParams({id:'43a5981cebeaf7b761e939e8',preparedCut:cut,city:'Новокузнецк',markets:'china,korea'}).toString()));
+    assert.equal(response.status,200,market);
+    const body=await response.json();assert.equal(body.sameModel.length,1);assert.equal(body.crossMarketGroups.length,1);
+    assert.deepEqual(seen.at(-1),{id:'43a5981cebeaf7b761e939e8',markets:['china','korea'],city:'Новокузнецк',preparedCut:cut});
+  }
+});
+
+test('malformed or unsupported prepared cuts still stop before any recommendation work',async()=>{
+  let calls=0;const load=async()=>{calls++;return {};};
+  const get=createRecommendationsHandler({related:load,alternatives:load});
+  for(const preparedCut of ['gen_europe_0_1','gen_europe_1_0','gen_europe_01_1','gen_europe_1_01',
+    'gen_europe_1_1/../../private','gen_europe_1_1\n','gen_unknown_1_1','gen_china_1_1','gen_japan_1_1']){
+    const response=await get(request(new URLSearchParams({id:'car',preparedCut}).toString()));
+    assert.equal(response.status,400,JSON.stringify(preparedCut));
+  }
+  assert.equal(calls,0);
+});

@@ -6,6 +6,12 @@ export type CatalogBrand = {
   aliases?: string[];
 };
 
+/** Existing canonical spellings for other pure catalog projections. */
+export function catalogBrandCanonicalSamples():string[]{
+ return [...new Set([...Object.keys(ALIASES),...Object.keys(LOCALIZED_ALIASES),
+  ...CATALOG_BRANDS.flatMap(brand=>[brand.name,brand.slug,brand.aliasSlug,...(brand.aliases??[])])])];
+}
+
 // Список иностранных марок для каталога.
 // Российские марки и локальные российские ребрендинги намеренно не включены.
 const CATALOG_BRAND_NAMES = [
