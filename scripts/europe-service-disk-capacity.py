@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-PARENTS = ('/opt', '/var', '/var/lib')
+PARENTS = ('/opt', '/var', '/var/lib', '/var/www')
 DU_COMMAND = ('/usr/bin/du', '-x', '-B1', '-P', '--null', '-a', '--max-depth=1', '--', '.')
 CMS_PREFIX = ('/usr/bin/openssl', 'cms', '-encrypt', '-binary', '-outform', 'DER',
               '-aes-256-cbc', '-recip')
@@ -357,7 +357,7 @@ def main():
     started = time.monotonic()
     deadline = started + OVERALL_SECONDS
     emit('service_disk_scope', parents=list(PARENTS), recipientCertificateSha256=CERTIFICATE_SHA256,
-         maximumDuCommands=3, maximumEncryptionCommands=1, duTimeoutSeconds=DU_SECONDS,
+         maximumDuCommands=4, maximumEncryptionCommands=1, duTimeoutSeconds=DU_SECONDS,
          overallTimeoutSeconds=OVERALL_SECONDS, encryptionBudgetSeconds=ENCRYPT_SECONDS,
          duOutputLimit=DU_OUTPUT_LIMIT, maximumRowsPerParent=ROW_LIMIT, symlinksFollowed=False)
     try:

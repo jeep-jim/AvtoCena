@@ -70,6 +70,20 @@ class LocalFilesystem(unittest.TestCase):
 
 
 class MetadataSafety(LocalFilesystem):
+    def test_fourth_parent_is_exact_www_root_without_arbitrary_descendant_access(self):
+        self.assertEqual(observer.PARENTS, ('/opt', '/var', '/var/lib', '/var/www'))
+        (self.root / 'var/www' / CANARY).write_bytes(b'body must not be read')
+        with self.mapped_root(), patch.object(observer, 'run_du', side_effect=self.du_fixture), \
+                patch('builtins.open', side_effect=AssertionError('file body')):
+            private = observer.observe_parent('/var/www', self.deadline())
+        self.assertTrue(private['complete'])
+        self.assertEqual(private['parent'], '/var/www')
+        self.assertEqual(private['entries'][0]['name'], CANARY)
+        self.assertNotIn(CANARY, json.dumps(observer.public_parent(private)))
+        with patch.object(observer.os, 'open', side_effect=AssertionError('arbitrary descendant')):
+            with self.assertRaises(observer.ObservationError):
+                observer.pin_parent('/var/www/private')
+
     def test_exact_parents_and_every_ancestor_open_without_following_links(self):
         with self.mapped_root():
             pin = observer.pin_parent('/var/lib')
@@ -345,6 +359,12 @@ class EncryptionSafety(LocalFilesystem):
         self.assertNotIn(CANARY, raw)
         self.assertNotIn('not read', raw)
         rows = [json.loads(line) for line in raw.splitlines()]
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[0]['parents'], ['/opt', '/var', '/var/lib', '/var/www'])
+        self.assertEqual(rows[0]['maximumDuCommands'], 4)
+        self.assertEqual(tuple(rows[0][key] for key in ('overallTimeoutSeconds', 'encryptionBudgetSeconds',
+                                                      'duTimeoutSeconds', 'duOutputLimit', 'maximumRowsPerParent')),
+                         (180, 15, 60, 128 * 1024, 256))
         encrypted = next(row for row in rows if row['event'] == 'service_disk_encrypted')
         ciphertext = base64.b64decode(encrypted['ciphertextBase64'], validate=True)
         self.assertEqual(hashlib.sha256(ciphertext).hexdigest(), encrypted['ciphertextSha256'])

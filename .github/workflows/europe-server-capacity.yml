@@ -40,7 +40,7 @@ jobs:
           python3 -I -B tests/europe-server-capacity.test.py
           python3 -I -B tests/europe-disk-cache-capacity.test.py
           python3 -I -B tests/europe-service-disk-capacity.test.py
-      - name: Measure release headroom and private service allocations
+      - name: Measure release headroom and private webroot allocations
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
