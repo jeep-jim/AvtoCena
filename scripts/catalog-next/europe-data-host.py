@@ -26,6 +26,8 @@ LOCK = Path('/run/lock/avtocena-europe-generation.lock')
 RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # A new Europe feed is bound to one exact runtime by the reviewed controller.
 EUROPE_MODEL_SEARCH_RUNTIME = "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6"
+# Separate direct child of575; the bd4 count candidate remains a distinct historical chain.
+EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
 REQUIRED = FILES - {'DISPOSITIONS.ndjson'}
@@ -272,7 +274,10 @@ class Session:
             successor = historical + (EUROPE_MODEL_SEARCH_RUNTIME,)
             model_search = isinstance(EUROPE_MODEL_SEARCH_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_RUNTIME) \
                 and EUROPE_MODEL_SEARCH_RUNTIME != '0' * 40 and params['runtimeShas'] == list(successor)
-            allowed = successor if model_search else historical
+            speed_successor = historical + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
+            model_search_speed = isinstance(EUROPE_MODEL_SEARCH_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_SPEED_RUNTIME) \
+                and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
+            allowed = speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

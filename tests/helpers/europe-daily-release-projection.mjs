@@ -1,5 +1,30 @@
 import assert from 'node:assert/strict';
 
+const modelSearchSpeedChanges=Object.freeze([
+  {
+    "before": "",
+    "after": "import {isEuropeModelSearchSpeedProfile,checkedEuropeModelSearchSpeedAcceptedPredecessor} from './europe-model-search-speed-code-scope.mjs';\n"
+  },
+  {
+    "before": "    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan));\n",
+    "after": "    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan));\n"
+  },
+  {
+    "before": "    if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);\n",
+    "after": "    if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);\n    else if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);\n"
+  }
+].map(Object.freeze));
+export function projectEuropeModelSearchSpeedDailyRelease(value){
+  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  if(!source.includes("from './europe-model-search-speed-code-scope.mjs'"))return source;
+  for(const {before,after} of modelSearchSpeedChanges){
+    assert.equal(source.split(after).length,2,'speed model-search installer delta must match its exact reviewed bytes');
+    source=source.replace(after,before);
+  }
+  return source;
+}
+
+
 // Reverse only the reviewed model-search family extension before applying the
 // older exact projections. The original installer hashes remain unchanged.
 export const EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256 = '0be9b0789c2da6b3410faf8cd8957999822cbcaefcf685697c1ae1066e408006';
@@ -11,7 +36,7 @@ const modelSearchChanges=Object.freeze([
     after:'    if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);\n    else if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);\n'},
 ].map(Object.freeze));
 export function projectEuropeModelSearchDailyRelease(value){
-  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  let source=projectEuropeModelSearchSpeedDailyRelease(value);
   if(!source.includes("from './europe-model-search-code-scope.mjs'"))return source;
   for(const {before,after} of modelSearchChanges){
     assert.equal(source.split(after).length,2,'model-search installer delta must match its exact reviewed bytes');

@@ -1,3 +1,4 @@
+import {isEuropeModelSearchSpeedProfile,checkedEuropeModelSearchSpeedAcceptedPredecessor} from './europe-model-search-speed-code-scope.mjs';
 import {isEuropeModelSearchProfile,checkedEuropeModelSearchAcceptedPredecessor} from './europe-model-search-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,checkedJapanDrivePageFillEuropeAcceptedPredecessor} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {readJapanDrivePageFillEuropeFixtures,japanDrivePageFillEuropeFixtureProofPassed,japanDrivePageFillEuropeLiveEvidencePassed} from './japan-drive-page-fill-europe-code-browser.mjs';
@@ -315,7 +316,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
     const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
-    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan));
+    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan));
     const georgia = codeUpdate && isGeorgiaLocalProfile(servingPlan);
     const green = codeUpdate && isGreenLocalProfile(servingPlan);
     const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
@@ -342,7 +343,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         && candidate.pricingRuntimeSha === prior.current.pricingRuntimeSha && candidate.runtimeSha === servingPlan.runtimeSha
         && candidate.pricingRuntimeSha === pricingPlan.runtimeSha && candidate.generationId !== prior.current.generationId, 'retained_image');
     const guard = async () => { await assertAuthority(); await use.checkControl(); };
-    if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);
+    if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);
+    else if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);
     else if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);
     await verifyRuntime(); await guard(); await use.health(prior.current.runtimeSha);
     const temporary = await fs.realpath(runnerTemp), directory = await fs.mkdtemp(path.join(temporary, 'china-daily-release-'));

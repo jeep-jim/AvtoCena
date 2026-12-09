@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "kind": "japan-visible-pricing-with-count-unfinished-v1",
+  "status": "source_prepared_not_installed",
+  "ownerGoals": [
+    "exact AWD total",
+    "full continuous grid",
+    "faster loading"
+  ],
+  "candidate": {
+    "nativeSha": "a67353144a500ac75a4128bd2ba63f6f8415f494",
+    "nativeTree": "a90d57db49b14f9c0d28ff53813bd01a1db0318e",
+    "parents": [
+      "5750359b0f5b04584f96d239fce4158cd2a4a863"
+    ],
+    "branchFromRoot": "work/japan-visible-pricing-europe-20261209",
+    "runtimeDiffSha256": "459d1350803390f95f3ed09288c3e1e064dad04da5d879fd644ebca581911db1",
+    "sourceManifestSha256": "1313eb7bd47dad48fbecaa6958802ccd09a56025f1e69842398bce7dafa42858",
+    "sourceFileCount": 55,
+    "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingDiffSha256": "0f585b1d61e8ecbe746f4a4b9a7494eba35d35602551987d11c232ec000f7e04",
+    "pricingFileCount": 643,
+    "image": null,
+    "acceptedReceipt": null,
+    "accepted": false
+  },
+  "scope": [
+    "Price only the final visible AWD page after the unchanged local classifier and cursor.",
+    "Preserve the 26 previously reviewed Europe production changes.",
+    "Do not include the failed guarded scalar implementation. The exact count remains unfinished.",
+    "Keep the old bd4 scalar acceptance and terminal rollback identity checks as their own historical profile."
+  ],
+  "localVerification": {
+    "passed": 13,
+    "failed": 0,
+    "skipped": 0,
+    "selectedTrackedInputs": 434,
+    "inputHashesUnchanged": true,
+    "preservedEuropeProductionFiles": 26,
+    "ci395FixtureFilesUnchanged": 6,
+    "fullNativeCiPending": true,
+    "siteCheckPending": true
+  },
+  "lastAccepted": {
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "codeRun": 48308486055,
+    "rollbackAfterCode137Reported": true,
+    "acceptedCount": null,
+    "continuousAppendPreviouslyVerified": "24 to 48 unique cards; prefix and cursor preserved",
+    "appendObservedMs": 17047.9,
+    "timingLimitations": [
+      "images blocked",
+      "preceded by API reads",
+      "no saved Japan phase breakdown"
+    ]
+  },
+  "failedCountCandidate": {
+    "runtimeSha": "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6",
+    "codeRun": 48344368103,
+    "status": "rolled_back",
+    "countEstablished": false,
+    "supplierOutageEstablished": false,
+    "causeOfExactInvalidResponseEstablished": false,
+    "report": "2026-12-09-japan-count-code137-rollback.json"
+  },
+  "oneSavedMetadataRead": {
+    "runId": 48361471242,
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48361471242",
+    "markerSha": "7ae994a08f349403c3c5e390528c285d2162766f",
+    "sourceSha": "55388d6d098fc88b7b66428c7a2825bd7e6d2b78",
+    "artifactId": 16311638906,
+    "artifactSha256": "d4db7c14ebca7040e19bad1d3e855c5ab02e4d5117b7aadb08db19d7b980b1c0",
+    "reportSha256": "97caa78461f85a99cd9b2b3bc3d9694d197f0eda499b11518d47cf55038075a7",
+    "digestAndCrcVerified": true,
+    "storageGetRequests": 1,
+    "supplierRequests": 0,
+    "storageWrites": 0,
+    "hostCalls": 0,
+    "savedObservedAt": "2026-12-09T17:24:08.923Z",
+    "afterFailedCountWindow": true,
+    "queryBound": false,
+    "shape": "one array row with a numeric string under TAG0",
+    "conclusion": "The mutable last slot now contains a later observation without query binding. It cannot identify the CODE137 failure, establish the AWD total or validate the failed scalar."
+  },
+  "knownCountImplementationIssues": {
+    "syntheticOnly": true,
+    "globalCoverageGuardCanWithholdAllCountForValidUnicodeGrade": true,
+    "unconditionalUnknownToZeroWouldBeWrong": true,
+    "chassisRepeatedTrimCorrectionPreparedSeparately": true,
+    "trimPatchSha256": "984b6db997ad949ba349443f030fc750486356ba444f3dfb80838e7c3bb72b1e",
+    "trimCorrectionInstalled": false
+  },
+  "productionAcceptance": false,
+  "exactCountCompleted": false,
+  "controllerVerification": {
+    "independentReviewSha256": "95691b87b4e4d042de0019a046d51dea4b18d526487c5d959bc65c63dec88e63",
+    "checkoutFixtureCasesPassed": 17,
+    "hostPythonCasesPassed": 101,
+    "frozenSpeedBaselinesUnchanged": true,
+    "localFullSuitePassed": false,
+    "localFullSuiteLimitations": [
+      "temporary filesystem below unchanged 2 GiB disk reserve",
+      "missing tracked sparse-checkout policy file",
+      "synthetic Git repositories inherited an unsuitable alternate object directory"
+    ],
+    "requiredCleanRunnerCiPending": true
+  }
+}

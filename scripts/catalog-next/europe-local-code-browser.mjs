@@ -1,3 +1,4 @@
+import {EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -108,6 +109,7 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && same(checkedEuropeLocalTarget(report.europeTarget),target)
       && same(checkedEuropePreservedTargets(report),checkedEuropePreservedTargets(binding))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
+      && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_SPEED_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
         'identityPassed','readOnlyBrowserFence','generationPinnedPassed','allPhotosPassed'].every(key => report[key] === true)
       && Number.isSafeInteger(report.galleryImageCount) && report.galleryImageCount>=2

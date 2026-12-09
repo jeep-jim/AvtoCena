@@ -1,3 +1,4 @@
+import {isEuropeModelSearchSpeedProfile} from '../scripts/catalog-next/europe-model-search-speed-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -105,7 +106,16 @@ async function shallowCheckout(t,market,depthOverride){
   const raw=await fs.readFile(path.join(ROOT,'scripts/catalog-next/'+market+'-prepare.mjs'),'utf8');
   const start=raw.indexOf('export async function '+name+'('),end=raw.indexOf('\nexport async function seal'+title+'File',start);
   assert(start>=0&&end>start);let body=raw.slice(start,end).replace('export async function ','async function ');
-  if(depthOverride){assert.equal(body.split("'--depth=7'").length,2);body=body.replace("'--depth=7'",`'--depth=${depthOverride}'`);}
+  if(depthOverride){
+    // Alter only the historical bd4 branch exercised below. The separate
+    // exact speed sibling has its own acquisition depth and remains untouched.
+    const branch=market==='europe'
+      ?/if\(isEuropeModelSearchProfile\(servingCodePlan\)\)\{[\s\S]*?\n  }/.exec(body)?.[0]
+      :"isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7'";
+    assert(branch);assert.equal(body.split(branch).length,2);
+    assert.equal(branch.split("'--depth=7'").length,2);
+    body=body.replace(branch,branch.replace("'--depth=7'",`'--depth=${depthOverride}'`));
+  }
   const directory=path.join(root,market+'-runtime-'+pricing),fetches=[];
   const alias=new Map([[plan.runtimeSha,search],[retained.runtimeSha,combined],[europe.runtimeSha,savedEurope],
     [beforeEurope.runtimeSha,count],[recommendationsPlan.runtimeSha,recommendations],[recommendationsPlan.retainedRuntime,shared]]);
@@ -143,7 +153,7 @@ async function shallowCheckout(t,market,depthOverride){
       assert.equal((await git(['rev-list','--parents','-n','1',child])).trim(),child+' '+parent);
     await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
   };
-  const context={fs,path,execute,systemPath:process.env.PATH,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
+  const context={fs,path,execute,systemPath:process.env.PATH,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
     isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
     verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,
     verifyEuropeModelSearchPricingProjection:verifyPublished,
