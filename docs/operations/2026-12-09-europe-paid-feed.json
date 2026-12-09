@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "prepared_generation_observer_fix_ci_pending",
+  "status": "code_retry_in_progress",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -374,166 +374,70 @@
       "interpretation": "Earlier receipt observation; it does not contradict the later completed source archive."
     },
     "latestCapacityAssessment": {
-      "workflowRun": 48263360820,
-      "jobId": 148162508570,
+      "workflowRun": 48274965485,
+      "jobId": 148202215374,
       "attempt": 1,
-      "controllerSha": "ad8ff5be5f006ddf0d5dee8e64aa63f766ecd834",
-      "controllerTree": "b187c9aa7ca8814b0a2f7ce15230b474c25f00fa",
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48263360820",
+      "controllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48274965485",
       "conclusion": "success",
-      "artifactId": 16263932961,
-      "artifactZipBytes": 98477,
-      "artifactZipSha256": "0e9de160ad88c45748a34efe672f47b7aef9293c393192cd5645eb81776d483e",
+      "artifactId": 16270325751,
+      "artifactZipBytes": 140013,
+      "artifactZipSha256": "b9d375b912a245192c13c2eff1d5c880932d251ef5ff234dbbf2e3ef5c6fac8e",
       "artifactVerified": true,
       "logWitnessesMatchArtifact": true,
-      "evidenceSha256": "c75a5ce23909e47c4db86c968d27d010f8598d1fe1d39052324375c9f140c16f",
-      "capacityReportSha256": "2efacd12a28ccbcc32b83b2f6659ffb7e79fcf8b95fe2c807ad9d1ea066a0781",
-      "observedAt": "2026-12-09T08:42:42.455578+00:00",
-      "cacheObservedAt": "2026-12-09T08:42:57.288309+00:00",
-      "scope": "After the old Korea host generation was absent and Europe preparation finished; the separate REG retention completed later at 08:45:19.476Z. Before the Europe CODE attempt.",
-      "availableBytes": 19947388928,
-      "acceptedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
-      "publicHealthOk": true,
+      "evidenceSha256": "5ad605c517f6b67ccd7a756c32d976f92d09683d0f2a0cf6e2fa2e0e460fea69",
+      "observedAt": "2026-12-09T09:51:33.165001+00:00",
+      "availableBytes": 19941711872,
+      "scope": "After complete CODE133 rollback and cleanup; before CODE134. This is inventory, not publication authority.",
+      "publicHealth": {
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+        "event": "public_health",
+        "ok": true,
+        "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad"
+      },
       "containerReferencesUnchanged": true,
       "china": {
         "complete": true,
         "stable": true,
-        "logicalBytes": 12446320741,
-        "allocatedBytes": 12446380032,
         "contentVerified": false,
-        "files": [
-          {
-            "name": "DISPOSITIONS.ndjson",
-            "logicalBytes": 124340628,
-            "allocatedBytes": 124342272
-          },
-          {
-            "name": "FILTER_SEMANTICS.json",
-            "logicalBytes": 520404,
-            "allocatedBytes": 524288
-          },
-          {
-            "name": "FX_RECEIPT.json",
-            "logicalBytes": 910,
-            "allocatedBytes": 4096
-          },
-          {
-            "name": "GENERATION.json",
-            "logicalBytes": 5556,
-            "allocatedBytes": 8192
-          },
-          {
-            "name": "RECONCILIATION.json",
-            "logicalBytes": 1211,
-            "allocatedBytes": 4096
-          },
-          {
-            "name": "details.sqlite",
-            "logicalBytes": 8933462016,
-            "allocatedBytes": 8933474304
-          },
-          {
-            "name": "query.sqlite",
-            "logicalBytes": 3387990016,
-            "allocatedBytes": 3388022784
-          }
-        ],
-        "generationId": "gen_china_48129741832_1",
-        "manifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
-        "boundToRunningReadOnlyMount": true
+        "expectedFiles": 7,
+        "logicalBytes": 12446320741,
+        "allocatedBytes": 12446380032
       },
       "europe": {
         "complete": true,
-        "logicalBytes": 6001576420,
-        "allocatedBytes": 6001598464,
-        "observedFinalGenerationCount": 1,
-        "expected": {
-          "generationId": "gen_europe_48250285356_1",
-          "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
-        },
-        "expectedLogicalBytes": 6001576420,
         "stable": true,
         "contentVerified": false,
-        "files": [
-          {
-            "name": "DISPOSITIONS.ndjson",
-            "logicalBytes": 36176249,
-            "allocatedBytes": 36179968
-          },
-          {
-            "name": "FILTER_SEMANTICS.json",
-            "logicalBytes": 457648,
-            "allocatedBytes": 458752
-          },
-          {
-            "name": "FX_RECEIPT.json",
-            "logicalBytes": 745,
-            "allocatedBytes": 4096
-          },
-          {
-            "name": "GENERATION.json",
-            "logicalBytes": 5847,
-            "allocatedBytes": 8192
-          },
-          {
-            "name": "RECONCILIATION.json",
-            "logicalBytes": 763,
-            "allocatedBytes": 4096
-          },
-          {
-            "name": "details.sqlite",
-            "logicalBytes": 4617314304,
-            "allocatedBytes": 4617318400
-          },
-          {
-            "name": "query.sqlite",
-            "logicalBytes": 1347620864,
-            "allocatedBytes": 1347624960
-          }
-        ],
-        "localPointer": {
-          "current": {
-            "generationId": "gen_europe_48250285356_1",
-            "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
-          },
-          "kind": "europe-local-accepted-v1",
-          "market": "europe",
-          "version": 1
-        }
+        "expectedFiles": 7,
+        "logicalBytes": 6001576420,
+        "allocatedBytes": 6001598464
       },
-      "korea": {
-        "targetGenerationId": "gen_korea_47367462427_1",
-        "targetPresentBefore": false,
-        "targetPresentAfter": false,
-        "reportedFdCount": 0,
-        "pointerUnchanged": true,
-        "pointer": {
-          "current": {
-            "generationId": "gen_korea_48208256829_1",
-            "manifestSha256": "fd00ee4a314287fc3b1cd498a38a35fc70d5cf3d9338dcd09dae5fd4aa369920"
-          },
-          "found": true,
-          "rollback": {
-            "generationId": "gen_korea_47646496901_1",
-            "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88"
-          },
-          "sha256": "984c86892383d25d4d722dd64140932f676923a85b58db5107fb51860095d985"
-        },
-        "fdScanSkippedIfTargetAbsent": true
+      "allFiveLocalPointersEqualPriorPreCODEInventory": true,
+      "oldKoreaGenerationAbsent": true,
+      "source": {
+        "rows": 107121,
+        "rejectedRows": 0,
+        "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+        "sourceCompletedAt": "2026-12-09T06:38:31.106Z",
+        "actualPartBytesVerified": true,
+        "sourceChainVerified": true,
+        "providerRequests": 0
       },
+      "writesToProduction": 0,
       "budget": {
         "chinaLogicalCopyBytes": 12446320741,
+        "europeLogicalBytes": 6001576420,
         "operatingReserveBytes": 2147483648,
-        "remainingAfterChinaAndReserveBytes": 5353584539,
-        "fullCodeBudgetKnown": false,
-        "d507ImageArchiveAndStorageBytes": null,
-        "futureEuropePlusChinaKnownLowerBoundBytes": 20595380809,
-        "futureChinaCompressedPeakAndMetadataBytes": null,
-        "futureDataGrowthBytes": null
-      },
-      "capacityIsPublicationAuthority": false,
-      "interpretation": "Europe installation was already allocated. The measured 19947388928 available bytes leave 5353584539 after one China generation copy and the 2 GiB reserve, before the separate exact image archive/content/unpacked proof and transfer overhead. The host CODE admission must enforce its full measured budget; this inventory does not waive it.",
-      "provenance": "Previously saved and verified capacity10 artifact; no new server probe or artifact download while recording this evidence."
+        "serialFutureDataKnownLowerBoundBytes": 20595380809,
+        "serialDeficitBeforeGzipAuxGrowthBytes": 653673033,
+        "overlappingFutureDataKnownLowerBoundBytes": 26596957229,
+        "overlapDeficitBeforeGzipAuxGrowthBytes": 6655249453,
+        "largestChinaWholeFileGzipBytes": null,
+        "chinaAuxiliaryRawBytes": null,
+        "futureDataGrowthBytes": null,
+        "recurringCapacitySufficient": false,
+        "fullCodeImageAdmissionStillRequired": true
+      }
     },
     "rollbackKoreaWarmup": {
       "workflowRun": 48258446087,
@@ -642,6 +546,168 @@
         "releaseAuthority": false,
         "writesToProduction": 0,
         "interpretation": "At this observation, free bytes minus the required China copy and 2 GiB reserve were -189597797, before image costs and the remaining Europe transfer. Europe staging already occupied disk; its full size is not subtracted again. A fresh post-retention capacity check is required before CODE."
+      },
+      {
+        "workflowRun": 48263360820,
+        "jobId": 148162508570,
+        "attempt": 1,
+        "controllerSha": "ad8ff5be5f006ddf0d5dee8e64aa63f766ecd834",
+        "controllerTree": "b187c9aa7ca8814b0a2f7ce15230b474c25f00fa",
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48263360820",
+        "conclusion": "success",
+        "artifactId": 16263932961,
+        "artifactZipBytes": 98477,
+        "artifactZipSha256": "0e9de160ad88c45748a34efe672f47b7aef9293c393192cd5645eb81776d483e",
+        "artifactVerified": true,
+        "logWitnessesMatchArtifact": true,
+        "evidenceSha256": "c75a5ce23909e47c4db86c968d27d010f8598d1fe1d39052324375c9f140c16f",
+        "capacityReportSha256": "2efacd12a28ccbcc32b83b2f6659ffb7e79fcf8b95fe2c807ad9d1ea066a0781",
+        "observedAt": "2026-12-09T08:42:42.455578+00:00",
+        "cacheObservedAt": "2026-12-09T08:42:57.288309+00:00",
+        "scope": "After the old Korea host generation was absent and Europe preparation finished; the separate REG retention completed later at 08:45:19.476Z. Before the Europe CODE attempt.",
+        "availableBytes": 19947388928,
+        "acceptedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "publicHealthOk": true,
+        "containerReferencesUnchanged": true,
+        "china": {
+          "complete": true,
+          "stable": true,
+          "logicalBytes": 12446320741,
+          "allocatedBytes": 12446380032,
+          "contentVerified": false,
+          "files": [
+            {
+              "name": "DISPOSITIONS.ndjson",
+              "logicalBytes": 124340628,
+              "allocatedBytes": 124342272
+            },
+            {
+              "name": "FILTER_SEMANTICS.json",
+              "logicalBytes": 520404,
+              "allocatedBytes": 524288
+            },
+            {
+              "name": "FX_RECEIPT.json",
+              "logicalBytes": 910,
+              "allocatedBytes": 4096
+            },
+            {
+              "name": "GENERATION.json",
+              "logicalBytes": 5556,
+              "allocatedBytes": 8192
+            },
+            {
+              "name": "RECONCILIATION.json",
+              "logicalBytes": 1211,
+              "allocatedBytes": 4096
+            },
+            {
+              "name": "details.sqlite",
+              "logicalBytes": 8933462016,
+              "allocatedBytes": 8933474304
+            },
+            {
+              "name": "query.sqlite",
+              "logicalBytes": 3387990016,
+              "allocatedBytes": 3388022784
+            }
+          ],
+          "generationId": "gen_china_48129741832_1",
+          "manifestSha256": "f6cc99869b2abe8866ef71d56f48a8e28014b13ff00b173ccb0d2a7d0326b322",
+          "boundToRunningReadOnlyMount": true
+        },
+        "europe": {
+          "complete": true,
+          "logicalBytes": 6001576420,
+          "allocatedBytes": 6001598464,
+          "observedFinalGenerationCount": 1,
+          "expected": {
+            "generationId": "gen_europe_48250285356_1",
+            "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+          },
+          "expectedLogicalBytes": 6001576420,
+          "stable": true,
+          "contentVerified": false,
+          "files": [
+            {
+              "name": "DISPOSITIONS.ndjson",
+              "logicalBytes": 36176249,
+              "allocatedBytes": 36179968
+            },
+            {
+              "name": "FILTER_SEMANTICS.json",
+              "logicalBytes": 457648,
+              "allocatedBytes": 458752
+            },
+            {
+              "name": "FX_RECEIPT.json",
+              "logicalBytes": 745,
+              "allocatedBytes": 4096
+            },
+            {
+              "name": "GENERATION.json",
+              "logicalBytes": 5847,
+              "allocatedBytes": 8192
+            },
+            {
+              "name": "RECONCILIATION.json",
+              "logicalBytes": 763,
+              "allocatedBytes": 4096
+            },
+            {
+              "name": "details.sqlite",
+              "logicalBytes": 4617314304,
+              "allocatedBytes": 4617318400
+            },
+            {
+              "name": "query.sqlite",
+              "logicalBytes": 1347620864,
+              "allocatedBytes": 1347624960
+            }
+          ],
+          "localPointer": {
+            "current": {
+              "generationId": "gen_europe_48250285356_1",
+              "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff"
+            },
+            "kind": "europe-local-accepted-v1",
+            "market": "europe",
+            "version": 1
+          }
+        },
+        "korea": {
+          "targetGenerationId": "gen_korea_47367462427_1",
+          "targetPresentBefore": false,
+          "targetPresentAfter": false,
+          "reportedFdCount": 0,
+          "pointerUnchanged": true,
+          "pointer": {
+            "current": {
+              "generationId": "gen_korea_48208256829_1",
+              "manifestSha256": "fd00ee4a314287fc3b1cd498a38a35fc70d5cf3d9338dcd09dae5fd4aa369920"
+            },
+            "found": true,
+            "rollback": {
+              "generationId": "gen_korea_47646496901_1",
+              "manifestSha256": "8122719fcd94e7ef7cc044c406d14f54226a745146935ad8675bc5a3662ceb88"
+            },
+            "sha256": "984c86892383d25d4d722dd64140932f676923a85b58db5107fb51860095d985"
+          },
+          "fdScanSkippedIfTargetAbsent": true
+        },
+        "budget": {
+          "chinaLogicalCopyBytes": 12446320741,
+          "operatingReserveBytes": 2147483648,
+          "remainingAfterChinaAndReserveBytes": 5353584539,
+          "fullCodeBudgetKnown": false,
+          "d507ImageArchiveAndStorageBytes": null,
+          "futureEuropePlusChinaKnownLowerBoundBytes": 20595380809,
+          "futureChinaCompressedPeakAndMetadataBytes": null,
+          "futureDataGrowthBytes": null
+        },
+        "capacityIsPublicationAuthority": false,
+        "interpretation": "Europe installation was already allocated. The measured 19947388928 available bytes leave 5353584539 after one China generation copy and the 2 GiB reserve, before the separate exact image archive/content/unpacked proof and transfer overhead. The host CODE admission must enforce its full measured budget; this inventory does not waive it.",
+        "provenance": "Previously saved and verified capacity10 artifact; no new server probe or artifact download while recording this evidence."
       }
     ],
     "completedKoreaRetention": {
@@ -855,235 +921,30 @@
   },
   "codePublication": {
     "verified": false,
-    "status": "rolled_back",
-    "workflowRun": 48264444198,
+    "status": "in_progress",
+    "workflowRun": 48277705652,
     "attempt": 1,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48264444198",
-    "markerSha": "6195ffe4ad93a568f7cf6b3aed6e24b71434b508",
-    "markerPublishedAt": "2026-12-09T08:48:47Z",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48277705652",
+    "markerSha": "80d53ed65ac5336f4ffa0bf04d84b791da7769dc",
+    "markerTree": "708237d94ed44cbf977d8b66992e4ab54b82c9e2",
+    "approvedControllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
+    "markerPublishedAt": "2026-12-09T10:06:37Z",
     "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
     "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
     "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
     "europeGenerationId": "gen_europe_48250285356_1",
     "europeManifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
     "acceptanceVerified": false,
-    "terminalConclusion": "failure",
-    "provenance": "Verified terminal CODE133 artifact and job stdout. Candidate d507 was rolled back, its unaccepted container/data/image cleaned through the normal release path, and the prior runtime restored. No successful Europe acceptance is claimed.",
-    "jobId": 148166175089,
-    "completed": false,
-    "published": false,
-    "recovered": true,
-    "leaseReleased": true,
-    "finishedAt": "2026-12-09T09:19:22.298Z",
-    "errorCode": "china_daily_release_europe_live_binding",
-    "artifactId": 16265044825,
-    "artifactZipSha256": "5ca7c9cfa1fa266a04644323f65cfc32c939532dafeb7662488bbed6b8c13c78",
-    "artifactReportEqualsTerminalStdout": true,
-    "imageReceiptEqualsImageReadyStdout": true,
-    "evidenceSha256": "246252f3d8dcb0be151d37715f747dff8436dde329ac165f4ed9a2f85e65fbd8",
-    "report": {
-      "version": 1,
-      "kind": "china-code-cycle-v1",
-      "market": "china",
-      "completed": false,
-      "published": false,
-      "status": "rolled_back",
-      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
-      "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
-      "sourceRequests": 0,
-      "generationRestores": 0,
-      "priceCalculations": 0,
-      "generationWrites": 0,
-      "encyclopediaWrites": 0,
-      "otherMarketWrites": 0,
-      "deletions": 0,
-      "codeScope": "catalog-europe-local-v1",
-      "acceptancePolicy": "europe-functional-observed-timing-v1",
-      "speedGateRequired": false,
-      "speedPassed": null,
-      "timingObserved": true,
-      "appImageCleanupBeforeReserve": {
-        "version": 1,
-        "kind": "china-terminal-app-image-cleanup-v1",
-        "completed": true,
-        "status": "already_absent",
-        "uncertain": false,
-        "imagesRemoved": 0,
-        "runtimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
-        "imageId": "sha256:dfce92a8f2e731d4fa3c8ba0cac76b9c8123b7238f0ccdd91d46b2f591cc4ef9",
-        "witnessSha256": "93d0f7d3de85d0cfda64f2f3d2f472cb0ea8e5872a853755d2d5744d3de30817",
-        "diskFreeBytesBefore": 19945496576,
-        "diskFreeBytesAfter": 19945496576,
-        "measuredFreeBytesChange": 0,
-        "reason": "already_absent"
-      },
-      "retentionPreserved": true,
-      "serverTiming": {
-        "version": 1,
-        "kind": "europe-server-timing-observation-v1",
-        "release": "d507e2cf1b5821d47497023e79150a45ea57a8af",
-        "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
-        "timingPolicy": "europe-functional-observed-timing-v1",
-        "speedGateRequired": false,
-        "speedPassed": null,
-        "timingObserved": true,
-        "broadServerBenchmarkExecuted": false,
-        "healthSeconds": 0.007,
-        "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
-      },
-      "recovered": true,
-      "appImageCleanup": {
-        "version": 1,
-        "kind": "china-terminal-app-image-cleanup-v1",
-        "completed": true,
-        "status": "removed",
-        "uncertain": false,
-        "imagesRemoved": 1,
-        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
-        "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
-        "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
-        "diskFreeBytesBefore": 18747674624,
-        "diskFreeBytesAfter": 19944206336,
-        "measuredFreeBytesChange": 1196531712,
-        "reason": "exact_terminal_image"
-      },
-      "errorCode": "china_daily_release_europe_live_binding",
-      "finishedAt": "2026-12-09T09:19:22.298Z",
-      "leaseReleased": true
-    },
-    "followers": [
-      {
-        "runId": 48269599276,
-        "name": "Retire unreferenced EUROPE generations",
-        "status": "completed",
-        "conclusion": "skipped",
-        "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
-        "event": "workflow_run",
-        "path": ".github/workflows/catalog-next-europe-retention.yml",
-        "createdAt": "2026-12-09T09:19:47Z",
-        "updatedAt": "2026-12-09T09:19:49Z"
-      },
-      {
-        "runId": 48269587715,
-        "name": "Refresh independent EUROPE catalog",
-        "status": "completed",
-        "conclusion": "skipped",
-        "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
-        "event": "workflow_run",
-        "path": ".github/workflows/catalog-next-europe-cycle.yml",
-        "createdAt": "2026-12-09T09:19:43Z",
-        "updatedAt": "2026-12-09T09:19:44Z"
-      }
-    ]
+    "terminalConclusion": null,
+    "newSourceCaptureRequired": false,
+    "provenance": "New marker-only attempt after required CI d85 and capacity13 passed. No terminal publication, finalization or production live-browser success is claimed.",
+    "jobId": 148211699545,
+    "preflightEvidenceSha256": "5bab11d451998615a2451b29e8973bdd38a6e1aa12fa281d04e0259d28047644"
   },
   "liveVerification": {
     "verified": false,
-    "workflowRun": 48264444198,
-    "artifactId": 16266781280,
-    "artifactZipSha256": "7a798d89db65806bf6687de3053dbfb55446d43096d429f93173416f9df58e69",
-    "artifactIntegrityPassed": true,
-    "fixture": {
-      "nativeReadValidatorPassed": true,
-      "nativeProofPredicatePassed": true,
-      "imageReceiptProofMatches": true,
-      "cases": 6,
-      "screenshots": [
-        {
-          "name": "390-catalog.png",
-          "sha256": "2edcd6661044908a9e69d99403bb8ae829ff63f1ca024f8cd49bdc2f064faf0f",
-          "bytes": 59706
-        },
-        {
-          "name": "390-detail.png",
-          "sha256": "8df705ddf5e8113b4d78c01e489ef7a3622813f9e798507a1fbfcba0f980a17f",
-          "bytes": 49987
-        },
-        {
-          "name": "1440-catalog.png",
-          "sha256": "10b7afc2db18b14463dd307890211b484582437915a37e7aa2cd02e981131577",
-          "bytes": 107235
-        },
-        {
-          "name": "1440-detail.png",
-          "sha256": "3394415583320df2ce36f78a31266f04c9f6cbc9534b941d9b8a62d5698ec1c0",
-          "bytes": 56611
-        }
-      ],
-      "externalRequests": 0,
-      "allPhotosPassed": true,
-      "reportSha256": "e9d49b148fc1c762834299797c970550c2e1899201961a103849cf22975cf357",
-      "decodedPngs": [
-        {
-          "name": "390-catalog.png",
-          "width": 390,
-          "height": 1000,
-          "fullyDecoded": true
-        },
-        {
-          "name": "390-detail.png",
-          "width": 390,
-          "height": 1000,
-          "fullyDecoded": true
-        },
-        {
-          "name": "1440-catalog.png",
-          "width": 1440,
-          "height": 1000,
-          "fullyDecoded": true
-        },
-        {
-          "name": "1440-detail.png",
-          "width": 1440,
-          "height": 1000,
-          "fullyDecoded": true
-        }
-      ]
-    },
-    "live": {
-      "nativeAcceptancePredicatePassed": false,
-      "reportSha256": "cb617753f06b70a7bebbe89243355af4d7e8cbdfe837dc718d970ea5b3b39585",
-      "nonceMatchesIndependentCycleServerTiming": true,
-      "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
-      "oracleSha256": "34257be96d8dcd0dc9984b7f267d0c37e8ba836c33401dc97c4545b6e291988e",
-      "oracleIndependentlyExported": false,
-      "runtimeMatches": true,
-      "chinaManifestMatches": true,
-      "europePairMatches": true,
-      "allFourPreservedPairsMatch": true,
-      "passed": false,
-      "timingObserved": false,
-      "failureDiagnostic": {
-        "version": 1,
-        "kind": "europe-local-browser-failure-v1",
-        "phase": "detail_navigation",
-        "viewport": 1440,
-        "errorCode": "europe_local_live_operation_failed"
-      },
-      "flags": {
-        "catalogPassed": true,
-        "filterPassed": true,
-        "paginationPassed": true,
-        "sameCityDetailPassed": false,
-        "identityPassed": false,
-        "readOnlyBrowserFence": false,
-        "generationPinnedPassed": false,
-        "allPhotosPassed": false
-      },
-      "galleryImageCount": 14,
-      "galleryViewports": [
-        390
-      ],
-      "apiRequests": 5,
-      "siteRequests": 256,
-      "productionMutations": 0,
-      "directSupplierApiRequests": 0,
-      "unexpectedRequests": 0,
-      "elapsedMs": 19071,
-      "checkedAt": "2026-12-09T09:18:19.409Z"
-    },
-    "evidenceSha256": "66ee352cd73ee8ddcb9be06b2858dff4fa38091098d548d70685efe6fc320369",
-    "diagnosis": "At desktop detail_navigation the live observer had recorded exactly 256 site requests and 5 API requests; mobile width 390 had completed a 14-photo gallery. The final required health request and desktop gallery proof were not completed. The historical report does not export request-type counts, budgetExceeded or the original exception, so it does not identify the first rejected request. The source/tree/nonce/generation bindings were verified separately.",
-    "nextStep": "Reduce redundant full-document browser navigations while preserving the existing 256/32 request budgets, 240-second deadline, both viewports, all functional and immutable-binding checks; verify the correction before a new CODE marker."
+    "workflowRun": 48277705652,
+    "status": "pending_actual_production_report"
   },
   "preservedConcurrentController": {
     "commit": "231524acb6b8ce45a3747a6e50f4fe7c678a4bfa",
@@ -1257,6 +1118,10 @@
     {
       "status": "code_release_in_progress",
       "scope": "CODE133 was in progress; its terminal report subsequently proved rollback after Europe live-browser acceptance failed."
+    },
+    {
+      "status": "prepared_generation_observer_fix_ci_pending",
+      "scope": "Before the complete d85 required CI and actual capacity13 audit passed."
     }
   ],
   "completedPreparation": {
@@ -1458,7 +1323,7 @@
     "publicServingVerified": false
   },
   "browserObserverRecovery": {
-    "status": "locally_verified_ci_pending",
+    "status": "verified_before_code_retry",
     "productionAccepted": false,
     "nativeRuntimeUnchanged": true,
     "acceptancePredicateUnchanged": true,
@@ -1586,8 +1451,457 @@
         }
       ]
     },
-    "requiredCiStatus": "pending",
+    "requiredCiStatus": "success",
     "requiredCiWorkflow": ".github/workflows/verify-china-photo-code.yml",
-    "nextStep": "Require the fresh full controller/native/typecheck/real-browser CI and fresh capacity observation before a separate marker-only CODE attempt."
-  }
+    "nextStep": "Verify the separate CODE134 publication and actual production browser report, then its Europe finalization and retention followers.",
+    "controllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
+    "controllerTree": "cabe2e324b8c2fa84ace566efee77489f02c9782",
+    "requiredCiRun": 48274965351,
+    "requiredCiJob": 148202215501,
+    "requiredCiUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48274965351",
+    "requiredCiCompletedAt": "2026-12-09T10:03:52Z",
+    "controllerTests": {
+      "total": 8651,
+      "passed": 8597,
+      "failed": 0,
+      "skipped": 54,
+      "skippedScope": "Existing historical cases; none of the new observer tests were skipped."
+    },
+    "nativeTests": {
+      "passed": 327,
+      "failed": 0,
+      "skipped": 0,
+      "files": 39,
+      "compatibilityPatchApplied": false,
+      "runtimeRestored": true
+    },
+    "webAndEngineTypecheckPassed": true,
+    "ciBrowserEvidenceSha256": "b55eadfad4cddf732a9e0043fe080a5b46546ebb870dd27df014c1d17e9d4fe7",
+    "ciBrowserEvidence": {
+      "version": 1,
+      "kind": "europe-ci-browser-artifact-audit-v1",
+      "passed": true,
+      "runId": 48274965351,
+      "jobId": 148202215501,
+      "controllerSha": "d85c4ae42557cb833584f98925440752fd5bd213",
+      "artifactId": 16269242865,
+      "artifactName": "europe-local-code-evidence",
+      "zipBytes": 260749,
+      "zipSha256": "53d60c3c0158f6b91352fc6edb5d12a6301c9afad0c083cb2a782bee6382cfe8",
+      "zipCrcPassed": true,
+      "exactSevenExpectedMembers": true,
+      "extractedBytesMatchZip": true,
+      "reusedSharedDownload": true,
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+      "reviewedManifestSha256": "4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4",
+      "fixture": {
+        "nativeReadValidatorPassed": true,
+        "nativeProofPredicatePassed": true,
+        "exportedProofExactlyMatches": true,
+        "reportSha256": "f950830e4bb5fccf39adb2262bab01417d3828506547c0116d494c82fa6da418",
+        "cases": 6,
+        "allPhotosPassed": true,
+        "detailPhotosByViewport": [
+          {
+            "width": 390,
+            "photos": 40
+          },
+          {
+            "width": 1440,
+            "photos": 40
+          }
+        ],
+        "pageErrors": 0,
+        "serverErrors": 0,
+        "externalRequests": 0,
+        "decodedPngs": [
+          {
+            "name": "_temp/china-serving-runtime-d507e2cf1b5821d47497023e79150a45ea57a8af/artifacts/europe-local/1440-catalog.png",
+            "bytes": 107235,
+            "sha256": "10b7afc2db18b14463dd307890211b484582437915a37e7aa2cd02e981131577",
+            "width": 1440,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "_temp/china-serving-runtime-d507e2cf1b5821d47497023e79150a45ea57a8af/artifacts/europe-local/390-catalog.png",
+            "bytes": 59706,
+            "sha256": "2edcd6661044908a9e69d99403bb8ae829ff63f1ca024f8cd49bdc2f064faf0f",
+            "width": 390,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "_temp/china-serving-runtime-d507e2cf1b5821d47497023e79150a45ea57a8af/artifacts/europe-local/1440-detail.png",
+            "bytes": 56611,
+            "sha256": "3394415583320df2ce36f78a31266f04c9f6cbc9534b941d9b8a62d5698ec1c0",
+            "width": 1440,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "_temp/china-serving-runtime-d507e2cf1b5821d47497023e79150a45ea57a8af/artifacts/europe-local/390-detail.png",
+            "bytes": 49987,
+            "sha256": "8df705ddf5e8113b4d78c01e489ef7a3622813f9e798507a1fbfcba0f980a17f",
+            "width": 390,
+            "height": 1000,
+            "fullyDecoded": true
+          }
+        ]
+      },
+      "observerRegression": {
+        "sha256": "0e2dfe2b5d9947c9a5b19f1f8969f6ead122e7ef6f25ecfeccf0695b3e0077b1",
+        "version": 1,
+        "kind": "europe-live-observer-regression-v1",
+        "mode": "loopback-next-fixture",
+        "passed": true,
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+        "nativeComponents": [
+          {
+            "name": "apps/web/components/catalog/IntentPrefetchLink.tsx",
+            "sha256": "4504a5a21ec853c17c7355b26af602f795ace4d1166f2019582121aef47f1623"
+          },
+          {
+            "name": "apps/web/components/catalog/VehicleGallery.tsx",
+            "sha256": "b74dc19435df013117b5c256792038f57eabd9dc36f37f4c9d7073e00872c210"
+          }
+        ],
+        "assetRequestsPerDocument": 48,
+        "realNextNavigation": true,
+        "realNativeGallery": true,
+        "responseSubstitutions": 0,
+        "productionRequests": 0,
+        "externalRequests": 0,
+        "cases": [
+          {
+            "name": "filtered_witness",
+            "passed": true,
+            "contexts": 1,
+            "pages": 1,
+            "documents": 2,
+            "assets": 96,
+            "rsc": 1,
+            "backTraversals": 1,
+            "detailClicks": 1,
+            "catalogViewports": [
+              390,
+              1440
+            ],
+            "filteredCatalogViewports": [
+              390,
+              1440
+            ],
+            "galleryViewports": [
+              390,
+              1440
+            ],
+            "galleryImageCount": 19,
+            "firstThenLastSelectionsPerWidth": true,
+            "backExactUrlAndDom": true,
+            "apiRequests": 6,
+            "siteRequests": 117,
+            "requestTypes": {
+              "api": 6,
+              "document": 2,
+              "script": 105,
+              "stylesheet": 3,
+              "font": 0,
+              "fetch": 1,
+              "xhr": 0,
+              "other": 0
+            },
+            "budgetExceeded": false,
+            "deniedProxyTunnels": 16,
+            "elapsedMs": 1938
+          },
+          {
+            "name": "source_page2",
+            "passed": true,
+            "contexts": 1,
+            "pages": 1,
+            "documents": 3,
+            "assets": 144,
+            "rsc": 1,
+            "backTraversals": 1,
+            "detailClicks": 1,
+            "catalogViewports": [
+              390,
+              1440
+            ],
+            "filteredCatalogViewports": [
+              390,
+              1440
+            ],
+            "galleryViewports": [
+              390,
+              1440
+            ],
+            "galleryImageCount": 14,
+            "firstThenLastSelectionsPerWidth": true,
+            "backExactUrlAndDom": true,
+            "apiRequests": 6,
+            "siteRequests": 171,
+            "requestTypes": {
+              "api": 6,
+              "document": 3,
+              "script": 157,
+              "stylesheet": 4,
+              "font": 0,
+              "fetch": 1,
+              "xhr": 0,
+              "other": 0
+            },
+            "budgetExceeded": false,
+            "deniedProxyTunnels": 33,
+            "elapsedMs": 1975
+          }
+        ]
+      },
+      "actualProductionLiveReportPresent": false,
+      "productionAcceptanceEstablished": false,
+      "newSiteRequestsByAuditor": 0,
+      "newTestsRunByAuditor": 0,
+      "productionWritesByAuditor": 0
+    },
+    "ciOverallEvidenceSha256": "5e7cff2d8dcd92abf74e958b92014751cd2d5e66facb401b648c0051be519a48",
+    "ciTerminalJobLogSha256": "3b7597fd3310c5d1a5c14dd027efdd31f82dc69287324bf8263fe0fa26cb173e"
+  },
+  "codePublicationHistory": [
+    {
+      "verified": false,
+      "status": "rolled_back",
+      "workflowRun": 48264444198,
+      "attempt": 1,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48264444198",
+      "markerSha": "6195ffe4ad93a568f7cf6b3aed6e24b71434b508",
+      "markerPublishedAt": "2026-12-09T08:48:47Z",
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "runtimeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+      "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "europeGenerationId": "gen_europe_48250285356_1",
+      "europeManifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+      "acceptanceVerified": false,
+      "terminalConclusion": "failure",
+      "provenance": "Verified terminal CODE133 artifact and job stdout. Candidate d507 was rolled back, its unaccepted container/data/image cleaned through the normal release path, and the prior runtime restored. No successful Europe acceptance is claimed.",
+      "jobId": 148166175089,
+      "completed": false,
+      "published": false,
+      "recovered": true,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-09T09:19:22.298Z",
+      "errorCode": "china_daily_release_europe_live_binding",
+      "artifactId": 16265044825,
+      "artifactZipSha256": "5ca7c9cfa1fa266a04644323f65cfc32c939532dafeb7662488bbed6b8c13c78",
+      "artifactReportEqualsTerminalStdout": true,
+      "imageReceiptEqualsImageReadyStdout": true,
+      "evidenceSha256": "246252f3d8dcb0be151d37715f747dff8436dde329ac165f4ed9a2f85e65fbd8",
+      "report": {
+        "version": 1,
+        "kind": "china-code-cycle-v1",
+        "market": "china",
+        "completed": false,
+        "published": false,
+        "status": "rolled_back",
+        "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+        "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+        "sourceRequests": 0,
+        "generationRestores": 0,
+        "priceCalculations": 0,
+        "generationWrites": 0,
+        "encyclopediaWrites": 0,
+        "otherMarketWrites": 0,
+        "deletions": 0,
+        "codeScope": "catalog-europe-local-v1",
+        "acceptancePolicy": "europe-functional-observed-timing-v1",
+        "speedGateRequired": false,
+        "speedPassed": null,
+        "timingObserved": true,
+        "appImageCleanupBeforeReserve": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "already_absent",
+          "uncertain": false,
+          "imagesRemoved": 0,
+          "runtimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+          "imageId": "sha256:dfce92a8f2e731d4fa3c8ba0cac76b9c8123b7238f0ccdd91d46b2f591cc4ef9",
+          "witnessSha256": "93d0f7d3de85d0cfda64f2f3d2f472cb0ea8e5872a853755d2d5744d3de30817",
+          "diskFreeBytesBefore": 19945496576,
+          "diskFreeBytesAfter": 19945496576,
+          "measuredFreeBytesChange": 0,
+          "reason": "already_absent"
+        },
+        "retentionPreserved": true,
+        "serverTiming": {
+          "version": 1,
+          "kind": "europe-server-timing-observation-v1",
+          "release": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+          "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
+          "timingPolicy": "europe-functional-observed-timing-v1",
+          "speedGateRequired": false,
+          "speedPassed": null,
+          "timingObserved": true,
+          "broadServerBenchmarkExecuted": false,
+          "healthSeconds": 0.007,
+          "baselineSha256": "32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59"
+        },
+        "recovered": true,
+        "appImageCleanup": {
+          "version": 1,
+          "kind": "china-terminal-app-image-cleanup-v1",
+          "completed": true,
+          "status": "removed",
+          "uncertain": false,
+          "imagesRemoved": 1,
+          "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+          "imageId": "sha256:556c0bbf33a3358d39a3392ca8f5ff2dc9111fb6fb0fb0e6cabd7a3c9ae77515",
+          "witnessSha256": "1b03c10af7e38272645f3b625ab9512bd00afd39263ba87fa7ab2fc4426e6ef6",
+          "diskFreeBytesBefore": 18747674624,
+          "diskFreeBytesAfter": 19944206336,
+          "measuredFreeBytesChange": 1196531712,
+          "reason": "exact_terminal_image"
+        },
+        "errorCode": "china_daily_release_europe_live_binding",
+        "finishedAt": "2026-12-09T09:19:22.298Z",
+        "leaseReleased": true
+      },
+      "followers": [
+        {
+          "runId": 48269599276,
+          "name": "Retire unreferenced EUROPE generations",
+          "status": "completed",
+          "conclusion": "skipped",
+          "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
+          "event": "workflow_run",
+          "path": ".github/workflows/catalog-next-europe-retention.yml",
+          "createdAt": "2026-12-09T09:19:47Z",
+          "updatedAt": "2026-12-09T09:19:49Z"
+        },
+        {
+          "runId": 48269587715,
+          "name": "Refresh independent EUROPE catalog",
+          "status": "completed",
+          "conclusion": "skipped",
+          "headSha": "42d29b8580370948e5d4ee04f031dd9ab8448ed5",
+          "event": "workflow_run",
+          "path": ".github/workflows/catalog-next-europe-cycle.yml",
+          "createdAt": "2026-12-09T09:19:43Z",
+          "updatedAt": "2026-12-09T09:19:44Z"
+        }
+      ]
+    }
+  ],
+  "liveVerificationHistory": [
+    {
+      "verified": false,
+      "workflowRun": 48264444198,
+      "artifactId": 16266781280,
+      "artifactZipSha256": "7a798d89db65806bf6687de3053dbfb55446d43096d429f93173416f9df58e69",
+      "artifactIntegrityPassed": true,
+      "fixture": {
+        "nativeReadValidatorPassed": true,
+        "nativeProofPredicatePassed": true,
+        "imageReceiptProofMatches": true,
+        "cases": 6,
+        "screenshots": [
+          {
+            "name": "390-catalog.png",
+            "sha256": "2edcd6661044908a9e69d99403bb8ae829ff63f1ca024f8cd49bdc2f064faf0f",
+            "bytes": 59706
+          },
+          {
+            "name": "390-detail.png",
+            "sha256": "8df705ddf5e8113b4d78c01e489ef7a3622813f9e798507a1fbfcba0f980a17f",
+            "bytes": 49987
+          },
+          {
+            "name": "1440-catalog.png",
+            "sha256": "10b7afc2db18b14463dd307890211b484582437915a37e7aa2cd02e981131577",
+            "bytes": 107235
+          },
+          {
+            "name": "1440-detail.png",
+            "sha256": "3394415583320df2ce36f78a31266f04c9f6cbc9534b941d9b8a62d5698ec1c0",
+            "bytes": 56611
+          }
+        ],
+        "externalRequests": 0,
+        "allPhotosPassed": true,
+        "reportSha256": "e9d49b148fc1c762834299797c970550c2e1899201961a103849cf22975cf357",
+        "decodedPngs": [
+          {
+            "name": "390-catalog.png",
+            "width": 390,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "390-detail.png",
+            "width": 390,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "1440-catalog.png",
+            "width": 1440,
+            "height": 1000,
+            "fullyDecoded": true
+          },
+          {
+            "name": "1440-detail.png",
+            "width": 1440,
+            "height": 1000,
+            "fullyDecoded": true
+          }
+        ]
+      },
+      "live": {
+        "nativeAcceptancePredicatePassed": false,
+        "reportSha256": "cb617753f06b70a7bebbe89243355af4d7e8cbdfe837dc718d970ea5b3b39585",
+        "nonceMatchesIndependentCycleServerTiming": true,
+        "nonceSha256": "5d609377d43a0106b43b058c3262a8910457ee83f70d8a816e9e42c2b9d619d2",
+        "oracleSha256": "34257be96d8dcd0dc9984b7f267d0c37e8ba836c33401dc97c4545b6e291988e",
+        "oracleIndependentlyExported": false,
+        "runtimeMatches": true,
+        "chinaManifestMatches": true,
+        "europePairMatches": true,
+        "allFourPreservedPairsMatch": true,
+        "passed": false,
+        "timingObserved": false,
+        "failureDiagnostic": {
+          "version": 1,
+          "kind": "europe-local-browser-failure-v1",
+          "phase": "detail_navigation",
+          "viewport": 1440,
+          "errorCode": "europe_local_live_operation_failed"
+        },
+        "flags": {
+          "catalogPassed": true,
+          "filterPassed": true,
+          "paginationPassed": true,
+          "sameCityDetailPassed": false,
+          "identityPassed": false,
+          "readOnlyBrowserFence": false,
+          "generationPinnedPassed": false,
+          "allPhotosPassed": false
+        },
+        "galleryImageCount": 14,
+        "galleryViewports": [
+          390
+        ],
+        "apiRequests": 5,
+        "siteRequests": 256,
+        "productionMutations": 0,
+        "directSupplierApiRequests": 0,
+        "unexpectedRequests": 0,
+        "elapsedMs": 19071,
+        "checkedAt": "2026-12-09T09:18:19.409Z"
+      },
+      "evidenceSha256": "66ee352cd73ee8ddcb9be06b2858dff4fa38091098d548d70685efe6fc320369",
+      "diagnosis": "At desktop detail_navigation the live observer had recorded exactly 256 site requests and 5 API requests; mobile width 390 had completed a 14-photo gallery. The final required health request and desktop gallery proof were not completed. The historical report does not export request-type counts, budgetExceeded or the original exception, so it does not identify the first rejected request. The source/tree/nonce/generation bindings were verified separately.",
+      "nextStep": "Reduce redundant full-document browser navigations while preserving the existing 256/32 request budgets, 240-second deadline, both viewports, all functional and immutable-binding checks; verify the correction before a new CODE marker."
+    }
+  ]
 }
