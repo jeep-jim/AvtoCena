@@ -86,7 +86,9 @@ test('ready cards do not wait for optional brand/model directories; exact select
   for(const failure of ['partial','stale','interrupted']){
    pageFlags={hasMore:true,scanLimited:true,[failure]:true};
    const failedNodes=walk(await mod.exports.AjesCatalog({params:{market:'japan',powerTo:'160',sort:'totalRubDesc',city:'Новокузнецк'}}));
-   assert.match(failedNodes.find(n=>n.props?.resultScope)?.props.resultError,/Не удалось обновить/,'empty failed selection activates retained results and retry');
+   const failedSidebar=failedNodes.find(n=>n.props?.resultScope);
+   assert.equal(failedSidebar?.props.resultError,'Повторить поиск','empty failed selection activates retained results with a neutral retry action');
+   assert.equal(failedSidebar?.props.recoveryPresentation,'japan','Japan recovery keeps technical failure copy out of customer messages');
   }
   pageFlags={hasMore:true,scanLimited:true};
   const scanning=walk(await mod.exports.AjesCatalog({params:{market:'japan',powerTo:'160',sort:'totalRubDesc',city:'Новокузнецк'}}));

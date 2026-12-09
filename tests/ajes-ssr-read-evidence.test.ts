@@ -103,13 +103,14 @@ test('invalid binding and malformed finite fields produce no forged receipt',()=
 
 test('actual AjesCatalog renders only the annotation on Japan main and retains initial failure receipts',async()=>{
   class Unavailable extends Error {reason:string;constructor(reason:string){super(reason);this.reason=reason;}}
-  const state:{value:any;error?:unknown;reads:number;Unavailable:typeof Unavailable;Refresh:typeof AjesCursorRefreshRequired}={value:null,reads:0,Unavailable,Refresh:AjesCursorRefreshRequired};
+  class InputError extends Error{};class FilterUnavailable extends Error{};
+  const state:{value:any;error?:unknown;reads:number;Unavailable:typeof Unavailable;Refresh:typeof AjesCursorRefreshRequired;Input:typeof InputError;Filter:typeof FilterUnavailable}={value:null,reads:0,Unavailable,Refresh:AjesCursorRefreshRequired,Input:InputError,Filter:FilterUnavailable};
   (globalThis as any).__japanSsrEvidenceFixture=state;
   const require=createRequire(import.meta.url);
   const mocks:Record<string,string>={
-    'ajes-catalog':"export class AjesFilterUnavailable extends Error{};export const readAjesCatalogPage=async()=>{const s=globalThis.__japanSsrEvidenceFixture;s.reads++;if(s.error)throw s.error;return s.value;};export const readAjesCountSummary=async()=>null;export const readAjesMakes=async()=>({makes:[]});",
+    'ajes-catalog':"export const AjesFilterUnavailable=globalThis.__japanSsrEvidenceFixture.Filter;export const readAjesCatalogPage=async()=>{const s=globalThis.__japanSsrEvidenceFixture;s.reads++;if(s.error)throw s.error;return s.value;};export const readAjesCountSummary=async()=>null;export const readAjesMakes=async()=>({makes:[]});",
     'ajes-client':"export const AjesUnavailable=globalThis.__japanSsrEvidenceFixture.Unavailable;",
-    'ajes-query':'export class AjesInputError extends Error{};export const AjesCursorRefreshRequired=globalThis.__japanSsrEvidenceFixture.Refresh;',
+    'ajes-query':'export const AjesInputError=globalThis.__japanSsrEvidenceFixture.Input;export const AjesCursorRefreshRequired=globalThis.__japanSsrEvidenceFixture.Refresh;',
     'DealerBrowsingContext':'export const DealerLink=()=>null;',
     'CatalogSelectionContext':'export const CatalogResultCountUpdate=()=>null;export const useCatalogLoadedCount=()=>null;export const useCatalogResultCount=()=>null;',
     'catalog-routes':"export const catalogSearchHeading=()=> 'Япония';",
@@ -126,14 +127,20 @@ test('actual AjesCatalog renders only the annotation on Japan main and retains i
     state.value={items:[],page:2,total:null,countSummary:null,hasMore:false,stale:true,partial:true,sourceReceipts:[receipt(3)],
       body:'PRIVATE_WHOLE_RESULT',sql:'SELECT PRIVATE_WHOLE_RESULT',nextCursor:null};
     const params={market:'japan',page:'2',after:'2.3'};
+    const nodesOf=(tree:any)=>{const nodes:any[]=[];const visit=(value:any)=>{if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object'){nodes.push(value);visit(value.props?.children);}};visit(tree);return nodes;};
+    const sidebarOf=(tree:any)=>nodesOf(tree).find(node=>node.props?.recoveryPresentation==='japan');
     const tree=await module.exports.AjesCatalog({params});
     assert.equal(tree.type,'main');assert.deepEqual(parse(tree.props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE]),
       {version:1,page:2,afterSha256:hash('2.3'),receipts:[receipt(3)],omitted:0});
     assert(!tree.props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE].includes('PRIVATE_WHOLE_RESULT'));
+    assert.equal(tree.props['data-japan-result-error'],'incomplete');
+    assert.equal(tree.props['data-japan-result-partial'],'true');assert.equal(tree.props['data-japan-result-stale'],'true');
+    assert.equal(sidebarOf(tree).props.resultError,'Повторить поиск');
     assert.equal((await module.exports.AjesCatalog({params,embedded:true})).props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE],undefined);
     state.error=Object.assign(new Unavailable('invalid_response'),{sourceReceipt:{...receipt(3),outcome:'unavailable'},body:'PRIVATE_EXCEPTION'});
     const failed=await module.exports.AjesCatalog({params});
     assert.equal(parse(failed.props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE]).receipts[0].outcome,'unavailable');
+    assert.equal(failed.props['data-japan-result-error'],'unavailable');assert.equal(sidebarOf(failed).props.resultError,'Повторить поиск');
     assert(!failed.props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE].includes('PRIVATE_EXCEPTION'));
     state.error=Error('PRIVATE_EXCEPTION');
     assert.deepEqual(parse((await module.exports.AjesCatalog({params})).props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE]).receipts,[]);
@@ -141,15 +148,24 @@ test('actual AjesCatalog renders only the annotation on Japan main and retains i
     state.error=new AjesCursorRefreshRequired();
     for(const pagination of [{page:'1'},{page:'2',after:'obsolete-cursor'}]){
       const reset=await module.exports.AjesCatalog({params:{market:'japan',city:'Новокузнецк',fuel:'petrol',powerTo:'160',...pagination}});
-      const nodes:any[]=[];const visit=(value:any)=>{if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object'){nodes.push(value);visit(value.props?.children);}};visit(reset);
-      const restart=nodes.find(node=>node.props?.children==='Открыть первую страницу');assert.ok(restart,'a mid-read epoch change on page one also has a real restart link');
-      const url=new URL(restart.props.href,'https://fixture.test');
+      const sidebar=sidebarOf(reset);assert.ok(sidebar?.props.recoveryHref,'a mid-read epoch change on page one passes a real restart URL to the active recovery panel');
+      const url=new URL(sidebar.props.recoveryHref,'https://fixture.test');
       assert.equal(url.pathname,'/cars');assert.equal(url.searchParams.get('market'),'japan');
       assert.equal(url.searchParams.get('city'),'Новокузнецк');assert.equal(url.searchParams.get('fuel'),'petrol');assert.equal(url.searchParams.get('powerTo'),'160');
       assert.equal(url.searchParams.has('after'),false);assert.equal(url.searchParams.has('page'),false);
-      assert.ok(nodes.some(node=>node.props?.resultError?.includes('выбранные фильтры сохранены')));
+      assert.equal(sidebar.props.resultError,'Обновить подборку');
+      assert.equal(reset.props['data-japan-result-error'],'refresh');assert.equal(reset.props['data-japan-refresh-required'],'true');
       assert.deepEqual(parse(reset.props[AJES_SSR_READ_EVIDENCE_ATTRIBUTE]).receipts,[]);
     }
     assert.equal(state.reads,6,'refresh UI adds no supplementary source read');
+    for(const [error,kind] of [[new Unavailable('visitor_restricted'),'unavailable'],[new InputError('PRIVATE_INPUT'),'input'],[new FilterUnavailable('PRIVATE_FILTER'),'filter']] as const){
+      state.error=error;
+      const failed=await module.exports.AjesCatalog({params:{market:'japan',drive:'awd',city:'Новокузнецк'}}),sidebar=sidebarOf(failed);
+      assert.equal(failed.props['data-japan-result-error'],kind);
+      assert.equal(sidebar.props.resultError,'Повторить поиск');assert.equal(sidebar.props.recoveryPresentation,'japan');
+      assert.equal(sidebar.props.recoveryHref,undefined,'a first-page retry keeps the current selected URL');
+      assert(!nodesOf(failed).some(node=>typeof node.props?.children==='string'&&/Источник|\bIP\b|недоступ|не удалось|PRIVATE_|не найдены/i.test(node.props.children)));
+    }
+    assert.equal(state.reads,9,'neutral recovery keeps exactly one existing page read per request');
   }finally{delete (globalThis as any).__japanSsrEvidenceFixture;}
 });

@@ -1,7 +1,7 @@
 name: Verify Japan drive candidate with actual browser components
 on:
   push:
-    branches: [work/japan-drive-20261208-v7-r2, fix/japan-drive-count-icon-20261209, fix/japan-drive-count-icon-v2-20261209]
+    branches: [work/japan-drive-20261208-v7-r2, fix/japan-drive-count-icon-20261209, fix/japan-drive-count-icon-v2-20261209, fix/japan-drive-page-fill-20261209, fix/japan-drive-page-fill-v2-20261209]
 permissions:
   contents: read
 concurrency:
@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository_id == '1289722938' && (github.ref == 'refs/heads/work/japan-drive-20261208-v7-r2' || github.ref == 'refs/heads/fix/japan-drive-count-icon-20261209' || github.ref == 'refs/heads/fix/japan-drive-count-icon-v2-20261209')
+    if: github.repository_id == '1289722938' && (github.ref == 'refs/heads/work/japan-drive-20261208-v7-r2' || github.ref == 'refs/heads/fix/japan-drive-count-icon-20261209' || github.ref == 'refs/heads/fix/japan-drive-count-icon-v2-20261209' || github.ref == 'refs/heads/fix/japan-drive-page-fill-20261209' || github.ref == 'refs/heads/fix/japan-drive-page-fill-v2-20261209')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -26,6 +26,10 @@ jobs:
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive*.test.ts tests/japan-chassis-drive.test.ts tests/ajes-admitted-pricing.test.ts tests/ajes-empty-page-validation.test.ts tests/ajes-query-stability.test.ts tests/ajes-saved-source-fields.test.ts tests/japan-default-fuel.test.ts tests/japan-source-selection.test.ts tests/catalog-multiselect.test.ts
       - name: Keep source count failures separate from available Japan cards
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-count-unavailable.test.ts tests/ajes-source-count.test.ts tests/ajes-source-count-display.test.ts tests/ajes-count-display.test.ts tests/ajes-catalog-count-continuation.test.ts tests/ajes-count-progressive.test.ts tests/japan-count-lifecycle.test.ts tests/ajes-catalog-failure-diagnostic.test.ts tests/japan-source-power.test.ts
+      - name: Check bounded page filling and neutral Japan recovery states
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-filtered-page.test.ts tests/ajes-model-recovery.test.ts tests/ajes-ssr-read-evidence.test.ts tests/ajes-catalog-progressive.test.ts
+      - name: Preserve real RSC credential isolation, retry and owner controls
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/ajes-settings-rsc.test.ts tests/ajes-critical-read-recovery.test.ts
       - name: Reproduce the reviewed chassis reference without network access
         run: |
           python3 -I -B scripts/encyclopedia/build-japan-drive-reference-20261208.py --check
@@ -49,6 +53,19 @@ jobs:
         run: node tests/browser/japan-drive-count.mjs
       - name: Preserve Japan shared links, chassis multiselect and both filter themes
         run: node tests/browser/japan-shared-links.mjs
+      - name: Prepare Next optional tracing peer for the offline page-fill fixture
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+      - name: Check actual Japan page filling and continuous card rows
+        run: JAPAN_PAGINATION24_REPORT=artifacts/ajes-pagination/browser-report.json node tests/browser/ajes-pagination.mjs
+      - name: Check Japan retry, retained cards and cursor navigation
+        run: CATALOG_NAVIGATION_RECOVERY_REPORT=artifacts/catalog-navigation-recovery/report.json node tests/browser/catalog-navigation-recovery.mjs
+      - name: Preserve neutral Japan recovery and neighboring market defaults
+        run: node tests/browser/catalog-resilience.mjs
       - name: Upload exact candidate browser reports and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -58,5 +75,8 @@ jobs:
             artifacts/japan-drive/**
             artifacts/japan-drive-count/**
             artifacts/japan-shared-links/**
+            artifacts/ajes-pagination/**
+            artifacts/catalog-navigation-recovery/**
+            artifacts/catalog-resilience/**
           if-no-files-found: error
           retention-days: 14
