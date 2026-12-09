@@ -20,7 +20,8 @@ test('compaction is at the ordinary server-to-client boundary, never inside sour
  const catalog=readFileSync('apps/web/components/catalog/CatalogContent.tsx','utf8');
  assert.match(catalog,/facets=\{catalogFilterFacetsForClient\(facets,initial\.stock==='green'\)\}/);
  const filters=readFileSync('apps/web/components/catalog/CatalogFilters.tsx','utf8');
- assert.match(filters,/sourceModels=auctionResults\|\|initial\.stock==="green"\?facets\?\.models:undefined/);
+ // Prepared Georgia already consumes its generation-bound source facets.
+ assert.ok(filters.includes('sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\\d*_[1-9]\\d*$/.test(initial.preparedCut||\'\')?facets?.models:undefined;'));
  for(const path of ['GreenCornerCatalog','AjesCatalog'])assert.doesNotMatch(readFileSync('apps/web/components/catalog/'+path+'.tsx','utf8'),/catalogFilterFacetsForClient/);
  const picker=readFileSync('apps/web/components/catalog/VehicleModelSearch.tsx','utf8');
  assert.match(picker,/if\(sourceOnly\|\|!contextual\|\|!open\|\|directory\)return/);

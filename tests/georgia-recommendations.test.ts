@@ -44,7 +44,7 @@ test('recommendation validation admits existing saved market cuts and preserves 
   const seen:any[]=[];const load=async(query:any)=>{seen.push(query);return {kind:'related'};};
   const get=createRecommendationsHandler({related:load,alternatives:load});
   const id='a'.repeat(24),city='Владивосток';
-  for(const market of ['korea','uae','georgia']){
+  for(const market of ['korea','uae','europe','green','georgia']){
     const preparedCut=`gen_${market}_32_1`;
     const response=await get(request({id,city,preparedCut,markets:'georgia,korea',totalRub:'1',sourceId:'private'}));
     assert.equal(response.status,200,market);
@@ -54,9 +54,7 @@ test('recommendation validation admits existing saved market cuts and preserves 
   for(const preparedCut of ['gen_georgia_0_1','gen_georgia_32_0','gen_georgia_32_1/../private','gen_georgia_32_1\n','gen_georgia_32_1_extra','gen_admin_32_1','gen_japan_32_1','gen_china_32_1']){
     assert.equal((await get(request({id,city,preparedCut}))).status,400,JSON.stringify(preparedCut));
   }
-  // The separate Green entry is unchanged by this Georgian correction.
-  assert.equal((await get(request({id,city,preparedCut:'gen_green_32_1'}))).status,400);
-  assert.equal(seen.length,3);
+  assert.equal(seen.length,5,'each supported prepared market reaches its existing loader once');
 });
 
 test('Georgia related endpoint returns its saved model and market cards with the exact city, cut and prices and no private fields',async t=>{

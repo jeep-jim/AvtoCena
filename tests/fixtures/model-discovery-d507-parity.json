@@ -1,0 +1,1832 @@
+{
+  "version": 1,
+  "kind": "model-discovery-d507-parity-v1",
+  "native": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "syntheticInputs": true,
+  "networkRequests": 0,
+  "args": {
+    "models": [
+      {
+        "make": "Toyota",
+        "model": "Yaris",
+        "aliases": [
+          "Ярис"
+        ],
+        "makeAliases": [
+          "Тойота"
+        ],
+        "popularityDecile": 1
+      },
+      {
+        "make": "Aixam",
+        "model": "Cross",
+        "aliases": [],
+        "makeAliases": [],
+        "popularityDecile": 1
+      },
+      {
+        "make": "Toyota",
+        "model": "Yaris Cross",
+        "aliases": [
+          "ヤリスクロス"
+        ],
+        "makeAliases": [],
+        "popularityDecile": 2
+      }
+    ],
+    "modelPairs": [
+      {
+        "make": "Toyota",
+        "model": "Yaris"
+      },
+      {
+        "make": "Toyota",
+        "model": "Yaris Cross"
+      },
+      {
+        "make": "Toyota",
+        "model": "Yaris L"
+      },
+      {
+        "make": "Toyota",
+        "model": "GR Yaris"
+      },
+      {
+        "make": "Aixam",
+        "model": "Cross"
+      },
+      {
+        "make": "Toyota",
+        "model": "Corolla Cross"
+      },
+      {
+        "make": "Citroen",
+        "model": "C3 Aircross"
+      },
+      {
+        "make": "Opel",
+        "model": "Crossland"
+      },
+      {
+        "make": "DS",
+        "model": "DS 3 Crossback"
+      },
+      {
+        "make": "Fixture Make",
+        "model": "InventoryOnly Cross"
+      },
+      {
+        "make": "Audi",
+        "model": "A2"
+      },
+      {
+        "make": "Audi",
+        "model": "A20"
+      },
+      {
+        "make": "BMW",
+        "model": "X5"
+      },
+      {
+        "make": "BMW",
+        "model": "X50"
+      }
+    ],
+    "pricingAsOf": "2026-12-09T07:17:32.992Z",
+    "deliveryCities": [
+      "Москва",
+      "Красноярск"
+    ],
+    "deliveryTariffVersion": "fixture-d507-frozen-tariff",
+    "deliveryQuoteStatuses": {
+      "Москва": "estimated",
+      "Красноярск": "estimated"
+    }
+  },
+  "rowInputs": [
+    {
+      "make": "Toyota",
+      "model": "Yaris Cross",
+      "year": 2024,
+      "color": "white",
+      "fuel": "petrol",
+      "bodyType": "suv",
+      "drive": "fwd",
+      "transmission": "automatic",
+      "powerHp": 120,
+      "utilizationPowerKw": 88.26
+    },
+    {
+      "make": "Toyota",
+      "model": "Yaris",
+      "year": 0,
+      "color": "",
+      "fuel": "",
+      "powerHp": null,
+      "engineCc": null,
+      "operational": {
+        "raw": {
+          "model": "Yaris L"
+        }
+      }
+    },
+    {
+      "make": "Audi",
+      "model": "A2",
+      "year": 2020,
+      "powerHp": 0,
+      "fuel": "petrol",
+      "auctionGrade": "4.5"
+    },
+    {
+      "make": "Tesla",
+      "model": "Model 3",
+      "year": 2023,
+      "powerHp": 999,
+      "fuel": "electric",
+      "utilizationPowerKw": null
+    },
+    {
+      "make": "Citroen",
+      "model": "C3 Aircross",
+      "year": 1900,
+      "powerHp": 900,
+      "fuel": "petrol",
+      "transmission": "manual"
+    }
+  ],
+  "markets": {
+    "china": {
+      "sourceFile": "scripts/catalog-next/query-semantics.mjs",
+      "sourceSha256": "b4a36c6d3ecd054d9d9db9ac7483ba5396f6865ca490435c45d7bdedced923dd",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/source-model-name.ts": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+        "apps/web/lib/catalog/vehicle-knowledge.ts": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "china-query-semantics-v1",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "market-origins-20261019-v5",
+        "models": [
+          {
+            "make": "Toyota",
+            "model": "Yaris",
+            "aliases": [
+              "Ярис"
+            ],
+            "makeAliases": [
+              "Тойота"
+            ],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross",
+            "aliases": [],
+            "makeAliases": [],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross",
+            "aliases": [
+              "ヤリスクロス"
+            ],
+            "makeAliases": [],
+            "popularityDecile": 2
+          }
+        ],
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "__unquoted__",
+            "city": ""
+          },
+          {
+            "key": "Владивосток",
+            "city": "Владивосток"
+          },
+          {
+            "key": "Уссурийск",
+            "city": "Уссурийск"
+          },
+          {
+            "key": "Хабаровск",
+            "city": "Хабаровск"
+          },
+          {
+            "key": "Благовещенск",
+            "city": "Благовещенск"
+          },
+          {
+            "key": "Чита",
+            "city": "Чита"
+          },
+          {
+            "key": "Улан-Удэ",
+            "city": "Улан-Удэ"
+          },
+          {
+            "key": "Иркутск",
+            "city": "Иркутск"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск"
+          },
+          {
+            "key": "Кемерово",
+            "city": "Кемерово"
+          },
+          {
+            "key": "Новокузнецк",
+            "city": "Новокузнецк"
+          },
+          {
+            "key": "Новосибирск",
+            "city": "Новосибирск"
+          },
+          {
+            "key": "Горно-Алтайск",
+            "city": "Горно-Алтайск"
+          },
+          {
+            "key": "Барнаул",
+            "city": "Барнаул"
+          },
+          {
+            "key": "Томск",
+            "city": "Томск"
+          },
+          {
+            "key": "Омск",
+            "city": "Омск"
+          },
+          {
+            "key": "Тюмень",
+            "city": "Тюмень"
+          },
+          {
+            "key": "Челябинск",
+            "city": "Челябинск"
+          },
+          {
+            "key": "Екатеринбург",
+            "city": "Екатеринбург"
+          },
+          {
+            "key": "Уфа",
+            "city": "Уфа"
+          },
+          {
+            "key": "Пермь",
+            "city": "Пермь"
+          },
+          {
+            "key": "Самара",
+            "city": "Самара"
+          },
+          {
+            "key": "Казань",
+            "city": "Казань"
+          },
+          {
+            "key": "Нижний Новгород",
+            "city": "Нижний Новгород"
+          },
+          {
+            "key": "Тверь",
+            "city": "Тверь"
+          },
+          {
+            "key": "Москва",
+            "city": "Москва"
+          },
+          {
+            "key": "Санкт-Петербург",
+            "city": "Санкт-Петербург"
+          },
+          {
+            "key": "Воронеж",
+            "city": "Воронеж"
+          },
+          {
+            "key": "Ростов-на-Дону",
+            "city": "Ростов-на-Дону"
+          },
+          {
+            "key": "Краснодар",
+            "city": "Краснодар"
+          },
+          {
+            "key": "Сочи",
+            "city": "Сочи"
+          },
+          {
+            "key": "Минеральные Воды",
+            "city": "Минеральные Воды"
+          },
+          {
+            "key": "Астрахань",
+            "city": "Астрахань"
+          }
+        ]
+      },
+      "receiptSha256": "96d5c07d5dae0868b2d724b861759a9abeb099d88b68dc6359623c714657453e",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120.0000612,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ]
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris l\"]"
+          ]
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ]
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ]
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ]
+        }
+      ]
+    },
+    "korea": {
+      "sourceFile": "scripts/catalog-next/korea-query-semantics.mjs",
+      "sourceSha256": "6b38106e4f11a55fecda2b891f186cd789f176256a325469748ea6157ff6c975",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/source-model-name.ts": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+        "apps/web/lib/catalog/vehicle-knowledge.ts": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "korea-query-semantics-v1",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "market-origins-20261019-v5",
+        "models": [
+          {
+            "make": "Toyota",
+            "model": "Yaris",
+            "aliases": [
+              "Ярис"
+            ],
+            "makeAliases": [
+              "Тойота"
+            ],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross",
+            "aliases": [],
+            "makeAliases": [],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross",
+            "aliases": [
+              "ヤリスクロス"
+            ],
+            "makeAliases": [],
+            "popularityDecile": 2
+          }
+        ],
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "__unquoted__",
+            "city": ""
+          },
+          {
+            "key": "Владивосток",
+            "city": "Владивосток"
+          },
+          {
+            "key": "Уссурийск",
+            "city": "Уссурийск"
+          },
+          {
+            "key": "Хабаровск",
+            "city": "Хабаровск"
+          },
+          {
+            "key": "Благовещенск",
+            "city": "Благовещенск"
+          },
+          {
+            "key": "Чита",
+            "city": "Чита"
+          },
+          {
+            "key": "Улан-Удэ",
+            "city": "Улан-Удэ"
+          },
+          {
+            "key": "Иркутск",
+            "city": "Иркутск"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск"
+          },
+          {
+            "key": "Кемерово",
+            "city": "Кемерово"
+          },
+          {
+            "key": "Новокузнецк",
+            "city": "Новокузнецк"
+          },
+          {
+            "key": "Новосибирск",
+            "city": "Новосибирск"
+          },
+          {
+            "key": "Горно-Алтайск",
+            "city": "Горно-Алтайск"
+          },
+          {
+            "key": "Барнаул",
+            "city": "Барнаул"
+          },
+          {
+            "key": "Томск",
+            "city": "Томск"
+          },
+          {
+            "key": "Омск",
+            "city": "Омск"
+          },
+          {
+            "key": "Тюмень",
+            "city": "Тюмень"
+          },
+          {
+            "key": "Челябинск",
+            "city": "Челябинск"
+          },
+          {
+            "key": "Екатеринбург",
+            "city": "Екатеринбург"
+          },
+          {
+            "key": "Уфа",
+            "city": "Уфа"
+          },
+          {
+            "key": "Пермь",
+            "city": "Пермь"
+          },
+          {
+            "key": "Самара",
+            "city": "Самара"
+          },
+          {
+            "key": "Казань",
+            "city": "Казань"
+          },
+          {
+            "key": "Нижний Новгород",
+            "city": "Нижний Новгород"
+          },
+          {
+            "key": "Тверь",
+            "city": "Тверь"
+          },
+          {
+            "key": "Москва",
+            "city": "Москва"
+          },
+          {
+            "key": "Санкт-Петербург",
+            "city": "Санкт-Петербург"
+          },
+          {
+            "key": "Воронеж",
+            "city": "Воронеж"
+          },
+          {
+            "key": "Ростов-на-Дону",
+            "city": "Ростов-на-Дону"
+          },
+          {
+            "key": "Краснодар",
+            "city": "Краснодар"
+          },
+          {
+            "key": "Сочи",
+            "city": "Сочи"
+          },
+          {
+            "key": "Минеральные Воды",
+            "city": "Минеральные Воды"
+          },
+          {
+            "key": "Астрахань",
+            "city": "Астрахань"
+          }
+        ]
+      },
+      "receiptSha256": "bd756299bc714eb2161f701344446330ae3a0863d88ffe3023a6c5954298dfe1",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120.0000612,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ]
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris\"]"
+          ]
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ]
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ]
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ]
+        }
+      ]
+    },
+    "uae": {
+      "sourceFile": "scripts/catalog-next/uae-query-semantics.mjs",
+      "sourceSha256": "be089bf79054c27bfcc372b8ab2e33223de027bf1a549f5dd435337be2591e82",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/source-model-name.ts": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+        "apps/web/lib/catalog/vehicle-knowledge.ts": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "uae-query-semantics-v1",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "market-origins-20261019-v5",
+        "models": [
+          {
+            "make": "Toyota",
+            "model": "Yaris",
+            "aliases": [
+              "Ярис"
+            ],
+            "makeAliases": [
+              "Тойота"
+            ],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross",
+            "aliases": [],
+            "makeAliases": [],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross",
+            "aliases": [
+              "ヤリスクロス"
+            ],
+            "makeAliases": [],
+            "popularityDecile": 2
+          }
+        ],
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "__unquoted__",
+            "city": "",
+            "status": "needs_quote"
+          },
+          {
+            "key": "Владивосток",
+            "city": "Владивосток",
+            "status": "estimated"
+          },
+          {
+            "key": "Уссурийск",
+            "city": "Уссурийск",
+            "status": "needs_quote"
+          },
+          {
+            "key": "Хабаровск",
+            "city": "Хабаровск",
+            "status": "estimated"
+          },
+          {
+            "key": "Благовещенск",
+            "city": "Благовещенск",
+            "status": "estimated"
+          },
+          {
+            "key": "Чита",
+            "city": "Чита",
+            "status": "estimated"
+          },
+          {
+            "key": "Улан-Удэ",
+            "city": "Улан-Удэ",
+            "status": "estimated"
+          },
+          {
+            "key": "Иркутск",
+            "city": "Иркутск",
+            "status": "estimated"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск",
+            "status": "estimated"
+          },
+          {
+            "key": "Кемерово",
+            "city": "Кемерово",
+            "status": "estimated"
+          },
+          {
+            "key": "Новокузнецк",
+            "city": "Новокузнецк",
+            "status": "estimated"
+          },
+          {
+            "key": "Новосибирск",
+            "city": "Новосибирск",
+            "status": "estimated"
+          },
+          {
+            "key": "Горно-Алтайск",
+            "city": "Горно-Алтайск",
+            "status": "estimated"
+          },
+          {
+            "key": "Барнаул",
+            "city": "Барнаул",
+            "status": "estimated"
+          },
+          {
+            "key": "Томск",
+            "city": "Томск",
+            "status": "estimated"
+          },
+          {
+            "key": "Омск",
+            "city": "Омск",
+            "status": "estimated"
+          },
+          {
+            "key": "Тюмень",
+            "city": "Тюмень",
+            "status": "estimated"
+          },
+          {
+            "key": "Челябинск",
+            "city": "Челябинск",
+            "status": "estimated"
+          },
+          {
+            "key": "Екатеринбург",
+            "city": "Екатеринбург",
+            "status": "estimated"
+          },
+          {
+            "key": "Уфа",
+            "city": "Уфа",
+            "status": "estimated"
+          },
+          {
+            "key": "Пермь",
+            "city": "Пермь",
+            "status": "estimated"
+          },
+          {
+            "key": "Самара",
+            "city": "Самара",
+            "status": "estimated"
+          },
+          {
+            "key": "Казань",
+            "city": "Казань",
+            "status": "estimated"
+          },
+          {
+            "key": "Нижний Новгород",
+            "city": "Нижний Новгород",
+            "status": "estimated"
+          },
+          {
+            "key": "Тверь",
+            "city": "Тверь",
+            "status": "estimated"
+          },
+          {
+            "key": "Москва",
+            "city": "Москва",
+            "status": "estimated"
+          },
+          {
+            "key": "Санкт-Петербург",
+            "city": "Санкт-Петербург",
+            "status": "estimated"
+          },
+          {
+            "key": "Воронеж",
+            "city": "Воронеж",
+            "status": "estimated"
+          },
+          {
+            "key": "Ростов-на-Дону",
+            "city": "Ростов-на-Дону",
+            "status": "estimated"
+          },
+          {
+            "key": "Краснодар",
+            "city": "Краснодар",
+            "status": "estimated"
+          },
+          {
+            "key": "Сочи",
+            "city": "Сочи",
+            "status": "estimated"
+          },
+          {
+            "key": "Минеральные Воды",
+            "city": "Минеральные Воды",
+            "status": "estimated"
+          },
+          {
+            "key": "Астрахань",
+            "city": "Астрахань",
+            "status": "estimated"
+          }
+        ]
+      },
+      "receiptSha256": "68d5ce5bc28b936fad06f46c9dc34e5204bc1540578ae3fddc4028609159ea1b",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120.0000612,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ]
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris\"]"
+          ]
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ]
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ]
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ]
+        }
+      ]
+    },
+    "europe": {
+      "sourceFile": "scripts/catalog-next/europe-query-semantics.mjs",
+      "sourceSha256": "73f4dc5fc7e62e3bb3296bba1154bceccb5daadf83cb59a8f8f7194a3ee65b87",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/source-model-name.ts": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+        "apps/web/lib/catalog/vehicle-knowledge.ts": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "europe-query-semantics-v1",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "market-origins-20261019-v5",
+        "models": [
+          {
+            "make": "Toyota",
+            "model": "Yaris",
+            "aliases": [
+              "Ярис"
+            ],
+            "makeAliases": [
+              "Тойота"
+            ],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross",
+            "aliases": [],
+            "makeAliases": [],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross",
+            "aliases": [
+              "ヤリスクロス"
+            ],
+            "makeAliases": [],
+            "popularityDecile": 2
+          }
+        ],
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "__unquoted__",
+            "city": "",
+            "status": "needs_quote"
+          },
+          {
+            "key": "Владивосток",
+            "city": "Владивосток",
+            "status": "estimated"
+          },
+          {
+            "key": "Уссурийск",
+            "city": "Уссурийск",
+            "status": "needs_quote"
+          },
+          {
+            "key": "Хабаровск",
+            "city": "Хабаровск",
+            "status": "estimated"
+          },
+          {
+            "key": "Благовещенск",
+            "city": "Благовещенск",
+            "status": "estimated"
+          },
+          {
+            "key": "Чита",
+            "city": "Чита",
+            "status": "estimated"
+          },
+          {
+            "key": "Улан-Удэ",
+            "city": "Улан-Удэ",
+            "status": "estimated"
+          },
+          {
+            "key": "Иркутск",
+            "city": "Иркутск",
+            "status": "estimated"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск",
+            "status": "estimated"
+          },
+          {
+            "key": "Кемерово",
+            "city": "Кемерово",
+            "status": "estimated"
+          },
+          {
+            "key": "Новокузнецк",
+            "city": "Новокузнецк",
+            "status": "estimated"
+          },
+          {
+            "key": "Новосибирск",
+            "city": "Новосибирск",
+            "status": "estimated"
+          },
+          {
+            "key": "Горно-Алтайск",
+            "city": "Горно-Алтайск",
+            "status": "estimated"
+          },
+          {
+            "key": "Барнаул",
+            "city": "Барнаул",
+            "status": "estimated"
+          },
+          {
+            "key": "Томск",
+            "city": "Томск",
+            "status": "estimated"
+          },
+          {
+            "key": "Омск",
+            "city": "Омск",
+            "status": "estimated"
+          },
+          {
+            "key": "Тюмень",
+            "city": "Тюмень",
+            "status": "estimated"
+          },
+          {
+            "key": "Челябинск",
+            "city": "Челябинск",
+            "status": "estimated"
+          },
+          {
+            "key": "Екатеринбург",
+            "city": "Екатеринбург",
+            "status": "estimated"
+          },
+          {
+            "key": "Уфа",
+            "city": "Уфа",
+            "status": "estimated"
+          },
+          {
+            "key": "Пермь",
+            "city": "Пермь",
+            "status": "estimated"
+          },
+          {
+            "key": "Самара",
+            "city": "Самара",
+            "status": "estimated"
+          },
+          {
+            "key": "Казань",
+            "city": "Казань",
+            "status": "estimated"
+          },
+          {
+            "key": "Нижний Новгород",
+            "city": "Нижний Новгород",
+            "status": "estimated"
+          },
+          {
+            "key": "Тверь",
+            "city": "Тверь",
+            "status": "estimated"
+          },
+          {
+            "key": "Москва",
+            "city": "Москва",
+            "status": "estimated"
+          },
+          {
+            "key": "Санкт-Петербург",
+            "city": "Санкт-Петербург",
+            "status": "estimated"
+          },
+          {
+            "key": "Воронеж",
+            "city": "Воронеж",
+            "status": "estimated"
+          },
+          {
+            "key": "Ростов-на-Дону",
+            "city": "Ростов-на-Дону",
+            "status": "estimated"
+          },
+          {
+            "key": "Краснодар",
+            "city": "Краснодар",
+            "status": "estimated"
+          },
+          {
+            "key": "Сочи",
+            "city": "Сочи",
+            "status": "estimated"
+          },
+          {
+            "key": "Минеральные Воды",
+            "city": "Минеральные Воды",
+            "status": "estimated"
+          },
+          {
+            "key": "Астрахань",
+            "city": "Астрахань",
+            "status": "estimated"
+          }
+        ]
+      },
+      "receiptSha256": "786b28b3b226b7d63cff970367b1eeb5b35ebf800d98f429a639171da2f2768b",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120.0000612,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ]
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris\"]"
+          ]
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ]
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ]
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ]
+        }
+      ]
+    },
+    "green": {
+      "sourceFile": "scripts/catalog-next/green-query-index.mjs",
+      "sourceSha256": "1202cfc3d63419582259ee160b18adcda8731bb8be6471b0f2d894807530b3a8",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/calculated-price.ts": "c412bf2b34a4dca7f7f0ef3ced111f26ca5fbffc88af75107713ae5edb0fbe15",
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d",
+        "apps/web/lib/catalog/engine-input.ts": "a3901997be2f7bd4fedf9ceabde7518921d9768948ef1aa9499b3e7c9464eafd",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "green-query-semantics-v1",
+        "market": "green",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "fixture-d507-frozen-tariff",
+        "defaultOrder": "year-desc-id-v1",
+        "priceSemantics": "green-saved-card-city-price-v1",
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "Москва",
+            "city": "Москва",
+            "status": "estimated"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск",
+            "status": "estimated"
+          },
+          {
+            "key": "__unquoted__",
+            "city": "",
+            "status": "needs_quote"
+          }
+        ]
+      },
+      "receiptSha256": "3e011a53f41f3226d4a272fd523b130ad74101cc8b7760c82f9050237baab398",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ],
+          "searchText": "toyota yaris cross 2024"
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris\"]"
+          ],
+          "searchText": "toyota yaris 0"
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ],
+          "searchText": "audi a2 2020"
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 999,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ],
+          "searchText": "tesla model 3 2023"
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ],
+          "searchText": "citroen c3 aircross 1900"
+        }
+      ]
+    },
+    "georgia": {
+      "sourceFile": "scripts/catalog-next/georgia-query-index.mjs",
+      "sourceSha256": "0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135",
+      "dependencyHashes": {
+        "apps/web/lib/catalog/calculated-price.ts": "c412bf2b34a4dca7f7f0ef3ced111f26ca5fbffc88af75107713ae5edb0fbe15",
+        "apps/web/lib/catalog/catalog-color-index.ts": "12a575d6dc0410aa2582c05e1598a22fa4e536d481497b9227de16715bb0d7a6",
+        "apps/web/lib/catalog/pickup-body.ts": "a7d5ec6dcdd70650e0bc5506dcb2d6b638fc0c85dac03b142c6893cb45e6bab3",
+        "apps/web/lib/catalog/japan-export-restriction.ts": "d6cdfe3e35ba078be0881a258a2f4da75f37f72fdea3e2116cd8b80ede6dccd4",
+        "apps/web/lib/catalog/model-filter.ts": "af9e10df321800e8250fdd5b52e995437ff70dfd55e3d05fa9856103a39ef6a6",
+        "apps/web/lib/catalog/source-model-name.ts": "70795690956e434d1d62cccc720c80263ad1df8fdad6ff8a55882ce9a696fe8c",
+        "apps/web/lib/catalog/vehicle-knowledge.ts": "163b1b432ce8501dd4a95d65d382901754bb2db0f6ee66542c80470019b65205",
+        "apps/web/lib/catalog/city-delivery.ts": "8c826521e3e3cb3c8eb63a57e5b44b2a19ac4a2b20e40e7db80f3969f091d3d1",
+        "apps/web/lib/catalog/catalog-sort.ts": "e99ab8ee7ee1efd6a90bc8b09e882d59ee11f09961106e70919923b9e3bcac7d",
+        "apps/web/lib/catalog/display-order.ts": "0904108109bafcea4b03466856572ce6ed8404fb5c5e84156155076996290d23",
+        "apps/web/lib/catalog/power-mix.ts": "75815fb1dd47ccaf51827ab9071d5363fd154498fef24959812e3146c4f2417f"
+      },
+      "receipt": {
+        "version": 1,
+        "kind": "georgia-query-semantics-v1",
+        "market": "georgia",
+        "minimumYear": 2015,
+        "defaultOrder": "runtime-display-price-power-freshness-id-v1",
+        "priceSemantics": "georgia-saved-card-city-price-v1",
+        "pricingAsOf": "2026-12-09T07:17:32.992Z",
+        "deliveryTariffVersion": "fixture-d507-frozen-tariff",
+        "models": [
+          {
+            "make": "Toyota",
+            "model": "Yaris",
+            "aliases": [
+              "Ярис"
+            ],
+            "makeAliases": [
+              "Тойота"
+            ],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross",
+            "aliases": [],
+            "makeAliases": [],
+            "popularityDecile": 1
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross",
+            "aliases": [
+              "ヤリスクロス"
+            ],
+            "makeAliases": [],
+            "popularityDecile": 2
+          }
+        ],
+        "modelPairs": [
+          {
+            "make": "Toyota",
+            "model": "Yaris"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Yaris L"
+          },
+          {
+            "make": "Toyota",
+            "model": "GR Yaris"
+          },
+          {
+            "make": "Aixam",
+            "model": "Cross"
+          },
+          {
+            "make": "Toyota",
+            "model": "Corolla Cross"
+          },
+          {
+            "make": "Citroen",
+            "model": "C3 Aircross"
+          },
+          {
+            "make": "Opel",
+            "model": "Crossland"
+          },
+          {
+            "make": "DS",
+            "model": "DS 3 Crossback"
+          },
+          {
+            "make": "Fixture Make",
+            "model": "InventoryOnly Cross"
+          },
+          {
+            "make": "Audi",
+            "model": "A2"
+          },
+          {
+            "make": "Audi",
+            "model": "A20"
+          },
+          {
+            "make": "BMW",
+            "model": "X5"
+          },
+          {
+            "make": "BMW",
+            "model": "X50"
+          }
+        ],
+        "cities": [
+          {
+            "key": "Москва",
+            "city": "Москва",
+            "status": "estimated"
+          },
+          {
+            "key": "Красноярск",
+            "city": "Красноярск",
+            "status": "estimated"
+          },
+          {
+            "key": "__unquoted__",
+            "city": "",
+            "status": "needs_quote"
+          }
+        ]
+      },
+      "receiptSha256": "d552063b22b638076d3dc290da64831484a22343ee6fe47ea4d5064e19725795",
+      "rowKeys": [
+        {
+          "make": "toyota",
+          "color": "белый",
+          "fuel": "petrol",
+          "bodyType": "suv",
+          "transmission": "automatic",
+          "drive": "fwd",
+          "auctionGrade": "",
+          "filterPowerHp": 120.0000612,
+          "modelTerms": [
+            "[\"toyota\",\"yaris cross\"]"
+          ]
+        },
+        {
+          "make": "toyota",
+          "color": "",
+          "fuel": "",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"toyota\",\"yaris\"]"
+          ]
+        },
+        {
+          "make": "audi",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "4.5",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"audi\",\"a2\"]"
+          ]
+        },
+        {
+          "make": "tesla",
+          "color": "",
+          "fuel": "electric",
+          "bodyType": "",
+          "transmission": "",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": null,
+          "modelTerms": [
+            "[\"tesla\",\"model 3\"]"
+          ]
+        },
+        {
+          "make": "citroen",
+          "color": "",
+          "fuel": "petrol",
+          "bodyType": "",
+          "transmission": "manual",
+          "drive": "",
+          "auctionGrade": "",
+          "filterPowerHp": 900,
+          "modelTerms": [
+            "[\"citroen\",\"c3 aircross\"]"
+          ]
+        }
+      ]
+    }
+  }
+}

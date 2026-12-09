@@ -202,6 +202,18 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
  const sourceQuery=query.drive?{...query,pageSize:sourcePageSize}:query;
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
+ // Broad AWD membership is already decided before previews. Price only the
+ // visible page after its cursor consumes the prior prefix and retains a tail.
+ const deferBroadDrivePricing=query.drive==='awd'&&!filter.priceFilter&&!filter.powerFilter
+  &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','view'].includes(key));
+ const priceMatched=async(items:Awaited<ReturnType<typeof readAjesPublic>>['items'])=>{
+  // Only newly attested auction cards need the existing delivered-preview path.
+  // Leave unmatched supplier rows on their current inexpensive path.
+  const matched=items.filter(v=>{if(v.powerHp!=null&&hasEncyclopediaCalculationEvidence(v))return true;try{const parameters=japanPreviewParameters(v);return parameters.powerHp!=null||parameters.vehicleCategory==='N1';}catch{return false;}});
+  if(!matched.length)return items;
+  const updated=new Map((await applyAjesAdmittedPricingBatch(matched)).map(v=>[v.id,v]));
+  return items.map(v=>updated.get(v.id)||v);
+ };
  measure?.('query-resolution',performance.now()-resolveStarted);
  const startedAt=Date.now();
  const countStarted=performance.now();
@@ -242,12 +254,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   pipelineStage='pricing';
   let priced=page.items;
   if(filter.priceFilter)priced=await pricingContext!.run(()=>pricingContext!.price(page.items));
-  else {
-   // Only newly attested auction cards need the existing delivered-preview path.
-   // Leave unmatched supplier rows on their current inexpensive path.
-   const matched=page.items.filter(v=>{if(v.powerHp!=null&&hasEncyclopediaCalculationEvidence(v))return true;try{const parameters=japanPreviewParameters(v);return parameters.powerHp!=null||parameters.vehicleCategory==='N1';}catch{return false;}});
-   if(matched.length){const updated=new Map((await applyAjesAdmittedPricingBatch(matched)).map(v=>[v.id,v]));priced=page.items.map(v=>updated.get(v.id)||v);}
-  }
+  else if(!deferBroadDrivePricing)priced=await priceMatched(page.items);
   await checkEvidence();
   pipelineStage='admission_conversion';
   if(powerBefore)priced=priced.map(offer=>safePublicPricing(offer));
@@ -279,6 +286,18 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});
+ if(deferBroadDrivePricing&&page.items.length){
+  const membershipBefore=new Map(page.items.map(offer=>[offer.id,filter.matches(offer)]));
+  await checkEvidence();
+  const pricingStarted=performance.now();
+  pipelineStage='pricing';
+  const priced=await priceMatched(page.items);
+  await checkEvidence();
+  if(priced.length!==page.items.length||priced.some(offer=>!offer||membershipBefore.get(offer.id)!==filter.matches(offer)))
+   throw new AjesCursorRefreshRequired();
+  measure?.('pricing',performance.now()-pricingStarted);
+  page.items=priced;
+ }
  pipelineStage='projection';
  const observedAt=page.observedAt??first!.observedAt;
  const completePage=!page.partial&&!page.stale&&!page.interrupted&&!page.scanLimited;

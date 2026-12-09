@@ -9,6 +9,7 @@ import {canonicalCatalogBrand} from "@/lib/catalog/brands";
 import {loadModelSuggestions} from "@/lib/catalog/model-suggestion-loader";
 import {modelDirectoryMarkets} from "@/lib/catalog/market-selection";
 import {matchesCatalogModel} from "@/lib/catalog/model-filter";
+import {catalogTypedModelSelection} from "@/lib/catalog/catalog-model-text-selection";
 
 type ModelSuggestion = {
   id?: string;
@@ -63,7 +64,7 @@ export function japanTypedModelSelection(query:string,items:ModelSuggestion[],mu
     // A4 AVANT or a normalized-equal Ａ４/A 4 spelling. Those suggestions must
     // not change the literal family used by incomplete-directory fallback.
     if(items.some(item=>matchesCatalogModel(item.model,name,item.make)))return japanModelCaseKey(name);
-    return typedModelSelection(name,items,false,complete);
+    return catalogTypedModelSelection(name,items,false,complete).model;
   }).filter(Boolean))].join(multiple?'|':'');
 }
 
@@ -249,7 +250,9 @@ export function VehicleModelSearch({
     if(japaneseAuctions)return japanSourceModelOptions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(sourceSearch?.(searchQuery,make)||[])]);
     const local=sourceSearch?mergeModelSuggestions(inventory?.(searchQuery,make)||[],mergeModelSuggestions(sourceSearch(searchQuery,make),sourceOnly?[]:directory?.(searchQuery,make)||[],searchQuery),searchQuery):contextual?mergeModelSuggestions(inventory?.(searchQuery,make)||[],directory?.(searchQuery,make)||[],searchQuery):remoteItems.map(item=>({...item,aliases:item.aliases||[]}));
     const merged=mergeModelSuggestions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(stockDirectory?.(searchQuery,make)||[])],local,searchQuery);
-    return contextual?groupFilterModels(merged):merged;
+    // A typed family must expose its distinct model names, including Cross/L
+    // variants. The merge above already removes normalized-equal duplicates.
+    return contextual&&!searchQuery.trim()?groupFilterModels(merged):merged;
   },[sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
   useEffect(()=>setVisibleCount(60),[searchQuery,make]);
   const [open, setOpen] = useState(false);
@@ -418,11 +421,20 @@ export function VehicleModelSearch({
     });
   };
 
-  const typedSelection = () => japaneseAuctions?japanTypedModelSelection(query,items,multiple,make,supplierLoading===0&&!supplierError&&supplierResult.key===supplierKey&&supplierResult.complete):typedModelSelection(query, items, multiple, contextual);
+  const directoryComplete=japaneseAuctions?supplierLoading===0&&!supplierError&&supplierResult.key===supplierKey&&supplierResult.complete:!searching&&!suggestionError;
+  const typedSelection = () => japaneseAuctions?japanTypedModelSelection(query,items,multiple,make,directoryComplete):contextual?catalogTypedModelSelection(query,items,multiple,directoryComplete,multiple?selectedModels:[]).model:typedModelSelection(query, items, multiple, false);
+  const typedMake = (selection:string) => {
+    if(!contextual)return typedModelMake(selection,items);
+    // A leading Japanese make is explicit input. It still has to come from
+    // the selected make or this source's actual model directory.
+    const names=(multiple?query.split(','):[query]).map(value=>value.trim()).filter(Boolean);
+    if(japaneseAuctions&&names.length&&names.every(name=>japanModelText(name,items,make)!==name))return japanTypedModelMake(selection,items,query);
+    return catalogTypedModelSelection(query,items,multiple,directoryComplete,multiple?selectedModels:[]).make;
+  };
   const applyTypedModel = () => {
     const typed=typedSelection();
     const next=mobile&&multiple?[...new Set([...selectedModels,...typed.split("|").filter(Boolean)])].join("|"):typed;
-    if(!make){const inferred=japaneseAuctions?japanTypedModelMake(next,items,query):typedModelMake(next,items);if(inferred)onMakeChange?.(inferred);}
+    if(!make){const inferred=typedMake(next);if(inferred)onMakeChange?.(inferred);}
     onValueChange?.(next);
     setQuery(multiple ? next.split("|").join(", ") : next);
     setOpen(false);
@@ -497,11 +509,11 @@ export function VehicleModelSearch({
         if (event.key !== "Enter") return;
         event.preventDefault();
         if (multiple) { applyTypedModel(); return; }
-        if(japaneseAuctions){
-          // Enter applies free text through the same family parser as Apply.
-          // Clicking an explicit source option still uses its literal spelling.
+        if(contextual){
+          // Enter and Apply share discovery semantics. Explicit option clicks
+          // still use the selected make and literal model.
           const model=typedSelection();
-          choose({make:make||japanTypedModelMake(model,items,query),model},true);
+          choose({make:make||typedMake(model),model},true);
         }else if (exact) choose(exact, true);
         else { setOpen(false); input.current?.blur(); submitRef.current?.({make, model:japaneseAuctions?query.trim():clean(query)}); }
       }}

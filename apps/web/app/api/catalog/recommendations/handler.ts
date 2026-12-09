@@ -17,7 +17,7 @@ export function createRecommendationsHandler(loaders:Loaders,maxConcurrent=2) {
       ||(id&&!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(id))
       ||markets?.some(market=>!MARKETS.has(market))
       ||(city!==undefined&&(city.length>100||/[\x00-\x1f]/.test(city)))
-      ||(preparedCut!==undefined&&(!/^gen_(?:korea|uae|georgia)_[1-9]\d*_[1-9]\d*$/.test(preparedCut)||/[\x00-\x1f]/.test(preparedCut))))return response({error:'invalid_query'},400);
+      ||(preparedCut!==undefined&&(!/^gen_(?:korea|uae|europe|green|georgia)_[1-9]\d*_[1-9]\d*$/.test(preparedCut)||/[\x00-\x1f]/.test(preparedCut))))return response({error:'invalid_query'},400);
     if(request.signal.aborted)return response({error:'request_cancelled'},408);
     if(active>=maxConcurrent)return response({error:'recommendations_busy'},503);
     active++;
