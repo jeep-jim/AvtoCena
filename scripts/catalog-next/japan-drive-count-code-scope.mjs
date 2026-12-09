@@ -20,7 +20,7 @@ export const JAPAN_DRIVE_COUNT_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "cd44410b0301f43c7800c5f50cf25ccb7fe9c67ef2dfaae68a61a126d04f2fe8",
     "afterMode": "100644",
-    "afterSha256": "4e36eb39203e29e8b50bf91bdf6581a97fe0fee52d561286c37053e5e5c5dc77"
+    "afterSha256": "f59578e99f5699f072ed46ff039e0824d30c64e75be9d2b28fd7581d43b85329"
   },
   {
     "path": "apps/web/components/catalog/CatalogCard.tsx",
@@ -119,6 +119,13 @@ export const JAPAN_DRIVE_COUNT_REVIEWED_FILES=Object.freeze([
     "beforeSha256": "755a0f25de90509bb23ac2f6ddfb821077013954f4efb8884917c762a2c961f5",
     "afterMode": "100644",
     "afterSha256": "94ea250b6bc384432280f5bf32605ace6c91c3c1c0d8465a3d425c129195acfa"
+  },
+  {
+    "path": "tests/japan-source-power.test.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "28d1d64f76aa5b9d8ab1f286cd72abf18f280fd1cff71c2f7517ca54d60949e1",
+    "afterMode": "100644",
+    "afterSha256": "bffc7ae1a7b72d0769c62ff348c6a2507e2087032c62564af9fee92dd7bc2cd1"
   }
 ]);
 export const JAPAN_DRIVE_COUNT_REQUIRED_PATHS=Object.freeze([
@@ -136,17 +143,18 @@ export const JAPAN_DRIVE_COUNT_REQUIRED_PATHS=Object.freeze([
   "tests/ajes-source-count.test.ts",
   "tests/browser/japan-drive-count-fixture.tsx",
   "tests/browser/japan-drive-count.mjs",
-  "tests/japan-count-lifecycle.test.ts"
+  "tests/japan-count-lifecycle.test.ts",
+  "tests/japan-source-power.test.ts"
 ]);
 export const JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF=Object.freeze({
   "version": 1,
   "kind": "japan-drive-count-source-v1",
   "retainedRuntime": "8f04ee098658b4c0930f3c47e69a23040a8af462",
-  "runtimeSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
-  "runtimeTree": "8fd61983bb354110cc877dc6220df35e1bc5cc31",
-  "runtimeDiffSha256": "b83d8adc5b72265b7a41c2c0db1e38b6862fef7538b3374ab19342776d537282",
-  "manifestSha256": "50d8231be1694124f7a9cdffaee7234bd939022c4e4bedd8d5da9618c1e2c262",
-  "files": 15
+  "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+  "runtimeTree": "6bf127fe2e950022ab0827ad425acb79845d3261",
+  "runtimeDiffSha256": "762d80554e431eaf10d634a40d3fa268677736550dabcbafdabda9502f902efa",
+  "manifestSha256": "e98df120dbc410fb798eb271e6ea5dcc7070025ed503b4c8f57798b6771ac117",
+  "files": 16
 });
 export const JAPAN_DRIVE_COUNT_CODE_PATHS=Object.freeze(JAPAN_DRIVE_COUNT_REVIEWED_FILES.map(row=>row.path).sort());
 export const JAPAN_DRIVE_COUNT_PRICING_ORIGINALS=Object.freeze({...JAPAN_DRIVE_PRICING_ORIGINALS,

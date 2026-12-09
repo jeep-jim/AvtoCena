@@ -34,13 +34,13 @@ function host(kind,rows=[]){const result=spawnSync('python3',['-I','-B','-c',pyt
  {encoding:'utf8',timeout:20000,input:JSON.stringify({kind,rows,plan:{...plan,...binding},oracle:binding.oracleSha256})});
  assert.equal(result.status,0,result.stderr||result.stdout);return JSON.parse(result.stdout);}
 
-test('count and icon release binds exactly one fifteen-file child while preserving accepted drive and pricing identities',()=>{
+test('count and icon release binds exactly one sixteen-file child while preserving accepted drive and pricing identities',()=>{
  assert.equal(japanDriveCountBindingReady(),true);assert.equal(isJapanDriveCountProfile(plan),true);
  assert.equal(isGeorgiaLocalProfile(plan),true);assert.equal(isJapanDriveProfile(retained),true);
  assert.equal(isJapanDriveProfile(plan),false);assert.equal(isJapanDriveCountProfile(retained),false);
  assert.equal(exact.retainedRuntime,'8f04ee098658b4c0930f3c47e69a23040a8af462');
  assert.equal(accepted.runtimeSha,exact.retainedRuntime);assert.equal(accepted.runtimeTree,'113d4413d87795460f98605664c27cbcfd0233ef');
- assert.equal(exact.files,15);assert.equal(files.length,15);
+ assert.equal(exact.files,16);assert.equal(files.length,16);
  assert.equal(createHash('sha256').update(JSON.stringify(files)).digest('hex'),exact.manifestSha256);
  assert.deepEqual(georgiaLocalExactSourceProof(plan),exact);assert.deepEqual(georgiaLocalRetainedServingPlan(plan),retained);
  assert.deepEqual(georgiaLocalProtectedExceptions(plan),[]);assert.deepEqual(georgiaLocalPricingExceptions(plan),[]);

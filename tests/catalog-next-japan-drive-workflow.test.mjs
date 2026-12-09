@@ -6,6 +6,10 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_RUNTIME,japanDriveBindingReady}
  from '../scripts/catalog-next/japan-drive-code-scope.mjs';
+import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,isJapanDriveCountProfile}
+ from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
+import {runJapanSharedLinksLiveRuntimeFixture}
+ from '../scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
 const gitBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
 function step(source,name){const start=source.indexOf('      - name: '+name+'\n');assert(start>=0,name);
@@ -60,6 +64,15 @@ test('completed cleanup CI remains exact and future host changes are still cover
  assert.match(await read('.github/workflows/verify-china-photo-code.yml'),/^      - scripts\/catalog-next\/release-host\.py$/m);
  assert.equal(gitBlob(await read('.github/workflows/china-release123-cleanup.yml')),'1e3dacd3174a68a76af47873e6fb3c2fc7c0e7fe');
  assert.equal(gitBlob(await read('scripts/catalog-next/release123-cleanup-entry.mjs')),'1c50e7dd197934c4c09b80fbd0e76624c42f6851');
+});
+
+test('pressure fixture accepts the selected drive-count successor and still rejects a different runtime checkout',async()=>{
+ const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
+ assert.equal(isJapanDriveCountProfile(plan),true);
+ await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:await fs.realpath(root)}}),{
+  name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,
+  expected:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha,operator:'strictEqual',
+ });
 });
 
 test('pressure fixture passes the selected source through its real setup call to the loopback health response',async()=>{

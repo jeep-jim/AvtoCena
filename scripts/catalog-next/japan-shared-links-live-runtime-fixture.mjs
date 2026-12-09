@@ -1,4 +1,4 @@
-import {isJapanSharedLinksFamilyProfile,japanSharedLinksFamilyExactSourceProof} from './japan-drive-code-scope.mjs';
+import {isJapanSharedLinksFamilyProfile,galleryJapanSharedLinksExactSourceProof as japanSharedLinksFamilyExactSourceProof} from './georgia-gallery-code-scope.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {existsSync,readFileSync} from 'node:fs';

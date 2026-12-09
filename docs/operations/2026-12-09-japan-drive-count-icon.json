@@ -3,12 +3,12 @@
   "kind": "japan-drive-count-icon-followup-v1",
   "status": "prepared_not_installed",
   "productionAcceptance": false,
-  "runtimeSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
-  "runtimeTree": "8fd61983bb354110cc877dc6220df35e1bc5cc31",
+  "runtimeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+  "runtimeTree": "6bf127fe2e950022ab0827ad425acb79845d3261",
   "retainedRuntime": "8f04ee098658b4c0930f3c47e69a23040a8af462",
-  "runtimeDiffSha256": "b83d8adc5b72265b7a41c2c0db1e38b6862fef7538b3374ab19342776d537282",
-  "reviewedManifestSha256": "50d8231be1694124f7a9cdffaee7234bd939022c4e4bedd8d5da9618c1e2c262",
-  "changedFiles": 15,
+  "runtimeDiffSha256": "762d80554e431eaf10d634a40d3fa268677736550dabcbafdabda9502f902efa",
+  "reviewedManifestSha256": "e98df120dbc410fb798eb271e6ea5dcc7070025ed503b4c8f57798b6771ac117",
+  "changedFiles": 16,
   "behavior": {
     "positiveSourceCandidateTotalForDrive": "null at the API, heading, filter context and client cache boundaries",
     "exactCounts": "Preserve proven exact source zero and the locally matched count of one fresh complete short source response; existing completeness guards remain required.",
@@ -16,7 +16,71 @@
     "previewIcon": "shared SpecIcon drive in Japan grid and list cards",
     "preserved": "accepted drive classifier and cursor continuation, supplier IP/quotas/freshness, pricing, encyclopedia, Georgia galleries and saved generations"
   },
-  "nativeCi": {
+  "localVerification": {
+    "focusedTests": {
+      "passed": 80,
+      "failed": 0
+    },
+    "webTypecheck": "passed",
+    "engineTypecheck": "passed",
+    "independentRuntimeReview": "approved; no concrete blocker",
+    "broadNpmTest": "Stopped after encountering three historical failures. The same three files on unchanged accepted 8f04 reproduce 29 pass and 3 fail; no full-suite success is claimed.",
+    "historicalFailureFiles": [
+      "tests/ajes-census.test.ts",
+      "tests/autocatalog-ui.test.ts",
+      "tests/autopapa-georgia-current-parser-20260812.test.ts"
+    ],
+    "selectedRuntimeFirstRun": {
+      "runtimeSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
+      "tests": 1271,
+      "passed": 1270,
+      "failed": 1,
+      "reason": "The old restricted-zero fixture included local drive among source SQL restrictions; corrected by separately checking the real complete zero proof for AWD/FWD/RWD and retaining all other restricted-source assertions."
+    },
+    "sourcePowerFinal": {
+      "tests": 46,
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0
+    },
+    "runtimeCodeUnchangedFromF48": true,
+    "v2DeltaFromF48": [
+      ".github/workflows/verify-japan-drive-native.yml",
+      "tests/japan-source-power.test.ts"
+    ]
+  },
+  "controllerCiAttempts": [
+    {
+      "runId": 48192062733,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48192062733",
+      "controllerSha": "869a04478f4a1296b967c942667dffd726cba283",
+      "conclusion": "failure",
+      "controllerTests": {
+        "tests": 8133,
+        "passed": 8100,
+        "failed": 0,
+        "historicalSkipped": 33
+      },
+      "exactCandidateCheckout": "passed",
+      "sharedLinksBrowser": "passed on clean f48: 10 cases and 8 PNGs",
+      "failure": "The subsequent controller pressure fixture imported the historical drive-family router and rejected the new exact f48 profile with fixture_exact_profile before starting its scenarios.",
+      "productionAcceptance": false
+    }
+  ],
+  "koreaContinuityCi": {
+    "runId": 48192062775,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48192062775",
+    "controllerSha": "869a04478f4a1296b967c942667dffd726cba283",
+    "firstAttempt": "failed during the checkout/install command; only a sanitized category was exported, so the original leaf cause remains unknown",
+    "unchangedSecondAttempt": "success; all steps passed",
+    "sourceGuardReplay": "1243 actual Git calls passed against the exact three historical/current refs; this separate local replay did not reproduce the original network or npm install"
+  },
+  "limits": [
+    "No exact global drive census is introduced; the source query does not count the local drive selection.",
+    "Controlled browser fixtures use synthetic listing identities and source totals; live acceptance is still required after installation.",
+    "The prior visitor_restricted supplier response is not declared fixed by this count/icon change."
+  ],
+  "previousNativeCi": {
     "runId": 48190814415,
     "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48190814415",
     "headSha": "f48b188b5e1f88597531ac90d148bf1bf015ef43",
@@ -35,20 +99,18 @@
     "countIconBrowserCases": 11,
     "sharedLinksBrowserCases": 10,
     "countIconChecksPassed": 8,
-    "viewports": [390, 1280],
+    "viewports": [
+      390,
+      1280
+    ],
     "productionAcceptance": false
   },
-  "localVerification": {
-    "focusedTests": {"passed": 80, "failed": 0},
-    "webTypecheck": "passed",
-    "engineTypecheck": "passed",
-    "independentRuntimeReview": "approved; no concrete blocker",
-    "broadNpmTest": "Stopped after encountering three historical failures. The same three files on unchanged accepted 8f04 reproduce 29 pass and 3 fail; no full-suite success is claimed.",
-    "historicalFailureFiles": ["tests/ajes-census.test.ts", "tests/autocatalog-ui.test.ts", "tests/autopapa-georgia-current-parser-20260812.test.ts"]
-  },
-  "limits": [
-    "No exact global drive census is introduced; the source query does not count the local drive selection.",
-    "Controlled browser fixtures use synthetic listing identities and source totals; live acceptance is still required after installation.",
-    "The prior visitor_restricted supplier response is not declared fixed by this count/icon change."
-  ]
+  "nativeCi": {
+    "runId": 48194543611,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48194543611",
+    "headSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "status": "completed",
+    "productionAcceptance": false,
+    "conclusion": "success"
+  }
 }
