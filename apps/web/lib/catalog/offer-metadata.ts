@@ -7,6 +7,7 @@ import {encodeShareDraft,decodeShareDraft} from './offer-share';
 import type {Metadata} from 'next';
 import {readOfferDetailForPage} from './offer-page-data';
 import {getSavedOfferCalculation} from './saved-offer-calculation';
+import {getPreparedSavedCalculation} from './prepared-saved-calculation';
 import {resolveOfferDisplay} from './offer-display-data';
 import {offerPath,offerRouteId} from './offer-url';
 import {offerShareTitle,offerShareUrl} from './offer-share';
@@ -36,16 +37,17 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  const detail=await readOfferDetailForPage(id,!Boolean(q.calculation||q.estimate||q.modificationId||safePower),{market:q.market,city:q.city,preparedCut:q.preparedCut});
  const stored=detail.offer;
  if(!stored)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:true}};
- const [display,saved,client]=await Promise.all([resolveOfferDisplay(stored,safePower,q.modificationId||''),detail.prepared?Promise.resolve(null):getSavedOfferCalculation(stored),q.calculation?getSavedOfferCalculation(stored,q.calculation):Promise.resolve(null)]);
+ const [display,saved,client]=await Promise.all([resolveOfferDisplay(stored,safePower,q.modificationId||''),detail.prepared?getPreparedSavedCalculation(stored,q.city??stored.deliveryCity??''):getSavedOfferCalculation(stored),q.calculation?getSavedOfferCalculation(stored,q.calculation):Promise.resolve(null)]);
  const explicit=q.estimate?await sharedOfferScenario(stored,q.estimate):null;
- const automatic=!(detail.prepared&&(isGreenCornerOffer(stored)||hasPreparedGeorgiaPresentation(stored)))&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
+ const automatic=!detail.prepared&&!client&&!saved&&display.sellerPricing&&!display.selectionRequired ? await sharedOfferScenario(stored,encodeShareDraft(offerParameterDraft(display.offer,display.raw))) : null;
  const scenario=explicit||client||saved||automatic;
  const {offer,raw,pricedOffer,visibleRub,sellerPricing,selectionRequired}=display;
  const presented=presentCatalogOffer(raw);
- const totalRub=scenario?.calculation.totalRub || (sellerPricing?null:visibleRub);
+ const totalRub=scenario?scenario.calculation?.totalRub||null:(sellerPricing?null:visibleRub);
  const title=offerShareTitle({title:presented.title,year:scenario?.draft.year||offer.year,engineCc:scenario?.draft.engineCc||offer.engineCc,fuel:scenario?.draft.fuel||offer.fuel,totalRub});
  const description=`${scenario?.draft.deliveryCity?`Доставка: ${scenario.draft.deliveryCity}. `:''}Фотографии, характеристики и состав стоимости — в карточке автомобиля.`;
  const query=new URLSearchParams();for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer'] as const)if(q[key])query.set(key,q[key]!);
+ if(detail.prepared)for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
  if(stored.market==='georgia'){
   for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
   const prepared=detail.prepared?(stored as any).preparedGeorgiaSelection:null;

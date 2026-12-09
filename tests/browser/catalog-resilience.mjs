@@ -49,5 +49,47 @@ try{for(const width of [390,1440]){
  await page.getByRole('button',{name:'Повторить',exact:true}).click();await page.getByText('Машина 2',{exact:false}).waitFor();
  await page.getByRole('button',{name:'Другой каталог'}).click();assert.equal(await page.locator('article').count(),0,'never show another catalog or dealer snapshot');
  await page.getByRole('button',{name:'Пустой успешный поиск'}).click();await page.getByText('Совпадений нет',{exact:false}).waitFor();assert.equal(await page.locator('[data-catalog-unavailable]').count(),0);
- assert.deepEqual(errors,[]);await page.screenshot({path:`${out}/${width}-empty.png`});await page.close();
+ assert.deepEqual(errors,[]);await page.screenshot({path:`${out}/${width}-empty.png`});
+ // Japan keeps the same retained-query/expiry/retry mechanics with neutral
+ // actions. The neighboring market's existing copy and lead flow above stay intact.
+ const japanQuery=new URLSearchParams({market:'japan',page:'5',city:'Новокузнецк',drive:'awd',dealer:'example'});
+ const japanUrl='http://127.0.0.1:'+server.address().port+'/?'+japanQuery;
+ const neutralCopy=async()=>{
+  assert.doesNotMatch(await page.locator('body').innerText(),/Источник|\bIP\b|недоступ|не удалось|не загрузилась|не соответствует|Цены и наличие|ошибк/i);
+  assert.equal(await page.getByText('Совпадений нет',{exact:false}).count(),0,'a failed request cannot become a successful empty selection');
+ };
+ await page.goto(japanUrl);await page.getByText('Машина 1',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Выбрать',exact:true}).click();
+ await page.getByLabel('Марка').selectOption('Hyundai');
+ await page.locator('[data-catalog-unavailable][data-catalog-recovery-presentation="japan"]').waitFor();
+ await neutralCopy();await page.getByText('Выбрано',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-catalog-retained="true"] article').count(),1);
+ assert.equal(await page.locator('.ac-pagination').isVisible(),false);assert.equal(await page.locator('.ac-catalog-more').isVisible(),false);
+ const japanRecovery=page.getByRole('navigation',{name:'Восстановление страницы каталога'});
+ const japanBack=new URL(await japanRecovery.getByRole('link',{name:'Предыдущая страница',exact:true}).getAttribute('href'),'http://local');
+ assert.equal(japanBack.searchParams.get('page'),'4');
+ for(const key of ['city','drive','dealer'])assert.equal(japanBack.searchParams.get(key),japanQuery.get(key));
+ await japanRecovery.getByRole('button',{name:'Повторить поиск',exact:true}).click();
+ await page.getByText('Машина 2',{exact:false}).waitFor();assert.equal(page.url(),new URL(japanUrl).href);
+ assert.equal(await page.locator('[data-catalog-unavailable]').count(),0);
+ await page.getByLabel('Марка').selectOption('Все');await page.getByRole('heading',{name:'Обновить подборку',exact:true}).waitFor();
+ await page.clock.fastForward(120001);assert.equal(await page.locator('article').count(),0);await neutralCopy();
+ assert.equal(await page.locator('[data-catalog-unavailable]').count(),1,'expired retained cards keep the failure marker');
+ assert.equal(await page.locator('[data-catalog-help-form]').count(),0);
+ await page.getByRole('button',{name:'Повторить поиск',exact:true}).click();await page.getByText('Машина 2',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Другой каталог'}).click();assert.equal(await page.locator('article').count(),0);await neutralCopy();
+ await page.getByRole('button',{name:'Пустой успешный поиск'}).click();await page.getByText('Совпадений нет',{exact:false}).waitFor();
+ assert.equal(await page.locator('[data-catalog-unavailable]').count(),0);
+ japanQuery.set('page','2');japanQuery.set('after','obsolete-cursor');
+ await page.goto('http://127.0.0.1:'+server.address().port+'/?'+japanQuery);
+ await page.getByText('Машина 1',{exact:false}).waitFor();await page.getByLabel('Марка').selectOption('Hyundai');
+ await neutralCopy();
+ const reset=page.getByRole('status').getByRole('link',{name:'Обновить подборку',exact:true});
+ const resetUrl=new URL(await reset.getAttribute('href'),'http://local');
+ assert.equal(resetUrl.searchParams.has('after'),false);assert.equal(resetUrl.searchParams.has('page'),false);
+ for(const key of ['market','city','drive','dealer'])assert.equal(resetUrl.searchParams.get(key),japanQuery.get(key));
+ assert.equal(await japanRecovery.getByRole('link',{name:'Предыдущая страница',exact:true}).count(),0,'a cursor selection cannot invent a previous offset');
+ await reset.click();await page.getByText('Машина 1',{exact:false}).waitFor();
+ assert.equal(new URL(page.url()).searchParams.has('after'),false);assert.equal(await page.locator('[data-catalog-unavailable]').count(),0);
+ assert.deepEqual(errors,[]);await page.screenshot({path:`${out}/${width}-japan-recovered.png`});await page.close();
 }console.log('Catalog failure/retry, selected filters, retained state, expiry, scope isolation and real empty results; independent generic lead form, retry/idempotency and home/catalog links PASS desktop/mobile');}finally{await browser.close();server.close();}

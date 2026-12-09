@@ -13,17 +13,23 @@ const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value))
  */
 export async function readFilteredAjesPage<T>(options:{
  // Legacy count hints remain accepted, but never control traversal or its budget.
- startedAt?:number; page:number; pageSize:number; after?:unknown; sourceTotal?:number;
+ startedAt?:number; page:number; pageSize:number; sourcePageSize?:number; after?:unknown; sourceTotal?:number;
  read:(page:number)=>Promise<SourcePage<T>>; now?:()=>number;
  minimumReads?:1|2; cursorKey?:string; itemKey?:(item:T)=>string;fillRequestedPage?:boolean;
  sourceSelection?:AjesSourceSelection;sourceSelectionMode?:'literal';
 }) {
  const {pageSize,read}=options,now=options.now??Date.now,started=options.startedAt??now();
+ const sourcePageSize=options.sourcePageSize??pageSize;
+ if(!Number.isSafeInteger(sourcePageSize)||sourcePageSize<1||sourcePageSize>48)throw new AjesInputError();
  const sourceScoped=options.sourceSelection!==undefined;
  if(options.sourceSelectionMode!==undefined&&(!sourceScoped||options.sourceSelectionMode!=='literal'))throw new AjesInputError();
  if(sourceScoped)(options.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql)(options.sourceSelection!);
  const bound=options.cursorKey!==undefined&&options.itemKey!==undefined;
- const queryHash=bound?digest([pageSize,options.cursorKey]):undefined;
+ if(sourcePageSize!==pageSize){
+  if(!bound)throw new AjesInputError();
+  if(options.page!==1&&(options.after===undefined||options.after===''))throw new AjesCursorRefreshRequired();
+ }
+ const queryHash=bound?digest(sourcePageSize===pageSize?[pageSize,options.cursorKey]:[pageSize,options.cursorKey,sourcePageSize]):undefined;
  let sourcePage=options.page,skip=0,expectedMembership:string|undefined;
  if(options.after!==undefined&&options.after!==''){
   const after=String(options.after);
@@ -39,9 +45,10 @@ export async function readFilteredAjesPage<T>(options:{
    // always carry the current query and accepted-membership binding.
    const legacy=/^([1-9]\d{0,6})\.(\d{1,2})$/.exec(after);
    if(!legacy)throw new AjesInputError();
+   if(sourcePageSize!==pageSize)throw new AjesCursorRefreshRequired();
    sourcePage=Number(legacy[1]);skip=Number(legacy[2]);
   }
-  if(sourcePage>1_000_000||skip>=pageSize)throw new AjesInputError();
+  if(sourcePage>1_000_000||skip>=sourcePageSize)throw new AjesInputError();
  }
  const items:T[]=[];
  let exhausted=false,partial=false,stale=false,reads=0,interrupted=false,halted=false;
@@ -62,14 +69,14 @@ export async function readFilteredAjesPage<T>(options:{
   }
   reads++;
   membership=bound?digest([result.received,result.items.map(options.itemKey!)]):undefined;
-  if(expectedMembership!==undefined&&membership!==expectedMembership)throw new AjesInputError();
+  if(expectedMembership!==undefined&&membership!==expectedMembership)throw new AjesCursorRefreshRequired();
   expectedMembership=undefined;
   const time=typeof result.observedAt==='string'?Date.parse(result.observedAt):NaN;
   if(Number.isFinite(time)&&time<observedTime){observedTime=time;observedAt=result.observedAt;}
   partial ||= Boolean(result.partial);stale ||= Boolean(result.stale);
   const available=result.items.slice(skip),take=Math.min(pageSize-items.length,available.length);
   items.push(...available.slice(0,take));skip+=take;
-  const atEnd=result.received<pageSize;
+  const atEnd=result.received<sourcePageSize;
   if(skip>=result.items.length){sourcePage++;skip=0;membership=undefined;exhausted=atEnd;}
   // A partial fallback cannot establish a subsequent source offset or a true
   // end. The UI retries the current visible batch instead of crawling it.
@@ -107,16 +114,18 @@ export function ajesPowerEvidenceEpoch(value:{runtimeSha:unknown;editorialRevisi
 /** Check the local epoch before model/make resolution can read the source.
  * Old mixed-power cursors are not positions in the new two-pass sequence.
  */
-export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;after?:unknown;evidenceEpoch:string;partitioned?:boolean}) {
+export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;sourcePageSize?:number;after?:unknown;evidenceEpoch:string;partitioned?:boolean}) {
+ const sourcePageSize=options.sourcePageSize??options.pageSize;
  if(!hash64(options.evidenceEpoch)||!Number.isSafeInteger(options.page)||options.page<1||options.page>1_000_000
-  ||!Number.isSafeInteger(options.pageSize)||options.pageSize<1||options.pageSize>48)throw new AjesInputError();
+  ||!Number.isSafeInteger(options.pageSize)||options.pageSize<1||options.pageSize>48
+  ||!Number.isSafeInteger(sourcePageSize)||sourcePageSize<1||sourcePageSize>48)throw new AjesInputError();
  if(options.after===undefined||options.after===''){
   if(options.page!==1)throw new AjesCursorRefreshRequired();
   return;
  }
  if(typeof options.after!=='string'||options.after.length>320)throw new AjesCursorRefreshRequired();
  const position=powerPosition(options.after);
- if(!position||position.sourcePage>1_000_000||position.skip>options.pageSize||position.page!==options.page
+ if(!position||position.sourcePage>1_000_000||position.skip>sourcePageSize||position.page!==options.page
   ||position.epoch!==options.evidenceEpoch||(position.skip===0)!==(position.membership==='-')
   ||options.partitioned!==undefined&&options.partitioned!==Boolean(position.lane))throw new AjesCursorRefreshRequired();
 }
@@ -128,7 +137,7 @@ export function assertAjesPowerCursorEpoch(options:{page:number;pageSize:number;
  * its membership. Only fresh, complete source exhaustion can start U.
  */
 export async function readPowerOrderedAjesPage<T>(options:{
- startedAt?:number;page:number;pageSize:number;after?:unknown;evidenceEpoch:string;cursorKey:string;
+ startedAt?:number;page:number;pageSize:number;sourcePageSize?:number;after?:unknown;evidenceEpoch:string;cursorKey:string;
  read:(page:number,phase:PowerPhase,lane?:AjesSourceBodyPartitionLane)=>Promise<SourcePage<T>>;known:(item:T)=>boolean;itemKey:(item:T)=>string;
  // Legacy count hints cannot skip a phase or extend the shared read budget.
  now?:()=>number;minimumReads?:1|2;fillRequestedPage?:boolean;knownTotal?:number;
@@ -138,12 +147,14 @@ export async function readPowerOrderedAjesPage<T>(options:{
  if(partitioned&&!options.sourceSelection?.power)throw new AjesInputError();
  assertAjesPowerCursorEpoch({...options,partitioned});
  const {pageSize,read}=options,now=options.now??Date.now,started=options.startedAt??now();
+ const sourcePageSize=options.sourcePageSize??pageSize;
  const sourceScoped=options.sourceSelection!==undefined;
  if(options.sourceSelectionMode!==undefined&&(!sourceScoped||options.sourceSelectionMode!=='literal'))throw new AjesInputError();
  if(sourceScoped)(options.sourceSelectionMode==='literal'?japanLiteralSourceSelectionSql:japanSourceSelectionSql)(options.sourceSelection!,'k');
  if(partitioned)japanBodyPartitionSql(options.sourceBodyPartition!,'p');
- const queryHash=partitioned?digest([pageSize,options.cursorKey,'japan-known-before-unknown-partition-v1',options.sourceBodyPartition])
-  :digest([pageSize,options.cursorKey,'japan-known-before-unknown-v1']);
+ const sourceSizeBinding=sourcePageSize===pageSize?[]:[sourcePageSize];
+ const queryHash=partitioned?digest([pageSize,options.cursorKey,'japan-known-before-unknown-partition-v1',options.sourceBodyPartition,...sourceSizeBinding])
+  :digest([pageSize,options.cursorKey,'japan-known-before-unknown-v1',...sourceSizeBinding]);
  let phase:PowerPhase='k',sourcePage=1,skip=0,expectedMembership:string|undefined;
  let lane:AjesSourceBodyPartitionLane|undefined=partitioned?'p':undefined;
  if(options.after){
@@ -180,7 +191,7 @@ export async function readPowerOrderedAjesPage<T>(options:{
   if(result.partial||result.stale||!Number.isFinite(time))break;
   if(skip>=selected.length){
    skip=0;membership=undefined;
-   if(result.received<pageSize){
+   if(result.received<sourcePageSize){
     if(lane==='p'){lane='t';sourcePage=1;}
     else if(phase==='k'){phase='u';sourcePage=1;if(partitioned)lane='p';}
     else{exhausted=true;break;}

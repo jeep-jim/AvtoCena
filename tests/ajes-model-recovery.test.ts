@@ -144,7 +144,9 @@ test('pipe selections preserve their other source model and the legacy-only look
  for(const query of [{...legacy,make:'BMW'},{...legacy,make:'Mazda,Toyota'},
   {...legacy,model:'CX-3'},{...legacy,model:'MAZDA3'},{...legacy,model:'AXELA'}])
   await resolveAjesQueryModels(query,directory([...matched,...excluded]),forbidIdentity);
- await resolveAjesQueryModels({...legacy,make:undefined},async()=>{assert.fail('the unchanged make-free path does not read a directory');},forbidIdentity);
+ let makeFreeReads=0;
+ await resolveAjesQueryModels({...legacy,make:undefined},async()=>{makeFreeReads++;return {models:[...matched,...excluded].map(model=>({model}))};},forbidIdentity);
+ assert.equal(makeFreeReads,1,'make-free discovery uses the existing directory without inferring a Mazda identity');
 });
 
 test('empty or unrelated source directories never invent a MAZDA3 option or substitute AXELA',async()=>{
@@ -167,8 +169,8 @@ test('a stale legacy directory preserves known model names without claiming the 
 
 test('Audi A4 keeps every observed body and spelling across the bounded family SQL path',async()=>{
  const names=['A4',...Array.from({length:21},(_,i)=>'A4 AVANT VERSION '+i),
-  'A4-AVANT','A4L','A 4 ALLROAD','Ａ４ CABRIOLET'];
- const excluded=['A40','A40 AVANT','RS4','OTHER A4'];
+  'A4-AVANT','A4L','A 4 ALLROAD','Ａ４ CABRIOLET','OTHER A4'];
+ const excluded=['A40','A40 AVANT','RS4'];
  const input={table:'stats',make:'AUDI',model:'A4',page:1,pageSize:48};
  const result=await resolveAjesQueryModels(input,directory([...names,...excluded]),forbidIdentity);
  assert.equal(result.modelDirectoryUnavailable,false);
@@ -183,8 +185,8 @@ test('Audi A4 keeps every observed body and spelling across the bounded family S
 });
 
 test('large observed source spellings compact literal prefixes without dropping more than twenty aliases',async()=>{
- const names=['A4',...['A  4','A4-AVANT','Ａ４','A4L'].flatMap(prefix=>Array.from({length:21},(_,i)=>prefix+' VERSION '+i))];
- const excluded=['A40','A4L2','RS4','OTHER A4'];
+ const names=['A4',...['A  4','A4-AVANT','Ａ４','A4L'].flatMap(prefix=>Array.from({length:21},(_,i)=>prefix+' VERSION '+i)),'OTHER A4'];
+ const excluded=['A40','A4L2','RS4'];
  const result=await resolveAjesQueryModels({table:'stats',make:'AUDI',model:'A4',page:1,pageSize:48},directory([...names,...excluded]),forbidIdentity);
  assert.equal(result.modelDirectoryUnavailable,false);
  const db=database([...names,...excluded],'AUDI');
@@ -365,7 +367,8 @@ test('the actual append client and rendered controls retain the partial selectio
  const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const html=renderToStaticMarkup(createElement(mod.exports.CatalogLoadMore,{query:params,initialPage:1,initialTotal:null,
   initialCount:first.items.length,initialCards:null,initialIncomplete:first.partial,initialHasMore:first.hasMore,initialNextCursor:first.nextCursor}));
- assert.match(html,/Показана часть автомобилей/);assert.match(html,/aria-label="Показать ещё"/);
+ assert.doesNotMatch(html,/Показана часть автомобилей|Полный список пока недоступен/);
+ assert.match(html,/data-catalog-incomplete="true"/);assert.match(html,/aria-label="Показать ещё"/);
  assert.ok(html.includes('after='+first.nextCursor));assert.doesNotMatch(html,/Вы посмотрели все доступные предложения/);
  let requests=0;
  t.mock.method(globalThis,'fetch',async(input:any)=>{

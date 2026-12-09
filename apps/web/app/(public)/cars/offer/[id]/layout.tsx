@@ -19,10 +19,11 @@ export default async function OfferLayout({ children, params }: { children: Reac
   const storedOffer = detail.offer;
   const preparedGreen = verifiedPreparedGreenDetail(detail);
   const preparedGeorgia = verifiedPreparedGeorgiaDetail(detail);
-  // This layout has no searchParams. The leaf emits the selected Green or Georgia quote;
-  // reading the ID-only mutable saved record here would start a fresh calculation.
-  const offer = storedOffer && !(preparedGreen || preparedGeorgia) ? normalizeVehicleOfferSpecs(storedOffer) : null;
-  const saved = storedOffer && !(preparedGreen || preparedGeorgia) ? await getSavedOfferCalculation(storedOffer) : null;
+  // This layout has no city/cut searchParams. The leaf emits every prepared
+  // quote and saved edit; the ID-only legacy getter would recalculate fresh FX.
+  const prepared=detail.prepared===true||preparedGreen||preparedGeorgia;
+  const offer = storedOffer && !prepared ? normalizeVehicleOfferSpecs(storedOffer) : null;
+  const saved = storedOffer && !prepared ? await getSavedOfferCalculation(storedOffer) : null;
   const structuredData = offer ? offerStructuredData(offer) : null;
   if (saved && structuredData) {
     structuredData.vehicleModelDate = saved.draft.year;

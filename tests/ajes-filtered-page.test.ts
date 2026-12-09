@@ -100,6 +100,52 @@ test('a mixed page retains the oldest source observation and every stale/partial
  assert.equal(result.items.length,24);assert.equal(result.nextCursor,null);
 });
 
+test('48-row source batches fill 24-card pages and preserve every unused match',async()=>{
+ for(const length of [25,26,47,48,79]){
+  const all=Array.from({length},(_,i)=>String(i)),calls:number[]=[];
+  const base={pageSize:24,sourcePageSize:48,cursorKey:'drive:awd:raw48',itemKey:(id:string)=>id,
+   read:async(page:number)=>{calls.push(page);const items=all.slice((page-1)*48,page*48);return {items,received:items.length};}};
+  const seen:string[]=[];let after:string|undefined;
+  for(let page=1;page<=4;page++){
+   const result=await readFilteredAjesPage({...base,page,after});
+   assert.deepEqual(result.items,all.slice((page-1)*24,page*24));seen.push(...result.items);
+   if(page===1)assert.match(result.nextCursor!,/^j1\.1\.24\.2\./);
+   if(!result.hasMore){assert.equal(result.nextCursor,null);break;}
+   after=result.nextCursor??undefined;
+  }
+  assert.deepEqual(seen,all);assert.equal(new Set(seen).size,length);
+  assert.ok(calls.every(page=>page<=Math.floor(length/48)+1));
+ }
+});
+
+test('larger source batches fill a sparse requested page within the same eight-read limit',async()=>{
+ const calls:number[]=[];
+ const result=await readFilteredAjesPage({page:1,pageSize:24,sourcePageSize:48,fillRequestedPage:true,
+  cursorKey:'drive:awd:sparse',itemKey:(id:string)=>id,read:async(page:number)=>{
+   calls.push(page);return {items:Array.from({length:page%2?5:4},(_,i)=>page+'/'+i),received:48};
+  }});
+ assert.equal(result.items.length,24);assert.deepEqual(calls,[1,2,3,4,5,6]);
+ assert.equal(result.scanLimited,false);assert.match(result.nextCursor!,/^j1\.6\.1\.2\./);
+ const sparse=await readFilteredAjesPage({page:1,pageSize:24,sourcePageSize:48,fillRequestedPage:true,
+  cursorKey:'drive:awd:rare',itemKey:(id:string)=>id,read:async(page:number)=>({items:[String(page)],received:48})});
+ assert.equal(sparse.reads,8);assert.equal(sparse.items.length,8);assert.equal(sparse.scanLimited,true);
+ assert.equal(sparse.hasMore,true);assert.match(sparse.nextCursor!,/^j1\.9\.0\.2\./);
+});
+
+test('different source width requires a bound continuation and rejects changes before consuming rows',async()=>{
+ let calls=0,changed=false;
+ const base={pageSize:24,sourcePageSize:48,cursorKey:'drive:awd:raw48',itemKey:(id:string)=>id,
+  read:async()=>{calls++;return {items:Array.from({length:48},(_,i)=>String(changed?47-i:i)),received:48};}};
+ const first=await readFilteredAjesPage({...base,page:1}),before=calls;
+ for(const patch of [{page:2},{page:2,after:'1.24'},{page:2,after:first.nextCursor,sourcePageSize:24},
+  {page:2,after:first.nextCursor,cursorKey:'drive:fwd:raw48'},{page:1,cursorKey:undefined,itemKey:undefined}])
+  await assert.rejects(readFilteredAjesPage({...base,...patch}),/ajes_invalid_query/);
+ assert.equal(calls,before);
+ changed=true;
+ await assert.rejects(readFilteredAjesPage({...base,page:2,after:first.nextCursor}),AjesCursorRefreshRequired);
+ assert.equal(calls,before+1,'membership is checked on the same partly consumed source page');
+});
+
 const epoch=ajesPowerEvidenceEpoch({runtimeSha:'1'.repeat(40),editorialRevision:'editorial-1',calculationDigest:null});
 const observedAt='2026-11-27T10:00:00.000Z';
 type PowerRow={id:string;known:boolean};
@@ -108,6 +154,20 @@ const powerOptions={pageSize:24,evidenceEpoch:epoch,cursorKey:'japan|petrol|160|
  itemKey:(row:PowerRow)=>row.id,known:(row:PowerRow)=>row.known,now:()=>0};
 const partitionOptions={...powerOptions,sourceSelection:{version:1 as const,power:{to:160,models:[],ids:[],ownerModels:[]}},
  sourceSelectionMode:'literal' as const,sourceBodyPartition:{version:1 as const,registryDigest:'b'.repeat(64),chassisCodes:['GACHZ']}};
+
+test('power ordering retains raw48 remainders and changes phase only after actual source exhaustion',async()=>{
+ const all=powerRows(1,79),expected=[...all.filter(row=>row.known),...all.filter(row=>!row.known)];
+ const base={...powerOptions,sourcePageSize:48,fillRequestedPage:true,
+  read:async(page:number)=>{const items=all.slice((page-1)*48,page*48);return {items,received:items.length,observedAt};}};
+ const seen:PowerRow[]=[];let after:string|undefined;
+ for(let page=1;page<=4;page++){
+  const result=await readPowerOrderedAjesPage({...base,page,after});seen.push(...result.items);
+  assert.equal(result.items.length,page===4?7:24);assert.ok(result.reads<=8);
+  if(page===4){assert.equal(result.hasMore,false);assert.equal(result.nextCursor,null);}
+  after=result.nextCursor??undefined;
+ }
+ assert.deepEqual(seen,expected);assert.equal(new Set(seen.map(row=>row.id)).size,79);
+});
 
 test('partitioned power uses one eight-read budget and visits all known lanes before any unknown lane',async()=>{
  const calls:string[]=[];

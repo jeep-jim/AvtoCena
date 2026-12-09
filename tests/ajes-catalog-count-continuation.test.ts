@@ -16,8 +16,8 @@ const summary=(total:number,upperBound=true,tag='a')=>({total,upperBound,stale:f
 // Exercise the actual catalog-page function with controlled source/count
 // adapters. No application bootstrap, supplier request or copied reader logic.
 function fixture(){
- const state={count:null as any,countReads:0,reads:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
-  pricingDigest:'price-1',source:async(page:number):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
+ const state={count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
+  pricingDigest:'price-1',source:async(page:number,_size=24):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{}),...(params.drive?{drive:String(params.drive)}:{})});
  const bindings={
@@ -33,7 +33,7 @@ function fixture(){
   resolvedCatalogQuery:async(key:string)=>({query:query(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),
   ajesSourceScopeSupportsExactCount:(q:any)=>state.scopeComplete&&!q.drive,parseCatalogSort:(value?:string)=>value?value.split(','):[],
   readAjesCountSummary:async()=>{state.countReads++;if(state.count===null)throw new AjesUnavailable('count_unavailable');return state.count;},
-  readAjesPublic:async(q:{page:number;sort?:string})=>{state.reads.push(q.page);state.sourceSorts.push(q.sort);return state.source(q.page);},
+  readAjesPublic:async(q:{page:number;pageSize:number;sort?:string})=>{state.reads.push(q.page);state.sourceWidths.push(q.pageSize);state.sourceSorts.push(q.sort);return state.source(q.page,q.pageSize);},
   safePublicPricing:(row:Row)=>row,hasEncyclopediaCalculationEvidence:()=>false,japanPreviewParameters:()=>({}),
   applyAjesAdmittedPricingBatch:async(items:Row[])=>items,readFilteredAjesPage,readPowerOrderedAjesPage,
   sortCatalogRows:(items:Row[],sort:string)=>[...items].sort((a,b)=>(sort==='totalRubDesc'?-1:1)*(Number(a.totalRub)-Number(b.totalRub))),withCatalogEditorialSnapshot:async(_index:unknown,work:()=>Promise<any>)=>work(),
@@ -63,12 +63,26 @@ test('one complete source response proves its locally selected drive count witho
 test('multi-response drive filtering and retained pages never turn loaded matches into a full total',async()=>{
  for(const stale of [false,true]){
   const {state,readPage}=fixture();
-  state.source=async(page)=>({items:rows(page,page===1?24:5).map((row,index)=>({...row,drive:index%2?'awd':'fwd'})),
-   received:page===1?24:5,observedAt:new Date().toISOString(),...(stale?{stale:true,partial:true}:{})});
+  state.source=async(page)=>({items:rows(page,page===1?48:5).map((row,index)=>({...row,drive:index%4===0?'awd':'fwd'})),
+   received:page===1?48:5,observedAt:new Date().toISOString(),...(stale?{stale:true,partial:true}:{})});
   const page=await readPage({market:'japan',drive:'awd'},undefined,{includeCount:false});
   assert.ok(page.items.length>0);assert.equal(page.total,null);assert.equal(page.countSummary,null);
   assert.deepEqual(state.reads,stale?[1]:[1,2]);
  }
+});
+
+test('drive reads raw48 while returning visible24 and resumes the same source batch',async()=>{
+ const {state,readPage}=fixture();
+ const source=rows(1,47).map(row=>({...row,drive:'awd'}));
+ state.source=async(page,size)=>{const items=source.slice((page-1)*size,page*size);return {items,received:items.length,observedAt:new Date().toISOString()};};
+ const first=await readPage({market:'japan',drive:'awd'},undefined,{includeCount:false});
+ assert.deepEqual(first.items,source.slice(0,24));assert.equal(first.pageSize,24);assert.equal(first.total,47);assert.equal(first.countSummary.total,47);assert.equal(first.countSummary.upperBound,false);assert.equal(first.hasMore,true);
+ const second=await readPage({market:'japan',drive:'awd',page:'2',after:first.nextCursor},undefined,{includeCount:false});
+ assert.deepEqual(second.items,source.slice(24));assert.equal(second.pageSize,24);assert.equal(second.hasMore,false);
+ assert.deepEqual(state.reads,[1,1]);assert.deepEqual(state.sourceWidths,[48,48]);
+ const before=state.reads.length;
+ await assert.rejects(readPage({market:'japan',drive:'awd',page:'2'},undefined,{includeCount:false}),AjesCursorRefreshRequired);
+ assert.equal(state.reads.length,before);
 });
 
 for(const power of [false,true])test(`count availability, value and observation metadata do not change ${power?'power':'ordinary'} continuation`,async()=>{
