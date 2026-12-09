@@ -1,0 +1,88 @@
+name: Read current Korea once through the fixed inactive rollback
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/europe-rollback-korea-warmup.json]
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Exact reviewed main controller commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-china
+  cancel-in-progress: false
+  queue: max
+jobs:
+  warmup:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify the exact one-shot invocation and all read-only safeguards
+        run: |
+          node --input-type=module <<'JS'
+          import {verifyReadonlyInvocation} from './scripts/lib/readonly-marker-invocation.mjs';
+          if (process.env.GITHUB_WORKFLOW_REF !== 'jeep-jim/AvtoCena/.github/workflows/europe-rollback-korea-warmup.yml@refs/heads/main'
+            || process.env.GITHUB_JOB !== 'warmup') throw Error('europe_rollback_warmup_workflow');
+          const invocation = verifyReadonlyInvocation({root: process.cwd(),
+            markerPath: '.github/market-runs/europe-rollback-korea-warmup.json',
+            operation: 'read-fixed-inactive-korea-once'});
+          console.log(JSON.stringify({phase: 'fixed_readonly_invocation_verified', ...invocation}));
+          JS
+          python3 -I -B tests/europe-server-capacity.test.py
+          python3 -I -B tests/europe-rollback-korea-warmup.test.py
+      - name: Bundle the exact committed observer without installing host files
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib
+          capacity=pathlib.Path('scripts/europe-server-capacity.py').read_bytes()
+          expected='c97859e1861b601f5856c473b1abc8a29aca1b1d5e9b3ac0985013e46a3a4b88'
+          assert hashlib.sha256(capacity).hexdigest()==expected
+          known=pathlib.Path('docs/operations/regcloud-staging-known-hosts').read_bytes()
+          assert hashlib.sha256(known).hexdigest()=='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c'
+          warmup=pathlib.Path('scripts/europe-rollback-korea-warmup.py').read_bytes()
+          compile(capacity,'<exact-capacity>','exec');compile(warmup,'<exact-warmup>','exec')
+          bundle="capacity_namespace={'__name__':'europe_capacity_fixed'}\n"
+          bundle+="exec(compile("+repr(capacity)+",'<exact-capacity>','exec'),capacity_namespace)\n"
+          bundle+="exec(compile("+repr(warmup)+",'<exact-warmup>','exec'),{'__name__':'__main__','CAPACITY':capacity_namespace,'CAPACITY_SOURCE_SHA256':"+repr(expected)+"})\n"
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'europe-rollback-korea-warmup-bundle.py'
+          target.write_text(bundle);target.chmod(0o600)
+          print('Verified fixed observer source and pinned SSH host')
+          PY
+      - name: Read one current Korea page and observe actual reader pins
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file" "$RUNNER_TEMP/europe-rollback-korea-warmup-bundle.py"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          /usr/bin/timeout --signal=TERM --kill-after=10s 420s ssh -F /dev/null -T -i "$key_file" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ForwardAgent=no \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" \
+            -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o ClearAllForwardings=yes \
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+            root@151.248.113.177 '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -' \
+            < "$RUNNER_TEMP/europe-rollback-korea-warmup-bundle.py" | tee europe-rollback-korea-warmup.jsonl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: europe-rollback-korea-warmup
+          path: europe-rollback-korea-warmup.jsonl
+          retention-days: 14
+          if-no-files-found: warn
