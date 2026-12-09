@@ -3,7 +3,7 @@
   "task": "purchased-europe-feed",
   "localDate": "2026-12-09",
   "timezone": "Asia/Krasnoyarsk",
-  "status": "prepared_not_activated",
+  "status": "feed_activated_initial_capture_in_progress",
   "ownerScope": {
     "provider": "auto_api_mobilede",
     "sourceId": "mobile_de_open",
@@ -29,7 +29,8 @@
   "retained": {
     "runtime": "cddbf8b56612f71b4a18f55417adde16704109ad",
     "image": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
-    "rejectedCandidate69cdIncluded": false
+    "rejectedCandidate69cdIncluded": false,
+    "stage": "accepted_runtime_before_europe_code_publication"
   },
   "verification": {
     "exactNative": {
@@ -74,6 +75,60 @@
       "failed": 0,
       "sourceChanged": false,
       "reviewedHostSha256": "88a8df24bd9f97a64f2394c7b864e036ba45d16e59ba9782bbf8bc7c8070e36c"
+    },
+    "requiredCi": {
+      "workflowRun": 48236947486,
+      "attempt": 1,
+      "controllerSha": "3ff5fe7df3a39273347eaaf64caafe7c8ce95cf9",
+      "conclusion": "success",
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48236947486",
+      "controllerTests": {
+        "total": 8586,
+        "passed": 8552,
+        "failed": 0,
+        "skipped": 34,
+        "existingHistoricalSkips": 31,
+        "integrationSkipsWithoutRuntimeRoots": [
+          "europe",
+          "korea",
+          "uae"
+        ],
+        "newHistoricalSkips": 0
+      },
+      "nativeTests": {
+        "total": 327,
+        "passed": 327,
+        "failed": 0,
+        "skipped": 0,
+        "compatibilityPatchApplied": false,
+        "runtimeRestored": true
+      },
+      "typechecks": {
+        "web": true,
+        "engine": true
+      },
+      "artifact": {
+        "id": 16254131636,
+        "name": "europe-local-code-evidence",
+        "archiveBytes": 259861,
+        "archiveSha256": "e2e148485830bdfaf62403e477fae3c417d61013ceddab0dbf7f8794daf365e2",
+        "archiveDigestVerified": true,
+        "files": 6,
+        "cases": 6,
+        "screenshots": 4,
+        "externalRequests": 0,
+        "allPhotosPassed": true,
+        "reportSha256": "24673ef98e90c6de7809836fdab1cb703079224258c82f89e485ec52e200c5fe",
+        "proofRecomputedFromArtifact": true,
+        "savedProofExactMatch": true,
+        "runtimeSourceTreeManifestVerified": true,
+        "detailGalleryLastFrame": 40,
+        "detailGalleryFrames": 40,
+        "viewports": [
+          390,
+          1440
+        ]
+      }
     }
   },
   "providerAccess": {
@@ -88,13 +143,16 @@
     "initialObservedFreeBytes": 5871198208,
     "afterCompletedRollbackFreeBytes": 19773247488,
     "rollbackRun": 48229415010,
-    "freshInventoryRun": 48235552479,
-    "freshAvailableBytes": 19771797504,
-    "observedAt": "2026-12-09T05:23:15Z",
+    "freshInventoryRun": 48239913701,
+    "freshAvailableBytes": 19769810944,
+    "observedAt": "2026-12-09T05:57:41.603838+00:00",
     "oldKoreaGenerationPinnedBy": "8f04ee098658b4c0930f3c47e69a23040a8af462",
     "pinInventoryComplete": true,
     "cleanupGuardBypassed": false,
-    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48235552479"
+    "freshInventoryUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48239913701",
+    "readOnly": true,
+    "containerReferencesUnchanged": true,
+    "koreaPointerUnchanged": true
   },
   "koreaReconciliation": {
     "existingGeneration": "gen_korea_48208256829_1",
@@ -107,10 +165,44 @@
     "pending": 1
   },
   "activation": {
-    "verified": false
+    "verified": true,
+    "workflowRun": 48237002876,
+    "attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48237002876",
+    "reportSha256": "45c5f8eab7d692b2148aacd23148784548696df13b44e5db8dacaea8b52c191d",
+    "version": 1,
+    "kind": "europe-feed-activation-v1",
+    "completed": true,
+    "changed": true,
+    "alreadyActive": false,
+    "plannedChanges": 3,
+    "appliedChanges": 3,
+    "privateStorageVerified": true,
+    "readbackVerified": true,
+    "acknowledgementRecovered": false,
+    "marketEnabled": true,
+    "feedEnabled": true,
+    "legacyParsersDisabled": true,
+    "otherSettingsPreserved": true,
+    "historyPreserved": true,
+    "providerRequests": 0,
+    "catalogWrites": 0,
+    "controlsPutRequests": 1,
+    "documentGets": 2,
+    "metadataGets": 9,
+    "beforeRevision": 18,
+    "afterRevision": 21
   },
   "initialCapture": {
-    "verified": false
+    "verified": false,
+    "workflowRun": 48237367830,
+    "attempt": 1,
+    "controllerSha": "f2ddb2624001554a96ee15605cdfc8d5863961e9",
+    "status": "in_progress",
+    "sourceCompletenessVerified": false,
+    "fullInventoryCountVerified": false,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48237367830"
   },
   "codePublication": {
     "verified": false
