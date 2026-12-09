@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "status": "diagnostic_failed_exact_count_unknown",
+  "runId": 48309617874,
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48309617874",
+  "jobId": 148322992577,
+  "markerSha": "38d2da0f9b30c0f603c600d930f4046871c8f5ea",
+  "approvedSourceSha": "48745772264977892e752b5df58c326e335ac9a2",
+  "artifactId": 16286398526,
+  "artifactZipSha256": "cf11dc5e972aeeabb1cb5729bd07725997bb64e09264ea3353803118ef7a9290",
+  "actualReportSha256": "fd9010aa2759a1626ab0887c846822a0c2a3aeeced6fba6f7de903114abe937b",
+  "startedAt": "2026-12-09T13:13:14.532Z",
+  "finishedAt": "2026-12-09T13:13:22.976Z",
+  "nativeRuntimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+  "acceptedImageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+  "bindingVerifiedBefore": true,
+  "bindingVerifiedAfter": true,
+  "providerRequests": 1,
+  "runtimeReason": "invalid_response",
+  "responseShape": {
+    "classification": "object",
+    "phase": "page_shape",
+    "code": "root_not_array",
+    "rootKind": "object",
+    "rowCount": null,
+    "wireBytes": 55,
+    "decodedBytes": 55
+  },
+  "providerObservation": {
+    "endpointId": "aj_endpoint_2",
+    "objectError": {
+      "knownKeys": {
+        "error": true,
+        "message": false,
+        "code": false
+      },
+      "category": "unclassified"
+    }
+  },
+  "counters": {
+    "providerRequests": 1,
+    "providerPostRequests": 1,
+    "providerRequestBodyBytes": 21084,
+    "storageGetRequests": 6,
+    "storagePutRequests": 1,
+    "storageResponseBytes": 119804,
+    "storageResponseBytesExact": true,
+    "usageReservationCalls": 1,
+    "usageCasAttempts": 1,
+    "usageCasConfirmed": 1,
+    "providerBodyBytesRead": 55,
+    "providerBodyBytesExact": true,
+    "providerHttpStatus": 200,
+    "blockedIoAttempts": 0,
+    "seedConfigReads": 0,
+    "indexReads": 2,
+    "indexBytesRead": 244596520,
+    "blockedFilesystemAttempts": 0,
+    "sourceCacheReads": 2,
+    "editorialReads": 1,
+    "requestLineBytes": 62
+  },
+  "querySha256": "aff8c803631beaec128992300be10275d483c00274060673fe4c9393ef4e3089",
+  "queryBytes": 17514,
+  "aggregate": null,
+  "capabilityChecks": null,
+  "exactTotal": null,
+  "productionCapabilityActivated": false,
+  "sourceCacheWrites": 0,
+  "hostFileWrites": 0,
+  "publicationOperations": 0,
+  "limits": [
+    "Ordinary GET and POST on endpoint2 succeeded in run48308910902; that does not establish this atomic SQL or an AWD total.",
+    "The known error field exists but its value was not exported by this finite classifier. No concrete provider or SQL cause is inferred from the 55-byte response.",
+    "Do not repeat the unchanged finite-classifier-only diagnostic. A separately reviewed bounded encrypted known-error observer is prepared; invocation must bind the actually installed runtime after CODE136 terminates."
+  ]
+}

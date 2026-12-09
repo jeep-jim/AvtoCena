@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
+import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {fixture,prepared,encrypted,PASSWORD,CONFIG,QUOTA,REQUIRED,OPTIONAL,hash} from './helpers/atomic-count-fixture.mjs';
 import {PROFILE} from '../scripts/catalog-next/japan-drive-atomic-count-package.mjs';
@@ -20,7 +21,7 @@ test('one combined native read uses encrypted settings, real routing, quota CAS 
  const f=fixture();try{
   const report=f.validate(await f.run());assert.equal(report.passed,true);assert.equal(report.exactTotal,37);
   assert.equal(report.counters.providerRequests,1);assert.equal(report.counters.providerPostRequests,1);
-  assert.deepEqual(report.providerObservation,{endpointId:'aj_endpoint_2',objectError:null});
+  assert.deepEqual(report.providerObservation,{endpointId:'aj_endpoint_2',objectError:null,errorEnvelope:null});
   assert.equal(report.counters.providerRequestBodyBytes,report.query.encodedSqlParameterBytes);
   assert.equal(report.counters.usageReservationCalls,1);
   assert.equal(report.counters.usageCasConfirmed,1);assert.equal(report.counters.editorialReads,2);
@@ -45,12 +46,30 @@ test('legacy 24 metadata uses the existing exact key after a missing 48 key and 
   assert.equal(r.schemaObservations[1].requiredPresence.BODY_TYPE,false);assert.equal(r.schemaObservations[1].nativeAdmissionObserved,true);
  }finally{f.clean();}
 });
+test('native575 settings use the actual standalone React18 fallback without a fabricated cache export',async()=>{
+ const require=createRequire(import.meta.url),react=require('react');
+ assert.equal(require('react/package.json').version,'18.3.1');assert.equal(typeof react.cache,'undefined');
+ const production=spawnSync(process.execPath,['-e',"const r=require('react');process.stdout.write(JSON.stringify({version:require('react/package.json').version,cache:typeof r.cache}));"],
+  {encoding:'utf8',timeout:5000,env:{PATH:process.env.PATH,NODE_ENV:'production'}});
+ assert.equal(production.status,0);assert.equal(production.stderr,'');
+ assert.deepEqual(JSON.parse(production.stdout),{version:'18.3.1',cache:'undefined'});
+ const settings=prepared.manifest.find(row=>row.file==='apps/web/lib/catalog/ajes-settings.ts');
+ assert.equal(settings.origin,'exact-native-git');
+ const f=fixture();try{
+  const report=f.validate(await f.run());assert.equal(report.passed,true);
+  const configurationReads=()=>f.calls.filter(row=>row.url.pathname.endsWith('/'+CONFIG)&&row.method==='GET').length;
+  const before=configurationReads();
+  assert.equal(await f.api.ajesPassword(),PASSWORD);assert.equal(await f.api.ajesPassword(),PASSWORD);
+  assert.equal(configurationReads()-before,2);
+  assert.equal(f.calls.filter(row=>row.url.protocol==='http:').length,1);
+ }finally{f.clean();}
+});
 test('missing, expired, collision, wrong-case and unsupported legacy metadata refuse before quota without a LIST fallback',async()=>{
  for(const options of [{missingSchema:true},{expiredSchema:true},{collidingCache:true},{fields:REQUIRED.map(v=>v.toLowerCase())},
   {legacy:true,noAdmittedItem:true},{legacy:true,fields:[...REQUIRED,...OPTIONAL]}]){
   const f=fixture(options);try{const r=f.validate(await f.run());assert.equal(r.completed,false);assert.equal(r.exactTotal,null);
    assert.equal(r.counters.providerRequests,0);assert.equal(r.counters.usageReservationCalls,0);assert(r.counters.sourceCacheReads<=2);
-   assert.deepEqual(r.providerObservation,{endpointId:null,objectError:null});
+   assert.deepEqual(r.providerObservation,{endpointId:null,objectError:null,errorEnvelope:null});
    assert(['schema_unknown','scope_unavailable'].includes(r.reason),r.reason);assert(r.schemaObservations.length>0);
   }finally{f.clean();}
  }
@@ -145,6 +164,13 @@ test('decoded provider objects export only finite wording categories, preserve f
    const r=f.validate(await f.run());
    assert.equal(r.providerObservation.endpointId,'aj_endpoint_2');assert.equal(r.providerObservation.objectError.category,category);
    assert.deepEqual(Object.keys(r.providerObservation.objectError).sort(),['category','knownKeys']);
+   const aliases=['error','Error','ERROR'].filter(key=>Object.hasOwn(value,key));
+   const canSeal=aliases.length===1&&typeof value[aliases[0]]==='string'&&Buffer.byteLength(value[aliases[0]])<=256;
+   if(canSeal){const envelope=r.providerObservation.errorEnvelope;
+    assert.equal(envelope.algorithm,'RSA-OAEP-SHA256');
+    assert.equal(envelope.keySha256,'7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d');
+    assert.match(envelope.ciphertext,/^[A-Za-z0-9+/]{512}$/);
+   }else assert.equal(r.providerObservation.errorEnvelope,null);
    for(const key of ['error','message','code'])assert.equal(r.providerObservation.objectError.knownKeys[key],
     [key,key[0].toUpperCase()+key.slice(1),key.toUpperCase()].some(alias=>Object.hasOwn(value,alias)));
    assert.equal(r.responseShape.classification,'object');assert.equal(r.responseShape.code,'root_not_array');

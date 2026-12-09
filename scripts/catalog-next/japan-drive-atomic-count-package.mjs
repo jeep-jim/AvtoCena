@@ -1,4 +1,4 @@
-// Exact accepted d507 Git blobs plus the separately reviewed atomic extensions.
+// Exact accepted CODE136 native575 Git blobs plus reviewed isolated diagnostics.
 import {build} from 'esbuild';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -11,16 +11,16 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('japan_atomic_count_'+code);};
 export const PROFILE=Object.freeze({
  kind:'japan-drive-atomic-count-review-v1',executionEnabled:true,
- nativeSha:'d507e2cf1b5821d47497023e79150a45ea57a8af',nativeTree:'0fa80e3bf6d2f17fdd519865a052a0434d705d81',
+ nativeSha:'5750359b0f5b04584f96d239fce4158cd2a4a863',nativeTree:'ec75a764d2f772c7420adb804477cb8540b5e639',
  originalClientSha256:'d7e4bb0461dd6b20f2aef0e0df37284697364945744346e37e8181a29bdb8a5c',
  originalBrandsSha256:'41d05c2dc3ee39ceff535712433084e95d9a621ca0d65b05c70003f0700d9282',
- reviewedModuleCount:137,reviewedSourcesSha256:'bd8ee7f82ab1e6b3de21e9c949622435a64aae7e9d1ade825f8639b09f0c3b19',reviewedProgramSha256:'81f148a45f61c434d447a850cdc3e74ca96466e0cda5cf506fe70e929eccdb65',reviewedRuntimeManifestSha256:'58a192e5124c5a962160c1bd7a6314598462fd7cf4cf62f0751825937a1a6b77',reviewedHostProgramSha256:'4d8894e1c3b7b219a27c744914f5c1c53e6d187a64bdc3f9b98d69b12c7b256e',
- reviewedDiagnosticPermissionSha256:'ab1f4251447b473ced26bce94d83ac5df1d76783892ad731c21ccdffad3ac9a2',scopeSha256:'0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94',
+ reviewedModuleCount:137,reviewedSourcesSha256:'93bb87e8618216837d4a020ff0d60743ea975dc30c61eb8202a3e3b010953b8b',reviewedProgramSha256:'98c57fbc86bc1a75bbf329fd1c09fdd7a5faa39709835ad18fa8a7bbe05e0a6b',reviewedRuntimeManifestSha256:'60220d0699408d0714d1ebb9172f3422fec968106d178db656087a74b3af8625',reviewedHostProgramSha256:'34fb235636f0fe77ddbad6345237f6b354081a972b7e75263d5c0e36b480aab5',
+ reviewedDiagnosticPermissionSha256:'18962ea897dc1dc5ab698161e94a6f01202ce7c2cf20137d866a142d40d3acd7',scopeSha256:'0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94',
  priorConstantReceiptSha256:'999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d',priorConstantRunId:'48247375197',constantCapabilityEstablished:false,
- acceptedServingRuntime:'d507e2cf1b5821d47497023e79150a45ea57a8af',
- acceptedServingImage:'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46',
- acceptedReleaseCode:'CODE134',acceptedRunId:'48277705652',
- acceptedReceiptSha256:'46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9',
+ acceptedServingRuntime:'5750359b0f5b04584f96d239fce4158cd2a4a863',
+ acceptedServingImage:'sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5',
+ acceptedReleaseCode:'CODE136',acceptedRunId:'48308486055',
+ acceptedReceiptSha256:'4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa',
  calculationVersion:'4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90',
  knownRefusedUntilMs:1796799317540,knownRefusalScope:'reviewed-operation-evidence-only',
  knownHostsSha256:'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c',
@@ -56,14 +56,15 @@ async function compileFixedCount(runtimeRoot,{factory=false,reviewOnly=false}={}
  if(!reviewOnly)need(reviewedSourcesSha256===PROFILE.reviewedSourcesSha256,'reviewed_binding');
  const sources=new Map(),externals=new Set();let sourceBytes=0;
  const permittedExternals=new Set(['node:crypto','node:net','node:zlib','node:util','node:fs','node:path',
-  'node:timers/promises','node:async_hooks','node:assert/strict','server-only','geoip-country']);
+  'node:timers/promises','node:async_hooks','node:assert/strict','server-only','geoip-country','react']);
  const entry=`export {runFixedCount${factory?',executeFixedAtomicCount':''}} from './${catalog}ajes-atomic-diagnostic-runtime';
  export {defaultCollectionControls} from './${catalog}collection-controls-schema';`+(factory?`
  export * from './${catalog}ajes-atomic-diagnostic-policy';export * from './${catalog}ajes-atomic-count-proof';
  export * from './${catalog}ajes-atomic-query';export * from './${catalog}ajes-atomic-plan';
  export * from './${catalog}ajes-query';export * from './${catalog}ajes-query-cache';
  export * from './${catalog}ajes-client';export * from './${catalog}ajes-atomic-diagnostic-builder';
- export * from './${catalog}ajes-atomic-diagnostic-protocol';export * from './${catalog}ajes-atomic-diagnostic-plan';`:'');
+ export * from './${catalog}ajes-atomic-diagnostic-protocol';export * from './${catalog}ajes-atomic-diagnostic-plan';
+ export {ajesPassword} from './${catalog}ajes-settings';`:'');
  const built=await build({stdin:{contents:entry,sourcefile:'atomic-count-diagnostic-entry.ts',loader:'ts'},
   bundle:true,platform:'node',format:'cjs',write:false,logLevel:'silent',treeShaking:true,
   plugins:[{name:'pinned-fixed-count',setup(b){

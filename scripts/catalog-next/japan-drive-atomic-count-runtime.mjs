@@ -1,5 +1,5 @@
 // Bounded filesystem bridge and metadata-only runtime report contract.
-export const FIXED_RUNTIME='d507e2cf1b5821d47497023e79150a45ea57a8af';
+export const FIXED_RUNTIME='5750359b0f5b04584f96d239fce4158cd2a4a863';
 export const INDEX_BINDING=Object.freeze({digest:'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b',
  rawSha256:'66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c',bytes:122298260});
 export function createGuardedCountFs(fs,path,crypto,cwd,indexBinding){
@@ -69,6 +69,7 @@ const __guard=(${createGuardedCountFs.toString()})(__realRequire('node:fs'),__re
 const __allowed=new Set(['node:crypto','node:net','node:zlib','node:util','node:path','node:timers/promises','node:async_hooks','node:assert/strict']);
 const __require=name=>{if(name==='node:fs')return __guard.fs;if(name==='server-only')return Object.freeze({});
  if(name==='geoip-country'){const pkg=__realRequire('geoip-country/package.json');if(pkg.version!=='5.0.202610170130')throw Error('atomic_count_dependency');return __realRequire(name);}
+ if(name==='react'){const pkg=__realRequire('react/package.json');if(pkg.version!=='18.3.1')throw Error('atomic_count_dependency');return __realRequire(name);}
  if(__allowed.has(name))return __realRequire(name);throw Error('atomic_count_module');};
 const __module={exports:{}};
 (function(require,module,exports){${bundle}\n})(__require,__module,__module.exports);
@@ -83,6 +84,7 @@ const hash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const iso=value=>typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value)&&Number.isFinite(Date.parse(value));
 export const WITNESS_SHA256='42b63909886247386bb6abd7ac1ac9911c269f546651da814af45e1046d5a6ef';
 export const SCHEMA_CONTRACT_SHA256='33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0';
+export const ERROR_KEY_SHA256='7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d';
 const RESULT_KEYS=['version','kind','runtimeSha','startedAt','finishedAt','completed','passed','status','reason','exactTotal','observedAt',
  'scopeStable','query','evidence','aggregate','capabilityChecks','capabilityEstablished','diagnosticOnly','productionCapabilityActivated',
  'responseShape','providerObservation','schemaObservations','physicalTableReferences','databaseRowsScanned','sourceRowsExported','sourceCacheWrites','otherStorageWrites','localFileWrites',
@@ -170,7 +172,7 @@ export function boundFixedRuntimeReport(value,{indexBinding=INDEX_BINDING}={}){
  if(shape.classification==='object')need(shape.rootKind==='object');
  if(shape.classification==='scalar')need(['string','number','boolean','null'].includes(shape.rootKind));
  if(shape.classification==='non_json')need(shape.phase==='decode'&&shape.code==='json_invalid');
- const provider=value.providerObservation;need(exact(provider,['endpointId','objectError'])
+ const provider=value.providerObservation;need(exact(provider,['endpointId','objectError','errorEnvelope'])
   &&(c.providerRequests===0?provider.endpointId===null:['aj_endpoint_1','aj_endpoint_2'].includes(provider.endpointId)));
  if(provider.objectError!==null){const error=provider.objectError;
   need(exact(error,['knownKeys','category'])&&exact(error.knownKeys,['error','message','code'])
@@ -180,6 +182,12 @@ export function boundFixedRuntimeReport(value,{indexBinding=INDEX_BINDING}={}){
    &&c.providerRequests===1&&c.providerHttpStatus>=200&&c.providerHttpStatus<300
    &&shape.classification==='object'&&shape.phase==='page_shape'&&shape.code==='root_not_array');
  }else need(shape.classification!=='object');
+ if(provider.errorEnvelope!==null){const envelope=provider.errorEnvelope;
+  need(exact(envelope,['algorithm','keySha256','ciphertext'])&&envelope.algorithm==='RSA-OAEP-SHA256'
+   &&envelope.keySha256===ERROR_KEY_SHA256&&typeof envelope.ciphertext==='string'&&/^[A-Za-z0-9+/]{512}$/.test(envelope.ciphertext)
+   &&provider.objectError?.knownKeys.error===true&&shape.classification==='object'
+   &&c.providerRequests===1&&!value.completed&&!value.capabilityEstablished&&value.exactTotal===null);
+ }
  need(Array.isArray(value.schemaObservations)&&value.schemaObservations.length<=2
   &&new Set(value.schemaObservations.map(row=>row.pageSize)).size===value.schemaObservations.length);
  for(const o of value.schemaObservations){need(exact(o,['pageSize','sourceQueryHash','objectKeySha256','cachedQueryMatched','nativeMetadataEligible',

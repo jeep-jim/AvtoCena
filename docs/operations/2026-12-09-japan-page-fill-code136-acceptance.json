@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "status": "accepted",
+  "runId": 48308486055,
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48308486055",
+  "jobId": 148319042678,
+  "markerSha": "aa9056a3294699e3417ff951f70cdd13736e58b5",
+  "approvedSourceSha": "91c4e789bcf60a268c0ddd36dd30a6c173cab48a",
+  "actualReportSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+  "artifactId": 16289549301,
+  "artifactZipSha256": "2a346df1a95f4a14226015aa67bcd324599ce89564e04c109a60d52376735a8b",
+  "artifactZipBytes": 13412,
+  "artifactCrcVerified": true,
+  "acceptedCycle": {
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "acceptedRuntimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "retainedRuntime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "imageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+    "finishedAt": "2026-12-09T13:46:58.410Z",
+    "leaseReleased": true
+  },
+  "dataCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "cleanup": {
+    "hostCompleted": true,
+    "retiredContainers": 1,
+    "terminalAppImageCompleted": true,
+    "terminalAppImageStatus": "removed",
+    "terminalAppImagesRemoved": 1,
+    "removedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad"
+  },
+  "actualJapanDriveBrowser": {
+    "reportSha256": "1648fc8cd65162020c0e6909065cb2a6d609659887440e8a78075d669be24bf8",
+    "release": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "city": "Новокузнецк",
+    "viewports": [
+      390,
+      1280
+    ],
+    "passed": true,
+    "awdApiPassed": true,
+    "fwdApiPassed": true,
+    "cardsPassed": true,
+    "filterStatePassed": true,
+    "cityPassed": true,
+    "paginationQueryPassed": true,
+    "backNavigationPassed": true,
+    "driveContinuationPassed": true,
+    "ownerScenarioPassed": true,
+    "imagesBlocked": true,
+    "interactionTimings": [
+      {
+        "label": "initial",
+        "method": "goto-to-linked-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 2083.4,
+        "rows": 24
+      },
+      {
+        "label": "awd",
+        "method": "filter-click-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 755.3,
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d"
+      },
+      {
+        "label": "fwd",
+        "method": "goto-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=fwd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1190.1,
+        "rows": 24,
+        "idsSha256": "c842b26fa779057fcf143c52b927fc23e2febb04a607a53cbda0b52e2c7565b5"
+      },
+      {
+        "label": "back",
+        "method": "history-back-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1066,
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d"
+      },
+      {
+        "label": "append",
+        "method": "show-more-click-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 17047.9,
+        "rows": 48,
+        "idsSha256": "b7533304568a4513069e05fceb85519b3b8f20b573c901e892514809fd9e6bf9"
+      }
+    ],
+    "browserObservations": [
+      {
+        "label": "awd",
+        "width": 390,
+        "drive": "awd",
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      },
+      {
+        "label": "awd",
+        "width": 1280,
+        "drive": "awd",
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      },
+      {
+        "label": "fwd",
+        "width": 390,
+        "drive": "fwd",
+        "rows": 24,
+        "idsSha256": "c842b26fa779057fcf143c52b927fc23e2febb04a607a53cbda0b52e2c7565b5",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      },
+      {
+        "label": "fwd",
+        "width": 1280,
+        "drive": "fwd",
+        "rows": 24,
+        "idsSha256": "c842b26fa779057fcf143c52b927fc23e2febb04a607a53cbda0b52e2c7565b5",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      },
+      {
+        "label": "back",
+        "width": 390,
+        "drive": "awd",
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      },
+      {
+        "label": "back",
+        "width": 1280,
+        "drive": "awd",
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+        "countStatus": "partial",
+        "countLabel": "",
+        "sourceTotal": null,
+        "marketTotal": null,
+        "iconRows": 24
+      }
+    ],
+    "continuation": {
+      "drive": "awd",
+      "width": 1280,
+      "clicked": true,
+      "firstRows": 24,
+      "rows": 48,
+      "uniqueIds": 48,
+      "firstIdsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+      "idsSha256": "b7533304568a4513069e05fceb85519b3b8f20b573c901e892514809fd9e6bf9",
+      "apiIdsSha256": "09001a168a8024377e8723bbfc7aba751f714b4b9b410565e31613d2b362d1c5",
+      "retainedPrefix": true,
+      "apiPage": 2,
+      "apiRows": 24,
+      "nextPage": 3,
+      "queryPreserved": true,
+      "cursorMatched": true,
+      "total": null,
+      "sourceScopeComplete": true,
+      "countLabel": "",
+      "sourceTotal": null,
+      "marketTotal": null,
+      "iconRows": 48
+    }
+  },
+  "exactAwdTotalEstablished": false,
+  "remainingWork": [
+    "Exact AWD COUNT is not available in this installed native. The installed browser still honestly displays an empty numeric slot.",
+    "The one observed AWD filter interaction took755.3ms, with images blocked; this is not a general performance guarantee. Append took17047.9ms in the same run.",
+    "Further count diagnostics and a separately verified native successor remain required."
+  ]
+}

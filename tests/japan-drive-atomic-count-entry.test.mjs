@@ -63,13 +63,13 @@ test('credentialed entry removes the key before repeated source verification and
   assert.equal(environment.SSH_PRIVATE_KEY,undefined);assert.equal(hostCalls,permitted?1:0);
  }finally{f.clean();}
 });
-test('workflow pins d507, executes all offline gates before credentials and uploads only metadata',()=>{
+test('workflow pins accepted native575, executes all offline gates before credentials and uploads only metadata',()=>{
  const yaml=fs.readFileSync(path.join(ROOT,'.github/workflows/japan-drive-atomic-count.yml'),'utf8');
  assert(yaml.includes('ref: '+PROFILE.acceptedServingRuntime));assert(yaml.includes("paths: ['"+MARKER+"']"));
  assert(!/workflow_dispatch|schedule:|inputs:/.test(yaml));
  const verify=yaml.indexOf('--verify-native'),secret=yaml.indexOf('SSH_PRIVATE_KEY:');assert(verify>0&&verify<secret);
  for(const name of ['japan-drive-atomic-count-package.test.mjs','japan-drive-atomic-count-runtime.test.mjs',
-  'japan-drive-atomic-count-entry.test.mjs','japan-drive-atomic-count-post-transport.test.mjs','japan-drive-atomic-count-ssh.test.mjs','japan-drive-atomic-count-filesystem.test.mjs','readonly-marker-invocation.test.mjs',
+  'japan-drive-atomic-count-entry.test.mjs','japan-drive-atomic-count-post-transport.test.mjs','japan-drive-atomic-count-error-envelope.test.mjs','japan-drive-atomic-count-ssh.test.mjs','japan-drive-atomic-count-filesystem.test.mjs','readonly-marker-invocation.test.mjs',
   'test_atomic_count_host_contract.py'])assert(yaml.indexOf(name)>0&&yaml.indexOf(name)<secret);
  assert.match(yaml,/path: japan-drive-atomic-count-report\.json/);assert(!/REGCLOUD_S3|AJES_API_PASSWORD|AUTH_SECRET/.test(yaml));
  assert.equal((yaml.match(/secrets\./g)||[]).length,1);assert(yaml.includes('secrets.REGCLOUD_SSH_KEY'));

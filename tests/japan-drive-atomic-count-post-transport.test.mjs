@@ -19,7 +19,7 @@ function fixture(options={}){
  const url=new URL(routed);url.search=new URLSearchParams({ip:peer,json:'',code:'SYNTHETIC_SECRET',sql}).toString();
  const controller=new AbortController(),calls=[],counters={providerRequests:0,providerPostRequests:0,providerRequestBodyBytes:0,
   requestLineBytes:null,providerHttpStatus:null,providerBodyBytesRead:0,providerBodyBytesExact:true};
- const providerObservation={endpointId:null,objectError:null};
+ const providerObservation={endpointId:null,objectError:null,errorEnvelope:null};
  const fetcher=async(value,request)=>{calls.push({url:new URL(value),request});
   return options.respond?options.respond(value,request):new Response('[{"s":7}]');};
  return {url,controller,calls,counters,providerObservation,input:{signal:controller.signal,redirect:'error',cache:'no-store'},
@@ -38,7 +38,7 @@ test('one POST keeps endpoint, authentication, visitor and exact decoded SQL, wi
  assert.equal(request.signal,f.controller.signal);assert.equal(request.redirect,'error');assert.equal(request.cache,'no-store');
  assert.equal(f.url.href,original);assert.equal(f.counters.providerRequests,1);assert.equal(f.counters.providerPostRequests,1);
  assert.equal(f.counters.providerRequestBodyBytes,Buffer.byteLength(request.body));
- assert.deepEqual(f.providerObservation,{endpointId:'aj_endpoint_2',objectError:null});
+ assert.deepEqual(f.providerObservation,{endpointId:'aj_endpoint_2',objectError:null,errorEnvelope:null});
  assert.equal(f.counters.requestLineBytes,Buffer.byteLength('POST '+url.pathname+url.search+' HTTP/1.1\r\n'));
  assert(f.counters.requestLineBytes<Buffer.byteLength('GET '+f.url.pathname+f.url.search+' HTTP/1.1\r\n'));
 });
@@ -48,7 +48,7 @@ test('endpoint metadata is taken from the exact request endpoint and remains nul
   const response=await f.run(f.url,f.input);await response.text();assert.equal(f.providerObservation.endpointId,endpointId);
  }
  const f=fixture();f.url.searchParams.set('sql',sql+' ');
- await assert.rejects(f.run(f.url,f.input));assert.deepEqual(f.providerObservation,{endpointId:null,objectError:null});
+ await assert.rejects(f.run(f.url,f.input));assert.deepEqual(f.providerObservation,{endpointId:null,objectError:null,errorEnvelope:null});
  assert.equal(f.calls.length,0);
 });
 test('the original exact GET descriptor remains mandatory before transformation',async()=>{

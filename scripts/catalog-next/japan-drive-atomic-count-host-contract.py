@@ -24,13 +24,13 @@ import time
 
 METHOD = 'japan_drive_atomic_count_v1'
 EXECUTION_ENABLED = True
-ACCEPTED_RUNTIME = 'd507e2cf1b5821d47497023e79150a45ea57a8af'
-ACCEPTED_IMAGE = 'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46'
+ACCEPTED_RUNTIME = '5750359b0f5b04584f96d239fce4158cd2a4a863'
+ACCEPTED_IMAGE = 'sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5'
 CALCULATION = '4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
-ACCEPTED_RECEIPT = '46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9'
+ACCEPTED_RECEIPT = '4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa'
 KNOWN_REFUSED_UNTIL_MS = 1796799317540
 SCOPE_SHA256 = '0a16b23c8bcce3e09d8fc9043a8ab3d49b32b0ea64e8863b9b839c9e74a90c94'
-EXPECTED_PROGRAM_SHA256 = '81f148a45f61c434d447a850cdc3e74ca96466e0cda5cf506fe70e929eccdb65'
+EXPECTED_PROGRAM_SHA256 = '98c57fbc86bc1a75bbf329fd1c09fdd7a5faa39709835ad18fa8a7bbe05e0a6b'
 MAX_FRAME_BYTES = 1024
 MAX_REPORT_BYTES = 16384
 HOST_SECONDS = 60
@@ -413,6 +413,7 @@ INDEX_RAW_SHA256 = '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea34
 INDEX_BYTES = 122298260
 WITNESS_SHA256 = '42b63909886247386bb6abd7ac1ac9911c269f546651da814af45e1046d5a6ef'
 SCHEMA_CONTRACT_SHA256 = '33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0'
+ERROR_KEY_SHA256 = '7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d'
 PRIOR_CONSTANT_RECEIPT_SHA256 = '999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d'
 RUNTIME_KEYS = {'version', 'kind', 'runtimeSha', 'startedAt', 'finishedAt', 'completed', 'passed', 'status', 'reason',
                 'exactTotal', 'observedAt', 'scopeStable', 'query', 'evidence', 'aggregate', 'capabilityChecks',
@@ -584,7 +585,7 @@ def checked_runtime_report(raw):
     if shape['classification'] == 'non_json':
         need(shape['phase'] == 'decode' and shape['code'] == 'json_invalid', 'node_output')
     provider = value['providerObservation']
-    need(report_exact(provider, {'endpointId', 'objectError'})
+    need(report_exact(provider, {'endpointId', 'objectError', 'errorEnvelope'})
          and (provider['endpointId'] is None if c['providerRequests'] == 0
               else provider['endpointId'] in ('aj_endpoint_1', 'aj_endpoint_2')), 'node_output')
     if provider['objectError'] is not None:
@@ -600,6 +601,14 @@ def checked_runtime_report(raw):
              and shape['code'] == 'root_not_array', 'node_output')
     else:
         need(shape['classification'] != 'object', 'node_output')
+    if provider['errorEnvelope'] is not None:
+        envelope = provider['errorEnvelope']
+        need(report_exact(envelope, {'algorithm', 'keySha256', 'ciphertext'})
+             and envelope['algorithm'] == 'RSA-OAEP-SHA256' and envelope['keySha256'] == ERROR_KEY_SHA256
+             and isinstance(envelope['ciphertext'], str) and re.fullmatch(r'[A-Za-z0-9+/]{512}', envelope['ciphertext']) is not None
+             and provider['objectError'] is not None and provider['objectError']['knownKeys']['error'] is True
+             and shape['classification'] == 'object' and c['providerRequests'] == 1
+             and not value['completed'] and not value['capabilityEstablished'] and value['exactTotal'] is None, 'node_output')
     observations = value['schemaObservations']
     need(isinstance(observations, list) and len(observations) <= 2, 'node_output')
     widths = []

@@ -191,7 +191,7 @@ const WORKER_KEYS=['version','kind','status','completed','passed','errorCode','s
 const SAFE_ERRORS=new Set(['invocation_invalid','arguments','execution_disabled','permission_pending','known_refusal','source_unverified','host_refused','ssh_failed']);
 const AUDIT_KEYS=['nativeSha','nativeTree','installedRuntimeClaimed','moduleCount','sourceBytes','sourceManifestSha256','reviewedSourcesSha256',
  'bundleSha256','bundleBytes','providerRequests','hostRequests','credentialReads','deniedIo','externals','programBytes','programSha256'];
-const EXTERNALS=['geoip-country','node:assert/strict','node:async_hooks','node:crypto','node:fs','node:net','node:path','node:timers/promises','node:util','node:zlib','server-only'];
+const EXTERNALS=['geoip-country','node:assert/strict','node:async_hooks','node:crypto','node:fs','node:net','node:path','node:timers/promises','node:util','node:zlib','react','server-only'];
 export function boundFixedCountReport(report){
  NEED(EXACT(report,WORKER_KEYS)&&report.version===1&&report.kind==='japan-drive-atomic-count-diagnostic-v1'
   &&['completed','refused'].includes(report.status)&&typeof report.completed==='boolean'&&typeof report.passed==='boolean'

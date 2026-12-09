@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture,prepared,witnesses,hash} from './helpers/atomic-count-fixture.mjs';
 import {PROFILE,REVIEWED_FILES} from '../scripts/catalog-next/japan-drive-atomic-count-package.mjs';
 
-test('review overlay contains only twelve named files over accepted d507 and no accepted production capability',()=>{
+test('review overlay contains only twelve named files over accepted native575 and no accepted production capability',()=>{
  assert.equal(REVIEWED_FILES.length,12);assert.equal(prepared.audit.nativeSha,PROFILE.acceptedServingRuntime);
  assert.equal(prepared.audit.reviewedSourcesSha256,PROFILE.reviewedSourcesSha256);assert.equal(prepared.audit.deniedIo,0);
  const f=fixture();try{assert.equal(f.api.activeAjesAtomicSqlCapability(),null);assert.equal(typeof f.api.ATOMIC_DIAGNOSTIC_POLICY.executionEnabled,'boolean');

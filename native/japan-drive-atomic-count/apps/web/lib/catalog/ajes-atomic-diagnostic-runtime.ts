@@ -1,5 +1,5 @@
 /** Isolated owner COUNT; fixed selection, one aggregate, no source writes. */
-import {createHash} from 'node:crypto';
+import {constants,createHash,publicEncrypt} from 'node:crypto';
 import {isIP} from 'node:net';
 import {getJsonStorage} from '../data';
 import {readCalculationIndex} from '../encyclopedia/calculation-index';
@@ -31,6 +31,54 @@ const reasonCodes=new Set(['client_ip_missing','not_configured','configuration_u
 const need=(ok:unknown,code='scope_refused')=>{if(!ok)throw Error('atomic_count_'+code);};
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
+// Fixed recipient, reviewed with this source. No caller or environment chooses
+// a key, and no private key is present in the diagnostic or its artifact.
+const ERROR_PUBLIC_KEY=`-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAxsWWJA2I4ijHd9OdgUCl
+x3MLt2TbFD5XrwfNh82SD55Txx8EaABaeQKv8wh74/JsLojEhAaAz8EDlvpt6JWb
+mYLyStU5Hs1SxQ3it3ooLEZeK1rNyBg8q1gOFFvgu9TDu4h/YSfdOOtjCTf8auXV
+NACEWSSpineXccUli2qdy6tpZufDhqyPn+F9HkJt0K6mfSGTS1koD2KYnIq9Mqeq
+WKhJmrgaa6MdsqByZ68I4Q7efUc33IGby53pKkf7Gx2dN5TJFVsUk6oSMygMHP1o
+Vg4M7XsSYDSspBi6GHWf2C0wlXuGpjd51Kau4gO9IRE3KKQmh8Zk+qTqdDAppCLf
+MHubPez0GoEt9ytXPTMFMF1uc5qZnh2g6Gv7q/sMv8lnp8srAmbgZp2rYhfLw/OM
+VsxNZWFaC/p6D/HuwH9nOQFTsLqwjevhGXmdNUBKzbteX+BGxVnoL5j1T5iSqHCL
+/heO1nu0yWF5Gzkvd1eNcUeboWj999skJDHgh2A9o4MFAgMBAAE=
+-----END PUBLIC KEY-----
+`;
+const ERROR_KEY_SHA256='7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d';
+type ErrorEnvelope={algorithm:'RSA-OAEP-SHA256';keySha256:string;ciphertext:string};
+/** Read only a single known own string from the already decoded bounded object.
+ * Encryption failure is diagnostic absence, never a different source outcome. */
+const sealProviderError=(value:object,password:string|null,peer:string):ErrorEnvelope|null=>{
+ let bytes:Buffer|undefined;
+ try{
+  if(!password||!peer||hash(ERROR_PUBLIC_KEY)!==ERROR_KEY_SHA256)return null;
+  const aliases=['error','Error','ERROR'].filter(key=>Object.hasOwn(value,key));
+  if(aliases.length!==1)return null;
+  const descriptor=Object.getOwnPropertyDescriptor(value,aliases[0]);
+  if(!descriptor||!Object.hasOwn(descriptor,'value')||typeof descriptor.value!=='string'
+   ||Buffer.byteLength(descriptor.value)>256)return null;
+  const tokens=new Set<string>();
+  for(const secret of [password,peer]){
+   const json=JSON.stringify(secret).slice(1,-1);
+   const unicode=Array.from({length:secret.length},(_,index)=>'\\u'+secret.charCodeAt(index).toString(16).padStart(4,'0')).join('');
+   for(const token of [secret,encodeURIComponent(secret),encodeURI(secret),new URLSearchParams({v:secret}).toString().slice(2),
+    json,json.replace(/\//g,'\\/'),unicode,Buffer.from(secret).toString('base64'),Buffer.from(secret).toString('base64url')])
+    if(token)tokens.add(token);
+  }
+  const escaped=(text:string)=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const patterns=[...tokens].sort((a,b)=>b.length-a.length).map(token=>
+   [...token.matchAll(/%[0-9a-f]{2}|\\u[0-9a-f]{4}|[\s\S]/gi)].map(([part])=>
+    /^(?:%[0-9a-f]{2}|\\u[0-9a-f]{4})$/i.test(part)
+     ?escaped(part).replace(/[a-f]/gi,letter=>'['+letter.toLowerCase()+letter.toUpperCase()+']'):escaped(part)).join(''));
+  const redacted=descriptor.value.replace(new RegExp(patterns.join('|'),'g'),'[redacted]');
+  bytes=Buffer.from(redacted,'utf8');
+  if(bytes.length>256)return null;
+  const ciphertext=publicEncrypt({key:ERROR_PUBLIC_KEY,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},bytes);
+  if(ciphertext.length!==384)return null;
+  return {algorithm:'RSA-OAEP-SHA256',keySha256:ERROR_KEY_SHA256,ciphertext:ciphertext.toString('base64')};
+ }catch{return null;}finally{bytes?.fill(0);}
+};
 /** Finite summaries of provider wording, never a claim that POST/SQL works.
  * Only three known fields are inspected; no raw string, code or unknown key
  * leaves this function. Nested/overlong/conflicting values stay unclassified. */
@@ -98,7 +146,9 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
  let exactTotal:number|null=null,scopeStable=false,completionValidated=false,reason:string|null=null;
  let capabilityChecks:Record<string,boolean>|null=null;
  let responseShape:any={classification:'unobserved',phase:null,code:null,rootKind:null,rowCount:null,wireBytes:null,decodedBytes:null};
- const providerObservation:{endpointId:string|null;objectError:ReturnType<typeof classifyProviderObject>|null}={endpointId:null,objectError:null};
+ const providerObservation:{endpointId:string|null;objectError:ReturnType<typeof classifyProviderObject>|null;errorEnvelope:ErrorEnvelope|null}=
+  {endpointId:null,objectError:null,errorEnvelope:null};
+ let observationPassword:string|null=null,errorSealed=false;
  const schemaObservations:any[]=[];
  const originalFetch=globalThis.fetch;let releaseStorage:()=>void=()=>{};
  const checkClean=()=>{io.assertFilesystemSafe();need(counters.blockedIoAttempts===0);};
@@ -173,7 +223,11 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
    allowedKeys.add(location.key);allowedUrls.set(keyUrl(location.key),location.key);}
   let routed:string|undefined,expectedQueryHash:string|null=null;
   const deps={
-   observeAtomicDiagnosticObject:(value:object)=>{providerObservation.objectError=classifyProviderObject(value);},
+   observeAtomicDiagnosticObject:(value:object)=>{
+    providerObservation.objectError=classifyProviderObject(value);
+    if(!errorSealed){errorSealed=true;
+     providerObservation.errorEnvelope=sealProviderError(value,observationPassword,peer);observationPassword=null;}
+   },
    // Capture only existing sanitized shape facts in this process. This callback
    // is not a persistence adapter and never retains raw errors or column names.
    saveRequestFailure:async(value:any)=>{
@@ -185,7 +239,8 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
      rowCount:validation.rowCount??null,wireBytes:validation.wireBytes??null,decodedBytes:validation.decodedBytes??null};
    },
    assertEnabled:async()=>{checkClean();await assertCollectionEnabled('ajes_japan_feed');checkClean();},
-   password:async()=>{checkClean();const value=await ajesPassword();checkClean();return value;},
+   password:async()=>{checkClean();const value=await ajesPassword();checkClean();
+    observationPassword=typeof value==='string'&&value.length>0?value:null;return value;},
    reserve:async(table:any,kind?:string)=>{checkClean();need(table==='stats'&&kind==='count'&&counters.usageReservationCalls===0);
     counters.usageReservationCalls++;await reserveAjesRequest(getJsonStorage(),table);},
    endpoint:(ip:string)=>{checkClean();need(ip===peer);routed=ajesEndpoint(ip);need(ENDPOINTS.has(routed));return routed!;},
@@ -284,7 +339,7 @@ export async function executeFixedAtomicCount(peer:string,io:PrivateIo,policy:At
   reason=counters.blockedIoAttempts>0?'scope_refused':error?.name==='CollectionDisabledError'?'source_disabled':reasonCodes.has(value)?value:
    /^http_[1-5][0-9]{2}$/.test(value)?'provider_http':localReasons.has(local)?local:'compiler_failed';exactTotal=null;
  }finally{
-  globalThis.fetch=originalFetch;releaseStorage();
+  observationPassword=null;globalThis.fetch=originalFetch;releaseStorage();
   try{Object.assign(counters,io.filesystemCounters());}catch{reason='scope_refused';exactTotal=null;scopeStable=false;}
   if(counters.blockedFilesystemAttempts>0){reason='scope_refused';exactTotal=null;scopeStable=false;}
  }

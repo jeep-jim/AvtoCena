@@ -86,7 +86,7 @@ export function fixture(options={}){
   return Response.json({buckets:{[Math.floor(Date.now()/3600000)]:quotaPuts+2}},{headers:{etag:'"quota-'+quotaPuts+'"'}});
  };
  const module={exports:{}},builtins={'node:crypto':crypto,'node:net':net,'node:util':util,'node:zlib':zlib,'node:assert/strict':assert,
-  'node:fs':guard.fs,'node:path':path,'node:timers/promises':timers,'node:async_hooks':asyncHooks,'server-only':{},'geoip-country':require('geoip-country')};
+  'node:fs':guard.fs,'node:path':path,'node:timers/promises':timers,'node:async_hooks':asyncHooks,'server-only':{},'geoip-country':require('geoip-country'),'react':require('react')};
  const context=vm.createContext({module,exports:module.exports,Buffer,URL,URLSearchParams,Headers,Response,ReadableStream,
   setTimeout,clearTimeout,AbortController,performance,fetch:fetcher,process:{env:environment,cwd:()=>directory,pid:12345},
   console:{log:()=>{},warn:()=>{},error:()=>{},info:()=>{}},require:name=>{assert(Object.hasOwn(builtins,name),name);return builtins[name];}},

@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "kind": "japan-encrypted-provider-error-review-v1",
+  "status": "prepared_accepted_CODE136_native575_not_invoked",
+  "purpose": "Recover one known explanatory provider error after the finite category was unclassified. It does not establish an AWD count or activate production capability.",
+  "priorActualRunId": "48309617874",
+  "priorActualReportSha256": "fd9010aa2759a1626ab0887c846822a0c2a3aeeced6fba6f7de903114abe937b",
+  "priorActual": {
+    "endpointId": "aj_endpoint_2",
+    "providerRequests": 1,
+    "method": "POST",
+    "httpStatus": 200,
+    "decodedBytes": 55,
+    "rootKind": "object",
+    "knownErrorPresent": true,
+    "category": "unclassified",
+    "errorExplanationKnown": false
+  },
+  "recipient": {
+    "algorithm": "RSA-OAEP-SHA256",
+    "publicKeySha256": "7a8daa2a4f99976d60b9e0db31164f0852aa54e8edd1ca3922dbe3fb19544b9d",
+    "rsaBits": 3072,
+    "dynamicRecipientAllowed": false,
+    "privateKeyIncludedOrRead": false
+  },
+  "selection": {
+    "aliases": [
+      "error",
+      "Error",
+      "ERROR"
+    ],
+    "ownDataPropertyOnly": true,
+    "exactlyOneAlias": true,
+    "valueType": "string",
+    "maxUtf8BytesBeforeRedaction": 256,
+    "maxUtf8BytesAfterRedaction": 256,
+    "truncateOverlong": false,
+    "unknownFieldsIncluded": false,
+    "missingActualPasswordEnvelope": null
+  },
+  "redaction": {
+    "actualNativePasswordAndSshPeer": true,
+    "variants": [
+      "exact",
+      "encodeURI",
+      "encodeURIComponent",
+      "URLSearchParams-form",
+      "JSON-string-escaped",
+      "JSON-escaped-slash",
+      "unicode-code-unit-escaped",
+      "base64",
+      "base64url"
+    ],
+    "caseInsensitivePercentAndUnicodeHexOnly": true,
+    "unrelatedTextPreserved": true,
+    "plaintextBufferZeroedAfterEncryption": true,
+    "capturedPasswordCleared": true
+  },
+  "report": {
+    "envelopeSlot": "providerObservation.errorEnvelope",
+    "nullOnIneligibleValueOrCryptoFailure": true,
+    "fields": [
+      "algorithm",
+      "keySha256",
+      "ciphertext"
+    ],
+    "ciphertextBytes": 384,
+    "ciphertextBase64Characters": 512,
+    "rawErrorBodySqlCredentialsOrPeerExported": false,
+    "existingFiniteClassifierUnchanged": true,
+    "closedJavascriptPythonValidators": true
+  },
+  "unchangedScope": {
+    "nativeRuntimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "acceptedImage": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+    "acceptedReceiptSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+    "maxProviderAttempts": 1,
+    "nativeQuotaReservations": true,
+    "newSourceStorageOrFileOperations": 0,
+    "providerDeadlineMs": 20000,
+    "wireAndDecodedCapBytes": 2097152,
+    "productionCapabilityActivated": false
+  },
+  "pins": {
+    "reviewedModuleCount": 137,
+    "reviewedSourcesSha256": "93bb87e8618216837d4a020ff0d60743ea975dc30c61eb8202a3e3b010953b8b",
+    "reviewedRuntimeManifestSha256": "60220d0699408d0714d1ebb9172f3422fec968106d178db656087a74b3af8625",
+    "reviewedProgramSha256": "98c57fbc86bc1a75bbf329fd1c09fdd7a5faa39709835ad18fa8a7bbe05e0a6b",
+    "reviewedDiagnosticPermissionSha256": "18962ea897dc1dc5ab698161e94a6f01202ce7c2cf20137d866a142d40d3acd7",
+    "reviewedHostProgramSha256": "34fb235636f0fe77ddbad6345237f6b354081a972b7e75263d5c0e36b480aab5"
+  },
+  "verification": {
+    "nodeTestsPassed": 62,
+    "pythonTestsPassed": 24,
+    "runtimeSchemaParityCases": 92,
+    "failed": 0,
+    "skipped": 0,
+    "enforcedPreparationPassed": true,
+    "graphModules": 137,
+    "nativeGraphDeltaFromD507": [
+      "ajes-filtered-page.ts",
+      "ajes-settings.ts"
+    ],
+    "standaloneReactVersion": "18.3.1",
+    "productionReactCacheExport": "undefined",
+    "nativeSettingsFallbackTestPassed": true,
+    "syntheticQueryParityAgainstD507Passed": true,
+    "runtimeEnvelopeCoreUnchangedFromReviewedD507": true,
+    "hostAdmissionAstCountUnchanged": 11,
+    "supplierRequests": 0,
+    "hostRequests": 0
+  },
+  "invocation": "Source preparation only, not an observed provider error or an AWD count. Actual CODE136 accepted receipt binds native575 and image4c38. A separate reviewed marker may invoke at most one atomic POST; no automatic retry or production capability activation.",
+  "acceptedBinding": {
+    "kind": "actual_CODE136_diagnostic_binding_v1",
+    "nativeRuntimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "nativeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+    "acceptedImage": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+    "acceptedReceiptPath": "/workspace/scratch/9617b6746d3d/code136-result/report.json",
+    "acceptedReceiptSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+    "acceptedCode": "CODE136",
+    "acceptedRunId": "48308486055",
+    "acceptedMarkerSha": "aa9056a3294699e3417ff951f70cdd13736e58b5",
+    "acceptedSourceSha": "91c4e789bcf60a268c0ddd36dd30a6c173cab48a",
+    "acceptedFinishedAt": "2026-12-09T13:46:58.410Z",
+    "executionEnabled": true,
+    "diagnosticInvoked": false,
+    "providerRequests": 0,
+    "hostRequests": 0
+  },
+  "lastObservedAtomicQueryOnD507": {
+    "querySha256": "aff8c803631beaec128992300be10275d483c00274060673fe4c9393ef4e3089",
+    "queryBytes": 17514,
+    "predicateSha256": "edc3bad1b1554808f73f99b900c463ca8313d39c53ecb88367bbff126effbf63",
+    "constantsSha256": "798117d457cc6a6898d62f342998649aa0367d78b405474486432c9513a76787",
+    "newSourceQueryAttempted": false
+  }
+}

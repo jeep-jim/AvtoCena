@@ -53,7 +53,7 @@ def runtime_result():
             'diagnosticOnly': True, 'productionCapabilityActivated': False,
             'responseShape': {'classification': 'array', 'phase': None, 'code': None, 'rootKind': 'array',
                               'rowCount': 1, 'wireBytes': 180, 'decodedBytes': None},
-            'providerObservation': {'endpointId': 'aj_endpoint_2', 'objectError': None},
+            'providerObservation': {'endpointId': 'aj_endpoint_2', 'objectError': None, 'errorEnvelope': None},
             'schemaObservations': [{'pageSize': 48, 'sourceQueryHash': h, 'objectKeySha256': h,
                                     'cachedQueryMatched': True, 'nativeMetadataEligible': True, 'fieldCount': 36,
                                     'knownFieldCount': 12, 'caseEvidence': 'exact-wire-v2', 'nativeAdmissionObserved': True,
@@ -76,7 +76,7 @@ def refused_result():
                  capabilityChecks=None, capabilityEstablished=False, schemaObservations=[], physicalTableReferences=None)
     value['responseShape'] = {'classification': 'unobserved', 'phase': None, 'code': None, 'rootKind': None,
                               'rowCount': None, 'wireBytes': None, 'decodedBytes': None}
-    value['providerObservation'] = {'endpointId': None, 'objectError': None}
+    value['providerObservation'] = {'endpointId': None, 'objectError': None, 'errorEnvelope': None}
     value['counters'].update({key: 0 for key in m.COUNTER_KEYS -
                              {'storageResponseBytesExact', 'providerBodyBytesExact', 'providerHttpStatus', 'requestLineBytes'}})
     value['counters'].update(providerHttpStatus=None, requestLineBytes=None)
@@ -210,9 +210,10 @@ class HostContractTest(unittest.TestCase):
             self.assertEqual(p.accept(frame(id=2, method='close')), {'closed': True, 'providerRequests': 1})
         self.assertEqual(io.events.count('execute'), 1)
 
-    def test_cdd_image_and_receipt_are_concrete_but_execution_remains_dormant(self):
-        self.assertEqual(m.ACCEPTED_RUNTIME, 'd507e2cf1b5821d47497023e79150a45ea57a8af')
-        self.assertEqual(m.ACCEPTED_IMAGE, 'sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46')
+    def test_code136_image_receipt_are_exact_and_disabled_policy_still_refuses(self):
+        self.assertEqual(m.ACCEPTED_RUNTIME, '5750359b0f5b04584f96d239fce4158cd2a4a863')
+        self.assertEqual(m.ACCEPTED_IMAGE, 'sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5')
+        self.assertEqual(m.ACCEPTED_RECEIPT, '4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa')
         self.assertIs(type(m.EXECUTION_ENABLED), bool)
         self.assertNotIn('Config.Env', m.INSPECT_FORMAT)
         io = HostFixture(); program = b'// disabled'
@@ -457,6 +458,37 @@ def runtime_parity_cases():
         object_error['responseShape'].update(classification='object', phase='page_shape', code='root_not_array', rootKind='object', rowCount=None)
         object_error['providerObservation']['objectError'] = {'knownKeys': {'error': True, 'message': False, 'code': False}, 'category': category}
         cases.append(('object_error_' + category, object_error, True))
+    encrypted_error = copy.deepcopy(object_error)
+    encrypted_error['providerObservation']['errorEnvelope'] = {
+        'algorithm': 'RSA-OAEP-SHA256', 'keySha256': m.ERROR_KEY_SHA256, 'ciphertext': 'A' * 512}
+    cases.append(('fixed_recipient_ciphertext_only_error', encrypted_error, True))
+    for label, change in [
+        ('envelope_raw_value', lambda e: e.update(raw='SYNTHETIC_PRIVATE')),
+        ('envelope_unknown_recipient', lambda e: e.update(keySha256='f' * 64)),
+        ('envelope_wrong_algorithm', lambda e: e.update(algorithm='RSA-OAEP-SHA1')),
+        ('envelope_short_ciphertext', lambda e: e.update(ciphertext='A' * 511)),
+        ('envelope_long_ciphertext', lambda e: e.update(ciphertext='A' * 513)),
+        ('envelope_invalid_base64', lambda e: e.update(ciphertext='A' * 511 + '_')),
+        ('envelope_base64_padding', lambda e: e.update(ciphertext='A' * 511 + '=')),
+        ('envelope_base64_whitespace', lambda e: e.update(ciphertext='A' * 511 + '\n')),
+        ('envelope_nonstring', lambda e: e.update(ciphertext=['A' * 512])),
+        ('envelope_missing_key', lambda e: e.pop('keySha256')),
+    ]:
+        bad = copy.deepcopy(encrypted_error)
+        change(bad['providerObservation']['errorEnvelope'])
+        cases.append((label, bad, False))
+    for label, change in [
+        ('envelope_missing_slot', lambda r: r['providerObservation'].pop('errorEnvelope')),
+        ('envelope_without_error_key', lambda r: r['providerObservation']['objectError']['knownKeys'].update(error=False)),
+        ('envelope_without_error_summary', lambda r: r['providerObservation'].update(objectError=None)),
+        ('envelope_false_completion', lambda r: r.update(completed=True)),
+    ]:
+        bad = copy.deepcopy(encrypted_error)
+        change(bad)
+        cases.append((label, bad, False))
+    bad = runtime_result()
+    bad['providerObservation']['errorEnvelope'] = copy.deepcopy(encrypted_error['providerObservation']['errorEnvelope'])
+    cases.append(('envelope_on_successful_aggregate', bad, False))
     for label, change in [
         ('private_error_value', lambda e: e.update(raw='SYNTHETIC_PRIVATE')),
         ('private_error_category', lambda e: e.update(category='SYNTHETIC_PRIVATE')),
