@@ -195,6 +195,9 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const prepared = await prepareEuropeGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
+        // The pinned complete archive is initial bootstrap input only. Every
+        // accepted 48-hour refresh captures a new full supplier snapshot.
+        sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;

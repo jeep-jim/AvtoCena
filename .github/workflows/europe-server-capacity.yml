@@ -58,7 +58,7 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: /usr/bin/timeout --signal=KILL 150s node scripts/europe-preparation-state-readonly.mjs --observe
-      - name: Verify and scan the fixed archived Europe source without supplier requests
+      - name: Verify corrected normalization against every archived Europe row
         env:
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
           YC_OBJECT_STORAGE_REGION: us-east-1

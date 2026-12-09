@@ -14,15 +14,20 @@ export function europeOfferId(value) {
 }
 
 function listingUrl(value,id) {
-  if (!text(value)) return 'https://suchen.mobile.de/fahrzeuge/details.html?id=' + id;
+  const canonical = 'https://suchen.mobile.de/fahrzeuge/details.html?id=' + id;
+  if (!text(value)) return canonical;
   let url;
   try { url = new URL(text(value)); } catch { need(false,'source_url'); }
   need(url.protocol === 'https:' && url.hostname === 'suchen.mobile.de' && !url.username && !url.password
-    && !url.port && !url.hash && (
-      url.pathname.startsWith('/auto-inserat/') && url.pathname.endsWith('/' + id + '.html')
-      || url.pathname === '/fahrzeuge/details.html' && url.searchParams.get('id') === id
-    ),'source_url');
-  return url.href;
+    && !url.port && !url.hash,'source_url');
+  if (url.pathname.startsWith('/auto-inserat/') && url.pathname.endsWith('/' + id + '.html')
+    || url.pathname === '/fahrzeuge/details.html' && url.searchParams.get('id') === id) return url.href;
+  // The verified supplier snapshot also includes other mobile.de sections.
+  // Their literal listing ID can confirm identity without treating a section
+  // name as an admission filter. Keep only our fixed, same-ID details route;
+  // never render/fetch an unrecognized supplied route or its query parameters.
+  need(url.pathname.endsWith('/' + id + '.html') && !url.searchParams.has('id'),'source_url');
+  return canonical;
 }
 
 function gallery(value) {

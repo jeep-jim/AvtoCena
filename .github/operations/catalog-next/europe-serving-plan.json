@@ -9,5 +9,25 @@
   "encyclopedia": {
     "bindingReleaseSha": "83ff17075e9188dcf227c8752dc064248d5f42e0",
     "expectedIndexDigest": "bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b"
+  },
+  "bootstrapSourceArchive": {
+    "version": 1,
+    "kind": "europe-complete-source-reuse-v1",
+    "identity": {
+      "version": 2,
+      "market": "europe",
+      "provider": "auto_api_mobilede",
+      "runId": "48237367830",
+      "attempt": "1",
+      "producerSha": "f2ddb2624001554a96ee15605cdfc8d5863961e9",
+      "scope": {
+        "platform": "mobilede",
+        "endpoint": "offers"
+      },
+      "scopeSha256": "2a138a1b8919ca5651d7d95f6e765dea158acf5319a2fd6ee4c3508980daa2b8"
+    },
+    "archiveReceiptSha256": "897320d02861a5c5d8ff534dc093250e1bd74edd1da1e3aa02a359cf5dc56fbd",
+    "pages": 5357,
+    "count": 107121
   }
 }

@@ -74,3 +74,53 @@ test('cross-listing URLs, foreign currency and mismatched identities cannot be s
     assert.throws(()=>normalize(extra),/^Error: europe_offer_/);
   assert.equal(normalize({url:''}).operational.sourceUrl,'https://suchen.mobile.de/fahrzeuge/details.html?id=000012');
 });
+
+test('verified same-ID supplier section paths produce the fixed canonical details route without changing vehicle data',()=>{
+  const base=normalize({year:1900,horse_power:900,price_eur:null});
+  // lkw-inserat was observed in the verified source. The other path is an
+  // explicitly synthetic unspecified section, not an inferred supplier route.
+  for(const route of ['lkw-inserat','synthetic-unspecified-section']){
+    const url='https://suchen.mobile.de/'+route+'/synthetic/000012.html?synthetic_tracking=discarded';
+    const offer=normalize({url,year:1900,horse_power:900,price_eur:null});
+    assert.equal(offer.operational.sourceUrl,'https://suchen.mobile.de/fahrzeuge/details.html?id=000012');
+    assert.deepEqual({...offer,operational:{...offer.operational,sourceUrl:base.operational.sourceUrl}},base);
+    assert.equal(offer.sourceOfferId,'000012');assert.equal(offer.status,'active');
+  }
+});
+
+test('previously supported auto-inserat and details URLs keep their original normalized value',()=>{
+  for(const url of ['https://suchen.mobile.de/auto-inserat/synthetic/000012.html?lang=de',
+    'https://suchen.mobile.de/fahrzeuge/details.html?id=000012&lang=de'])
+    assert.equal(normalize({url}).operational.sourceUrl,url);
+});
+
+test('section canonicalization requires the exact trusted origin, literal same-ID suffix and no ambiguous query ID',()=>{
+  const path='/synthetic-unspecified-section/synthetic/000012.html';
+  for(const url of [
+    'http://suchen.mobile.de'+path,
+    'https://www.mobile.de'+path,
+    'https://suchen.mobile.de.other.invalid'+path,
+    'https://suchen.mobile.de:444'+path,
+    'https://user@suchen.mobile.de'+path,
+    'https://user:password@suchen.mobile.de'+path,
+    'https://suchen.mobile.de'+path+'#fragment',
+    'https://suchen.mobile.de'+path+'?id=000012',
+    'https://suchen.mobile.de'+path+'?id=2',
+    'https://suchen.mobile.de'+path+'?id=',
+    'https://suchen.mobile.de'+path.replace('000012.html','2.html'),
+    'https://suchen.mobile.de'+path.replace('000012.html','12.html'),
+    'https://suchen.mobile.de'+path.replace('000012.html','%30%30%30%30%31%32.html'),
+    'https://suchen.mobile.de'+path+'/',
+    'https://suchen.mobile.de'+path.replace('.html',''),
+    'javascript:synthetic',
+  ])assert.throws(()=>normalize({url}),/^Error: europe_offer_source_url$/);
+});
+
+test('the new section route does not conceal subsequent currency, observed-time or primary identity failures',()=>{
+  const url='https://suchen.mobile.de/lkw-inserat/synthetic/000012.html';
+  assert.throws(()=>normalize({url,currency:'GBP'}),/^Error: europe_offer_currency$/);
+  assert.throws(()=>normalize({url,currency:'USD'}),/^Error: europe_offer_currency$/);
+  assert.throws(()=>normalizeSavedEuropeOffer(europeSyntheticRow('000012',{url}),'invalid'),/^Error: europe_offer_observed_at$/);
+  assert.throws(()=>normalize({url,inner_id:'2'}),/^Error: europe_offer_identity$/);
+  assert.equal(normalize({url,currency:'EUR',price_eur:'14995'}).sourcePrice,14995);
+});

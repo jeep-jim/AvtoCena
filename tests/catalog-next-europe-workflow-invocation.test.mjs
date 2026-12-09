@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {verifyEuropeInvocation} from '../scripts/catalog-next/europe-cycle-entry.mjs';
 import {verifyEuropeRetentionInvocation} from '../scripts/catalog-next/europe-retention-entry.mjs';
+import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
+import {createEuropeSourceIdentity,EUROPE_SOURCE_SCOPE} from '../scripts/catalog-next/europe-contract.mjs';
 
+const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const workflowDirectory=new URL('../.github/workflows/',import.meta.url);
 async function workflow(name){
   const source=await fs.readFile(new URL(name,workflowDirectory),'utf8');
@@ -77,4 +81,162 @@ test('scheduled and exact manual Europe entries preserve main, first attempt and
   }
   await fs.writeFile(path.join(f.root,'controller.mjs'),'export const reviewed=false;\n');
   for(const job of ['cycle','retention'])assert.throws(()=>f.check(job,f.profile(job,'schedule')));
+});
+
+function expectedBootstrapSource(){
+  return {version:1,kind:'europe-complete-source-reuse-v1',
+    identity:createEuropeSourceIdentity({runId:'48237367830',attempt:'1',
+      producerSha:'f2ddb2624001554a96ee15605cdfc8d5863961e9',scope:EUROPE_SOURCE_SCOPE}),
+    archiveReceiptSha256:'897320d02861a5c5d8ff534dc093250e1bd74edd1da1e3aa02a359cf5dc56fbd',
+    pages:5357,count:107121};
+}
+
+test('reviewed Europe plans pin the complete original source and reject malformed explicit bootstrap references',async t=>{
+  const actual=await readEuropePlans(ROOT),expected=expectedBootstrapSource();
+  assert.deepEqual(actual.plan.bootstrapSourceArchive,expected);
+  assert.notEqual(expected.identity.producerSha,actual.plan.runtimeSha);
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'europe-bootstrap-plan-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const plans=path.join(root,'.github/operations/catalog-next');
+  await fs.mkdir(plans,{recursive:true});
+  await fs.copyFile(path.join(ROOT,'.github/operations/catalog-next/china-code-serving-plan.json'),
+    path.join(plans,'china-code-serving-plan.json'));
+  const write=plan=>fs.writeFile(path.join(plans,'europe-serving-plan.json'),JSON.stringify(plan));
+  const unpinned=structuredClone(actual.plan);delete unpinned.bootstrapSourceArchive;
+  await write(unpinned);assert.equal(Object.hasOwn((await readEuropePlans(root)).plan,'bootstrapSourceArchive'),false);
+  for(const changed of [null,{...expected,providerFallback:true},{...expected,pages:0},
+    {...expected,count:0},{...expected,count:1.5},{...expected,archiveReceiptSha256:'invalid'},
+    {...expected,identity:{...expected.identity,version:1}},
+    {...expected,identity:{...expected.identity,scope:{...expected.identity.scope,yearFrom:2022}}}]){
+    await write({...actual.plan,bootstrapSourceArchive:changed});
+    await assert.rejects(()=>readEuropePlans(root),/^Error: europe_source_/);
+  }
+  await write(actual.plan);
+  assert.deepEqual((await readEuropePlans(root)).plan.bootstrapSourceArchive,expected);
+});
+
+// Run the actual entry in an isolated process, replacing only remote/producer
+// capabilities. The real plan reader, branch selection, cadence and lease
+// manager remain active. No extra production injection seam is introduced.
+async function bootstrapCycleFixture(){
+  const {default:test}=await import('node:test'),{default:assert}=await import('node:assert/strict');
+  const fs=await import('node:fs/promises'),path=await import('node:path');
+  const {pathToFileURL}=await import('node:url'),{execFileSync}=await import('node:child_process');
+  const input=JSON.parse(process.env.EUROPE_BOOTSTRAP_FIXTURE);
+  const url=name=>pathToFileURL(path.join(input.root,'scripts/catalog-next',name)).href;
+  const modes=['bootstrap_pinned','bootstrap_unpinned','accepted_refresh','prepared_bootstrap','finalize_accepted',
+    'invalid_pin','missing_archive'];
+  for(const mode of modes)await test(mode,async t=>{
+    const root=path.join(input.temporary,mode),directory=path.join(root,'.github/operations/catalog-next');
+    await fs.mkdir(directory,{recursive:true});
+    const plan=JSON.parse(await fs.readFile(path.join(input.root,'.github/operations/catalog-next/europe-serving-plan.json')));
+    const pin=structuredClone(plan.bootstrapSourceArchive);
+    if(mode==='bootstrap_unpinned')delete plan.bootstrapSourceArchive;
+    if(mode==='invalid_pin')plan.bootstrapSourceArchive.count=0;
+    await fs.writeFile(path.join(directory,'europe-serving-plan.json'),JSON.stringify(plan));
+    await fs.copyFile(path.join(input.root,'.github/operations/catalog-next/china-code-serving-plan.json'),
+      path.join(directory,'china-code-serving-plan.json'));
+    await fs.mkdir(path.join(root,'data/catalog'),{recursive:true});
+    await fs.writeFile(path.join(root,'data/catalog/refresh-policy-v1.json'),'{}');
+    const old={generationId:'gen_europe_100_1',manifestSha256:'a'.repeat(64),
+      sourceObservedAt:new Date(Date.now()-49*3600000).toISOString()};
+    const candidate={generationId:'gen_europe_101_1',manifestSha256:'b'.repeat(64)};
+    const hasAccepted=['accepted_refresh','finalize_accepted'].includes(mode);
+    const accepted={found:hasAccepted,value:hasAccepted?{current:old,publicationNonce:'e'.repeat(32)}:null};
+    const prepared=mode==='prepared_bootstrap';
+    const intent={found:prepared,value:prepared?{status:'prepared',candidate,
+      previous:{found:false,value:null},nonce:'d'.repeat(32)}:null};
+    const calls={storage:0,acquire:0,release:0,authority:0,prepare:0,host:0,archive:0};
+    const state={read:async name=>name==='accepted'?accepted:name==='intent'?intent:{value:null},
+      acquireLease:async()=>{calls.acquire++;return {value:{expiresAt:new Date(Date.now()+3600000).toISOString()}};},
+      assertLease:async()=>{calls.authority++;return true;},
+      releaseLease:async()=>{calls.release++;return {value:{status:'released'}};},
+      reserve:async()=>assert.fail('the preparation boundary must not reserve a publication'),
+      commit:async()=>assert.fail('the preparation boundary must not commit a publication')};
+    const mock=async(name,exports)=>t.mock.module(url(name),{namedExports:{...await import(url(name)),...exports}});
+    const marker=pathToFileURL(path.join(input.root,'scripts/lib/readonly-marker-invocation.mjs')).href;
+    t.mock.module(marker,{namedExports:{...await import(marker),
+      verifyReadonlyInvocation:()=>({version:1,sourceSha:'c'.repeat(40),event:'push'})}});
+    const storage={assertPrivateBucket:async()=>({verified:true}),
+      readControls:async()=>({markets:{europe:{enabled:true}},sources:{mobilede_feed:{enabled:true}}}),
+      source:{read:async()=>{calls.archive++;return null;}}};
+    await mock('europe-reg-storage.mjs',{createEuropeRegStorage:()=>{calls.storage++;return storage;}});
+    await mock('europe-state.mjs',{createEuropeState:()=>state});
+    await mock('europe-retention.mjs',{enqueueEuropeRetention:async()=>({completed:true})});
+    const originalPrepare=await import(url('europe-prepare.mjs'));
+    const deadlineAt=new Date(Date.now()+5*3600000).toISOString();
+    const stop=Error('europe_fixture_preparation_boundary');
+    await mock('europe-prepare.mjs',{prepareEuropeGeneration:async options=>{
+      calls.prepare++;await options.assertAuthority();
+      assert.equal(options.deadlineAt,deadlineAt);
+      assert.equal(options.owner.runId,'90000000001');
+      assert.notEqual(options.owner.runId,pin.identity.runId);
+      if(mode==='bootstrap_pinned'||mode==='missing_archive'){
+        assert.deepEqual(options.sourceReference,pin);
+        assert.equal(options.sourceReference.identity.producerSha,'f2ddb2624001554a96ee15605cdfc8d5863961e9');
+      }else assert.equal(options.sourceReference,undefined);
+      if(mode==='missing_archive')return originalPrepare.prepareEuropeGeneration(options);
+      throw stop;
+    }});
+    await mock('europe-data-ssh.mjs',{openEuropeDataSsh:async()=>({close:async()=>{},
+      call:async(method,params)=>{
+        calls.host++;
+        if(method==='observe'){
+          assert.equal(params.runtimeSha,hasAccepted?plan.runtimeSha:plan.retainedRuntime);
+          return {pointer:prepared?{current:candidate}:hasAccepted?{current:old}:null,pointerSha256:'f'.repeat(64)};
+        }
+        assert.equal(mode,'finalize_accepted');assert.equal(method,'verify_reference');
+        assert.equal(params.runtimeSha,plan.runtimeSha);return {verified:true};
+      }})});
+    const environment={RUNNER_TEMP:root,
+      GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-europe-cycle.yml@refs/heads/main',
+      GITHUB_JOB:'cycle',GITHUB_EVENT_NAME:'push',GITHUB_RUN_ID:'90000000001',GITHUB_RUN_ATTEMPT:'1'};
+    if(mode==='finalize_accepted'){
+      const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+      git(['init','-q','--initial-branch=main']);git(['add','.']);
+      git(['-c','user.name=Europe bootstrap fixture','-c','user.email=europe-bootstrap@example.invalid',
+        '-c','commit.gpgsign=false','commit','-qm','Reviewed fixture']);
+      const eventPath=path.join(root,'event.json');
+      await fs.writeFile(eventPath,JSON.stringify({workflow_run:{name:'Publish reviewed catalog code with accepted China data',
+        path:'.github/workflows/catalog-next-china-photo-release.yml',head_branch:'main',conclusion:'success',run_attempt:1,
+        head_repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}}}));
+      Object.assign(environment,{GITHUB_EVENT_NAME:'workflow_run',GITHUB_EVENT_PATH:eventPath,
+        GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',
+        GITHUB_REF:'refs/heads/main',GITHUB_SHA:git(['rev-parse','HEAD'])});
+    }
+    const {runEuropeCycle}=await import(url('europe-cycle-entry.mjs')+'?bootstrap-fixture-'+mode);
+    const operation=()=>runEuropeCycle({root,environment,sourceDeadlineAt:deadlineAt,finalize:mode==='finalize_accepted'});
+    if(mode==='invalid_pin'){
+      await assert.rejects(operation,/europe_source_reuse_reference/);
+      assert.deepEqual(calls,{storage:0,acquire:0,release:0,authority:0,prepare:0,host:0,archive:0});
+    }else if(prepared||mode==='finalize_accepted'){
+      const report=await operation();
+      assert.equal(report.completed,true);assert.equal(report.leaseReleased,true);
+      assert.equal(report.status,prepared?'prepared_for_code_release':'already_accepted');
+      assert.equal(calls.prepare,0);assert.equal(calls.archive,0);
+    }else{
+      if(mode==='missing_archive')await assert.rejects(operation,error=>/^europe_source_archive_/.test(error.message)
+        &&error.report.leaseReleased===true&&error.report.published===false);
+      else await assert.rejects(operation,error=>error===stop&&error.report.leaseReleased===true&&error.report.published===false);
+      assert.equal(calls.prepare,1);
+      assert.equal(calls.archive,mode==='missing_archive'?1:0);
+      assert.ok(calls.authority>0);
+    }
+    if(mode!=='invalid_pin')assert.deepEqual([calls.acquire,calls.release],[1,1]);
+    assert.deepEqual(pin,input.expectedPin,'the old source identity, receipt hash and totals are never rebound');
+  });
+}
+
+test('actual Europe cycle reuses only an explicit initial pin and never recollects after a bad pinned archive',async t=>{
+  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'europe-bootstrap-cycle-'));
+  t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
+  const filename=path.join(temporary,'cycle.test.mjs');
+  await fs.writeFile(filename,'await ('+bootstrapCycleFixture.toString()+')();\n');
+  const env={...process.env,EUROPE_BOOTSTRAP_FIXTURE:JSON.stringify({root:ROOT,temporary,expectedPin:expectedBootstrapSource()})};
+  delete env.NODE_TEST_CONTEXT;
+  const result=spawnSync(process.execPath,['--experimental-test-module-mocks','--import',
+    path.join(ROOT,'tests/helpers/offline-fetch.mjs'),'--test','--test-reporter=tap',filename],
+  {env,encoding:'utf8',timeout:30000,maxBuffer:1024**2});
+  assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
+  for(const line of ['# tests 7','# pass 7','# fail 0','# skipped 0'])assert.ok(result.stdout.split('\n').includes(line),line);
 });

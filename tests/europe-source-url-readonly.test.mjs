@@ -33,8 +33,11 @@ before(async () => {
   const capture = await createEuropeSourceDiskCapture({identity: PIN.identity, directory: path.join(directory, 'producer'), now: () => AT});
   const rows = Array.from({length: 1200}, (_, i) => row(String(900000000 + i), {privatePayload: CANARY + 'x'.repeat(8000)}));
   rows[0].data.url = ''; rows[0].data.price_eur = null;
+  rows[1089].data.url = rows[1089].data.url.replace('/auto-inserat/', '/lkw-inserat/');
+  rows[1109].data.url = rows[1109].data.url.replace('/auto-inserat/', '/synthetic-unspecified-section/');
   rows[1102].data.url += '#' + CANARY;
   rows[1116].data.url = rows[1116].data.url.replace('suchen.mobile.de', 'www.mobile.de');
+  rows[1152].data.url = rows[1152].data.url.replace('/auto-inserat/', '/lkw-inserat/');
   rows[1152].data.currency = 'GBP';
   rows[1198].data.inner_id = '1';
   rows[1199].data.currency = CANARY;
