@@ -51,7 +51,9 @@ export function japanSharedLinksFilterUrlMatches(value,{page,allowLegacy=false,c
    &&(page===undefined||(p.get('page')||'1')===String(page));
  }catch{return false;}
 }
-export function checkedJapanSharedLinksCardHref(href,expectedId){
+const validExpectedCity=value=>typeof value==='string'&&value.length>0&&value.trim()===value;
+export function checkedJapanSharedLinksCardHref(href,expectedId,{expectedCity=CITY}={}){
+ need(validExpectedCity(expectedCity),'city');
  need(typeof href==='string'&&href.length>0&&href.trim()===href,'card_href');
  let url;try{url=new URL(href,ORIGIN);}catch{need(false,'card_href');}
  need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'card_href');
@@ -59,17 +61,18 @@ export function checkedJapanSharedLinksCardHref(href,expectedId){
  let id;try{id=match&&decodeURIComponent(match[1]);}catch{need(false,'card_identity');}
  need(typeof expectedId==='string'&&/^ajes-[a-z0-9]+-[a-zA-Z0-9_-]+$/.test(expectedId)&&id===expectedId,'card_identity');
  const cities=url.searchParams.getAll('city');
- need(cities.length===0||cities.length===1&&cities[0]===CITY,'city');
+ need(cities.length===0||cities.length===1&&cities[0]===expectedCity,'city');
  return id;
 }
-export function japanSharedLinksStoredCityMatches(value){
+export function japanSharedLinksStoredCityMatches(value,{expectedCity=CITY}={}){
  try{
-  if(value?.storedCity!==CITY||typeof value.cookie!=='string')return false;
+  if(!validExpectedCity(expectedCity)||value?.storedCity!==expectedCity||typeof value.cookie!=='string')return false;
   const cookies=value.cookie.split(';').map(part=>part.trim()).filter(part=>part.startsWith('avtocena_city='));
-  return cookies.length===1&&decodeURIComponent(cookies[0].slice('avtocena_city='.length))===CITY;
+  return cookies.length===1&&decodeURIComponent(cookies[0].slice('avtocena_city='.length))===expectedCity;
  }catch{return false;}
 }
-export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,now=Date.now}={}){
+export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,now=Date.now,expectedCity=CITY}={}){
+ need(validExpectedCity(expectedCity),'city_persistence');
  need(Number.isFinite(timeoutMs)&&timeoutMs>0&&timeoutMs<=10000,'city_persistence');
  const until=now()+timeoutMs;
  for(;;){
@@ -77,7 +80,7 @@ export async function waitForJapanSharedLinksCityAdoption(page,{timeoutMs=10000,
    try{return {storedCity:localStorage.getItem('avtocena_city'),cookie:document.cookie};}
    catch{return {storedCity:null,cookie:''};}
   });
-  if(japanSharedLinksStoredCityMatches(state))return;
+  if(japanSharedLinksStoredCityMatches(state,{expectedCity}))return;
   const remaining=until-now();need(remaining>0,'city_persistence');
   await page.waitForTimeout(Math.min(100,remaining));
  }

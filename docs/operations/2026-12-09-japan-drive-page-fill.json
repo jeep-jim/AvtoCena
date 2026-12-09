@@ -1,7 +1,7 @@
 {
   "version": 1,
   "kind": "japan-drive-page-fill-owner-followup-v1",
-  "status": "native_v2_ci_passed_controller_rebinding_not_installed",
+  "status": "code132_rolled_back_city_correction_prepared_new_ci_pending",
   "ownerRequestDate": "2026-12-09",
   "ownerCountDecision": "exact_total_only_lower_bound_declined",
   "ownerRoute": {
@@ -380,7 +380,8 @@
   "sourceEffects": {
     "supplierCallsAfterRefusal": 0,
     "catalogCollectionStarted": false,
-    "deployed": false
+    "deployed": false,
+    "scope": "preparation observations before the separately recorded CODE132 attempt"
   },
   "supersededUnreleasedCandidate": {
     "runtimeSha": "e5c39b8e0289c34c6cfadd88abafad361009b626",
@@ -543,5 +544,42 @@
     ],
     "supplierVehicleQueriesForDocumentation": 0,
     "limits": "Counters/directories and their cache are allowed; this does not by itself prove equivalence between the source count and the local drive/admission classifier."
+  },
+  "code132": {
+    "report": "2026-12-09-japan-drive-page-fill-code132-rollback.json",
+    "runId": 48229415010,
+    "status": "rolled_back",
+    "accepted": false,
+    "currentlyInstalled": false,
+    "temporarilyServed": true
+  },
+  "observerCityCorrection": {
+    "changedFiles": [
+      {
+        "path": "scripts/catalog-next/japan-shared-links-live.mjs",
+        "bytes": 26599,
+        "sha256": "ecf32d8bcf6789f6148ec676dbaae01899dc9defb43e604e7d15cdf9181b4634"
+      },
+      {
+        "path": "scripts/catalog-next/japan-drive-live.mjs",
+        "bytes": 27990,
+        "sha256": "5092336d5df487a6ab94edbf4e1ee3326d33df3ec51ec1435b1acbc1cfcdbb5e"
+      },
+      {
+        "path": "tests/catalog-next-japan-drive-live-city.test.mjs",
+        "bytes": 6828,
+        "sha256": "e190b5111da6b534d5d7e3f7f432fc4a7016fee2c3c3f4e94123412570982449"
+      }
+    ],
+    "targetedTests": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    "nativeFixtureCases": 4,
+    "nativeFixtureReportSha256": "5559d5d62c4e6d48387604de22fe1f04255e8ad40cfa9d24edfb81bf76cf9d1c",
+    "acceptancePredicatesChanged": false,
+    "newPublicationPerformed": false
   }
 }

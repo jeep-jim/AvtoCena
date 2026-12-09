@@ -192,7 +192,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first();
    await list.locator('article.ac-catalog-card').first().waitFor({state:'visible'});
    const hrefs=await list.locator('article.ac-catalog-card').evaluateAll(cards=>cards.map(card=>card.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
-   if(drive)need(same(hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i])),expected),'cards');
+   if(drive)need(same(hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i],{expectedCity:CITY})),expected),'cards');
    return hrefs.length;
   }
   function timing(label,method,width,url,since,rows,observedIds){
@@ -220,8 +220,8 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first();await list.waitFor({state:'visible'});
    const expected=selections[drive],hrefs=await list.locator('article.ac-catalog-card').evaluateAll(nodes=>nodes.map(node=>node.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
    need(hrefs.length===expected.items.length&&Number(await list.getAttribute('data-catalog-loaded-count'))===hrefs.length,'cards');
-   const observedIds=hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected.items[i].id));need(same(observedIds,ids(expected)),'cards');
-   need(Date.now()<deadline,'budget');await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,deadline-Date.now())});
+   const observedIds=hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected.items[i].id,{expectedCity:CITY}));need(same(observedIds,ids(expected)),'cards');
+   need(Date.now()<deadline,'budget');await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,deadline-Date.now()),expectedCity:CITY});
    if(viewport===390)await page.locator('button[aria-label="Открыть фильтры"]').first().click();
    const form=page.locator(viewport===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');await form.waitFor({state:'visible'});
    const values=await form.evaluate(form=>Object.fromEntries(new FormData(form)));
@@ -247,7 +247,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    need(page.url()===initialUrl,'owner_initial_url');
    timing('initial','goto-to-linked-cards',1280,initialUrl,initialStart,initialRows);
    await page.waitForFunction(()=>document.querySelector('button[aria-label="Открыть фильтры"]')?.disabled===false);
-   await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,Math.max(1,deadline-Date.now()))});
+   await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,Math.max(1,deadline-Date.now())),expectedCity:CITY});
    const form=page.locator('form.ac-catalog-filter-panel');await form.waitFor({state:'visible'});
    need(await form.locator('input[name="drive"]').inputValue()==='','owner_initial_drive');
    await form.locator('input[name="drive"] + button').click();
@@ -290,7 +290,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    await page.waitForFunction(()=>document.querySelector('main.ac-ajes-catalog [data-catalog-loaded-count]')?.getAttribute('data-catalog-loaded-count')==='48',null,{timeout:Math.min(20000,Math.max(1,deadline-Date.now()))});
    const expected=[...ids(selections.awd),...ids(next)],hrefs=await list.locator('article.ac-catalog-card').evaluateAll(nodes=>nodes.map(node=>node.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
    need(hrefs.length===48&&new Set(expected).size===48,'continuation_cards');
-   const actual=hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i]));need(same(actual,expected),'continuation_prefix');
+   const actual=hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i],{expectedCity:CITY}));need(same(actual,expected),'continuation_prefix');
    if(pageFill)timing('append','show-more-click-to-correct-visible-cards',1280,japanDriveCatalogUrl('awd',runtimeSha),appendStart,48,actual);
    const third=new URL(await more.getAttribute('href'),ORIGIN);
    need(japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&japanDriveFilterUrlMatches(third,'awd',{page:3,runtimeSha})&&third.searchParams.get('after')===next.nextCursor,'continuation_cursor');

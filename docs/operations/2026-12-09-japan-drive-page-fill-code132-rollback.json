@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "kind": "japan-drive-page-fill-code132-rollback-v1",
+  "status": "rolled_back_not_accepted",
+  "timezone": "Asia/Krasnoyarsk",
+  "invocation": {
+    "runId": 48229415010,
+    "jobId": 148049152704,
+    "attempt": 1,
+    "conclusion": "failure",
+    "workflow": ".github/workflows/catalog-next-china-photo-release.yml",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48229415010",
+    "approvedControllerSha": "592797b98666159f500d4b0dfba49b882360f53f",
+    "markerSha": "7125aa1b8d718af9d46ebfb33a6ec9a17850a473"
+  },
+  "native": {
+    "runtimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+    "runtimeTree": "95c8a87c6394905326d9ad9ea7e82f2a726e0e0f",
+    "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "imageId": "sha256:dfce92a8f2e731d4fa3c8ba0cac76b9c8123b7238f0ccdd91d46b2f591cc4ef9",
+    "runtimeDiffSha256": "39bdbed53534bfed86801e887fbc01d56b398def772c0cbb34f75dd01eb109df"
+  },
+  "requiredCi": {
+    "runId": 48227014750,
+    "jobId": 148041153987,
+    "attempt": 1,
+    "conclusion": "success",
+    "controllerPassed": 8123,
+    "controllerHistoricalSkips": 33,
+    "runtimePassed": 1290
+  },
+  "cycle": {
+    "status": "rolled_back",
+    "published": false,
+    "completed": false,
+    "recovered": true,
+    "errorCode": "china_daily_release_japan_drive_live_binding",
+    "finishedAt": "2026-12-09T05:05:51.703Z",
+    "leaseReleased": true,
+    "retentionPreserved": true,
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "cleanup": {
+    "completed": true,
+    "status": "removed",
+    "uncertain": false,
+    "imagesRemoved": 1,
+    "runtimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+    "imageId": "sha256:dfce92a8f2e731d4fa3c8ba0cac76b9c8123b7238f0ccdd91d46b2f591cc4ef9",
+    "measuredFreeBytesChange": 1196408832,
+    "reason": "exact_terminal_image"
+  },
+  "sourceObservation": {
+    "queries": [
+      {
+        "drive": "awd",
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "passed": true,
+        "rows": 24,
+        "idsSha256": "4bf6e7fddf5216be2a5f8ca6e7839e7ed2e891201702803dacc587f42cfc7f1d",
+        "total": null,
+        "hasMore": true,
+        "sourceState": "local_drive_selection",
+        "sourceScopeComplete": true,
+        "countSummary": null,
+        "sourcePageSize": 48,
+        "sourceReads": 5,
+        "sourceFresh": true
+      },
+      {
+        "drive": "fwd",
+        "url": "https://avtocena.com/cars/japan?drive=fwd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "passed": true,
+        "rows": 24,
+        "idsSha256": "c842b26fa779057fcf143c52b927fc23e2febb04a607a53cbda0b52e2c7565b5",
+        "total": null,
+        "hasMore": true,
+        "sourceState": "local_drive_selection",
+        "sourceScopeComplete": true,
+        "countSummary": null,
+        "sourcePageSize": 48,
+        "sourceReads": 1,
+        "sourceFresh": true
+      }
+    ],
+    "apiRequests": 3,
+    "siteRequests": 63,
+    "elapsedMs": 54352,
+    "checkedAt": "2026-12-09T05:04:53.266Z",
+    "failureDiagnostic": {
+      "phase": "owner_unfiltered_navigation",
+      "viewport": 1280,
+      "errorCode": "japan_drive_live_operation_failed"
+    },
+    "browserObservations": [],
+    "interactionTimings": [
+      {
+        "label": "initial",
+        "method": "goto-to-linked-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 2032.8,
+        "rows": 24
+      }
+    ]
+  },
+  "observedControllerDefect": {
+    "sourceSha": "592797b98666159f500d4b0dfba49b882360f53f",
+    "ownerCity": "Новокузнецк",
+    "sharedHelperDefaultCity": "Владивосток",
+    "files": [
+      "scripts/catalog-next/japan-drive-live.mjs",
+      "scripts/catalog-next/japan-shared-links-live.mjs"
+    ],
+    "functions": [
+      "waitForJapanSharedLinksCityAdoption",
+      "checkedJapanSharedLinksCardHref"
+    ],
+    "effect": "The owner observer does not pass its Novokuznetsk city to shared helpers. The mandatory persistence check rejects correctly adopted Novokuznetsk; the card-href helper also rejects an explicit Novokuznetsk city. The historical exported diagnostic records only the enclosing phase and generic operation_failed, not the original exception or DOM snapshot.",
+    "nextStep": "Correct the observer city binding with preserved legacy defaults and unchanged acceptance requirements, then review and verify a new controller before a new marker-only release."
+  },
+  "terminalAudit": {
+    "passed": false,
+    "errorCode": "page_fill_terminal_release_run",
+    "auditorSha256": "b7c40a20713d76623b6890a71c223592d48caba670fba0318a86d9d000fc1745",
+    "reportSha256": "f9f7d163f429f7f2ad056cea91069994976aa5f8cbcdfc037a46b6aa5bebfc9c",
+    "predicatesChanged": false
+  },
+  "postRollbackHealth": {
+    "observedAt": "2026-12-09T05:11:19.745282+00:00",
+    "url": "https://avtocena.com/api/health",
+    "status": 200,
+    "health": {
+      "ok": true,
+      "service": "avtocena-web",
+      "catalogProjectionParts": "scoped-v1",
+      "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16251735802,
+      "name": "georgia-local-code-evidence",
+      "bytes": 1625822,
+      "digest": "sha256:d7f2b26ec56010e462e9cd0494ceea74b3cf88e2b0ef562ba9741970f74951c7"
+    },
+    {
+      "id": 16251705944,
+      "name": "china-photo-code-release-result",
+      "bytes": 15013,
+      "digest": "sha256:e4bd47127e6d1ac0ffc1a6bc649d89e50316cb2e699c3e53c7597bf12a43f521"
+    },
+    {
+      "id": 16250404995,
+      "name": "georgia-recommendations-code-evidence",
+      "bytes": 1309672,
+      "digest": "sha256:8509a1f2157c26b89328d09ece6aef0456fa343f55fffca3b5751770fc82e2b8"
+    },
+    {
+      "id": 16250164391,
+      "name": "japan-shared-links-code-evidence",
+      "bytes": 549860,
+      "digest": "sha256:d59082251a16a90c5e33e6078a1ca428a6153fa40137f532432cfa2ffb68ffc4"
+    },
+    {
+      "id": 16250129454,
+      "name": "japan-drive-page-fill-code-evidence",
+      "bytes": 1591695,
+      "digest": "sha256:9c04fa08524eb61d8566c916906861eb7e4b05a61c77cba94d89195fe3f146d8"
+    },
+    {
+      "id": 16250124452,
+      "name": "japan-drive-code-evidence",
+      "bytes": 120812,
+      "digest": "sha256:ebbb331cfbeec47b1c0f0755f593cba72380e1916202e676d51b4acf49fe28f9"
+    },
+    {
+      "id": 16250089585,
+      "name": "japan-drive-count-code-evidence",
+      "bytes": 137167,
+      "digest": "sha256:c70d8fdd0116a1005a145bfda3b4db44d9ca25cdb9852bf37a55a56d2f4b0f66"
+    }
+  ],
+  "limitations": {
+    "exactGlobalDriveCountEstablished": false,
+    "ownerFilterTimingEstablished": false,
+    "append24To48Established": false,
+    "initialCardTimeIsColdCacheOrPhotoTime": false,
+    "hostPrivateStateIndependentlyRead": false,
+    "fullAcceptanceEstablished": false,
+    "newPublicationAfterThisFailure": false
+  },
+  "documentation": "../markets/japan-aj-supplier-contract-2026-11-28.md",
+  "forensicAudit": {
+    "auditCompleted": true,
+    "evidenceIntegrityPassed": true,
+    "releaseAccepted": false,
+    "checks": 42,
+    "pngsDecoded": 34,
+    "reportSha256": "6871da2a8be8a444d4085d45f472537a19ca2e9a685fa21afa3497965d39bf43",
+    "remoteRequests": 0
+  },
+  "preparedObserverCorrection": {
+    "version": 1,
+    "kind": "japan-drive-live-city-controller-fix-review-v1",
+    "baseControllerSha": "592797b98666159f500d4b0dfba49b882360f53f",
+    "nativeRuntimeSha": "69cdca83705f61b76d8a11062b68b2cba996a710",
+    "changedFiles": [
+      {
+        "path": "scripts/catalog-next/japan-shared-links-live.mjs",
+        "bytes": 26599,
+        "sha256": "ecf32d8bcf6789f6148ec676dbaae01899dc9defb43e604e7d15cdf9181b4634"
+      },
+      {
+        "path": "scripts/catalog-next/japan-drive-live.mjs",
+        "bytes": 27990,
+        "sha256": "5092336d5df487a6ab94edbf4e1ee3326d33df3ec51ec1435b1acbc1cfcdbb5e"
+      },
+      {
+        "path": "tests/catalog-next-japan-drive-live-city.test.mjs",
+        "bytes": 6828,
+        "sha256": "e190b5111da6b534d5d7e3f7f432fc4a7016fee2c3c3f4e94123412570982449"
+      }
+    ],
+    "patchSha256": "f848964d57468fd1d74c2d245ce2dc51004d7b065b4e7021f8ff4639724bba78",
+    "patchBytes": 14003,
+    "nativeFixtureReportSha256": "5559d5d62c4e6d48387604de22fe1f04255e8ad40cfa9d24edfb81bf76cf9d1c",
+    "nativeFixturePassed": true,
+    "regressionSummary": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    "acceptancePredicatesChanged": false,
+    "remoteRequests": 0,
+    "regressionLogSha256": "14ae2bfe0585c627eddd1c27a184f3b55523d28cabf44cb81b6aea9aa607fbe2",
+    "applyCheckPassed": true
+  }
+}
