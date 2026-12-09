@@ -13,7 +13,7 @@ jobs:
   inspect:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -26,6 +26,10 @@ jobs:
         run: |
           node scripts/europe-preparation-state-readonly.mjs --verify
           node --import ./tests/helpers/offline-fetch.mjs --test tests/europe-preparation-state-readonly.test.mjs
+      - name: Verify fixed saved-source normalizer diagnostic before REG credentials
+        run: |
+          node scripts/europe-source-url-readonly.mjs --verify
+          node --import ./tests/helpers/offline-fetch.mjs --test tests/europe-source-url-readonly.test.mjs
       - name: Check fixed read-only source and pinned host
         run: |
           python3 - <<'PY'
@@ -54,6 +58,15 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: /usr/bin/timeout --signal=KILL 150s node scripts/europe-preparation-state-readonly.mjs --observe
+      - name: Verify and scan the fixed archived Europe source without supplier requests
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: /usr/bin/timeout --signal=KILL 990s node scripts/europe-source-url-readonly.mjs --observe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -61,4 +74,5 @@ jobs:
           path: |
             europe-server-capacity.jsonl
             europe-preparation-state-readonly.json
+            europe-source-url-readonly.json
           retention-days: 7
