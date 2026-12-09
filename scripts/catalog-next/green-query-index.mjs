@@ -8,7 +8,7 @@ import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-pric
 import {colorKey} from '../../apps/web/lib/catalog/catalog-color-index.ts';
 import {catalogBodyType} from '../../apps/web/lib/catalog/pickup-body.ts';
 import {auctionGradeLabel} from '../../apps/web/lib/catalog/japan-export-restriction.ts';
-import {matchesCatalogModel} from '../../apps/web/lib/catalog/model-filter.ts';
+import {matchingCatalogModelPairs} from '../../apps/web/lib/catalog/model-discovery-query.ts';
 import {parseCatalogSort} from '../../apps/web/lib/catalog/catalog-sort.ts';
 import {parseEngineCc} from '../../apps/web/lib/catalog/engine-input.ts';
 import {normalizeDeliveryCity} from '../../apps/web/lib/catalog/city-delivery.ts';
@@ -51,7 +51,7 @@ function semanticsApi(receipt) {
       const out={};
       if(params.q)out.q=lower(params.q);
       if(params.make)out.makeKeys=String(params.make).split(',').map(lower);
-      if(params.model)out.modelTerms=receipt.modelPairs.filter(row=>matchesCatalogModel(row.model,params.model,row.make))
+      if(params.model)out.modelTerms=matchingCatalogModelPairs(receipt.modelPairs,[],params.model,params.make?String(params.make).split(','):[])
         .map(row=>modelTerm(row.make,row.model));
       if(params.color)out.colorKeys=String(params.color).split('|').map(colorKey).filter(Boolean);
       if(params.fuel)out.fuelKeys=selections(params.fuel).flatMap(value=>value==='electrified'?['electric','hybrid']:[value.toLowerCase()]);

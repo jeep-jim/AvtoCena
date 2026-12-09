@@ -40,6 +40,7 @@ test('metadata uses displayed calculation, archived client version and proxy ima
   'offer-page-data':`export const getOfferDetailRecord=async()=>globalThis.__shareTest.offer;export const readOfferDetailForPage=async()=>({offer:globalThis.__shareTest.offer,unavailable:false});`,
   'offer-display-data':`export const resolveOfferDisplay=async(offer,power,modification)=>{globalThis.__shareTest.queryCalls.push([power,modification]);return {offer,raw:offer,pricedOffer:offer,visibleRub:globalThis.__shareTest.visible,sellerPricing:!!globalThis.__shareTest.seller,selectionRequired:false}};`,
   'saved-offer-calculation':`export const getSavedOfferCalculation=async(offer,version)=>version==='11111111-1111-1111-1111-111111111111'?globalThis.__shareTest.client:null;`,
+  'prepared-saved-calculation':`export const getPreparedSavedCalculation=async()=>{throw Error('unexpected_prepared_snapshot_in_legacy_metadata');};`,
   'image-quality':`export const rankedCatalogImageUrls=()=>['https://source.example/car.jpg'];`,
   'photo-proxy-policy':`export const protectedPhotoUrl=()=>'/api/catalog/photo/test?url=car';`,
   'ai-discovery':`export const absoluteAvtocenaUrl=url=>new URL(url,'https://avtocena.com').toString();`,

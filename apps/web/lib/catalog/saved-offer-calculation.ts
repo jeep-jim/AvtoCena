@@ -11,11 +11,34 @@ export type SavedCalculationResult = Extract<Awaited<ReturnType<typeof calculate
 export type SavedOfferCalculation = {
   version: string; offerId: string; identity: string; savedAt: string; savedBy: string; savedByName?: string;
   draft: Record<string,string>; calculation: SavedCalculationResult;
+  quoteContext?:SavedCalculationContext;
 };
+export type SavedCalculationContext = {
+  version:1; generationId:string; calculationVersion:string; sourcePrice:number; sourceCurrency:string;
+};
+/** A saved edit can outlive a feed refresh. Its quote belongs only to the
+ * prepared source/pricing generation that was current at the explicit save. */
+export function savedCalculationContext(offer:VehicleOffer):SavedCalculationContext|undefined {
+  const lane=offer.market==='japan'&&offer.sourceId==='akebono_green_japan_open'?'green':offer.market;
+  if(!['china','korea','uae','europe','green','georgia'].includes(lane))return;
+  const key='prepared'+lane[0].toUpperCase()+lane.slice(1)+'Selection';
+  const selection=(offer as any)[key];
+  if(selection?.version!==1||!new RegExp('^gen_'+lane+'_[1-9]\\d*_[1-9]\\d*$').test(selection.generationId)||
+    !Number.isFinite(offer.sourcePrice)||offer.sourcePrice<=0||typeof offer.sourceCurrency!=='string'||!offer.sourceCurrency)return;
+  // Same pure release selection as shared-budget-prices.calculationCacheVersion;
+  // importing the mutable budget pipeline would add unrelated read dependencies.
+  const pinned=process.env.AVTOCENA_CALCULATION_VERSION;
+  const calculationVersion=pinned&&/^[a-f0-9]{64}$/.test(pinned)?pinned:process.env.AVTOCENA_RELEASE_SHA||'budget-replay-20261009-v1';
+  return {version:1,generationId:selection.generationId,calculationVersion,sourcePrice:offer.sourcePrice,sourceCurrency:offer.sourceCurrency};
+}
 const fields = ["year","productionMonth","productionDay","customsCalculationDate","fuel","engineCc","powerHp","powerKw","hybridKind","power30MinKw","icePowerKw","vehicleCategory","grossVehicleWeightKg","n1IceFuel","transportToBorderRub","deliveryCity"];
-export function cleanSavedDraft(input: unknown) {
+/** Restore editable values without turning an unknown measurement into a fact. */
+export function savedCalculationDraft(input:unknown) {
   const source = input as Record<string,unknown>;
-  const draft = Object.fromEntries(fields.map(key=>[key, typeof source?.[key] === "string" || typeof source?.[key] === "number" ? String(source[key]).trim() : ""]));
+  return Object.fromEntries(fields.map(key=>[key, typeof source?.[key] === "string" || typeof source?.[key] === "number" ? String(source[key]).trim() : ""]));
+}
+export function cleanSavedDraft(input: unknown) {
+  const draft=savedCalculationDraft(input);
   const validated = validateCustomerParameters(draft);
   draft.deliveryCity = validated.deliveryCity || "";
   return draft;
@@ -60,7 +83,8 @@ export async function getSavedOfferCalculation(offer: VehicleOffer, version?:str
 }
 export class SavedCalculationConflict extends Error {}
 export async function saveOfferCalculation(offer:VehicleOffer, draft:Record<string,string>, calculation:SavedCalculationResult, userId:string, expectedVersion:string|null, savedByName?:string) {
-  const record:SavedOfferCalculation={offerId:offer.id,identity:savedOfferIdentity(offer),version:randomUUID(),savedAt:new Date().toISOString(),savedBy:userId,savedByName,draft:cleanSavedDraft(draft),calculation};
+  const quoteContext=savedCalculationContext(offer);
+  const record:SavedOfferCalculation={offerId:offer.id,identity:savedOfferIdentity(offer),version:randomUUID(),savedAt:new Date().toISOString(),savedBy:userId,savedByName,draft:cleanSavedDraft(draft),calculation,...(quoteContext?{quoteContext}:{})};
   const {calculateOfferWithCustomerParametersDetailed} = await import("./customs-pricing");
   const publicDraft={...record.draft,deliveryCity:""};
   const publicResult=record.draft.deliveryCity ? await calculateOfferWithCustomerParametersDetailed(offer,validateCustomerParameters(publicDraft)) : {ok:true as const,calculation};

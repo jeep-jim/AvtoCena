@@ -50,13 +50,17 @@ async function fixture(t:any,count=40,fractionalRub=0){
  const old=process.env.CATALOG_GEORGIA_LOCAL_ROOT;process.env.CATALOG_GEORGIA_LOCAL_ROOT=f.root;
  t.after(async()=>{await resetLocalGeorgiaReaderForTests();if(old===undefined)delete process.env.CATALOG_GEORGIA_LOCAL_ROOT;else process.env.CATALOG_GEORGIA_LOCAL_ROOT=old;});
  const reads:string[]=[],records=new Map<string,any>();let probe=false,network=0,writes=0;
+ // A prepared detail may read only its exact saved-edit key; knowledge, FX,
+ // catalog objects and every storage write remain behind the existing fence.
+ const savedKeys=new Set(Array.from({length:count},(_,index)=>savedKey(georgiaFixtureId(index+1))));
  t.mock.method(getJsonStorage(),'readJsonWithMeta',async(key:string)=>{
   reads.push(key);if(probe&&records.has(key))return {found:true,value:records.get(key)};
+  if(!probe&&savedKeys.has(key))return {found:records.has(key),value:records.get(key)||null};
   throw Error('forbidden_mutable_read:'+key);
  });
  t.mock.method(getJsonStorage(),'writeJson',async()=>{writes++;throw Error('forbidden_storage_write');});
  t.mock.method(globalThis,'fetch',async()=>{network++;throw Error('forbidden_network');});
- return {...f,records,reads,probe:(value:boolean)=>{probe=value;},counts:()=>({storage:reads.length,network,writes})};
+ return {...f,records,reads,probe:(value:boolean)=>{probe=value;},counts:()=>({storage:reads.filter(key=>!savedKeys.has(key)).length,network,writes})};
 }
 function scripts(node:any):any[]{
  if(Array.isArray(node))return node.flatMap(scripts);
@@ -73,7 +77,7 @@ function savedRecord(offer:any,identity:(offer:any)=>string){
   draft:{year:'2027',engineCc:'1998',powerHp:'147',fuel:'petrol',deliveryCity:'Москва'},calculation:{totalRub:9876543}};
 }
 
-for(const fractionalRub of [0,0.4])test(`Georgia layout and leaf ignore matching mutable saved records and emit the selected frozen quote (${fractionalRub})`,async t=>{
+for(const fractionalRub of [0,0.4])test(`Georgia leaf restores saved inputs without repricing and retains the frozen quote when no edit exists (${fractionalRub})`,async t=>{
  const f=await fixture(t,40,fractionalRub);
  const layout=await bundle(t,layoutEntry,{expose:'export {getSavedOfferCalculation as testLegacySavedRead};export {savedOfferIdentity,matchingSavedCalculation} from "@/lib/catalog/saved-offer-calculation";'});
  const page=await bundle(t,pageEntry,{mocks:pageMocks,expose:'export {OfferPageContent as testOfferPageContent};'});
@@ -88,6 +92,13 @@ for(const fractionalRub of [0,0.4])test(`Georgia layout and leaf ignore matching
   const offer=(await readLocalGeorgiaOffer(id,city,f.manifest.generationId))!.offer;
   const matching=savedRecord(offer,layout.savedOfferIdentity);f.records.set(savedKey(id),matching);assert.equal(layout.matchingSavedCalculation(matching,offer),matching);
   assert.deepEqual(scripts(await layout.default({params:Promise.resolve({id}),children:'content'})),[],'layout has no city/cut authority and emits no Georgia quote');
+  const restored=await leaf(page,offer),savedLd=scripts(restored);
+  assert.equal(savedLd.length,1);assert.equal(savedLd[0].offers,undefined,'an old unbound saved quote is never presented as current');
+  assert.equal(savedLd[0].vehicleModelDate,'2027');assert.equal(savedLd[0].vehicleEngine.engineDisplacement.value,1998);
+  assert.equal((restored as any).props['data-offer-price-rub'],undefined);
+  const findEditor=(node:any):any=>Array.isArray(node)?node.map(findEditor).find(Boolean):node?.props?.offerId===id&&Object.hasOwn(node.props,'savedCalculation')?node.props:node?.props?findEditor(node.props.children):undefined;
+  const editor=findEditor(restored);assert.equal(editor.savedCalculation.version,matching.version);assert.equal(editor.savedCalculation.draft.powerHp,'147');assert.equal(editor.savedCalculation.draft.deliveryCity,city);assert.equal(editor.savedCalculation.calculation,null);assert.equal(editor.initialScenario,null);
+  f.records.delete(savedKey(id));
   const content=await leaf(page,offer),ld=scripts(content);assert.equal(ld.length,1,'the actual leaf emits exactly one Car');
   assert.equal(ld[0]['@type'],'Car');assert.equal(ld[0].url,'https://avtocena.com'+offerCardPath(offer));assert.equal(ld[0]['@id'],ld[0].url);
   const saved=offer.preparedGeorgiaCalculation;
@@ -146,7 +157,7 @@ test('Explicit Georgia calculation actions still enter the existing detached cal
  assert.equal(f.counts().network,0);assert.equal(f.counts().writes,0);
 });
 
-test('Other markets and legacy Georgia retain layout saved-calculation output',async t=>{
+test('Every prepared layout leaves city and saved edits to the leaf; legacy Georgia retains saved output',async t=>{
  const f=await fixture(t,5),base=(await readLocalGeorgiaOffer(georgiaFixtureId(4)))!.offer;
  const state={detail:null as any,reads:0};(globalThis as any).__georgiaStructuredLegacy=state;t.after(()=>delete (globalThis as any).__georgiaStructuredLegacy);
  const layout=await bundle(t,layoutEntry,{mocks:{
@@ -156,7 +167,9 @@ test('Other markets and legacy Georgia retain layout saved-calculation output',a
  for(const [market,prepared]of [['china',true],['korea',true],['uae',true],['europe',false],['georgia',false],['japan',false]]as const){
   const row={...base,market,sourceId:market==='georgia'?base.sourceId:'fixture-'+market,id:market==='georgia'?base.id:'fixture-'+market,preparedGeorgiaSelection:undefined,preparedGeorgiaCalculation:undefined,preparedGeorgiaCityPrices:undefined};
   state.detail={offer:row,prepared,unavailable:false};const before=state.reads;
-  const ld=scripts(await layout.default({params:Promise.resolve({id:row.id}),children:'content'}));assert.equal(state.reads,before+1);assert.equal(ld.length,1);
+  const ld=scripts(await layout.default({params:Promise.resolve({id:row.id}),children:'content'}));
+  if(prepared){assert.equal(state.reads,before);assert.deepEqual(ld,[]);continue;}
+  assert.equal(state.reads,before+1);assert.equal(ld.length,1);
   assert.equal(ld[0].offers.price,7654321);assert.equal(ld[0].vehicleModelDate,'2021');assert.equal(ld[0].offers.priceCurrency,'RUB');
   assert.equal(new URL(ld[0].url).searchParams.has('preparedCut'),false);
  }

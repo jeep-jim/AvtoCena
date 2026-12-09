@@ -5,9 +5,8 @@ import path from 'node:path';
 import {colorKey} from '../../apps/web/lib/catalog/catalog-color-index.ts';
 import {catalogBodyType} from '../../apps/web/lib/catalog/pickup-body.ts';
 import {auctionGradeLabel} from '../../apps/web/lib/catalog/japan-export-restriction.ts';
-import {matchesCatalogModel} from '../../apps/web/lib/catalog/model-filter.ts';
+import {matchingCatalogModelPairs} from '../../apps/web/lib/catalog/model-discovery-query.ts';
 import {restoreSourceModelName} from '../../apps/web/lib/catalog/source-model-name.ts';
-import {vehicleKnowledgeCompact} from '../../apps/web/lib/catalog/vehicle-knowledge.ts';
 import {DELIVERY_CITIES, DELIVERY_TARIFF_VERSION, normalizeDeliveryCity, quoteCityDelivery} from '../../apps/web/lib/catalog/city-delivery.ts';
 import {normalizedCatalogSort} from '../../apps/web/lib/catalog/catalog-sort.ts';
 
@@ -33,30 +32,6 @@ export function buildRowKeys(input) {
     modelTerms: [koreaModelTerm(row.make, row.model)]};
 }
 
-// Same ranking and exact-match preference as resolveVehicleModelQuery and
-// storage.projectionModelKeys, evaluated on a captured normalized directory.
-function modelCandidates(models, query, makes) {
-  const requested = vehicleKnowledgeCompact(query);
-  if (!requested) return [];
-  const matches = (makes.length ? makes : [undefined]).flatMap(make => {
-    const makeRequested = vehicleKnowledgeCompact(make);
-    return models.map(model => {
-      if (makeRequested && ![model.make, ...model.makeAliases].map(vehicleKnowledgeCompact).includes(makeRequested)) return null;
-      let score = 0;
-      for (const value of [model.model, ...model.aliases]) {
-        const compact = vehicleKnowledgeCompact(value); if (!compact) continue;
-        if (compact === requested) score = Math.max(score, 100);
-        else if (compact.startsWith(requested)) score = Math.max(score, 80 - Math.min(20, compact.length - requested.length));
-        else if (compact.includes(requested)) score = Math.max(score, 60 - Math.min(20, compact.indexOf(requested)));
-      }
-      return score ? {model, score: score + Math.max(0, 11 - Number(model.popularityDecile || 10))} : null;
-    }).filter(Boolean).sort((a, b) => b.score - a.score || a.model.make.localeCompare(b.model.make, 'ru') || a.model.model.localeCompare(b.model.model, 'ru')).slice(0, 100).map(row => row.model);
-  });
-  const exact = matches.filter(model => [model.model, ...model.aliases].some(name => vehicleKnowledgeCompact(name) === requested));
-  const selected = exact.length ? exact : matches;
-  return selected.length ? selected.flatMap(model => [model.model, ...model.aliases].map(name => ({make: lower(model.make), model: name}))) : makes.map(make => ({make: lower(make), model: query}));
-}
-
 function api(receipt) {
   const modelCache = new Map();
   return Object.freeze({receipt, receiptSha256: hash(receipt), cityKeys: receipt.cities.map(row => row.key), cities: receipt.cities, buildRowKeys,
@@ -69,9 +44,7 @@ function api(receipt) {
         const cacheKey = JSON.stringify([makes, params.model]);
         let terms = modelCache.get(cacheKey);
         if (!terms) {
-          const queries = split(params.model), candidates = queries.flatMap(query => modelCandidates(receipt.models, query, makes));
-          terms = receipt.modelPairs.filter(pair => (!makes.length || makes.some(make => lower(make) === lower(pair.make))) &&
-            (matchesCatalogModel(pair.model, params.model, pair.make) || candidates.some(candidate => candidate.make === lower(pair.make) && matchesCatalogModel(pair.model, candidate.model, pair.make))))
+          terms = matchingCatalogModelPairs(receipt.modelPairs, receipt.models, params.model, makes)
             .map(pair => koreaModelTerm(pair.make, pair.model));
           if (modelCache.size >= 256) modelCache.delete(modelCache.keys().next().value);
           modelCache.set(cacheKey, terms);
