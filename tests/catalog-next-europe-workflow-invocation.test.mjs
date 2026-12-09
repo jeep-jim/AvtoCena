@@ -124,6 +124,8 @@ async function bootstrapCycleFixture(){
   const {pathToFileURL}=await import('node:url'),{execFileSync}=await import('node:child_process');
   const input=JSON.parse(process.env.EUROPE_BOOTSTRAP_FIXTURE);
   const url=name=>pathToFileURL(path.join(input.root,'scripts/catalog-next',name)).href;
+  const {JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:bootstrapServingPlan}=
+    await import(url('japan-drive-page-fill-europe-binding.mjs'));
   const modes=['bootstrap_pinned','bootstrap_unpinned','accepted_refresh','prepared_bootstrap','finalize_accepted',
     'invalid_pin','missing_archive'];
   for(const mode of modes)await test(mode,async t=>{
@@ -134,8 +136,7 @@ async function bootstrapCycleFixture(){
     if(mode==='bootstrap_unpinned')delete plan.bootstrapSourceArchive;
     if(mode==='invalid_pin')plan.bootstrapSourceArchive.count=0;
     await fs.writeFile(path.join(directory,'europe-serving-plan.json'),JSON.stringify(plan));
-    await fs.copyFile(path.join(input.root,'.github/operations/catalog-next/china-code-serving-plan.json'),
-      path.join(directory,'china-code-serving-plan.json'));
+    await fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(bootstrapServingPlan));
     await fs.mkdir(path.join(root,'data/catalog'),{recursive:true});
     await fs.writeFile(path.join(root,'data/catalog/refresh-policy-v1.json'),'{}');
     const old={generationId:'gen_europe_100_1',manifestSha256:'a'.repeat(64),

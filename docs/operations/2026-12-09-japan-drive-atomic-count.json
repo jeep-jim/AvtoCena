@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "reviewed_prepared_not_invoked",
+  "status": "invoked_refused_query_too_large",
   "task": "Exact overall Japan AWD count, complete pages and faster filtering",
   "ownerSelection": {
     "market": "japan",
@@ -11,7 +11,7 @@
   "applicationInstalled": false,
   "productionCapabilityActivated": false,
   "exactTotal": null,
-  "providerRequestsObservedThisOperation": 0,
+  "providerRequestsObservedThisOperation": 1,
   "priorConstantRunId": "48247375197",
   "priorConstantReportSha256": "999aaa005e4a1b8c3b8330932de30f8ff8ed87c29e490564aff9e778072f3c8d",
   "priorConstantOperationRepeated": false,
@@ -73,12 +73,19 @@
     "Native quota CAS is the only permitted storage mutation",
     "A diagnostic result does not publish the application or activate production capability"
   ],
-  "invocation": null,
+  "invocation": {
+    "runId": "48254551736",
+    "jobId": "148132932464",
+    "attempt": 1,
+    "commitSha": "6391df4a62a04596d769f9b4449b226d44d19783",
+    "approvedSourceSha": "a767debb8f0f909149db1ae67e5700e52efeb837",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48254551736"
+  },
   "remaining": [
-    "Observe the one real aggregate and retain its actual result",
-    "Complete any admission cases the real result leaves uncovered",
-    "Install the complete Japan change while preserving the current Europe integration",
-    "Verify the exact visible count, 24-to-48 continuation, neutral messages, drive icon and actual filter response time"
+    "Replace the oversized GET aggregate with a supported compact equivalent; do not repeat the rejected request unchanged",
+    "Confirm complete admission coverage and a valid exact aggregate using the same rules as the list",
+    "Install the prepared page-fill change preserving accepted Europe d507 and verified Georgian galleries",
+    "Verify the numeric count, continuous 24-to-48 grid, selected city and actual filter response on the public site"
   ],
   "executionEnabledInPreparedSource": true,
   "sourceBaseSha": "4fc56da22614ede08a54bc8dd6eb5bcec585689d",
@@ -153,5 +160,25 @@
     "failed": 0,
     "skipped": 0,
     "actualRemoteCalls": 0
+  },
+  "actualResult": {
+    "reportSha256": "1c05475f6b3bf40c0ede0c97188c5a1fd513adda12bfda36c9df6fd33f99a003",
+    "startedAt": "2026-12-09T07:45:48.162Z",
+    "finishedAt": "2026-12-09T07:45:57.303Z",
+    "status": "refused",
+    "completed": false,
+    "countEstablished": false,
+    "exactTotal": null,
+    "reason": "query_too_large",
+    "providerHttpStatus": 414,
+    "providerRequests": 1,
+    "requestLineBytes": 21146,
+    "sqlBytes": 17514,
+    "encodedSqlParameterBytes": 21084,
+    "bindingVerifiedBefore": true,
+    "bindingVerifiedAfter": true,
+    "sourceRowsExported": 0,
+    "sourceCacheWrites": 0,
+    "productionCapabilityActivated": false
   }
 }

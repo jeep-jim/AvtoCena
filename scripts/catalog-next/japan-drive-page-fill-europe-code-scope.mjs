@@ -10,9 +10,8 @@ import {JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_PAGE_FILL_EU
 export * from './japan-drive-page-fill-europe-binding.mjs';
 
 export const JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_RUNTIME='d507e2cf1b5821d47497023e79150a45ea57a8af';
-// The branch and a successful CI run do not establish production acceptance.
-// This pin remains absent until the actual accepted Europe receipt is reviewed.
-export const JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_IMAGE=null;
+// Europe CODE134 (48277705652) accepted this d507 image; preserve it for rollback.
+export const JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_IMAGE='sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46';
 export const JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS=Object.freeze(JAPAN_DRIVE_PAGE_FILL_EUROPE_REVIEWED_FILES.map(row=>row.path));
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

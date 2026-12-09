@@ -319,8 +319,8 @@ const fixture=await europeGenerationFixture({outputDirectory:process.argv[1]});a
 
 class EuropeProductionProfileParity(unittest.TestCase):
     def test_python_and_js_authorities_are_byte_bound_to_the_same_native_profile(self):
-        code="""import fs from 'node:fs';import * as p from './scripts/catalog-next/europe-local-code-scope.mjs';
-const candidate=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
+        code="""import * as p from './scripts/catalog-next/europe-local-code-scope.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as candidate} from './scripts/catalog-next/japan-drive-page-fill-europe-binding.mjs';
 console.log(JSON.stringify({
 scope:p.EUROPE_LOCAL_CODE_SCOPE,policy:p.EUROPE_LOCAL_TIMING_POLICY,retained:p.EUROPE_LOCAL_RETAINED_RUNTIME,
 image:p.EUROPE_LOCAL_RETAINED_IMAGE,required:p.EUROPE_LOCAL_REQUIRED_PATHS,rows:p.EUROPE_LOCAL_REVIEWED_FILES,

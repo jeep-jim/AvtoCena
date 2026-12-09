@@ -21,6 +21,8 @@ import {checkedChinaCodePreflight} from '../scripts/catalog-next/daily-release.m
 import {createChinaState,validateChinaCodeTransition} from '../scripts/catalog-next/china-state.mjs';
 import {servingPricingCompatibilityPassed} from '../scripts/catalog-next/serving-compatibility.mjs';
 import {verifyChinaImageRuntime} from '../scripts/catalog-next/build-release-image.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN as frozenServingPlan}
+  from '../scripts/catalog-next/japan-drive-page-fill-europe-binding.mjs';
 
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const copy=value=>structuredClone(value);
@@ -34,7 +36,6 @@ const preserved=Object.fromEntries([['Korea','korea'],['Uae','uae'],['Green','gr
   .map(([name,market],i)=>['preserved'+name+'Target',{generationId:'gen_'+market+'_456_1',manifestSha256:hash('saved '+i)}]));
 const binding={runtimeSha:'b'.repeat(40),nonce:'c'.repeat(32),generationManifestSha256:'d'.repeat(64),
   oracleSha256:'e'.repeat(64),europeTarget:target,...preserved};
-const frozenServingPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/china-code-serving-plan.json',import.meta.url),'utf8'));
 const profile=()=>copy(frozenServingPlan);
 const timing={timingPolicy:EUROPE_LOCAL_TIMING_POLICY,speedGateRequired:false,speedPassed:null,timingObserved:true};
 function liveReport(bound=binding){return {version:1,kind:'europe-local-browser-v1',codeScope:EUROPE_LOCAL_CODE_SCOPE,
