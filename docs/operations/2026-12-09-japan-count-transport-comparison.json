@@ -1,0 +1,150 @@
+{
+  "kind": "japan-count-transport-comparison-review-v1",
+  "status": "prepared_offline_pending_root_review_not_invoked",
+  "authorizationScope": {
+    "operation": "japan-count-transport",
+    "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "querySha256": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxProviderRequests": 2,
+    "postRequiresValidFreshGet": true,
+    "sameEndpointPeerAndCredentials": true,
+    "nativeQuotaReservations": true,
+    "sourceRowsExported": 0,
+    "awdCountEstablished": false,
+    "productionCapabilityActivated": false
+  },
+  "scopeSha256": "228f93ab7d1c62502498a8bfca9e3e2f3c23fdbe8b154c74123f31a1bb65bad6",
+  "purpose": "Observe the response to the same ordinary native COUNT using GET then POST on one real sshd peer and one native routing destination. This does not establish the AWD count, the complex atomic SQL dialect, a simultaneous source snapshot, other endpoints or production capability.",
+  "query": {
+    "querySha256": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+    "queryBytes": 3517,
+    "encodedSqlParameterBytes": 4481
+  },
+  "sequence": [
+    "Use exact native controls, password resolution, routing, ordinary query builder, quota reservation, decoder and receipt for GET.",
+    "Construct the POST client only after the GET returned a fresh supplier receipt and one valid native count. Any GET failure stops before the second reservation.",
+    "Re-read native controls/password; unchanged credential hash and route are required. Reserve the second request through native quota CAS.",
+    "Transform only the original bound SQL parameter into a form body; preserve peer, endpoint, credential and all other GET descriptor constraints.",
+    "Report finite metadata for both methods. Differing ordinary totals remain an observed method result with ordinaryTotalsEqual=false."
+  ],
+  "limits": {
+    "maxSupplierRequests": 2,
+    "maxGetRequests": 1,
+    "maxPostRequests": 1,
+    "maxNativeQuotaReservations": 2,
+    "perReservationNativeCasMaxAttempts": 8,
+    "maxEncodedSqlParameterBytes": 6000,
+    "wireAndDecodedBytesPerResponse": 2097152,
+    "supplierTimeoutMsPerRequest": 20000,
+    "hostDeadlineMs": 60000,
+    "nodeProcessBudgetMaxMs": 50000,
+    "nodeReportBytes": 8192,
+    "outerReportBytes": 16384
+  },
+  "protectedBoundaries": [
+    "No supplier retry, redirect, endpoint fallback, visitor IP replacement or identity rotation.",
+    "No LIST, index, editorial, source-cache read, source row export or source/cache/application write.",
+    "Only native quota CAS may write object storage; shared installed-process queues and cooldowns are not claimed.",
+    "Existing runtime lock, ingress/container/image/health before and after guards and known-refusal fence remain active.",
+    "A second fresh client avoids reusing the GET cache only after GET success. Failed GET never creates the second client.",
+    "Old atomic 1-POST operation and production code remain byte-for-byte unchanged."
+  ],
+  "acceptedBinding": {
+    "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "treeSha": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "imageId": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+    "receiptSha256": "46fadf86c7a89f04c999efec20410fd87f34f6fd523e0d824f7e3f1cf799c9c9",
+    "code": "CODE134",
+    "runId": "48277705652"
+  },
+  "pins": {
+    "reviewedModuleCount": 90,
+    "reviewedSourcesSha256": "85ca6bdb4f987745c36a42f5f17a76e4e879f999af9488dbb49e93bf7ad91cd3",
+    "reviewedRuntimeManifestSha256": "4495614b9c844b2f35653050c3b08a704b46ad02af8b17c102aa2db9befe1cb6",
+    "reviewedProgramSha256": "04e0a988c7fadb34b8f0ecc643ec42f419640096cbdbfe5a1d149f7c9e7933c4",
+    "ordinaryQuerySha256": "c67f816e676d6615764642df8051e222d615555cc8524f2322d7025a11fd88e0",
+    "scopeSha256": "228f93ab7d1c62502498a8bfca9e3e2f3c23fdbe8b154c74123f31a1bb65bad6",
+    "reviewedHostProgramSha256": "375dafdb38d880f5981808e5377c58848c8bb3b12541697cfdebbd76f9468785"
+  },
+  "sourceAudit": {
+    "nativeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "nativeTree": "0fa80e3bf6d2f17fdd519865a052a0434d705d81",
+    "installedRuntimeClaimed": false,
+    "moduleCount": 90,
+    "sourceBytes": 515270,
+    "sourceManifestSha256": "4495614b9c844b2f35653050c3b08a704b46ad02af8b17c102aa2db9befe1cb6",
+    "reviewedSourcesSha256": "85ca6bdb4f987745c36a42f5f17a76e4e879f999af9488dbb49e93bf7ad91cd3",
+    "bundleSha256": "baa2036fa3667b6514ccdede0f548f96efb89d8d4165c0da061971411fa129ad",
+    "bundleBytes": 402243,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "credentialReads": 0,
+    "deniedIo": 0,
+    "externals": [
+      "geoip-country",
+      "node:crypto",
+      "node:fs",
+      "node:net",
+      "node:path",
+      "node:timers/promises",
+      "node:util",
+      "node:zlib",
+      "server-only"
+    ]
+  },
+  "programBytes": 406552,
+  "reviewedNativeOverlays": [
+    {
+      "file": "apps/web/lib/catalog/ajes-client.ts",
+      "bytes": 56765,
+      "sha256": "6f39a421ca80da67e8eaa5858b5fb522110d83b889d42ecf300e41af64c711db"
+    },
+    {
+      "file": "apps/web/lib/catalog/ajes-count-transport-runtime.ts",
+      "bytes": 16943,
+      "sha256": "3906e7c222904ee39b16c4580ace061f7f16e45cfba0a43e063ca78d7c86eeb0"
+    }
+  ],
+  "verification": {
+    "nodeTestsPassed": 38,
+    "pythonTestsPassed": 22,
+    "runtimeParityCases": 83,
+    "failed": 0,
+    "skipped": 0,
+    "prepareFixedCountRuntimePassed": true,
+    "existingFilesUnchanged": 35,
+    "hostAdmissionFunctionsAstIdentical": [
+      "ssh_peer",
+      "fixed_frame",
+      "known_refusal_blocks",
+      "existing_lock",
+      "checked_lock_failure",
+      "backend",
+      "canonical_container",
+      "checked_container",
+      "host_deadline",
+      "bounded_command",
+      "FixedCountProtocol"
+    ],
+    "supplierRequests": 0,
+    "hostRequests": 0
+  },
+  "execution": {
+    "operation": "japan-count-transport",
+    "marker": ".github/market-runs/japan-count-transport.json",
+    "workflow": ".github/workflows/japan-count-transport.yml",
+    "job": "count",
+    "sharedWorkflowConcurrencyGroup": "japan-drive-atomic-count",
+    "newMarkerRequired": true,
+    "markerFileIncludedInPreparation": false
+  },
+  "previousEvidence": {
+    "lastAtomicPostRunId": "48303327805",
+    "lastAtomicPostReportSha256": "8a1e1c5d96c767a7e3387a0815a6c31502790c1214bfb3fce2fffdb93f67c057",
+    "lastAtomicPostOutcome": "request_timeout without HTTP status or body; earlier 55-byte object cause remains unknown"
+  }
+}

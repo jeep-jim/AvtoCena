@@ -34,7 +34,7 @@
     }
   ],
   "existingRuntimeBootstrapModified": false,
-  "hostInvoked": false,
+  "hostInvoked": true,
   "markerIncluded": false,
   "operation": "observe-restore-staging-lock",
   "marker": ".github/market-runs/staging-lock-bootstrap.json",
@@ -77,9 +77,10 @@
     },
     "entrySyntax": "passed",
     "patchApplyCheck": "passed",
-    "independentReview": "approved; 16 Python and 4 Node tests independently passed with matching sealed hashes"
+    "independentReview": "approved; 16 Python and 4 Node tests independently passed with matching sealed hashes",
+    "independentReviewSha256": "b9e140ed4fb176bf06ef040d45bf01f4b33e40bbc61970f71c50e8bdc767e047"
   },
-  "status": "reviewed_ready_for_fixed_observation_and_exclusive_restoration",
+  "status": "completed_two_exclusive_creates_runtime_preserved",
   "code135CauseStillUnestablished": true,
   "queuedHistoricalRunsNotCancelled": [
     "38994950593",
@@ -145,5 +146,67 @@
     ],
     "sourcePreserved": true
   },
-  "confirmedStagingPrerequisiteMissingAtReadonlyObservation": true
+  "confirmedStagingPrerequisiteMissingAtReadonlyObservation": true,
+  "actual": {
+    "runId": "48308082722",
+    "jobId": "148317652132",
+    "artifactId": "16286691620",
+    "artifactSha256": "de564360dc13f2f2fb0260d62fb7919e1288f68ae186fc3728df3a9957a22750",
+    "reportSha256": "070d7008dc4d3ae1cfa524058d0d6ba06fcad1a988968e14ef9696ec0c715a21",
+    "archiveDigestAndCrcVerified": true,
+    "invocation": {
+      "version": 1,
+      "event": "push",
+      "sourceSha": "91c4e789bcf60a268c0ddd36dd30a6c173cab48a",
+      "approvedSourceSha": "1858aa04408b7f07b9bbc7a56628a8e8e20126b2",
+      "markerPath": ".github/market-runs/staging-lock-bootstrap.json"
+    },
+    "host": {
+      "atomicProcSnapshotClaimed": false,
+      "bootConfigBeforeMissing": true,
+      "bootConfigCreated": 1,
+      "completed": true,
+      "dataChanges": 0,
+      "errno": null,
+      "errorCode": null,
+      "healthAfter": true,
+      "healthBefore": true,
+      "healthPreflight": true,
+      "image": "sha256:0411b94124e3a2dc9eb6235d8670b96e56246c14e0359d92a83228fbb9657d46",
+      "kind": "fixed-staging-lock-bootstrap-v1",
+      "locksUnchanged": true,
+      "otherHostFileWrites": 0,
+      "procAfter": {
+        "fds": 8197,
+        "processes": 256,
+        "runtimeMatches": 1,
+        "stagingMatches": 1,
+        "threads": 465,
+        "vanished": 1
+      },
+      "procBefore": {
+        "fds": 8195,
+        "processes": 256,
+        "runtimeMatches": 0,
+        "stagingMatches": 0,
+        "threads": 465,
+        "vanished": 1
+      },
+      "processSignals": 0,
+      "runtime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "runtimeBeforeMissing": false,
+      "runtimeChanges": 0,
+      "runtimeLockHeld": true,
+      "runtimeLockPreserved": true,
+      "runtimeUnchanged": true,
+      "serviceCommands": 0,
+      "stagingBeforeMissing": true,
+      "stagingLockCreated": 1,
+      "stagingLockHeld": true,
+      "supplierRequests": 0,
+      "version": 1,
+      "writerQuiescenceVerifiedByThisScript": false
+    }
+  },
+  "actualRebootTested": false
 }
