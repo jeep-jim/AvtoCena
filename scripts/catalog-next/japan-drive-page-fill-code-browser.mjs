@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import {constants} from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-code-scope.mjs';
+import {isJapanDrivePageFillProfile,japanDrivePageFillFamilyExactSourceProof} from './japan-drive-page-fill-code-family.mjs';
 import {checkedJapanDrivePng} from './japan-drive-code-browser.mjs';
 import {readJapanPaginationFixture,checkedJapanPaginationBrowserFixture} from './japan-pagination-fixture.mjs';
 
@@ -34,7 +34,7 @@ export function japanDrivePageFillFixtureProofPassed(value,plan){
  try{
   if(!isJapanDrivePageFillProfile(plan)||!keys(value,proofKeys)||value.version!==1
    ||value.kind!=='japan-drive-page-fill-fixtures-v1'||!bound(value,plan)
-   ||value.reviewedManifestSha256!==JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.manifestSha256)return false;
+   ||value.reviewedManifestSha256!==japanDrivePageFillFamilyExactSourceProof(plan).manifestSha256)return false;
   const pagination=value.pagination,recovery=value.recovery;
   if(!keys(pagination,['reportSha256','metadataSha256','externalRequests','unexpectedRequests','report'])
    ||!digest(pagination.reportSha256)||!digest(pagination.metadataSha256)
@@ -106,7 +106,7 @@ export async function readJapanDrivePageFillFixtures({runtimeRoot,plan,paginatio
   screenshots.push({name,sha256:hash(bytes),bytes:bytes.length,...checkedJapanDrivePng(bytes,[390,1440][i])});
  }
  const proof={version:1,kind:'japan-drive-page-fill-fixtures-v1',mode:'controlled-runtime-fixture',
-  runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,reviewedManifestSha256:JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.manifestSha256,
+  runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,reviewedManifestSha256:japanDrivePageFillFamilyExactSourceProof(plan).manifestSha256,
   runtimeDirty:false,baselineRef:null,passed:true,
   pagination:{reportSha256:hash(paginationRaw),metadataSha256:hash(metadataRaw),externalRequests:0,unexpectedRequests:0,
    report:checkedJapanPaginationBrowserFixture(pagination,{requirePowerOrder:true})},

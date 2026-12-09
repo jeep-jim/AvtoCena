@@ -1,3 +1,5 @@
+import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
+import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF,japanDrivePageFillEuropeBindingReady,verifyJapanDrivePageFillEuropePricingProjection} from './japan-drive-page-fill-europe-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -26,8 +28,11 @@ const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? e
 const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 
 export async function readEuropePlans(root) {
-  const [plan,codePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
+  const [plan,publishedServingCodePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
+  const successor=isJapanDrivePageFillEuropeProfile(publishedServingCodePlan);
+  if(successor)unwrapEuropeServingPlan(publishedServingCodePlan);
+  const codePlan=successor?JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:publishedServingCodePlan;
   need(plan?.version === 1 && plan.market === 'europe' && plan.minimumYear === null && plan.intervalHours === 48
     && isEuropeLocalProfile(codePlan) && plan.runtimeSha === codePlan.runtimeSha && plan.runtimeTree === codePlan.runtimeTree
     && plan.retainedRuntime === codePlan.retainedRuntime
@@ -35,10 +40,15 @@ export async function readEuropePlans(root) {
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateEuropeCompleteSourceReference(plan.bootstrapSourceArchive);
   // Europe starts with this exact reviewed runtime. Previous unrelated market
   // profiles are neither source authority nor compatible Europe readers.
-  return {plan,codePlan,servingCodePlan:codePlan,servingRuntimeShas:[plan.runtimeSha]};
+  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:successor?[plan.runtimeSha,publishedServingCodePlan.runtimeSha]:[plan.runtimeSha]};
 }
 
 export function europeServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===2){
+    need(japanDrivePageFillEuropeBindingReady()&&runtimeShas[0]===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.retainedRuntime
+      &&runtimeShas[1]===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha,'serving_runtime_choices');
+    return {runtimeShas:[...runtimeShas]};
+  }
   need(Array.isArray(runtimeShas) && runtimeShas.length === 1
     && typeof runtimeShas[0] === 'string' && /^[a-f0-9]{40}$/.test(runtimeShas[0]),'serving_runtime_choices');
   return {runtimeSha:runtimeShas[0]};
@@ -47,12 +57,12 @@ export function europeServingObservationParameters(runtimeShas) {
 export function checkedEuropeServingRuntimeObservation(observed,runtimeShas) {
   europeServingObservationParameters(runtimeShas);
   need(observed?.version === 1 && observed.kind === 'europe-host-observation-v1'
-    && observed.runtimeSha === runtimeShas[0],'serving_runtime_observation');
+    && runtimeShas.includes(observed.runtimeSha),'serving_runtime_observation');
   return observed.runtimeSha;
 }
 
 export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
-  const {plan,codePlan} = await readEuropePlans(root);
+  const {plan,codePlan,servingCodePlan} = await readEuropePlans(root);
   const directory = path.join(runnerTemp,'europe-runtime-' + plan.runtimeSha);
   await fs.mkdir(directory,{mode:0o700});
   const git = async args => (await execute('/usr/bin/git',args,{cwd:directory,env:{PATH:systemPath,GIT_TERMINAL_PROMPT:'0'},
@@ -64,6 +74,11 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
   need(String(await git(['rev-parse','HEAD^{tree}'])).trim() === plan.runtimeTree,'runtime_tree');
   await verifyEuropeLocalReviewedSource({git,plan:codePlan});
   await verifyEuropeLocalPricingProjection({git,plan:codePlan});
+  if(isJapanDrivePageFillEuropeProfile(servingCodePlan)){
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=6','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+    await verifyJapanDrivePageFillEuropePricingProjection({git,plan:servingCodePlan});
+  }
   need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
   await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd:directory,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});

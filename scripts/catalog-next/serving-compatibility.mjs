@@ -1,4 +1,4 @@
-import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_CODE_PATHS, EUROPE_LOCAL_RETAINED_SERVING_PLAN, EUROPE_LOCAL_PRICING_PATHS, isEuropeLocalProfile, europeLocalPricingProofPassed, verifyEuropeLocalPricingProjection} from './europe-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE, europeLocalCodePaths, europeLocalRetainedServingPlan, europeLocalPricingExceptions, isEuropeLocalProfile, europeLocalPricingProofPassed, verifyEuropeLocalPricingProjection} from './europe-code-family.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, georgiaLocalRetainedServingPlan, georgiaLocalProtectedExceptions, georgiaLocalPricingExceptions, GEORGIA_LOCAL_PRICING_PATHS, isGeorgiaLocalProfile, georgiaLocalPricingProofPassed, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, GREEN_LOCAL_RETAINED_SERVING_PLAN, GREEN_LOCAL_PRICING_PATHS, isGreenLocalProfile, greenLocalPricingProofPassed, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, KOREA_LOCAL_RETAINED_SERVING_PLAN, KOREA_LOCAL_PRICING_PATHS, isKoreaLocalProfile, koreaLocalPricingProofPassed, verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
@@ -256,7 +256,7 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
   need(!europe || isEuropeLocalProfile(servingPlan), 'europe_scope');
   const allowedKorea = new Set([...KOREA_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...KOREA_LOCAL_CODE_PATHS]);
   const allowedUae = new Set([...UAE_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...UAE_LOCAL_CODE_PATHS]);
-  const allowedEurope = new Set([...EUROPE_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...EUROPE_LOCAL_CODE_PATHS]);
+  const allowedEurope = new Set([...europeLocalRetainedServingPlan(servingPlan).pricingToServingFiles, ...europeLocalCodePaths(servingPlan)]);
   const allowedGeorgia = new Set([...georgiaLocalRetainedServingPlan(servingPlan).pricingToServingFiles, ...georgiaLocalCodePaths(servingPlan)]);
   const allowedGreen = new Set([...GREEN_LOCAL_RETAINED_SERVING_PLAN.pricingToServingFiles, ...GREEN_LOCAL_CODE_PATHS]);
   const files = servingPlan.pricingToServingFiles;
@@ -315,13 +315,13 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
       retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,greenLocalPricingProjection};
   } else if (europe) {
-    const retained = EUROPE_LOCAL_RETAINED_SERVING_PLAN;
+    const retained = europeLocalRetainedServingPlan(servingPlan);
     need(String(git(['rev-parse', retained.runtimeSha + '^{tree}'])).trim() === retained.runtimeTree,
       'europe_retained_tree');
     const retainedDiff = git(['diff','--binary','--full-index','--no-ext-diff','--no-renames',pricingPlan.runtimeSha,retained.runtimeSha]);
     need(hash(retainedDiff) === retained.pricingToServingDiffSha256, 'europe_retained_pricing_binding');
     git(['diff','--quiet','--no-ext-diff',retained.runtimeSha,servingPlan.runtimeSha,'--',...CHINA_PROTECTED_PRICING_PATHS,
-      ...EUROPE_LOCAL_PRICING_PATHS.map(file => ':(exclude,literal)' + file)]);
+      ...europeLocalPricingExceptions(servingPlan).map(file => ':(exclude,literal)' + file)]);
     const europeLocalPricingProjection = await verifyEuropeLocalPricingProjection({git,plan:servingPlan});
     pricingProtection = {protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
       retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,europeLocalPricingProjection};

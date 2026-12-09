@@ -1,3 +1,4 @@
+import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {isJapanDrivePageFillProfile} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_CODE_PATHS} from './japan-drive-count-code-scope.mjs';
 import {isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isGeorgiaGalleryProfile,isGeorgiaRecommendationsFamilyProfile} from './georgia-gallery-code-scope.mjs';
@@ -11,7 +12,7 @@ import {GEORGIA_LOCAL_CODE_SCOPE,GEORGIA_LOCAL_CODE_PATHS,georgiaLocalCodePaths,
 import {GREEN_LOCAL_CODE_SCOPE,GREEN_LOCAL_CODE_PATHS,isGreenLocalProfile} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE,KOREA_LOCAL_CODE_PATHS,isKoreaLocalProfile} from './korea-local-code-scope.mjs';
 import {UAE_LOCAL_CODE_SCOPE,UAE_LOCAL_CODE_PATHS,isUaeLocalProfile} from './uae-local-code-scope.mjs';
-import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_CODE_PATHS,isEuropeLocalProfile} from './europe-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_CODE_PATHS,isEuropeLocalProfile} from './europe-code-family.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_REVIEWED_FILES} from './catalog-filter-controls-ui-code-scope.mjs';
 import {JAPAN_DETAIL_FILTER_STABILITY_CODE_PATHS, JAPAN_DETAIL_FILTER_STABILITY_REVIEWED_FILES} from './japan-detail-filter-stability-code-scope.mjs';
 import {JAPAN_CHASSIS_PUBLIC_DTO_CODE_PATHS, JAPAN_CHASSIS_PUBLIC_DTO_REVIEWED_FILES} from './japan-chassis-public-dto-code-scope.mjs';
@@ -273,7 +274,10 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       'tests/paid-korea-report-contract.test.ts','tests/paid-korea-report-reader.test.ts','tests/paid-korea-report-render.test.ts',
       'tests/korea-year-policy.test.ts','tests/prepared-china-detail-city.test.ts',
       ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
-      ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort();
+      ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
+        ...(isJapanDrivePageFillEuropeProfile(plan)?[...JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS,...JAPAN_DRIVE_COUNT_CODE_PATHS,...JAPAN_DRIVE_CODE_PATHS,...JAPAN_SHARED_LINKS_CODE_PATHS,...GEORGIA_RECOMMENDATIONS_CODE_PATHS]:[])].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...(isJapanDrivePageFillEuropeProfile(plan)?JAPAN_ADMITTED_PRICING_TEST_FILES:[])])].sort();
+    if(isJapanDrivePageFillEuropeProfile(plan))need(['tests/ajes-settings-rsc.test.ts','tests/ajes-catalog-progressive.test.ts','tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'japan_page_fill_europe_suite');
     for (const filename of files) {
       need(sourceFiles.has(filename), 'test_missing');
       const stat=await fs.lstat(path.join(runtimeRoot,filename));

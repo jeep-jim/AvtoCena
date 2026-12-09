@@ -1,4 +1,4 @@
-import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,isEuropeLocalProfile} from './europe-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,europeLocalServingHistory,isEuropeLocalProfile} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_RETAINED_SERVING_PLAN} from './georgia-gallery-code-scope.mjs';
@@ -209,7 +209,7 @@ export async function readChinaDailyPlans(root = ROOT) {
       && successor.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
   }
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
-    ...(europe ? [latestCodePlan] : []),
+    ...(europe ? europeLocalServingHistory(latestCodePlan) : []),
     ...(retainedPlan === undefined ? [] : [retainedPlan]),
     ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),
     ...(retainedDetailFilterPlan === undefined ? [] : [retainedDetailFilterPlan]),

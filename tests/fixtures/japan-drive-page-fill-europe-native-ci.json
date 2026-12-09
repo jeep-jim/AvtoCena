@@ -1,0 +1,522 @@
+{
+  "origin": {
+    "kind": "controlled-native-fixture-metadata",
+    "runId": "48238397312",
+    "archiveSha256": "e14b3d38ae2c658b0b8e94d8999e010bea76712fa4a245cd5b94ffa0e2efad86",
+    "liveEvidence": false
+  },
+  "fixtures": {
+    "japan": {
+      "version": 1,
+      "kind": "japan-drive-page-fill-europe-fixtures-v1",
+      "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+      "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+      "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+      "passed": true,
+      "japanSharedLinksFixtures": {
+        "version": 1,
+        "kind": "japan-shared-links-fixtures-v1",
+        "mode": "controlled-runtime-fixture",
+        "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+        "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+        "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+        "runtimeDirty": false,
+        "passed": true,
+        "reportSha256": "a7a62a400bb294f066b4544dd9f5b4ebab8993aa2a89a02bd40282bba1e1c70a",
+        "cases": 10,
+        "externalRequests": 0,
+        "viewports": [
+          390,
+          1280
+        ],
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "checks": {
+          "legacyUrl": true,
+          "canonicalUrl": true,
+          "filterRoundTrip": true,
+          "grades": true,
+          "city": true,
+          "selectionTarget": true,
+          "multiValueFilters": true,
+          "filterTextContrast": true,
+          "multiChassis": true
+        },
+        "screenshots": [
+          {
+            "name": "legacy-restored-390.png",
+            "sha256": "f9c457ba2f1fdb1f9dcd6c42ddc188415ad80acb6e705d2c3135348ab4c92178",
+            "bytes": 58003
+          },
+          {
+            "name": "canonical-recipient-390.png",
+            "sha256": "308a70a91bc041c25def4e0032c04b40b6539f93f782f2963979d73bc54e3a30",
+            "bytes": 43801
+          },
+          {
+            "name": "legacy-restored-1280.png",
+            "sha256": "d02e8e734f391a7f63eb69d793682e3f9709df36630987fcf170a7d44fe15d4f",
+            "bytes": 89463
+          },
+          {
+            "name": "canonical-recipient-1280.png",
+            "sha256": "0011aee8c3a8178f6ccfe8b6c4847073dd990e16f60e7bf41c3be1f38ec2960f",
+            "bytes": 90272
+          },
+          {
+            "name": "filters-light-390.png",
+            "sha256": "bd07e39fe3671b52f13ea4384b07625994cfaba9252265fe0d3bd0fce37dd9eb",
+            "bytes": 45570
+          },
+          {
+            "name": "filters-dark-390.png",
+            "sha256": "dd136ede5231de517b7e429a00caa0debfff1d97f961f4ce412422d510e3cb47",
+            "bytes": 44254
+          },
+          {
+            "name": "filters-light-1280.png",
+            "sha256": "a8687e98072ac631e83449f72c70c2caa1fce6daacc90f87b66b961efcfb82b1",
+            "bytes": 100703
+          },
+          {
+            "name": "filters-dark-1280.png",
+            "sha256": "d799b270c1fe7bc0cd12aa1a5adab0fc1f1152d2291f1be124ce5eb460eaebae",
+            "bytes": 100529
+          }
+        ],
+        "multiChassisProof": {
+          "version": 1,
+          "kind": "japan-multi-chassis-fixtures-v1",
+          "cases": 4,
+          "selectedCodes": [
+            "RP6",
+            "RP7"
+          ],
+          "canonicalValue": "RP6|RP7",
+          "displayValue": "RP6, RP7",
+          "dropdownStayedOpen": true,
+          "searchPreserved": true,
+          "individuallyRemoved": true,
+          "clearRestoresAny": true,
+          "manualEntryPreserved": true,
+          "unfinishedManualEditNotSubmitted": true,
+          "sourceCaseNormalized": true,
+          "chipRemovesOnlyOne": true,
+          "anonymousRecipient": true,
+          "sharedSelection": true,
+          "scopePreserved": true,
+          "passed": true,
+          "labelMeasurements": 8,
+          "minimumLabelContrast": 12.582754107955978
+        }
+      },
+      "japanDriveFixtures": {
+        "version": 1,
+        "kind": "japan-drive-fixtures-v1",
+        "mode": "controlled-runtime-fixture",
+        "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+        "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+        "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+        "runtimeDirty": false,
+        "passed": true,
+        "reportSha256": "f17ff3c63d3a6c8cbadf1848af99dd1b2fa4631f0c119fdb1e52def9b0b8a343",
+        "cases": 6,
+        "externalRequests": 0,
+        "viewports": [
+          390,
+          1280
+        ],
+        "classification": {
+          "cars": 11,
+          "awd": 4,
+          "fwd": 3
+        },
+        "caseObservations": [
+          {
+            "name": "global-drive-control",
+            "viewport": 390,
+            "idsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          },
+          {
+            "name": "shared-link-reload",
+            "viewport": 390,
+            "idsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          },
+          {
+            "name": "drive-switch-and-back",
+            "viewport": 390,
+            "idsSha256": "47b4eebf1761b7f9151f10efd8e701f7ffa1c9d3aa3365331634bed528e77877",
+            "restoredIdsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          },
+          {
+            "name": "global-drive-control",
+            "viewport": 1280,
+            "idsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          },
+          {
+            "name": "shared-link-reload",
+            "viewport": 1280,
+            "idsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          },
+          {
+            "name": "drive-switch-and-back",
+            "viewport": 1280,
+            "idsSha256": "47b4eebf1761b7f9151f10efd8e701f7ffa1c9d3aa3365331634bed528e77877",
+            "restoredIdsSha256": "45440b6a696c906c8ebc660f48b5a9c7a6e282e12ce4ace8194bdd07103c9458"
+          }
+        ],
+        "checks": {
+          "candidateClassification": true,
+          "sourcePriority": true,
+          "ambiguousUnknown": true,
+          "twoWheelExclusion": true,
+          "manualPriority": true,
+          "noChassis": true,
+          "filterRoundTrip": true,
+          "sharedUrl": true,
+          "city": true,
+          "back": true
+        },
+        "screenshots": [
+          {
+            "name": "japan-drive-390.png",
+            "sha256": "8b9ccfd9cf8a785c4c92a11b99e90e6f2a1752d205ec378629b96c6308b584e9",
+            "bytes": 46945,
+            "width": 390,
+            "height": 1000,
+            "pngDecoded": true
+          },
+          {
+            "name": "japan-drive-1280.png",
+            "sha256": "f7d451a043926108a52b905205bb05f38e5585ee00146e433cb46a7aede7952d",
+            "bytes": 77775,
+            "width": 1280,
+            "height": 1000,
+            "pngDecoded": true
+          }
+        ]
+      },
+      "japanDriveCountFixtures": {
+        "version": 1,
+        "kind": "japan-drive-count-fixtures-v1",
+        "mode": "controlled-runtime-fixture",
+        "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+        "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+        "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+        "runtimeDirty": false,
+        "baselineRef": null,
+        "passed": true,
+        "reportSha256": "cd96a91ef67a67c2d77df97e2598629466f1174de9dfcb3e8a3d13272e707ecd",
+        "cases": 11,
+        "externalRequests": 0,
+        "unexpectedRequests": 0,
+        "viewports": [
+          390,
+          1280
+        ],
+        "checks": {
+          "sourceTotal": true,
+          "unknownTotal": true,
+          "exactTotal": true,
+          "queryRoundTrip": true,
+          "mobileCount": true,
+          "gridIcons": true,
+          "listIcons": true,
+          "accessibleDrive": true
+        },
+        "caseObservations": [
+          {
+            "name": "unfiltered-source-count",
+            "viewport": 390,
+            "passed": true,
+            "text": "600000"
+          },
+          {
+            "name": "awd-unknown-count",
+            "viewport": 390,
+            "passed": true,
+            "loaded": 24,
+            "text": "",
+            "sourceCandidateCount": 600000,
+            "status": "partial",
+            "visibleSourceTotal": null,
+            "visibleMarketTotal": null
+          },
+          {
+            "name": "grid-drive-icon",
+            "viewport": 390,
+            "passed": true,
+            "drawing": {
+              "width": 12,
+              "height": 12,
+              "labelLeft": 48,
+              "iconRight": 44,
+              "aligned": true,
+              "rects": 4,
+              "path": "M8.2 6.5h7.6M12 6.5v11M8.2 17.5h7.6",
+              "hidden": "true",
+              "stroke": "rgb(70, 80, 97)",
+              "ariaLabel": "Привод: полный"
+            }
+          },
+          {
+            "name": "filter-switch-and-back",
+            "viewport": 390,
+            "passed": true,
+            "restoredSourceCount": 600000
+          },
+          {
+            "name": "exact-complete-awd-count",
+            "viewport": 390,
+            "passed": true,
+            "total": 3,
+            "loaded": 3,
+            "status": "exact",
+            "visibleMarketTotal": "3"
+          },
+          {
+            "name": "unfiltered-source-count",
+            "viewport": 1280,
+            "passed": true,
+            "text": "600000"
+          },
+          {
+            "name": "awd-unknown-count",
+            "viewport": 1280,
+            "passed": true,
+            "loaded": 24,
+            "text": "",
+            "sourceCandidateCount": 600000,
+            "status": "partial",
+            "visibleSourceTotal": null,
+            "visibleMarketTotal": null
+          },
+          {
+            "name": "grid-drive-icon",
+            "viewport": 1280,
+            "passed": true,
+            "drawing": {
+              "width": 14,
+              "height": 14,
+              "labelLeft": 404,
+              "iconRight": 398,
+              "aligned": true,
+              "rects": 4,
+              "path": "M8.2 6.5h7.6M12 6.5v11M8.2 17.5h7.6",
+              "hidden": "true",
+              "stroke": "rgb(70, 80, 97)",
+              "ariaLabel": "Привод: полный"
+            }
+          },
+          {
+            "name": "list-drive-icon",
+            "viewport": 1280,
+            "passed": true,
+            "drawing": {
+              "width": 14,
+              "height": 14,
+              "labelLeft": 796.21875,
+              "iconRight": 790.21875,
+              "aligned": true,
+              "rects": 4,
+              "path": "M8.2 6.5h7.6M12 6.5v11M8.2 17.5h7.6",
+              "hidden": "true",
+              "stroke": "rgb(89, 98, 115)",
+              "ariaLabel": "Привод: полный"
+            }
+          },
+          {
+            "name": "filter-switch-and-back",
+            "viewport": 1280,
+            "passed": true,
+            "restoredSourceCount": 600000
+          },
+          {
+            "name": "exact-complete-awd-count",
+            "viewport": 1280,
+            "passed": true,
+            "total": 3,
+            "loaded": 3,
+            "status": "exact",
+            "visibleMarketTotal": "3"
+          }
+        ],
+        "screenshots": [
+          {
+            "name": "japan-drive-count-390.png",
+            "sha256": "a49b52a072016ea291e104915779220be2ef0ef787ca68200c3d1e630525decc",
+            "bytes": 46737,
+            "width": 390,
+            "height": 1000,
+            "pngDecoded": true
+          },
+          {
+            "name": "japan-drive-count-1280.png",
+            "sha256": "6f6e29cce1189d8c8a7e7c2c664e3abaf90f47f7bb054e56ad5fbc302c2d1ad1",
+            "bytes": 95237,
+            "width": 1280,
+            "height": 1000,
+            "pngDecoded": true
+          }
+        ]
+      },
+      "japanDrivePageFillFixtures": {
+        "version": 1,
+        "kind": "japan-drive-page-fill-fixtures-v1",
+        "mode": "controlled-runtime-fixture",
+        "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+        "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+        "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+        "runtimeDirty": false,
+        "baselineRef": null,
+        "passed": true,
+        "pagination": {
+          "reportSha256": "eb5f0f82f622c86a7cfa97986d2c0264c894aeec57d0a1e2cbce109bd5b7686c",
+          "metadataSha256": "fe4d19ae6f899bfa586f90ae0b09d009ced3ce4cc49fa844a3ca3c39f42ebdaf",
+          "externalRequests": 0,
+          "unexpectedRequests": 0,
+          "report": {
+            "version": 2,
+            "kind": "japan-pagination24-browser-v2",
+            "passed": true,
+            "widths": [
+              390,
+              1440
+            ],
+            "caseCount": 12,
+            "checks": {
+              "refill24": true,
+              "numberedContinuation": true,
+              "appendNoDuplicatesOrGaps": true,
+              "finiteExhaustion": true,
+              "unknownPowerPreserved": true,
+              "failureHonesty": true,
+              "cursorBinding": true,
+              "warningRemoved": true,
+              "sourcePageSize24": true,
+              "neighborPaginationPreserved": true,
+              "noExternalRequests": true,
+              "knownBeforeUnknown": true,
+              "boundedKnownContinuation": true,
+              "evidenceEpochReset": true
+            }
+          }
+        },
+        "recovery": {
+          "reportSha256": "031a1268576e70395fd3b2d829556e8092b9f0f7ae5b5fa31a9a334466fc7980",
+          "caseCount": 2,
+          "widths": [
+            390,
+            1440
+          ],
+          "checks": {
+            "neutralJapanRecovery": true,
+            "retainedRows": true,
+            "retryReplacesPage": true,
+            "cursorAppend": true,
+            "queryPreserved": true,
+            "unknownTotalPreserved": true,
+            "localPending": true,
+            "singleNavigation": true,
+            "noExternalRequests": true
+          },
+          "externalRequests": 0,
+          "unexpectedRequests": 0,
+          "screenshots": [
+            {
+              "name": "390-pending.png",
+              "sha256": "5436298fe2dece67f969a2caea6881d84360e70d78393660bfd54330a972e195",
+              "bytes": 20150,
+              "width": 390,
+              "height": 900,
+              "pngDecoded": true
+            },
+            {
+              "name": "1440-pending.png",
+              "sha256": "11852dfb7e390569f1f86d39548727eddcee010a0d760722c61f11ca4ee2f575",
+              "bytes": 74302,
+              "width": 1440,
+              "height": 900,
+              "pngDecoded": true
+            }
+          ]
+        }
+      }
+    },
+    "europe": {
+      "version": 1,
+      "kind": "europe-local-fixtures-v1",
+      "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+      "runtimeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+      "mode": "controlled-runtime-fixture",
+      "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+      "passed": true,
+      "allPhotosPassed": true,
+      "reportSha256": "e4c4803ff5839bfabb65ba69a5a9feb76dae6527c7c351e939d74149a17f65e9",
+      "cases": 6,
+      "screenshots": [
+        {
+          "name": "390-catalog.png",
+          "sha256": "2edcd6661044908a9e69d99403bb8ae829ff63f1ca024f8cd49bdc2f064faf0f",
+          "bytes": 59706
+        },
+        {
+          "name": "390-detail.png",
+          "sha256": "8df705ddf5e8113b4d78c01e489ef7a3622813f9e798507a1fbfcba0f980a17f",
+          "bytes": 49987
+        },
+        {
+          "name": "1440-catalog.png",
+          "sha256": "10b7afc2db18b14463dd307890211b484582437915a37e7aa2cd02e981131577",
+          "bytes": 107235
+        },
+        {
+          "name": "1440-detail.png",
+          "sha256": "3394415583320df2ce36f78a31266f04c9f6cbc9534b941d9b8a62d5698ec1c0",
+          "bytes": 56611
+        }
+      ]
+    }
+  },
+  "pricingProjection": {
+    "version": 1,
+    "kind": "japan-drive-page-fill-europe-pricing-projection-v1",
+    "retainedRuntime": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "runtimeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "reviewedManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+    "originalPricingFiles": {
+      "apps/web/lib/catalog/live-business-pricing.ts": "d985e1effb491e041371d8ea6caa92c67a675d9a0fe65b2d5c4270e901ae194c",
+      "apps/web/lib/catalog/editorial.ts": "cba06a05ec32022f9fc5f31e4886cccb4131033abaa56aac265568485b06f1ff",
+      "scripts/catalog-next/georgia-generation.mjs": "4e0a4bea84aa7cfc6257baf5a170571b6241dfc84f354c4f8f794a70a92fa912",
+      "scripts/catalog-next/georgia-query-index.mjs": "0d49c591c5192b8b2e745b40dfd9652119801b9a0d831a61fcfeaae6f2b47135",
+      "apps/web/lib/encyclopedia/calculation-index.ts": "ffbd985c8112ad1c56ab926af869d3a1daac774e60ff8c9e96912bb0029a81d9"
+    },
+    "europeProjection": {
+      "version": 1,
+      "kind": "europe-local-pricing-projection-v1",
+      "retainedRuntime": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+      "reviewedManifestSha256": "4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4",
+      "sharedPricingOriginalSha256": "335ba235286b5a8df524890a2fb9e7e22f5e4f2a83937e39af674ee017a73430",
+      "formulasUnchanged": true,
+      "chinaPricingUnchanged": true,
+      "koreaPricingUnchanged": true,
+      "uaePricingUnchanged": true,
+      "greenPricingUnchanged": true,
+      "georgiaPricingUnchanged": true,
+      "encyclopediaBytesPreserved": true
+    },
+    "preservedEuropeManifestSha256": "4d9b6f72c9eac3c9599eda9691c7a4f06fd7b99ce8468c0bef8b90fb65fdebb4",
+    "acceptedPricingPathsUnchanged": true,
+    "formulasUnchanged": true,
+    "chinaPricingUnchanged": true,
+    "koreaPricingUnchanged": true,
+    "uaePricingUnchanged": true,
+    "greenPricingUnchanged": true,
+    "georgiaPricingUnchanged": true,
+    "europePricingUnchanged": true,
+    "encyclopediaBytesPreserved": true
+  }
+}

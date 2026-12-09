@@ -1,5 +1,6 @@
+import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {unwrapEuropeServingPlan} from './europe-serving-continuity.mjs';
-import {isEuropeLocalProfile,EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady,verifyEuropeLocalPricingProjection} from './europe-local-code-scope.mjs';
+import {isEuropeLocalProfile,EUROPE_LOCAL_EXACT_SOURCE_PROOF,europeLocalBindingReady,verifyEuropeLocalPricingProjection} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,japanDriveCountBindingReady} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
@@ -42,7 +43,7 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readUaePlans(root) {
   const [plan,publishedServingCodePlan] = await Promise.all(['uae-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const {servingCodePlan,europeServingCodePlan}=unwrapEuropeServingPlan(publishedServingCodePlan);
+  const {servingCodePlan,europeServingCodePlan,europeServingPlans}=unwrapEuropeServingPlan(publishedServingCodePlan);
   const gallerySuccessor=isGeorgiaGalleryProfile(servingCodePlan);
   const drivePageFillSuccessor=isJapanDrivePageFillProfile(servingCodePlan);
   const driveCountSuccessor=drivePageFillSuccessor||isJapanDriveCountProfile(servingCodePlan);
@@ -74,14 +75,20 @@ export async function readUaePlans(root) {
   const presentationSuccessor=uiSuccessor||isGeorgiaPresentationProfile(servingCodePlan);
   const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...((driveSuccessor||gallerySuccessor)?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(driveCountSuccessor?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(drivePageFillSuccessor?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
-  if(europeServingCodePlan){servingRuntimeShas.push(europeServingCodePlan.runtimeSha);uaeServingObservationParameters(servingRuntimeShas);}
+  if(europeServingCodePlan){servingRuntimeShas.push(...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha));uaeServingObservationParameters(servingRuntimeShas);}
   return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 11
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 12
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.at(-1)===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
+    need(japanDrivePageFillEuropeBindingReady()&&runtimeShas.length===12
+      &&runtimeShas.at(-2)===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
+  need(runtimeShas.length <= 11,'serving_runtime_choices');
   if(runtimeShas.at(-1)===EUROPE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha){
     need(europeLocalBindingReady()&&runtimeShas.length===11
       &&runtimeShas.at(-2)===EUROPE_LOCAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
@@ -186,7 +193,7 @@ export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      '--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

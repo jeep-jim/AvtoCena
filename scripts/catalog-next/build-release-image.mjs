@@ -1,4 +1,6 @@
-import {EUROPE_LOCAL_CODE_SCOPE, isEuropeLocalProfile, verifyEuropeLocalReviewedSource} from './europe-local-code-scope.mjs';
+import {isJapanDrivePageFillEuropeProfile} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {readJapanDrivePageFillEuropeFixtures} from './japan-drive-page-fill-europe-code-browser.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE, isEuropeLocalProfile, verifyEuropeLocalReviewedSource} from './europe-code-family.mjs';
 import {readEuropeLocalFixtures} from './europe-local-code-browser.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalProtectedExceptions, isGeorgiaLocalProfile, verifyGeorgiaLocalReviewedSource, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {readGeorgiaLocalFixtures} from './georgia-local-code-browser.mjs';
@@ -352,12 +354,14 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
   const europeLocalFixtures = isEuropeLocalProfile(plan) ? await readEuropeLocalFixtures({runtimeRoot,plan}) : null;
+  const japanDrivePageFillEuropeFixtures = isJapanDrivePageFillEuropeProfile(plan) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
   const georgiaLocalFixtures = isGeorgiaLocalProfile(plan) ? await readGeorgiaLocalFixtures({runtimeRoot,plan}) : null;
   const greenLocalFixtures = isGreenLocalProfile(plan) ? await readGreenLocalFixtures({runtimeRoot,plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {
     if (georgiaLocalFixtures) need(JSON.stringify(await readGeorgiaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(georgiaLocalFixtures), 'georgia_fixture_changed');
     if (greenLocalFixtures) need(JSON.stringify(await readGreenLocalFixtures({runtimeRoot,plan})) === JSON.stringify(greenLocalFixtures), 'green_fixture_changed');
     if (uaeLocalFixtures) need(JSON.stringify(await readUaeLocalFixtures({runtimeRoot,plan})) === JSON.stringify(uaeLocalFixtures), 'uae_fixture_changed');
+    if (japanDrivePageFillEuropeFixtures) need(JSON.stringify(await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan})) === JSON.stringify(japanDrivePageFillEuropeFixtures), 'japan_page_fill_europe_fixture_changed');
     if (europeLocalFixtures) need(JSON.stringify(await readEuropeLocalFixtures({runtimeRoot,plan})) === JSON.stringify(europeLocalFixtures), 'europe_fixture_changed');
     if (koreaLocalFixtures) need(JSON.stringify(await readKoreaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(koreaLocalFixtures), 'korea_fixture_changed');
     if (selectionSocialPreview) need(JSON.stringify(await readSelectionSocialPreviewFixtures({runtimeRoot, plan}))
@@ -420,6 +424,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
       ...(koreaLocalFixtures ? {koreaLocalFixtures} : {}),
       ...(uaeLocalFixtures ? {uaeLocalFixtures} : {}),
       ...(europeLocalFixtures ? {europeLocalFixtures} : {}),
+      ...(japanDrivePageFillEuropeFixtures ? {japanDrivePageFillEuropeFixtures} : {}),
       ...(georgiaLocalFixtures ? {georgiaLocalFixtures} : {}),
       ...(greenLocalFixtures ? {greenLocalFixtures} : {}),
       ...(selectionCitySharing ? {selectionCitySharingFixtures} : {}),

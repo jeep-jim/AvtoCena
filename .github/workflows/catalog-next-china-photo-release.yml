@@ -60,7 +60,7 @@ jobs:
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
           import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
-          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-family.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -193,7 +193,7 @@ jobs:
           import fs from 'node:fs/promises';
           import {readJapanPaginationFixture} from './scripts/catalog-next/japan-pagination-fixture.mjs';
           import {japanPowerOrderRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
-          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-family.mjs';
           const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           await readJapanPaginationFixture(process.env.RUNNER_TEMP + '/japan-pagination24-browser-report.json',
             {requirePowerOrder: japanPowerOrderRequired(plan)||isJapanDrivePageFillProfile(plan)});

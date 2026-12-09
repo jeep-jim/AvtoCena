@@ -1,3 +1,5 @@
+import {japanDrivePageFillEuropeReceipt} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {japanDrivePageFillEuropeLiveEvidencePassed} from './japan-drive-page-fill-europe-code-browser.mjs';
 import {japanSharedLinksFamilyReceipt as japanSharedLinksReceipt,japanDriveFamilyReceipt as japanDriveReceipt,georgiaRecommendationsFamilyReceipt as georgiaRecommendationsReceipt} from './georgia-gallery-code-scope.mjs';
 import {japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
 import {georgiaRecommendationsLiveAcceptancePassed} from './georgia-recommendations-browser.mjs';
@@ -10,7 +12,7 @@ import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_TIMING_POLICY, KOREA_LOCAL_EXACT_SOU
 import {koreaLocalLiveAcceptancePassed} from './korea-local-code-browser.mjs';
 import {UAE_LOCAL_CODE_SCOPE, UAE_LOCAL_TIMING_POLICY, UAE_LOCAL_EXACT_SOURCE_PROOF, uaeLocalBindingReady, uaeLocalReceipt, uaeObservedTiming, checkedUaeLocalTarget} from './uae-local-code-scope.mjs';
 import {uaeLocalLiveAcceptancePassed} from './uae-local-code-browser.mjs';
-import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, EUROPE_LOCAL_EXACT_SOURCE_PROOF, europeLocalBindingReady, europeLocalReceipt, europeObservedTiming, checkedEuropeLocalTarget} from './europe-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_TIMING_POLICY, EUROPE_LOCAL_EXACT_SOURCE_PROOF, europeLocalBindingReady, europeLocalReceipt, europeObservedTiming, checkedEuropeLocalTarget} from './europe-code-family.mjs';
 import {europeLocalLiveAcceptancePassed,checkedEuropePreservedTargets} from './europe-local-code-browser.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME, CATALOG_FILTER_CONTROLS_UI_RETAINED_IMAGE,
   CATALOG_FILTER_CONTROLS_UI_EXACT_SOURCE_PROOF, catalogFilterControlsUiBindingReady} from './catalog-filter-controls-ui-code-scope.mjs';
@@ -745,6 +747,9 @@ function acceptanceProof(candidate, intent, evidence) {
       && equal(checkedEuropePreservedTargets(details),checkedEuropePreservedTargets(receipt))
       && details.europeReportBase64 === evidence.browserSpeedBytes.toString('base64')
       && details.europeReportSha256 === receipt.browser.speedReportSha256, 'europe_timing_report_binding');
+    if(japanDrivePageFillEuropeReceipt(receipt))need(japanDrivePageFillEuropeLiveEvidencePassed(details,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+      generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
+      startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'japan_page_fill_europe_report_binding');
   }
   if (uaePolicy) {
     need(uaeObservedTiming(details) && details.retainedChinaOraclePassed === true

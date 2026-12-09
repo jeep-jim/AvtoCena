@@ -265,9 +265,13 @@ class Session:
         need(not protected.intersection(pinned_generations()),'supersede_reader_pinned')
 
     def observe(self,params):
-        need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)
-             and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
-        allowed = (params['runtimeSha'],)
+        if set(params) == {'runtimeShas'}:
+            allowed = ('d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863')
+            need(params['runtimeShas'] == list(allowed),'observe_input')
+        else:
+            need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)
+                 and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
+            allowed = (params['runtimeSha'],)
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():

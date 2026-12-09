@@ -1,4 +1,4 @@
-import {isEuropeLocalProfile, EUROPE_LOCAL_RETAINED_SERVING_PLAN} from './europe-local-code-scope.mjs';
+import {isEuropeLocalProfile, europeLocalRetainedServingPlan} from './europe-code-family.mjs';
 import {isGeorgiaLocalProfile, georgiaLocalRetainedServingPlan} from './georgia-local-code-scope.mjs';
 import {isGreenLocalProfile, GREEN_LOCAL_RETAINED_SERVING_PLAN} from './green-local-code-scope.mjs';
 import {isKoreaLocalProfile, KOREA_LOCAL_RETAINED_SERVING_PLAN} from './korea-local-code-scope.mjs';
@@ -44,12 +44,13 @@ async function configuration(root, temporary) {
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
   if (isEuropeLocalProfile(servingPlan)) {
+    const europeRetained=europeLocalRetainedServingPlan(servingPlan);
     const archived=await readChinaDailyPlans(root);
-    need(archived.servingPlans.some(plan=>plan.runtimeSha===EUROPE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha)
-      && servingPlan.retainedRuntime===EUROPE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
+    need(archived.servingPlans.some(plan=>plan.runtimeSha===europeRetained.runtimeSha)
+      && servingPlan.retainedRuntime===europeRetained.runtimeSha
       && servingPlan.pricingRuntimeSha===pricingPlan.runtimeSha
       && servingPlan.pricingRuntimeTree===pricingPlan.runtimeTree,'europe_plan_predecessor');
-    expectedRetainedRuntime=EUROPE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
+    expectedRetainedRuntime=europeRetained.runtimeSha;
   } else if (isGeorgiaLocalProfile(servingPlan)) {
     const archived = await readChinaDailyPlans(root), retained = georgiaLocalRetainedServingPlan(servingPlan);
     need(archived.servingPlans.some(plan => (isGreenLocalProfile(plan)||isGeorgiaLocalProfile(plan))

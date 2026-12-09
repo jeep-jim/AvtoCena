@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isEuropeLocalProfile, EUROPE_LOCAL_EXACT_SOURCE_PROOF, EUROPE_LOCAL_CODE_SCOPE,
-  EUROPE_LOCAL_TIMING_POLICY, checkedEuropeLocalTarget, europeObservedTiming} from './europe-local-code-scope.mjs';
+import {isEuropeLocalProfile, europeLocalExactSourceProof, EUROPE_LOCAL_CODE_SCOPE,
+  EUROPE_LOCAL_TIMING_POLICY, checkedEuropeLocalTarget, europeObservedTiming} from './europe-code-family.mjs';
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const need = (value, code) => {if (!value) throw Error('europe_code_browser_' + code);};
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -27,7 +27,7 @@ export function europeLocalFixtureProofPassed(value, plan) {
   return isEuropeLocalProfile(plan) && object(value) && value.version === 1 && value.kind === 'europe-local-fixtures-v1'
     && value.mode === 'controlled-runtime-fixture'
     && value.runtimeSha === plan.runtimeSha && value.runtimeTree === plan.runtimeTree
-    && value.reviewedManifestSha256 === EUROPE_LOCAL_EXACT_SOURCE_PROOF.manifestSha256
+    && value.reviewedManifestSha256 === europeLocalExactSourceProof(plan).manifestSha256
     && value.passed === true && value.allPhotosPassed === true && digest(value.reportSha256) && value.cases === 6
     && Array.isArray(value.screenshots) && value.screenshots.length === 4
     && value.screenshots.every((row,i) => object(row) && row.name === EUROPE_FIXTURE_SCREENSHOTS[i]
@@ -59,7 +59,7 @@ export async function readEuropeLocalFixtures({runtimeRoot, plan}) {
   }
   const proof={version:1,kind:'europe-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
-    reviewedManifestSha256:EUROPE_LOCAL_EXACT_SOURCE_PROOF.manifestSha256,
+    reviewedManifestSha256:europeLocalExactSourceProof(plan).manifestSha256,
     passed:true,allPhotosPassed:true,reportSha256:hash(raw),cases:6,screenshots};
   need(europeLocalFixtureProofPassed(proof,plan),'proof'); return proof;
 }

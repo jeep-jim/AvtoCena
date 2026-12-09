@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "status": "reviewed_inactive_profile_pending_accepted_europe_parent",
+  "task": "Fill Japan drive pages, preserve continuous grid and neutral recovery, retain exact-count requirement",
+  "native": {
+    "sha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+    "tree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+    "parent": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "parentAcceptedClaimed": false,
+    "sourceManifestSha256": "f83cb12adecb092d45a699c538fbd085b8e04f224f5d0e6a835455379b57a6ac",
+    "japanChangedPaths": 24,
+    "europePreservedPaths": 37
+  },
+  "nativeCi": {
+    "runId": "48238397312",
+    "jobId": "148079101589",
+    "attempt": 1,
+    "conclusion": "success",
+    "unitPassed": 417,
+    "typechecksPassed": true,
+    "artifactSha256": "e14b3d38ae2c658b0b8e94d8999e010bea76712fa4a245cd5b94ffa0e2efad86",
+    "artifactBytes": 2653850,
+    "decodedPngs": 28,
+    "reportsPassed": 7
+  },
+  "controllerPreparation": {
+    "baseSha": "650e2ae660f0c7c3e07155d613ccf43a3e0b99ee",
+    "paths": 38,
+    "patchSha256": "ba29f9d47aa82005d77c8010055da73b83584fcb22a2607689825baad1d56db1",
+    "manifestSha256": "9d5baaa8ede7b2c3e4be5178f23112e3ab87e3615fda4771e44d97b43de44bb8",
+    "activePlanChanged": false,
+    "activationMarkerChanged": false,
+    "retainedImage": null,
+    "releaseReady": false,
+    "nativeSourceReady": true,
+    "initialEuropeActivationReplayed": false
+  },
+  "verification": {
+    "newCombinedTests": {
+      "passed": 10,
+      "failed": 0
+    },
+    "targetedRegression": {
+      "passed": 72,
+      "failed": 0,
+      "contextExcluded": [
+        "one pre-existing pressure-fixture wrong-runtime test requires a Git-backed controller root; scratch is an archive, not a checkout"
+      ]
+    },
+    "historicalPythonPageFill": {
+      "passed": 6,
+      "failed": 0
+    },
+    "historicalPythonEurope": {
+      "passed": 16,
+      "failed": 0
+    },
+    "actualNativeFixtureCases": {
+      "shared": 10,
+      "drive": 6,
+      "count": 11,
+      "pagination": 12,
+      "recovery": 2,
+      "europe": 6
+    },
+    "liveOrProductionEvidence": false
+  },
+  "rootValidation": {
+    "commandUsesTsx": true,
+    "logSha256": "c8512f32db2713106f7c26e79b9111c90ba39fa2687b9d49984da760ba781477",
+    "initialCommandFailure": "Two imports failed before assertions because the root command omitted the existing tsx loader. No code or acceptance expectation was changed to fix that invocation.",
+    "tests": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "actualRulesMeasurement": "2026-12-09-japan-drive-rules-readonly.json",
+  "globalExactAwdTotalImplemented": false,
+  "productionSpeedupEstablished": false,
+  "publishedApplication": false,
+  "nextStep": "Keep the current d507 activation plan. After the actual accepted Europe image receipt, bind the retained image and proposed575 plan, require CI on the exact combined controller and only then invoke a new code release. Continue exact count/compiler work separately.",
+  "preparedAt": "2026-12-09T06:23:11.656647+00:00"
+}

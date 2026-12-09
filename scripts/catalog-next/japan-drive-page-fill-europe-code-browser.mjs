@@ -1,0 +1,46 @@
+import {createHash} from 'node:crypto';
+import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,
+  JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
+import {readJapanDrivePageFillFixtures,japanDrivePageFillFixtureProofPassed} from './japan-drive-page-fill-code-browser.mjs';
+import {readJapanDriveCountFixtures,japanDriveCountFixtureProofPassed} from './japan-drive-count-code-browser.mjs';
+import {readJapanDriveFixtures,japanDriveFixtureProofPassed,japanDriveLiveAcceptancePassed} from './japan-drive-code-browser.mjs';
+import {readJapanSharedLinksFixtures,japanSharedLinksFixtureProofPassed,japanSharedLinksLiveAcceptancePassed} from './japan-shared-links-code-browser.mjs';
+const hash=raw=>createHash('sha256').update(raw).digest('hex');
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...names].sort());
+const need=(value,code)=>{if(!value)throw Error('japan_drive_page_fill_europe_browser_'+code);};
+const suites=Object.freeze([
+  ['japanSharedLinksFixtures',readJapanSharedLinksFixtures,japanSharedLinksFixtureProofPassed],
+  ['japanDriveFixtures',readJapanDriveFixtures,japanDriveFixtureProofPassed],
+  ['japanDriveCountFixtures',readJapanDriveCountFixtures,japanDriveCountFixtureProofPassed],
+  ['japanDrivePageFillFixtures',readJapanDrivePageFillFixtures,japanDrivePageFillFixtureProofPassed],
+]);
+export function japanDrivePageFillEuropeFixtureProofPassed(value,plan){
+  return isJapanDrivePageFillEuropeProfile(plan)&&keys(value,['version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','passed',...suites.map(([name])=>name)])
+    &&value.version===1&&value.kind==='japan-drive-page-fill-europe-fixtures-v1'&&value.passed===true
+    &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
+    &&value.reviewedManifestSha256===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.manifestSha256
+    &&suites.every(([name,,validate])=>validate(value[name],plan));
+}
+export async function readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan,paginationReportPath}){
+  need(isJapanDrivePageFillEuropeProfile(plan),'scope');
+  const values=await Promise.all(suites.map(async([name,read])=>[name,await read({runtimeRoot,plan,paginationReportPath})]));
+  const proof={version:1,kind:'japan-drive-page-fill-europe-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
+    reviewedManifestSha256:JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.manifestSha256,passed:true,...Object.fromEntries(values)};
+  need(japanDrivePageFillEuropeFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);
+}
+/** Europe timing remains the main report. Both authentic Japan reports are
+ * additional obligations; neither fixture flags nor a previous release suffice. */
+export function japanDrivePageFillEuropeLiveEvidencePassed(details,binding){
+  try{
+    if(!japanDrivePageFillEuropeBindingReady()||binding?.runtimeSha!==JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha)return false;
+    return [['japanSharedLinks',japanSharedLinksLiveAcceptancePassed],['japanDrive',japanDriveLiveAcceptancePassed]].every(([name,validate])=>{
+      const encoded=details?.[name+'Report'];
+      if(details?.[name+'Required']!==true||typeof encoded!=='string'||encoded.length>176*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return false;
+      const raw=Buffer.from(encoded,'base64');
+      if(raw.length===0||raw.length>128*1024||raw.toString('base64')!==encoded||hash(raw)!==details[name+'ReportSha256'])return false;
+      return validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)),binding);
+    });
+  }catch{return false;}
+}

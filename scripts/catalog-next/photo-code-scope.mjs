@@ -1,4 +1,4 @@
-import {EUROPE_LOCAL_CODE_SCOPE, EUROPE_LOCAL_CODE_PATHS, isEuropeLocalProfile} from './europe-local-code-scope.mjs';
+import {EUROPE_LOCAL_CODE_SCOPE, europeLocalCodePaths, isEuropeLocalProfile} from './europe-code-family.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, isGeorgiaLocalProfile} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, isGreenLocalProfile} from './green-local-code-scope.mjs';
 import {KOREA_LOCAL_CODE_SCOPE, KOREA_LOCAL_CODE_PATHS, isKoreaLocalProfile} from './korea-local-code-scope.mjs';
@@ -174,7 +174,7 @@ export function checkedCatalogCodeScope(plan) {
     : scope === JAPAN_PAGINATION_CODE_SCOPE ? JAPAN_PAGINATION_CODE_PATHS
     : scope === JAPAN_STABILITY_CODE_SCOPE ? japanStabilityCodePaths(plan)
     : scope === KOREA_LOCAL_CODE_SCOPE && isKoreaLocalProfile(plan) ? KOREA_LOCAL_CODE_PATHS
-    : scope === EUROPE_LOCAL_CODE_SCOPE && isEuropeLocalProfile(plan) ? EUROPE_LOCAL_CODE_PATHS
+    : scope === EUROPE_LOCAL_CODE_SCOPE && isEuropeLocalProfile(plan) ? europeLocalCodePaths(plan)
     : scope === UAE_LOCAL_CODE_SCOPE && isUaeLocalProfile(plan) ? UAE_LOCAL_CODE_PATHS
     : scope === GEORGIA_LOCAL_CODE_SCOPE && isGeorgiaLocalProfile(plan) ? georgiaLocalCodePaths(plan)
     : scope === GREEN_LOCAL_CODE_SCOPE && isGreenLocalProfile(plan) ? GREEN_LOCAL_CODE_PATHS : null;

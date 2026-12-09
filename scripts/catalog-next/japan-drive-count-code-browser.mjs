@@ -1,4 +1,4 @@
-import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-code-scope.mjs';
+import {isJapanDrivePageFillProfile,japanDrivePageFillFamilyExactSourceProof} from './japan-drive-page-fill-code-family.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -6,7 +6,7 @@ import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF} from './j
 import {checkedJapanDrivePng} from './japan-drive-code-browser.mjs';
 
 const countFixtureProfile=plan=>isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan);
-const countFixtureSourceProof=plan=>isJapanDrivePageFillProfile(plan)?JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
+const countFixtureSourceProof=plan=>isJapanDrivePageFillProfile(plan)?japanDrivePageFillFamilyExactSourceProof(plan):JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
