@@ -27,14 +27,20 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));assertAjesJapanMarket(initial.market);const market='japan';const label='Япония';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
  if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
  let result:Awaited<ReturnType<typeof readAjesCatalogPage>>|undefined,error='',failedReceipt:unknown,refreshRequired=false;
+ let failureKind:'refresh'|'filter'|'input'|'unavailable'|'unexpected'|'incomplete'|undefined;
  // Start the independent aggregate alongside LIST; neither a slow count nor
  // a slow page delays starting the other. Preserve a complete single-LIST count.
  const count=readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
- try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false});}catch(e){if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;refreshRequired=e instanceof AjesCursorRefreshRequired;error=refreshRequired?'Данные подбора обновились. Откройте первую страницу — выбранные фильтры сохранены.':e instanceof AjesFilterUnavailable?'Это условие поиска пока не поддерживается для выбранного рынка. Снимите его; уточнить параметры и рассчитать доставку можно в карточке.':e instanceof AjesInputError?'Проверьте условия и диапазоны поиска.':e instanceof AjesUnavailable&&e.reason==='visitor_restricted'?'Источник отклонил подключение. Сохранённых результатов этого поиска пока нет. Попробуйте позже.':'Не удалось обновить автомобили. Попробуйте позже.';}
+ try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false});}catch(e){
+  if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;
+  refreshRequired=e instanceof AjesCursorRefreshRequired;
+  failureKind=refreshRequired?'refresh':e instanceof AjesFilterUnavailable?'filter':e instanceof AjesInputError?'input':e instanceof AjesUnavailable?'unavailable':'unexpected';
+  error=refreshRequired?'Обновить подборку':'Повторить поиск';
+ }
  // A failed/partial empty read is not a successful replacement of the previous
  // visible query. Keep its cards through the existing labelled recovery path.
  // A fresh scan-limited page alone still has a valid explicit continuation.
- if(result&&!result.items.length&&(result.partial||result.stale||result.interrupted))error='Не удалось обновить автомобили. Попробуйте позже.';
+ if(result&&!result.items.length&&(result.partial||result.stale||result.interrupted)){failureKind='incomplete';error='Повторить поиск';}
  // Complete brand/model directories are optional navigation metadata. The
  // controls already fetch them on opening; never hold visible cards behind them.
  const sourceTotal=result?.countSummary;
@@ -51,10 +57,10 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const Container=embedded?'div':'main';
  const readEvidence=embedded?undefined:ajesSsrReadEvidence(result?.page??(initial.page||1),initial.after,
   result?.sourceReceipts??(failedReceipt?[failedReceipt]:[]));
- return <Container data-japan-source-receipts={readEvidence} className={`ac-catalog-page ac-page-copy ac-ajes-catalog ${embedded?'dealer-shared-catalog':'min-h-screen text-[var(--ac-text)]'}`}>
+ return <Container data-japan-source-receipts={readEvidence} data-japan-result-error={failureKind} data-japan-refresh-required={refreshRequired?'true':undefined} data-japan-result-partial={result?.partial?'true':undefined} data-japan-result-stale={result?.stale?'true':undefined} className={`ac-catalog-page ac-page-copy ac-ajes-catalog ${embedded?'dealer-shared-catalog':'min-h-screen text-[var(--ac-text)]'}`}>
  {!embedded&&<PublicHeader backHref="/" backLabel="На главную"/>}
  <section className={embedded?'ac-catalog-shell w-full py-5':'ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10'}>
- <CatalogSidebar dealerLayout={embedded} resultScope={resultScope} resultError={error||undefined} filters={<CatalogFilters initial={initial} facets={facets} resultCount={displayTotal??undefined} auctionResults/>} header={<div className={embedded?"ac-dealer-catalog-title":"contents"}>
+ <CatalogSidebar dealerLayout={embedded} resultScope={resultScope} resultError={error||undefined} recoveryPresentation="japan" recoveryHref={error&&(refreshRequired||initial.after||Number(initial.page)>1)?restartHref:undefined} filters={<CatalogFilters initial={initial} facets={facets} resultCount={displayTotal??undefined} auctionResults/>} header={<div className={embedded?"ac-dealer-catalog-title":"contents"}>
 
 
  {!embedded&&<nav aria-label="Хлебные крошки" className="ac-catalog-breadcrumbs mb-4 flex items-center gap-2 text-xs font-black text-[var(--ac-muted)]"><Link href="/">Главная</Link><span>/</span><Link href="/cars">Каталог</Link><span>/</span><span aria-current="page">{label}</span></nav>}
@@ -73,7 +79,6 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial} serverPending/>}>{displayTotal!==undefined?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={count}/>}</Suspense></h2>
  {market==='japan'&&<JapanSectionTabs active="auction" params={initial}/>}
  </div>
- {!result&&error&&(refreshRequired||initial.after||Number(initial.page)>1)&&<Link href={restartHref} className="mb-3 inline-block text-sm font-bold underline">Открыть первую страницу</Link>}
  {result&&<div>
  {!result.items.length&&!result.hasMore&&!result.partial&&!result.stale&&!result.interrupted&&!result.scanLimited&&<p role="status" className="rounded-2xl bg-[var(--ac-surface)] p-6 text-sm text-[var(--ac-muted)]">{result.sourceScopeComplete===false?"В этой подборке пока нет автомобилей. Попробуйте изменить условия поиска.":"По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска."}</p>}
  <CatalogLoadMore resultQueryKey={JSON.stringify(initial)} key={JSON.stringify(initial)} query={{...initial,market} as any} initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialCards={result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense/>)} initialPageKey={JSON.stringify([result.generationId,result.items.map(offer=>offer.id),result.nextCursor])} initialIncomplete={Boolean(result.partial||result.stale||result.interrupted||result.scanLimited)} sourceScopeComplete={result.sourceScopeComplete} initialHasMore={result.hasMore} initialNextCursor={result.nextCursor} resultCountLabel={displayTotal!==undefined?ajesPaginationCountText(sourceTotal):undefined}/>

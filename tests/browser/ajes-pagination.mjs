@@ -5,8 +5,20 @@ import {build} from 'esbuild';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const out='artifacts/ajes-pagination';fs.mkdirSync(out,{recursive:true});
+const git=(...args)=>execFileSync('git',['--no-optional-locks',...args],{encoding:'utf8'}).trim();
+const runtimeSha=git('rev-parse','HEAD'),runtimeTree=git('rev-parse','HEAD^{tree}');
+// Use the actual catalog styles for the local refill fixture, so batch-boundary
+// assertions measure rendered card placement rather than only DOM membership.
+const catalogCss=await postcss([tailwindcss({content:['apps/web/components/catalog/**/*.{ts,tsx}']}),autoprefixer]).process(
+ '@tailwind utilities;\n'+fs.readFileSync('apps/web/components/catalog/catalog-sidebar.css','utf8'),
+ {from:'apps/web/components/catalog/catalog-sidebar.css'});
+fs.writeFileSync(out+'/app.css',catalogCss.css);
 // Next replaces public browser environment references in production.
 // The isolated bundle receives an empty environment and no runner variables.
 await build({entryPoints:['tests/browser/ajes-pagination-fixture.tsx'],bundle:true,format:'iife',jsx:'automatic',define:{'process.env':'{}','process.env.NODE_ENV':'"development"'},tsconfig:'apps/web/tsconfig.json',outfile:`${out}/app.js`,plugins:[{name:'stubs',setup(b){
@@ -76,7 +88,7 @@ const serverStubs={
  '../encyclopedia/calculation-evidence':"export const hasEncyclopediaCalculationEvidence=()=>false;",
 };
 const uiStubs={
- CatalogSidebar:"import React from 'react';export const CatalogSidebar=p=>React.createElement('section',null,p.header,p.children);",
+ CatalogSidebar:"import React from 'react';export const CatalogSidebar=p=>React.createElement('section',{className:'ac-catalog-results'},p.header,p.children);",
  CatalogLoadMore:"import React from 'react';export function CatalogLoadMore(p){globalThis.__japanRefillPageProps=p;return React.createElement('div',{id:'root'});}",
  DealerBrowsingContext:"import React from 'react';export const DealerLink=({children,...p})=>React.createElement('a',p,children);",
  CatalogSelectionContext:"export const CatalogResultCountUpdate=()=>null;",
@@ -142,6 +154,7 @@ const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture');
  try{
   if(url.pathname==='/app.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(out+'/app.js'));return;}
+  if(url.pathname==='/app.css'){res.setHeader('Content-Type','text/css');res.end(fs.readFileSync(out+'/app.css'));return;}
   if(url.pathname.startsWith('/api/')){
    res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
    if(url.pathname==='/api/catalog/search'&&url.searchParams.get('fixture')==='refill'){
@@ -157,7 +170,7 @@ const server=http.createServer(async(req,res)=>{
    fixture.mode=params.case==='failure'?'failure':params.case==='empty-known'?'empty-known':'normal';
    const value=await renderJapanFixture(params);
    res.setHeader('Content-Type','text/html; charset=utf-8');
-   res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+value.html+'<script>window.__japanRefillInitial='+JSON.stringify(value.initial).replace(/</g,'\\u003c')+'</script><script src="/app.js"></script>');
+   res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css">'+value.html+'<script>window.__japanRefillInitial='+JSON.stringify(value.initial).replace(/</g,'\\u003c')+'</script><script src="/app.js"></script>');
    return;
   }
   res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -168,7 +181,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
 const report={version:2,kind:'japan-pagination24-browser-v2',passed:false,caseCount:0,widths:[390,1440],checks:{}};
-let blockedExternal=0,activePage,activeWidth,fixturePhase='legacy_initial',activeErrors=[],activeConsole=[];
+let blockedExternal=0,unexpectedRequests=0,activePage,activeWidth,fixturePhase='legacy_initial',activeErrors=[],activeConsole=[];
 try{
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}});
@@ -176,7 +189,14 @@ try{
   const errors=[],consoleErrors=[];activeErrors=errors;activeConsole=consoleErrors;
   page.on('pageerror',error=>{if(errors.length<8){const text=String(error.stack||error.message).slice(0,1600);errors.push(text);console.error('PAGINATION_FIXTURE_PAGEERROR '+JSON.stringify({width,phase:fixturePhase,message:text}));}});
   page.on('console',message=>{if(message.type()==='error'&&consoleErrors.length<8){const text=message.text().slice(0,1000);consoleErrors.push(text);console.error('PAGINATION_FIXTURE_CONSOLE '+JSON.stringify({width,phase:fixturePhase,message:text}));}});
-  await page.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();blockedExternal++;return route.abort();});
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==origin){blockedExternal++;return route.abort();}
+   if(route.request().method()!=='GET'||!['/','/cars','/cars/japan','/app.js','/app.css','/favicon.ico','/api/catalog/search','/api/catalog/saved-previews'].includes(url.pathname)){
+    unexpectedRequests++;return route.abort();
+   }
+   return route.continue();
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const href=await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href');
   assert.equal(new URL(href,'http://local').searchParams.get('after'),'6.20');
@@ -190,6 +210,7 @@ try{
   await page.getByText('Вы посмотрели все доступные предложения').waitFor();
   assert.equal(await page.getByRole('button',{name:'Показать ещё',exact:true}).count(),0);
   assert.equal(await page.locator('[data-catalog-batch]').count(),3);
+  assert.equal(await page.locator('[data-catalog-japan-grid]').count(),0,'neighbor markets retain their existing batch layout');
   assert.deepEqual(errors,[]);
   fixturePhase='legacy_europe';
   await page.goto(`http://127.0.0.1:${server.address().port}/?market=europe`);
@@ -226,7 +247,7 @@ try{
  assert.equal(fixture.counts,0,'the local Japanese list fixture never invokes an aggregate');
  assert(fixture.ssrRenders>0);assert.equal(fixture.independentCounts,fixture.ssrRenders);
  console.log('PAGINATION_FIXTURE_INDEPENDENT_COUNT '+JSON.stringify({ssrRenders:fixture.ssrRenders,independentCounts:fixture.independentCounts,lowLevelAggregates:fixture.counts}));
- assert.equal(blockedExternal,0);assert.equal(report.caseCount,12);
+ assert.equal(blockedExternal,0);assert.equal(unexpectedRequests,0);assert.equal(report.caseCount,12);
  report.checks={refill24:true,numberedContinuation:true,appendNoDuplicatesOrGaps:true,finiteExhaustion:true,unknownPowerPreserved:true,failureHonesty:true,cursorBinding:true,warningRemoved:true,sourcePageSize24:true,neighborPaginationPreserved:true,noExternalRequests:true,knownBeforeUnknown:true,boundedKnownContinuation:true,evidenceEpochReset:true};
  report.passed=true;
 }catch(error){
@@ -247,7 +268,16 @@ try{
 }
 finally{
  await browser.close();await new Promise(r=>server.close(r));delete globalThis.__japanRefillFixture;delete globalThis.__japanRefillPageProps;
- if(process.env.JAPAN_PAGINATION24_REPORT)fs.writeFileSync(process.env.JAPAN_PAGINATION24_REPORT,JSON.stringify(report,null,2)+'\n');
+ const reportBytes=JSON.stringify(report,null,2)+'\n';
+ fs.writeFileSync(out+'/browser-report.json',reportBytes);
+ if(process.env.JAPAN_PAGINATION24_REPORT)fs.writeFileSync(process.env.JAPAN_PAGINATION24_REPORT,reportBytes);
+ // Keep the historical v2 payload intact. This sidecar binds its actual bytes
+ // to the native checkout that executed them, including request-fence outcomes.
+ const evidence={version:1,kind:'japan-drive-page-fill-browser-v1',mode:'controlled-runtime-fixture',runtimeSha,runtimeTree,
+  runtimeDirty:git('status','--porcelain','--untracked-files=no')!==''||git('rev-parse','HEAD')!==runtimeSha,
+  baselineRef:null,passed:report.passed,paginationReportSha256:createHash('sha256').update(reportBytes).digest('hex'),
+  externalRequests:blockedExternal,unexpectedRequests};
+ fs.writeFileSync(out+'/page-fill-report.json',JSON.stringify(evidence,null,2)+'\n');
  console.log(JSON.stringify(report));
 }
 
@@ -262,6 +292,8 @@ async function runJapanCases(page,width){
   assert.equal(await page.locator('[data-japan-power-summary-page]').count(),0);
   assert.equal(await page.getByText(/Отбор не подтверждает/).count(),0);
   assert.equal(await page.getByText(/Страница 1: Мощность/).count(),0);
+  assert.equal(await page.getByText(/Показана часть автомобилей|Показаны сохранённые автомобили|Полный список пока недоступен/).count(),0);
+  assert.doesNotMatch(await page.locator('body').innerText(),/Источник отклонил|\bIP\b|недоступ|не удалось|не загрузилась|не соответствует новым условиям|Цены и наличие требуют обновления/i);
  };
  const ssrEvidence=async(pageNumber,after='')=>{
   const raw=await page.locator('main.ac-ajes-catalog').getAttribute('data-japan-source-receipts');
@@ -357,19 +389,51 @@ async function runJapanCases(page,width){
  assert.equal(failureEvidence.receipts.at(-1).page,2);
  assert.equal(failureEvidence.receipts.at(-1).outcome,'unavailable');
  assert.equal(failureEvidence.receipts.at(-1).reason,'request_timeout');
- await page.getByText('Показана часть автомобилей. Полный список пока недоступен.',{exact:true}).waitFor();
+ assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'true');
  const before=await cardIds();
  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
  await page.getByRole('alert').waitFor();assert.deepEqual(await cardIds(),before);
+ assert.equal((await page.getByRole('alert').innerText()).trim(),'Повторить поиск');
+ assert.equal(await page.locator('#root [data-catalog-error="true"]').count(),1);await warningAbsent();
  assert.equal(await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).count(),0);
- const restart=await page.getByRole('link',{name:'Открыть первую страницу',exact:true}).getAttribute('href');
+ const restart=await page.getByRole('link',{name:'Обновить подборку',exact:true}).getAttribute('href');
  const restartQuery=new URL(restart,origin).searchParams;
  assert.equal(restartQuery.get('after'),null);assert.equal(restartQuery.get('fuel'),'petrol');assert.equal(restartQuery.get('city'),'Новокузнецк');
  assert.deepEqual(fixture.queries.map(q=>q.page),[1,2,2],'failure retries the exact failed source offset and never skips it');
  fixture.mode='normal';
- await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(47);
+ await page.getByRole('button',{name:'Повторить поиск',exact:true}).click();await waitCards(47);
+ assert.equal(await page.locator('#root [data-catalog-error="true"]').count(),0);
  assert.deepEqual(await cardIds(),expected.slice(0,47),'successful continuation resumes at the failed offset without a duplicate or a gap');
+ await warningAbsent();
+ for(const geometryWidth of width===1440?[1440,1280]:[390]){
+  await page.setViewportSize({width:geometryWidth,height:900});
+  const geometry=await page.locator('#root [data-catalog-japan-grid]').evaluate(grid=>({
+   display:getComputedStyle(grid).display,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+   batches:[...grid.querySelectorAll('[data-catalog-batch]')].map(batch=>({display:getComputedStyle(batch).display,count:batch.querySelectorAll('article').length})),
+   cards:[...grid.querySelectorAll('article')].slice(20,25).map(card=>{const rect=card.getBoundingClientRect();return {top:rect.top,left:rect.left,width:rect.width};}),
+  }));
+  const columns=geometryWidth<768?2:3,row=geometry.cards.slice(4-columns,4);
+  assert.equal(geometry.display,'grid');assert.equal(geometry.columns,columns);
+  assert.deepEqual(geometry.batches,[{display:'contents',count:23},{display:'contents',count:24}]);
+  assert(row.every(card=>card.width>0&&Math.abs(card.top-row[0].top)<1),'the 24th card must complete the 23-card batch’s final row');
+  assert(row.every((card,index)=>index===0||card.left>row[index-1].left),'cards from both batches occupy consecutive columns');
+  assert(geometry.cards[4].top>row[0].top,'the 25th card starts the next row');
+  console.log('PAGINATION_FIXTURE_CONTINUOUS_GRID '+JSON.stringify({width:geometryWidth,cards:47,batches:[23,24],columns,passed:true}));
+ }
+ if(width===1440){
+  // The existing list selector keeps batch borders and a single column; the
+  // shared tile grid must not introduce an additional list grid around them.
+  const view=page.locator('#root [data-catalog-view]');
+  await view.evaluate(element=>element.setAttribute('data-catalog-view','list'));
+  const listLayout=await page.locator('#root [data-catalog-japan-grid]').evaluate(grid=>({
+   display:getComputedStyle(grid).display,
+   batches:[...grid.querySelectorAll('[data-catalog-batch]')].map(batch=>({display:getComputedStyle(batch).display,columns:getComputedStyle(batch).gridTemplateColumns.split(' ').length})),
+  }));
+  assert.equal(listLayout.display,'block');assert.deepEqual(listLayout.batches,[{display:'grid',columns:1},{display:'grid',columns:1}]);
+  await view.evaluate(element=>element.setAttribute('data-catalog-view','grid'));
+  await page.setViewportSize({width,height:900});
+ }
  // The tab has a saved old 23-card visit. A fresh server page with 24 must
  // replace it in the same mounted component, not resurrect that old visit.
  const instance=await page.locator('#root [data-catalog-batch]').first().evaluateHandle(element=>element.parentElement);
@@ -393,7 +457,7 @@ async function runJapanCases(page,width){
  assert.deepEqual(await cardIds(),original,'changed accepted membership cannot silently append a shifted continuation');
  assert.deepEqual(fixture.queries.map(q=>q.page),[1,2,2]);
  assert.equal(await page.locator('[data-catalog-batch]').count(),1);
- assert.equal(new URL(await page.getByRole('link',{name:'Открыть первую страницу',exact:true}).getAttribute('href'),origin).searchParams.has('after'),false);
+ assert.equal(new URL(await page.getByRole('link',{name:'Обновить подборку',exact:true}).getAttribute('href'),origin).searchParams.has('after'),false);
  fixture.changed=false;report.caseCount++;
 
  fixturePhase='japan_empty_known_continuation';
@@ -403,7 +467,7 @@ async function runJapanCases(page,width){
  assert.equal(await page.locator('#root article').count(),0);
  assert.equal(await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).count(),0);
  assert.equal(await page.getByText(/По выбранным параметрам автомобили не найдены/).count(),0);
- await page.getByText('Показана часть автомобилей. Полный список пока недоступен.',{exact:true}).waitFor();
+ await warningAbsent();assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'true');
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8],'an empty known phase consumes only the bounded visitor budget');
  assert.deepEqual((await ssrEvidence(1)).receipts.map(row=>row.page),[1,2,3,4,5,6,7,8]);
  const emptyCursor=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin).searchParams.get('after');
@@ -436,7 +500,8 @@ async function runJapanCases(page,width){
  fixture.editorialRevision='fixture-2';
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
  await page.getByRole('alert').waitFor();
- assert.equal((await page.getByRole('alert').innerText()).trim(),'Данные подбора обновились. Откройте первую страницу — выбранные фильтры сохранены.');
+ assert.equal((await page.getByRole('alert').innerText()).trim(),'Обновить подборку');
+ assert.equal(await page.locator('#root [data-catalog-refresh-required="true"][data-catalog-error="true"]').count(),1);await warningAbsent();
  assert.deepEqual(await cardIds(),oldRows,'epoch rejection must preserve the visitor’s existing cards');
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2],'an expired evidence epoch is rejected before any source read');
  assert.equal(responses.at(-1).status,409);
@@ -444,7 +509,7 @@ async function runJapanCases(page,width){
  assert.equal(await page.locator('#root [data-catalog-batch]').count(),1);
  assert.equal(await page.locator('#root nav.ac-pagination').count(),0);
  assert.equal(await page.getByRole('button',{name:'Показать ещё',exact:true}).count(),0);
- const reset=page.getByRole('link',{name:'Открыть первую страницу',exact:true});
+ const reset=page.getByRole('link',{name:'Обновить подборку',exact:true});
  const resetUrl=new URL(await reset.getAttribute('href'),origin);
  assert.equal(resetUrl.searchParams.get('after'),null);assert.equal(resetUrl.searchParams.get('page'),'1');
  assert.deepEqual(selectedQuery(resetUrl),expectedSelection,'the reset link preserves every selected query parameter');

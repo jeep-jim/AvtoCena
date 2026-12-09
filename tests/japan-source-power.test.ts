@@ -663,13 +663,14 @@ test('power combined with body, fuel, drive and color applies every local condit
   {...offer('','combined-fuel'),...matching,fuel:'diesel'},{...offer('','combined-drive'),...matching,drive:'fwd'},
   {...offer('','combined-color'),...matching,color:'красный'},
  ];
- const fixture=await catalogPowerFixture(query=>sourcePage(query,query.page===1?rows:Array.from({length:24},(_,i)=>({...offer(150,`combined-next-${i}`),...matching})),24));
+ const fixture=await catalogPowerFixture(query=>sourcePage(query,query.page===1?rows:Array.from({length:query.pageSize},(_,i)=>({...offer(150,`combined-next-${i}`),...matching})),query.pageSize));
  try{
   const result=await fixture.read({market:'japan',powerTo:'160',...matching,city:'Новокузнецк'});
   assert.equal(result.items.length,24);
   assert.equal(result.items[0].id,'ajes-stats-combined-known');
   assert.ok(result.items.slice(1).every((item:any)=>item.id.startsWith('ajes-stats-combined-next-')));
   assert.equal(fixture.state.queries.length,2);assert.equal(result.hasMore,true);assert.equal(result.total,null);
+  assert.equal(result.pageSize,24);assert.ok(fixture.state.queries.every(query=>query.pageSize===48));
   for(const key of ['fuel','drive','color'] as const)assert.ok(fixture.state.queries.every(query=>query[key]===matching[key]));
   assert.deepEqual(result.powerFilterSummary,{shown:24,localPower:0,supplierPower:24,unknownPower:0});
  }finally{fixture.close();}

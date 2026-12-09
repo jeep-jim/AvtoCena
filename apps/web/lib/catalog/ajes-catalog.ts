@@ -177,7 +177,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(powerOrdered){
   const requested=ajesCatalogQuery(params);
   const partitionCandidate=Boolean(params.bodyType||params.body)&&parseCatalogSort(requested.sort)?.length===0;
-  assertAjesPowerCursorEpoch({page:requested.page||1,pageSize:requested.pageSize||24,after:params.after,evidenceEpoch,
+  assertAjesPowerCursorEpoch({page:requested.page||1,pageSize:requested.pageSize||24,sourcePageSize:requested.drive?48:requested.pageSize||24,after:params.after,evidenceEpoch,
    partitioned:partitionCandidate?undefined:false});
  }
  const checkEvidence=async()=>{
@@ -195,7 +195,12 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const query=selectedSource.query;
  const selectionIncomplete=modelDirectoryUnavailable||makeDirectoryUnavailable||selectedSource.selectionIncomplete;
  const sourceScopeUnproven=!ajesSourceScopeSupportsExactCount(query.drive?{...query,drive:undefined}:query)||!selectedSource.sourceScopeComplete;
- const sourceQuery=query;
+ // A local drive filter can discard most of an ordinary source page. Read
+ // the already-supported 48-row source batch, while the visitor still gets
+ // 24 cards. The source-read ceiling and refusal/age policies are unchanged.
+ const sourcePageSize=query.drive?48:query.pageSize||24;
+ if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
+ const sourceQuery=query.drive?{...query,pageSize:sourcePageSize}:query;
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  measure?.('query-resolution',performance.now()-resolveStarted);
  const startedAt=Date.now();
@@ -253,12 +258,12 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   measure?.('pricing',performance.now()-pricingStarted);
   return {...page,items:priced.filter(v=>v&&filter.matches(v))};
  };
- // Preserve the existing 24-row supplier query. Fill only this requested
- // visible page after local admission/filtering, then expose the exact cursor
- // in both numbered navigation and append.
+ // Fill only the requested visible page after local admission/filtering.
+ // Its cursor binds the real source batch width and any unused matched rows;
+ // a 48-row supplier batch must not lose its second half on continuation.
  pipelineStage='projection';
  const cursorQuery=JSON.stringify({
-  source:Object.fromEntries(Object.entries(query).filter(([key])=>key!=='page').sort(([a],[b])=>a.localeCompare(b))),
+  source:Object.fromEntries(Object.entries(sourceQuery).filter(([key])=>key!=='page').sort(([a],[b])=>a.localeCompare(b))),
   local:Object.fromEntries(['body','bodyType','budget','budgetFrom','budgetTo','hasPrice','powerFrom','powerTo','city'].map(key=>[key,String(params[key]??'')])),
   evidenceEpoch,
   ...(query.drive?{drivePolicy:'japan-drive-local-v3'}:{}),
@@ -269,9 +274,9 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase,lane);first??=value;pipelineStage='projection';return value;};
  pipelineStage='projection';
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
-  startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,evidenceEpoch,
+  startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,evidenceEpoch,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,sourceBodyPartition:query.sourceBodyPartition,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
- }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,after:params.after,
+ }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});
  pipelineStage='projection';
@@ -279,14 +284,16 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const completePage=!page.partial&&!page.stale&&!page.interrupted&&!page.scanLimited;
  const observationAge=Date.now()-Date.parse(observedAt);
  const singleObservation=!selectionIncomplete&&!sourceScopeUnproven&&!filter.powerFilter&&Boolean(evidenceSnapshot)&&(query.page||1)===1&&!params.after
-  &&page.reads===1&&completePage&&!page.hasMore&&Number.isSafeInteger(first?.received)&&first!.received>=page.items.length
-  &&first!.received<(query.pageSize||24)&&observationAge>=0&&observationAge<30*60000
-  &&page.items.every(offer=>typeof offer.id==='string'&&offer.id.length>0)&&new Set(page.items.map(offer=>offer.id)).size===page.items.length;
+  &&page.reads===1&&completePage&&Number.isSafeInteger(first?.received)&&first!.received>=first!.items.length
+  &&first!.received<sourcePageSize&&observationAge>=0&&observationAge<30*60000
+  &&first!.items.every(offer=>typeof offer.id==='string'&&offer.id.length>0)&&new Set(first!.items.map(offer=>offer.id)).size===first!.items.length;
  // Exhaustion across multiple source responses (including the two power
  // passes) cannot prove one exact inventory. A single complete observation can.
- const exact=singleObservation?page.items.length:readyCount&&!readyCount.upperBound&&!readyCount.stale
+ // A complete short source batch can contain more matches than one visible
+ // page. Count all its admitted matches, including the cursor's unused tail.
+ const exact=singleObservation?first!.items.length:readyCount&&!readyCount.upperBound&&!readyCount.stale
   &&readyCount.total>=page.items.length?readyCount.total:null;
- const countSummary=singleObservation?{total:page.items.length,upperBound:false,stale:false,observedAt}:readyCount;
+ const countSummary=singleObservation?{total:first!.items.length,upperBound:false,stale:false,observedAt}:readyCount;
  // A chosen source order belongs to the complete query, including subsequent
  // pages. Appending never moves earlier cars or starts a new price range.
  // With a power filter, that same source order is retained within K then U.
@@ -302,7 +309,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // change some local values; do not turn its ordinary empty state into an error.
  return {...first,...page,partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
   ...(selectedSource.diagnostic?{sourceSelectionDiagnostic:selectedSource.diagnostic}:{}),
-  page:query.page||1,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
+  page:query.page||1,pageSize:query.pageSize||24,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
  }catch(error){
   try{if(options.onFailure)observeAjesPipeline(options.onFailure,createAjesPipelineFailureDiagnostic(pipelineStage,error));}catch{}
   throw error;
