@@ -1,5 +1,6 @@
 import importlib.util
 import contextlib
+import errno
 import copy
 import hashlib
 import json
@@ -91,7 +92,7 @@ class HostFixture:
     def lock(self):
         self.events.append('lock')
         if self.error_at == 'lock':
-            raise m.ProbeRefused('runtime_lock')
+            raise m.RuntimeLockRefused('acquire', 'busy', errno.EWOULDBLOCK)
         self.held = True
         try:
             yield
@@ -231,19 +232,100 @@ class HostContractTest(unittest.TestCase):
                 return type('LockStat', (), dict(st_mode=info.st_mode, st_uid=0, st_nlink=info.st_nlink))()
             with patch.object(m.os, 'fstat', side_effect=root_stat):
                 with m.existing_lock(lock):
-                    with self.assertRaisesRegex(m.ProbeRefused, '^runtime_lock$'):
+                    with self.assertRaisesRegex(m.RuntimeLockRefused, '^runtime_lock$') as failure:
                         with m.existing_lock(lock):
                             self.fail('second lock admitted')
+                    self.assertEqual(failure.exception.detail, {'stage': 'acquire', 'reason': 'busy', 'errno': errno.EWOULDBLOCK})
                 alias = Path(directory) / 'alias'
                 alias.symlink_to(lock)
-                with self.assertRaises(m.ProbeRefused):
+                with self.assertRaises(m.RuntimeLockRefused) as failure:
                     with m.existing_lock(alias):
                         self.fail('symlink admitted')
+                self.assertEqual(failure.exception.detail, {'stage': 'open', 'reason': 'symlink', 'errno': errno.ELOOP})
             missing = Path(directory) / 'missing'
-            with self.assertRaises(m.ProbeRefused):
+            with self.assertRaises(m.RuntimeLockRefused) as failure:
                 with m.existing_lock(missing):
                     self.fail('missing lock created')
+            self.assertEqual(failure.exception.detail, {'stage': 'open', 'reason': 'missing', 'errno': errno.ENOENT})
             self.assertFalse(missing.exists())
+
+    def test_lock_metadata_admission_is_unchanged_and_failure_is_finite(self):
+        for changes, reason in [({'st_mode': 0o040600}, 'not_regular'), ({'st_uid': 10}, 'not_root_owned'),
+                                ({'st_nlink': 2}, 'not_single_link'), ({'st_mode': 0o100622}, 'writable_by_others')]:
+            info = type('LockStat', (), dict(st_mode=0o100600, st_uid=0, st_nlink=1) | changes)()
+            with self.subTest(reason=reason), patch.object(m.os, 'open', return_value=77) as opened, \
+                 patch.object(m.os, 'fstat', return_value=info), patch.object(m.os, 'close') as closed, \
+                 patch.object(m.fcntl, 'flock') as flock:
+                with self.assertRaises(m.RuntimeLockRefused) as failure:
+                    with m.existing_lock():
+                        self.fail('unsafe metadata admitted')
+                self.assertEqual(failure.exception.detail, {'stage': 'metadata', 'reason': reason, 'errno': None})
+                opened.assert_called_once_with(m.LOCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                closed.assert_called_once_with(77)
+                flock.assert_not_called()
+
+    def test_lock_os_errors_report_stage_and_number_without_private_messages(self):
+        info = type('LockStat', (), dict(st_mode=0o100600, st_uid=0, st_nlink=1))()
+        cases = [('open', errno.EACCES, 'permission_denied'), ('stat', errno.EIO, 'other_os_error'),
+                 ('acquire', errno.EACCES, 'permission_denied'), ('acquire', errno.ENOSYS, 'unsupported'),
+                 ('acquire', errno.ENOLCK, 'other_os_error'), ('held', errno.EIO, 'other_os_error')]
+        for stage, number, reason in cases:
+            error = OSError(number, 'SYNTHETIC_PRIVATE_PATH')
+            with self.subTest(stage=stage, number=number), patch.object(m.os, 'open', return_value=77) as opened, \
+                 patch.object(m.os, 'fstat', return_value=info) as stated, patch.object(m.os, 'close'), \
+                 patch.object(m.fcntl, 'flock') as flock:
+                if stage == 'open': opened.side_effect = error
+                if stage == 'stat': stated.side_effect = error
+                if stage == 'acquire': flock.side_effect = error
+                with self.assertRaises(m.RuntimeLockRefused) as failure:
+                    with m.existing_lock():
+                        if stage == 'held': raise error
+                        self.fail('failing lock admitted')
+                self.assertEqual(failure.exception.detail, {'stage': stage, 'reason': reason, 'errno': number})
+                self.assertNotIn('PRIVATE', json.dumps(failure.exception.detail))
+                if stage in ['acquire', 'held']:
+                    flock.assert_called_once_with(77, m.fcntl.LOCK_EX | m.fcntl.LOCK_NB)
+
+    def test_lock_failure_is_metadata_only_before_node_and_js_python_schema_agree(self):
+        f = HostFixture(); f.error_at = 'lock'
+        report = adapter(f).run('8.8.8.8')
+        self.assertEqual(report['guardStage'], 'lock')
+        self.assertEqual(report['lockFailure'], {'stage': 'acquire', 'reason': 'busy', 'errno': errno.EWOULDBLOCK})
+        self.assertFalse(report['nodeStarted'] or report['lockAcquired'])
+        self.assertEqual(report['providerRequests'], 0)
+        self.assertEqual(report['hostFileWrites'], 0)
+        cases = []
+        for stage, reasons in m.LOCK_FAILURE_REASONS.items():
+            for reason in reasons:
+                cases.append(({'stage': stage, 'reason': reason, 'errno': None if stage == 'metadata' else 5}, True))
+        cases += [(None, True), ({'stage': 'open', 'reason': 'PRIVATE', 'errno': 5}, False),
+                  ({'stage': 'PRIVATE', 'reason': 'other_os_error', 'errno': 5}, False),
+                  ({'stage': ['open'], 'reason': 'missing', 'errno': 2}, False),
+                  ({'stage': 'open', 'reason': ['missing'], 'errno': 2}, False),
+                  ({'stage': 'metadata', 'reason': 'not_regular', 'errno': 2}, False),
+                  ({'stage': 'open', 'reason': 'missing', 'errno': True}, False),
+                  ({'stage': 'open', 'reason': 'missing', 'errno': 4096}, False),
+                  ({'stage': 'open', 'reason': 'missing', 'errno': 2, 'path': 'PRIVATE'}, False)]
+        values = []
+        for detail, expected in cases:
+            try:
+                m.checked_lock_failure(detail)
+                accepted = True
+            except m.ProbeRefused:
+                accepted = False
+            self.assertEqual(accepted, expected)
+            values.append(dict(report, lockFailure=detail))
+        script = """
+import fs from 'node:fs';
+const {boundFixedHostReport}=await import(process.argv[1]);
+const values=JSON.parse(fs.readFileSync(0,'utf8'));
+process.stdout.write(JSON.stringify(values.map(value=>{try{boundFixedHostReport(value,value.programSha256);return true;}catch{return false;}})));
+"""
+        source = (Path(__file__).resolve().parents[1] / 'scripts/catalog-next/japan-drive-atomic-count.mjs').as_uri()
+        result = subprocess.run(['node', '--input-type=module', '-e', script, source], input=json.dumps(values),
+                                text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), [expected for _, expected in cases])
 
     def test_binding_and_health_are_verified_under_lock_before_and_after_one_node_process(self):
         f = HostFixture()

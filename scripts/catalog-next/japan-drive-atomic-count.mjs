@@ -15,7 +15,7 @@ const EXACT=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&
 const HEX=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const QUOTE=value=>"'"+value.replaceAll("'","'\"'\"'")+"'";
 const HOST_KEYS=['version','kind','completed','passed','errorCode','runtimeSha','imageId','acceptedReceiptSha256','scopeSha256',
- 'programSha256','peerSource','peerExported','knownRefusalScope','knownRefusedUntilMs','lockAcquired','bindingVerifiedBefore',
+ 'programSha256','peerSource','peerExported','knownRefusalScope','knownRefusedUntilMs','lockAcquired','lockFailure','bindingVerifiedBefore',
  'bindingVerifiedAfter','guardStage','bindingChanges','containerIdentitySha256','ingressSha256','nodeStarted','nodeExited','providerRequests',
  'usageWritesMayHaveOccurred','runtime','hostReads','hostFileWrites','leaseOperations','publicationOperations'];
 const HOST_ERRORS=new Set(['execution_disabled','runtime_lock','ingress_scope','runtime_binding','runtime_health','host_command','host_deadline',
@@ -24,6 +24,9 @@ const GUARD_STAGES=new Set(['execution_gate','lock','before_ingress','before_con
  'before_health','node_execute','node_report','after_ingress','after_container_read','after_container_check',
  'after_container_compare','after_health','complete']);
 const BINDING_FIELDS=['id','image','running','privileged','ports','revision','source','application','mountDestinations'];
+const LOCK_FAILURE_REASONS={open:['missing','permission_denied','symlink','other_os_error'],stat:['other_os_error'],
+ metadata:['not_regular','not_root_owned','not_single_link','writable_by_others'],
+ acquire:['busy','permission_denied','unsupported','other_os_error'],held:['other_os_error']};
 export function boundFixedHostReport(value,programSha256){
  NEED(EXACT(value,HOST_KEYS)&&value.version===1&&value.kind==='japan-drive-atomic-count-host-v1','host_schema');
  NEED(value.runtimeSha===PROFILE.acceptedServingRuntime&&value.imageId===PROFILE.acceptedServingImage
@@ -33,6 +36,12 @@ export function boundFixedHostReport(value,programSha256){
  for(const key of ['completed','passed','lockAcquired','bindingVerifiedBefore','bindingVerifiedAfter','nodeStarted','nodeExited','usageWritesMayHaveOccurred'])NEED(typeof value[key]==='boolean','host_schema');
  NEED([null,0,1].includes(value.providerRequests)&&[value.containerIdentitySha256,value.ingressSha256].every(v=>v===null||HEX(v))
   &&[null,...HOST_ERRORS].includes(value.errorCode)&&value.hostFileWrites===0&&value.leaseOperations===0&&value.publicationOperations===0,'host_schema');
+ const lock=value.lockFailure;
+ NEED(lock===null||EXACT(lock,['stage','reason','errno'])&&value.errorCode==='runtime_lock'
+  &&typeof lock.stage==='string'&&typeof lock.reason==='string'
+  &&Object.hasOwn(LOCK_FAILURE_REASONS,lock.stage)&&LOCK_FAILURE_REASONS[lock.stage].includes(lock.reason)
+  &&(lock.errno===null||Number.isInteger(lock.errno)&&lock.errno>0&&lock.errno<4096)
+  &&(lock.stage!=='metadata'||lock.errno===null),'host_schema');
  NEED(EXACT(value.hostReads,['ingress','containerProjection','health'])
   &&Object.values(value.hostReads).every(v=>Number.isInteger(v)&&v>=0&&v<=2),'host_schema');
  NEED(GUARD_STAGES.has(value.guardStage)&&(value.bindingChanges===null||EXACT(value.bindingChanges,BINDING_FIELDS)

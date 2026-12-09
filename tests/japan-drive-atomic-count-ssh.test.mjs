@@ -18,7 +18,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 function report(){return {version:1,kind:'japan-drive-atomic-count-host-v1',completed:false,passed:false,errorCode:'runtime_binding',
  runtimeSha:PROFILE.acceptedServingRuntime,imageId:PROFILE.acceptedServingImage,acceptedReceiptSha256:PROFILE.acceptedReceiptSha256,
  scopeSha256:PROFILE.scopeSha256,programSha256:hash(program),peerSource:'sshd-SSH_CONNECTION',peerExported:false,
- knownRefusalScope:PROFILE.knownRefusalScope,knownRefusedUntilMs:PROFILE.knownRefusedUntilMs,lockAcquired:true,
+ knownRefusalScope:PROFILE.knownRefusalScope,knownRefusedUntilMs:PROFILE.knownRefusedUntilMs,lockAcquired:true,lockFailure:null,
  bindingVerifiedBefore:false,bindingVerifiedAfter:false,guardStage:'before_container_check',bindingChanges:null,
  containerIdentitySha256:null,ingressSha256:null,nodeStarted:false,nodeExited:false,
  providerRequests:0,usageWritesMayHaveOccurred:false,runtime:null,hostReads:{ingress:1,containerProjection:1,health:0},
@@ -81,6 +81,15 @@ test('finite host outcomes reject false success, foreign runtime, invented peer,
   bindingChanges:Object.fromEntries(['id','image','running','privileged','ports','revision','source','application','mountDestinations'].map(key=>[key,key==='ports']))};
  boundFixedHostReport(interrupted,hash(program));
  assert.throws(()=>boundFixedHostReport({...interrupted,providerRequests:0,usageWritesMayHaveOccurred:false},hash(program)));
+});
+test('finite lock detail is accepted only for a lock refusal and never admits private text',()=>{
+ const value={...report(),errorCode:'runtime_lock',lockAcquired:false,guardStage:'lock',hostReads:{ingress:0,containerProjection:0,health:0},
+  lockFailure:{stage:'open',reason:'missing',errno:2}};
+ boundFixedHostReport(value,hash(program));
+ for(const change of [{errorCode:'runtime_binding'},{lockFailure:{stage:'open',reason:'PRIVATE',errno:2}},
+  {lockFailure:{stage:'open',reason:'missing',errno:2,path:'PRIVATE'}},{lockFailure:{stage:'open',reason:'missing',errno:true}},
+  {lockFailure:{stage:['open'],reason:'missing',errno:2}},{lockFailure:{stage:'metadata',reason:'not_regular',errno:2}}])
+  assert.throws(()=>boundFixedHostReport({...value,...change},hash(program)));
 });
 test('outer count cannot claim exact success before complete host identity and metadata guards',()=>{
  const value={version:1,kind:'japan-drive-atomic-count-diagnostic-v1',status:'refused',completed:false,passed:false,

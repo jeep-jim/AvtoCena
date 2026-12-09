@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "prepared_and_offline_verified_not_invoked",
+  "status": "actual_first_invocation_refused_at_host_lock_before_provider",
   "task": "Single bounded POST capability observation for the fixed Japan AWD atomic COUNT",
   "ownerSelection": {
     "market": "japan",
@@ -218,8 +218,76 @@
   "productionCapabilityActivated": false,
   "applicationInstalled": false,
   "remaining": [
-    "Parent publishes the reviewed source and a separate exact marker transition",
-    "Observe at most one supplier POST response; unsupported or failed response terminates without GET fallback",
+    "Distinguish the existing lock refusal using bounded read-only metadata; retain the same lock guards",
+    "Run the same bounded POST observation only after the runtime lock and exact accepted runtime checks pass",
     "Use actual count/coverage evidence before any production integration"
-  ]
+  ],
+  "actualObservation": {
+    "runId": "48297077398",
+    "jobId": "148279243598",
+    "artifactId": "16280746555",
+    "sourceSha": "8f1d4a9cd36f93b54d483ffd240cc12593a7714e",
+    "invocationSha": "a6a08e1b5f63a08c646d155e6dd5a7483239fe1c",
+    "reportSha256": "11e57c41378f412e38eef6948038c063199ae19acb6064bc396dfc5a20c7be14",
+    "artifactSha256": "dcbb137a5fcfbdfee4d3428c88563e6c9f6048fb562b448595fe892fb91d72ba",
+    "startedAt": "2026-12-09T12:01:25.651Z",
+    "finishedAt": "2026-12-09T12:01:30.581Z",
+    "status": "refused",
+    "errorCode": "host_refused",
+    "hostErrorCode": "runtime_lock",
+    "guardStage": "lock",
+    "lockAcquired": false,
+    "bindingVerifiedBefore": false,
+    "bindingVerifiedAfter": false,
+    "nodeStarted": false,
+    "providerRequests": 0,
+    "usageWritesMayHaveOccurred": false,
+    "hostFileWrites": 0,
+    "leaseOperations": 0,
+    "publicationOperations": 0,
+    "countEstablished": false,
+    "exactTotal": null,
+    "lockCause": "not_exported; missing, unsafe metadata, denied open and busy lock are not distinguished by this report",
+    "supplierPostSupportEstablished": false
+  },
+  "lockObservabilityPreparation": {
+    "status": "offline_verified_not_invoked",
+    "hostProgramSha256": "0921bd68e26c02916710dc549ec9e1cf3965c60ed9ee17d74dcf424032f4bd68",
+    "nativeSourcesAndProgramUnchanged": true,
+    "lockAdmissionUnchanged": true,
+    "newHostOrProviderOperations": false,
+    "reportField": {
+      "lockFailure": "null or {stage, reason, errno}",
+      "stages": [
+        "open",
+        "stat",
+        "metadata",
+        "acquire",
+        "held"
+      ],
+      "metadataReasons": [
+        "not_regular",
+        "not_root_owned",
+        "not_single_link",
+        "writable_by_others"
+      ],
+      "osReasons": [
+        "missing",
+        "permission_denied",
+        "symlink",
+        "busy",
+        "unsupported",
+        "other_os_error"
+      ],
+      "errno": "null or bounded integer; never exception text or path"
+    },
+    "validation": {
+      "nodePassed": 51,
+      "pythonPassed": 24,
+      "runtimeSchemaParityCases": 54,
+      "lockSchemaParityCases": 23,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
 }

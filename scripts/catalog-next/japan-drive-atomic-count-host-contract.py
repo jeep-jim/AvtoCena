@@ -6,6 +6,7 @@ This candidate remains dormant until its reviewed source enables execution.
 """
 import contextlib
 import datetime
+import errno
 import fcntl
 import hashlib
 import http.client
@@ -154,21 +155,62 @@ def backend(raw):
     return int(found[0])
 
 
+LOCK_FAILURE_REASONS = {
+    'open': {'missing', 'permission_denied', 'symlink', 'other_os_error'},
+    'stat': {'other_os_error'},
+    'metadata': {'not_regular', 'not_root_owned', 'not_single_link', 'writable_by_others'},
+    'acquire': {'busy', 'permission_denied', 'unsupported', 'other_os_error'},
+    'held': {'other_os_error'},
+}
+
+
+def checked_lock_failure(value):
+    if value is None:
+        return None
+    need(isinstance(value, dict) and set(value) == {'stage', 'reason', 'errno'}
+         and isinstance(value['stage'], str) and value['stage'] in LOCK_FAILURE_REASONS
+         and isinstance(value['reason'], str) and value['reason'] in LOCK_FAILURE_REASONS[value['stage']]
+         and (value['errno'] is None or type(value['errno']) is int and 0 < value['errno'] < 4096)
+         and (value['stage'] != 'metadata' or value['errno'] is None), 'node_output')
+    return value
+
+
+class RuntimeLockRefused(ProbeRefused):
+    def __init__(self, stage, reason, number=None):
+        super().__init__('runtime_lock')
+        self.detail = checked_lock_failure({'stage': stage, 'reason': reason, 'errno': number})
+
+
+def lock_os_failure(stage, error):
+    number = error.errno if type(error.errno) is int and 0 < error.errno < 4096 else None
+    reason = 'other_os_error'
+    if stage == 'open':
+        reason = {errno.ENOENT: 'missing', errno.EACCES: 'permission_denied', errno.EPERM: 'permission_denied',
+                  errno.ELOOP: 'symlink'}.get(number, reason)
+    elif stage == 'acquire':
+        reason = {errno.EAGAIN: 'busy', errno.EWOULDBLOCK: 'busy', errno.EACCES: 'permission_denied',
+                  errno.EPERM: 'permission_denied', errno.ENOSYS: 'unsupported', errno.EOPNOTSUPP: 'unsupported'}.get(number, reason)
+    return RuntimeLockRefused(stage, reason, number)
+
+
 @contextlib.contextmanager
 def existing_lock(path=LOCK):
-    fd = None
+    fd, stage = None, 'open'
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        stage = 'stat'
         info = os.fstat(fd)
-        need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
-             and not info.st_mode & 0o022, 'runtime_lock')
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            raise ProbeRefused('runtime_lock') from None
+        # Preserve the same admission predicates; expose only a fixed reason.
+        for allowed, reason in [(stat.S_ISREG(info.st_mode), 'not_regular'), (info.st_uid == 0, 'not_root_owned'),
+                                (info.st_nlink == 1, 'not_single_link'), (not info.st_mode & 0o022, 'writable_by_others')]:
+            if not allowed:
+                raise RuntimeLockRefused('metadata', reason)
+        stage = 'acquire'
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        stage = 'held'
         yield
-    except OSError:
-        raise ProbeRefused('runtime_lock') from None
+    except OSError as error:
+        raise lock_os_failure(stage, error) from None
     finally:
         if fd is not None:
             os.close(fd)
@@ -608,7 +650,7 @@ class FixedHostAdapter:
                   'acceptedReceiptSha256': ACCEPTED_RECEIPT, 'scopeSha256': SCOPE_SHA256,
                   'programSha256': self.program_sha256, 'peerSource': 'sshd-SSH_CONNECTION', 'peerExported': False,
                   'knownRefusalScope': 'reviewed-operation-evidence-only', 'knownRefusedUntilMs': KNOWN_REFUSED_UNTIL_MS,
-                  'lockAcquired': False, 'bindingVerifiedBefore': False, 'bindingVerifiedAfter': False,
+                  'lockAcquired': False, 'lockFailure': None, 'bindingVerifiedBefore': False, 'bindingVerifiedAfter': False,
                   'guardStage': 'execution_gate', 'bindingChanges': None,
                   'containerIdentitySha256': None, 'ingressSha256': None, 'nodeStarted': False, 'nodeExited': False,
                   'providerRequests': 0, 'usageWritesMayHaveOccurred': False, 'runtime': None,
@@ -666,6 +708,9 @@ class FixedHostAdapter:
                     result['errorCode'] = 'node_failed'
         except BaseException as error:
             result['errorCode'] = str(error) if isinstance(error, ProbeRefused) and str(error) in HOST_ERRORS else 'host_failed'
+            if isinstance(error, RuntimeLockRefused):
+                result['lockFailure'] = checked_lock_failure(error.detail)
+        need(result['lockFailure'] is None or result['errorCode'] == 'runtime_lock', 'node_output')
         need(len(encoded(result)) <= MAX_REPORT_BYTES, 'node_output')
         return result
 
