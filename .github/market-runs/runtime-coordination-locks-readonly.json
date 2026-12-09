@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "operation": "observe-fixed-runtime-coordination-locks",
+  "approvedSourceSha": "d3be04559ea0b79a268e84abaf7738e2c51a0177"
+}
