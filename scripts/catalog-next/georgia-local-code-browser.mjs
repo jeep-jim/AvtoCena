@@ -1,3 +1,5 @@
+import {readJapanDrivePageFillFixtures,japanDrivePageFillFixtureProofPassed} from './japan-drive-page-fill-code-browser.mjs';
+import {isJapanDrivePageFillProfile,buildJapanDrivePageFillGeorgiaRuntimeProof,japanDrivePageFillGeorgiaRuntimeProofPassed} from './japan-drive-page-fill-code-scope.mjs';
 import {readJapanDriveCountFixtures,japanDriveCountFixtureProofPassed} from './japan-drive-count-code-browser.mjs';
 import {isJapanDriveCountProfile,buildJapanDriveCountGeorgiaRuntimeProof,japanDriveCountGeorgiaRuntimeProofPassed} from './japan-drive-count-code-scope.mjs';
 import {isJapanDriveProfile,buildJapanDriveGeorgiaRuntimeProof,japanDriveGeorgiaRuntimeProofPassed} from './japan-drive-code-scope.mjs';
@@ -33,10 +35,11 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
     && (!(isGeorgiaRecommendationsProfile(plan)||isJapanSharedLinksProfile(plan)||isGeorgiaUiProfile(plan)) || GEORGIA_UI_FIXTURE_FLAGS.every(key=>value[key]===true))
     && (!isGeorgiaFilterProfile(plan) || georgiaFilterFixtureProofPassed(value,plan))
     && (!isJapanSharedLinksProfile(plan) || japanSharedLinksFixtureProofPassed(value.japanSharedLinksFixtures,plan)
-      &&(isJapanDriveCountProfile(plan)?japanDriveCountGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):isGeorgiaGalleryProfile(plan)?georgiaGalleryGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):isJapanDriveProfile(plan)?japanDriveGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):japanSharedLinksGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan))
+      &&(isJapanDrivePageFillProfile(plan)?japanDrivePageFillGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):isJapanDriveCountProfile(plan)?japanDriveCountGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):isGeorgiaGalleryProfile(plan)?georgiaGalleryGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):isJapanDriveProfile(plan)?japanDriveGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan):japanSharedLinksGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan))
       &&value.budgetAliasPageApiCountsPassed===true&&value.filterQueryMatrixPassed===true)
     && (!isJapanDriveFamilyProfile(plan)||japanDriveFixtureProofPassed(value.japanDriveFixtures,plan))
-    && (!isJapanDriveCountProfile(plan)||japanDriveCountFixtureProofPassed(value.japanDriveCountFixtures,plan))
+    && (!(isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan))||japanDriveCountFixtureProofPassed(value.japanDriveCountFixtures,plan))
+    && (!isJapanDrivePageFillProfile(plan)||japanDrivePageFillFixtureProofPassed(value.japanDrivePageFillFixtures,plan))
     && (!isGeorgiaGalleryProfile(plan)||georgiaGalleryFixtureProofPassed(value.galleryFixtures,plan))
     && (!isGeorgiaRecommendationsProfile(plan) || georgiaRecommendationsJapanFixtureProofPassed(value.japanSharedLinksFixtures,plan)
       &&georgiaRecommendationsGeorgiaRuntimeProofPassed(value.filterRuntimeProof,plan)
@@ -47,7 +50,7 @@ export function georgiaLocalFixtureProofPassed(value, plan) {
     && value.screenshots.every((row,i) => object(row) && row.name === GEORGIA_FIXTURE_SCREENSHOTS[i]
       && digest(row.sha256) && Number.isSafeInteger(row.bytes) && row.bytes > 24);
 }
-export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
+export async function readGeorgiaLocalFixtures({runtimeRoot, plan, paginationReportPath}) {
   need(isGeorgiaLocalProfile(plan), 'scope');
   const directory = path.join(await fs.realpath(runtimeRoot), 'artifacts/georgia-local');
   const read = async (name, maximum) => {
@@ -73,7 +76,9 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
       && bytes.readUInt32BE(20) > 0, 'screenshot');
     screenshots.push({name,sha256:hash(bytes),bytes:bytes.length});
   }
-  const filterRuntimeProof=isJapanDriveCountProfile(plan)
+  const filterRuntimeProof=isJapanDrivePageFillProfile(plan)
+    ?buildJapanDrivePageFillGeorgiaRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan})
+    :isJapanDriveCountProfile(plan)
     ?buildJapanDriveCountGeorgiaRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan})
     :isGeorgiaGalleryProfile(plan)
     ?buildGeorgiaGalleryGeorgiaRuntimeProof({tap:await read('runtime-tests.tap',512*1024),plan})
@@ -88,7 +93,8 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
     :isJapanSharedLinksProfile(plan)?await readJapanSharedLinksFixtures({runtimeRoot,plan}):null;
   const galleryFixtures=isGeorgiaGalleryProfile(plan)?await readGeorgiaGalleryFixtures({runtimeRoot,plan}):null;
   const japanDriveFixtures=isJapanDriveFamilyProfile(plan)?await readJapanDriveFixtures({runtimeRoot,plan}):null;
-  const japanDriveCountFixtures=isJapanDriveCountProfile(plan)?await readJapanDriveCountFixtures({runtimeRoot,plan}):null;
+  const japanDriveCountFixtures=(isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan))?await readJapanDriveCountFixtures({runtimeRoot,plan}):null;
+  const japanDrivePageFillFixtures=isJapanDrivePageFillProfile(plan)?await readJapanDrivePageFillFixtures({runtimeRoot,plan,paginationReportPath}):null;
   const recommendationFixtures=isGeorgiaRecommendationsFamilyProfile(plan)?await readGeorgiaRecommendationsFixtures({runtimeRoot,plan}):null;
   const proof={version:1,kind:'georgia-local-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
     mode:'controlled-runtime-fixture',
@@ -98,6 +104,7 @@ export async function readGeorgiaLocalFixtures({runtimeRoot, plan}) {
     ...(japanSharedLinksFixtures?{japanSharedLinksFixtures}:{}),
     ...(japanDriveFixtures?{japanDriveFixtures}:{}),
     ...(japanDriveCountFixtures?{japanDriveCountFixtures}:{}),
+    ...(japanDrivePageFillFixtures?{japanDrivePageFillFixtures}:{}),
     ...(galleryFixtures?{galleryFixtures}:{}),
     ...(recommendationFixtures?{recommendationFixtures}:{}),
     ...(filterRuntimeProof?{filterRuntimeProof,budgetAliasPageApiCountsPassed:filterRuntimeProof.budgetAliasPageApiCountsPassed,

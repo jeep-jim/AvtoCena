@@ -6,8 +6,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,JAPAN_DRIVE_RETAINED_RUNTIME,japanDriveBindingReady}
  from '../scripts/catalog-next/japan-drive-code-scope.mjs';
-import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,isJapanDriveCountProfile}
+import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,isJapanDriveCountProfile,japanDriveCountBindingReady}
  from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,
+ isJapanDrivePageFillProfile,japanDrivePageFillBindingReady}
+ from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import {runJapanSharedLinksLiveRuntimeFixture}
  from '../scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
@@ -18,6 +21,7 @@ function step(source,name){const start=source.indexOf('      - name: '+name+'\n'
 test('both required workflows execute AWD, shared-links pressure and inherited Georgia recommendations before image publication',async()=>{
  for(const file of ['.github/workflows/verify-china-photo-code.yml','.github/workflows/catalog-next-china-photo-release.yml']){
   const source=await read(file);
+  assert.match(source,/python3 -I -B tests\/catalog-next-japan-drive-page-fill-host\.test\.py/);
   assert.match(source,/isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile/);
   assert.match(source,/japan_drive_required=' \+ isJapanDriveProfile\(plan\)/);
   assert.match(source,/georgia_recommendations_required=' \+ isGeorgiaRecommendationsFamilyProfile\(plan\)/);
@@ -49,6 +53,50 @@ test('both required workflows execute AWD, shared-links pressure and inherited G
  }
 });
 
+test('both required workflows run exact native page-fill and neutral recovery before aggregate acceptance and image preparation',async()=>{
+ for(const file of ['.github/workflows/verify-china-photo-code.yml','.github/workflows/catalog-next-china-photo-release.yml']){
+  const source=await read(file);
+  assert.match(source,/japan_drive_page_fill_required=' \+ isJapanDrivePageFillProfile\(plan\)/);
+  const tracing=step(source,'Prepare Next optional tracing peer for offline page-fill browser test');
+  assert.match(tracing,/@opentelemetry\/api@1\.9\.1/);
+  assert.match(tracing,/require\.resolve\('@opentelemetry\/api'\)/);
+  const fill=step(source,'Verify ordinary Japan page filling on the exact candidate before host contact');
+  assert.match(fill,/if: .*steps\.photo_scope\.outputs\.japan_drive_page_fill_required == 'true'/);
+  assert.match(fill,/cd "\$RUNNER_TEMP\/china-serving-runtime-\$PAGINATION_SHA"/);
+  const nativeBranch=/^          if \[\[ ([^\n]+) \]\]; then\n([\s\S]*?)^          else$/m.exec(fill);
+  assert(nativeBranch,'the exact native fixture branch is present');
+  assert.match(nativeBranch[1],/\|\| "\$\{\{ steps\.photo_scope\.outputs\.japan_drive_page_fill_required \}\}" == 'true'/);
+  assert.match(nativeBranch[2],/JAPAN_PAGINATION24_REPORT="\$RUNNER_TEMP\/japan-pagination24-browser-report\.json" node --import tsx tests\/browser\/ajes-pagination\.mjs/);
+  assert.doesNotMatch(nativeBranch[2],/\$GITHUB_WORKSPACE/,'the successor must execute its own reviewed fixture');
+  assert.match(fill,/requirePowerOrder: japanPowerOrderRequired\(plan\)\|\|isJapanDrivePageFillProfile\(plan\)/);
+  const recovery=step(source,'Verify Japan neutral recovery on the exact page-fill candidate');
+  assert.match(recovery,/if: steps\.photo_scope\.outputs\.japan_drive_page_fill_required == 'true'/);
+  assert.match(recovery,/cd "\$RUNNER_TEMP\/china-serving-runtime-\$PAGE_FILL_SHA"/);
+  for(const fixture of ['catalog-navigation-recovery.mjs','catalog-resilience.mjs'])
+   assert(recovery.includes('node --import tsx tests/browser/'+fixture),fixture);
+  assert.match(recovery,/readJapanDrivePageFillFixtures\(\{runtimeRoot:process\.env\.RUNNER_TEMP\+'\/china-serving-runtime-'\+plan\.runtimeSha,plan,/);
+  assert.match(recovery,/paginationReportPath:process\.env\.RUNNER_TEMP\+'\/japan-pagination24-browser-report\.json'/);
+  assert.match(recovery,/japan-drive-page-fill-fixtures\.json/);
+  for(const gate of [tracing,fill,recovery]){
+   assert.match(gate,/set -euo pipefail/);assert.doesNotMatch(gate,/continue-on-error|\|\| true/);
+  }
+  const aggregate=step(source,'Verify saved Georgia catalog and detail with controlled real components');
+  const preparation=step(source,file.endsWith('/catalog-next-china-photo-release.yml')
+   ?'Build the verified source and check its image roundtrip':'Test the native runtime and every required check for its reviewed scope');
+  assert(source.indexOf(tracing)<source.indexOf(fill));
+  assert(source.indexOf(fill)<source.indexOf(recovery));
+  assert(source.indexOf(recovery)<source.indexOf(aggregate),'the aggregate reader must see freshly verified native evidence');
+  assert(source.indexOf(aggregate)<source.indexOf(preparation),'the fixture gates precede runtime/image preparation');
+  const artifact=step(source,'Preserve Japan page-fill and neutral recovery evidence');
+  assert.match(artifact,/if: always\(\) && steps\.photo_scope\.outputs\.japan_drive_page_fill_required == 'true'/);
+  assert.match(artifact,/actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/);
+  assert.match(artifact,/if-no-files-found: error/);
+  for(const name of ['japan-pagination24-browser-report.json','japan-drive-page-fill-fixtures.json',
+   'artifacts/ajes-pagination/*','artifacts/catalog-navigation-recovery/*','artifacts/catalog-resilience/*'])
+   assert(artifact.includes(name),name);
+ }
+});
+
 test('completed cleanup CI remains exact and future host changes are still covered by required code CI',async()=>{
  const focused=await read('.github/workflows/verify-china-release123-cleanup.yml');
  assert.equal(gitBlob(focused),'4837e7dcf830bccd824ea911658981644bb91a80');
@@ -66,12 +114,14 @@ test('completed cleanup CI remains exact and future host changes are still cover
  assert.equal(gitBlob(await read('scripts/catalog-next/release123-cleanup-entry.mjs')),'1c50e7dd197934c4c09b80fbd0e76624c42f6851');
 });
 
-test('pressure fixture accepts the selected drive-count successor and still rejects a different runtime checkout',async()=>{
+test('pressure fixture accepts the selected drive successor and still rejects a different runtime checkout',async()=>{
  const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
- assert.equal(isJapanDriveCountProfile(plan),true);
+ assert.equal(isJapanDriveCountProfile(JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN),true,'the accepted count profile stays bound');
+ const selected=isJapanDrivePageFillProfile(plan)?JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
+ assert.equal(isJapanDrivePageFillProfile(plan)||isJapanDriveCountProfile(plan),true);
  await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:await fs.realpath(root)}}),{
   name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,
-  expected:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha,operator:'strictEqual',
+  expected:selected.runtimeSha,operator:'strictEqual',
  });
 });
 
@@ -82,7 +132,9 @@ test('pressure fixture passes the selected source through its real setup call to
  const handler=section('function createHandler(', '\nfunction counters(');
  const setup=section('async function startLoopbackServers(', '\nasync function transportPreflight(');
  const calls=[...source.matchAll(/^  servers=await startLoopbackServers\([^\n]+\);$/gm)];assert.equal(calls.length,1);
- for(const runtimeSha of [JAPAN_DRIVE_RETAINED_RUNTIME,...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[])]){
+ for(const runtimeSha of [JAPAN_DRIVE_RETAINED_RUNTIME,...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),
+  ...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),
+  ...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]:[])]){
   const stop=Error('stop_before_network_or_browser'),observed=[];
   const context={assert,path,URL,Buffer,PUBLIC_ORIGIN:'https://avtocena.com',
    readFileSync:file=>{assert(['fixture.js','fixture.css','app.css'].includes(path.basename(file)));return Buffer.from('controlled asset');},

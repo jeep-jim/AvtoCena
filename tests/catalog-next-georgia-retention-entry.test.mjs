@@ -1,5 +1,6 @@
 import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
+import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF as drivePageFill} from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -18,7 +19,8 @@ const selectedPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/c
 const galleryPlan=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-gallery-code-serving-plan.json',import.meta.url),'utf8'));
 const drivePlan={...JAPAN_DRIVE_RETAINED_SERVING_PLAN,...Object.fromEntries(['runtimeSha','runtimeTree','retainedRuntime','runtimeDiffSha256'].map(key=>[key,JAPAN_DRIVE_EXACT_SOURCE_PROOF[key]])),runtimeFiles:[...JAPAN_DRIVE_CODE_PATHS]};
 const servingPlanFor=runtime=>runtime===gallery.runtimeSha?galleryPlan:runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?drivePlan:selectedPlan;
-const selectedChild=plan=>isJapanDriveCountProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha]
+const selectedChild=plan=>isJapanDrivePageFillProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha,drivePageFill.runtimeSha]
+ :isJapanDriveCountProfile(plan)?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha,driveCount.runtimeSha]
  :[gallery.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha].includes(plan.runtimeSha)?[plan.runtimeSha]:[];
 
 const fixture=(t,options={})=>georgiaEntryFixture(t,{retention:true,generations:3,...options});

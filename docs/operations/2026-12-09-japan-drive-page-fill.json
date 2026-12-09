@@ -1,0 +1,423 @@
+{
+  "version": 1,
+  "kind": "japan-drive-page-fill-owner-followup-v1",
+  "status": "native_ci_passed_controller_ready_for_required_ci",
+  "ownerRequestDate": "2026-12-09",
+  "ownerCountDecision": "exact_total_only_lower_bound_declined",
+  "ownerRoute": {
+    "market": "japan",
+    "drive": "awd",
+    "city": "Новокузнецк",
+    "sort": null
+  },
+  "acceptedBaseline": {
+    "nativeSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+    "imageDigest": "sha256:97c51cdbbb1543d18f05f8ab7ac36dbc772d653b73c28ef27600b773b6793693",
+    "releaseRunId": "48200130860"
+  },
+  "native": {
+    "runtimeSha": "e5c39b8e0289c34c6cfadd88abafad361009b626",
+    "runtimeTree": "f90978f1febc9175df55a512ddeaa116aed21b4b",
+    "diffSha256": "3cd7078af9c90e4c967ad66a0196677fc7e5ff4c746aec4776da352342cd0e8d",
+    "manifestSha256": "92b15bbfde758fa68e77b34bb37c032a6bc2fe4634f4d4121e0ac89580173bac",
+    "files": [
+      ".github/workflows/verify-japan-drive-native.yml",
+      "apps/web/components/catalog/AjesCatalog.tsx",
+      "apps/web/components/catalog/CatalogLoadMore.tsx",
+      "apps/web/components/catalog/CatalogPageRecovery.tsx",
+      "apps/web/components/catalog/CatalogSidebar.tsx",
+      "apps/web/components/catalog/CatalogUnavailable.tsx",
+      "apps/web/components/catalog/RetainedCatalogResults.tsx",
+      "apps/web/components/catalog/catalog-sidebar.css",
+      "apps/web/lib/catalog/ajes-catalog.ts",
+      "apps/web/lib/catalog/ajes-filtered-page.ts",
+      "tests/ajes-catalog-count-continuation.test.ts",
+      "tests/ajes-filtered-page.test.ts",
+      "tests/ajes-model-cursor-continuity.test.ts",
+      "tests/ajes-model-recovery.test.ts",
+      "tests/ajes-ssr-read-evidence.test.ts",
+      "tests/browser/ajes-pagination.mjs",
+      "tests/browser/catalog-navigation-recovery.mjs",
+      "tests/browser/catalog-resilience-fixture.tsx",
+      "tests/browser/catalog-resilience.mjs",
+      "tests/japan-multi-chassis.test.ts",
+      "tests/japan-source-power.test.ts"
+    ],
+    "manifest": [
+      {
+        "path": ".github/workflows/verify-japan-drive-native.yml",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "f59578e99f5699f072ed46ff039e0824d30c64e75be9d2b28fd7581d43b85329",
+        "afterSha256": "48a52c630a92ed988885f4e181a865f9c4cc80d365c4e3e17517d392553f9c77"
+      },
+      {
+        "path": "apps/web/components/catalog/AjesCatalog.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "ed4fe424f42ef21fe24b8bddf12e35274082e4d1839e7814d7a5c60ed1849156",
+        "afterSha256": "23532660d59d7ddb0277eb1857001f13af1e4c3e3340b7f6be279234105fd72f"
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogLoadMore.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d14b4146b314ccd19545766d2f525972f95bdc7e46587ea5127303a21a74942e",
+        "afterSha256": "f7a76ae2c20e094f12ba6aa3654ea7eb559489a84f0f78c97c7400f339c1b51b"
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogPageRecovery.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "a8075185c72e0a714b287a9d19de3c47ccad69b6008f380668f3e4e3593c96f0",
+        "afterSha256": "86ce468ff86d4814c413075790f7b551c138dee6d3eb6eae0b368f4997addba4"
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogSidebar.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "27a4277ee74cc69c0352c9bb707c04221f694ef9fd87c530f3bd096775dea0c7",
+        "afterSha256": "0efef1ad3b03757e32e9c9c70e0403705e75760c2420a671cd7e128c903476cc"
+      },
+      {
+        "path": "apps/web/components/catalog/CatalogUnavailable.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "07d90a869862266e3c9430d56a470126e09c1c640057103c687c8fb8ea1b26a0",
+        "afterSha256": "b325aa42b11d3e8a092dbc29fcc4e6d63386f7e6ac1d57d6f637c31bed4ca3b6"
+      },
+      {
+        "path": "apps/web/components/catalog/RetainedCatalogResults.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "7c380aae9d9542454008891bc99584f5e4576bffb2112455f727e5d058fc7b97",
+        "afterSha256": "86558d0f7bf9a762792ec7054142e7603dd2b2b479ae8891eadd8cfbdcee2ba5"
+      },
+      {
+        "path": "apps/web/components/catalog/catalog-sidebar.css",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "1eb08897cb20b14777026a41155378426e15a766244d559672b2b583b0d45d2e",
+        "afterSha256": "d7e81421bf7f2369f81d570132501ca00289c98a4eb0a21733763394b074d067"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-catalog.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "c14c777ed0a19bb230717d9c7fab3d432a9f750eceb7a4abf16da0a7bbaa4d52",
+        "afterSha256": "9b68557337049b016d145e48837374bf3a904464d3c078a463821f1aadbfb46e"
+      },
+      {
+        "path": "apps/web/lib/catalog/ajes-filtered-page.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d34b14e02f6701f558449b4c25d3cbb92af4b607cfc719ad64d7364b944e1a95",
+        "afterSha256": "c6eeb5b86206a3356a74295ec9613b5af2a0ffa85cdb09c70f92d5960320c94d"
+      },
+      {
+        "path": "tests/ajes-catalog-count-continuation.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "c54a3e2cbc781707a93c30ae29a6b6ac15bf5d254a8b9336905cab2acd264331",
+        "afterSha256": "1c1d20d7057d1633c234dc62902d78a3a6ff9d0a6a000fffdde19245a45144bf"
+      },
+      {
+        "path": "tests/ajes-filtered-page.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d2b32f0adc04e7ed0971e8cccfe149d73ae22cfb265406ef46a5d03e7c77e5e4",
+        "afterSha256": "ccea182ceca502b7c20a151bc19c82fbb085a209a196b4c70086fefbcc1b4f9f"
+      },
+      {
+        "path": "tests/ajes-model-cursor-continuity.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "e8390fe42fb42c2ab14645f079d3e8a1d9c549808c404357a0ae2bfeb6ad08a6",
+        "afterSha256": "899601ae3a4455430a1586f48d7c12c84555f5b8d697a271f72192942b09ee29"
+      },
+      {
+        "path": "tests/ajes-model-recovery.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "2a183a903b8edca3cf6c77cb112d293827b3162c80519fc9e7934de4951be526",
+        "afterSha256": "d344ea60f7321f38309d1a8d3fa546f9544cf8222da8587ca20a867a9be87aa6"
+      },
+      {
+        "path": "tests/ajes-ssr-read-evidence.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "6f2b7c510f1bc3cc524a57797c50c4da4a6448bbb02c5094564616258d8c9d78",
+        "afterSha256": "1e8e01bb5743945684aef6377e20b22a83655d696cf765eefb651701eea56cc3"
+      },
+      {
+        "path": "tests/browser/ajes-pagination.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "1b35f789129503b795c3483557796a9efdf4159169b04c0dbf392ed572af8f22",
+        "afterSha256": "43209a60c44282b6d24fa0bcd7e245e5d952681c1a48b47ec8771d7ef0e544fc"
+      },
+      {
+        "path": "tests/browser/catalog-navigation-recovery.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "b01f1811a0f325d8ab3b34da5ae78c61d73ab78ac603d2b5c31ed27cbc1e0360",
+        "afterSha256": "84dbe4f5cc7fda35512eaf185b36eddc1ed7a27effdd610d0bdd1c463df42722"
+      },
+      {
+        "path": "tests/browser/catalog-resilience-fixture.tsx",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d87e2f954c6344c8e1bfd73792b3ebb9ec103df10e110ce7e1071b339691db28",
+        "afterSha256": "873f97a0c49497880c00fabd3024af15475a143c81ecb6c91b27bad0fe6727d6"
+      },
+      {
+        "path": "tests/browser/catalog-resilience.mjs",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "c6489e5cd57816919fd5c5ae7ff2491b4bbd4ce2469cd3dc4e3e33e7cd045f20",
+        "afterSha256": "b386b178410e6deaadca541c30638c0884497b09753cef5aacd13ca30122a396"
+      },
+      {
+        "path": "tests/japan-multi-chassis.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "d65483537adfc8b5d1c87f5eaf6130b8538c22037f9db3ee67212c830fa6d421",
+        "afterSha256": "7d9fe5913b9790d047466691bf56b9eb6bbad49d1f7842955859991b9a77914c"
+      },
+      {
+        "path": "tests/japan-source-power.test.ts",
+        "beforeMode": "100644",
+        "afterMode": "100644",
+        "beforeSha256": "bffc7ae1a7b72d0769c62ff348c6a2507e2087032c62564af9fee92dd7bc2cd1",
+        "afterSha256": "f4dcf7fb1026c9e04d3bb06466626d3e2ac287b87aa2189a02f0de95d8782d19"
+      }
+    ],
+    "pricingBase": "64c6338e0db23c8999096bceefbf113c0136fe15",
+    "pricingToServingDiffSha256": "ebe136f38da8197b4b3f3102693d4e754081961ec4b4c7cad37a6fd0ef5ce6e4"
+  },
+  "pricingFiles": 598,
+  "nativeCi": {
+    "runId": "48220463108",
+    "status": "completed",
+    "conclusion": "success",
+    "jobId": "148019015383",
+    "unitTests": {
+      "tests": 369,
+      "pass": 369,
+      "fail": 0
+    }
+  },
+  "changes": [
+    "Drive selections use up to48 ordinary source rows while the visible page remains24; the eight-read ceiling, source refusal and freshness policies remain unchanged.",
+    "Continuation binds the real source width, unused matched tail, current query and membership; incompatible bare or old cursors request refresh.",
+    "Japan batches form one continuous grid; append fills the previous row before starting another.",
+    "Japan recovery retains real error/partial/stale state and existing actions with neutral customer copy.",
+    "A fresh complete single short source response counts every admitted match, including the unused visible-page tail;47 matching rows can prove total47 while displaying24."
+  ],
+  "unresolved": [
+    "The exact global AWD total is not implemented: the existing positive scalar counts source candidates before local drive classification.",
+    "The candidate has not been installed or observed live.",
+    "Cold click-to-cards latency is not yet measured on the candidate; API observer wire time cannot be attributed to the application handler alone."
+  ],
+  "baseline": {
+    "startedAt": "2026-12-09T02:56:34.226Z",
+    "finishedAt": "2026-12-09T02:56:50.999Z",
+    "health": {
+      "httpStatus": 200,
+      "observedAt": "2026-12-09T02:56:40.384Z",
+      "ok": true,
+      "releaseSha": "cddbf8b56612f71b4a18f55417adde16704109ad",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+    },
+    "requestScope": {
+      "drive": "awd",
+      "city": "Новокузнецк",
+      "sort": null,
+      "page": 1,
+      "exactWarmRepeat": true,
+      "maxRequests": 3,
+      "nextPageRequests": 0
+    },
+    "observations": [
+      {
+        "label": "first_observation",
+        "httpStatus": 200,
+        "elapsedMs": 6362.7,
+        "serverTiming": "catalog-total;dur=738.9, query-resolution;dur=0.2, count;dur=0.0, supplier-read;dur=608.6, editorial-read;dur=0.0, enrichment-sum;dur=358.2, pricing;dur=102.1",
+        "page": 1,
+        "pageSize": 24,
+        "received": 24,
+        "reads": 8,
+        "total": null,
+        "countSummary": null,
+        "hasMore": true,
+        "partial": false,
+        "stale": false,
+        "interrupted": false,
+        "scanLimited": true,
+        "selectionIncomplete": false,
+        "observedAt": "2026-12-09T02:45:35.310Z",
+        "rows": 19,
+        "uniqueIds": 19,
+        "driveCounts": {
+          "awd": 19
+        },
+        "supplierAttempts": 0,
+        "cursorPresent": true
+      },
+      {
+        "label": "immediate_exact_repeat",
+        "httpStatus": 200,
+        "elapsedMs": 4245.6,
+        "serverTiming": "catalog-total;dur=534.6, query-resolution;dur=60.5, count;dur=0.0, supplier-read;dur=440.2, editorial-read;dur=0.0, enrichment-sum;dur=348.9, pricing;dur=5.9",
+        "page": 1,
+        "pageSize": 24,
+        "received": 24,
+        "reads": 8,
+        "total": null,
+        "countSummary": null,
+        "hasMore": true,
+        "partial": false,
+        "stale": false,
+        "interrupted": false,
+        "scanLimited": true,
+        "selectionIncomplete": false,
+        "observedAt": "2026-12-09T02:45:35.310Z",
+        "rows": 19,
+        "uniqueIds": 19,
+        "driveCounts": {
+          "awd": 19
+        },
+        "supplierAttempts": 0,
+        "cursorPresent": true
+      }
+    ],
+    "conclusion": "The unsorted owner query returned19 unique AWD cards after8 source pages; fresh cached receipts had no supplier attempt. The scan bound stopped filling before24."
+  },
+  "singleRaw48Probe": {
+    "startedAt": "2026-12-09T03:00:15.259Z",
+    "finishedAt": "2026-12-09T03:00:30.893Z",
+    "httpStatus": 200,
+    "elapsedMs": 15633.9,
+    "serverTiming": "catalog-total;dur=1054.6, query-resolution;dur=20.8, count;dur=0.0, supplier-read;dur=1015.3, editorial-read;dur=0.0, enrichment-sum;dur=179.3, pricing;dur=8.3",
+    "pageSize": 48,
+    "received": 48,
+    "reads": 1,
+    "rows": 41,
+    "uniqueIds": 41,
+    "partial": true,
+    "stale": true,
+    "hasMore": false,
+    "total": null,
+    "observedAt": "2026-12-09T00:44:21.108Z"
+  },
+  "probeLimitation": "One supplier visitor_restricted response recovered41 admitted AWD rows from retained data; this does not prove fresh raw48 filling. No retry, page2 or subsequent browser probe was performed.",
+  "localChecks": {
+    "filteredPageCatalogCountsAndDisplay": {
+      "tests": 61,
+      "pass": 61,
+      "fail": 0
+    },
+    "modelCursorChassisPowerCompatibility": {
+      "tests": 62,
+      "pass": 62,
+      "fail": 0
+    },
+    "modelRecoveryAndSsr": {
+      "tests": 45,
+      "pass": 45,
+      "fail": 0
+    },
+    "paginationFixture": {
+      "cases": 12,
+      "pass": 12,
+      "viewports": [
+        390,
+        1440
+      ],
+      "rowGeometryViewports": [
+        390,
+        1280,
+        1440
+      ],
+      "externalRequests": 0
+    },
+    "navigationRecoveryFixture": {
+      "viewports": [
+        390,
+        1440
+      ],
+      "pass": true,
+      "externalRequests": 0
+    },
+    "resilienceFixture": {
+      "viewports": [
+        390,
+        1440
+      ],
+      "japanAndKoreaPass": true,
+      "externalRequests": 0
+    },
+    "webTypeScript": "pass",
+    "engineTypeScript": "pass",
+    "fullRepositoryDiagnostic": {
+      "tests": 3808,
+      "pass": 3775,
+      "fail": 33,
+      "candidateFixtureAdaptationsFixed": 5,
+      "remainingFailuresReproducedOnAcceptedCdd": 28,
+      "note": "The full repository diagnostic is not an all-green claim. The five source-width/cursor fixture regressions were corrected and the62 relevant tests then passed.28 unrelated failures reproduce on acceptedcdd; two missing sparse-checkout inputs were materialized and their original failures separately reproduced."
+    }
+  },
+  "controllerLocalChecks": {
+    "frozenSpeedBaselines": "pass",
+    "fullDiagnostic": {
+      "tests": 8156,
+      "pass": 8109,
+      "fail": 14,
+      "skipped": 33,
+      "durationMs": 406541.568705
+    },
+    "diagnosticFailureCause": "Historical test fixtures depended on the current serving plan or omitted the newly imported exact profile in their VM context. No runtime guard was relaxed.",
+    "correctedTargetedSuites": {
+      "fieldCycleAndWorkflow": {
+        "tests": 23,
+        "pass": 23
+      },
+      "galleryCheckoutAndGalleryDriveContinuity": {
+        "tests": 15,
+        "pass": 15
+      },
+      "retention": {
+        "tests": 39,
+        "pass": 39
+      },
+      "sharedContinuity": {
+        "tests": 5,
+        "pass": 5
+      }
+    },
+    "pythonHosts": {
+      "green": 17,
+      "georgia": 40,
+      "gallery": 9,
+      "newPageFill": 6
+    },
+    "actualNativeSourceAndPricing": "pass",
+    "newFixtureReaderActualNative": "pass",
+    "newBrowserAndLivePredicates": {
+      "tests": 10,
+      "pass": 10
+    },
+    "newContinuity": {
+      "tests": 7,
+      "pass": 7
+    },
+    "requiredRemoteCi": "not_started"
+  },
+  "sourceEffects": {
+    "supplierCallsAfterRefusal": 0,
+    "catalogCollectionStarted": false,
+    "deployed": false
+  }
+}

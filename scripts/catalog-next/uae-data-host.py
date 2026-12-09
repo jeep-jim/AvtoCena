@@ -41,6 +41,9 @@ JAPAN_DRIVE_RUNTIME = '8f04ee098658b4c0930f3c47e69a23040a8af462'
 UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN = UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (JAPAN_DRIVE_RUNTIME,)
 JAPAN_DRIVE_COUNT_RUNTIME = 'cddbf8b56612f71b4a18f55417adde16704109ad'
 UAE_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN = UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN + (JAPAN_DRIVE_COUNT_RUNTIME,)
+# Exact reviewed page-fill child; all earlier chain members remain required.
+JAPAN_DRIVE_PAGE_FILL_RUNTIME = 'e5c39b8e0289c34c6cfadd88abafad361009b626'
+UAE_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN = UAE_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN + (JAPAN_DRIVE_PAGE_FILL_RUNTIME,)
 GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
 UAE_REVIEWED_GALLERY_SERVING_CHAIN = UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
@@ -286,6 +289,7 @@ class Session:
         if set(params) == {'runtimeShas'}:
             gallery = isinstance(GEORGIA_GALLERY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_GALLERY_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_GALLERY_SERVING_CHAIN)
             drive_count = isinstance(JAPAN_DRIVE_COUNT_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COUNT_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN)
+            drive_page_fill = isinstance(JAPAN_DRIVE_PAGE_FILL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_PAGE_FILL_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN)
             drive = isinstance(JAPAN_DRIVE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN)
             recommendations = isinstance(GEORGIA_RECOMMENDATIONS_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',GEORGIA_RECOMMENDATIONS_RUNTIME) and params['runtimeShas'] == list(UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN)
             japan = params['runtimeShas'] == list(UAE_REVIEWED_JAPAN_SERVING_CHAIN)
@@ -293,8 +297,8 @@ class Session:
             ui = params['runtimeShas'] == list(UAE_REVIEWED_UI_SERVING_CHAIN)
             presentation = params['runtimeShas'] == list(UAE_REVIEWED_PRESENTATION_SERVING_CHAIN)
             georgia = params['runtimeShas'] == list(UAE_REVIEWED_GEORGIA_SERVING_CHAIN)
-            allowed = UAE_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN if drive_count else UAE_REVIEWED_GALLERY_SERVING_CHAIN if gallery else UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else UAE_REVIEWED_JAPAN_SERVING_CHAIN if japan else UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
-            count = 10 if drive_count else 9 if gallery else 9 if drive else 8 if recommendations else 7 if japan else 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
+            allowed = UAE_REVIEWED_JAPAN_DRIVE_PAGE_FILL_SERVING_CHAIN if drive_page_fill else UAE_REVIEWED_JAPAN_DRIVE_COUNT_SERVING_CHAIN if drive_count else UAE_REVIEWED_GALLERY_SERVING_CHAIN if gallery else UAE_REVIEWED_JAPAN_DRIVE_SERVING_CHAIN if drive else UAE_REVIEWED_RECOMMENDATIONS_SERVING_CHAIN if recommendations else UAE_REVIEWED_JAPAN_SERVING_CHAIN if japan else UAE_REVIEWED_FILTER_SERVING_CHAIN if filters else UAE_REVIEWED_UI_SERVING_CHAIN if ui else UAE_REVIEWED_PRESENTATION_SERVING_CHAIN if presentation else UAE_REVIEWED_GEORGIA_SERVING_CHAIN if georgia else UAE_REVIEWED_SERVING_PAIR
+            count = 11 if drive_page_fill else 10 if drive_count else 9 if gallery else 9 if drive else 8 if recommendations else 7 if japan else 6 if filters else 5 if ui else 4 if presentation else 3 if georgia else 2
             need(len(allowed) == count and len(set(allowed)) == count
                  and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed)
                  and params['runtimeShas'] == list(allowed),'observe_input')

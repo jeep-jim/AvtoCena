@@ -1,3 +1,4 @@
+import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF as pageFill} from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import {GEORGIA_GALLERY_EXACT_SOURCE_PROOF as gallery,georgiaGalleryBindingReady} from '../scripts/catalog-next/georgia-gallery-code-scope.mjs';
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from '../scripts/catalog-next/georgia-recommendations-code-scope.mjs';
@@ -29,7 +30,7 @@ import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/
 
 const execute=promisify(execFile),repo=fileURLToPath(new URL('../',import.meta.url));
 const selectedSha=JSON.parse(await fs.readFile(path.join(repo,'.github/operations/catalog-next/china-code-serving-plan.json'),'utf8')).runtimeSha;
-const selectedChildren=selectedSha===driveCount.runtimeSha?[driveCount.retainedRuntime,driveCount.runtimeSha]:selectedSha===gallery.runtimeSha?[gallery.runtimeSha]:selectedSha===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[];
+const selectedChildren=selectedSha===pageFill.runtimeSha?[driveCount.retainedRuntime,driveCount.runtimeSha,pageFill.runtimeSha]:selectedSha===driveCount.runtimeSha?[driveCount.retainedRuntime,driveCount.runtimeSha]:selectedSha===gallery.runtimeSha?[gallery.runtimeSha]:selectedSha===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[];
 const hash=value=>createHash('sha256').update(value).digest('hex'),pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
 const runtime=GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha,never=()=>assert.fail('field replacement cannot collect source, request FX or prepare prices');
 

@@ -1,9 +1,12 @@
+import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF} from './japan-drive-count-code-scope.mjs';
 import {checkedJapanDrivePng} from './japan-drive-code-browser.mjs';
 
+const countFixtureProfile=plan=>isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan);
+const countFixtureSourceProof=plan=>isJapanDrivePageFillProfile(plan)?JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const digest=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -51,9 +54,9 @@ function normalizedObservation(row){
 }
 
 export function japanDriveCountFixtureProofPassed(value,plan){
- try{return isJapanDriveCountProfile(plan)&&object(value)&&value.version===1&&value.kind==='japan-drive-count-fixtures-v1'
+ try{return countFixtureProfile(plan)&&object(value)&&value.version===1&&value.kind==='japan-drive-count-fixtures-v1'
   &&value.mode==='controlled-runtime-fixture'&&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
-  &&value.reviewedManifestSha256===JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.manifestSha256&&value.runtimeDirty===false
+  &&value.reviewedManifestSha256===countFixtureSourceProof(plan).manifestSha256&&value.runtimeDirty===false
   &&value.baselineRef===null&&value.passed===true&&digest(value.reportSha256)&&value.cases===11
   &&value.externalRequests===0&&value.unexpectedRequests===0&&same(value.viewports,[390,1280])
   &&keys(value.checks,JAPAN_DRIVE_COUNT_FIXTURE_FLAGS)&&JAPAN_DRIVE_COUNT_FIXTURE_FLAGS.every(key=>value.checks[key]===true)
@@ -65,7 +68,7 @@ export function japanDriveCountFixtureProofPassed(value,plan){
 }
 
 export async function readJapanDriveCountFixtures({runtimeRoot,plan}){
- need(isJapanDriveCountProfile(plan),'scope');
+ need(countFixtureProfile(plan),'scope');
  const directory=path.join(await fs.realpath(runtimeRoot),'artifacts/japan-drive-count');
  need(await fs.realpath(directory)===directory,'directory');
  const read=async(name,max)=>{const file=path.join(directory,name),stat=await fs.lstat(file);
@@ -86,7 +89,7 @@ export async function readJapanDriveCountFixtures({runtimeRoot,plan}){
   screenshots.push({name,sha256,bytes:bytes.length,...checkedJapanDrivePng(bytes,[390,1280][i])});
  }
  const proof={version:1,kind:'japan-drive-count-fixtures-v1',mode:'controlled-runtime-fixture',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
-  reviewedManifestSha256:JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.manifestSha256,runtimeDirty:false,baselineRef:null,passed:true,
+  reviewedManifestSha256:countFixtureSourceProof(plan).manifestSha256,runtimeDirty:false,baselineRef:null,passed:true,
   reportSha256:hash(raw),cases:11,externalRequests:0,unexpectedRequests:0,viewports:[390,1280],
   checks:Object.fromEntries(JAPAN_DRIVE_COUNT_FIXTURE_FLAGS.map(key=>[key,true])),caseObservations:report.cases.map(normalizedObservation),screenshots};
  need(japanDriveCountFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);

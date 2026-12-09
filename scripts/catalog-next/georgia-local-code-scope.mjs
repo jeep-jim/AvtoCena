@@ -1,3 +1,6 @@
+import {isJapanDrivePageFillProfile,japanDrivePageFillIdentity,japanDrivePageFillReceipt,japanDrivePageFillBindingReady,japanDrivePageFillSourceProofPassed,
+ verifyJapanDrivePageFillReviewedSource,verifyJapanDrivePageFillPricingProjection,japanDrivePageFillPricingProofPassed,JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,
+ JAPAN_DRIVE_PAGE_FILL_CODE_PATHS,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN,JAPAN_DRIVE_PAGE_FILL_RETAINED_IMAGE} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,japanDriveCountIdentity,japanDriveCountReceipt,japanDriveCountBindingReady,japanDriveCountSourceProofPassed,
  verifyJapanDriveCountReviewedSource,verifyJapanDriveCountPricingProjection,japanDriveCountPricingProofPassed,JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,
  JAPAN_DRIVE_COUNT_CODE_PATHS,JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN,JAPAN_DRIVE_COUNT_RETAINED_IMAGE} from './japan-drive-count-code-scope.mjs';
@@ -76,6 +79,7 @@ export function georgiaLocalBindingReady() {
 }
 
 export function isGeorgiaLocalProfile(plan) {
+  if(isJapanDrivePageFillProfile(plan))return true;
   if(isJapanDriveCountProfile(plan))return true;
   if(isGeorgiaGalleryProfile(plan))return true;
   if(isJapanDriveProfile(plan))return true;
@@ -95,6 +99,7 @@ export function isGeorgiaLocalProfile(plan) {
 }
 
 export function georgiaLocalSourceProofPassed(proof, plan) {
+  if(isJapanDrivePageFillProfile(plan))return japanDrivePageFillSourceProofPassed(proof,plan);
   if(isJapanDriveCountProfile(plan))return japanDriveCountSourceProofPassed(proof,plan);
   if(isGeorgiaGalleryProfile(plan))return georgiaGallerySourceProofPassed(proof,plan);
   if(isJapanDriveProfile(plan))return japanDriveSourceProofPassed(proof,plan);
@@ -111,6 +116,7 @@ export function georgiaLocalSourceProofPassed(proof, plan) {
 }
 
 export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
+  if(isJapanDrivePageFillProfile(plan))return verifyJapanDrivePageFillReviewedSource({git,plan});
   if(isJapanDriveCountProfile(plan))return verifyJapanDriveCountReviewedSource({git,plan});
   if(isGeorgiaGalleryProfile(plan))return verifyGeorgiaGalleryReviewedSource({git,plan});
   if(isJapanDriveProfile(plan))return verifyJapanDriveReviewedSource({git,plan});
@@ -139,6 +145,7 @@ export async function verifyGeorgiaLocalReviewedSource({git, plan}) {
 }
 
 export function georgiaLocalIdentity(plan) {
+  if(japanDrivePageFillIdentity(plan))return true;
   if(japanDriveCountIdentity(plan))return true;
   if(georgiaGalleryIdentity(plan))return true;
   if(japanDriveIdentity(plan))return true;
@@ -153,6 +160,7 @@ export function georgiaLocalIdentity(plan) {
     && plan.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY && plan.countAcceptance === undefined;
 }
 export function georgiaLocalReceipt(receipt) {
+  if(japanDrivePageFillReceipt(receipt))return true;
   if(japanDriveCountReceipt(receipt))return true;
   if(georgiaGalleryReceipt(receipt))return true;
   if(japanDriveReceipt(receipt))return true;
@@ -184,7 +192,7 @@ export function checkedGeorgiaBundledKnowledgeProof(value) {
     && value.version === 1 && value.kind === 'georgia-accepted-bundled-knowledge-v1'
     && value.runtimeSha === '1d5bb7455c162a65bf06e1b20f392122badfad66'
     && value.runtimeTree === '7cd6380a11f4daf812974b06b44cc3aa0cb81248'
-    && [GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE,GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE,...(japanDriveBindingReady()?[JAPAN_DRIVE_RETAINED_IMAGE]:[]),...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_RETAINED_IMAGE]:[]),...(georgiaGalleryBindingReady()?[GEORGIA_GALLERY_RETAINED_IMAGE]:[])].includes(value.imageId)
+    && [GEORGIA_LOCAL_RETAINED_IMAGE,GEORGIA_PRESENTATION_RETAINED_IMAGE,GEORGIA_UI_RETAINED_IMAGE,GEORGIA_FILTER_RETAINED_IMAGE,JAPAN_SHARED_LINKS_RETAINED_IMAGE,GEORGIA_RECOMMENDATIONS_RETAINED_IMAGE,...(japanDriveBindingReady()?[JAPAN_DRIVE_RETAINED_IMAGE]:[]),...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_RETAINED_IMAGE]:[]),...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_RETAINED_IMAGE]:[]),...(georgiaGalleryBindingReady()?[GEORGIA_GALLERY_RETAINED_IMAGE]:[])].includes(value.imageId)
     && value.gitInventorySha256 === '1eddf3a52c8c65d9b608e3784389d025750da28123f49c1010d804080775c393'
     && digest(value.receiptSha256) && value.files === 250 && value.verifiedArchiveFiles === 270
     && value.archivesRead === 7 && Number.isSafeInteger(value.bytes) && value.bytes > 0
@@ -231,6 +239,7 @@ export function verifyGeorgiaLocalPricingBytes({file,original,after}) {
   need(projected===original&&hash(original)===GEORGIA_LOCAL_PRICING_ORIGINALS[file],'pricing_projection');return true;
 }
 export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
+  if(isJapanDrivePageFillProfile(plan))return verifyJapanDrivePageFillPricingProjection({git,plan});
   if(isJapanDriveCountProfile(plan))return verifyJapanDriveCountPricingProjection({git,plan});
   if(isGeorgiaGalleryProfile(plan))return verifyGeorgiaGalleryPricingProjection({git,plan});
   if(isJapanDriveProfile(plan))return verifyJapanDrivePricingProjection({git,plan});
@@ -256,6 +265,7 @@ export async function verifyGeorgiaLocalPricingProjection({git,plan}) {
     chinaPricingUnchanged:true,koreaPricingUnchanged:true,uaePricingUnchanged:true,greenPricingUnchanged:true,encyclopediaBytesPreserved:true});
 }
 export function georgiaLocalPricingProofPassed(proof,plan) {
+  if(japanDrivePageFillIdentity(plan))return japanDrivePageFillPricingProofPassed(proof,plan);
   if(japanDriveCountIdentity(plan))return japanDriveCountPricingProofPassed(proof,plan);
   if(georgiaGalleryIdentity(plan))return georgiaGalleryPricingProofPassed(proof,plan);
   if(japanDriveIdentity(plan))return japanDrivePricingProofPassed(proof,plan);
@@ -280,14 +290,14 @@ export function georgiaLocalPricingProofPassed(proof,plan) {
 
 // Resolve only the separately frozen C4, C5, C6 and C7 profiles. Exported C4 constants above
 // continue to validate historical receipts, cleanup and its B5 predecessor.
-export const georgiaLocalExactSourceProof=plan=>japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:japanDriveIdentity(plan)?JAPAN_DRIVE_EXACT_SOURCE_PROOF:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF:georgiaFilterIdentity(plan)?GEORGIA_FILTER_EXACT_SOURCE_PROOF:georgiaUiIdentity(plan)?GEORGIA_UI_EXACT_SOURCE_PROOF:georgiaPresentationIdentity(plan)
+export const georgiaLocalExactSourceProof=plan=>japanDrivePageFillIdentity(plan)?JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF:japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_EXACT_SOURCE_PROOF:japanDriveIdentity(plan)?JAPAN_DRIVE_EXACT_SOURCE_PROOF:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF:georgiaFilterIdentity(plan)?GEORGIA_FILTER_EXACT_SOURCE_PROOF:georgiaUiIdentity(plan)?GEORGIA_UI_EXACT_SOURCE_PROOF:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF:GEORGIA_LOCAL_EXACT_SOURCE_PROOF;
-export const georgiaLocalCodePaths=plan=>japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_CODE_PATHS:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_CODE_PATHS:japanDriveIdentity(plan)?JAPAN_DRIVE_CODE_PATHS:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_CODE_PATHS:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:georgiaFilterIdentity(plan)?GEORGIA_FILTER_CODE_PATHS:georgiaUiIdentity(plan)?GEORGIA_UI_CODE_PATHS:georgiaPresentationIdentity(plan)
+export const georgiaLocalCodePaths=plan=>japanDrivePageFillIdentity(plan)?JAPAN_DRIVE_PAGE_FILL_CODE_PATHS:japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_CODE_PATHS:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_CODE_PATHS:japanDriveIdentity(plan)?JAPAN_DRIVE_CODE_PATHS:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_CODE_PATHS:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_CODE_PATHS:georgiaFilterIdentity(plan)?GEORGIA_FILTER_CODE_PATHS:georgiaUiIdentity(plan)?GEORGIA_UI_CODE_PATHS:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_CODE_PATHS:GEORGIA_LOCAL_CODE_PATHS;
-export const georgiaLocalRetainedServingPlan=plan=>japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_RETAINED_SERVING_PLAN:japanDriveIdentity(plan)?JAPAN_DRIVE_RETAINED_SERVING_PLAN:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN:georgiaFilterIdentity(plan)?GEORGIA_FILTER_RETAINED_SERVING_PLAN:georgiaUiIdentity(plan)?GEORGIA_UI_RETAINED_SERVING_PLAN:georgiaPresentationIdentity(plan)
+export const georgiaLocalRetainedServingPlan=plan=>japanDrivePageFillIdentity(plan)?JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN:japanDriveCountIdentity(plan)?JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN:georgiaGalleryIdentity(plan)?GEORGIA_GALLERY_RETAINED_SERVING_PLAN:japanDriveIdentity(plan)?JAPAN_DRIVE_RETAINED_SERVING_PLAN:georgiaRecommendationsIdentity(plan)?GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN:japanSharedLinksIdentity(plan)?JAPAN_SHARED_LINKS_RETAINED_SERVING_PLAN:georgiaFilterIdentity(plan)?GEORGIA_FILTER_RETAINED_SERVING_PLAN:georgiaUiIdentity(plan)?GEORGIA_UI_RETAINED_SERVING_PLAN:georgiaPresentationIdentity(plan)
  ?GEORGIA_PRESENTATION_RETAINED_SERVING_PLAN:GEORGIA_LOCAL_RETAINED_SERVING_PLAN;
-export const georgiaLocalProtectedExceptions=plan=>japanDriveCountIdentity(plan)?[]:georgiaGalleryIdentity(plan)?[]:japanDriveIdentity(plan)?JAPAN_DRIVE_PROTECTED_EXCEPTIONS:(georgiaRecommendationsIdentity(plan)||japanSharedLinksIdentity(plan)||georgiaFilterIdentity(plan)||georgiaUiIdentity(plan)||georgiaPresentationIdentity(plan))?[]:GEORGIA_LOCAL_PROTECTED_EXCEPTIONS;
+export const georgiaLocalProtectedExceptions=plan=>japanDrivePageFillIdentity(plan)?[]:japanDriveCountIdentity(plan)?[]:georgiaGalleryIdentity(plan)?[]:japanDriveIdentity(plan)?JAPAN_DRIVE_PROTECTED_EXCEPTIONS:(georgiaRecommendationsIdentity(plan)||japanSharedLinksIdentity(plan)||georgiaFilterIdentity(plan)||georgiaUiIdentity(plan)||georgiaPresentationIdentity(plan))?[]:GEORGIA_LOCAL_PROTECTED_EXCEPTIONS;
 
 // Pricing protection uses the new profile's literal reviewed paths only.
-export const georgiaLocalPricingExceptions=plan=>japanDriveCountIdentity(plan)?[]:georgiaGalleryIdentity(plan)?[]:japanDriveIdentity(plan)?JAPAN_DRIVE_PROTECTED_EXCEPTIONS
+export const georgiaLocalPricingExceptions=plan=>japanDrivePageFillIdentity(plan)?[]:japanDriveCountIdentity(plan)?[]:georgiaGalleryIdentity(plan)?[]:japanDriveIdentity(plan)?JAPAN_DRIVE_PROTECTED_EXCEPTIONS
  :georgiaLocalProtectedExceptions(plan).length?GEORGIA_LOCAL_PRICING_PATHS:[];

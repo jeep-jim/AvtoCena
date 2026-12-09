@@ -1,4 +1,3 @@
-import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF as driveCount} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -25,7 +24,6 @@ import {GREEN_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/green-l
 import {UAE_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/uae-local-code-scope.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url)),directoryName='.github/operations/catalog-next';
-const selectedSha=JSON.parse(await fs.readFile(path.join(ROOT,directoryName,'china-code-serving-plan.json'),'utf8')).runtimeSha;
 const korea=UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha,uae=GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
 const green=GEORGIA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
 const common=[green,c4.runtimeSha,c5.runtimeSha,c6.runtimeSha,c7.runtimeSha,shared.runtimeSha,recommendations.runtimeSha];
@@ -92,9 +90,12 @@ test('gallery serving plans preserve exact pricing and preparation while changed
  }
 });
 
-test('Georgia scheduled choices and Korea/UAE observations retain the exact bound branch',async()=>{
- const result=await readGeorgiaCyclePlans(ROOT),ready=georgiaGalleryBindingReady();
- assert.deepEqual(result.servingRuntimeShas,[...prefixes.georgia,...(selectedSha===driveCount.runtimeSha?[drive.runtimeSha,driveCount.runtimeSha]:selectedSha===exact.runtimeSha?[exact.runtimeSha]:selectedSha===drive.runtimeSha?[drive.runtimeSha]:[])]);
+test('Georgia scheduled choices and Korea/UAE observations retain the exact bound branch',async t=>{
+ const {root,write}=await planRoot(t),ready=georgiaGalleryBindingReady();
+ // This historical gallery contract must not depend on the current release plan.
+ await write(ready?successor():retained);
+ const result=await readGeorgiaCyclePlans(root);
+ assert.deepEqual(result.servingRuntimeShas,ready?choices('georgia'):prefixes.georgia);
  assert.equal(result.plan.runtimeSha,c4.runtimeSha);
  for(const [market,checked]of [['korea',checkedKoreaServingRuntimeObservation],['uae',checkedUaeServingRuntimeObservation]]){
   const chain=ready?choices(market):prefixes[market];

@@ -2,6 +2,7 @@ import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBinding
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,japanDriveCountBindingReady} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 // This explicit post-checkout integration check is deliberately not a *.test.mjs:
 // the controller test job runs before the pinned application checkout exists.
 // Missing or changed C7 sources are an error, never a skipped success.
@@ -54,9 +55,13 @@ async function exactRuntime(directory){
   const count=JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
   const countSuccessor=recommendationChain&&japanDriveBindingReady()&&drive.retainedRuntime===recommendations.runtimeSha
     &&japanDriveCountBindingReady()&&head===count.runtimeSha&&count.retainedRuntime===drive.runtimeSha;
-  const revision=countSuccessor?count.runtimeSha:driveSuccessor?drive.runtimeSha:recommendationSuccessor?recommendations.runtimeSha:successor?japan.runtimeSha:RUNTIME,
-    tree=countSuccessor?count.runtimeTree:driveSuccessor?drive.runtimeTree:recommendationSuccessor?recommendations.runtimeTree:successor?japan.runtimeTree:TREE,
-    parent=countSuccessor?drive.runtimeSha:driveSuccessor?recommendations.runtimeSha:recommendationSuccessor?japan.runtimeSha:successor?RUNTIME:PARENT;
+  const pageFill=JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF;
+  const pageFillSuccessor=recommendationChain&&japanDriveBindingReady()&&drive.retainedRuntime===recommendations.runtimeSha
+    &&japanDriveCountBindingReady()&&count.retainedRuntime===drive.runtimeSha
+    &&japanDrivePageFillBindingReady()&&head===pageFill.runtimeSha&&pageFill.retainedRuntime===count.runtimeSha;
+  const revision=pageFillSuccessor?pageFill.runtimeSha:countSuccessor?count.runtimeSha:driveSuccessor?drive.runtimeSha:recommendationSuccessor?recommendations.runtimeSha:successor?japan.runtimeSha:RUNTIME,
+    tree=pageFillSuccessor?pageFill.runtimeTree:countSuccessor?count.runtimeTree:driveSuccessor?drive.runtimeTree:recommendationSuccessor?recommendations.runtimeTree:successor?japan.runtimeTree:TREE,
+    parent=pageFillSuccessor?count.runtimeSha:countSuccessor?drive.runtimeSha:driveSuccessor?recommendations.runtimeSha:recommendationSuccessor?japan.runtimeSha:successor?RUNTIME:PARENT;
   assert.equal(await git(['rev-parse',revision+'^{tree}']),tree);
   assert.equal(await git(['show','-s','--format=%P',revision]),parent);
   report.runtimeSha=revision;report.runtimeTree=tree;
@@ -64,6 +69,7 @@ async function exactRuntime(directory){
   if(recommendationSuccessor)report.retainedRuntimeSha=japan.runtimeSha;
   if(driveSuccessor)report.retainedRuntimeSha=recommendations.runtimeSha;
   if(countSuccessor)report.retainedRuntimeSha=drive.runtimeSha;
+  if(pageFillSuccessor)report.retainedRuntimeSha=count.runtimeSha;
   // Local preparation may have C6 HEAD with exactly C7's two reviewed files.
   // All relevant tracked source bytes, not just the HEAD label, must equal C7.
   await git(['diff','--quiet','--no-ext-diff',revision,'--','apps','packages','scripts','tests','package.json','package-lock.json']);

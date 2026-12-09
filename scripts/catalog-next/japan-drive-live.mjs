@@ -3,18 +3,27 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {types} from 'node:util';
-import {JAPAN_DRIVE_CITY as CITY,JAPAN_DRIVE_LIVE_FLAGS,japanDriveCatalogUrl,japanDriveLiveAcceptancePassed,japanDriveCountLiveRuntime} from './japan-drive-code-browser.mjs';
+import {JAPAN_DRIVE_LIVE_FLAGS,japanDriveCatalogUrl,japanDriveLiveAcceptancePassed,japanDriveCountLiveRuntime,
+ japanDrivePageFillLiveRuntime,japanDriveLiveCity,japanDriveUnfilteredCatalogUrl} from './japan-drive-code-browser.mjs';
 import {checkedJapanSharedLinksCardHref,waitForJapanSharedLinksCityAdoption,initializeJapanSharedLinksTheme} from './japan-shared-links-live.mjs';
-import {japanPageReadEvidence} from './japan-browser-acceptance.mjs';
+import {japanPageReadEvidence,japanSsrPageReadEvidence} from './japan-browser-acceptance.mjs';
 const ORIGIN='https://avtocena.com',MAX_BYTES=4*1024**2;
 const requestFailureDetails=new WeakMap();
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const need=(value,code)=>{if(!value)throw Error('japan_drive_live_'+code);};
 const ids=value=>value.items.map(row=>row.id);
-export function japanDriveApiUrl(drive){const query=new URL(japanDriveCatalogUrl(drive)).searchParams;
+export function japanDriveApiUrl(drive,runtimeSha){const query=new URL(japanDriveCatalogUrl(drive,runtimeSha)).searchParams;
  query.set('market','japan');query.set('pageSize','24');query.set('page','1');return '/api/catalog/search?'+query;}
+/** Inspect only finite public refusal codes and the existing sanitized receipts. */
+export function japanDriveVisitorRestricted(value){
+ const evidence=japanPageReadEvidence(value);
+ return evidence.receipts.some(row=>row.reason==='visitor_restricted')
+  ||['reason','error'].some(key=>value?.[key]==='visitor_restricted');
+}
 export function checkedJapanDriveSearch(value,drive,{runtimeSha,page=1}={}){
+ const pageFill=japanDrivePageFillLiveRuntime(runtimeSha);
+ if(pageFill)need(!japanDriveVisitorRestricted(value),'visitor_restricted');
  need(['awd','fwd'].includes(drive),'drive');
  need(value?.ok===true&&value.page===page&&value.pageSize===24&&Array.isArray(value.items)&&value.items.length>0&&value.items.length<=24
   &&typeof value.hasMore==='boolean'&&(value.nextCursor===null||typeof value.nextCursor==='string'&&value.nextCursor.length>0)
@@ -24,15 +33,22 @@ export function checkedJapanDriveSearch(value,drive,{runtimeSha,page=1}={}){
   ?value.sourceScopeComplete===true&&value.countSummary===null
   :value.sourceScopeComplete===false&&(value.countSummary==null||typeof value.countSummary==='object'&&value.countSummary.upperBound===true)),'count_scope');
  need(value.items.every(row=>typeof row?.id==='string'&&/^ajes-[a-z0-9]+-[a-zA-Z0-9_-]+$/.test(row.id)&&row.market==='japan'&&row.drive===drive),'classification');
+ if(pageFill){
+  const evidence=japanPageReadEvidence(value);
+  need(value.items.length===24&&value.hasMore===true&&['partial','stale','interrupted','scanLimited'].every(key=>value[key]===false)
+   &&Number.isSafeInteger(value.reads)&&value.reads>=1&&value.reads<=8&&evidence.status==='recorded'
+   &&evidence.receipts.length===value.reads&&evidence.omitted===0&&!evidence.limited
+   &&evidence.receipts.every(row=>row.kind==='list'&&row.table==='stats'&&row.pageSize===48&&row.outcome==='fresh'),'page_fill');
+ }
  return value;
 }
-export function japanDriveFilterUrlMatches(value,drive,{page=1}={}){
+export function japanDriveFilterUrlMatches(value,drive,{page=1,runtimeSha}={}){
  try{const url=new URL(value,ORIGIN),p=url.searchParams;return ['awd','fwd'].includes(drive)&&url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash
   &&[...p.keys()].every(key=>['market','drive','sort','city','page','after'].includes(key))
   &&(url.pathname==='/cars/japan'||url.pathname==='/cars'&&p.get('market')==='japan')
   &&(!p.has('market')||p.getAll('market').length===1&&p.get('market')==='japan')
-  &&p.getAll('drive').length===1&&p.get('drive')===drive&&p.getAll('city').length===1&&p.get('city')===CITY
-  &&p.getAll('sort').length===1&&p.get('sort')==='totalRub'
+  &&p.getAll('drive').length===1&&p.get('drive')===drive&&p.getAll('city').length===1&&p.get('city')===japanDriveLiveCity(runtimeSha)
+  &&(japanDrivePageFillLiveRuntime(runtimeSha)?!p.has('sort'):p.getAll('sort').length===1&&p.get('sort')==='totalRub')
   &&['make','model','chassis'].every(k=>p.getAll(k).every(value=>!value))&&p.getAll('page').length<=1&&(p.get('page')||'1')===String(page);
  }catch{return false;}
 }
@@ -64,9 +80,9 @@ function japanDriveResponseFailureEvidence(value){
 }
 /** Observe the same bounded request, preserving its original rejection. Only
  * locally owned transport facts and finite fields from parsed JSON are saved. */
-export async function readJapanDriveLiveJson(relative,{fetcher=globalThis.fetch,deadline,requestOrdinal,check=value=>value,now=Date.now}={}){
+export async function readJapanDriveLiveJson(relative,{fetcher=globalThis.fetch,deadline,requestOrdinal,runtimeSha,check=value=>value,now=Date.now}={}){
  const url=new URL(relative,ORIGIN);need(url.origin===ORIGIN&&!url.username&&!url.password&&!url.hash,'origin');
- const drive=['awd','fwd'].find(value=>relative===japanDriveApiUrl(value))||null;
+ const drive=['awd','fwd'].find(value=>relative===japanDriveApiUrl(value,runtimeSha))||null;
  const kind=relative==='/api/health'?'health':drive?'catalog_search':null;
  need(kind!==null,'request_kind');need(Number.isSafeInteger(requestOrdinal)&&requestOrdinal>=1&&requestOrdinal<=20,'budget');
  const started=now(),timeoutMs=japanDriveRequestTimeoutMs(kind,{deadline,now:started}),signal=AbortSignal.timeout(timeoutMs);
@@ -83,6 +99,7 @@ export async function readJapanDriveLiveJson(relative,{fetcher=globalThis.fetch,
   for await(const chunk of response.body||[]){size+=chunk.byteLength;
    if(size>MAX_BYTES){bodyFailure='response_size';need(false,'response_size');}chunks.push(Buffer.from(chunk));}
   stage='json';try{value=JSON.parse(Buffer.concat(chunks,size));parsed=true;}catch(error){bodyFailure='bad_json';throw error;}
+  if(japanDrivePageFillLiveRuntime(runtimeSha)&&kind==='catalog_search'){checking=true;need(!japanDriveVisitorRestricted(value),'visitor_restricted');}
   if(httpError)throw httpError;
   checking=true;return check(value);
  }catch(error){
@@ -102,38 +119,87 @@ export async function readJapanDriveLiveJson(relative,{fetcher=globalThis.fetch,
 export async function runJapanDriveLive({environment=process.env,fetcher=globalThis.fetch}={}){
  const started=Date.now(),deadline=started+180000,runtimeSha=environment.EXPECTED_RELEASE_SHA,nonce=environment.VERIFICATION_NONCE;
  const countFix=japanDriveCountLiveRuntime(runtimeSha);
+ const pageFill=japanDrivePageFillLiveRuntime(runtimeSha),CITY=japanDriveLiveCity(runtimeSha);
  need(/^[a-f0-9]{40}$/.test(runtimeSha||'')&&/^[a-f0-9]{32}$/.test(nonce||''),'binding');
  const oracleRaw=await fs.readFile(environment.ORACLE_PATH);need(oracleRaw.length>0&&oracleRaw.length<=2*1024**2,'oracle_size');
  const oracle=JSON.parse(oracleRaw);need(oracle.runtimeSha===runtimeSha&&/^[a-f0-9]{64}$/.test(oracle.generationManifestSha256||''),'oracle');
  const report={version:1,kind:'japan-drive-live-v1',release:runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,
   oracleSha256:hash(oracleRaw),city:CITY,viewports:[390,1280],passed:false,...Object.fromEntries(JAPAN_DRIVE_LIVE_FLAGS.map(k=>[k,false])),
-  ...(countFix?{driveCountIconPassed:false,driveContinuationPassed:false}:{}),queries:[],browserObservations:[],productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,elapsedMs:0,checkedAt:new Date().toISOString()};
- let browser,budgetExceeded=false,phase='initial',viewport=null;
+  ...(countFix?{driveCountIconPassed:false,driveContinuationPassed:false}:{}),
+  ...(pageFill?{ownerScenarioPassed:false,imagesBlocked:true,interactionTimings:[]}:{}),
+  queries:[],browserObservations:[],productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,elapsedMs:0,checkedAt:new Date().toISOString()};
+ let browser,budgetExceeded=false,sourceRefused=false,phase='initial',viewport=null;
  const timer=setTimeout(()=>{budgetExceeded=true;void browser?.close().catch(()=>{});},180000);timer.unref();
- const admit=()=>need(!budgetExceeded&&Date.now()<deadline&&report.apiRequests<20&&report.siteRequests<240,'budget');
+ const admit=()=>{need(!sourceRefused,'visitor_restricted');need(!budgetExceeded&&Date.now()<deadline&&report.apiRequests<20&&report.siteRequests<240,'budget');};
  async function json(relative,check){admit();
   report.apiRequests++;report.siteRequests++;
-  return readJapanDriveLiveJson(relative,{fetcher,deadline,requestOrdinal:report.apiRequests,check});
+  return readJapanDriveLiveJson(relative,{fetcher,deadline,requestOrdinal:report.apiRequests,runtimeSha,check});
  }
  const health=async()=>{const value=await json('/api/health');need(value.ok===true&&value.releaseSha===runtimeSha
   &&value.calculationVersion==='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','health');};
  try{
   phase='health';await health();const selections={};
-  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=await json(japanDriveApiUrl(drive),value=>checkedJapanDriveSearch(value,drive,{runtimeSha}));selections[drive]=value;
-   report.queries.push({drive,url:japanDriveCatalogUrl(drive),passed:true,rows:value.items.length,idsSha256:hash(JSON.stringify(ids(value))),total:value.total,
-    hasMore:value.hasMore,...(countFix?{sourceState:'local_drive_selection',sourceScopeComplete:true,countSummary:null}:{sourceState:'source_incomplete',sourceScopeComplete:false})});report[drive+'ApiPassed']=true;
+  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=await json(japanDriveApiUrl(drive,runtimeSha),value=>checkedJapanDriveSearch(value,drive,{runtimeSha}));selections[drive]=value;
+   report.queries.push({drive,url:japanDriveCatalogUrl(drive,runtimeSha),passed:true,rows:value.items.length,idsSha256:hash(JSON.stringify(ids(value))),total:value.total,
+    hasMore:value.hasMore,...(countFix?{sourceState:'local_drive_selection',sourceScopeComplete:true,countSummary:null}:{sourceState:'source_incomplete',sourceScopeComplete:false}),
+    ...(pageFill?{sourcePageSize:48,sourceReads:value.reads,sourceFresh:true}:{})});report[drive+'ApiPassed']=true;
   }
   need(ids(selections.awd).every(id=>!ids(selections.fwd).includes(id)),'disjoint_drive');report.classificationPassed=true;
   phase='browser';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
-  const context=await browser.newContext({viewport:{width:390,height:1000},serviceWorkers:'block',colorScheme:'light'});await context.addInitScript(initializeJapanSharedLinksTheme);
+  const context=await browser.newContext({viewport:{width:pageFill?1280:390,height:1000},serviceWorkers:'block',colorScheme:'light'});await context.addInitScript(initializeJapanSharedLinksTheme);
   await context.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),api=url.pathname.startsWith('/api/');
    const permittedApi=['/api/catalog/search','/api/catalog/brand-counts','/api/catalog/models','/api/catalog/colors','/api/catalog/source-models','/api/catalog/source-chassis'].includes(url.pathname)&&url.searchParams.get('market')==='japan';
-   if(url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!permittedApi){await route.abort('blockedbyclient');return;}
+   if(sourceRefused||url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!permittedApi){await route.abort('blockedbyclient');return;}
    if(Date.now()>=deadline||report.siteRequests>=240||api&&report.apiRequests>=20){budgetExceeded=true;await route.abort('blockedbyclient');return;}
    report.siteRequests++;if(api)report.apiRequests++;await route.continue();
   });
   const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);let pageErrors=0;page.on('pageerror',()=>pageErrors++);
+  const sourceChecks=new Set();
+  if(pageFill)page.on('response',response=>{
+   const url=new URL(response.url());
+   if(url.origin!==ORIGIN||url.pathname!=='/api/catalog/search'
+    ||!/^application\/json(?:;|$)/i.test(response.headers()['content-type']||''))return;
+   const pending=(async()=>{
+    const raw=await response.body();if(!raw.length||raw.length>MAX_BYTES)return;
+    if(japanDriveVisitorRestricted(JSON.parse(raw))){sourceRefused=true;await context.close();}
+   })().catch(()=>{});
+   sourceChecks.add(pending);void pending.finally(()=>sourceChecks.delete(pending));
+  });
+  async function checkSsrRefusal(){
+   if(!pageFill)return;
+   const raw=await page.locator('main.ac-ajes-catalog').getAttribute('data-japan-source-receipts');
+   const evidence=japanSsrPageReadEvidence(raw,{page:1});
+   if(evidence.receipts.some(row=>row.reason==='visitor_restricted')){
+    sourceRefused=true;await context.close();need(false,'visitor_restricted');
+   }
+   need(!sourceRefused,'visitor_restricted');
+  }
+  async function waitForCorrectCards(drive){
+   const expected=drive?ids(selections[drive]):null;
+   await page.waitForFunction(({drive,expected})=>{
+    const main=document.querySelector('main.ac-ajes-catalog'),raw=main?.getAttribute('data-japan-source-receipts');
+    if(raw&&raw.length<=8192)try{if(JSON.parse(raw)?.receipts?.some(row=>row?.reason==='visitor_restricted'))return true;}catch{}
+    const list=main?.querySelector('[data-catalog-loaded-count]'),cards=[...(list?.querySelectorAll('article.ac-catalog-card')||[])];
+    if(!cards.length||cards.length>(expected?.length||24)||Number(list.getAttribute('data-catalog-loaded-count'))!==cards.length)return false;
+    if(!expected)return cards.every(card=>card.querySelector('a[href*="/cars/offer/"]'))&&cards[0].getBoundingClientRect().width>0;
+    return cards.length===expected.length&&cards.every((card,i)=>{
+     const href=card.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href');
+     return href?.includes(expected[i])&&card.querySelector('[data-japan-drive="'+drive+'"]')&&card.getBoundingClientRect().width>0;
+    });
+   },{drive,expected},{timeout:Math.min(45000,Math.max(1,deadline-Date.now()))});
+   await checkSsrRefusal();
+   const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first();
+   await list.locator('article.ac-catalog-card').first().waitFor({state:'visible'});
+   const hrefs=await list.locator('article.ac-catalog-card').evaluateAll(cards=>cards.map(card=>card.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
+   if(drive)need(same(hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i])),expected),'cards');
+   return hrefs.length;
+  }
+  function timing(label,method,width,url,since,rows,observedIds){
+   const value={label,method,width,url,elapsedMs:Math.max(0,Math.round((performance.now()-since)*10)/10),rows,
+    ...(observedIds?{idsSha256:hash(JSON.stringify(observedIds))}:{})};
+   report.interactionTimings.push(value);
+  }
   async function countAndIcons(list,drive,rows){
    const count=page.locator('[data-japan-count-status]').first();
    const observation=await count.evaluate(node=>({countLabel:node.querySelector('[data-japan-count-label]')?.textContent?.trim(),
@@ -148,7 +214,8 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    need(iconRows===rows,'drive_icons');return {...observation,iconRows};
   }
   async function observe(label,drive){
-   phase=label+'_browser';need(japanDriveFilterUrlMatches(page.url(),drive),'catalog_url');
+   phase=label+'_browser';need(japanDriveFilterUrlMatches(page.url(),drive,{runtimeSha}),'catalog_url');
+   await checkSsrRefusal();
    await page.waitForFunction(()=>document.querySelector('button[aria-label="Открыть фильтры"]')?.disabled===false);
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first();await list.waitFor({state:'visible'});
    const expected=selections[drive],hrefs=await list.locator('article.ac-catalog-card').evaluateAll(nodes=>nodes.map(node=>node.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
@@ -164,33 +231,58 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    const count=page.locator('[data-japan-count-status]').first();await count.waitFor({state:'attached'});const status=await count.getAttribute('data-japan-count-status');
    need(['stale','bounded','source','partial','pending'].includes(status)&&Number(await count.getAttribute('data-japan-loaded-count'))===hrefs.length,'count_ui');
    const more=page.locator('a.ac-catalog-more[href]');if(expected.hasMore)need(await more.count()>0,'pagination_missing');
-   for(const href of await more.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href'))))need(japanDriveFilterUrlMatches(href,drive,{page:2}),'pagination_query');
+   for(const href of await more.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href'))))need(japanDriveFilterUrlMatches(href,drive,{page:2,runtimeSha}),'pagination_query');
    need(pageErrors===0&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page');
    if(countFix)need(['partial','pending','stale'].includes(status),'count_filtered');
    const driveCount=countFix?await countAndIcons(list,drive,hrefs.length):{};
    report.browserObservations.push({label,width:viewport,drive,rows:hrefs.length,idsSha256:hash(JSON.stringify(observedIds)),countStatus:status,...driveCount});
   }
   async function both(label,drive){for(const width of [390,1280]){viewport=width;await page.setViewportSize({width,height:1000});await observe(label,drive);}}
-  viewport=390;phase='awd_navigation';await page.goto(japanDriveCatalogUrl('awd'),{waitUntil:'domcontentloaded'});await both('awd','awd');const previous=page.url();
-  viewport=1280;phase='fwd_navigation';await page.setViewportSize({width:1280,height:1000});await page.goto(japanDriveCatalogUrl('fwd'),{waitUntil:'domcontentloaded'});
-  need(page.url()!==previous,'navigation');await both('fwd','fwd');phase='back_navigation';await page.goBack({waitUntil:'domcontentloaded'});need(page.url()===previous,'back');await both('back','awd');
+  viewport=pageFill?1280:390;phase='awd_navigation';
+  if(pageFill){
+   phase='owner_unfiltered_navigation';
+   const initialUrl=japanDriveUnfilteredCatalogUrl(runtimeSha),initialStart=performance.now();
+   await page.goto(initialUrl,{waitUntil:'domcontentloaded'});
+   const initialRows=await waitForCorrectCards();
+   need(page.url()===initialUrl,'owner_initial_url');
+   timing('initial','goto-to-linked-cards',1280,initialUrl,initialStart,initialRows);
+   await page.waitForFunction(()=>document.querySelector('button[aria-label="Открыть фильтры"]')?.disabled===false);
+   await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,Math.max(1,deadline-Date.now()))});
+   const form=page.locator('form.ac-catalog-filter-panel');await form.waitFor({state:'visible'});
+   need(await form.locator('input[name="drive"]').inputValue()==='','owner_initial_drive');
+   await form.locator('input[name="drive"] + button').click();
+   phase='owner_awd_filter';
+   const filterStart=performance.now();
+   await form.locator('.ac-filter-dropdown').getByRole('button',{name:'Полный',exact:true}).click();
+   await page.waitForURL(url=>japanDriveFilterUrlMatches(url,'awd',{runtimeSha}));
+   const rows=await waitForCorrectCards('awd');
+   timing('awd','filter-click-to-correct-visible-cards',1280,japanDriveCatalogUrl('awd',runtimeSha),filterStart,rows,ids(selections.awd));
+  }else await page.goto(japanDriveCatalogUrl('awd'),{waitUntil:'domcontentloaded'});
+  await both('awd','awd');const previous=page.url();
+  viewport=1280;phase='fwd_navigation';await page.setViewportSize({width:1280,height:1000});
+  const fwdStart=performance.now();await page.goto(japanDriveCatalogUrl('fwd',runtimeSha),{waitUntil:'domcontentloaded'});
+  if(pageFill){const rows=await waitForCorrectCards('fwd');timing('fwd','goto-to-correct-visible-cards',1280,japanDriveCatalogUrl('fwd',runtimeSha),fwdStart,rows,ids(selections.fwd));}
+  need(page.url()!==previous,'navigation');await both('fwd','fwd');phase='back_navigation';
+  const backStart=performance.now();await page.goBack({waitUntil:'domcontentloaded'});need(page.url()===previous,'back');
+  if(pageFill){const rows=await waitForCorrectCards('awd');timing('back','history-back-to-correct-visible-cards',1280,japanDriveCatalogUrl('awd',runtimeSha),backStart,rows,ids(selections.awd));}
+  await both('back','awd');
   if(countFix){
    phase='awd_append';viewport=1280;
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first(),more=page.locator('a.ac-catalog-more[href]').first();
    need(selections.awd.items.length===24&&selections.awd.hasMore===true,'continuation_initial');
    const moreUrl=new URL(await more.getAttribute('href'),ORIGIN),cursor=moreUrl.searchParams.get('after');
-   need(japanDriveFilterUrlMatches(moreUrl,'awd',{page:2})&&Boolean(cursor),'continuation_query');
+   need(japanDriveFilterUrlMatches(moreUrl,'awd',{page:2,runtimeSha})&&Boolean(cursor),'continuation_query');
    const responsePromise=page.waitForResponse(response=>{
     const url=new URL(response.url()),params=url.searchParams;
     return url.origin===ORIGIN&&url.pathname==='/api/catalog/search'&&params.get('market')==='japan'
      &&params.get('drive')==='awd'&&params.get('page')==='2'&&params.get('after')===cursor;
    },{timeout:Math.min(90000,Math.max(1,deadline-Date.now()))});
-   const [response]=await Promise.all([responsePromise,more.click()]);
+   const appendStart=performance.now(),[response]=await Promise.all([responsePromise,more.click()]);
    const requested=new URL(response.url()).searchParams;
    need(response.status()===200&&/^application\/json(?:;|$)/i.test(response.headers()['content-type']||'')
-    &&response.request().method()==='GET'&&requested.get('city')===CITY&&requested.get('sort')==='totalRub'
+    &&response.request().method()==='GET'&&requested.get('city')===CITY&&(pageFill?!requested.has('sort'):requested.get('sort')==='totalRub')
     &&[...requested.keys()].every(key=>['market','drive','sort','city','page','after','marketPage','pageSize'].includes(key))
-    &&['market','drive','sort','city','page','after'].every(key=>requested.getAll(key).length===1)
+    &&['market','drive','city','page','after',...(pageFill?[]:['sort'])].every(key=>requested.getAll(key).length===1)
     &&(!requested.has('pageSize')||requested.get('pageSize')==='24')&&requested.get('marketPage')==='1','continuation_response');
    const raw=await response.body();need(raw.length>0&&raw.length<=MAX_BYTES,'response_size');
    const next=checkedJapanDriveSearch(JSON.parse(raw),'awd',{runtimeSha,page:2});
@@ -199,8 +291,9 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    const expected=[...ids(selections.awd),...ids(next)],hrefs=await list.locator('article.ac-catalog-card').evaluateAll(nodes=>nodes.map(node=>node.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));
    need(hrefs.length===48&&new Set(expected).size===48,'continuation_cards');
    const actual=hrefs.map((href,i)=>checkedJapanSharedLinksCardHref(href,expected[i]));need(same(actual,expected),'continuation_prefix');
+   if(pageFill)timing('append','show-more-click-to-correct-visible-cards',1280,japanDriveCatalogUrl('awd',runtimeSha),appendStart,48,actual);
    const third=new URL(await more.getAttribute('href'),ORIGIN);
-   need(japanDriveFilterUrlMatches(page.url(),'awd')&&japanDriveFilterUrlMatches(third,'awd',{page:3})&&third.searchParams.get('after')===next.nextCursor,'continuation_cursor');
+   need(japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&japanDriveFilterUrlMatches(third,'awd',{page:3,runtimeSha})&&third.searchParams.get('after')===next.nextCursor,'continuation_cursor');
    const driveCount=await countAndIcons(list,'awd',48);
    need(pageErrors===0,'page');
    report.continuation={drive:'awd',width:1280,clicked:true,firstRows:24,rows:48,uniqueIds:48,
@@ -208,10 +301,11 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
     retainedPrefix:true,apiPage:2,apiRows:24,nextPage:3,queryPreserved:true,cursorMatched:true,total:null,sourceScopeComplete:true,...driveCount};
    report.driveCountIconPassed=true;report.driveContinuationPassed=true;
   }
+  if(pageFill){await Promise.all([...sourceChecks]);need(!sourceRefused,'visitor_restricted');report.ownerScenarioPassed=true;}
   await context.close();phase='final_health';await health();need(!budgetExceeded,'budget');
   for(const key of JAPAN_DRIVE_LIVE_FLAGS)report[key]=true;report.passed=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   need(japanDriveLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report');return report;
- }catch(error){report.failureDiagnostic=japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
+ }catch(error){if(sourceRefused)error=Error('japan_drive_live_visitor_restricted');report.failureDiagnostic=japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
  }finally{clearTimeout(timer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   if(environment.OUTPUT)await fs.writeFile(environment.OUTPUT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});}
 }

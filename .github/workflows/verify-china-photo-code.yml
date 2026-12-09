@@ -38,6 +38,7 @@ on:
       - tests/catalog-next-georgia-provider-reference-gc.test.mjs
       - tests/catalog-next-georgia-code-release.test.mjs
       - tests/catalog-next-georgia-release-host.test.py
+      - tests/catalog-next-japan-drive-page-fill-host.test.py
       - tests/catalog-next-georgia-live-runtime.check.mjs
       - tests/catalog-next-georgia-live-flow-runtime.check.mjs
       - .github/operations/catalog-next/georgia-code-serving-plan.json
@@ -200,6 +201,7 @@ jobs:
           python3 -I -B tests/catalog-next-green-release-host.test.py
           python3 -I -B tests/catalog-next-georgia-release-host.test.py
           python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
+          python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py
       - name: Checkout and verify the exact isolated code candidate
         run: |
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
@@ -212,6 +214,7 @@ jobs:
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
           import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
           import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
           import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
           import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
@@ -231,7 +234,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_count_required=' + isJapanDriveCountProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_count_required=' + (isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_page_fill_required=' + isJapanDrivePageFillProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_gallery_required=' + isGeorgiaGalleryProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
@@ -319,6 +323,51 @@ jobs:
           const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
           const proof=await readJapanDriveCountFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
           await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-count-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Prepare Next optional tracing peer for offline page-fill browser test
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+      - name: Verify ordinary Japan page filling on the exact candidate before host contact
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        run: |
+          set -euo pipefail
+          PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
+          if [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' || "${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}" == 'true' ]]; then
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
+          else
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"
+          fi
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanPaginationFixture} from './scripts/catalog-next/japan-pagination-fixture.mjs';
+          import {japanPowerOrderRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
+          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          await readJapanPaginationFixture(process.env.RUNNER_TEMP + '/japan-pagination24-browser-report.json',
+            {requirePowerOrder: japanPowerOrderRequired(plan)||isJapanDrivePageFillProfile(plan)});
+          JS
+      - name: Verify Japan neutral recovery on the exact page-fill candidate
+        if: steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        run: |
+          set -euo pipefail
+          PAGE_FILL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PAGE_FILL_SHA"
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDrivePageFillFixtures} from './scripts/catalog-next/japan-drive-page-fill-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDrivePageFillFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan,
+            paginationReportPath:process.env.RUNNER_TEMP+'/japan-pagination24-browser-report.json'});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-page-fill-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved Georgia recommendations with real components
         if: steps.photo_scope.outputs.georgia_recommendations_required == 'true'
@@ -552,13 +601,6 @@ jobs:
       # The isolated Chromium fixture uses esbuild against Next's optional tracer.
       # npm ci intentionally does not install that peer; add it only under the
       # runner's ignored node_modules, never to the pinned runtime Git tree.
-      - name: Prepare Next optional tracing peer for offline page-fill browser test
-        run: |
-          set -euo pipefail
-          mkdir -p node_modules/@opentelemetry/api
-          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
-          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
-          node -e "require.resolve('@opentelemetry/api')"
       - name: Verify complete Green observer flow on the exact B4 runtime
         if: steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
         timeout-minutes: 10
@@ -569,26 +611,6 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           GREEN_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/green-live-runtime-flow.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-green-live-runtime.check.mjs "$GREEN_RUNTIME_ROOT"
           node --import tsx tests/catalog-next-green-live-browser.check.mjs "$GREEN_RUNTIME_ROOT" "$RUNNER_TEMP/green-live-runtime-browser"
-      - name: Verify ordinary Japan page filling on the exact candidate before host contact
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
-        run: |
-          set -euo pipefail
-          PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
-          cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
-          if [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' ]]; then
-            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
-          else
-            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"
-          fi
-          cd "$GITHUB_WORKSPACE"
-          node --input-type=module <<'JS'
-          import fs from 'node:fs/promises';
-          import {readJapanPaginationFixture} from './scripts/catalog-next/japan-pagination-fixture.mjs';
-          import {japanPowerOrderRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
-          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
-          await readJapanPaginationFixture(process.env.RUNNER_TEMP + '/japan-pagination24-browser-report.json',
-            {requirePowerOrder: japanPowerOrderRequired(plan)});
-          JS
       - name: Verify numeric-only count, append, home and mobile flows on the exact runtime
         if: steps.photo_scope.outputs.numeric_count_ui_required == 'true'
         env:
@@ -1090,6 +1112,19 @@ jobs:
           path: |
             ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive-count/*
             ${{ runner.temp }}/japan-drive-count-fixtures.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Japan page-fill and neutral recovery evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-page-fill-code-evidence
+          path: |
+            ${{ runner.temp }}/japan-pagination24-browser-report.json
+            ${{ runner.temp }}/japan-drive-page-fill-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/ajes-pagination/*
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-resilience/*
           if-no-files-found: error
           retention-days: 14
       - name: Upload Japan shared-links code evidence

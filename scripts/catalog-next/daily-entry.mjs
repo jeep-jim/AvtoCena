@@ -1,3 +1,4 @@
+import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN} from './japan-drive-count-code-scope.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_RETAINED_SERVING_PLAN} from './georgia-gallery-code-scope.mjs';
 import {isGeorgiaRecommendationsProfile,GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN} from './georgia-recommendations-code-scope.mjs';
@@ -127,9 +128,13 @@ export async function readChinaDailyPlans(root = ROOT) {
   const gallery=isGeorgiaGalleryProfile(codePlan);
   if(gallery)need(isGeorgiaRecommendationsProfile(GEORGIA_GALLERY_RETAINED_SERVING_PLAN)
     &&codePlan.retainedRuntime===GEORGIA_GALLERY_RETAINED_SERVING_PLAN.runtimeSha,'georgia_gallery_predecessor');
-  const driveCount=isJapanDriveCountProfile(codePlan);
+  const drivePageFill=isJapanDrivePageFillProfile(codePlan);
+  if(drivePageFill)need(isJapanDriveCountProfile(JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN)
+    &&codePlan.retainedRuntime===JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN.runtimeSha,'japan_drive_page_fill_predecessor');
+  const driveCountPlan=drivePageFill?JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN:codePlan;
+  const driveCount=isJapanDriveCountProfile(driveCountPlan);
   if(driveCount)need(isJapanDriveProfile(JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN)
-    &&codePlan.retainedRuntime===JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN.runtimeSha,'japan_drive_count_predecessor');
+    &&driveCountPlan.retainedRuntime===JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN.runtimeSha,'japan_drive_count_predecessor');
   const drivePlan=driveCount?JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN:gallery?GEORGIA_GALLERY_RETAINED_SERVING_PLAN:codePlan;
   const japanDrive=isJapanDriveProfile(drivePlan);
   if(japanDrive)need(isGeorgiaRecommendationsProfile(JAPAN_DRIVE_RETAINED_SERVING_PLAN)
@@ -212,6 +217,7 @@ export async function readChinaDailyPlans(root = ROOT) {
     ...(recommendations ? [GEORGIA_RECOMMENDATIONS_RETAINED_SERVING_PLAN] : []),
     ...(japanDrive ? [JAPAN_DRIVE_RETAINED_SERVING_PLAN] : []),
     ...(driveCount ? [JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN] : []),
+    ...(drivePageFill ? [JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN] : []),
     ...(gallery ? [GEORGIA_GALLERY_RETAINED_SERVING_PLAN] : [])];
   need(pricingPlan.version === 1 && pricingPlan.market === 'china' && pricingPlan.minimumYear === 2014
     && [pricingPlan.runtimeSha, pricingPlan.runtimeTree, pricingPlan.retainedRuntime].every(value => SHA.test(value ?? ''))

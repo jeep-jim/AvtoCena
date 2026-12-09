@@ -17,6 +17,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from '../scripts/catalog-next/japan-drive-code-scope.mjs';
 import {JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF,japanDriveCountBindingReady} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
+import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,japanDrivePageFillBindingReady} from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 
 const FILE=fileURLToPath(import.meta.url);
 const RELATIVE='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
@@ -38,7 +39,10 @@ async function checkedRuntime(runtime,market){
   const head=git('rev-parse','HEAD');
   const japan=JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF;
   const drive=JAPAN_DRIVE_EXACT_SOURCE_PROOF,recommendations=GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,count=JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF;
-  const pin=market==='georgia'&&japanDriveCountBindingReady()&&head===count.runtimeSha
+  const pageFill=JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF;
+  const pin=market==='georgia'&&japanDrivePageFillBindingReady()&&head===pageFill.runtimeSha
+    ?{...PINNED.georgiaFilter,revision:pageFill.runtimeSha,tree:pageFill.runtimeTree,parent:pageFill.retainedRuntime}
+    :market==='georgia'&&japanDriveCountBindingReady()&&head===count.runtimeSha
     ?{...PINNED.georgiaFilter,revision:count.runtimeSha,tree:count.runtimeTree,parent:count.retainedRuntime}
     :market==='georgia'&&japanDriveBindingReady()&&head===drive.runtimeSha
     ?{...PINNED.georgiaFilter,revision:drive.runtimeSha,tree:drive.runtimeTree,parent:drive.retainedRuntime}
