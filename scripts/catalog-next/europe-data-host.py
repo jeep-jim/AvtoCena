@@ -27,7 +27,7 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 # A new Europe feed is bound to one exact runtime by the reviewed controller.
 EUROPE_MODEL_SEARCH_RUNTIME = "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6"
 # Separate direct child of575; the bd4 count candidate remains a distinct historical chain.
-CATALOG_RECOVERY_RUNTIME = '9fee76163ae3208f1a45e5422f7cc8496bbbbfad'
+CATALOG_RECOVERY_RUNTIME = '1f4485dd59cd2ee1b47b9e3004c81e9114a4a4e8'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}

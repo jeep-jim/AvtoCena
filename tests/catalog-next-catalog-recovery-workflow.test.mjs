@@ -15,8 +15,8 @@ const speedExact=speed.EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF;
 const speedPlan={...parent,...Object.fromEntries(['retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'].map(key=>[key,speedExact[key]])),
  runtimeFiles:[...speed.EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS],pricingToServingFiles:[...speed.EUROPE_MODEL_SEARCH_SPEED_PRICING_FILES],
  pricingToServingDiffSha256:speed.EUROPE_MODEL_SEARCH_SPEED_PRICING_DIFF};
-function runSelector(source,value){
- const start=source.indexOf('        id: photo_scope\n');assert(start>=0);
+function runSelector(source,value,stepId='photo_scope'){
+ const start=source.indexOf('        id: '+stepId+'\n');assert(start>=0);
  const body=/node --input-type=module <<'JS'\n([\s\S]*?)^          JS$/m.exec(source.slice(start))?.[1];assert(body);
  // Actual workflow selector; only local plan IO and output capture are replaced.
  // Exact native profile/scope validators are not stubbed.
@@ -70,4 +70,24 @@ test('both workflows run saved reload, Europe controls and sanctions help before
   assert.match(scalar.text,/if: steps\.photo_scope\.outputs\.japan_drive_scalar_count_required == 'true'/);
   assert.doesNotMatch(scalar.text,/continue-on-error|\|\| true/);
  }
+});
+
+test('parallel sanctions feedback runs only the exact recovery source and cannot replace the full required job',()=>{
+ const source=workflows['verify-china-photo-code.yml'];
+ const begin=source.indexOf('\n  sanctions_fixture:\n'),end=source.indexOf('\n  verify:\n');assert(begin>=0&&end>begin);
+ const focused=source.slice(begin,end),full=source.slice(end);
+ assert.doesNotMatch(focused,/secrets\.|environment:|--run|code-entry|continue-on-error|\|\| true/);
+ assert.doesNotMatch(full,/needs:\s*sanctions_fixture/);
+ assert.match(full,/node --import tsx --import \.\/tests\/helpers\/offline-fetch\.mjs --test tests\/catalog-next-\*\.test\.mjs/);
+ assert(focused.includes('actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683'));
+ assert(focused.includes('actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'));
+ assert(focused.includes("assert.equal(git(['rev-parse','HEAD^{tree}']),process.env.RECOVERY_RUNTIME_TREE)"));
+ assert(focused.includes('node --import tsx tests/browser/japan-sanctions-filter.mjs'));
+ for(const candidate of [plan,speedPlan,oldPlan,parent]){
+  const result=runSelector(source,candidate,'recovery_scope');assert.equal(result.status,0,result.stderr||result.stdout);
+  assert.equal(result.outputs.catalog_recovery_required,String(candidate===plan));
+  if(candidate===plan)assert.deepEqual(result.outputs,{catalog_recovery_required:'true',runtime_sha:plan.runtimeSha,runtime_tree:plan.runtimeTree});
+  else assert.deepEqual(result.outputs,{catalog_recovery_required:'false'});
+ }
+ assert.notEqual(runSelector(source,{...plan,runtimeFiles:[]},'recovery_scope').status,0);
 });

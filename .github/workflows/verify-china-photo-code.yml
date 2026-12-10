@@ -182,6 +182,86 @@ concurrency:
   group: verify-china-photo-code
   cancel-in-progress: false
 jobs:
+  sanctions_fixture:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Select only the exact catalog recovery fixture
+        id: recovery_scope
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {isCatalogRecoveryProfile,CATALOG_RECOVERY_RUNTIME} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+          const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
+          const required=isCatalogRecoveryProfile(plan);
+          if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME&&!required)throw Error('catalog_recovery_profile');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'catalog_recovery_required='+required+'\n');
+          if(required){
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'runtime_sha='+plan.runtimeSha+'\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'runtime_tree='+plan.runtimeTree+'\n');
+          }
+          JS
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        with:
+          ref: ${{ steps.recovery_scope.outputs.runtime_sha }}
+          path: catalog-recovery-native
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the focused fixture checkout identity
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        env:
+          RECOVERY_RUNTIME_SHA: ${{ steps.recovery_scope.outputs.runtime_sha }}
+          RECOVERY_RUNTIME_TREE: ${{ steps.recovery_scope.outputs.runtime_tree }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git(['rev-parse','HEAD']),process.env.RECOVERY_RUNTIME_SHA);
+          assert.equal(git(['rev-parse','HEAD^{tree}']),process.env.RECOVERY_RUNTIME_TREE);
+          git(['diff','--quiet','--no-ext-diff','HEAD','--']);
+          JS
+      - name: Install the exact focused runtime dependencies
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        run: npm ci --no-audit --no-fund
+      - name: Prepare Chromium for the focused sanctions fixture
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Verify sanctions checkbox and help independently of the full gate
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        run: |
+          set -euo pipefail
+          node --import tsx tests/browser/japan-sanctions-filter.mjs
+      - name: Keep focused sanctions fixture evidence
+        if: always() && steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-recovery-sanctions-fast-evidence
+          path: |
+            catalog-recovery-native/artifacts/japan-sanctions-filter/results.json
+            catalog-recovery-native/artifacts/japan-sanctions-filter/*.png
+          if-no-files-found: error
+          retention-days: 14
   verify:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
