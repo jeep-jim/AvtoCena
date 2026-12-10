@@ -19,6 +19,8 @@ export function CatalogEditorialEditor({offerId,originalTitle,initial=null,avail
  const [price,setPrice]=useState(''),[currency,setCurrency]=useState(sourceCurrency||'CNY'),[priceChanged,setPriceChanged]=useState(false),[priceReset,setPriceReset]=useState(false);
  const [photoUrl,setPhotoUrl]=useState(''),[urlOpen,setUrlOpen]=useState(false);
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
+ const incomingVersion=useRef(initial?.version||null);
+ useEffect(()=>{if(!open&&!busy&&incomingVersion.current!==(initial?.version||null)){incomingVersion.current=initial?.version||null;setEntry(initial);}},[initial?.version,open,busy]);
  const gallery=photos??sourcePhotos.slice(0,30);
  function move(from:number,to:number){if(busy||from===to||to<0||to>=gallery.length)return;const next=[...gallery];next.splice(to,0,next.splice(from,1)[0]);setPhotos(next);}
  function begin(){setPrice(String(entry?.sellerPrice?.amount??sourcePrice??''));setCurrency(entry?.sellerPrice?.currency||sourceCurrency||'CNY');setPriceChanged(false);setPriceReset(false);setTitle(entry?.title||'');setPhotos(entry?.photos||null);setStatus(entry?.status||'visible');setReason(entry?.reason||'');setSpecifications(entry?.specifications||{});setPhotoUrl('');setUrlOpen(false);setError('');setOpen(true);}
@@ -76,7 +78,7 @@ export function CatalogEditorialEditor({offerId,originalTitle,initial=null,avail
      <label className="text-sm font-bold">Стоимость<input aria-label="Цена продавца" inputMode="decimal" value={price} maxLength={24} onChange={e=>{setPrice(e.target.value);setPriceChanged(true);setPriceReset(false);}} className="mt-1 w-full rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-2 font-normal"/></label>
      <label className="text-sm font-bold">Валюта<select aria-label="Валюта" value={currency} onChange={e=>{setCurrency(e.target.value);setPriceChanged(true);setPriceReset(false);}} className="mt-1 w-full rounded-xl border border-[var(--ac-border)] bg-[var(--ac-surface-2)] p-2 font-normal">{editorialPriceCurrencies.map(code=><option key={code} value={code}>{code}</option>)}</select></label>
     </div>
-    <p className="mt-2 text-xs text-[var(--ac-muted)]">Укажите полную сумму из объявления продавца. Итог пересчитается с действующими настройками. Ручная цена сохранится при обновлении объявлений.</p>
+    <p className="mt-2 text-xs text-[var(--ac-muted)]">Укажите полную сумму из объявления продавца. После изменения цены выполните расчёт в блоке параметров автомобиля. Ручная цена сохранится при обновлении объявлений.</p>
     <button type="button" className={`${button} mt-2`} disabled={busy||(!entry?.sellerPrice&&!priceChanged)} onClick={()=>{setPrice(String(sourcePrice??''));setCurrency(sourceCurrency||'CNY');setPriceChanged(true);setPriceReset(true);}}>Вернуть цену из источника</button>
    </fieldset>
    <fieldset className="mt-4" disabled={busy}><legend className="text-sm font-bold">Характеристики объявления</legend>

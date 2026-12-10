@@ -1,5 +1,6 @@
 "use client";
 import {CatalogChassisSelect} from "./CatalogChassisSelect";
+import {JapanSanctionsCheckbox} from "./JapanSanctionsCheckbox";
 import {changedJapanChassisScope} from "@/lib/catalog/japan-chassis-options";
 import {CatalogFilterIcon} from "./CatalogFilterIcon";
 import {CatalogFilterPending} from './CatalogFilterPending';
@@ -68,6 +69,7 @@ type FilterDraft = {
   fuel: string;
   drive: string;
   powerTo: string;
+  hideSanctioned: string;
   auctionGrade: string;
   chassis:string;
   frameNumber:string;
@@ -176,6 +178,7 @@ function draftFromInitial(initial: Record<string, string>): FilterDraft {
     mileageFrom: initial.mileageFrom || "", mileageTo: initial.mileageTo || "", engineFrom: initial.engineFrom || "", engineTo: initial.engineTo || "",
     auctionGrade: initial.market === "japan" ? auctionGradeSelections(initial.auctionGrade).join("|") : "",
     fuel: filterSelections(initial.fuel || "").flatMap(value=>value === "electrified" ? ["electric", "hybrid"] : [value]).join("|"), drive: initial.drive || "", powerTo: initial.powerTo || "",
+    hideSanctioned: initial.market === "japan" && initial.stock !== "green" && initial.hideSanctioned === "1" ? "1" : "",
   };
 }
 function initialSort(sort: string): { key: SortKey; direction: SortDir } {
@@ -196,6 +199,7 @@ function catalogQuery(draft: FilterDraft, sortKey: SortKey, sortDirection: SortD
   add("budgetFrom", draft.budgetFrom); add("budget", draft.budget);
   add("mileageFrom", draft.mileageFrom); add("mileageTo", draft.mileageTo);
   add("engineFrom", draft.engineFrom); add("engineTo", draft.engineTo); add("powerTo", draft.powerTo);
+  if (draft.market === "japan" && draft.stock !== "green" && draft.hideSanctioned === "1") add("hideSanctioned", "1");
   const sort = sortParam(sortKey, sortDirection);
   if (sort) params.set("sort", sort);
   return params.toString();
@@ -325,6 +329,7 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
         <div className="min-w-0 space-y-2.5">
           <DualRange title="Объём двигателя" fromName="engineFrom" toName="engineTo" fromValue={draft.engineFrom} toValue={draft.engineTo} min={0} max={8_000} step={100} unit=" см³" onChange={(from, to) => { setField("engineFrom", from); setField("engineTo", to); }} />
           <PowerLimitCheckbox sourcePower={draft.stock === "green"} checked={draft.powerTo === "160"} onChange={(checked) => setField("powerTo", checked ? "160" : "")} />
+          {draft.market === "japan" && draft.stock !== "green" ? <JapanSanctionsCheckbox checked={draft.hideSanctioned === "1"} onChange={checked => setField("hideSanctioned", checked ? "1" : "")} /> : null}
         </div>
       </div>
     </div>
@@ -372,7 +377,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const initialSortState = useMemo(() => initialSort(initial.sort || ""), [initial.sort]);
   const [sortKey, setSortKey] = useState<SortKey>(initialSortState.key);
   const [sortDirection, setSortDirection] = useState<SortDir>(initialSortState.direction);
-  const hasAdvancedValue = Boolean(initial.advanced === "1" || initial.color || initial.frameNumber || initial.chassis || initial.lotNumber || initial.auctionGrade || initial.bodyType || initial.transmission || initial.yearFrom || initial.yearTo || initial.budgetFrom || initial.budget || initial.budgetTo || initial.mileageFrom || initial.mileageTo || initial.engineFrom || initial.engineTo || (initial.fuel && initial.fuel !== "electric") || initial.drive);
+  const hasAdvancedValue = Boolean(initial.advanced === "1" || initial.hideSanctioned === "1" || initial.color || initial.frameNumber || initial.chassis || initial.lotNumber || initial.auctionGrade || initial.bodyType || initial.transmission || initial.yearFrom || initial.yearTo || initial.budgetFrom || initial.budget || initial.budgetTo || initial.mileageFrom || initial.mileageTo || initial.engineFrom || initial.engineTo || (initial.fuel && initial.fuel !== "electric") || initial.drive);
   const disclosureScope=JSON.stringify([dealer?.id||"public",Boolean(dealer?.preview)]);
   const {expanded,setExpanded,mobileOpen,setMobileOpen}=useCatalogFilterDisclosure(disclosureScope,hasAdvancedValue);
   const acknowledgedQuery = useRef(catalogQuery(draftFromInitial(initial), initialSortState.key, initialSortState.direction));
@@ -435,7 +440,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     const scrollY = window.scrollY;
     const releaseAnchor=lockFilterScrollAnchor();
     const saved = { overflow: body.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width, htmlOverflow: html.style.overflow, scrollBehavior: html.style.scrollBehavior };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).at(-1)?.classList.contains('ac-mobile-filter-sheet')) setMobileOpen(false); };
     // Fixed body also stops background scrolling in mobile Safari.
     body.style.overflow = "hidden";
     body.style.position = "fixed";
@@ -493,7 +498,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
   useEffect(() => {
     if (!draft.make) return;
     const allowed = new Set(makeOptions.map((option) => option.value).filter(Boolean));
@@ -519,6 +524,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     if (draft.fuel) rows.push({ key: "fuel", label: optionLabel(fuels, draft.fuel) });
     if (draft.drive) rows.push({ key: "drive", label: optionLabel(drives, draft.drive) });
     if (draft.powerTo === "160") rows.push({ key: "powerTo", label: "До 160 л.с." });
+    if (draft.market === "japan" && draft.stock !== "green" && draft.hideSanctioned === "1") rows.push({key: "hideSanctioned", label: "Скрыть санкционные"});
     if (draft.yearFrom || draft.yearTo) rows.push({ key: "year", label: `Год ${draft.yearFrom ? `от ${draft.yearFrom}` : ""}${draft.yearFrom && draft.yearTo ? " · " : ""}${draft.yearTo ? `до ${draft.yearTo}` : ""}`.trim() });
     if (draft.budgetFrom || draft.budget) rows.push({ key: "budget", label: `Цена ${draft.budgetFrom ? `от ${formatNumber(Number(draft.budgetFrom))} ₽` : ""}${draft.budgetFrom && draft.budget ? " · " : ""}${draft.budget ? `до ${formatNumber(Number(draft.budget))} ₽` : ""}`.trim() });
     if (draft.mileageFrom || draft.mileageTo) rows.push({ key: "mileage", label: `Пробег ${draft.mileageFrom ? `от ${formatNumber(Number(draft.mileageFrom))}` : ""}${draft.mileageFrom && draft.mileageTo ? " · " : ""}${draft.mileageTo ? `до ${formatNumber(Number(draft.mileageTo))} км` : ""}`.trim() });
