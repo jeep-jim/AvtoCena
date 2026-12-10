@@ -1,0 +1,25 @@
+name: Verify calendar boundaries in the serving application inputs
+on:
+  push:
+    branches: [verify/age-cutovers-20261210]
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 2977e592e20c24b6ed9ce262c0cf397dd2f00cae
+      - name: Verify pinned native tree and collect tracked source modules for isolated local tests
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = 9f510a7f6dbff734aa6d34d47d7c366b7434b42a
+          git archive --format=tar.gz -o calendar.tar.gz HEAD -- 'apps/web/**/*.ts' 'apps/web/**/*.tsx' 'apps/web/**/*.mjs' 'packages/engine/src' 'tests/*.ts' 'tests/*.mjs' package.json apps/web/tsconfig.json packages/engine/tsconfig.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: calendar-tests
+          retention-days: 1
+          path: calendar.tar.gz
