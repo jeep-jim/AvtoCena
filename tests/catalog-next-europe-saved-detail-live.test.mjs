@@ -10,6 +10,7 @@ import {europeLocalLiveAcceptancePassed,EUROPE_MODEL_SEARCH_LIVE_QUERIES}
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_TIMING_POLICY} from '../scripts/catalog-next/europe-local-code-scope.mjs';
 import {CATALOG_RECOVERY_RUNTIME} from '../scripts/catalog-next/catalog-recovery-code-scope.mjs';
 import {EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from '../scripts/catalog-next/europe-model-search-speed-code-scope.mjs';
+import {plan as brandModelPlan} from './helpers/catalog-brand-model-fixture.mjs';
 
 const CITY='Новокузнецк',car={id:'a'.repeat(24),paidMobilede:true,totalRub:2000000,galleryImageCount:14};
 const fields=['year','productionMonth','productionDay','customsCalculationDate','fuel','engineCc','powerHp','powerKw',
@@ -179,13 +180,19 @@ test('the added live proof is mandatory for recovery and does not alter historic
     recommendationsRequired:true,recommendationsPassed:true,recommendationCounts:{sameModel:4,marketRows:4,crossMarketGroups:0,crossMarketRows:0,marketTotal:48,partial:false}};
   assert.equal(europeLocalLiveAcceptancePassed(value,binding),false);
   const complete={...value,...report()};assert.equal(europeLocalLiveAcceptancePassed(complete,binding),true);
+  const childBinding={...brandModelPlan,...binding,runtimeSha:brandModelPlan.runtimeSha};
+  const childMissing={...value,release:brandModelPlan.runtimeSha},childComplete={...complete,release:brandModelPlan.runtimeSha};
+  assert.equal(europeLocalLiveAcceptancePassed(childMissing,childBinding),false);
+  assert.equal(europeLocalLiveAcceptancePassed(childComplete,childBinding),true);
+  for(const key of ['modelSearchPassed','recommendationsPassed'])
+    assert.equal(europeLocalLiveAcceptancePassed({...childComplete,[key]:false},childBinding),false,key);
   assert.equal(europeLocalLiveAcceptancePassed({...value,release:EUROPE_MODEL_SEARCH_SPEED_RUNTIME},
     {...binding,runtimeSha:EUROPE_MODEL_SEARCH_SPEED_RUNTIME}),true);
   const script=String.raw`import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 v=json.load(sys.stdin);print(json.dumps([bool(m.europe_live_passed(report,plan,plan['oracleSha256'])) for report,plan in v]))`;
   const result=spawnSync('python3',['-I','-B','-c',script,fileURLToPath(new URL('../scripts/catalog-next/release-host.py',import.meta.url))],
-    {encoding:'utf8',timeout:20000,input:JSON.stringify([[value,binding],[complete,binding],
+    {encoding:'utf8',timeout:20000,input:JSON.stringify([[value,binding],[complete,binding],[childMissing,childBinding],[childComplete,childBinding],
       [{...value,release:EUROPE_MODEL_SEARCH_SPEED_RUNTIME},{...binding,runtimeSha:EUROPE_MODEL_SEARCH_SPEED_RUNTIME}]])});
-  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,true,true]);
+  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),[false,true,false,true,true]);
 });

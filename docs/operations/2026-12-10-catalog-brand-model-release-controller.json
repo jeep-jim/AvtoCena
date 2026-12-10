@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "kind": "catalog-brand-model-controller-preparation-v1",
+  "checkedAt": "2026-12-10T14:38:12.656489+07:00",
+  "controllerBase": "0a1a8f820c35503e1fe3e559962a469492d3d7eb",
+  "native": {
+    "version": 1,
+    "kind": "catalog-brand-model-source-v1",
+    "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+    "runtimeSha": "3ea6a2d5fbadc3fba6f10f09817f456062408d05",
+    "runtimeTree": "ac8e01181c5b4376399a213e2f42873e78002ffc",
+    "runtimeDiffSha256": "998b3cc7dd4c461144647e9e921eb2bccef47ba28891f6bace2f03c4da07a2de",
+    "manifestSha256": "8a35ae210354d7c94e1d3636c377d6cea39cbe51824394fbab8812362f9f164d",
+    "files": 20
+  },
+  "profile": {
+    "codeScope": "catalog-europe-local-v1",
+    "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+    "retainedPlan": "scripts/catalog-next/catalog-brand-model-retained-plan.json",
+    "sourceReady": true,
+    "releaseReady": false,
+    "retainedImage": null,
+    "countAcceptance": "absent"
+  },
+  "reviewedChange": {
+    "nativeFiles": 20,
+    "fixtureSourceHashes": 17,
+    "protectedPricingDelta": [
+      "scripts/catalog-next/korea-query-semantics.mjs"
+    ],
+    "inverseEdits": 3,
+    "restored4fSha256": "5bce0c19ab94854606134d0b3e949c62ad03fffc550edfb055527c6b685e5d1b",
+    "parentProjection": "Full4f source and pricing proof, recursively retaining575 and earlier reviewed Europe/Japan proof."
+  },
+  "localChecks": {
+    "javascript": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "--import",
+        "./tests/helpers/offline-fetch.mjs",
+        "--test",
+        "--test-reporter=tap",
+        "tests/catalog-next-catalog-brand-model-code.test.mjs",
+        "tests/catalog-next-catalog-brand-model-pricing.test.mjs",
+        "tests/catalog-next-catalog-brand-model-browser.test.mjs",
+        "tests/catalog-next-catalog-brand-model-workflow.test.mjs",
+        "tests/catalog-next-catalog-recovery-code.test.mjs",
+        "tests/catalog-next-catalog-recovery-workflow.test.mjs",
+        "tests/catalog-next-europe-saved-detail-live.test.mjs"
+      ],
+      "logSha256": "20e0a617ecf18ed4f8cf37c08ad7a20235d05be0fb8f89495561e6336a5c9919"
+    },
+    "python": {
+      "newPassed": 9,
+      "historicalPassed": 13,
+      "failed": 0,
+      "newLogSha256": "e66033307692b0db8ecf8fc2c6d5ad4ce68d931fea1c615ba143c763f1b72507",
+      "historicalLogSha256": "b9a67d2c6aef72e481be2b37e40b427d471cd88d991b3c712b55fc607146473b"
+    },
+    "actualGitSourceAndPricing": {
+      "passed": true,
+      "gitReads": 3747,
+      "lazyFetch": false,
+      "proofSha256": "521b8b7a5728e2d46ee021efb3b357ee0072f434e7b81ed502d669b9706aa9d9"
+    },
+    "syntaxFiles": 37,
+    "workflowYamlParsed": true
+  },
+  "requiredCiBrowser": {
+    "localExecution": false,
+    "localBuildOnlyIsAcceptance": false,
+    "workflows": [
+      "verify-china-photo-code.yml",
+      "catalog-next-china-photo-release.yml"
+    ],
+    "nativeCommands": [
+      "node --import tsx tests/browser/catalog-brand-rail.mjs",
+      "node --import tsx tests/browser/model-suggestions.mjs"
+    ],
+    "railCases": 20,
+    "viewports": [
+      390,
+      1440
+    ],
+    "imageReceiptField": "catalogBrandModelFixtures",
+    "boundTo": [
+      "runtimeSha",
+      "runtimeTree",
+      "reviewedManifestSha256",
+      "17 exact source hashes",
+      "rail report digest",
+      "complete picker stdout digest",
+      "both Rio PNG digests"
+    ]
+  },
+  "retainedGates": [
+    "model-family search",
+    "Europe recommendations",
+    "saved parameter reload and all three saved detail states",
+    "actual Synced wrapper fixture",
+    "sanctions checkbox",
+    "unknown Japan count and24-to48 continuation",
+    "exact five data-cycle runtime chains"
+  ],
+  "scopeLimits": {
+    "newLiveRailJourney": false,
+    "newDeploymentMechanism": false,
+    "activeServingPlanChanged": false,
+    "providerCalls": 0,
+    "hostCalls": 0,
+    "storageCalls": 0,
+    "remoteWrites": false,
+    "mainChanged": false,
+    "countBindingsChanged": false
+  },
+  "remaining": [
+    "Bind the retained image only to actual accepted release139 evidence.",
+    "Publish a separately reviewed controller checkpoint and run required exact-source CI after the real image binding; root owns those actions.",
+    "Real Chrome rail and Rio picker runtime results and postacceptance public observations remain outstanding.",
+    "Dormant count remains disabled and must retain the Rio/Rail successor before any future activation."
+  ]
+}

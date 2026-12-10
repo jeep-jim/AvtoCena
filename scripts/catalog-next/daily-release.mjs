@@ -1,3 +1,5 @@
+import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';
+import {readCatalogBrandModelFixtures,catalogBrandModelFixtureProofPassed} from './catalog-brand-model-code-browser.mjs';
 import {isCatalogRecoveryProfile,checkedCatalogRecoveryAcceptedPredecessor} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,checkedEuropeModelSearchSpeedAcceptedPredecessor} from './europe-model-search-speed-code-scope.mjs';
 import {isEuropeModelSearchProfile,checkedEuropeModelSearchAcceptedPredecessor} from './europe-model-search-code-scope.mjs';
@@ -317,7 +319,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
     const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
-    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan));
+    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan)||isCatalogBrandModelProfile(servingPlan));
     const georgia = codeUpdate && isGeorgiaLocalProfile(servingPlan);
     const green = codeUpdate && isGreenLocalProfile(servingPlan);
     const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
@@ -344,11 +346,14 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         && candidate.pricingRuntimeSha === prior.current.pricingRuntimeSha && candidate.runtimeSha === servingPlan.runtimeSha
         && candidate.pricingRuntimeSha === pricingPlan.runtimeSha && candidate.generationId !== prior.current.generationId, 'retained_image');
     const guard = async () => { await assertAuthority(); await use.checkControl(); };
-    if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);
+    if(codeUpdate&&isCatalogBrandModelProfile(servingPlan))checkedCatalogBrandModelAcceptedPredecessor(prior.current);
+    else if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);
     else if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);
     else if(codeUpdate&&isEuropeModelSearchProfile(servingPlan))checkedEuropeModelSearchAcceptedPredecessor(prior.current);
     else if(japanPageFillEurope)checkedJapanDrivePageFillEuropeAcceptedPredecessor(prior.current);
-    await verifyRuntime(); await guard(); await use.health(prior.current.runtimeSha);
+    await verifyRuntime();
+    if(codeUpdate&&isCatalogBrandModelProfile(servingPlan))await readCatalogBrandModelFixtures({runtimeRoot:servingRoot,plan:servingPlan});
+    await guard(); await use.health(prior.current.runtimeSha);
     const temporary = await fs.realpath(runnerTemp), directory = await fs.mkdtemp(path.join(temporary, 'china-daily-release-'));
     let session, activated = false, closed = false, acceptedReceiptSha256;
     try {
@@ -422,6 +427,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
             && europeLocalFixtureProofPassed(imageReceipt.europeLocalFixtures,servingPlan), 'europe_image_scope');
           need(equal(await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.europeLocalFixtures), 'europe_fixture_binding');
         } else need(!Object.hasOwn(imageReceipt,'europeLocalReviewedSource') && !Object.hasOwn(imageReceipt,'europeLocalFixtures'), 'europe_image_scope');
+        if(isCatalogBrandModelProfile(servingPlan)){
+          need(catalogBrandModelFixtureProofPassed(imageReceipt.catalogBrandModelFixtures,servingPlan),'catalog_brand_model_image_scope');
+          need(equal(await readCatalogBrandModelFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.catalogBrandModelFixtures),'catalog_brand_model_fixture_binding');
+        }else need(!Object.hasOwn(imageReceipt,'catalogBrandModelFixtures'),'catalog_brand_model_image_scope');
         if(japanPageFillEurope){
           need(japanDrivePageFillEuropeFixtureProofPassed(imageReceipt.japanDrivePageFillEuropeFixtures,servingPlan),'japan_page_fill_europe_image_scope');
           need(equal(await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.japanDrivePageFillEuropeFixtures),'japan_page_fill_europe_fixture_binding');

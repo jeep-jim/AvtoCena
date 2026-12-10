@@ -1,3 +1,4 @@
+import {catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_RUNTIME} from './catalog-brand-model-code-scope.mjs';
 import {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
 export {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
 import {CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
@@ -114,6 +115,8 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && (binding.runtimeSha!==CATALOG_RECOVERY_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report)
         &&europeSavedDetailWitnessesPassed(report))
+      && (!(catalogBrandModelBindingReady()&&binding.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME)||europeModelSearchLiveProofPassed(report)
+        &&europeRecommendationsLiveProofPassed(report)&&europeSavedDetailWitnessesPassed(report))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_SPEED_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
         'identityPassed','readOnlyBrowserFence','generationPinnedPassed','allPhotosPassed'].every(key => report[key] === true)

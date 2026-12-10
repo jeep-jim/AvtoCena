@@ -1,3 +1,5 @@
+import {isCatalogBrandModelProfile} from './catalog-brand-model-code-scope.mjs';
+import {readCatalogBrandModelFixtures} from './catalog-brand-model-code-browser.mjs';
 import {isCatalogRecoveryProfile} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile} from './europe-model-search-speed-code-scope.mjs';
 import {isEuropeModelSearchProfile} from './europe-model-search-code-scope.mjs';
@@ -357,10 +359,12 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
   const europeLocalFixtures = isEuropeLocalProfile(plan) ? await readEuropeLocalFixtures({runtimeRoot,plan}) : null;
-  const japanDrivePageFillEuropeFixtures = (isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan)) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
+  const catalogBrandModelFixtures = isCatalogBrandModelProfile(plan) ? await readCatalogBrandModelFixtures({runtimeRoot,plan}) : null;
+  const japanDrivePageFillEuropeFixtures = (isCatalogBrandModelProfile(plan)||isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan)) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
   const georgiaLocalFixtures = isGeorgiaLocalProfile(plan) ? await readGeorgiaLocalFixtures({runtimeRoot,plan}) : null;
   const greenLocalFixtures = isGreenLocalProfile(plan) ? await readGreenLocalFixtures({runtimeRoot,plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {
+    if (catalogBrandModelFixtures) need(JSON.stringify(await readCatalogBrandModelFixtures({runtimeRoot,plan})) === JSON.stringify(catalogBrandModelFixtures), 'catalog_brand_model_fixture_changed');
     if (georgiaLocalFixtures) need(JSON.stringify(await readGeorgiaLocalFixtures({runtimeRoot,plan})) === JSON.stringify(georgiaLocalFixtures), 'georgia_fixture_changed');
     if (greenLocalFixtures) need(JSON.stringify(await readGreenLocalFixtures({runtimeRoot,plan})) === JSON.stringify(greenLocalFixtures), 'green_fixture_changed');
     if (uaeLocalFixtures) need(JSON.stringify(await readUaeLocalFixtures({runtimeRoot,plan})) === JSON.stringify(uaeLocalFixtures), 'uae_fixture_changed');
@@ -427,6 +431,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
       ...(koreaLocalFixtures ? {koreaLocalFixtures} : {}),
       ...(uaeLocalFixtures ? {uaeLocalFixtures} : {}),
       ...(europeLocalFixtures ? {europeLocalFixtures} : {}),
+      ...(catalogBrandModelFixtures ? {catalogBrandModelFixtures} : {}),
       ...(japanDrivePageFillEuropeFixtures ? {japanDrivePageFillEuropeFixtures} : {}),
       ...(georgiaLocalFixtures ? {georgiaLocalFixtures} : {}),
       ...(greenLocalFixtures ? {greenLocalFixtures} : {}),
