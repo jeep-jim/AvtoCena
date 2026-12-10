@@ -5,6 +5,8 @@ import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
 import {createHash} from 'node:crypto';
 import {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION,type AjesExactCountSummary} from './ajes-census';
 import {createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,type AjesSourceCountSummary} from './ajes-source-count';
+import {ajesGroupedCountEnabled} from './ajes-grouped-count-acceptance';
+import {ajesGroupedCountSelection,type AjesGroupedCountSummary} from './ajes-grouped-count-proof';
 import {captureAjesCountPricingContext} from './ajes-count-pricing-context';
 import {parseCatalogSort} from './catalog-sort';
 import {japanPreviewParameters} from './japan-preview-parameters';
@@ -55,7 +57,7 @@ const resolvedCatalogQuery=cache(async(key:string)=>{
  const {query,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));
  return {...await resolveAjesQueryModels(query,()=>readAjesDirectory({market:params.market,make:query.make})),makeDirectoryUnavailable};
 });
-type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary;
+type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary|AjesGroupedCountSummary;
 const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries:128,maxBytes:512*1024,ttlMs:30*60000,expiresAt:value=>Date.parse(value.observedAt)+30*60000,concurrency:2,
  shouldCache:value=>!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
@@ -87,6 +89,12 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   sourceQueryHash:createHash('sha256').update(sourceDefinition).digest('hex'),evidenceEpoch,sourceScopeComplete,directoryComplete};
  const cacheKey=countDigest([ajesRequestedCountQuery(params),sourceDefinition,evidenceEpoch,sourceScopeComplete,directoryComplete]);
  const ip=(await headers()).get('x-real-ip')||'';
+ if(ajesGroupedCountEnabled()&&ajesGroupedCountSelection(params)){
+  // One complete grouped response replaces the scalar for this supported
+  // selection. A refusal must not trigger another supplier count or page walk.
+  const {readAjesGroupedCountSummary}=await import('./ajes-grouped-count-runtime');
+  return readAjesGroupedCountSummary({params,snapshot,localEpoch:local,clientIp:ip,assertCurrent});
+ }
  const result=await selectionCounts.get(cacheKey,async()=>{
   // The ordinary reader already preserves exact requested COUNT responses with
   // their source date. It owns fresh reuse and permitted retained recovery; no

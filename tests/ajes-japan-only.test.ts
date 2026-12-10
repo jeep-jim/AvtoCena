@@ -103,6 +103,7 @@ test('retired AJ search returns 410 before all dependencies; Japanese search and
 
 test('public direct AJ IDs and retired queries stop before saved details, rates or request headers',async()=>{
  const api=await fixture('apps/web/lib/catalog/ajes-public.ts',{
+  './ajes-grouped-count-query':'export const isJapanGroupedCountQuery=()=>false;',
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
   './ajes-runtime':'export const ajesClient={read:()=>{throw Error("must not read supplier");}};',
   'next/headers':'export const headers=()=>{throw Error("must not read headers");};',
@@ -121,6 +122,7 @@ test('public direct AJ IDs and retired queries stop before saved details, rates 
 
 test('AJ catalog counts, facets and pages reject non-Japan before shortcuts or directory reads',async()=>{
  const api=await fixture('apps/web/lib/catalog/ajes-catalog.ts',{
+  './ajes-grouped-count-runtime':'export const readAjesGroupedCountSummary=()=>{throw Error("unexpected broad-AWD counter");};',
   'react':'export const cache=x=>x;',
   'next/headers':'export const headers=()=>{throw Error("unexpected headers");};',
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',

@@ -38,6 +38,13 @@ const expression=(value:string)=>new RegExp(value,'u');
 const expressions=Object.fromEntries(drives.map(value=>[value,expression(pattern(tokens[value]))])) as Record<Drive,RegExp>;
 const gradeExpressions=Object.fromEntries(drives.map(value=>[value,expression(pattern(gradeTokens[value]))])) as Record<Drive,RegExp>;
 const twoExpression=expression(twoPattern),negativeExpression=expression(negativePattern),conditionalExpression=expression(conditionalPattern);
+/** The COUNT projection shares these fixed rules; it cannot add caller patterns. */
+export function japanDriveCountRules(){
+ return {sourceCodes:Object.fromEntries(drives.map(key=>[key,[...sourceCodes[key]]])) as Record<Drive,string[]>,
+  text:Object.fromEntries(drives.map(key=>[key,expressions[key].source])) as Record<Drive,string>,
+  grade:Object.fromEntries(drives.map(key=>[key,gradeExpressions[key].source])) as Record<Drive,string>,
+  two:twoExpression.source,negative:negativeExpression.source,conditional:conditionalExpression.source};
+}
 type TextEvidence={drive?:Drive;twoWheel:boolean;blocked:boolean;overLimit:boolean};
 function evidence(values:unknown[],sourceFields:unknown[]=[]):TextEvidence{
  const bounded=new Map<string,boolean>();

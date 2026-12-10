@@ -85,6 +85,7 @@ function fixture(){
   normalizeJapanCatalogParams,readAjesScalarCount,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,
+  ajesGroupedCountEnabled:()=>false,
   AJES_CENSUS_PREDICATE_VERSION:'japan-admitted-census-zero-v2',
   assertAjesJapanMarket:(market:string)=>assert.equal(market,'japan'),
   assertCollectionEnabled:async()=>{if(!state.enabled)throw new SourceUnavailable('disabled');},

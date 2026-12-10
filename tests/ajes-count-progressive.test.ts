@@ -7,6 +7,7 @@ import * as census from '../apps/web/lib/catalog/ajes-census';
 import * as query from '../apps/web/lib/catalog/ajes-query';
 const require=createRequire(import.meta.url);
 const counterStubs:Record<string,string>={
+ './ajes-grouped-count-runtime':'export const readAjesGroupedCountSummary=()=>{throw Error("unexpected broad-AWD counter");};',
  './ajes-query':'export const {ajesCatalogQuery,ajesQuery,AjesFilterUnavailable,AjesInputError,AjesCursorRefreshRequired}=globalThis.__countFixture.query;',
  './ajes-census':'export const {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION}=globalThis.__countFixture.census;',
  './ajes-count-pricing-context':'export const captureAjesCountPricingContext=async()=>{throw Error("unexpected price-filter context");};',

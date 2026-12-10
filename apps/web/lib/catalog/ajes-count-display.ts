@@ -1,18 +1,23 @@
 import {formatCatalogCount} from './count-format';
 import type {AjesCountProof} from './ajes-census';
 import {isAjesSourceCountSummary,type AjesSourceCountProof} from './ajes-source-count';
+import {ajesGroupedCountSelection,isAjesGroupedCountSummary,type AjesGroupedCountProof} from './ajes-grouped-count-proof';
 
 export const AJES_COUNT_FRESH_MS=30*60_000;
 
-export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof;
+export type AjesCountSummary = {total:number; stale:boolean; observedAt:string; upperBound:boolean;countProof?:AjesCountProof|AjesGroupedCountProof;
  precision?:'source-upper-bound';selectionScope?:'source-candidates';sourceScopeComplete?:boolean;sourceCountProof?:AjesSourceCountProof};
 /** Drive is resolved after the source query. Its candidate COUNT does not
  * describe the selected drive, including when retained from an older render.
  * A complete, locally admitted count remains useful for this same selection. */
 export function ajesCountForSelection(summary:AjesCountSummary|null|undefined,selection:Record<string,unknown>|string):AjesCountSummary|null {
  let params:Record<string,unknown>;
- try{params=typeof selection==='string'?JSON.parse(selection):selection;}catch{return summary??null;}
- if(!params||typeof params!=='object'||Array.isArray(params))return summary??null;
+ try{params=typeof selection==='string'?JSON.parse(selection):selection;}catch{return summary?.countProof?.kind==='japan-admitted-grouped'?null:summary??null;}
+ if(!params||typeof params!=='object'||Array.isArray(params))return summary?.countProof?.kind==='japan-admitted-grouped'?null:summary??null;
+ if(summary?.countProof?.kind==='japan-admitted-grouped'){
+  const selected=ajesGroupedCountSelection(params);
+  return selected&&isAjesGroupedCountSummary(agedCount(summary),{selectionKey:JSON.stringify(selected)})?summary:null;
+ }
  const drive=String(Array.isArray(params.drive)?params.drive[0]??'':params.drive??'').trim();
  const hideSanctioned=String(Array.isArray(params.hideSanctioned)?params.hideSanctioned[0]??'':params.hideSanctioned??'').trim()==='1';
  if(params.market==='japan'&&params.stock!=='green'&&(drive||hideSanctioned)
@@ -34,6 +39,7 @@ function admittedCount(summary?:AjesCountSummary|null):summary is AjesCountSumma
  // Older completely exhausted pages also carry an exact count. When a census
  // proof is supplied, its coverage and admitted result must agree with it.
  const proof=summary.countProof;
+ if(proof?.kind==='japan-admitted-grouped')return isAjesGroupedCountSummary(summary);
  return proof===undefined||Boolean(proof)&&proof.version===1&&proof.kind==='japan-admitted-census'&&proof.complete===true
   &&proof.admittedTotal===summary.total&&proof.groupedTotal===proof.sourceTotal&&proof.sourceDistinctTotal===proof.sourceTotal
   &&[proof.sourceTotal,proof.knownTotal,proof.unknownTotal].every(value=>Number.isSafeInteger(value)&&value>=0)
