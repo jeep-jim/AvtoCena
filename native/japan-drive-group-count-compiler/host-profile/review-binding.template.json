@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "japan-drive-group-count-reviewed-program-v1",
+  "nativeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+  "nativeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+  "moduleCount": 127,
+  "sourceManifestSha256": "2e886f4109fca3d82baacd3689e785bdd8b251f5a61a077bce5c396ed76d822c",
+  "reviewedSourcesSha256": "cf76e53f341da58eb28748ed775d3c5ccefde0422a11eff50d04e3b71efaca9e",
+  "profileSha256": "c5efe73c646bf1e8610c98b09ad93e02f4e767305f95bd2838c93d8e03b36660",
+  "programSha256": "5ea999c24a8d3a0c25a5aa621ba1a754658a3dd9edd1268d549f237e877e2f21",
+  "hostProgramSha256": "3acf807cdf120fdba0a329171498727f6d92c4796c3ab3a7af57d83dabab8d60",
+  "knownHostsSha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c"
+}
