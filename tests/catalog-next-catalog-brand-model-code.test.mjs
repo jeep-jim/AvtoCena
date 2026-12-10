@@ -22,27 +22,27 @@ import {readEuropePlans,europeServingObservationParameters} from '../scripts/cat
 import {checkedParserServingRuntimeChoices} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {exact,retained,plan,promote,pricingProof} from './helpers/catalog-brand-model-fixture.mjs';
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
-const ACCEPTED_4F_IMAGE='sha256:dfb9be0012156e39593a169797777a8c9bf6ae5b6bd49cdd8a04281170e250c9';
+const ACCEPTED_RAIL_IMAGE='sha256:3f3f0a7202817563a1d8537a152faa699b7c529d8027265ae4b7fe25ccb29778';
 
-test('one exact source child retains the actual139 image and leaves historical family profiles intact',async()=>{
+test('one exact source child retains the actual140 image and leaves historical family profiles intact',async()=>{
  assert.equal(child.catalogBrandModelBindingReady(),true);assert.equal(child.isCatalogBrandModelProfile(plan),true);
  assert.equal(child.catalogBrandModelReleaseBindingReady(),true);assert.equal(child.CATALOG_BRAND_MODEL_RELEASE_READY,true);
- assert.equal(child.CATALOG_BRAND_MODEL_RETAINED_IMAGE,ACCEPTED_4F_IMAGE);assert.equal(child.catalogBrandModelReceipt({}),false);
+ assert.equal(child.CATALOG_BRAND_MODEL_RETAINED_IMAGE,ACCEPTED_RAIL_IMAGE);assert.equal(child.catalogBrandModelReceipt({}),false);
  assert.equal(family.isEuropeLocalProfile(retained),true);assert.equal(family.isEuropeLocalProfile(plan),true);
  assert.deepEqual(family.europeLocalServingHistory(plan),[...family.europeLocalServingHistory(retained),plan]);
- assert.deepEqual(family.europeLocalRetainedServingPlan(plan),retained);assert.equal(family.europeLocalRetainedImage(plan),ACCEPTED_4F_IMAGE);
- assert.deepEqual(family.europeLocalPricingExceptions(plan),[]);
+ assert.deepEqual(family.europeLocalRetainedServingPlan(plan),retained);assert.equal(family.europeLocalRetainedImage(plan),ACCEPTED_RAIL_IMAGE);
+ assert.deepEqual(family.europeLocalPricingExceptions(plan),['apps/web/lib/catalog/market-logistics.ts']);
  assert.equal(child.catalogBrandModelSourceProofPassed(exact,plan),true);
  // Structural validator examples; neither this object nor the receipt is an
  // exported private acceptance witness.
- const current={runtimeSha:retained.runtimeSha,imageId:ACCEPTED_4F_IMAGE,
+ const current={runtimeSha:retained.runtimeSha,imageId:ACCEPTED_RAIL_IMAGE,
   pricingRuntimeSha:retained.pricingRuntimeSha,proof:{kind:'china-accepted-proof-v1'}};
  assert.equal(child.checkedCatalogBrandModelAcceptedPredecessor(current),current);
  for(const delta of [{runtimeSha:retained.retainedRuntime},{imageId:null},{imageId:'sha256:'+'0'.repeat(64)},
   {pricingRuntimeSha:'0'.repeat(40)},{proof:null}])
   assert.throws(()=>child.checkedCatalogBrandModelAcceptedPredecessor({...current,...delta}),/accepted_parent/);
  const receipt={release:plan.runtimeSha,transition:'code-update',codeScope:plan.codeScope,acceptancePolicy:plan.acceptancePolicy,
-  retainedRuntimeSha:retained.runtimeSha,retainedImageId:ACCEPTED_4F_IMAGE};
+  retainedRuntimeSha:retained.runtimeSha,retainedImageId:ACCEPTED_RAIL_IMAGE};
  assert.equal(child.catalogBrandModelReceipt(receipt),true);
  for(const delta of [{retainedRuntimeSha:retained.retainedRuntime},{retainedImageId:null},{retainedImageId:'sha256:'+'0'.repeat(64)},
   {countAcceptance:null},{transition:'generation-update'}])assert.equal(child.catalogBrandModelReceipt({...receipt,...delta}),false);
@@ -59,11 +59,11 @@ test('one exact source child retains the actual139 image and leaves historical f
 
 test('disabled flag or missing accepted image still blocks the actual controller before any capability call',()=>{
  const bindingUrl=new URL('../scripts/catalog-next/catalog-brand-model-binding.mjs',import.meta.url).href;
- for(const [ready,image] of [[false,null],[false,ACCEPTED_4F_IMAGE],[true,null]]){
+ for(const [ready,image] of [[false,null],[false,ACCEPTED_RAIL_IMAGE],[true,null]]){
   // Only this child process sees the synthetic two-pin variant. The production
-  // module and checked-in actual139 binding are never written or repinned.
+  // module and checked-in actual140 binding are never written or repinned.
   const fromReady='export const CATALOG_BRAND_MODEL_RELEASE_READY=true;';
-  const fromImage='export const CATALOG_BRAND_MODEL_RETAINED_IMAGE='+JSON.stringify(ACCEPTED_4F_IMAGE)+';';
+  const fromImage='export const CATALOG_BRAND_MODEL_RETAINED_IMAGE='+JSON.stringify(ACCEPTED_RAIL_IMAGE)+';';
   const loader=`export async function load(url,context,nextLoad){
    const result=await nextLoad(url,context);if(url!==${JSON.stringify(bindingUrl)})return result;
    let source=String(result.source);
@@ -79,7 +79,7 @@ test('disabled flag or missing accepted image still blocks the actual controller
    const {runChinaCodeCycle}=await import(${JSON.stringify(new URL('../scripts/catalog-next/code-controller.mjs',import.meta.url).href)});
    assert.equal(child.catalogBrandModelBindingReady(),true);assert.equal(child.catalogBrandModelReleaseBindingReady(),false);
    let calls=0;const forbidden=()=>{calls++;throw Error('external capability forbidden');};
-   const input={plan,imageId:${JSON.stringify(ACCEPTED_4F_IMAGE)},invocation:{version:1,sourceSha:'1'.repeat(40)},owner:{revision:'1'.repeat(40)},
+   const input={plan,imageId:${JSON.stringify(ACCEPTED_RAIL_IMAGE)},invocation:{version:1,sourceSha:'1'.repeat(40)},owner:{revision:'1'.repeat(40)},
     storage:new Proxy({},{get:()=>forbidden}),stageCodeRelease:forbidden,recoverRelease:forbidden};
    await assert.rejects(()=>runChinaCodeCycle(input),/catalog_brand_model_parent_acceptance_unbound/);
    assert.equal(calls,0);console.log(JSON.stringify({releaseReady:false,capabilityCalls:calls}));`;
@@ -90,15 +90,15 @@ test('disabled flag or missing accepted image still blocks the actual controller
  }
 });
 
-test('nested pricing proof retains the full4f projection and rejects partial or altered preservation claims',()=>{
+test('nested pricing proof retains the full rail projection and rejects partial or altered preservation claims',()=>{
  const good=pricingProof();assert.equal(servingPricingCompatibilityPassed(good,plan),true);
  const flags=['acceptedPricingProjectionPreserved','formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged',
   'uaePricingUnchanged','greenPricingUnchanged','georgiaPricingUnchanged','europePricingUnchanged','encyclopediaBytesPreserved'];
- for(const key of flags){const bad=structuredClone(good);bad.europeLocalPricingProjection[key]=false;
+ for(const key of flags){const bad=structuredClone(good);bad.europeLocalPricingProjection[key]=!bad.europeLocalPricingProjection[key];
   assert.equal(servingPricingCompatibilityPassed(bad,plan),false,key);}
  for(const change of [p=>p.retainedPricingProjection.formulasUnchanged=false,
-  p=>p.retainedPricingProjection.retainedPricingProjection.europeProjection.formulasUnchanged=false,
-  p=>p.acceptedPricingPathsUnchanged=false,p=>p.projectedPricingFiles=[],
+  p=>p.retainedPricingProjection.retainedPricingProjection.retainedPricingProjection.europeProjection.formulasUnchanged=false,
+  p=>p.acceptedPricingPathsUnchanged=true,p=>p.projectedPricingFiles=[],p=>p.uaeFreight={...p.uaeFreight,afterUsd:3000},p=>p.uaeFreight=null,
   p=>p.retainedSourceManifestSha256='0'.repeat(64),p=>p.originalPricingFiles={}]){
   const bad=structuredClone(good);change(bad.europeLocalPricingProjection);assert.equal(servingPricingCompatibilityPassed(bad,plan),false);
  }
@@ -125,7 +125,7 @@ test('retained native tests and Japan/Europe witnesses remain mandatory without 
  }
 });
 
-test('all five existing data cycles append only exact4f then child, with JS/Python parity and unchanged pricing plans',async t=>{
+test('all five existing data cycles append only exact rail then child, with JS/Python parity and unchanged pricing plans',async t=>{
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'brand-model-continuity-'));t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
  const dir='.github/operations/catalog-next';await fs.cp(path.join(ROOT,dir),path.join(tmp,dir),{recursive:true,dereference:true});
  const file=path.join(tmp,dir,'china-code-serving-plan.json'),readers={korea:readKoreaPlans,uae:readUaePlans,

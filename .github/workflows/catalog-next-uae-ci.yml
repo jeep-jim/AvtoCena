@@ -31,7 +31,9 @@ jobs:
         run: |
           node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --checkout
           UAE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/uae-serving-plan.json')).runtimeSha")
-          UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
+          UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA" UAE_EXPECTED_LOGISTICS_USD=3000 node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
+          UAE_FREIGHT_SHA=$(node --input-type=module -e "import {UAE_FREIGHT_PRICING} from './scripts/catalog-next/uae-logistics-reprice.mjs'; console.log(UAE_FREIGHT_PRICING)")
+          UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_FREIGHT_SHA" UAE_EXPECTED_LOGISTICS_USD=4000 node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
           cd "$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA"
           npx tsc --noEmit -p apps/web/tsconfig.json
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/uae-local-reader.test.ts

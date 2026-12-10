@@ -1,3 +1,4 @@
+import {catalogRailBindingReady,CATALOG_RAIL_RUNTIME} from './catalog-rail-code-scope.mjs';
 import {catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_RUNTIME} from './catalog-brand-model-code-scope.mjs';
 import {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
 export {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
@@ -115,7 +116,7 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && (binding.runtimeSha!==CATALOG_RECOVERY_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report)
         &&europeSavedDetailWitnessesPassed(report))
-      && (!(catalogBrandModelBindingReady()&&binding.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME)||europeModelSearchLiveProofPassed(report)
+      && (!((catalogBrandModelBindingReady()&&binding.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&binding.runtimeSha===CATALOG_RAIL_RUNTIME))||europeModelSearchLiveProofPassed(report)
         &&europeRecommendationsLiveProofPassed(report)&&europeSavedDetailWitnessesPassed(report))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_SPEED_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',

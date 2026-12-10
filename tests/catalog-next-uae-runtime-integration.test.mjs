@@ -1,3 +1,4 @@
+import {UAE_FREIGHT_PRICING,verifyUaeFreightLedger} from '../scripts/catalog-next/uae-logistics-reprice.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -14,6 +15,7 @@ import {saveUaeSourceArchive,restoreUaeSourceArchive} from '../scripts/catalog-n
 import {uaeOfferId} from '../scripts/catalog-next/uae-offer.mjs';
 
 const runtimeRoot=process.env.UAE_TEST_RUNTIME_ROOT;
+const expectedLogisticsUsd=Number(process.env.UAE_EXPECTED_LOGISTICS_USD||0);
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const digest=value=>hash(JSON.stringify(value));
 
@@ -64,7 +66,7 @@ test('complete saved UAE source becomes real all-years priced city indexes consu
     const bytes=Buffer.from(JSON.stringify(value)),filename=path.join(contextDirectory,file);
     await fs.mkdir(path.dirname(filename),{recursive:true});await fs.writeFile(filename,bytes);files.push({file,bytes:bytes.length,sha256:hash(bytes)});
   }
-  const receipt={version:1,kind:'uae-verified-pricing-context-v1',market:'uae',runtimeSha:'b'.repeat(40),
+  const receipt={version:1,kind:'uae-verified-pricing-context-v1',market:'uae',runtimeSha:expectedLogisticsUsd===4000?UAE_FREIGHT_PRICING:'b'.repeat(40),
     calculationVersion:process.env.AVTOCENA_CALCULATION_VERSION,effectiveInputsRechecked:true,currencies:['AED','EUR','USD','RUB'],files,
     encyclopedia:{digest:encyclopedia.digest,indexSha256:files.find(file=>file.file.includes('calculation-v1')).sha256}};
   await fs.writeFile(path.join(contextDirectory,'RUNTIME_CONTEXT.json'),JSON.stringify(receipt));
@@ -110,6 +112,13 @@ test('complete saved UAE source becomes real all-years priced city indexes consu
     createSemantics:semantics.createUaeQuerySemantics,deliveryTariff:{version:delivery.DELIVERY_TARIFF_VERSION,
       quote:city=>delivery.quoteCityDelivery(city,'uae')}});
   const built=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(editorial,()=>f.build()));
+  if (expectedLogisticsUsd===4000) {
+    const audit=await verifyUaeFreightLedger({manifest:built.manifest,files:{
+      'FX_RECEIPT.json':built.paths.fx,'details.sqlite':built.paths.details}});
+    assert.equal(audit.logisticsRub,340000);
+    assert.equal(audit.differenceAtSameRateRub,85000);
+    assert.equal(audit.pricedRows,built.reconciliation.pricedRows);
+  }
   assert.equal(built.manifest.rows,40);assert.equal(built.manifest.minimumYear,null);
   assert.equal(built.reconciliation.excludedRows,0);assert.equal(built.reconciliation.unknownYearRows,1);
   assert(built.reconciliation.pricedRows>0,JSON.stringify(built.reconciliation));
@@ -133,6 +142,12 @@ test('complete saved UAE source becomes real all-years priced city indexes consu
       const full=(await reader.readLocalUaeOffer(card.id,city)).offer;
       assert.equal(full.totalRub??null,card.totalRub??null);
       if(full.totalRub>0){assert.equal(full.powerHp,204);assert.equal(full.engineCc,1968);
+        if (expectedLogisticsUsd) {
+          const logistics=full.calculationSnapshot.breakdown.filter(line=>line.id==='logistics');
+          assert.equal(logistics.length,1);
+          assert.equal(logistics[0].amountRub,Math.round(expectedLogisticsUsd * fxReceipt.rates.USD.effectiveRate));
+          assert.equal(full.calculationSnapshot.marketConfig.logisticsUsd,expectedLogisticsUsd);
+        }
         assert.equal(full.calculationSnapshot.breakdown.reduce((sum,line)=>sum+line.amountRub,0),full.totalRub);}
       assert.notEqual(full.powerHp,999);assert.notEqual(full.engineCc,9999);
     }
@@ -160,5 +175,5 @@ test('complete saved UAE source becomes real all-years priced city indexes consu
     unpricedRows:built.reconciliation.unpricedRows,unknownYearRows:built.reconciliation.unknownYearRows,
     cityCount:built.manifest.cityKeys.length,cityPriceRows:built.reconciliation.cityPriceRows,
     sourcePages:source.complete.pages,providerAndFxRequests:requests,sharedWrites:writes,visitorMutableReads:visitorReads,
-    fullLedgerCityAgreement:true,filtersAndSort:true,coldWarmExpiredPreserved:true})+'\n');
+    expectedLogisticsUsd,fullLedgerCityAgreement:true,filtersAndSort:true,coldWarmExpiredPreserved:true})+'\n');
 });

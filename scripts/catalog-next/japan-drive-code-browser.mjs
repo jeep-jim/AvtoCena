@@ -1,3 +1,4 @@
+import {catalogRailBindingReady,CATALOG_RAIL_RUNTIME} from './catalog-rail-code-scope.mjs';
 import {catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_RUNTIME} from './catalog-brand-model-code-scope.mjs';
 import {catalogRecoveryBindingReady,CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
 import {europeModelSearchSpeedBindingReady,EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
@@ -68,7 +69,7 @@ export function japanDrivePageFillLiveRuntime(runtimeSha){
   ||europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME
   ||europeModelSearchSpeedBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME
   ||catalogRecoveryBindingReady()&&runtimeSha===CATALOG_RECOVERY_RUNTIME
-  ||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME;
+  ||(catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
 }
 export const japanDriveLiveCity=runtimeSha=>japanDrivePageFillLiveRuntime(runtimeSha)?JAPAN_DRIVE_PAGE_FILL_CITY:JAPAN_DRIVE_CITY;
 export const JAPAN_DRIVE_FIXTURE_FLAGS=Object.freeze(['candidateClassification','sourcePriority','ambiguousUnknown','twoWheelExclusion','manualPriority','noChassis','filterRoundTrip','sharedUrl','city','back']);
