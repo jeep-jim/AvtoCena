@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {uaeStateBytes} from '../scripts/catalog-next/uae-state.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -251,6 +252,20 @@ test('the real private-generation adapter saves and restores exact files across 
     const restored=await restorePrivateUaeGeneration({storage,owner,expectedReceiptSha256:saved.receiptSha256,
       outputDirectory:path.join(directory,'restored'),names});
     for(const name of names)assert.deepEqual(await fs.readFile(restored.paths[name]),contents[name]);
+
+    // Reconciliation reads a canonical intent, while the immutable receipt
+    // retains its original key order and must retain its exact checksum.
+    const recovered=JSON.parse(uaeStateBytes({candidate:{owner}})).candidate.owner;
+    assert.notEqual(JSON.stringify(recovered),JSON.stringify(owner));
+    const resume=async identity=>restorePrivateUaeGeneration({storage,owner:identity,
+      expectedReceiptSha256:saved.receiptSha256,outputDirectory:path.join(directory,'resume'),names});
+    for(const mismatch of [{...recovered,revision:'c'.repeat(40)},{...recovered,runId:123},
+      {...recovered,attempt:1},{...recovered,extra:true}]){
+      await assert.rejects(resume(mismatch),/uae_generation_receipt_identity/);
+    }
+    const resumed=await resume(recovered);
+    assert.equal(resumed.receiptSha256,saved.receiptSha256);
+    for(const name of names)assert.deepEqual(await fs.readFile(resumed.paths[name]),contents[name]);
   }finally{await fs.rm(directory,{recursive:true,force:true});}
 });
 

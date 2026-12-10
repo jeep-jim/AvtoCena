@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import {constants, createReadStream} from 'node:fs';
 import path from 'node:path';
 import {gzip, gunzipSync} from 'node:zlib';
-import {promisify} from 'node:util';
+import {isDeepStrictEqual, promisify} from 'node:util';
 import {UAE_REG_GENERATION_FILES as UAE_GENERATION_FILES} from './uae-reg-keys.mjs';
 import {uaeGenerationRoot} from './uae-private-storage.mjs';
 import {createAndVerifyUaeImmutable} from './uae-immutable-write.mjs';
@@ -115,9 +115,11 @@ export async function restorePrivateUaeGeneration({storage, owner, expectedRecei
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const complete = await storage.getBinary(root + '/complete.json');
   need(Buffer.isBuffer(complete?.data) && hash(complete.data) === expectedReceiptSha256, 'receipt_checksum');
+  // The state serializer sorts keys. Compare the entire owner, including
+  // types and any extra fields, independently of JSON property order.
   const receipt = JSON.parse(complete.data);
   need(receipt?.version === 1 && receipt.kind === 'uae-private-generation-v1' && receipt.market === 'uae' && receipt.root === root &&
-    JSON.stringify(receipt.owner) === JSON.stringify(owner) && receipt.published === false && receipt.liveCatalogWrites === 0 && receipt.deletions === 0 &&
+    isDeepStrictEqual(receipt.owner, owner) && receipt.published === false && receipt.liveCatalogWrites === 0 && receipt.deletions === 0 &&
     Array.isArray(receipt.files) && new Set(receipt.files.map(f => f.name)).size === receipt.files.length &&
     receipt.files.every(f => UAE_GENERATION_FILES.includes(f.name)) && required.every(name => receipt.files.some(f => f.name === name)), 'receipt_identity');
   need(receipt.binding?.market === 'uae' && receipt.binding.generationId === `gen_uae_${owner.runId}_${owner.attempt}`
