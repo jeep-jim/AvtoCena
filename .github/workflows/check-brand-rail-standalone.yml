@@ -1,31 +1,43 @@
-name: Check brand rail in isolated Chrome and verify Japan append
+name: Check brand rail release tests and native application offline
 on:
   push:
     branches: [verify/brand-rail-20261210]
 permissions:
   contents: read
 jobs:
-  chrome:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 0
+          ref: 24557df3c2904b2025f610cf9ebbccdba643d230
           persist-credentials: false
+          path: controller
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 54ae09a7a3a28375d9c8b2afee478f041974799b
+          persist-credentials: false
+          path: runtime
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 24
-      - name: Digest exact changes excluding this branch-only check
+          node-version: 24.22.3
+      - name: Verify both source trees and prepare dependencies
         run: |
-          set -eu
-          git diff --stat 5161e443ab0cc782f7679edf042aa685d61fa1e1 HEAD
-          git diff --check 53a6eacafd37963c4a561845e78083af4d08b4eb HEAD
-          for base in 4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60 64c6338e0db23c8999096bceefbf113c0136fe15; do
-            git diff --binary --full-index --no-ext-diff --no-renames "$base" 5161e443ab0cc782f7679edf042aa685d61fa1e1 | sha256sum
-            git diff --binary --full-index --no-ext-diff --no-renames "$base" HEAD -- . ':(exclude).github/workflows/check-brand-rail-standalone.yml' | sha256sum
-          done
-      - name: Verify native China pagination reaches the end without using Japan settings
+          set -euo pipefail
+          test "$(git -C controller rev-parse HEAD^{tree})" = 6bbf31d5692e64e250ebe7dc56c391ce164ba408
+          test "$(git -C runtime rev-parse HEAD^{tree})" = 5250dd9516f2ee4bac5978a32b6035c9a1ee68ac
+          npm ci --prefix controller --no-audit --no-fund
+          npm ci --prefix runtime --no-audit --no-fund
+      - name: Test JS and Python release bindings
+        working-directory: controller
         run: |
-          npm ci --no-audit --no-fund
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-market-page-boundary.test.ts tests/japan-model-directory-metadata.test.ts
+          set -euo pipefail
+          python3 -I -B tests/catalog-next-catalog-brand-model-host.test.py
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-catalog-brand-model-*.test.mjs
+      - name: Run the entire selected native application suite
+        working-directory: controller
+        run: node --import tsx scripts/catalog-next/check-photo-runtime-tests.mjs "$GITHUB_WORKSPACE/runtime"
+      - name: Check native application types
+        working-directory: runtime
+        run: npm run typecheck
