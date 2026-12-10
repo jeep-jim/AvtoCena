@@ -1,0 +1,33 @@
+name: Check Japan API page settings and continuation offline
+on:
+  push:
+    branches: [verify/japan-awd-settings-20261210]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: afe9028e062d71d09c2c17eb7b5d5f94008a3c8e
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Verify actual application tree and parent
+        run: |
+          test "$(git rev-parse HEAD)" = afe9028e062d71d09c2c17eb7b5d5f94008a3c8e
+          test "$(git rev-parse HEAD^)" = 53a6eacafd37963c4a561845e78083af4d08b4eb
+          test "$(git rev-parse HEAD^{tree})" = f06a05d610e99689bdcf617db34748dd98289059
+          git diff --stat HEAD^ HEAD
+          git diff --check HEAD^ HEAD
+          git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
+      - run: npm ci --no-audit --no-fund
+      - name: Test API, Japan classification, retries, read isolation and navigation
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=2 tests/ajes-*.test.ts tests/japan-drive*.test.ts tests/catalog-brand-rail-interactions.test.ts
+      - name: Check web and calculation types
+        if: success() || failure()
+        run: npm run typecheck
