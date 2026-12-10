@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: afe9028e062d71d09c2c17eb7b5d5f94008a3c8e
+          ref: d907f890a0e6e280582a2ead42b716527bb905e4
           persist-credentials: false
           fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -19,9 +19,9 @@ jobs:
           node-version: 24.22.3
       - name: Verify actual application tree and parent
         run: |
-          test "$(git rev-parse HEAD)" = afe9028e062d71d09c2c17eb7b5d5f94008a3c8e
+          test "$(git rev-parse HEAD)" = d907f890a0e6e280582a2ead42b716527bb905e4
           test "$(git rev-parse HEAD^)" = 53a6eacafd37963c4a561845e78083af4d08b4eb
-          test "$(git rev-parse HEAD^{tree})" = f06a05d610e99689bdcf617db34748dd98289059
+          test "$(git rev-parse HEAD^{tree})" = 6848a0eda98617f75e4b4adc51959bd7caea8403
           git diff --stat HEAD^ HEAD
           git diff --check HEAD^ HEAD
           git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
