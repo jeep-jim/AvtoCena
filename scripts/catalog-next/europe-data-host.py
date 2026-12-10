@@ -28,7 +28,7 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 EUROPE_MODEL_SEARCH_RUNTIME = "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6"
 # Separate direct child of575; the bd4 count candidate remains a distinct historical chain.
 CATALOG_RECOVERY_RUNTIME = '4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'
-CATALOG_BRAND_MODEL_RUNTIME = '53a6eacafd37963c4a561845e78083af4d08b4eb'
+CATALOG_BRAND_MODEL_RUNTIME = 'ae678e9c9cfc3a07d33d92aea47db0cf656c9308'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}

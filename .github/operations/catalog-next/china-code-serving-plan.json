@@ -3,22 +3,27 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
-  "runtimeSha": "53a6eacafd37963c4a561845e78083af4d08b4eb",
-  "runtimeTree": "6de89accf73890b965c1a1c3fcd6775190a99da1",
-  "runtimeDiffSha256": "dae2418c06fe79c46863a8c8dddc1165d7f866f312d3199cc85bf8beed4b0a2d",
+  "runtimeSha": "ae678e9c9cfc3a07d33d92aea47db0cf656c9308",
+  "runtimeTree": "c546737ca4002ff052766df86f2180d07fcc900b",
+  "runtimeDiffSha256": "1f49b90829f42e0b89bf7d94c1c20e12e4b07c03f1a5a2ca0f3516f4dcffd416",
   "runtimeFiles": [
+    "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/components/catalog/BrandLogoRail.tsx",
     "apps/web/components/catalog/CatalogBrandSelectionContext.tsx",
     "apps/web/components/catalog/CatalogFilters.tsx",
     "apps/web/components/catalog/CatalogSelectionContext.tsx",
+    "apps/web/lib/catalog/ajes-settings.ts",
     "apps/web/lib/catalog/brand-navigation.ts",
     "apps/web/lib/catalog/brand-rail-scroll.ts",
     "docs/operations/2026-12-10-brand-rail-local-review.md",
     "roadmap.md",
+    "tests/ajes-census.test.ts",
+    "tests/ajes-critical-read-recovery.test.ts",
     "tests/browser/catalog-brand-rail-fixture.tsx",
     "tests/browser/catalog-brand-rail.mjs",
     "tests/catalog-brand-rail-interactions.test.ts",
-    "tests/catalog-filter-followup.test.ts"
+    "tests/catalog-filter-followup.test.ts",
+    "tests/japan-model-directory-metadata.test.ts"
   ],
   "source": {
     "owner": {
@@ -34,7 +39,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "eccf44b04be01d92263a2bceff48c54e7e8adf43a137290e8261c5ac016b330d",
+  "pricingToServingDiffSha256": "b236cb1729fe56da6d766fd205f93b88cf2a50122a277c5199446571846b9eb7",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
