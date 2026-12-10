@@ -74,8 +74,8 @@ test('both workflows run saved reload, Europe controls and sanctions help before
 
 test('parallel sanctions feedback runs only the exact recovery source and cannot replace the full required job',()=>{
  const source=workflows['verify-china-photo-code.yml'];
- const begin=source.indexOf('\n  sanctions_fixture:\n'),end=source.indexOf('\n  verify:\n');assert(begin>=0&&end>begin);
- const focused=source.slice(begin,end),full=source.slice(end);
+ const begin=source.indexOf('\n  sanctions_fixture:\n'),fullBegin=source.indexOf('\n  verify:\n');assert(fullBegin>=0&&begin>fullBegin);
+ const focused=source.slice(begin),full=source.slice(fullBegin,begin);
  assert.doesNotMatch(focused,/secrets\.|environment:|--run|code-entry|continue-on-error|\|\| true/);
  assert.doesNotMatch(full,/needs:\s*sanctions_fixture/);
  assert.match(full,/node --import tsx --import \.\/tests\/helpers\/offline-fetch\.mjs --test tests\/catalog-next-\*\.test\.mjs/);
