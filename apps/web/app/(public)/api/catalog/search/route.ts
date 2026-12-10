@@ -14,6 +14,7 @@ import {unavailableAjesCountResult} from '@/lib/catalog/ajes-count-unavailable';
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
 import {ajesErrorResponse,createAjesPipelineFailureDiagnostic,type AjesPipelineFailureDiagnostic} from '@/lib/catalog/ajes-error-response';
 import {readAjesCatalogPage,readAjesCountSummary,withAjesCount} from '@/lib/catalog/ajes-catalog';
+import {withAjesPageSettings} from '@/lib/catalog/ajes-settings';
 import {japanCatalogSearchParams} from '@/lib/catalog/catalog-filter-query';
 import { readCatalogMarketPage } from "@/lib/catalog/market-page";
 import { PUBLIC_CATALOG_MARKET_SET } from "@/lib/catalog/runtime-config";
@@ -80,7 +81,9 @@ export async function GET(request: Request) {
       }):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
-      const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}:await readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
+      const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
+      const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}
+        :await (params.market==='japan'&&params.drive==='awd'?withAjesPageSettings(readPage):readPage());
       projecting=true;
       return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
     }catch(e){const failure=ajesErrorResponse(e,pipelineFailureDiagnostic??(projecting?createAjesPipelineFailureDiagnostic('projection',e):undefined));return NextResponse.json(failure.body,{status:failure.status,headers:{'Cache-Control':'no-store'}});}
