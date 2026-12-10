@@ -59,6 +59,35 @@ function detailAddress(value,id,city,generationId) {
   return url;
 }
 
+// A streamed React child is emitted outside <main> in a hidden segment.
+// Resolve only the exact server-issued $RS(S,P) pair reachable from this
+// card. Never execute scripts or accept an unrelated hidden price panel.
+function joinOfferSegments(root,main) {
+  const slots=root.querySelectorAll('template[id]'),parts=root.querySelectorAll('div[hidden][id]');
+  const links=new Map();
+  for(const script of root.querySelectorAll('script:not([src])')){
+    const move=/(?:^|;)\$RS\("(S:[0-9a-f]+)","(P:[0-9a-f]+)"\);?\s*$/.exec(script.rawText);
+    if(!move)continue;
+    need(!links.has(move[2])&&links.size<256,'segment_links');
+    links.set(move[2],move[1]);
+  }
+  const used=new Set();
+  function join(node) {
+    for(const slot of node.querySelectorAll('template[id]')){
+      const id=slot.getAttribute('id'),key=links.get(id);
+      if(!key)continue;
+      const matches=parts.filter(part=>part.getAttribute('id')===key);
+      need(!used.has(key)&&matches.length===1&&slots.filter(s=>s.getAttribute('id')===id).length===1,'segment_identity');
+      used.add(key);
+      const part=matches[0];
+      need(!part.querySelector('main[data-offer-id]'),'segment_scope');
+      join(part);
+      part.remove();slot.replaceWith(...part.childNodes);
+    }
+  }
+  join(main);
+}
+
 // Read server-rendered markup only. Next may canonicalize the legacy ID URL
 // with a permanent HTTP redirect or a streamed meta refresh. Neither is
 // followed automatically, and an issued slug must still identify this card.
@@ -72,6 +101,7 @@ async function freightDetail(get,car,city,generationId,freight,domestic) {
     if(redirect){path=redirect;continue;}
     const [main,...others]=root.querySelectorAll('main[data-offer-id]');
     need(main?.getAttribute('data-offer-id')===car.id&&!others.length,'detail_identity');
+    joinOfferSegments(root,main);
     // A saved private scenario may intentionally replace the public quote.
     if(main.querySelector('.ac-inline-parameters.ac-personal-parameters'))return false;
     const total=car.preparedUaeCityPrices.values[city];

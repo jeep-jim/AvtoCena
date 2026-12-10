@@ -76,6 +76,23 @@ test('a verified N1 override cannot count as the standard USD tariff, and M1 can
   }
 });
 
+test('React streaming links two delayed segments only to the card that owns the price placeholder',async()=>{
+  const stream=s=>s.replace(/(<div class="ac-original-calculation">)([\s\S]+?)(<\/details>)(<\/div>)/,
+    '<template id="P:a"></template>')+
+    '<div hidden id="S:a"><div class="ac-original-calculation"><template id="P:b"></template></div></div>'+
+    '<div hidden id="S:b">'+s.match(/<details[\s\S]+?<\/details>/)[0]+'</div>'+
+    '<script>$RS("S:b","P:b")</script><script>$RS=function(){};$RS("S:a","P:a")</script>';
+  const valid=fixture();valid.changeMarkup=stream;
+  assert.equal((await valid.run()).tariffVerified,true);
+  for(const change of [s=>s.replace(',"P:a"',',"P:9"'),s=>s.replace('id="P:a"','id="P:7"'),
+    s=>s.replace('id="S:b"','id="S:c"'),s=>s.replace('$RS("S:b"','other("S:b"'),
+    s=>s+'<div hidden id="S:a"></div>',s=>s+'<script>$RS("S:a","P:a")</script>',
+    s=>s.replace('data-price-line="logistics"','data-price-line="wrong"')]){
+    const bad=fixture();bad.changeMarkup=s=>change(stream(s));
+    await assert.rejects(bad.run(),/uae_local_live_(?:segment|breakdown)/);
+  }
+});
+
 test('no priced inventory or only saved personal quotes do not claim tariff evidence',async()=>{
   const f=fixture({zero:true}),r=await f.run();
   assert.equal(r.status,'no_eligible_card');assert.equal(r.tariffVerified,false);assert.equal(r.requests,1);
