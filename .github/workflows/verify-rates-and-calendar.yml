@@ -1,0 +1,43 @@
+name: Verify UAE freight and model year boundaries on the exact app
+on:
+  push:
+    branches: [verify/uae-age-20261210-v1]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d6829545060101a69b6fa49aa456016ce28e9026
+          fetch-depth: 2
+      - name: Bind the exact parent, pricing source and freight logic
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=2 origin 782f8ad661f1f2ba383231acf6600a404f5340f8 64c6338e0db23c8999096bceefbf113c0136fe15
+          test "$(git rev-parse HEAD^)" = 54ae09a7a3a28375d9c8b2afee478f041974799b
+          test "$(git rev-parse HEAD^{tree})" = b730c518c1e7c81888be16c3c0aa5b447cb579e2
+          diff -u <(git show HEAD:apps/web/lib/catalog/market-logistics.ts) <(git show 782f8ad661f1f2ba383231acf6600a404f5340f8:apps/web/lib/catalog/market-logistics.ts)
+          for diff in 'HEAD^ HEAD' '64c6338e0db23c8999096bceefbf113c0136fe15 HEAD'; do
+            echo "$diff"
+            git diff --binary --full-index --no-ext-diff --no-renames $diff | sha256sum
+            git diff --name-only --no-renames $diff | wc -l
+          done
+          git diff --stat HEAD^ HEAD
+          git diff --name-only --no-renames 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD | LC_ALL=C sort > "$RUNNER_TEMP/pricing-paths.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-file-list
+          retention-days: 1
+          path: ${{ runner.temp }}/pricing-paths.txt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run typecheck
+      - name: Check age arithmetic, calendar boundaries and all six market rates
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/market-logistics-usd.test.ts tests/vehicle-age-display.test.ts tests/russia-customs.test.ts tests/pickup-customs-2026.test.ts
+      - run: npm test
