@@ -33,6 +33,7 @@ import { validateCustomerParameters } from "../../lib/catalog/customer-parameter
 import { completePowerUnitDraft, powerUnitPatch, hybridResearchQuery, electricResearchQuery } from "../../lib/catalog/power-parameter-draft";
 export type ParameterDraft = Record<string,string>;
 const fuels = [["petrol","Бензин"],["diesel","Дизель"],["lpg","Газ LPG"],["cng","Газ CNG"],["electric","Электро"],["hybrid","Гибрид"]];
+import { editorAgeDisplay, isAgeBandNote } from "./vehicle-age-display";
 import { visibleBreakdownNote } from "../../lib/catalog/customs-age-label";
 
 function Field({missing=false,label,caption,value,change,options=[],min,max,searchQuery}:{missing?:boolean;label:string;caption?:string;value:string;change:(v:string)=>void;options?:number[];min?:number;max?:number;searchQuery?:string}) {
@@ -219,6 +220,8 @@ export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeR
  const missingFields=missingCustomerFields(draft,commercialVisible);
  const vehicleLine=result?.breakdown?.find(row=>row.id==="car");
  const detailLines=result?.breakdown?.filter(row=>row!==vehicleLine) || [];
+ const ageInBreakdown=detailLines.some(row=>isAgeBandNote(row.note));
+ const unconfirmedModelYear=priceIdentity?.sourceId==="kcar_korea_open" && draft.year===initial.year && !draft.productionMonth;
  const hybridQuery=draft.fuel==="electric" ? electricResearchQuery(researchContext,draft.year||"") : hybridResearchQuery(researchContext,draft.year||"",draft.engineCc||"");
  const hybridHelp=<ResearchLink query={hybridQuery} label={draft.fuel==="electric" ? "Алиса покажи 30-минутную мощность" : "Алиса покажи тип гибрида и мощность"} compact />;
  const currentYear = new Date().getFullYear();
@@ -254,7 +257,7 @@ export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeR
   {!showCalculation ? originalBreakdown : null}
   {estimatedPowerActive ? <p className="mt-3 text-xs text-[var(--ac-muted)]" data-power-estimate-note>Для предварительного расчёта используется мощность {estimatedPowerHp} л.с. Проверьте её по документам или измените вручную.</p> : null}
   {result?.customs?.productionReferenceBasis==="new_model_year_scenario"?<p className="mt-3 text-xs text-[var(--ac-muted)]">{draft.year} — модельный год. Расчёт как для нового автомобиля; дату выпуска уточните по документам.</p>:null}
-  <OfferParameterEditors estimated30Active={estimated30Active} draft={draft} change={change} showCommercial={commercialVisible} isPickup={isPickup} researchContext={researchContext}/>
+  <OfferParameterEditors hideAge={ageInBreakdown || unconfirmedModelYear} estimated30Active={estimated30Active} draft={draft} change={change} showCommercial={commercialVisible} isPickup={isPickup} researchContext={researchContext}/>
   {canSave && ((userEdited && saveDirty)||knowledgeRetry||restoredQuoteUnavailable&&quoteRefreshRequested&&Boolean(result)) ? <div className="mt-4"><button type="button" onClick={()=>saveDialog.current?.showModal()} disabled={saving || pending} className="min-h-12 w-full rounded-2xl bg-red-500 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{saving?"Сохраняем…":"Сохранить характеристики"}</button></div> : null}
   {copyOffer ? <OfferCopyButton offerId={offerId} title={copyOffer.title} mileageKm={copyOffer.mileageKm} draft={draft} pending={pending || saving}/> : null}
   {canSave ? <OfferPdfButton offerId={offerId} draft={draft} /> : null}
@@ -271,7 +274,7 @@ export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeR
 }
 
 /** Shared by saved vehicle cards and the standalone calculator. No network or storage writes. */
-export function OfferParameterEditors({estimated30Active=false,draft,change,showCommercial=false,isPickup=false,researchContext=""}:{estimated30Active?:boolean;draft:ParameterDraft;change:(key:string,value:string)=>void;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
+export function OfferParameterEditors({hideAge=false,estimated30Active=false,draft,change,showCommercial=false,isPickup=false,researchContext=""}:{hideAge?:boolean;estimated30Active?:boolean;draft:ParameterDraft;change:(key:string,value:string)=>void;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
  const commercialVisible=showCommercial || isPickup || draft.vehicleCategory === "N1";
  const missingFields=missingCustomerFields(draft,commercialVisible);
  const powerInfo=recyclingPowerInfo({powerHp:draft.powerHp,powerKw:draft.powerKw,fuel:draft.fuel,vehicleCategory:draft.vehicleCategory,powertrainKind:draft.fuel==="hybrid"?draft.hybridKind:draft.fuel==="electric"?"electric":"combustion"});
@@ -282,7 +285,9 @@ export function OfferParameterEditors({estimated30Active=false,draft,change,show
  const hybridHelp=<ResearchLink query={hybridQuery} label={draft.fuel==="electric"?"Алиса покажи 30-минутную мощность":"Алиса покажи тип гибрида и мощность"} compact/>;
  const currentYear=new Date().getUTCFullYear();
  const yearOptions=publicProductionYears();
+ const age=hideAge ? null : editorAgeDisplay(draft);
  return <div className="ac-inline-parameters">
+  {age ? <p className="mt-3 text-xs text-[var(--ac-muted)]" data-vehicle-age>{age}</p> : null}
   <div data-parameter-editor-grid className={`${editorStyles.grid} mt-4 grid grid-cols-2 items-start gap-2.5`}>
    <Tile missing={missingFields.has("year")} label="Дата выпуска" value={draft.year?`${draft.year}${draft.productionMonth?`/${draft.productionMonth.padStart(2,"0")}`:""} г.`:"Дата выпуска"} icon={<CalendarDays size={16}/>}>
     <div className={editorStyles.dateFields} data-parameter-date-fields>

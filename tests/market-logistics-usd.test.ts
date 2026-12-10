@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { calculateAvtocenaFromBusinessConfig } from "../packages/engine/src/calculation/calculateAvtocena";
 import { applyMarketLogisticsUsdRate, MARKET_LOGISTICS_USD } from "../apps/web/lib/catalog/market-logistics";
 
 const now = new Date().toISOString();
@@ -15,7 +16,7 @@ const rate = (usd: number) => ({
 });
 
 test("all market logistics tariffs use the owner USD amounts and the official USD rate", () => {
-  const expected = { korea: 1200, china: 1500, georgia: 2500, uae: 3000, europe: 4500, japan: 1000 } as const;
+  const expected = { korea: 1200, china: 1500, georgia: 2500, uae: 4000, europe: 4500, japan: 1000 } as const;
   assert.deepEqual(MARKET_LOGISTICS_USD, expected);
   for (const [market, usd] of Object.entries(expected)) {
     const config = applyMarketLogisticsUsdRate(market as keyof typeof expected, { logisticsRub: 1 }, rate(usd));
@@ -44,4 +45,28 @@ test("Europe logistics replaces the previous tariff using the official USD rate"
   const config = applyMarketLogisticsUsdRate("europe", previous, rate(4500));
   assert.equal(config.logisticsUsd, 4500);
   assert.equal(config.logisticsRub, 405000);
+});
+
+test("UAE freight replaces the old USD and RUB values once, separately from seller currency and Russian delivery", () => {
+  const previous = Object.freeze({ currency: "AED", logisticsRub: 450_000, logisticsUsd: 3_000, rfDeliveryRub: 120_000 });
+  for (const [usdRub, expectedRub] of [[86.1234, 344_494], [90, 360_000]]) {
+    const config = applyMarketLogisticsUsdRate("uae", previous, {
+      ...rate(1), rateSource: "cbr_live", cbrRate: usdRub, effectiveRate: usdRub, sourcePriceRub: Math.round(usdRub),
+    });
+    assert.equal(config.logisticsRateStatus, "ready");
+    assert.equal(config.logisticsCurrency, "USD");
+    assert.equal(config.logisticsUsd, 4_000);
+    assert.equal(config.logisticsUsdRateRub, usdRub);
+    assert.equal(config.logisticsRub, expectedRub);
+    assert.equal(config.currency, "AED");
+    const quote = calculateAvtocenaFromBusinessConfig({ marketId: "uae", marketConfig: config, sourcePriceRub: 1_000_000 });
+    assert.deepEqual(quote.breakdown.filter(line => line.id === "logistics").map(line => line.amountRub), [expectedRub]);
+    assert.equal(quote.breakdown.find(line => line.id === "rf-delivery")?.amountRub, 120_000);
+    assert.equal(quote.totalRub, 1_000_000 + expectedRub + 120_000);
+  }
+  for (const invalid of [null, { ...rate(1), rateSource: "fallback_env" as const }, { ...rate(1), rateDate: "2000-01-01" }]) {
+    const config = applyMarketLogisticsUsdRate("uae", previous, invalid);
+    assert.equal(config.logisticsUsd, 4_000);
+    assert.equal(config.logisticsRateStatus, "unavailable");
+  }
 });

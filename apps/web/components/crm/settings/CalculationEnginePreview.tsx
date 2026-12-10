@@ -1,6 +1,7 @@
 import {CalculationMarketFields} from './CalculationMarketFields';
 import {CrmDateInput} from "../CrmDateInput";
 import { expandCustomsBreakdown } from "@/lib/catalog/customs-breakdown";
+import { vehicleAgeDisplay } from "@/components/catalog/vehicle-age-display";
 import { CatalogMarketFlag } from "@/components/catalog/CatalogMarketFlag";
 import { calculateCustomerParameterScenario, isOfficialCustomsCurrencyRate } from "@/lib/catalog/customs-pricing";
 import { resolveCatalogMarketConfig } from "@/lib/catalog/estimated-market-config";
@@ -118,6 +119,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
   const sourceRateExact = Boolean(sourceRate && isOfficialCustomsCurrencyRate(sourceRate));
   const eurRateExact = Boolean(eurRate && isOfficialCustomsCurrencyRate(eurRate));
   const customs = snapshot.customs;
+  const age = customs?.ageBand ? null : vehicleAgeDisplay(productionDate, calculationDate);
   const utilizationPowerKw = vehicleCategory === "N1" ? undefined : utilizationPowerKwForInput({...customsInput,customsValueRub:0,eurRateRub:0});
   const business = preview.totalRub && customs?.status === "ready" && snapshot.priceIncludesAllCustoms === true
     ? {totalRub:preview.totalRub,breakdown:expandCustomsBreakdown(snapshot.breakdown || [],customs)} : null;
@@ -126,12 +128,15 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
     ? Math.max(0, business.totalRub - Number(sourceRate?.sourcePriceRub || 0) - Number(customs?.totalCustomsRub || 0))
     : 0;
   const missing = [...new Set([...(customs?.missing || []),...(snapshot.missing || [])])];
+  const missingTariff = missing.includes("tariff_year") || missing.includes("n1_tariff_year");
   const warnings = snapshot.warnings || [];
 
   return (
     <section className="ac-calc-preview glass mb-4 overflow-hidden rounded-[1.8rem]">
       <div className="flex flex-wrap items-center gap-2 border-b border-white/8 px-4 py-3 text-xs text-white/55">
-        <span>РФ · {vehicleCategory} · 2026</span>
+        <span>РФ · {vehicleCategory} · {missingTariff
+          ? `Ставки на ${calculationDate.slice(0, 4)} год не подтверждены. Цена не рассчитана.`
+          : "тарифы 2026"}</span>
         <span>Настройки: {resolved.config?.id || `market_${marketId}`} · v{resolved.config?.version || 1}</span>
         {resolved.estimated ? <span className="rounded-lg bg-amber-400/12 px-2 py-1 text-amber-200">Расходы: средний профиль</span> : null}
       </div>
@@ -242,7 +247,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
                 <td className="px-4 py-3 font-black">3. Возраст</td>
                 <td className="px-4 py-3 text-white/62">Определяет юридическую дату производства и возрастную группу на дату расчёта.</td>
                 <td className="px-4 py-3 text-white/45">{productionDate}</td>
-                <td className="px-4 py-3 text-right font-black">{customs?.productionReferenceDate || "—"} · {vehicleCategory === "N1" ? `ТН ВЭД ${customs?.tariffCode || "—"}` : customs?.ageBand === "up_to_3_years" ? "до 3 лет включительно" : customs?.ageBand === "from_3_to_5_years" ? "свыше 3 до 5 лет" : customs?.ageBand === "over_5_years" ? "старше 5 лет" : "—"}</td>
+                <td className="px-4 py-3 text-right font-black">{age || <>{customs?.productionReferenceDate || "—"} · {vehicleCategory === "N1" ? `ТН ВЭД ${customs?.tariffCode || "—"}` : customs?.ageBand === "up_to_3_years" ? "до 3 лет включительно" : customs?.ageBand === "from_3_to_5_years" ? "свыше 3 до 5 лет" : customs?.ageBand === "over_5_years" ? "старше 5 лет" : "—"}</>}</td>
               </tr>
               <tr>
                 <td className="px-4 py-3 font-black">4. Утильсбор</td>
