@@ -1,14 +1,22 @@
 import 'server-only';
 import crypto from 'node:crypto';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {cache} from 'react';
 import {readDataJson,writeDataJson} from '../data';
 const path='integrations/ajes/config.json';
 function key(){const secret=process.env.AUTH_SECRET||process.env.NEXTAUTH_SECRET;if(!secret)throw Error('encryption_unavailable');return crypto.createHash('sha256').update('ajes:'+secret).digest();}
 type PasswordReadState={pending?:Promise<string|undefined>};
-// Only React's RSC request owns a shared state. Standalone React 18/CLI
-// callers have no cache API and retain independent configuration reads.
+// React.cache reuses configuration during a server render. The search API
+// runs outside that render and may need up to eight reads for one visible page.
 const createPasswordReadState=():PasswordReadState=>({});
-const requestPasswordState=typeof cache==='function'?cache(createPasswordReadState):createPasswordReadState;
+const renderPasswordState=typeof cache==='function'?cache(createPasswordReadState):createPasswordReadState;
+const pageSettings=new AsyncLocalStorage<{current?:PasswordReadState}>();
+const requestPasswordState=()=>pageSettings.getStore()?.current??renderPasswordState();
+export async function withAjesPageSettings<T>(read:()=>Promise<T>):Promise<T>{
+ const scope:{current?:PasswordReadState}={current:createPasswordReadState()};
+ try{return await pageSettings.run(scope,read);}
+ finally{scope.current=undefined;} // Never retain a credential in detached follow-up tasks.
+}
 async function loadAjesPassword():Promise<string|undefined>{
  const config=await readDataJson<{encryptedPassword:string}|null>(path,null);
  if(!config)return process.env.AJES_API_PASSWORD;
