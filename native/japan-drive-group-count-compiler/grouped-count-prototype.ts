@@ -1,5 +1,5 @@
-// ISOLATED PROTOTYPE: inherited flat guarded predicate from bd4; no transport.
-// This module is not installed in native. See README.md for proof assumptions.
+// ISOLATED PROTOTYPE: inherited guarded decision, one derived aggregate query.
+// This module is not installed in native. See INSTALL.md for proof boundaries.
 export const JAPAN_GROUP_SCHEMA_SHA256='33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0';
 export const JAPAN_GROUP_FIELDS=Object.freeze(['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','BODY_TYPE','VEHICLE_CATEGORY','FUEL','AUCTION_TYPE'] as const);
 const groupedPrograms=new WeakSet<object>();
@@ -47,7 +47,7 @@ function exactPattern(values:string[]):string|undefined {
 }
 
 /** Expand generated identifiers only; literals (including quotes/backslashes)
- * retain their exact bytes. The result contains one SELECT and one FROM stats. */
+ * retain their exact bytes. The native source predicate is never rewritten. */
 function substitute(sql:string,names:Record<string,string>):string {
  let output='';
  for(let at=0;at<sql.length;){
@@ -253,7 +253,7 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // HEX(number) encodes the numeric value, whereas HEX(string) encodes bytes.
  // YEAR, ENG_V and AUCTION_TYPE are numeric columns in the published schema.
  const encodedDimensions=dimensions.map(field=>`hex(concat('',ifnull(${field},'')))`);
- const membership=`case when (${predicate}) not in (0,1) then concat('U|',concat_ws('|',${encodedDimensions.join(',')})) else 'K' end`;
+ const membership=`case when native_decision not in (0,1) then concat('U|',concat_ws('|',${encodedDimensions.join(',')})) else 'K' end`;
  // Raw IDs must already be the exact canonical native IDs: no trim, HTML
  // decoding or Unicode fold may merge distinct source identities. The ROLLUP
  // row verifies uniqueness globally in the same statement; a public schema's
@@ -268,10 +268,19 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // ambiguous and SQL refuses rather than dropping an admission dimension.
  const missing=[...optional].filter(field=>!fields.has(field));
  const defaults=missing.length?` cross join (select ${missing.map(field=>`'' ${field}`).join(',')}) native_defaults`:'';
- const sql=`select ${membership} as membership, count(*) as weight, count(case when (${predicate})=1 then 1 end) as admitted, count(case when ${canonicalId} then 1 end) as canonical_ids, count(distinct binary id) as distinct_ids, count(case when ${validFinish} then 1 end) as valid_finishes, max(length(${membership})) as key_bytes, min(@@max_sort_length) as sort_bytes from stats${defaults} where ${sourceWhere} group by 1 with rollup limit 0,500`;
+ // Name each deterministic scalar expression in a derived SELECT instead of
+ // repeating the large decision three times on the wire. Both layers remain
+ // in this single aggregate statement. The indexed native WHERE and optional
+ // ambiguity guard are unchanged at the actual stats scan; no SELECT * or
+ // source-row response is introduced. Raw ID/FINISH types pass through
+ // unchanged for the global identity/finish witnesses in the outer aggregate.
+ const projected=[...cohortFields.map(field=>field.toLowerCase()),'finish'];
+ const decisions=`select ${projected.join(',')}, ${predicate} as native_decision from stats${defaults} where ${sourceWhere}`;
+ const cohorts=`select id,finish,native_decision,${membership} as membership from (${decisions}) native_decisions`;
+ const sql=`select membership, count(*) as weight, count(case when native_decision=1 then 1 end) as admitted, count(case when ${canonicalId} then 1 end) as canonical_ids, count(distinct binary id) as distinct_ids, count(case when ${validFinish} then 1 end) as valid_finishes, max(length(membership)) as key_bytes, min(@@max_sort_length) as sort_bytes from (${cohorts}) native_cohorts group by 1 with rollup limit 0,500`;
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:cohortFields,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-unknown-groups-v2',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-unknown-groups-v3',
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'same-statement-global-distinct',optionalFieldsMode:'same-statement-ambiguity-default'})});
  groupedPrograms.add(program);return program;
