@@ -1,10 +1,10 @@
 {
   "version": 1,
   "kind": "japan-drive-group-count-single-observation-v1",
-  "executionEnabled": true,
-  "nativeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
-  "acceptedImageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
-  "acceptedReceiptSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+  "executionEnabled": false,
+  "nativeSha": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+  "acceptedImageId": null,
+  "acceptedReceiptSha256": null,
   "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
   "selection": {
     "market": "japan",

@@ -41,6 +41,27 @@ test('fresh local snapshot is bounded, detects changed bytes, and rejects other 
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
+test('exact4f broad AWD short-circuits the new sanctions dependency branch',async()=>{
+ const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
+ assert.equal(prepared.audit.nativeSha,'4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60');
+ assert.equal(prepared.audit.moduleCount,137);
+ assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,127);
+ assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
+ // Expose the actual bundled native function only to this in-memory fixture.
+ // The approved runtime entry and source modules remain byte-identical.
+ new Function('require','module','exports',prepared.source+'\nmodule.exports.reviewFilter=ajesResultFilter;')(
+  name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
+ const params={market:'japan',drive:'awd',city:'Новокузнецк'},reads=[];
+ const offer=new Proxy({drive:'awd',bodyType:'suv',market:'japan',make:'HONDA',model:'CR-V'},{get(target,key){
+  if(key==='calculationSnapshot')throw Error('new_sanctions_branch:'+String(key));
+  reads.push(key);return Reflect.get(target,key);
+ }});
+ const broad=module.exports.reviewFilter(params);
+ assert.equal(broad.hideSanctioned,false);assert.equal(broad.matchesSanctions(offer),true);
+ assert.deepEqual(reads,[]);assert.equal(broad.matches(offer),true);assert.ok(reads.includes('drive'));
+ assert.throws(()=>module.exports.reviewFilter({...params,hideSanctioned:'1'}).matchesSanctions(offer),/new_sanctions_branch:/);
+});
+
 test('provider diagnostics export only finite native markers and hashes for an existing bounded body',async()=>{
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  new Function('require','module','exports',prepared.source)(name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
