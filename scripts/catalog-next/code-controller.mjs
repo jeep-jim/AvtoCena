@@ -1,3 +1,4 @@
+import {isCatalogRecoveryProfile,catalogRecoveryReleaseBindingReady,checkedCatalogRecoveryAcceptedPredecessor,CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,europeModelSearchSpeedReleaseBindingReady,checkedEuropeModelSearchSpeedAcceptedPredecessor,EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeReleaseBindingReady,checkedJapanDrivePageFillEuropeAcceptedPredecessor,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {isEuropeModelSearchProfile,europeModelSearchReleaseBindingReady,checkedEuropeModelSearchAcceptedPredecessor,EUROPE_MODEL_SEARCH_RUNTIME} from './europe-model-search-code-scope.mjs';
@@ -98,6 +99,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   if(plan.runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
     need(isJapanDrivePageFillEuropeProfile(plan),'japan_page_fill_europe_profile');
     need(japanDrivePageFillEuropeReleaseBindingReady(),'japan_page_fill_europe_parent_acceptance_unbound');
+  }
+  if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME){
+    need(isCatalogRecoveryProfile(plan),'catalog_recovery_profile');
+    need(catalogRecoveryReleaseBindingReady(),'catalog_recovery_parent_acceptance_unbound');
   }
   if(plan.runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME){
     need(isEuropeModelSearchSpeedProfile(plan),'europe_model_search_speed_profile');
@@ -293,7 +298,8 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     }
     need(current.runtimeSha === plan.retainedRuntime, 'retained_runtime_changed');
     if(isJapanDrivePageFillEuropeProfile(plan))checkedJapanDrivePageFillEuropeAcceptedPredecessor(current);
-    if(isEuropeModelSearchSpeedProfile(plan))checkedEuropeModelSearchSpeedAcceptedPredecessor(current);
+    if(isCatalogRecoveryProfile(plan))checkedCatalogRecoveryAcceptedPredecessor(current);
+    else if(isEuropeModelSearchSpeedProfile(plan))checkedEuropeModelSearchSpeedAcceptedPredecessor(current);
     if(isEuropeModelSearchProfile(plan))checkedEuropeModelSearchAcceptedPredecessor(current);
     const {proof, ...data} = current;
     candidate = {...data, runtimeSha: plan.runtimeSha, imageId};

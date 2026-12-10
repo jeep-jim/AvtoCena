@@ -1,5 +1,30 @@
 import assert from 'node:assert/strict';
 
+const catalogRecoveryChanges=Object.freeze([
+  {
+    "before": "",
+    "after": "import {isCatalogRecoveryProfile,checkedCatalogRecoveryAcceptedPredecessor} from './catalog-recovery-code-scope.mjs';\n"
+  },
+  {
+    "before": "    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan));\n",
+    "after": "    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan));\n"
+  },
+  {
+    "before": "    if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);\n",
+    "after": "    if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);\n    else if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);\n"
+  }
+].map(Object.freeze));
+export function projectCatalogRecoveryDailyRelease(value){
+  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  if(!source.includes("from './catalog-recovery-code-scope.mjs'"))return source;
+  for(const {before,after} of catalogRecoveryChanges){
+    assert.equal(source.split(after).length,2,'catalog recovery installer delta must match its exact reviewed bytes');
+    source=source.replace(after,before);
+  }
+  return source;
+}
+
+
 const modelSearchSpeedChanges=Object.freeze([
   {
     "before": "",
@@ -15,7 +40,7 @@ const modelSearchSpeedChanges=Object.freeze([
   }
 ].map(Object.freeze));
 export function projectEuropeModelSearchSpeedDailyRelease(value){
-  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  let source=projectCatalogRecoveryDailyRelease(value);
   if(!source.includes("from './europe-model-search-speed-code-scope.mjs'"))return source;
   for(const {before,after} of modelSearchSpeedChanges){
     assert.equal(source.split(after).length,2,'speed model-search installer delta must match its exact reviewed bytes');

@@ -1,3 +1,4 @@
+import {isCatalogRecoveryProfile,CATALOG_RECOVERY_CODE_PATHS} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS} from './europe-model-search-speed-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS} from './japan-drive-page-fill-europe-code-scope.mjs';
 import {isEuropeModelSearchProfile,EUROPE_MODEL_SEARCH_CODE_PATHS} from './europe-model-search-code-scope.mjs';
@@ -62,6 +63,7 @@ const JAPAN_USABILITY_SCOPE = 'catalog-japan-usability-v1';
 const need = (condition, code) => { if (!condition) throw Error('china_photo_runtime_tests_' + code); };
 // Every changed unit test in the reviewed model/search/save and Japan delta is
 // mandatory alongside the retained native suites. Browser fixtures run in CI.
+export const CATALOG_RECOVERY_RUNTIME_TEST_FILES=Object.freeze(CATALOG_RECOVERY_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)));
 export const EUROPE_MODEL_SEARCH_SPEED_RUNTIME_TEST_FILES=Object.freeze([
   "tests/ajes-model-recovery.test.ts",
   "tests/catalog-deferred-recommendations.test.ts",
@@ -331,12 +333,14 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       'tests/korea-year-policy.test.ts','tests/prepared-china-detail-city.test.ts',
       ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
+        ...(isCatalogRecoveryProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
         ...(isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS:[]),
         ...(isEuropeModelSearchProfile(plan)?EUROPE_MODEL_SEARCH_CODE_PATHS:[]),
-        ...((isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan))?[...JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS,...JAPAN_DRIVE_COUNT_CODE_PATHS,...JAPAN_DRIVE_CODE_PATHS,...JAPAN_SHARED_LINKS_CODE_PATHS,...GEORGIA_RECOMMENDATIONS_CODE_PATHS]:[])].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
-      ...((isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan))?JAPAN_ADMITTED_PRICING_TEST_FILES:[])])].sort();
-    if(isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan))need(['tests/ajes-settings-rsc.test.ts','tests/ajes-catalog-progressive.test.ts','tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'japan_page_fill_europe_suite');
+        ...((isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan))?[...JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS,...JAPAN_DRIVE_COUNT_CODE_PATHS,...JAPAN_DRIVE_CODE_PATHS,...JAPAN_SHARED_LINKS_CODE_PATHS,...GEORGIA_RECOMMENDATIONS_CODE_PATHS]:[])].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
+      ...((isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan))?JAPAN_ADMITTED_PRICING_TEST_FILES:[])])].sort();
+    if(isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan))need(['tests/ajes-settings-rsc.test.ts','tests/ajes-catalog-progressive.test.ts','tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'japan_page_fill_europe_suite');
     if(isEuropeModelSearchProfile(plan))need([...EUROPE_MODEL_SEARCH_RUNTIME_TEST_FILES,'tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'europe_model_search_suite');
+    if(isCatalogRecoveryProfile(plan))need([...CATALOG_RECOVERY_RUNTIME_TEST_FILES,'tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'catalog_recovery_suite');
     if(isEuropeModelSearchSpeedProfile(plan))need([...EUROPE_MODEL_SEARCH_SPEED_RUNTIME_TEST_FILES,'tests/europe-local-reader.test.ts'].every(name=>files.includes(name)),'europe_model_search_speed_suite');
     for (const filename of files) {
       need(sourceFiles.has(filename), 'test_missing');

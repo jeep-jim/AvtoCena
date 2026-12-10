@@ -1,3 +1,4 @@
+import {isCatalogRecoveryProfile} from '../scripts/catalog-next/catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile} from '../scripts/catalog-next/europe-model-search-speed-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -153,7 +154,7 @@ async function shallowCheckout(t,market,depthOverride){
       assert.equal((await git(['rev-list','--parents','-n','1',child])).trim(),child+' '+parent);
     await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
   };
-  const context={fs,path,execute,systemPath:process.env.PATH,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
+  const context={fs,path,execute,systemPath:process.env.PATH,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
     isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
     verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,
     verifyEuropeModelSearchPricingProjection:verifyPublished,

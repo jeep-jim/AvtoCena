@@ -1,3 +1,4 @@
+import {catalogRecoveryReceipt} from './catalog-recovery-code-scope.mjs';
 import {europeModelSearchSpeedReceipt} from './europe-model-search-speed-code-scope.mjs';
 import {europeModelSearchReceipt} from './europe-model-search-code-scope.mjs';
 import {japanDrivePageFillEuropeReceipt} from './japan-drive-page-fill-europe-code-scope.mjs';
@@ -749,7 +750,7 @@ function acceptanceProof(candidate, intent, evidence) {
       && equal(checkedEuropePreservedTargets(details),checkedEuropePreservedTargets(receipt))
       && details.europeReportBase64 === evidence.browserSpeedBytes.toString('base64')
       && details.europeReportSha256 === receipt.browser.speedReportSha256, 'europe_timing_report_binding');
-    if(japanDrivePageFillEuropeReceipt(receipt)||europeModelSearchReceipt(receipt)||europeModelSearchSpeedReceipt(receipt))need(japanDrivePageFillEuropeLiveEvidencePassed(details,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
+    if(japanDrivePageFillEuropeReceipt(receipt)||europeModelSearchReceipt(receipt)||catalogRecoveryReceipt(receipt)||europeModelSearchSpeedReceipt(receipt))need(japanDrivePageFillEuropeLiveEvidencePassed(details,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
       generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
       startedAt:intent.createdAt,finishedAt:receipt.acceptedAt}),'japan_page_fill_europe_report_binding');
   }

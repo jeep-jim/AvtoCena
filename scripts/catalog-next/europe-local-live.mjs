@@ -1,3 +1,4 @@
+import {CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
 import {EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -104,8 +105,8 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     identityPassed:false,readOnlyBrowserFence:false,generationPinnedPassed:false,allPhotosPassed:false,
     galleryImageCount:0,galleryViewports:[],catalogViewports:[],filteredCatalogViewports:[],
     detailClickAttempts:0,detailHttpResponses:0,detailHttpFailures:0,backNavigationPassed:false,
-    modelSearchRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME),modelSearchPassed:false,modelSearchCases:[],
-    recommendationsRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME),recommendationsPassed:false,recommendationCounts:null,
+    modelSearchRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME),modelSearchPassed:false,modelSearchCases:[],
+    recommendationsRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME),recommendationsPassed:false,recommendationCounts:null,
     productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,
     elapsedMs:0,checkedAt:new Date().toISOString()};
   let browser,phase='initial',viewport=null;

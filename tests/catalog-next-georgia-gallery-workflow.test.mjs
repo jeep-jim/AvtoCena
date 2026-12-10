@@ -12,6 +12,7 @@ import {isJapanDrivePageFillEuropeProfile,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOU
 import {isEuropeModelSearchProfile,EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF as modelSearch,
  EUROPE_MODEL_SEARCH_RETAINED_SERVING_PLAN as historicalCombined}
  from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
+import {plan as historicalModelSearch} from './helpers/europe-model-search-fixture.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
 function step(source,name){const start=source.indexOf('      - name: '+name+'\n');assert(start>=0,name);
  const end=source.indexOf('\n      - ',start+1);return source.slice(start,end<0?undefined:end);}
@@ -68,8 +69,8 @@ test('historical 575 retains Europe and enables exact Japan gates without select
  }
 });
 
-test('selected model-search successor keeps the exact inherited Japan gates and rejects mixed historical identities',async()=>{
- const selected=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json'));
+test('historical model-search successor keeps the exact inherited Japan gates and rejects mixed historical identities',async()=>{
+ const selected=historicalModelSearch;
  assert.equal(selected.runtimeSha,modelSearch.runtimeSha);assert.equal(isEuropeModelSearchProfile(selected),true);
  assert.equal(selected.retainedRuntime,combined.runtimeSha);
  assert.equal(isJapanDrivePageFillEuropeProfile(selected),false,'the immutable 575 profile stays exact');

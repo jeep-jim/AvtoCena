@@ -1,3 +1,4 @@
+import {isCatalogRecoveryProfile} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile} from './europe-model-search-speed-code-scope.mjs';
 import {isEuropeModelSearchProfile} from './europe-model-search-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile} from './japan-drive-page-fill-europe-code-scope.mjs';
@@ -356,7 +357,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
   const europeLocalFixtures = isEuropeLocalProfile(plan) ? await readEuropeLocalFixtures({runtimeRoot,plan}) : null;
-  const japanDrivePageFillEuropeFixtures = (isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
+  const japanDrivePageFillEuropeFixtures = (isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan)) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
   const georgiaLocalFixtures = isGeorgiaLocalProfile(plan) ? await readGeorgiaLocalFixtures({runtimeRoot,plan}) : null;
   const greenLocalFixtures = isGreenLocalProfile(plan) ? await readGreenLocalFixtures({runtimeRoot,plan}) : null;
   const verifyFixtureEvidenceUnchanged = async () => {

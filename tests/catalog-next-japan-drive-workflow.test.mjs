@@ -23,6 +23,7 @@ import {JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF,JAPAN_DRIVE_PAGE_FILL_RETAINED_
  from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import {runJapanSharedLinksLiveRuntimeFixture}
  from '../scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs';
+import {plan as historicalModelSearch} from './helpers/europe-model-search-fixture.mjs';
 const root=new URL('../',import.meta.url),read=name=>fs.readFile(new URL(name,root),'utf8');
 const gitBlob=source=>createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
 function step(source,name){const start=source.indexOf('      - name: '+name+'\n');assert(start>=0,name);
@@ -170,14 +171,18 @@ test('historical 575 pressure fixture binds the combined source and rejects a co
  assert.deepEqual(gitCalls,[['-C',runtime,'rev-parse','HEAD']]);
 });
 
-test('selected model-search pressure fixture uses its exact source and rejects the real controller checkout before browser or network',async()=>{
- const plan=JSON.parse(await read('.github/operations/catalog-next/china-code-serving-plan.json')),runtime=await fs.realpath(root);
+test('historical model-search pressure fixture uses its exact source and rejects the real controller checkout before browser or network',async()=>{
+ const plan=historicalModelSearch,runtime=await fs.realpath(root);
  assert.equal(plan.runtimeSha,modelSearch.runtimeSha);assert.equal(isEuropeModelSearchProfile(plan),true);
  assert.equal(plan.retainedRuntime,combined.runtimeSha);assert.equal(isJapanDrivePageFillEuropeProfile(plan),false);
  assert.equal(isJapanSharedLinksFamilyProfile(plan),true);assert.deepEqual(japanSharedLinksFamilyExactSourceProof(plan),modelSearch);
  const controller=execFileSync('git',['-C',runtime,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
  assert.notEqual(controller,modelSearch.runtimeSha);
- await assert.rejects(runJapanSharedLinksLiveRuntimeFixture({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
+ const run=vm.runInNewContext('('+String(runJapanSharedLinksLiveRuntimeFixture)+')',{
+  fs:{realpath:fs.realpath,readFile:async file=>{assert.equal(file,path.join(runtime,'.github/operations/catalog-next/china-code-serving-plan.json'));return JSON.stringify(plan);}},
+  ROOT:runtime,path,assert,execFileSync,isJapanSharedLinksFamilyProfile,japanSharedLinksFamilyExactSourceProof,
+ });
+ await assert.rejects(run({environment:{PHOTO_RUNTIME_ROOT:runtime}}),{
   name:'AssertionError',code:'ERR_ASSERTION',message:/fixture_runtime_sha/,actual:controller,
   expected:modelSearch.runtimeSha,operator:'strictEqual',
  });
