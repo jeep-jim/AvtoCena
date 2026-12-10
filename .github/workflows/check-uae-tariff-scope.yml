@@ -1,0 +1,51 @@
+name: Inspect exact UAE calculation deltas on both runtimes
+on:
+  push:
+    branches: [verify/uae-freight-scope-20261210]
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ab0bdf9f406afbf6f8d07f2d89ca5ed508c41835
+          path: controller
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2977e592e20c24b6ed9ce262c0cf397dd2f00cae
+          path: serving
+          fetch-depth: 2
+      - name: Verify direct children, affected paths and both pricing projections
+        working-directory: serving
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=2 origin 782f8ad661f1f2ba383231acf6600a404f5340f8 64c6338e0db23c8999096bceefbf113c0136fe15
+          test "$(git rev-parse HEAD^)" = 54ae09a7a3a28375d9c8b2afee478f041974799b
+          test "$(git rev-parse 782f8ad661f1f2ba383231acf6600a404f5340f8^)" = 1d5bb7455c162a65bf06e1b20f392122badfad66
+          test "$(git rev-parse HEAD^{tree})" = 9f510a7f6dbff734aa6d34d47d7c366b7434b42a
+          test "$(git rev-parse 782f8ad661f1f2ba383231acf6600a404f5340f8^{tree})" = 70288738b33335f8b4bf94f39580b06f24aa116a
+          diff -u <(git show HEAD:apps/web/lib/catalog/market-logistics.ts) <(git show 782f8ad661f1f2ba383231acf6600a404f5340f8:apps/web/lib/catalog/market-logistics.ts)
+          for diff in 'HEAD^ HEAD' '1d5bb7455c162a65bf06e1b20f392122badfad66 782f8ad661f1f2ba383231acf6600a404f5340f8' '64c6338e0db23c8999096bceefbf113c0136fe15 HEAD' '64c6338e0db23c8999096bceefbf113c0136fe15 HEAD^'; do
+            echo "$diff"
+            git diff --binary --full-index --no-ext-diff --no-renames $diff | sha256sum
+            git diff --name-only --no-renames $diff | wc -l
+          done
+          git diff --stat HEAD^ HEAD
+          git diff --stat 1d5bb7455c162a65bf06e1b20f392122badfad66 782f8ad661f1f2ba383231acf6600a404f5340f8
+          git diff --name-only --no-renames 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD | LC_ALL=C sort > ../pricing-paths.txt
+      - name: Pin tracked controller modules and offline tests for the local integration checks
+        working-directory: controller
+        run: |
+          set -euo pipefail
+          git archive --format=tar.gz -o ../qa.tar.gz HEAD -- scripts/catalog-next tests/catalog-next-* tests/helpers .github/operations/catalog-next .github/workflows/catalog-next-*.yml .github/workflows/verify-*.yml package.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-review-inputs
+          retention-days: 1
+          path: |
+            qa.tar.gz
+            pricing-paths.txt
