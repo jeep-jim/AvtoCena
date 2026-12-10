@@ -28,6 +28,7 @@ RUNTIME_LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 EUROPE_MODEL_SEARCH_RUNTIME = "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6"
 # Separate direct child of575; the bd4 count candidate remains a distinct historical chain.
 CATALOG_RECOVERY_RUNTIME = '4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'
+CATALOG_BRAND_MODEL_RUNTIME = '5161e443ab0cc782f7679edf042aa685d61fa1e1'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
@@ -278,10 +279,13 @@ class Session:
             recovery_successor = historical + (CATALOG_RECOVERY_RUNTIME,)
             catalog_recovery = isinstance(CATALOG_RECOVERY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_RECOVERY_RUNTIME) \
                 and CATALOG_RECOVERY_RUNTIME != '0' * 40 and params['runtimeShas'] == list(recovery_successor)
+            brand_model_successor = recovery_successor + (CATALOG_BRAND_MODEL_RUNTIME,)
+            catalog_brand_model = isinstance(CATALOG_BRAND_MODEL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_BRAND_MODEL_RUNTIME) \
+                and CATALOG_BRAND_MODEL_RUNTIME != '0' * 40 and params['runtimeShas'] == list(brand_model_successor)
             speed_successor = historical + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
             model_search_speed = isinstance(EUROPE_MODEL_SEARCH_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_SPEED_RUNTIME) \
                 and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
-            allowed = recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            allowed = brand_model_successor if catalog_brand_model else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

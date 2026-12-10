@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "kind": "catalog-brand-model-controller-preparation-v1",
+  "checkedAt": "2026-12-10T15:25:50.624286+07:00",
+  "scope": "brand rail only; cancelled model alias is excluded",
+  "controllerBase": "0a1a8f820c35503e1fe3e559962a469492d3d7eb",
+  "uploadBaseObserved": "dc2ea063c66369579bc9f0e8d566ea7f371518d3",
+  "applyMode": "Only the reviewed UI controller paths; preserve subsequent observer and marker changes on main.",
+  "native": {
+    "version": 1,
+    "kind": "catalog-brand-model-source-v1",
+    "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+    "runtimeSha": "5161e443ab0cc782f7679edf042aa685d61fa1e1",
+    "runtimeTree": "ffe4929795f51aa23a97890601df2cddfa7adc08",
+    "runtimeDiffSha256": "de43c3eddd820e3fb30f3abf514351a522df2acba21b4761ceb1a467d5fd6940",
+    "manifestSha256": "002f5febd97a16c918159acde313547be044ab1e3afd4ccb02bf43e9bce0ea3a",
+    "files": 12
+  },
+  "supersededCheckpoint": {
+    "controller": "cd3007c13422f032f5c94a34af660f3e7258d87f",
+    "tree": "881cd6e5c57f7ad107f8fcc171d43042b1794b97",
+    "native": "3ea6a2d5fbadc3fba6f10f09817f456062408d05",
+    "status": "cancelled before production; its source proof is not evidence for5161"
+  },
+  "profile": {
+    "codeScope": "catalog-europe-local-v1",
+    "acceptancePolicy": "europe-functional-observed-timing-v1",
+    "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+    "retainedPlan": "scripts/catalog-next/catalog-brand-model-retained-plan.json",
+    "sourceReady": true,
+    "releaseReady": true,
+    "retainedImage": "sha256:dfb9be0012156e39593a169797777a8c9bf6ae5b6bd49cdd8a04281170e250c9",
+    "countAcceptance": "absent",
+    "productionInstalled": false
+  },
+  "reviewedChange": {
+    "nativeFiles": 12,
+    "fixtureSourceHashes": 8,
+    "protectedPricingDelta": [],
+    "pricingExceptions": [],
+    "inverseEdits": 0,
+    "parentProjection": "Full4f source and pricing proof recursively retains575 and earlier reviewed Europe/Japan proofs; every child protected pricing path is unchanged from4f."
+  },
+  "plan": {
+    "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+    "sha256": "7dcb04b1111c3bfd5eccc4e11566b5ebd2b3eb403b5c4162644a9e46578f5070",
+    "fields": 16,
+    "runtimeFiles": 12,
+    "pricingFiles": 658,
+    "pricingDiffSha256": "eab0541ee577780fd3d8f8d7dd7b51252dd551b662dd6cc8937764944163e288",
+    "validationSha256": "8c4fdbf4e054d91b6a68021c7ecfdb56e1f138d2187511f3559a6420b9489f96",
+    "sourceAndEncyclopediaUnchanged": true
+  },
+  "runtimeTests": {
+    "retainedFiles": 145,
+    "selectedFiles": 147,
+    "added": [
+      "tests/catalog-brand-rail-interactions.test.ts",
+      "tests/catalog-filter-followup.test.ts"
+    ],
+    "removed": [],
+    "selectionValidated": true,
+    "runtimeTestsExecutedLocally": false,
+    "selectionSha256": "687cac7cf0c17c4b7c292b02c6eefc54db73e9b0f85ca7e38128b27166b8fbd9"
+  },
+  "requiredCiBrowser": {
+    "localExecution": false,
+    "localBuildOnlyIsAcceptance": false,
+    "workflows": [
+      "verify-china-photo-code.yml",
+      "catalog-next-china-photo-release.yml"
+    ],
+    "nativeCommands": [
+      "node --import tsx tests/browser/catalog-brand-rail.mjs"
+    ],
+    "railCases": 20,
+    "viewports": [
+      390,
+      1440
+    ],
+    "fixtureProofFields": 10,
+    "imageReceiptField": "catalogBrandModelFixtures",
+    "artifactName": "catalog-brand-rail-code-evidence",
+    "boundTo": [
+      "runtimeSha",
+      "runtimeTree",
+      "reviewedManifestSha256",
+      "8 exact rail source hashes",
+      "rail report digest"
+    ],
+    "requiredReport": {
+      "passed": true,
+      "buildOnly": false
+    },
+    "fixtureLimit": "Real components and Chrome input with a controlled delayed router; no local Chrome runtime or production rail observation is claimed."
+  },
+  "retainedGates": [
+    "model-family search",
+    "Europe recommendations",
+    "saved parameter reload and all three saved detail states",
+    "actual Synced wrapper fixture",
+    "sanctions checkbox",
+    "unknown Japan total and24-to48 continuation",
+    "source, price, image and accepted-parent checks before host use"
+  ],
+  "localChecks": {
+    "controllerAndRetainedStates": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "a7002320452c14da35357ac67ae8942904637097ed6bccb8bd7e77b96a55ff4c",
+      "runRecordSha256": "0e271c003d309201993c229663239c21baed2d560ea6bb1f487d0798e89092e2"
+    },
+    "browserReaderAndWorkflowSelectors": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "logSha256": "bbad875d8121c0fd27fdc642639f85158f731baba1c5aadbdb9640134d7b9aaf"
+    },
+    "pythonParityAndReadyGuards": {
+      "passed": 9,
+      "failed": 0,
+      "logSha256": "57f5477658b60c96246e1638a36320b708a66daf619eac7b4e731c979a6cb87b",
+      "manifestSha256": "5bf10ecfa68e427bb0ebaea502cedccbc6680db2cfd7e85137ac63d24e831463"
+    },
+    "actualSourceAndPricing": {
+      "passed": true,
+      "gitReads": 3719,
+      "proofSha256": "719e13823b0e9ca4ed09ed6c8dbd91d5b392bb4867cec7da4862f3c592c72849",
+      "runtimeSha": "5161e443ab0cc782f7679edf042aa685d61fa1e1",
+      "runtimeTree": "ffe4929795f51aa23a97890601df2cddfa7adc08"
+    },
+    "actualProtectedChildDiff": {
+      "passed": true,
+      "exceptions": [],
+      "changedPaths": []
+    },
+    "planValidators": {
+      "passed": true,
+      "jsPythonParity": true,
+      "hostCalls": 0,
+      "storageCalls": 0,
+      "providerCalls": 0
+    },
+    "initialFocusedAttempt": {
+      "passed": 5,
+      "failed": 1,
+      "reason": "New test incorrectly placed the Korea query helper in the retained original-file map; corrected the test to assert the existing wider protected-path guard and empty protected child delta. Production guards unchanged.",
+      "logSha256": "5b7e48a2ea445424adfb34f5494362d1b1fd4bb9aed85454c57db433f11e4146"
+    }
+  },
+  "retainedAcceptance": {
+    "run": "48485335742",
+    "label": "139",
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "leaseReleased": true,
+    "runtimeSha": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+    "imageId": "sha256:dfb9be0012156e39593a169797777a8c9bf6ae5b6bd49cdd8a04281170e250c9",
+    "finishedAt": "2026-12-10T14:57:18.913+07:00",
+    "publicCycleSha256": "1b1317c7bc340d0b618526532f54ef40af56a7c19622434b832249f238663e64",
+    "publicCycleBytes": 2880,
+    "publicCycleHashIsPrivateHostReceipt": false
+  },
+  "accepted4fPublicCheck": {
+    "checkedAt": "2026-12-10T08:00:41.984771+00:00",
+    "reportSha256": "5e21c4347782d04640613ef0a2a5ea42bd5f49e80d41211e1bc5c176be28cfd0",
+    "requests": 5,
+    "userCard": {
+      "year": 2023,
+      "productionMonth": 1,
+      "hasCalculation": false,
+      "requiresCalculation": true,
+      "hasCalculateButton": true,
+      "photos": 14
+    },
+    "otherOtherRecommendations": {
+      "partial": false,
+      "sameMarketOffers": 4,
+      "otherMarkets": [
+        {
+          "market": "china",
+          "offers": 4
+        },
+        {
+          "market": "korea",
+          "offers": 4
+        },
+        {
+          "market": "uae",
+          "offers": 4
+        }
+      ]
+    },
+    "toyotaYarisFamily": [
+      "Aygo (X)",
+      "Proace City (Verso)",
+      "Proace Verso",
+      "Yaris Cross"
+    ],
+    "savedRecordsChanged": false
+  },
+  "independentCountObservation": {
+    "finishedAt": "2026-12-10T08:21:56.315Z",
+    "reportSha256": "60dd3ebf4ea191930d7fbd6e0c73ca93c975b32ee047e4030d6c3bb45aa6f219",
+    "providerRequests": 1,
+    "countEstablished": false,
+    "exactTotal": null,
+    "productionCapabilityActivated": false,
+    "applicationWrites": 0,
+    "sourceCacheWrites": 0,
+    "usageWritesMayHaveOccurred": true,
+    "scope": "Separate guarded observer; it grants no count capability to this UI profile."
+  },
+  "remaining": [
+    "Required CI on the exact final controller, including real Chrome rail fixture and all inherited gates.",
+    "Existing release path and post-acceptance rail observation are owned by the parent task; no production5161 acceptance is claimed.",
+    "Dormant grouped-count checkpoints stay disabled and must retain the subsequently accepted UI source before any future activation."
+  ],
+  "localActionBoundary": {
+    "remoteWrites": false,
+    "hostCalls": 0,
+    "providerCalls": 0,
+    "storageCalls": 0,
+    "fullCiRun": false
+  }
+}

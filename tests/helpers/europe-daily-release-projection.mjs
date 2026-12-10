@@ -15,7 +15,7 @@ const catalogRecoveryChanges=Object.freeze([
   }
 ].map(Object.freeze));
 export function projectCatalogRecoveryDailyRelease(value){
-  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  let source=projectCatalogBrandModelDailyRelease(value);
   if(!source.includes("from './catalog-recovery-code-scope.mjs'"))return source;
   for(const {before,after} of catalogRecoveryChanges){
     assert.equal(source.split(after).length,2,'catalog recovery installer delta must match its exact reviewed bytes');
@@ -180,4 +180,17 @@ export function projectEuropeDailyRelease(value) {
     source = source.replace(after, before);
   }
   return source;
+}
+
+// Reverse the exact additive child before applying historical installer hashes.
+export const CATALOG_BRAND_MODEL_DAILY_RETAINED_SHA256="6b08d12dfa020fa2f44868ba17304803279abb8a5f1743d86ec80fc70c714c3c";
+const brandModelChanges=Object.freeze([{"before":"","after":"import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';\nimport {readCatalogBrandModelFixtures,catalogBrandModelFixtureProofPassed} from './catalog-brand-model-code-browser.mjs';\n"},{"before":"    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan));\n","after":"    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan)||isCatalogBrandModelProfile(servingPlan));\n"},{"before":"    if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);\n","after":"    if(codeUpdate&&isCatalogBrandModelProfile(servingPlan))checkedCatalogBrandModelAcceptedPredecessor(prior.current);\n    else if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);\n"},{"before":"    await verifyRuntime(); await guard(); await use.health(prior.current.runtimeSha);\n","after":"    await verifyRuntime();\n    if(codeUpdate&&isCatalogBrandModelProfile(servingPlan))await readCatalogBrandModelFixtures({runtimeRoot:servingRoot,plan:servingPlan});\n    await guard(); await use.health(prior.current.runtimeSha);\n"},{"before":"","after":"        if(isCatalogBrandModelProfile(servingPlan)){\n          need(catalogBrandModelFixtureProofPassed(imageReceipt.catalogBrandModelFixtures,servingPlan),'catalog_brand_model_image_scope');\n          need(equal(await readCatalogBrandModelFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.catalogBrandModelFixtures),'catalog_brand_model_fixture_binding');\n        }else need(!Object.hasOwn(imageReceipt,'catalogBrandModelFixtures'),'catalog_brand_model_image_scope');\n"}].map(Object.freeze));
+export function projectCatalogBrandModelDailyRelease(value){
+ let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ if(!source.includes("from './catalog-brand-model-code-scope.mjs'"))return source;
+ for(const {before,after} of brandModelChanges){
+  assert.equal(source.split(after).length,2,'brand/model installer delta must match its exact reviewed bytes');
+  source=source.replace(after,before);
+ }
+ return source;
 }
