@@ -91,6 +91,7 @@ try{
   await rail.hover();await page.mouse.wheel(180,0);await page.waitForFunction(()=>document.querySelector('section.ac-brand-rail > div').scrollLeft>=170);
   let before=await rail.evaluate(el=>el.scrollLeft);
   for(let i=0;i<6;i++)await page.mouse.wheel(20,0);
+  await page.waitForFunction(start=>document.querySelector('section.ac-brand-rail > div').scrollLeft>=start+110,before);
   assert((await rail.evaluate(el=>el.scrollLeft))>=before+110,'trackpad bursts retain input distance');
   before=await rail.evaluate(el=>el.scrollLeft);await page.keyboard.down('Shift');await page.mouse.wheel(0,100);await page.keyboard.up('Shift');
   await page.waitForFunction(previous=>document.querySelector('section.ac-brand-rail > div').scrollLeft>=previous+90,before);
@@ -100,7 +101,14 @@ try{
   await touch(page,rail,-150,0);await page.waitForFunction(()=>document.querySelector('section.ac-brand-rail > div').scrollLeft>60);
   await rail.scrollIntoViewIfNeeded();const touchY=await page.evaluate(()=>scrollY);await touch(page,rail,0,-150);
   await page.waitForFunction(previous=>scrollY>previous+40,touchY);
+  // A touch fling continues after touchEnd. Start the independent mouse
+  // gesture on the same controls in a fresh document, at a verified hit point.
+  await page.goto(origin+'/cars?'+baseQuery);await rail.waitFor({state:'visible'});
   await rail.scrollIntoViewIfNeeded();await rail.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+  await page.waitForFunction(()=>{
+   const el=document.querySelector('section.ac-brand-rail > div'),b=el.getBoundingClientRect();
+   return el.scrollLeft===0&&[70,220].every(x=>el.contains(document.elementFromPoint(b.x+x,b.y+b.height/2)));
+  });
   const box=await rail.boundingBox();await page.mouse.move(box.x+220,box.y+box.height/2);await page.mouse.down();
   await page.mouse.move(box.x+70,box.y+box.height/2,{steps:8});await page.mouse.up();
   assert((await rail.evaluate(el=>el.scrollLeft))>100);assert.equal(await page.evaluate(()=>window.__railStats.navigations.length),0,'drag never selects a brand');
@@ -161,6 +169,14 @@ try{
   await context.close();
  }
  assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.externalRequests,[]);report.passed=true;
-}catch(error){report.failure=String(error);throw error;}
+}catch(error){
+ console.error('Last completed case',report.cases.at(-1),'page errors',report.pageErrors);
+ for(const ctx of browser?.contexts()??[])for(const p of ctx.pages())console.error('Local fixture state',await p.evaluate(()=>({
+  path:location.pathname,query:location.search,scrollY,rail:document.querySelector('section.ac-brand-rail > div')?.scrollLeft,
+  fields:[...document.querySelectorAll('input[name="make"]')].map(el=>el.value),
+  pending:document.querySelector('[data-catalog-filter-pending]')?.dataset.catalogFilterPending,
+  results:document.querySelector('[data-result-query]')?.dataset.resultQuery,stats:window.__railStats
+ })).catch(()=>null));
+ report.failure=String(error);throw error;}
 finally{clearTimeout(deadline);await browser?.close();await new Promise(resolve=>server?server.close(resolve):resolve());save();}
 console.log('CATALOG_BRAND_RAIL_BROWSER_PASS',report.cases.length);
