@@ -1,0 +1,70 @@
+name: Check catalog updates in isolation without release access
+on:
+  push:
+    branches: [verify/uae-calendar-review-20261210-a]
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Require publication to be disabled and verify source, worker and projected tariff
+        run: |
+          set -euo pipefail
+          node --import tsx --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {CATALOG_BRAND_MODEL_RELEASE_READY,catalogBrandModelBindingReady,catalogBrandModelReleaseBindingReady} from './scripts/catalog-next/catalog-brand-model-code-scope.mjs';
+          assert.equal(CATALOG_BRAND_MODEL_RELEASE_READY,false);
+          assert.equal(catalogBrandModelReleaseBindingReady(),false);
+          assert.equal(catalogBrandModelBindingReady(),true);
+          JS
+          node --import tsx scripts/catalog-next/code-entry.mjs --checkout
+          node --import tsx scripts/catalog-next/code-entry.mjs --verify
+          node --import tsx --input-type=module <<'JS'
+          import {checkoutUaeRuntime} from './scripts/catalog-next/uae-prepare.mjs';
+          await checkoutUaeRuntime({root:process.cwd(),runnerTemp:process.env.RUNNER_TEMP,install:false});
+          JS
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check historical contracts and the new tariff while parent image is unbound
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
+          git fetch --no-tags --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-name-pattern='^(?!one exact source child retains the actual|one exact source child retains the offline|disabled flag or missing accepted image still blocks the actual controller)' tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+  previous:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 54ae09a7a3a28375d9c8b2afee478f041974799b
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: Run unmodified historical suite on the parent for a like-for-like comparison
+        run: npm test

@@ -1,4 +1,5 @@
 import {catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF} from './catalog-brand-model-code-scope.mjs';
+import {catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
 import {catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
 import {europeModelSearchSpeedBindingReady,EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF} from './europe-model-search-speed-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
@@ -36,12 +37,17 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?12:13)&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?13:14)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
  if(choices.at(-1)===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha){
-  need(catalogBrandModelBindingReady()&&choices.length===(market==='georgia'?12:13)
+  need(catalogBrandModelBindingReady()&&choices.length===(market==='georgia'?13:14)
    &&choices.at(-2)===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
+ if(choices.at(-1)===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha){
+  need(catalogRailBindingReady()&&choices.length===(market==='georgia'?12:13)
+   &&choices.at(-2)===CATALOG_RAIL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
   checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
  }
  if(choices.at(-1)===CATALOG_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha){

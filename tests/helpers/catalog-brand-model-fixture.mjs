@@ -1,8 +1,8 @@
 // Controlled validator examples only. These are never browser, provider, host
 // or accepted-release observations.
 import * as child from '../../scripts/catalog-next/catalog-brand-model-code-scope.mjs';
-import {CATALOG_RECOVERY_EXACT_SOURCE_PROOF as parentExact} from '../../scripts/catalog-next/catalog-recovery-code-scope.mjs';
-import {pricingProof as parentPricing,promote as parentPromote} from './catalog-recovery-fixture.mjs';
+import {CATALOG_RAIL_EXACT_SOURCE_PROOF as parentExact} from '../../scripts/catalog-next/catalog-rail-code-scope.mjs';
+import {pricingProof as parentPricing,promote as parentPromote} from './catalog-rail-fixture.mjs';
 
 export const exact=child.CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF;
 export const retained=child.CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN;
@@ -23,12 +23,12 @@ export function pricingProof(){
  return {...previous,runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   pricingToServingDiffSha256:plan.pricingToServingDiffSha256,pricingToServingFiles:plan.pricingToServingFiles,
   retainedPricingToServingDiffSha256:retained.pricingToServingDiffSha256,
-  europeLocalPricingProjection:{version:1,kind:'catalog-brand-model-pricing-projection-v1',retainedRuntime:retained.runtimeSha,
+  europeLocalPricingProjection:{version:1,kind:'catalog-uae-freight-pricing-v1',retainedRuntime:retained.runtimeSha,
    runtimeSha:plan.runtimeSha,reviewedManifestSha256:exact.manifestSha256,
    originalPricingFiles:child.CATALOG_BRAND_MODEL_PRICING_ORIGINALS,retainedPricingProjection:previous.europeLocalPricingProjection,
    retainedSourceManifestSha256:parentExact.manifestSha256,acceptedPricingProjectionPreserved:true,
-   acceptedPricingPathsUnchanged:true,
-   ...Object.fromEntries(['formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged',
+   acceptedPricingPathsUnchanged:false,uaePricingUnchanged:false,uaeFreight:child.UAE_FREIGHT_CHANGE,
+   ...Object.fromEntries(['formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged',
     'greenPricingUnchanged','georgiaPricingUnchanged','europePricingUnchanged','encyclopediaBytesPreserved'].map(key=>[key,true]))}};
 }
 export function railReport(){

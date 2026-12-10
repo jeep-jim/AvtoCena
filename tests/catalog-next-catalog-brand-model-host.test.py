@@ -24,16 +24,16 @@ def node_json(code, value=None):
 
 FIXTURE_JS = r"""
 import * as child from './scripts/catalog-next/catalog-brand-model-code-scope.mjs';
-import {plan as parent,pricingProof as parentPricing,promote as parentPromote} from './tests/helpers/catalog-recovery-fixture.mjs';
+import {plan as parent,pricingProof as parentPricing,promote as parentPromote} from './tests/helpers/catalog-rail-fixture.mjs';
 import {nativeMetadata,driveLive,sharedLive} from './tests/helpers/japan-drive-page-fill-europe-fixture.mjs';
-import {CATALOG_RECOVERY_EXACT_SOURCE_PROOF as old} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+import {CATALOG_RAIL_EXACT_SOURCE_PROOF as old} from './scripts/catalog-next/catalog-rail-code-scope.mjs';
 const exact=child.CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF;
 const plan={...child.CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN,
  ...Object.fromEntries(['retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'].map(key=>[key,exact[key]])),
  runtimeFiles:child.CATALOG_BRAND_MODEL_CODE_PATHS,
  pricingToServingDiffSha256:child.CATALOG_BRAND_MODEL_PRICING_DIFF,
  pricingToServingFiles:child.CATALOG_BRAND_MODEL_PRICING_FILES};
-const flags=Object.fromEntries(['formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged','uaePricingUnchanged',
+const flags=Object.fromEntries(['formulasUnchanged','chinaPricingUnchanged','koreaPricingUnchanged',
  'greenPricingUnchanged','georgiaPricingUnchanged','europePricingUnchanged','encyclopediaBytesPreserved'].map(key=>[key,true]));
 const previous=parentPricing();
 const pricing={version:1,kind:'china-serving-pricing-compatibility-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
@@ -41,11 +41,11 @@ const pricing={version:1,kind:'china-serving-pricing-compatibility-v1',runtimeSh
  pricingToServingDiffSha256:plan.pricingToServingDiffSha256,pricingToServingFiles:plan.pricingToServingFiles,
  retainedPricingToServingDiffSha256:parent.pricingToServingDiffSha256,
  protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,
- europeLocalPricingProjection:{version:1,kind:'catalog-brand-model-pricing-projection-v1',retainedRuntime:parent.runtimeSha,
+ europeLocalPricingProjection:{version:1,kind:'catalog-uae-freight-pricing-v1',retainedRuntime:parent.runtimeSha,
   runtimeSha:plan.runtimeSha,reviewedManifestSha256:exact.manifestSha256,
   originalPricingFiles:child.CATALOG_BRAND_MODEL_PRICING_ORIGINALS,retainedPricingProjection:previous.europeLocalPricingProjection,
   retainedSourceManifestSha256:old.manifestSha256,acceptedPricingProjectionPreserved:true,
-  acceptedPricingPathsUnchanged:true,...flags}};
+  acceptedPricingPathsUnchanged:false,uaePricingUnchanged:false,uaeFreight:child.UAE_FREIGHT_CHANGE,...flags}};
 const replacements=new Map([[old.runtimeSha,exact.runtimeSha],[old.runtimeTree,exact.runtimeTree],[old.manifestSha256,exact.manifestSha256]]);
 function promote(value){
  if(typeof value==='string')return replacements.get(value)??value;
@@ -79,9 +79,11 @@ class CatalogBrandModelHost(unittest.TestCase):
         self.assertEqual(host.CATALOG_BRAND_MODEL_REVIEWED_FILES, constants['rows'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN, constants['retained'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES, constants['sourceHashes'])
-        self.assertEqual(len(constants['rows']), 18)
+        self.assertEqual([row['path'] for row in constants['rows']], ['apps/web/components/catalog/InlineOfferParameters.tsx','apps/web/components/catalog/vehicle-age-display.ts','apps/web/components/crm/settings/CalculationEnginePreview.tsx','apps/web/lib/catalog/market-logistics.ts','tests/market-logistics-usd.test.ts','tests/vehicle-age-display.test.ts'])
+        self.assertEqual(host.CATALOG_BRAND_MODEL_PROJECTED_PRICING_PATHS, ('apps/web/lib/catalog/market-logistics.ts',))
+        self.assertEqual(len(host.CATALOG_RAIL_REVIEWED_FILES), 18)
         # Keep the reviewed path set explicit, including the Japanese API and its regression tests.
-        self.assertEqual([row['path'] for row in constants['rows']], [
+        self.assertEqual([row['path'] for row in host.CATALOG_RAIL_REVIEWED_FILES], [
             'apps/web/app/(public)/api/catalog/search/route.ts',
             'apps/web/components/catalog/BrandLogoRail.tsx',
             'apps/web/components/catalog/CatalogBrandSelectionContext.tsx',
@@ -106,7 +108,7 @@ class CatalogBrandModelHost(unittest.TestCase):
         self.assertFalse(hasattr(host, 'CATALOG_BRAND_MODEL_PRICING_BASELINE'))
         self.assertFalse(hasattr(host, 'CATALOG_BRAND_MODEL_PROJECTED_PRICING_FILES'))
         self.assertIs(constants['releaseReady'], True)
-        self.assertEqual(constants['image'], 'sha256:dfb9be0012156e39593a169797777a8c9bf6ae5b6bd49cdd8a04281170e250c9')
+        self.assertEqual(constants['image'], 'sha256:4b3664d8bac30e5243a5ca5e3a5dc272fbc4abca061646c1339ed309bd58ba75')
         self.assertIs(host.CATALOG_BRAND_MODEL_RELEASE_READY, True)
         self.assertEqual(host.CATALOG_BRAND_MODEL_RETAINED_IMAGE, constants['image'])
         self.assertTrue(host.catalog_brand_model_release_binding_ready())
@@ -114,11 +116,11 @@ class CatalogBrandModelHost(unittest.TestCase):
         for check in (host.catalog_brand_model_plan, host.europe_local_plan, host.japan_drive_family_plan,
                       host.japan_shared_links_family_plan):
             self.assertTrue(check(self.plan), check.__name__)
-        self.assertTrue(host.catalog_recovery_plan(f['parent']))
+        self.assertTrue(host.catalog_rail_plan(f['parent']))
         self.assertTrue(host.europe_local_plan(f['parent']))
         self.assertFalse(host.catalog_recovery_plan(self.plan))
         self.assertFalse(host.catalog_brand_model_plan(f['parent']))
-        self.assertEqual(host.europe_family_source(f['parent']), host.CATALOG_RECOVERY_EXACT_SOURCE_PROOF)
+        self.assertEqual(host.europe_family_source(f['parent']), host.CATALOG_RAIL_EXACT_SOURCE_PROOF)
         self.assertEqual(host.europe_family_source(self.plan), f['exact'])
         self.assertEqual(host.japan_drive_family_source(self.plan), f['exact'])
         self.assertEqual(host.japan_shared_links_family_source(self.plan), f['exact'])
@@ -140,7 +142,7 @@ class CatalogBrandModelHost(unittest.TestCase):
                 self.assertFalse(host.catalog_brand_model_binding_ready())
 
     def test_disabled_release_and_unknown_parent_image_stop_before_host_io(self):
-        # Controlled validator inputs only. Current pins use actual139; patched
+        # Controlled validator inputs only. Current pins use offline predecessor fixture; patched
         # variants exercise the two independent closed-binding guards.
         self.assertTrue(host.catalog_brand_model_release_binding_ready())
         receipt = {'release': self.plan['runtimeSha'], 'transition': 'code-update', 'codeScope': self.plan['codeScope'],
@@ -176,24 +178,28 @@ class CatalogBrandModelHost(unittest.TestCase):
         self.assertIs(host.CATALOG_BRAND_MODEL_RELEASE_READY, True)
         self.assertEqual(host.CATALOG_BRAND_MODEL_RETAINED_IMAGE, receipt['retainedImageId'])
 
-    def test_pricing_projection_requires_the_intact_4f_chain_and_unchanged_protected_paths(self):
+    def test_pricing_projection_requires_the_rail_chain_and_exact_uae_freight_exception(self):
         good = self.data['pricing']
         self.assertTrue(host.europe_local_pricing_passed(good, self.plan))
-        self.assertTrue(host.catalog_recovery_pricing_passed(self.data['previous'], self.data['parent']))
+        self.assertTrue(host.catalog_rail_pricing_passed(self.data['previous'], self.data['parent']))
         self.assertFalse(host.catalog_brand_model_pricing_passed(self.data['previous'], self.plan))
         changes = []
+        for error in ({'market':'china'},{'beforeUsd':2999},{'afterUsd':3000},{'currency':'AED'},{'afterSha256':'8'*64},{'extra':1}):
+            value = copy.deepcopy(good)
+            value['europeLocalPricingProjection']['uaeFreight'].update(error)
+            changes.append(value)
         for field in ('formulasUnchanged', 'chinaPricingUnchanged', 'koreaPricingUnchanged', 'uaePricingUnchanged',
                       'greenPricingUnchanged', 'georgiaPricingUnchanged', 'europePricingUnchanged', 'encyclopediaBytesPreserved',
                       'acceptedPricingProjectionPreserved', 'acceptedPricingPathsUnchanged'):
             value = copy.deepcopy(good)
-            value['europeLocalPricingProjection'][field] = False
+            value['europeLocalPricingProjection'][field] = not value['europeLocalPricingProjection'][field]
             changes.append(value)
         for field in ('retainedPricingProjection', 'originalPricingFiles', 'acceptedPricingPathsUnchanged'):
             value = copy.deepcopy(good)
             value['europeLocalPricingProjection'].pop(field)
             changes.append(value)
         value = copy.deepcopy(good)
-        value['europeLocalPricingProjection']['retainedPricingProjection']['retainedPricingProjection']['europeProjection']['formulasUnchanged'] = False
+        value['europeLocalPricingProjection']['retainedPricingProjection']['retainedPricingProjection']['retainedPricingProjection']['europeProjection']['formulasUnchanged'] = False
         changes.append(value)
         for projected in (None, [], [{'path': 'scripts/catalog-next/korea-query-semantics.mjs'}]):
             value = copy.deepcopy(good)

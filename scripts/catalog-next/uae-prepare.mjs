@@ -1,3 +1,5 @@
+import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
+import {UAE_FREIGHT_PRICING,UAE_FREIGHT_SERVING,verifyUaeFreightCheckout,acceptedUaeArchive,verifyUaeFreightLedger} from './uae-logistics-reprice.mjs';
 import {isCatalogBrandModelProfile,catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRecoveryProfile,catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,europeModelSearchSpeedBindingReady,EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF} from './europe-model-search-speed-code-scope.mjs';
@@ -80,16 +82,22 @@ export async function readUaePlans(root) {
   const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...((driveSuccessor||gallerySuccessor)?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(driveCountSuccessor?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(drivePageFillSuccessor?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   if(europeServingCodePlan){servingRuntimeShas.push(...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha));uaeServingObservationParameters(servingRuntimeShas);}
-  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas};
+  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas,
+    freightRuntime:servingRuntimeShas.includes(UAE_FREIGHT_SERVING) ? UAE_FREIGHT_PRICING : null};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 14
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 15
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
   if(runtimeShas.at(-1)===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha){
-    need(catalogBrandModelBindingReady()&&runtimeShas.length===14
+    need(catalogBrandModelBindingReady()&&runtimeShas.length===15
       &&runtimeShas.at(-2)===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
+  if(runtimeShas.at(-1)===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha){
+    need(catalogRailBindingReady()&&runtimeShas.length===14
+      &&runtimeShas.at(-2)===CATALOG_RAIL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
     uaeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
   }
   if(runtimeShas.at(-1)===CATALOG_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha){
@@ -185,7 +193,7 @@ export function checkedUaeServingRuntimeObservation(observed,runtimeShas) {
 }
 
 export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
-  const {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan,greenServingPlan} = await readUaePlans(root);
+  const {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan,greenServingPlan,freightRuntime} = await readUaePlans(root);
   const servingCodePlan=inheritedServingCodePlan??publishedServingCodePlan;
   const directory = path.join(runnerTemp,'uae-runtime-' + plan.runtimeSha);
   await fs.mkdir(directory,{mode:0o700});
@@ -217,12 +225,24 @@ export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   }
-  if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd:directory,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
+  const directories = [directory];
+  if (freightRuntime) {
+    need(freightRuntime===UAE_FREIGHT_PRICING,'freight_runtime');
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=2','https://github.com/jeep-jim/AvtoCena.git',UAE_FREIGHT_PRICING]);
+    await verifyUaeFreightCheckout(git);
+    const target = path.join(runnerTemp,'uae-runtime-' + UAE_FREIGHT_PRICING);
+    await git(['worktree','add','--quiet','--detach',target,UAE_FREIGHT_PRICING]);
+    directories.push(target);
+    need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
+  }
+  if (install) for (const cwd of directories) await execute('npm',['ci','--no-audit','--no-fund'],
+    {cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
   return {directory,plan,codePlan};
 }
 
@@ -239,7 +259,7 @@ export async function sealUaeFile(filename) {
 /** One complete, offline-priced source generation. No live pointer changes or
  * deletion are available until every source page, report and city is ready. */
 export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,environment = process.env,
-  assertAuthority,onProgress = () => {},deadlineAt,sourceReference}) {
+  assertAuthority,onProgress = () => {},deadlineAt,sourceReference,repriceCurrent}) {
   let recoveryScope = 'source';
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'uae' && plan.minimumYear === null,'arguments');
@@ -254,6 +274,10 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
     const {checkOwner,assertEnabled} = createUaeCollectionGuard({assertAuthority,
       readControls:() => storage.readControls(),policy,onFailure:detail => {controlFailure=detail;onProgress(detail);}});
     await assertEnabled(true);
+    if (repriceCurrent !== undefined) {
+      need(plan.runtimeSha === UAE_FREIGHT_PRICING && sourceReference === undefined,'repricing_plan');
+      sourceReference = await acceptedUaeArchive({current:repriceCurrent,storage:storage.source,assertEnabled,deadlineAt});
+    }
     let summary,local;
     if (sourceReference !== undefined) {
       onProgress({phase:'uae_source_reuse_started',minimumYear:null});
@@ -337,6 +361,10 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
     for (const [name,contextPath] of [['uae-market.json','markets/markets.json'],['exchange-rates.json','fees/exchange-rates.json'],
       ['editorial.json','catalog-editorial/current.json'],['encyclopedia.json','knowledge/encyclopedia/calculation-v1.json']])
       files[name] = path.join(context.paths.data,contextPath);
+    if (repriceCurrent !== undefined) need(manifest.sourceObservedAt === repriceCurrent.sourceObservedAt
+      && manifest.source?.receiptSha256 === repriceCurrent.sourceReceiptSha256
+      && manifest.source?.sourceRoot === repriceCurrent.sourceRoot,'repricing_source');
+    const logistics = plan.runtimeSha === UAE_FREIGHT_PRICING ? await verifyUaeFreightLedger({files,manifest}) : undefined;
     const sourceDescriptor = await sealUaeFile(files['SOURCE.json']);
     const saved = await savePrivateUaeGeneration({storage:createPrivateUaeGenerationStorage({owner,storage}),owner,files,
       binding:{market:'uae',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
@@ -344,7 +372,7 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
     const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
       pricingAsOf:manifest.pricingAsOf,sourceRoot:uaeSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
       receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};
-    return {reference,manifest,paths:files,receipt:saved.receipt,receiptSha256:saved.receiptSha256,
+    return {reference,manifest,paths:files,receipt:saved.receipt,receiptSha256:saved.receiptSha256,logistics,
       sourceRows:summary.count,rows:manifest.rows,directory};
   } catch (error) {
     if (error?.uaePreparation) error.uaePreparation = {...error.uaePreparation,recoveryScope};

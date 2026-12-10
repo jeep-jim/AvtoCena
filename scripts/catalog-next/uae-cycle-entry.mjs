@@ -1,3 +1,4 @@
+import {uaeFreightPlan,uaeRepriceNeeded,UAE_FREIGHT_PRICING} from './uae-logistics-reprice.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -115,13 +116,20 @@ async function restoreCandidate({reference,storage,temporary}) {
 export async function runUaeCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyUaeInvocation({root,environment,finalize});
   const {plan,servingRuntimeShas} = await readUaePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
-  const runtimeRoot = path.join(temporary,'uae-runtime-' + plan.runtimeSha);
+  let pricingPlan = plan;
   const report = {version:1,kind:'uae-cycle-report-v1',market:'uae',minimumYear:null,intervalHours:48,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createUaeRegStorage({environment});
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
   let servingRuntimeSha = plan.runtimeSha;
   const hostPlan = () => ({...plan,runtimeSha:servingRuntimeSha});
+  const checkFreight = async reference => {
+    if (reference.runtimeSha !== UAE_FREIGHT_PRICING) return;
+    const {verifyUaePublishedLogistics} = await import('./uae-local-live.mjs');
+    report.publicLogistics = await verifyUaePublishedLogistics({...pair(reference),pricingRuntimeSha:reference.runtimeSha,
+      pricingAsOf:reference.pricingAsOf,ledger:report.logistics});
+    need(['verified','no_eligible_card'].includes(report.publicLogistics?.status),'public_freight');
+  };
   try {
     await storage.assertPrivateBucket();
     const owner = {runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
@@ -134,7 +142,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       const observed = await session.call('observe',uaeServingObservationParameters(servingRuntimeShas));
       servingRuntimeSha = checkedUaeServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
-      report.pricingRuntimeSha = plan.runtimeSha;
+      pricingPlan = uaeFreightPlan(plan,servingRuntimeShas,servingRuntimeSha);
+      report.runtimeSha = report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }
     if (intent.value?.status === 'prepared') {
@@ -169,8 +178,12 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
         observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       }
       const resolved = await run(() => state.reconcile({lease,intent,readPublished:async () => observed.pointer,
-        verifyPublished:async ({reference}) => session.call('verify_reference',{
-          runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
+        verifyPublished:async ({reference}) => {
+          const verification = await session.call('verify_reference',{
+            runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce});
+          await checkFreight(reference);
+          return verification;
+        }}));
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
       report.status = 'accepted'; report.published = true;
@@ -181,7 +194,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
       const decision = uaeRefreshDecision({accepted:accepted.value,intent:intent.value});
-      if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
+      const reprice = uaeRepriceNeeded(pricingPlan,accepted.value?.current,decision);
+      if (!decision.due && !reprice) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && invocation.event === 'schedule') {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;
@@ -194,9 +208,14 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
-      const prepared = await prepareUaeGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
+      const runtimeRoot = path.join(temporary,'uae-runtime-' + pricingPlan.runtimeSha);
+      const prepared = await prepareUaeGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
+        repriceCurrent:reprice ? accepted.value.current : undefined,
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
+      if (prepared.logistics) report.logistics = {...prepared.logistics,sourceReused:reprice,
+        previousGenerationId:accepted.value?.current.generationId};
+      if (reprice) need(!uaeRefreshDecision({accepted:accepted.value,intent:intent.value}).due,'reprice_expired');
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;
       const nonce = randomBytes(16).toString('hex');
       await assertAuthority();
@@ -208,6 +227,7 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       if (bootstrap) {
         report.completed = true; report.status = 'prepared_for_code_release'; return report;
       }
+      await checkFreight(prepared.reference);
       const verification = await session.call('verify');
       const committed = await run(() => state.commit({lease,intent,verification}));
       accepted = committed.accepted; intent = committed.intent; remoteCommitted = true;
@@ -217,6 +237,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
     report.manifestSha256 = accepted.value.current.manifestSha256;
     report.sourceObservedAt = accepted.value.current.sourceObservedAt;
     report.pricingAsOf = accepted.value.current.pricingAsOf;
+    report.acceptedPricingRuntimeSha = accepted.value.current.runtimeSha;
+    report.rollbackGenerationId = accepted.value.rollback?.generationId;
     report.retention = await enqueueUaeRetention({state:manager.retentionState,lease,storage,intent,accepted});
     report.completed = true;
     return report;

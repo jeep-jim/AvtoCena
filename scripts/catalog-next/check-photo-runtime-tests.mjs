@@ -1,3 +1,4 @@
+import {isCatalogRailProfile,CATALOG_RAIL_CODE_PATHS} from './catalog-rail-code-scope.mjs';
 import {isCatalogBrandModelProfile,CATALOG_BRAND_MODEL_CODE_PATHS} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRecoveryProfile,CATALOG_RECOVERY_CODE_PATHS} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS} from './europe-model-search-speed-code-scope.mjs';
@@ -65,7 +66,7 @@ const need = (condition, code) => { if (!condition) throw Error('china_photo_run
 // Every changed unit test in the reviewed model/search/save and Japan delta is
 // mandatory alongside the retained native suites. Browser fixtures run in CI.
 export const CATALOG_RECOVERY_RUNTIME_TEST_FILES=Object.freeze(CATALOG_RECOVERY_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)));
-export const CATALOG_BRAND_MODEL_RUNTIME_TEST_FILES=Object.freeze([...new Set([...CATALOG_RECOVERY_RUNTIME_TEST_FILES,...CATALOG_BRAND_MODEL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort());
+export const CATALOG_BRAND_MODEL_RUNTIME_TEST_FILES=Object.freeze([...new Set([...CATALOG_RECOVERY_RUNTIME_TEST_FILES,...CATALOG_RAIL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),...CATALOG_BRAND_MODEL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name))])].sort());
 export const EUROPE_MODEL_SEARCH_SPEED_RUNTIME_TEST_FILES=Object.freeze([
   "tests/ajes-model-recovery.test.ts",
   "tests/catalog-deferred-recommendations.test.ts",
@@ -336,7 +337,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
-        ...(isCatalogBrandModelProfile(plan)?CATALOG_BRAND_MODEL_CODE_PATHS:[]),
+        ...(isCatalogBrandModelProfile(plan)?[...CATALOG_RAIL_CODE_PATHS,...CATALOG_BRAND_MODEL_CODE_PATHS]:[]),
         ...(isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS:[]),
         ...(isEuropeModelSearchProfile(plan)?EUROPE_MODEL_SEARCH_CODE_PATHS:[]),
         ...((isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan))?[...JAPAN_DRIVE_PAGE_FILL_EUROPE_CODE_PATHS,...JAPAN_DRIVE_COUNT_CODE_PATHS,...JAPAN_DRIVE_CODE_PATHS,...JAPAN_SHARED_LINKS_CODE_PATHS,...GEORGIA_RECOMMENDATIONS_CODE_PATHS]:[])].filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
