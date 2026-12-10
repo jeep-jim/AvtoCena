@@ -1,0 +1,164 @@
+# Closed output boundary; embedded into the separate fixed host template.
+RUNTIME_KEYS = {'version','kind','runtimeSha','startedAt','finishedAt','completed','passed','reason','scopeStable',
+                'observation','snapshot','schema','responseShape','providerDiagnostic','counters','sourceRowsExported','sourceCacheWrites',
+                'applicationWrites','hostFileWrites','sharedPersistentUsage','sharedInstalledProcessCooldown',
+                'sharedInstalledProcessQueue','productionCapabilityActivated'}
+COUNTER_KEYS = {'providerRequests','providerPostRequests','providerRequestBodyBytes','providerBytes','decodedBytes',
+                'storageReads','storageWrites','usageReservationCalls','usageCasAttempts','usageCasConfirmed',
+                'blockedIoAttempts','editorialReads','knownFailureReads','fxReads','seedConfigReads','indexReads',
+                'indexBytesRead','blockedFilesystemAttempts','sourceCacheReads'}
+OBSERVATION_KEYS = {'version','kind','runtimeSha','startedAt','finishedAt','completed','passed','status','reason','phase',
+                    'query','exactTotal','sourceTotal','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt',
+                    'sourceReceipt','sourceRowsExported','sourceCacheWrites','applicationWrites','productionCapabilityActivated'}
+REASONS = {'already_attempted','profile_pending','peer','runtime_binding','configuration_unavailable','editorial_missing',
+           'failure_metadata','known_refusal','index_unavailable','stored_currency_unavailable','evidence_changed','scope_refused',
+           'filesystem_scope','index_changed','operation_failed','compiler_unavailable','schema_unavailable','binding','unsupported_filter',
+           'group_cap','response_bytes','aggregate_shape','aggregate_integer','aggregate_overflow','cohort_key','cohort_dimensions',
+           'cohort_encoding','identity_or_finish','editorial_identity','group_key_prefix','rollup_missing','rollup_shape',
+           'rollup_incomplete','currency','client_ip_missing','not_configured','quota_busy','quota_invalid','quota_exhausted',
+           'visitor_restricted','invalid_response','connect_timeout','request_timeout','query_too_large','response_too_large',
+           'empty_response','request_failed','source_disabled','provider_http'}
+SHAPE_PHASES = {'decode':{'gzip_invalid','json_invalid'},'page_shape':{'root_not_array','row_limit_exceeded','row_not_object'},
+                'aggregate_shape':{'total_invalid','count_row_count','make_name_missing'},
+                'empty_confirmation':{'count_unavailable','count_unverified'},'http_status':{'non_success_status'}}
+
+
+def report_integer(value, maximum=9007199254740991):
+    return (type(value) is int or type(value) is float and value.is_integer()) and 0 <= value <= maximum
+
+
+def report_exact(value, keys):
+    return isinstance(value, dict) and set(value) == set(keys)
+
+
+def report_hash(value):
+    return isinstance(value, str) and SHA64.fullmatch(value) is not None
+
+
+def report_time(value):
+    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z',value):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
+    except ValueError:
+        return None
+
+
+def runtime_report(raw):
+    try:
+        return checked_runtime_report(raw)
+    except (TypeError,KeyError,ValueError,OverflowError):
+        raise ProbeRefused('node_output') from None
+
+
+def checked_runtime_report(raw):
+    need(isinstance(raw,bytes) and 0 < len(raw) <= 8192,'node_output')
+    value=unique_json(raw)
+    need(isinstance(value,dict),'node_output')
+    if value.get('kind')=='japan-drive-group-count-fatal-v1':
+        need(report_exact(value,{'version','kind','reason','providerRequests','usageWritesMayHaveOccurred'})
+             and value['version']==1 and type(value['version']) is int
+             and value['reason'] in {'process_failed','process_deadline','process_output'}
+             and value['providerRequests'] is None and value['usageWritesMayHaveOccurred'] is True,'node_output')
+        return value
+    need(report_exact(value,RUNTIME_KEYS) and value['version']==1 and type(value['version']) is int
+         and value['kind']=='japan-drive-group-count-runtime-v1' and value['runtimeSha']==ACCEPTED_RUNTIME
+         and all(type(value[key]) is bool for key in ['completed','passed','scopeStable'])
+         and value['reason'] in REASONS|{None},'node_output')
+    started,finished=(report_time(value[key]) for key in ['startedAt','finishedAt'])
+    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 60,'node_output')
+    need(all(report_integer(value[key]) and value[key]==0 for key in ['sourceRowsExported','sourceCacheWrites','applicationWrites','hostFileWrites'])
+         and value['sharedPersistentUsage'] is True and value['sharedInstalledProcessCooldown'] is False
+         and value['sharedInstalledProcessQueue'] is False and value['productionCapabilityActivated'] is False,'node_output')
+    c=value['counters']
+    need(report_exact(c,COUNTER_KEYS) and all(report_integer(c[key]) for key in COUNTER_KEYS-{'providerBytes','decodedBytes'})
+         and c['providerRequests']<=1 and c['providerPostRequests']==c['providerRequests']
+         and c['providerRequestBodyBytes']<=262144
+         and all(c[key] is None or report_integer(c[key],524288) for key in ['providerBytes','decodedBytes'])
+         and c['storageReads']+c['storageWrites']<=40 and c['usageReservationCalls']<=1
+         and c['usageCasConfirmed']<=min(1,c['usageCasAttempts']) and c['usageCasAttempts']<=8
+         and c['editorialReads']<=2 and c['knownFailureReads']<=2 and c['fxReads']<=1
+         and c['seedConfigReads']<=8 and c['indexReads']<=3 and c['indexBytesRead']<=3*134217728 and c['sourceCacheReads']<=2,'node_output')
+    s=value['snapshot']
+    if s is not None:
+        need(report_exact(s,{'indexDigest','bytes','rawSha256','editorialRevisionSha256','editorialSha256','epoch'})
+             and all(report_hash(s[key]) for key in set(s)-{'bytes'}) and report_integer(s['bytes'],134217728) and s['bytes']>0,'node_output')
+    schema=value['schema']
+    if schema is not None:
+        need(report_exact(schema,{'observations','fieldCount','fieldsSha256','bodyTypePresent','vehicleCategoryPresent','fuelPresent'})
+             and report_integer(schema['observations'],2) and schema['observations']>0
+             and report_integer(schema['fieldCount'],128) and schema['fieldCount']>=15 and report_hash(schema['fieldsSha256'])
+             and all(type(schema[key]) is bool for key in ['bodyTypePresent','vehicleCategoryPresent','fuelPresent']),'node_output')
+    shape=value['responseShape']
+    if shape is not None:
+        need(report_exact(shape,{'phase','code','rootKind','rowCount','wireBytes','decodedBytes'})
+             and shape['phase'] in SHAPE_PHASES and shape['code'] in SHAPE_PHASES[shape['phase']]
+             and shape['rootKind'] in {None,'array','object','string','number','boolean','null'}
+             and all(shape[key] is None or report_integer(shape[key],524288) for key in ['rowCount','wireBytes','decodedBytes']),'node_output')
+    diagnostic=value['providerDiagnostic']
+    if diagnostic is not None:
+        need(report_exact(diagnostic,{'wireSha256','httpStatus','classification','rootKind','rowCount','decodedBytes','decodedSha256','html','markers','objectError'})
+             and report_hash(diagnostic['wireSha256']) and report_hash(diagnostic['decodedSha256'])
+             and report_integer(diagnostic['httpStatus'],599) and diagnostic['httpStatus']>=100
+             and diagnostic['classification'] in {'array','empty_array','object','scalar','non_json'}
+             and diagnostic['rootKind'] in {None,'array','object','string','number','boolean','null'}
+             and (diagnostic['rowCount'] is None or report_integer(diagnostic['rowCount'],524288))
+             and report_integer(diagnostic['decodedBytes'],524288) and diagnostic['decodedBytes']==c['decodedBytes']
+             and type(diagnostic['html']) is bool and c['providerRequests']==1,'node_output')
+        markers=diagnostic['markers']
+        flags={'gzip','sqlSyntax','unknownColumn','unsupportedQuery','accessRefusal','credentialError','shortBotOrBan'}
+        if markers is not None:
+            need(report_exact(markers,{'inspectedBytes','truncated','stop'}|flags)
+                 and report_integer(markers['inspectedBytes'],4096) and type(markers['truncated']) is bool
+                 and markers['stop'] in {'complete','byte_limit','read_limit','time_limit','deadline','read_error','no_body'}
+                 and markers['truncated']==(markers['stop'] not in {'complete','no_body'})
+                 and all(type(markers[key]) is bool for key in flags),'node_output')
+        obj=diagnostic['objectError']
+        if obj is not None:
+            need(report_exact(obj,{'knownKeys','category'}) and report_exact(obj['knownKeys'],{'error','message','code'})
+                 and all(type(v) is bool for v in obj['knownKeys'].values())
+                 and obj['category'] in {'unclassified','query_missing','sql_invalid','sql_or_access','auth','quota','visitor','method_unsupported','internal'}
+                 and diagnostic['classification']=='object','node_output')
+    o=value['observation']
+    if o is not None:
+        need(report_exact(o,OBSERVATION_KEYS) and o['version']==1 and type(o['version']) is int
+             and o['kind']=='japan-drive-group-count-observation-v1' and o['runtimeSha']==ACCEPTED_RUNTIME
+             and all(type(o[key]) is bool for key in ['completed','passed']) and o['status'] in {'exact','refused'}
+             and o['reason'] in REASONS|{None} and o['phase'] in {'prepare','native_read','cohort_validation','complete'}
+             and all(report_integer(o[key]) and o[key]==0 for key in ['sourceRowsExported','sourceCacheWrites','applicationWrites'])
+             and o['productionCapabilityActivated'] is False and value['scopeStable'] is True and s is not None and schema is not None,'node_output')
+        os,of=(report_time(o[key]) for key in ['startedAt','finishedAt'])
+        need(os is not None and of is not None and started<=os<=of<=finished,'node_output')
+        need(all(o[key] is None or report_integer(o[key]) for key in ['exactTotal','sourceTotal','unknownWeight','knownWeight'])
+             and all(o[key] is None or report_integer(o[key],500) for key in ['groupRows','unknownGroups'])
+             and (o['observedAt'] is None or report_time(o['observedAt']) is not None),'node_output')
+        q=o['query']
+        if q is not None:
+            need(report_exact(q,{'sha256','bytes','encodedBytes'}) and report_hash(q['sha256'])
+                 and report_integer(q['bytes'],8*1024*1024) and 0<q['bytes']<=q['encodedBytes']
+                 and report_integer(q['encodedBytes'],8*1024*1024),'node_output')
+        r=o['sourceReceipt']
+        if r is not None:
+            need(report_exact(r,{'sha256','queryHash','table','kind','page','pageSize','stage','outcome','supplierAttempted','reason','observedAt'})
+                 and report_hash(r['sha256']) and report_hash(r['queryHash']) and r['table']=='stats' and r['kind']=='count'
+                 and r['page']==1 and type(r['page']) is int and r['pageSize']==500 and type(r['pageSize']) is int
+                 and r['stage'] in {'query','access','storage','supplier','empty_verification','cooldown','queue'}
+                 and r['outcome'] in {'fresh','stale','partial','unavailable'} and type(r['supplierAttempted']) is bool
+                 and (r['reason'] in REASONS|{None} or isinstance(r['reason'],str) and re.fullmatch(r'http_[45]\d\d',r['reason']))
+                 and (r['observedAt'] is None or report_time(r['observedAt']) is not None)
+                 and q is not None and r['queryHash']==q['sha256'],'node_output')
+        if o['completed']:
+            need(o['passed'] is True and o['status']=='exact' and o['reason'] is None and o['phase']=='complete'
+                 and all(o[key] is not None for key in ['exactTotal','sourceTotal','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt'])
+                 and o['exactTotal']<=o['sourceTotal'] and o['knownWeight']+o['unknownWeight']==o['sourceTotal']
+                 and o['unknownGroups']<o['groupRows'] and r is not None and r['outcome']=='fresh'
+                 and r['supplierAttempted'] is True and r['observedAt']==o['observedAt'] and c['providerRequests']==1,'node_output')
+        else:
+            need(o['passed'] is False and o['status']=='refused' and o['reason'] in REASONS and o['exactTotal'] is None,'node_output')
+    if value['completed']:
+        need(value['passed'] is True and value['scopeStable'] is True and o is not None and o['completed'] is True
+             and c['providerRequests']==1 and c['usageReservationCalls']==1 and c['usageCasConfirmed']==1
+             and c['blockedIoAttempts']==c['blockedFilesystemAttempts']==0,'node_output')
+    else:
+        need(value['passed'] is False and value['reason'] in REASONS,'node_output')
+    return value
