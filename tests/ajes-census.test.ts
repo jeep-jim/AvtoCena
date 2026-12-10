@@ -176,11 +176,18 @@ test('fresh authoritative zero proves zero without metadata traversal; malformed
  assert.equal(source.queries.length,0);
 });
 
+function executeStatsCount(sql:string,row:Record<string,unknown>){
+  const script="import json,sqlite3,sys,re\nx=json.load(sys.stdin);db=sqlite3.connect(':memory:');db.create_function('regexp',2,lambda p,v:0 if v is None else bool(re.search(p,str(v),re.I)));db.execute('create table stats ('+','.join(k+' '+('integer' if isinstance(v,(int,float)) else 'text') for k,v in x['row'].items())+')');db.execute('insert into stats values ('+','.join('?' for _ in x['row'])+')',list(x['row'].values()));print(db.execute(x['sql']).fetchone()[0])";
+  const executed=spawnSync('python3',['-c',script],{input:JSON.stringify({sql,row}),encoding:'utf8'});
+  assert.equal(executed.status,0,executed.stderr);
+  assert.match(executed.stdout.trim(),/^\d+$/);
+  return Number(executed.stdout);
+}
+
 test('real source predicates can count zero before admitted editorial or factory values match the requested filter',async()=>{
  const ordinary={...base,ID:'counterexample',MARKA_NAME:'AUDI',MODEL_NAME:'A4',AUCTION_TYPE:2,GRADE:'1.5 AT'};
  const cases=[
   {name:'color',row:ordinary,selection:{color:'red'},specifications:{color:'red'},field:'color',expected:'red'},
-  {name:'drive',row:ordinary,selection:{drive:'awd'},specifications:{drive:'awd'},field:'drive',expected:'awd'},
   {name:'pickup',row:ordinary,selection:{body:'pickup'},specifications:{bodyType:'pickup'},field:'bodyType',expected:'pickup'},
   {name:'fuel',row:{...ordinary,MARKA_NAME:'VOLKSWAGEN',MODEL_NAME:'PASSAT',KUZOV:'3CDFH',ENG_V:1968,TIME:''},selection:{fuel:'diesel'},field:'fuel',expected:'diesel'},
   // Transmission and engine currently lack final-value postchecks. Their UI
@@ -198,15 +205,36 @@ test('real source predicates can count zero before admitted editorial or factory
    snapshot.calculationIndex={version:1,digest:checksum(models),createdAt:observedAt,manifestDigest:'a'.repeat(64),models};
   }
   const query=ajesCatalogQuery(selection),sql=ajesQuery({...query,aggregate:'count'}).sql;
-  const script="import json,sqlite3,sys,re\nx=json.load(sys.stdin);db=sqlite3.connect(':memory:');db.create_function('regexp',2,lambda p,v:0 if v is None else bool(re.search(p,str(v),re.I)));db.execute('create table stats ('+','.join(k+' '+('integer' if isinstance(v,(int,float)) else 'text') for k,v in x['row'].items())+')');db.execute('insert into stats values ('+','.join('?' for _ in x['row'])+')',list(x['row'].values()));print(db.execute(x['sql']).fetchone()[0])";
-  const executed=spawnSync('python3',['-c',script],{input:JSON.stringify({sql,row:entry.row}),encoding:'utf8'});
-  assert.equal(executed.status,0,executed.stderr);assert.equal(Number(executed.stdout),0,entry.name);
+  assert.equal(executeStatsCount(sql,entry.row),0,entry.name);
   const admitted=await realListMembership([entry.row],selection,snapshot);
   assert.equal(admitted.length,1,entry.name);assert.equal(admitted[0][entry.field],entry.expected,entry.name);
   const source=fixture([],selection,snapshot);
   await assert.rejects(readAjesCensusCount({...source.options,query,sourceCount:{total:0,observedAt}}),/census_source_scope_unproven/,entry.name);
   assert.equal(source.queries.length,0);
  }
+});
+
+test('AWD retains source rows for local classification and never treats their raw count as an admitted total',async()=>{
+ const row={...base,ID:'counterexample',MARKA_NAME:'AUDI',MODEL_NAME:'A4',AUCTION_TYPE:2,GRADE:'1.5 AT'};
+ const selection={market:'japan',make:row.MARKA_NAME,model:row.MODEL_NAME,drive:'awd'};
+ const query=ajesCatalogQuery(selection),ordinary=ajesCatalogQuery({...selection,drive:''});
+ assert.equal(query.drive,'awd');
+ for(const aggregate of ['count',undefined] as const){
+  assert.equal(ajesQuery({...query,aggregate}).sql,ajesQuery({...ordinary,aggregate}).sql);
+ }
+ const sql=ajesQuery({...query,aggregate:'count'}).sql;
+ assert.equal(executeStatsCount(sql,row),1);
+ const snapshot=emptySnapshot();
+ // Same FF lot and same source query. Only a verified local edit changes AWD membership.
+ assert.equal((await realListMembership([row],selection,snapshot)).length,0);
+ snapshot.editorial.entries={'ajes-stats-counterexample':{id:'ajes-stats-counterexample',sourceOfferId:'counterexample',sourceId:'ajes_japan_feed',market:'japan',status:'visible',specifications:{drive:'awd'}}};
+ const admitted=await realListMembership([row],selection,snapshot);
+ assert.equal(admitted.length,1);
+ assert.equal(admitted[0].drive,'awd');
+ const source=fixture([row],selection,snapshot);
+ for(const total of [0,1])
+  await assert.rejects(readAjesCensusCount({...source.options,query,sourceCount:{total,observedAt}}),/census_source_scope_unproven/);
+ assert.equal(source.queries.length,0);
 });
 
 test('plain, make/model, power-only and post-only budget selections retain a proven ordinary zero',async()=>{
