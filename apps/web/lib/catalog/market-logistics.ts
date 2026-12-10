@@ -6,7 +6,7 @@ export const MARKET_LOGISTICS_USD: Record<MarketId, number> = {
   korea: 1_200,
   china: 1_500,
   georgia: 2_500,
-  uae: 3_000,
+  uae: 4_000,
   europe: 4_500,
   japan: 1_000,
 };
