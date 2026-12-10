@@ -4,6 +4,7 @@ import {JapanSanctionsCheckbox} from "./JapanSanctionsCheckbox";
 import {changedJapanChassisScope} from "@/lib/catalog/japan-chassis-options";
 import {CatalogFilterIcon} from "./CatalogFilterIcon";
 import {CatalogFilterPending} from './CatalogFilterPending';
+import {usePublishCatalogBrandSelection,type CatalogBrandSelectionChange} from './CatalogBrandSelectionContext';
 import {AUCTION_SALE_PERIODS} from "@/lib/catalog/auction-sale-period";
 import {CatalogChevron as Chevron} from "./CatalogChevron";
 import {CatalogSortSelect} from "./CatalogSortSelect";
@@ -34,7 +35,7 @@ import {useCatalogFilterDisclosure} from "./CatalogFilterDisclosure";
 
 import "./MobileCatalogDropdowns.css";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { VehicleModelSearch } from "@/components/catalog/VehicleModelSearch";
 import { CatalogBrandMultiSelect } from "@/components/catalog/CatalogBrandMultiSelect";
@@ -374,6 +375,11 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const countText=auctionResults?ajesVisibleCount(japanSummary,shownCount).text:streamedCount?.queryKey===formKey?streamedCount.text:typeof resultCount==="number"?resultCount.toLocaleString("ru-RU"):"";
   const countLabel=auctionResults?ajesCountLabel(japanSummary,shownCount):countText;
   const [draft, setDraft] = useState<FilterDraft>(() => draftFromInitial(initial));
+  const selectBrands=useCallback((change:CatalogBrandSelectionChange)=>setDraft(current=>{
+    const brands=typeof change==='function'?change(catalogBrandSelections(current.make)):change;
+    return changedJapanChassisScope(current,{...current,make:catalogBrandSelections(brands).join(','),model:''});
+  }),[]);
+  usePublishCatalogBrandSelection(draft.make,selectBrands);
   const initialSortState = useMemo(() => initialSort(initial.sort || ""), [initial.sort]);
   const [sortKey, setSortKey] = useState<SortKey>(initialSortState.key);
   const [sortDirection, setSortDirection] = useState<SortDir>(initialSortState.direction);

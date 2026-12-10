@@ -4,6 +4,8 @@ import {PublicSheet} from "@/components/ui/PublicSheet";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
 import {rememberFilterScroll} from "@/lib/catalog/filter-scroll";
+import {brandRailWheelDelta,brandRailScrollTarget} from "@/lib/catalog/brand-rail-scroll";
+import {useCatalogBrandSelection,type CatalogBrandSelectionChange} from './CatalogBrandSelectionContext';
 
 import Link from "next/link";
 import {brandContextQuery,brandSelectionQuery} from "@/lib/catalog/brand-navigation";
@@ -82,12 +84,14 @@ export function BrandLogoVisual({ brand, className = "" }: { brand: string; clas
   />;
 }
 
-function BrandTile({ brand, href, onClick }: { brand: string; href: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+function BrandTile({ brand, href, selected=false, onClick }: { brand: string; href: string; selected?:boolean; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return <Link
     href={href}
     prefetch={false}
+    draggable={false}
+    aria-current={selected?'true':undefined}
     onClick={onClick}
-    className="flex h-[78px] min-w-[94px] shrink-0 touch-manipulation select-none flex-col items-center justify-center gap-1.5 px-1.5 transition md:hover:-translate-y-0.5"
+    className={`flex h-[78px] min-w-[94px] shrink-0 touch-manipulation select-none flex-col items-center justify-center gap-1.5 rounded-xl px-1.5 transition md:hover:-translate-y-0.5 ${selected?'bg-[var(--ac-surface-2)]':''}`}
     title={`Автомобили ${brand} под заказ`}
   >
     <BrandLogoVisual brand={brand} />
@@ -150,6 +154,8 @@ function BrandLogoRailContent({
   const dealer=useDealerBrowsing();
   const pathname = usePathname();
   const router = useRouter();
+  const selection=useCatalogBrandSelection();
+  const [,startNavigation]=useTransition();
   const [retrying,retryDirectory]=useTransition();
   const searchParams = useSearchParams();
   const searchParamsText = brandContextQuery(searchParams.toString(),initial);
@@ -186,14 +192,14 @@ function BrandLogoRailContent({
   const selectedBrands = useMemo(() => {
     if (homeBrandDirectory) return [] as string[];
     const context = new URLSearchParams(searchParamsText);
-    const raw = context.get("make") || context.get("brand") || "";
+    const raw = selection?.make ?? (context.get("make") || context.get("brand") || "");
     const map = new Map<string, string>();
     for (const value of raw.split(",").map((item) => canonicalCatalogBrand(item.trim())).filter(Boolean)) {
       const known = knownBrands.get(value.toLocaleLowerCase("en-US"));
       if (known) map.set(known.toLocaleLowerCase("en-US"), known);
     }
     return [...map.values()];
-  }, [homeBrandDirectory, knownBrands, searchParamsText]);
+  }, [homeBrandDirectory, knownBrands, searchParamsText, selection?.make]);
   const selectedBrandKeys = useMemo(() => new Set(selectedBrands.map((brand) => brand.toLocaleLowerCase("en-US"))), [selectedBrands]);
   const countQuery = useMemo(() => {
     if (homeBrandDirectory) return "";
@@ -262,12 +268,13 @@ function BrandLogoRailContent({
   useEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
+    const lineHeight=Number.parseFloat(window.getComputedStyle(rail).lineHeight)||16;
     const onWheel = (event: globalThis.WheelEvent) => {
-      const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
-      if (maxScroll <= 2) return;
-      if(Math.abs(event.deltaY)>=Math.abs(event.deltaX)&&!event.shiftKey)return;
-      const delta=event.shiftKey?event.deltaY:event.deltaX;
-      event.preventDefault();rail.scrollLeft=Math.max(0,Math.min(maxScroll,rail.scrollLeft+delta));
+      const delta=brandRailWheelDelta(event,rail.clientWidth,lineHeight);
+      if(!delta)return;
+      const next=brandRailScrollTarget(rail.scrollLeft,rail.scrollWidth,rail.clientWidth,delta);
+      if(next===rail.scrollLeft)return;
+      event.preventDefault();rail.scrollTo({left:next,behavior:'instant'});
     };
     rail.addEventListener("wheel", onWheel, { passive: false });
     return () => rail.removeEventListener("wheel", onWheel);
@@ -278,11 +285,13 @@ function BrandLogoRailContent({
     setQuery("");
   };
 
-  const setCatalogBrands = (nextBrands: string[]) => {
-    const queryString = brandSelectionQuery(searchParamsText,selectionValues(nextBrands));
+  const setCatalogBrands = (nextBrands: CatalogBrandSelectionChange) => {
+    if(selection){selection.select(nextBrands);return;}
+    const brands=typeof nextBrands==='function'?nextBrands(selectedBrands):nextBrands;
+    const queryString = brandSelectionQuery(searchParamsText,selectionValues(brands));
     const href=dealerBrowsingHref(queryString ? `/cars?${queryString}` : "/cars",dealer);
     rememberFilterScroll(href);
-    router.replace(href, { scroll: false });
+    startNavigation(()=>router.push(href, { scroll: false }));
   };
 
   const clearSelectedBrands = () => setCatalogBrands([]);
@@ -292,6 +301,7 @@ function BrandLogoRailContent({
     : dealerBrowsingHref(`/cars?${brandSelectionQuery(searchParamsText,selectionValues(selectedBrandKeys.has(brand.toLocaleLowerCase("en-US"))?selectedBrands.filter(item=>item.toLocaleLowerCase("en-US")!==brand.toLocaleLowerCase("en-US")):[...selectedBrands,brand]))}`,dealer);
 
   const handleBrandClick = (brand: string, closeAfter = false) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     if (homeBrandDirectory) {
       if (closeAfter) close();
       return;
@@ -299,10 +309,9 @@ function BrandLogoRailContent({
 
     event.preventDefault();
     const key = brand.toLocaleLowerCase("en-US");
-    const next = selectedBrandKeys.has(key)
-      ? selectedBrands.filter((item) => item.toLocaleLowerCase("en-US") !== key)
-      : [...selectedBrands, brand];
-    setCatalogBrands(next);
+    setCatalogBrands(current=>current.some(item=>item.toLocaleLowerCase("en-US")===key)
+      ? current.filter(item=>item.toLocaleLowerCase("en-US")!==key)
+      : [...current,brand]);
   };
 
   const countLabelForBrand = (brand: string) => {
@@ -354,22 +363,23 @@ function BrandLogoRailContent({
       />
       {query ? <button type="button" onClick={() => setQuery("")} className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ac-surface-2)] text-lg font-bold" aria-label="Очистить поиск">×</button> : null}
     </label> : null}
-    <section data-japan-source-directory-state={japaneseAuctions?japanDirectoryState:undefined} className="ac-brand-rail relative mt-5 rounded-[1.6rem] p-3 pr-12 md:p-4 md:pr-16" aria-label="Марки автомобилей">
+    <section data-no-route-loader={!homeBrandDirectory?'true':undefined} data-japan-source-directory-state={japaneseAuctions?japanDirectoryState:undefined} className="ac-brand-rail relative mt-5 rounded-[1.6rem] p-3 pr-12 md:p-4 md:pr-16" aria-label="Марки автомобилей">
       <div
         ref={railRef}
-        className="ac-hide-scrollbar flex min-w-0 cursor-grab touch-auto items-center gap-1 overflow-x-auto overscroll-x-contain scroll-smooth pb-1 [&.is-dragging]:cursor-grabbing [&.is-dragging]:scroll-auto"
+        className="ac-hide-scrollbar flex min-w-0 cursor-grab touch-auto items-center gap-1 overflow-x-auto overscroll-x-contain scroll-auto pb-1 [&.is-dragging]:cursor-grabbing"
         style={{ WebkitOverflowScrolling: "touch" }}
         onPointerDown={beginMouseDrag}
         onPointerMove={moveMouseDrag}
         onPointerUp={endMouseDrag}
         onPointerCancel={endMouseDrag}
+        onDragStart={event=>event.preventDefault()}
         onClickCapture={(event) => {
           if (!suppressClick.current) return;
           event.preventDefault();
           event.stopPropagation();
         }}
       >
-        {railBrands.map((brand) => <BrandTile key={brand.toLocaleLowerCase("en-US")} brand={brand} href={hrefForBrand(brand)} onClick={handleBrandClick(brand)} />)}
+        {railBrands.map((brand) => <BrandTile key={brand.toLocaleLowerCase("en-US")} brand={brand} href={hrefForBrand(brand)} selected={selectedBrandKeys.has(brand.toLocaleLowerCase("en-US"))} onClick={handleBrandClick(brand)} />)}
         {!railBrands.length&&!directoryNotice ? <div className="px-4 py-6 text-sm font-bold text-[var(--ac-muted)]">Марка не найдена</div> : null}
       </div>
       {directoryNotice}
@@ -377,7 +387,7 @@ function BrandLogoRailContent({
     </section>
 
     {open ? <PublicSheet title="Все марки автомобилей" onClose={close} showHeader={false} maxWidth={1152}>
-      <div className="ac-brand-rail ac-hide-scrollbar max-h-[92dvh] w-full max-w-6xl overflow-y-auto rounded-[1.8rem] p-4 md:p-7" onClick={(event) => event.stopPropagation()}>
+      <div data-no-route-loader={!homeBrandDirectory?'true':undefined} className="ac-brand-rail ac-hide-scrollbar max-h-[92dvh] w-full max-w-6xl overflow-y-auto rounded-[1.8rem] p-4 md:p-7" onClick={(event) => event.stopPropagation()}>
         <div className="sticky -top-4 z-10 bg-[var(--ac-surface)] pb-4 pt-1 md:-top-7 md:pt-2">
           <div className="flex items-center justify-between gap-4"><h2 className="text-2xl font-black md:text-4xl">Все марки</h2><div className="flex items-center gap-3">{!homeBrandDirectory && selectedBrands.length ? <button type="button" onClick={clearSelectedBrands} className="mr-7 min-h-10 rounded-xl border border-red-500/45 px-4 text-sm font-black text-red-500 md:mr-14">Очистить</button> : null}<button type="button" onClick={close} className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--ac-surface-2)] text-2xl font-black">×</button></div></div>
           <input value={query} onChange={(event) => setQuery(event.target.value)} autoFocus placeholder="Найти марку" className="ac-filter-search mt-4 h-12 w-full rounded-2xl px-4 text-sm font-bold outline-none" />
