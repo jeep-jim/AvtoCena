@@ -14,7 +14,8 @@ export function ajesCountForSelection(summary:AjesCountSummary|null|undefined,se
  try{params=typeof selection==='string'?JSON.parse(selection):selection;}catch{return summary??null;}
  if(!params||typeof params!=='object'||Array.isArray(params))return summary??null;
  const drive=String(Array.isArray(params.drive)?params.drive[0]??'':params.drive??'').trim();
- if(params.market==='japan'&&params.stock!=='green'&&drive
+ const hideSanctioned=String(Array.isArray(params.hideSanctioned)?params.hideSanctioned[0]??'':params.hideSanctioned??'').trim()==='1';
+ if(params.market==='japan'&&params.stock!=='green'&&(drive||hideSanctioned)
   &&(summary?.upperBound||summary?.sourceCountProof||summary?.selectionScope==='source-candidates'))return null;
  return summary??null;
 }

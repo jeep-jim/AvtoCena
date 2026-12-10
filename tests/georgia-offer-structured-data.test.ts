@@ -17,6 +17,8 @@ const require=createRequire(import.meta.url);
 const pageEntry='apps/web/app/(public)/cars/offer/[id]/page.tsx';
 const layoutEntry='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
 const savedKey=(id:string)=>'offer-calculations/'+createHash('sha256').update(id).digest('hex')+'.json';
+const editorialKey='catalog-editorial/current.json';
+const emptyEditorial={revision:'0',entries:{}};
 const pageMocks={
  '@/lib/auth':'export const getCurrentUser=async()=>null,isCrmRole=()=>false;',
  '@/lib/dealers/resolve-browsing-context':'export const resolveDealerBrowsingContext=async()=>null,browsingContextFromShowcase=()=>null;',
@@ -50,13 +52,18 @@ async function fixture(t:any,count=40,fractionalRub=0){
  const old=process.env.CATALOG_GEORGIA_LOCAL_ROOT;process.env.CATALOG_GEORGIA_LOCAL_ROOT=f.root;
  t.after(async()=>{await resetLocalGeorgiaReaderForTests();if(old===undefined)delete process.env.CATALOG_GEORGIA_LOCAL_ROOT;else process.env.CATALOG_GEORGIA_LOCAL_ROOT=old;});
  const reads:string[]=[],records=new Map<string,any>();let probe=false,network=0,writes=0;
+ // The current detail reads its bounded editorial snapshot and exact saved-edit
+ // key. Knowledge, FX, other catalog objects and all writes stay fenced.
+ const savedKeys=new Set(Array.from({length:count},(_,index)=>savedKey(georgiaFixtureId(index+1))));
  t.mock.method(getJsonStorage(),'readJsonWithMeta',async(key:string)=>{
   reads.push(key);if(probe&&records.has(key))return {found:true,value:records.get(key)};
+  if(!probe&&key===editorialKey)return {found:true,value:emptyEditorial};
+  if(!probe&&savedKeys.has(key))return {found:records.has(key),value:records.get(key)||null};
   throw Error('forbidden_mutable_read:'+key);
  });
  t.mock.method(getJsonStorage(),'writeJson',async()=>{writes++;throw Error('forbidden_storage_write');});
  t.mock.method(globalThis,'fetch',async()=>{network++;throw Error('forbidden_network');});
- return {...f,records,reads,probe:(value:boolean)=>{probe=value;},counts:()=>({storage:reads.length,network,writes})};
+ return {...f,records,reads,probe:(value:boolean)=>{probe=value;},counts:()=>({storage:reads.filter(key=>key!==editorialKey&&!savedKeys.has(key)).length,network,writes})};
 }
 function scripts(node:any):any[]{
  if(Array.isArray(node))return node.flatMap(scripts);
@@ -73,9 +80,9 @@ function savedRecord(offer:any,identity:(offer:any)=>string){
   draft:{year:'2027',engineCc:'1998',powerHp:'147',fuel:'petrol',deliveryCity:'Москва'},calculation:{totalRub:9876543}};
 }
 
-for(const fractionalRub of [0,0.4])test(`Georgia layout and leaf ignore matching mutable saved records and emit the selected frozen quote (${fractionalRub})`,async t=>{
+for(const fractionalRub of [0,0.4])test(`Georgia leaf restores saved inputs without repricing and retains the frozen quote when no edit exists (${fractionalRub})`,async t=>{
  const f=await fixture(t,40,fractionalRub);
- const layout=await bundle(t,layoutEntry,{expose:'export {getSavedOfferCalculation as testLegacySavedRead};export {savedOfferIdentity,matchingSavedCalculation} from "@/lib/catalog/saved-offer-calculation";'});
+ const layout=await bundle(t,layoutEntry,{expose:'export {getSavedOfferCalculation as testLegacySavedRead,savedOfferIdentity,matchingSavedCalculation} from "@/lib/catalog/saved-offer-calculation";'});
  const page=await bundle(t,pageEntry,{mocks:pageMocks,expose:'export {OfferPageContent as testOfferPageContent};'});
  const first=(await readLocalGeorgiaOffer(georgiaFixtureId(4),'Красноярск'))!.offer;
  const record=savedRecord(first,layout.savedOfferIdentity);f.records.set(savedKey(first.id),record);
@@ -88,6 +95,13 @@ for(const fractionalRub of [0,0.4])test(`Georgia layout and leaf ignore matching
   const offer=(await readLocalGeorgiaOffer(id,city,f.manifest.generationId))!.offer;
   const matching=savedRecord(offer,layout.savedOfferIdentity);f.records.set(savedKey(id),matching);assert.equal(layout.matchingSavedCalculation(matching,offer),matching);
   assert.deepEqual(scripts(await layout.default({params:Promise.resolve({id}),children:'content'})),[],'layout has no city/cut authority and emits no Georgia quote');
+  const restored=await leaf(page,offer),savedLd=scripts(restored);
+  assert.equal(savedLd.length,1);assert.equal(savedLd[0].offers,undefined,'an old unbound saved quote is never presented as current');
+  assert.equal(savedLd[0].vehicleModelDate,'2027');assert.equal(savedLd[0].vehicleEngine.engineDisplacement.value,1998);
+  assert.equal((restored as any).props['data-offer-price-rub'],undefined);
+  const findEditor=(node:any):any=>Array.isArray(node)?node.map(findEditor).find(Boolean):node?.props?.offerId===id&&Object.hasOwn(node.props,'savedCalculation')?node.props:node?.props?findEditor(node.props.children):undefined;
+  const editor=findEditor(restored);assert.equal(editor.savedCalculation.version,matching.version);assert.equal(editor.savedCalculation.draft.powerHp,'147');assert.equal(editor.savedCalculation.draft.deliveryCity,city);assert.equal(editor.savedCalculation.calculation,null);assert.equal(editor.initialScenario,null);
+  f.records.delete(savedKey(id));
   const content=await leaf(page,offer),ld=scripts(content);assert.equal(ld.length,1,'the actual leaf emits exactly one Car');
   assert.equal(ld[0]['@type'],'Car');assert.equal(ld[0].url,'https://avtocena.com'+offerCardPath(offer));assert.equal(ld[0]['@id'],ld[0].url);
   const saved=offer.preparedGeorgiaCalculation;
@@ -136,27 +150,47 @@ test('Georgia structured data rejects serialized, mutated and stale authority; a
  assert.deepEqual(f.counts(),{storage:0,network:0,writes:0});
 });
 
-test('Explicit Georgia calculation actions still enter the existing detached calculation branch',async t=>{
+test('Explicit Georgia calculation actions detach the real reader; anonymous edit keeps its prepared quote',async t=>{
  const f=await fixture(t,5),offer=(await readLocalGeorgiaOffer(georgiaFixtureId(4),'Москва'))!.offer;
- const page=await bundle(t,pageEntry,{mocks:pageMocks,expose:'export {OfferPageContent as testOfferPageContent};'});
- for(const query of [{calculation:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'},{estimate:'explicit'},{edit:'1'},{modificationId:'selected'},{powerHp:'147'}]){
-  f.reads.length=0;await assert.rejects(leaf(page,offer,query),/forbidden_mutable_read:/);
-  assert(f.reads.includes(savedKey(offer.id)),'an explicit action keeps the established saved-calculation read; it is not silently pinned');
+ const state={user:null as any,calls:[] as any[]};(globalThis as any).__georgiaStructuredActions=state;t.after(()=>delete (globalThis as any).__georgiaStructuredActions);
+ // Observe the real reader's authority, then fence explicit recalculation
+ // before it can enter mutable knowledge, FX or source work.
+ const detailModule=JSON.stringify(path.resolve('apps/web/lib/catalog/offer-page-data.ts'));
+ const page=await bundle(t,pageEntry,{mocks:{...pageMocks,
+  '@/lib/auth':`export const getCurrentUser=async()=>globalThis.__georgiaStructuredActions.user,isCrmRole=()=>false;`,
+  '@/lib/catalog/offer-page-data':`export {getOfferForPage,getOfferDetailRecord} from ${detailModule};import {readOfferDetailForPage as actual} from ${detailModule};export async function readOfferDetailForPage(...args){const result=await actual(...args);globalThis.__georgiaStructuredActions.calls.push({allowPrepared:args[1],prepared:result.prepared===true,selection:!!result.offer?.preparedGeorgiaSelection});if(result.offer&&result.prepared!==true)throw Error('forbidden_detached_calculation');return result;}`,
+ },expose:'export {OfferPageContent as testOfferPageContent};'});
+ for(const query of [{calculation:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'},{estimate:'explicit'},{modificationId:'selected'},{powerHp:'147'}]){
+  f.reads.length=0;state.calls.length=0;
+  await assert.rejects(leaf(page,offer,query),/forbidden_detached_calculation/);
+  assert.deepEqual(state.calls,[{allowPrepared:false,prepared:false,selection:false}],'explicit calculation uses the actual detached reader without a frozen generation quote');
+ }
+ state.user={id:'owner',companyId:'dealer_topavto',role:'owner'};state.calls.length=0;f.reads.length=0;
+ await assert.rejects(leaf(page,offer,{edit:'1'}),/forbidden_detached_calculation/);
+ assert.deepEqual(state.calls,[{allowPrepared:false,prepared:false,selection:false}],'the authorized editor detaches from the frozen quote');
+ for(const user of [null,{id:'foreign-owner',companyId:'other-dealer',role:'owner'},{id:'manager',companyId:'dealer_topavto',role:'manager'}]){
+  state.user=user;state.calls.length=0;f.reads.length=0;
+  const content=await leaf(page,offer,{edit:'1'});
+  assert.deepEqual(state.calls,[{allowPrepared:true,prepared:true,selection:true}],'query text alone cannot grant catalog editing authority');
+  assert.equal(scripts(content).length,1);assert.equal((content as any).props['data-offer-id'],offer.id);
+  assert.deepEqual(f.counts(),{storage:0,network:0,writes:0});
  }
  assert.equal(f.counts().network,0);assert.equal(f.counts().writes,0);
 });
 
-test('Other markets and legacy Georgia retain layout saved-calculation output',async t=>{
+test('Every prepared layout leaves city and saved edits to the leaf; legacy Georgia retains saved output',async t=>{
  const f=await fixture(t,5),base=(await readLocalGeorgiaOffer(georgiaFixtureId(4)))!.offer;
  const state={detail:null as any,reads:0};(globalThis as any).__georgiaStructuredLegacy=state;t.after(()=>delete (globalThis as any).__georgiaStructuredLegacy);
  const layout=await bundle(t,layoutEntry,{mocks:{
   '@/lib/catalog/offer-page-data':'export const readOfferDetailForPage=async()=>globalThis.__georgiaStructuredLegacy.detail;',
-  '@/lib/catalog/saved-offer-calculation':'export const getSavedOfferCalculation=async()=>{globalThis.__georgiaStructuredLegacy.reads++;return {draft:{year:"2021"},calculation:{totalRub:7654321.4}};};',
+  '@/lib/catalog/saved-offer-calculation':'export const getSavedOfferEditForEditor=async()=>{globalThis.__georgiaStructuredLegacy.reads++;return {draft:{year:"2021"},calculation:{totalRub:7654321.4}};};',
  }});
  for(const [market,prepared]of [['china',true],['korea',true],['uae',true],['europe',false],['georgia',false],['japan',false]]as const){
   const row={...base,market,sourceId:market==='georgia'?base.sourceId:'fixture-'+market,id:market==='georgia'?base.id:'fixture-'+market,preparedGeorgiaSelection:undefined,preparedGeorgiaCalculation:undefined,preparedGeorgiaCityPrices:undefined};
   state.detail={offer:row,prepared,unavailable:false};const before=state.reads;
-  const ld=scripts(await layout.default({params:Promise.resolve({id:row.id}),children:'content'}));assert.equal(state.reads,before+1);assert.equal(ld.length,1);
+  const ld=scripts(await layout.default({params:Promise.resolve({id:row.id}),children:'content'}));
+  if(prepared){assert.equal(state.reads,before);assert.deepEqual(ld,[]);continue;}
+  assert.equal(state.reads,before+1);assert.equal(ld.length,1);
   assert.equal(ld[0].offers.price,7654321);assert.equal(ld[0].vehicleModelDate,'2021');assert.equal(ld[0].offers.priceCurrency,'RUB');
   assert.equal(new URL(ld[0].url).searchParams.has('preparedCut'),false);
  }

@@ -61,7 +61,7 @@ test('actual catalog wrapper keeps exact model cards on directory failure and ne
   './ajes-runtime':"export const ajesClient={read:async()=>{globalThis.__modelRecovery.counts++;throw Error('count fixture unavailable');}};",
   './ajes-public':`export const readAjesPublicEvidenceSnapshot=()=>({editorial:{revision:'fixture-model-recovery',entries:{}},calculationIndex:null});export const cappedAjesQuery=async q=>q;export const readAjesPublic=async q=>{const s=globalThis.__modelRecovery;s.lists++;s.queries.push(q);return {page:q.page||1,pageSize:24,received:s.empty?0:24,items:s.empty?[]:Array.from({length:24},(_,i)=>({id:i?'toyota-exact-'+i:'toyota-exact'})),observedAt:new Date().toISOString()};};`,
   './ajes-client':"export class AjesUnavailable extends Error{constructor(reason){super(reason);this.reason=reason;}};export const readAjesModelDirectory=async()=>{throw new AjesUnavailable('local_busy');};export const readAjesMakeDirectory=async()=>({makes:[]});",
-  './ajes-result-filter':"export const ajesResultFilter=()=>({active:false,priceFilter:false,matches:()=>true});",
+  './ajes-result-filter':"export const ajesResultFilter=()=>({active:false,priceFilter:false,hideSanctioned:false,matchesSanctions:()=>true,matches:()=>true});",
   './storage':"export const publicOffer=x=>x;",'./market-page':"export const sortCatalogRows=x=>x;",
   './ajes-admitted-pricing':"export const applyAjesAdmittedPricingBatch=async x=>x;",
   './ajes-count-pricing-context':"export const captureAjesCountPricingContext=async()=>{throw Error('unexpected price-filter context');};",
@@ -144,7 +144,9 @@ test('pipe selections preserve their other source model and the legacy-only look
  for(const query of [{...legacy,make:'BMW'},{...legacy,make:'Mazda,Toyota'},
   {...legacy,model:'CX-3'},{...legacy,model:'MAZDA3'},{...legacy,model:'AXELA'}])
   await resolveAjesQueryModels(query,directory([...matched,...excluded]),forbidIdentity);
- await resolveAjesQueryModels({...legacy,make:undefined},async()=>{assert.fail('the unchanged make-free path does not read a directory');},forbidIdentity);
+ let makeFreeReads=0;
+ await resolveAjesQueryModels({...legacy,make:undefined},async()=>{makeFreeReads++;return {models:[...matched,...excluded].map(model=>({model}))};},forbidIdentity);
+ assert.equal(makeFreeReads,1,'make-free discovery uses the existing directory without inferring a Mazda identity');
 });
 
 test('empty or unrelated source directories never invent a MAZDA3 option or substitute AXELA',async()=>{
@@ -167,8 +169,8 @@ test('a stale legacy directory preserves known model names without claiming the 
 
 test('Audi A4 keeps every observed body and spelling across the bounded family SQL path',async()=>{
  const names=['A4',...Array.from({length:21},(_,i)=>'A4 AVANT VERSION '+i),
-  'A4-AVANT','A4L','A 4 ALLROAD','Ａ４ CABRIOLET'];
- const excluded=['A40','A40 AVANT','RS4','OTHER A4'];
+  'A4-AVANT','A4L','A 4 ALLROAD','Ａ４ CABRIOLET','OTHER A4'];
+ const excluded=['A40','A40 AVANT','RS4'];
  const input={table:'stats',make:'AUDI',model:'A4',page:1,pageSize:48};
  const result=await resolveAjesQueryModels(input,directory([...names,...excluded]),forbidIdentity);
  assert.equal(result.modelDirectoryUnavailable,false);
@@ -183,8 +185,8 @@ test('Audi A4 keeps every observed body and spelling across the bounded family S
 });
 
 test('large observed source spellings compact literal prefixes without dropping more than twenty aliases',async()=>{
- const names=['A4',...['A  4','A4-AVANT','Ａ４','A4L'].flatMap(prefix=>Array.from({length:21},(_,i)=>prefix+' VERSION '+i))];
- const excluded=['A40','A4L2','RS4','OTHER A4'];
+ const names=['A4',...['A  4','A4-AVANT','Ａ４','A4L'].flatMap(prefix=>Array.from({length:21},(_,i)=>prefix+' VERSION '+i)),'OTHER A4'];
+ const excluded=['A40','A4L2','RS4'];
  const result=await resolveAjesQueryModels({table:'stats',make:'AUDI',model:'A4',page:1,pageSize:48},directory([...names,...excluded]),forbidIdentity);
  assert.equal(result.modelDirectoryUnavailable,false);
  const db=database([...names,...excluded],'AUDI');

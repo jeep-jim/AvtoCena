@@ -22,9 +22,10 @@ assert(start>=0&&end>start);
 const pageBody=stripTypeScriptTypes(sourceText.slice(start,end).replace(/^export /,''),{mode:'transform'});
 const cursorStart=sourceText.indexOf(' const cursorQuery=',start),cursorEnd=sourceText.indexOf('\n const initial=',cursorStart);
 assert(cursorStart>start&&cursorEnd>cursorStart);
-const cursorKey=new Function('query','params','evidenceEpoch','pricingContext','const sourceQuery=query;\n'+sourceText.slice(cursorStart,cursorEnd)+'\nreturn cursorQuery;');
+const cursorProgram=new Function('query','params','evidenceEpoch','pricingContext','filter','const sourceQuery=query;\n'+sourceText.slice(cursorStart,cursorEnd)+'\nreturn cursorQuery;');
+const cursorKey=(query:unknown,params:Record<string,unknown>,evidenceEpoch:string,pricingContext?:unknown)=>cursorProgram(query,params,evidenceEpoch,pricingContext,ajesResultFilter(params));
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const powerHash=(query:unknown,input:unknown,epoch:string)=>digest([24,cursorKey(query,input,epoch),'japan-known-before-unknown-v1']);
+const powerHash=(query:unknown,input:Record<string,unknown>,epoch:string)=>digest([24,cursorKey(query,input,epoch),'japan-known-before-unknown-v1']);
 const forbidIdentity=async()=>{throw Error('Audi must not require a legacy identity lookup');};
 
 async function resolve(input:Record<string,any>,state:DirectoryState,names:string[]){

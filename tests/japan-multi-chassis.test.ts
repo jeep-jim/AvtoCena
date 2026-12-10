@@ -123,10 +123,10 @@ test('a real generated query pages through both chassis and a shared canonical c
  const pageSource=readFileSync(new URL('../apps/web/lib/catalog/ajes-catalog.ts',import.meta.url),'utf8');
  const start=pageSource.indexOf(' const cursorQuery='),end=pageSource.indexOf('\n const initial=',start);
  assert(start>0&&end>start);
- const productionCursor=new Function('query','params','evidenceEpoch','pricingContext','const sourceQuery=query;\n'+pageSource.slice(start,end)+'\nreturn cursorQuery;');
+ const productionCursor=new Function('query','params','evidenceEpoch','pricingContext','filter','const sourceQuery=query;\n'+pageSource.slice(start,end)+'\nreturn cursorQuery;');
  const cursorKey=(chassis:unknown)=>{
   const input=normalizeJapanCatalogParams({...selection,chassis});
-  return productionCursor(ajesCatalogQuery(input),input,'e'.repeat(64),undefined);
+  return productionCursor(ajesCatalogQuery(input),input,'e'.repeat(64),undefined,ajesResultFilter(input));
  };
  let reads=0;
  const read=async(page:number)=>{

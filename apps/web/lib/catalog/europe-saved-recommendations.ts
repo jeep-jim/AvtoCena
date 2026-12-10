@@ -5,6 +5,7 @@ import {readSavedNeighborRecommendationCandidates} from './storage';
 import {selectRelatedOfferGroups, isRenderableRelatedOffer} from './related-offer-selection';
 import {presentCatalogOffer} from './presentation';
 import {PUBLIC_CATALOG_MARKETS} from './runtime-config';
+import {isCatalogBrandPlaceholder} from './brands';
 import type {RelatedRecommendations} from '../../components/catalog/recommendation-types';
 import type {VehicleOffer} from './types';
 
@@ -18,6 +19,8 @@ export type SavedEuropeRecommendationDependencies = {
  * supplier, price callback, FX lookup, or cross-market refresh capability. */
 export async function selectSavedEuropeRecommendations(current:VehicleOffer,markets:string[]|undefined,deps:SavedEuropeRecommendationDependencies):Promise<RelatedRecommendations>{
   const make=String(current.make||'').trim(),familyModel=String(current.model||'').trim();
+  const knownMake=!isCatalogBrandPlaceholder(make),knownModel=knownMake&&!isCatalogBrandPlaceholder(familyModel);
+  const crossMarketScope=knownModel?'model':knownMake?'make':'market';
   const city=(current as any).preparedEuropeSelection?.city||current.deliveryCity||undefined;
   let partial=false;
   const safe=async(work:()=>Promise<SavedResult>):Promise<SavedResult>=>{
@@ -25,19 +28,26 @@ export async function selectSavedEuropeRecommendations(current:VehicleOffer,mark
     catch{partial=true;return {items:[],total:null};}
   };
   const [model,market]=await Promise.all([
-    safe(()=>deps.own({make,model:familyModel,city})),safe(()=>deps.own({city})),
+    knownModel?safe(()=>deps.own({make,model:familyModel,city})):Promise.resolve({items:[]}),safe(()=>deps.own({city})),
   ]);
+  // Other models of the same make remain useful even when this model alone
+  // fills the rail. Read its saved make index and keep the existing diversity
+  // selection. Placeholder identities never become a make/model match.
+  const makeRows=knownMake?await safe(()=>deps.own({make,city})):null;
   const crossResults:Array<{market:string;items:any[]}>=[];
   // Keep at most one saved neighbor read in flight. Failure retains all other
   // accepted groups and never asks a provider to fill the missing group.
   for(const name of PUBLIC_CATALOG_MARKETS.filter(name=>name!=='europe'&&(!markets||markets.includes(name)))){
-    const value=await safe(()=>deps.neighbor({market:name,make,model:familyModel,city}));
+    const value=await safe(()=>deps.neighbor({market:name,make:knownMake?make:'',model:knownModel?familyModel:'',city}));
     crossResults.push({market:name,items:value.items});
   }
-  const groups=await selectRelatedOfferGroups({current,modelRows:model.items,marketRows:market.items,
+  const groups=await selectRelatedOfferGroups({current,modelRows:[...model.items,...(makeRows?.items||[])],marketRows:market.items,
     crossResults,greenModels:[],greenRows:[],price:async rows=>rows,renderable:isRenderableRelatedOffer});
   const presented=presentCatalogOffer(current);
+  const makeScope=makeRows&&groups.sameModel.some(row=>String(row.model||'').trim().toLocaleLowerCase('ru-RU')!==familyModel.toLocaleLowerCase('ru-RU'));
   return {kind:'related',current:{id:current.id,market:'europe'},make,familyModel,greenCurrent:false,
+    ...(makeScope?{sameModelScope:'make' as const,sameModelTitle:presented.makeLabel}:{}),
+    ...(crossMarketScope!=='model'?{crossMarketScope}:{}),
     modelTitle:[presented.makeLabel,familyModel].filter(Boolean).join(' '),marketLabel:String(presented.marketLabel||'Европы'),
     marketTotal:market.total===undefined||market.total===null?null:market.total,
     stockModels:[],sameModel:groups.sameModel,crossMarketGroups:groups.crossMarketGroups,marketRows:groups.marketRows,partial};

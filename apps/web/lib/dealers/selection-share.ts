@@ -17,6 +17,7 @@ export function selectionQuery(input:URLSearchParams,strict=true){
  const out=new URLSearchParams();
  for(const key of textKeys){const value=valueOf(key)?.trim();if(!value)continue;const chassis=japan&&key==='chassis';const limit=chassis?CATALOG_CHASSIS_SELECTION_LIMIT*81-1:300;if(value.length>limit||/[<>\u0000-\u001f\u007f]/.test(value)||chassis&&!catalogChassisSelections(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
  for(const key of numberKeys){const value=valueOf(key);if(!value)continue;if(!/^\d{1,9}(?:[.,]\d{1,3})?$/.test(value)){if(strict)throw Error('invalid_selection');continue;}out.set(key,value);}
+ const hideSanctioned=valueOf('hideSanctioned');if(japan&&hideSanctioned){if(hideSanctioned==='1')out.set('hideSanctioned','1');else if(hideSanctioned!=='0'&&strict)throw Error('invalid_selection');}
  const sort=valueOf('sort');if(sort){if(parseCatalogSort(sort)!==null)out.set('sort',sort);else if(strict)throw Error('invalid_selection');}
  return out;
 }

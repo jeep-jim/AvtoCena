@@ -7,6 +7,9 @@ import {priceCardForCity} from './card-city-delivery';
 import {catalogBodyType} from './pickup-body';
 import {hasModificationSelection} from './modification-contract';
 import {catalogChassisSelections,normalizeJapanCatalogParams} from './catalog-filter-query';
+import {japanSanctionsDescription} from './japan-sanctions-display';
+import {assessJapanExportRestriction} from './japan-export-restriction';
+import {safePublicPricing} from './safe-public-pricing';
 const scalar=(v:unknown)=>String(Array.isArray(v)?v[0]??'':v??'').trim();
 export function ajesResultFilter(params:Record<string,unknown>){
  params=normalizeJapanCatalogParams(params);
@@ -16,6 +19,15 @@ export function ajesResultFilter(params:Record<string,unknown>){
  const powerFrom=amount(params.powerFrom),powerTo=amount(params.powerTo);
  if(powerFrom!==undefined&&powerTo!==undefined&&powerFrom>powerTo)throw new AjesInputError();
  const powerFilter=powerFrom!==undefined||powerTo!==undefined;
+ const japanSanctions=(params.market===undefined||params.market===null||params.market===''||params.market==='japan')&&params.stock!=='green';
+ const sanctionsValue=japanSanctions?scalar(params.hideSanctioned):'';
+ if(sanctionsValue&&!['0','1'].includes(sanctionsValue))throw new AjesInputError();
+ const hideSanctioned=sanctionsValue==='1';
+ // Match the badge's publicOffer shape: rejected specifications must not
+ // hide an unmarked car, while the existing assessment retains its evidence.
+ const matchesSanctions=(offer:any)=>!hideSanctioned||!japanSanctionsDescription({
+  ...safePublicPricing(offer),japanExportRestriction:assessJapanExportRestriction(offer),
+ });
  const drive=scalar(params.drive),japanDrive=params.market==='japan'&&Boolean(drive);
  const fuel=scalar(params.fuel),japanFuel=params.market==='japan'&&Boolean(fuel);
  const chassis=scalar(params.chassis),japanChassis=(params.market===undefined||params.market===null||params.market===''||params.market==='japan')&&params.stock!=='green'&&Boolean(chassis);
@@ -39,7 +51,8 @@ export function ajesResultFilter(params:Record<string,unknown>){
   // The public row and page summary keep that uncertainty visible.
   return japanUnknownPower(offer);
  };
- return {active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel||japanChassis,priceFilter,powerFilter,matchesPower,matches(offer:any){
+ return {active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel||japanChassis||hideSanctioned,priceFilter,powerFilter,hideSanctioned,matchesPower,matchesSanctions,matches(offer:any){
+  if(!matchesSanctions(offer))return false;
   if(japanChassis&&!selectedChassis.includes(String(offer.operational?.chassisCode??offer.operational?.raw?.chassisCode??offer.chassisCode??'').trim().toUpperCase()))return false;
   if(japanFuel&&!matchesFilterSelection(offer.fuel,fuel==='electrified'?'hybrid|electric':fuel.replaceAll('electrified','hybrid|electric')))return false;
   if(japanDrive&&!matchesFilterSelection(offer.drive,drive))return false;

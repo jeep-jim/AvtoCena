@@ -1,5 +1,6 @@
 import {AjesUnavailable} from './ajes-client';
 import {matchesCatalogModel} from './model-filter';
+import {matchesCatalogDiscoveryModel} from './model-discovery-query';
 import {canonicalCatalogBrand} from './brands';
 import type {EncyclopediaIdentityResolver} from './encyclopedia-identity';
 import type {AjesResolvedModels} from './ajes-query';
@@ -8,7 +9,7 @@ import type {AjesResolvedModels} from './ajes-query';
 export function resolveAjesModelNames(selected:string,models:Array<{model:string}>,make?:unknown):string {
  const names=[...new Set(models.map(x=>x.model.trim()).filter(Boolean))];
  const resolved=selected.split('|').flatMap(value=>{
-  const family=names.filter(n=>matchesCatalogModel(n,value,make));
+  const family=names.filter(n=>matchesCatalogDiscoveryModel(n,value,make));
   return family.length?family:[value];
  });
  return [...new Set(resolved)].join('|');
@@ -91,10 +92,12 @@ async function legacyMazdaSelection(selected:string,models:Array<{model:string}>
  * programming errors or source-switch failures, and never infer a zero count. */
 export async function resolveAjesQueryModels<T extends {table?:string;model?:string;make?:string;modelFamilies?:string;resolvedModels?:AjesResolvedModels}>(query:T,read:()=>Promise<{models:Array<{model:string}>;stale?:boolean}>,readIdentity:IdentityReader=readModelIdentity){
  if(!query.model)return {query,modelDirectoryUnavailable:false};
- if(!query.make)return {query:{...query,modelFamilies:query.model},modelDirectoryUnavailable:false};
  try{
+  // The existing cached source-directory reader also serves make-free model
+  // discovery. Literal prefixes alone cannot find Yaris Cross from "кросс".
+  // Source access, visitor/IP, quota and retained-data guards stay in that reader.
   const directory=await read();
-  const legacy=await legacyMazdaSelection(query.model,directory.models,query.make,readIdentity,directory.stale===true);
+  const legacy=await legacyMazdaSelection(query.model,directory.models,query.make||'',readIdentity,directory.stale===true);
   const incomplete=Boolean(directory.stale||legacy.unavailable);
   const selection=resolveAjesModelSelection(legacy.selected,directory.models,query.make,incomplete);
   const next={...query};delete next.model;delete next.modelFamilies;delete next.resolvedModels;Object.assign(next,selection);

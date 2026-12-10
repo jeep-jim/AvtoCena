@@ -6,6 +6,8 @@ export type RelatedRecommendations = {
   current: {id:string;market:string};
   make:string; familyModel:string; greenCurrent:boolean;
   modelTitle:string; marketLabel:string; marketTotal:number|null;
+  sameModelScope?:'make'; sameModelTitle?:string;
+  crossMarketScope?:'make'|'market';
   japanMarketCount?:AjesCountSummary|null; greenMarketTotal?:number|null;
   stockModels:PublicVehicleOffer[]; sameModel:PublicVehicleOffer[];
   crossMarketGroups:{market:string;items:PublicVehicleOffer[]}[];

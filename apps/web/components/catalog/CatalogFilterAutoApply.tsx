@@ -18,7 +18,7 @@ function formParams(form: HTMLFormElement) {
     else params.delete(key);
   }
 
-  for (const name of ["fuel", "powerTo"]) {
+  for (const name of ["fuel", "powerTo", "hideSanctioned"]) {
     if (!form.querySelector(`input[type="checkbox"][name="${name}"]`)) continue;
     if (!present.has(name)) params.delete(name);
   }
