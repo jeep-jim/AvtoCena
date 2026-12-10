@@ -24456,3 +24456,19 @@ Green56tests+budget1440/390+layout10cases/negativeControl/standalone PASS; city8
 - TypeScript и36 адресных проверок PASS. Сборка browser fixture проходит; локальный Chromium заблокирован средой socket EPERM, поэтому обязательная проверка браузером запускается в CI ДО подготовки/активации. Все существующие функциональные/security gates и откат сохранены. Успех публичного выпуска и скорость пока не подтверждены; P0 открыт.
 - Публикация этого адресного выпуска: https://github.com/jeep-jim/AvtoCena/commit/e4270d123e1d0d4ba6dece5a0b6b34c22de09554
 
+
+
+### 10.12.2026 — Kia Rio / Pride: подготовлено адресное исправление поиска Кореи
+
+- Пять ограниченных публичных GET подтвердили: Rio — 0, Pride — 41, Kia — 30 360; search/facets относятся к gen_korea_48208256829_1. Сохранённый список Kia содержит Pride и не содержит Rio. Официальный источник Kia подтверждает корейское имя Pride для Rio.
+- Добавлен только modern Korea discovery alias Rio/Рио ↔ Pride/Прайд в компиляцию saved query и inventory suggestions. Исходные IDs, имена карточек, specifications, prices, receipt и SQLite index сохранены; K2, Rio X-Line и другие рынки не объединяются. Глобальный dictionary fallback оставлен.
+- 40/40 focused tests и отдельная проверка типов двух изменённых production TS-модулей прошли; фактический common-catalog reader, city/pagination/count/facets/cache cases проверены без supplier/FX requests. JS/CSS browser fixture собраны, браузерная проверка 390/1440 не выполнена: установлен только chromium wrapper без binary.
+- Native source подготовлен отдельно от принятого выпуска; main, production, host/storage и feeds не изменены. Подробные источники, пять GET и границы проверки: docs/operations/2026-12-10-korea-rio-search.md.
+
+
+### 10.12.2026 — локально подготовлен общий механизм выбора марки в полосе
+
+- По новому поручению владельца в отдельной sparse worktree от `4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60` полоса марок подключена к draft существующего CatalogFilters. Functional updater сохраняет быстрые последовательные выборы; общий apply-effect, city/market, reset модели/chassis, scroll и history используются тем же путём, что в боковом фильтре.
+- Горизонтальный wheel больше не запускает smooth-анимацию на каждом событии; обработаны обе оси Shift-wheel и единицы deltaMode. Вертикальная прокрутка, touch и мышиный drag сохраняют свои механизмы. Каталожные ссылки полосы исключены из общего RoutePreloader, href и modified-click остаются.
+- 26/26 focused tests и TypeScript PASS. Новый offline browser fixture собран, но Chrome binary отсутствует: `buildOnly=true`, `passed=false`, браузерные сценарии не запускались. Публикации, live-приёмки и замера ускорения не было.
+- Подробности и воспроизводимые команды: [docs/operations/2026-12-10-brand-rail-local-review.md](docs/operations/2026-12-10-brand-rail-local-review.md). Future count checkpoint и dormant bindings не менялись.

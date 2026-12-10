@@ -6,6 +6,7 @@ import {colorKey} from '../../apps/web/lib/catalog/catalog-color-index.ts';
 import {catalogBodyType} from '../../apps/web/lib/catalog/pickup-body.ts';
 import {auctionGradeLabel} from '../../apps/web/lib/catalog/japan-export-restriction.ts';
 import {matchingCatalogModelPairs} from '../../apps/web/lib/catalog/model-discovery-query.ts';
+import {koreaModelDiscoveryAliases} from '../../apps/web/lib/catalog/korea-model-discovery.ts';
 import {restoreSourceModelName} from '../../apps/web/lib/catalog/source-model-name.ts';
 import {DELIVERY_CITIES, DELIVERY_TARIFF_VERSION, normalizeDeliveryCity, quoteCityDelivery} from '../../apps/web/lib/catalog/city-delivery.ts';
 import {normalizedCatalogSort} from '../../apps/web/lib/catalog/catalog-sort.ts';
@@ -34,6 +35,12 @@ export function buildRowKeys(input) {
 
 function api(receipt) {
   const modelCache = new Map();
+  // Resolve the documented Korean badge against actual saved model pairs.
+  // The receipt, index terms, vehicle identities and prepared prices stay intact.
+  const modelAliases = receipt.modelPairs.flatMap(pair => {
+    const aliases = koreaModelDiscoveryAliases('korea', pair.make, pair.model);
+    return aliases.length ? [{pair, aliases}] : [];
+  });
   return Object.freeze({receipt, receiptSha256: hash(receipt), cityKeys: receipt.cities.map(row => row.key), cities: receipt.cities, buildRowKeys,
     compileRequest(params = {}) {
       need(!params.market || ['korea', 'any'].includes(params.market), 'market');
@@ -44,8 +51,13 @@ function api(receipt) {
         const cacheKey = JSON.stringify([makes, params.model]);
         let terms = modelCache.get(cacheKey);
         if (!terms) {
-          terms = matchingCatalogModelPairs(receipt.modelPairs, receipt.models, params.model, makes)
-            .map(pair => koreaModelTerm(pair.make, pair.model));
+          const selected = new Set(split(params.model).map(lower));
+          const aliasPairs = modelAliases.filter(({pair, aliases}) => (!makes.length || makes.some(make => lower(make) === lower(pair.make)))
+            && aliases.some(name => selected.has(lower(name)))).map(({pair}) => pair);
+          // Only the explicit base pair gains this alias. A request for Pride
+          // must not expand to a distinct Rio X-Line through prefix matching.
+          terms = [...new Set([...matchingCatalogModelPairs(receipt.modelPairs, receipt.models, params.model, makes), ...aliasPairs]
+            .map(pair => koreaModelTerm(pair.make, pair.model)))];
           if (modelCache.size >= 256) modelCache.delete(modelCache.keys().next().value);
           modelCache.set(cacheKey, terms);
         }

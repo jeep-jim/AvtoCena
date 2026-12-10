@@ -12,11 +12,12 @@ const meta=JSON.parse(fs.readFileSync('apps/web/lib/catalog/model-search-asset.j
 const fixtureDirectory={version:1,brands:[['Toyota',['Тойота']],['Hyundai',['Хендай']]],models:[
  ['Toyota','Corolla',['Королла'],1],['Toyota','Corolla Cross',['Королла Кросс'],1],['Toyota','Camry',['Камри'],1],
  ['Hyundai','ix35',['ix 35'],1],['Hyundai','Kona',[],1],['Haval','H6',[],1],
- ['Kia','Seltos',[],1],['BMW','X5',[],1],['Audi','A6',[],1],
+ ['Kia','Seltos',[],1],['Kia','Rio',[],1],['BMW','X5',[],1],['Audi','A6',[],1],
 ]};
+const koreaModels=JSON.parse(fs.readFileSync('tests/fixtures/korea-kia-models-20261210.json')).models;
 await build({entryPoints:['tests/browser/model-suggestions-fixture.tsx'],bundle:true,format:'iife',platform:'browser',jsx:'automatic',outfile:`${out}/app.js`,tsconfig:'apps/web/tsconfig.json',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'brand-logo-fixture',setup(b){b.onResolve({filter:/BrandLogoRail$/},()=>({path:'logo',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const BrandLogoVisual=()=>null;'}));}}]});
 const css=await postcss([tailwindcss({content:['apps/web/components/catalog/VehicleModelSearch.tsx','apps/web/components/catalog/CatalogBrandMultiSelect.tsx']})]).process('@tailwind base;@tailwind components;@tailwind utilities;',{from:undefined});fs.writeFileSync(`${out}/app.css`,css.css);
-const server=http.createServer((req,res)=>{if(req.url.startsWith('/api/catalog/source-models?')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,brands:[],models:[]}));return;}if(req.url.startsWith('/api/catalog/models?')){const params=new URL(req.url,'http://fixture').searchParams;assert.equal(params.get('scope'),'inventory');const rows=[['Haval','M6',[],1],['Haval','F7',[],1],['Great Wall','Poer',[],1],['Isuzu','RE-MAX Ruimai',[],1]];const makes=(params.get('make')||'').split(',').filter(Boolean);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,brands:[],models:params.get('market')==='green'?[]:rows.filter(row=>!makes.length||makes.includes(row[0]))}));return;}if(req.url===meta.asset){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(fixtureDirectory));return;}if(req.url==='/app.js'||req.url==='/app.css'){res.setHeader('Content-Type',req.url.endsWith('.js')?'application/javascript':'text/css');res.end(fs.readFileSync(out+req.url));return;}res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script src="/app.js"></script></body></html>');});
+const server=http.createServer((req,res)=>{if(req.url.startsWith('/api/catalog/source-models?')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,brands:[],models:[]}));return;}if(req.url.startsWith('/api/catalog/models?')){const params=new URL(req.url,'http://fixture').searchParams;assert.equal(params.get('scope'),'inventory');const rows=params.get('market')==='korea'?koreaModels:[['Haval','M6',[],1],['Haval','F7',[],1],['Great Wall','Poer',[],1],['Isuzu','RE-MAX Ruimai',[],1]];const makes=(params.get('make')||'').split(',').filter(Boolean);res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:1,brands:[],models:params.get('market')==='green'?[]:rows.filter(row=>!makes.length||makes.includes(row[0]))}));return;}if(req.url===meta.asset){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(fixtureDirectory));return;}if(req.url==='/app.js'||req.url==='/app.css'){res.setHeader('Content-Type',req.url.endsWith('.js')?'application/javascript':'text/css');res.end(fs.readFileSync(out+req.url));return;}res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script src="/app.js"></script></body></html>');});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
 const modelInput=page=>({fill:async text=>{
  const trigger=page.getByRole('searchbox',{name:'Модель автомобиля',exact:true});
@@ -76,6 +77,27 @@ try{for(const width of [390,1440]){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.screenshot({path:`${out}/${width}-korea-local-directory.png`});
   console.log(JSON.stringify({width,koreaIndependentDirectory:true,supplierAttempts:attempts}));await context.close();
+ }
+ // The captured modern Korea directory contains Pride, while the global
+ // dictionary contains Rio. Both exact selection and Russian text stay usable.
+ for(const width of [390,1440]){
+  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();const inventory=[];let suppliers=0;
+  page.on('request',request=>{const url=new URL(request.url());if(url.pathname==='/api/catalog/source-models')suppliers++;if(url.pathname==='/api/catalog/models')inventory.push(url.search);});
+  const target=`http://127.0.0.1:${server.address().port}/?market=korea&make=Kia`;
+  await page.goto(target);await modelInput(page).fill('Rio');
+  const pride=()=>page.getByRole('button').filter({has:page.getByText('Pride',{exact:true})});
+  const rio=()=>page.getByRole('button').filter({has:page.getByText('Rio',{exact:true})});
+  await pride().waitFor();await rio().waitFor();await rio().click();
+  assert.equal(await page.getByLabel('Выбрано').textContent(),'Kia / Rio');
+  await page.goto(target);await modelInput(page).fill('Рио');await pride().waitFor();await rio().waitFor();
+  await page.getByText('Ищем модель…',{exact:true}).waitFor({state:'hidden'});
+  await page.screenshot({path:`${out}/${width}-korea-rio.png`});
+  await page.getByRole('button',{name:'Применить',exact:true}).click();
+  assert.equal(await page.getByLabel('Выбрано').textContent(),'Kia / Рио');
+  assert.equal(suppliers,0);assert.equal(inventory.length,2);
+  assert(inventory.every(query=>new URLSearchParams(query).get('market')==='korea'&&new URLSearchParams(query).get('make')==='Kia'));
+  console.log(JSON.stringify({width,koreaRioPrideDiscovery:true,exactRioSelected:true,russianTextPreserved:true,inventoryRequests:inventory.length,supplierAttempts:suppliers}));
+  await context.close();
  }
  // The common picker must recover on every public market, with several makes,
  // and a make change must not retain the previous brand's model selection.

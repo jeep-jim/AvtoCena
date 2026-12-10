@@ -1,5 +1,6 @@
 import {prepareModelSuggestionSearch, type ModelSearchData} from './model-suggestion-search';
 import modelSearchAsset from './model-search-asset.json';
+import {koreaModelDiscoveryAliases} from './korea-model-discovery';
 
 type Search = Awaited<ReturnType<typeof prepareModelSuggestionSearch>> & {stale?:boolean};
 const requests = new Map<string, {expires: number; promise: Promise<Search>}>();
@@ -19,7 +20,9 @@ export function loadModelSuggestions(inventory = false, source?: {market:string;
       if (data.version !== 1 || !Array.isArray(data.models) || !Array.isArray(data.brands)
         || (!inventory && !source && !data.models.length)
         || (source && data.stale !== undefined && typeof data.stale !== 'boolean')) throw Error('invalid_directory');
-      const search:Search=await prepareModelSuggestionSearch(data);
+      const searchData:ModelSearchData=inventory&&!source&&market==='korea'?{...data,models:data.models.map(([make,model,aliases,canonical])=>
+        [make,model,[...new Set([...aliases,...koreaModelDiscoveryAliases(market,make,model)])],canonical])}:data;
+      const search:Search=await prepareModelSuggestionSearch(searchData);
       if(source){
         search.stale=data.stale===true;
         // Keep the saved names usable, but let explicit retry request a fresh
