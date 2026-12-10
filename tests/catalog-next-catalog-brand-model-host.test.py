@@ -79,7 +79,7 @@ class CatalogBrandModelHost(unittest.TestCase):
         self.assertEqual(host.CATALOG_BRAND_MODEL_REVIEWED_FILES, constants['rows'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN, constants['retained'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES, constants['sourceHashes'])
-        self.assertEqual(len(constants['rows']), 17)
+        self.assertEqual(len(constants['rows']), 18)
         # Keep the reviewed path set explicit, including the Japanese API and its regression tests.
         self.assertEqual([row['path'] for row in constants['rows']], [
             'apps/web/app/(public)/api/catalog/search/route.ts',
@@ -98,6 +98,7 @@ class CatalogBrandModelHost(unittest.TestCase):
             'tests/browser/catalog-brand-rail.mjs',
             'tests/catalog-brand-rail-interactions.test.ts',
             'tests/catalog-filter-followup.test.ts',
+            'tests/catalog-market-page-boundary.test.ts',
             'tests/japan-model-directory-metadata.test.ts',
         ])
         self.assertEqual(len(constants['sourceHashes']), 8)

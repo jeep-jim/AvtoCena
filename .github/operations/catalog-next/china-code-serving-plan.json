@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
-  "runtimeSha": "ae678e9c9cfc3a07d33d92aea47db0cf656c9308",
-  "runtimeTree": "c546737ca4002ff052766df86f2180d07fcc900b",
-  "runtimeDiffSha256": "1f49b90829f42e0b89bf7d94c1c20e12e4b07c03f1a5a2ca0f3516f4dcffd416",
+  "runtimeSha": "54ae09a7a3a28375d9c8b2afee478f041974799b",
+  "runtimeTree": "5250dd9516f2ee4bac5978a32b6035c9a1ee68ac",
+  "runtimeDiffSha256": "3f751e46702185f1bcc611f39e810b87db390afa50f57d860808d3fa282cc48c",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/components/catalog/BrandLogoRail.tsx",
@@ -23,6 +23,7 @@
     "tests/browser/catalog-brand-rail.mjs",
     "tests/catalog-brand-rail-interactions.test.ts",
     "tests/catalog-filter-followup.test.ts",
+    "tests/catalog-market-page-boundary.test.ts",
     "tests/japan-model-directory-metadata.test.ts"
   ],
   "source": {
@@ -39,7 +40,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "b236cb1729fe56da6d766fd205f93b88cf2a50122a277c5199446571846b9eb7",
+  "pricingToServingDiffSha256": "301e9ac990b0fabd87474e87ad5e9a5c550b42350442b0d2fedada912a5926fb",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
