@@ -40,6 +40,10 @@ async function moduleFor(identifier){
       return new vm.SyntheticModule(Object.keys(exports),function(){for(const key of Object.keys(exports))this.setExport(key,exports[key]);},{context,identifier});
     }
     assert(identifier.startsWith(base.href),identifier);
+    if(identifier===new URL('scripts/catalog-next/catalog-brand-model-retained-plan.json',base).href){
+      const value=JSON.parse(fs.readFileSync(fileURLToPath(identifier),'utf8'));
+      return new vm.SyntheticModule(['default'],function(){this.setExport('default',value);},{context,identifier});
+    }
     return new vm.SourceTextModule(fs.readFileSync(fileURLToPath(identifier),'utf8'),{context,identifier,
       initializeImportMeta(meta){meta.url=identifier;}});
   })();
