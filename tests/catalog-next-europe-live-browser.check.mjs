@@ -30,13 +30,13 @@ const target={generationId:'gen_europe_123_1',manifestSha256:'a'.repeat(64)};
 const preserved=Object.fromEntries(['Korea','Uae','Green','Georgia'].map(name=>['preserved'+name+'Target',
   {generationId:'gen_'+name.toLowerCase()+'_456_1',manifestSha256:'e'.repeat(64)}]));
 const components=['apps/web/components/catalog/IntentPrefetchLink.tsx','apps/web/components/catalog/VehicleGallery.tsx',
-  'apps/web/components/catalog/InlineOfferParameters.tsx'];
+  'apps/web/components/catalog/InlineOfferParameters.tsx','apps/web/components/catalog/SyncedInlineOfferParameters.tsx'];
 const before=await Promise.all(components.map(async name=>({name,sha256:hash(await fs.readFile(path.join(runtime,name)))})));
 const directory=await fs.mkdtemp(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'europe-live-next-'));
 await fs.chmod(directory,0o700);
 const report={version:1,kind:'europe-live-observer-regression-v1',mode:'loopback-next-fixture',passed:false,
   runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,nativeComponents:before,assetRequestsPerDocument:assetCount,
-  realNextNavigation:true,realNativeGallery:true,realNativeParameters:true,responseSubstitutions:0,productionRequests:0,externalRequests:0,cases:[]};
+  realNextNavigation:true,realNativeGallery:true,realNativeParameters:true,realNativeParameterWrapper:true,responseSubstitutions:0,productionRequests:0,externalRequests:0,cases:[]};
 let child,proxy,fixturePort,activeBrowser,resolveChild;const sockets=new Set();let childLog='',childExited=false;
 const childDone=new Promise(resolve=>{resolveChild=resolve;});
 const fixtureFile=path.join(directory,'fixture-case.json');
@@ -98,7 +98,7 @@ try {
   `);
   await write('app/cars/offer/[id]/[slug]/page.jsx',`import {inventory,target,checkedQuery,savedState,draft} from '../../../../../fixture-data.mjs';
     import {VehicleGallery} from ${JSON.stringify(path.join(runtime,components[1]))};
-    import {InlineOfferParameters} from ${JSON.stringify(path.join(runtime,components[2]))};
+    import {SyncedInlineOfferParameters as InlineOfferParameters} from ${JSON.stringify(path.join(runtime,components[3]))};
     export const dynamic='force-dynamic';
     export default async function Detail({params,searchParams}){const query=await searchParams;checkedQuery(query);const id=(await params).id;const row=inventory().find(row=>row.id===id);
       if(!row)throw Error('fixture_missing_offer');const saved=savedState(row),displayed=saved?saved.calculation?.totalRub:row.totalRub;return <main data-offer-id={row.id} data-prepared-europe-generation={target.generationId}
@@ -146,7 +146,7 @@ try {
     child.stdout.on('data',collect);child.stderr.on('data',chunk=>{childLog=(childLog+chunk).slice(-128*1024);});
     child.once('exit',()=>{childExited=true;resolveChild();clearTimeout(timer);if(!fixturePort)reject(Error('fixture_start_failed'));});
   });await ready;assert(Date.now()<=startDeadline);
-  // Compile the two native components before measuring the bounded observer.
+  // Compile the actual native components and wrapper before the bounded observer.
   // These are synthetic loopback GETs, not a cached browser or replaced response.
   const initialQuery=new URLSearchParams({market:'europe',city:CITY,page:'1',pageSize:'24',preparedCut:target.generationId});
   for(const request of ['/cars/europe?'+initialQuery,'/cars/offer/'+rows[24].id+'/synthetic-2024?'

@@ -1,4 +1,4 @@
-import {EUROPE_DETAIL_CANDIDATE_LIMIT,readEuropePublicDetailState,checkedEuropePublicDetailState,europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
+import {EUROPE_DETAIL_CANDIDATE_LIMIT,readEuropePublicDetailState,checkedEuropePublicDetailState,europeSavedDetailWitnessesPassed,europeSavedDetailFailureReason} from './europe-saved-detail-live-proof.mjs';
 import {CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
 import {EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -347,6 +347,8 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     report.failureDiagnostic={version:1,kind:'europe-local-browser-failure-v1',phase,viewport,
       errorCode:report.budgetExceeded?'europe_local_live_budget':ERROR_CODES.has(message)?message:'europe_local_live_operation_failed',
       budgetExceeded:report.budgetExceeded,budgetReason:report.budgetReason};
+    const savedDetailReason=europeSavedDetailFailureReason(error);
+    if(savedDetailReason)report.failureDiagnostic.savedDetailReason=savedDetailReason;
     throw error;
   }finally{
     clearTimeout(totalTimer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();

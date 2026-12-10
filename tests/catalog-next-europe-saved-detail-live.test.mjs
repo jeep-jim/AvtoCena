@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {checkedEuropePublicDetailState,europeSavedDetailWitnessesPassed}
+import {readEuropePublicDetailState,checkedEuropePublicDetailState,europeSavedDetailWitnessesPassed,europeSavedDetailFailureReason}
   from '../scripts/catalog-next/europe-saved-detail-live-proof.mjs';
 import {europeLocalLiveAcceptancePassed,EUROPE_MODEL_SEARCH_LIVE_QUERIES}
   from '../scripts/catalog-next/europe-local-code-browser.mjs';
@@ -34,6 +34,66 @@ const finish=value=>({...checked(value),galleryImageCount:14,viewports:[390,1440
 function report(){const cases=['null','priced','pristine'].map((state,index)=>({...finish(snapshot(state)),identitySha256:String(index+1).repeat(64)}));
   return {detailWitnesses:{version:1,kind:'europe-saved-detail-witnesses-v1',candidateLimit:3,cases},
     detailClickAttempts:3,detailHttpResponses:3,detailHttpFailures:0,backNavigationPassed:true,galleryImageCount:14};}
+
+// Small DOM/fiber boundary fixture only. The separate Chrome regression imports
+// the actual native SyncedInlineOfferParameters and its inner component.
+function publicDom(){
+  const value=snapshot(),props={preparedEuropeCityContext:true,deliveryMarket:'europe',offerId:car.id,
+    priceIdentity:value.policy.identity,initialScenario:null,canSave:false,autoCalculate:false,
+    calculationUnavailable:false,savedCalculation:value.saved};
+  const attr=name=>name.startsWith('data-share-')?value.dom.attrs[name.slice(11)]??null:null;
+  const visible={clientWidth:200,clientHeight:50};
+  const price={...visible,innerText:value.dom.priceText,getAttribute:name=>name==='role'?'status':null,
+    querySelectorAll:selector=>selector==='button'?[{textContent:'Рассчитать стоимость',disabled:false}]:[]};
+  const outer={getAttribute:attr,querySelectorAll(selector){
+    if(selector==='.ac-offer-price-panel')return [price];
+    if(selector==='[data-city-delivery]')return [{...visible,innerText:CITY}];
+    if(selector==='[data-parameter-fuel-choices] button[aria-pressed="true"]')return [{textContent:'Дизель'}];
+    if(selector.includes('aria-label='))return [{value:''}];
+    return [];
+  }};
+  const wrapper={type:function Synced(){},memoizedProps:{...props},return:null};
+  const owner={type:function Inline(){},memoizedProps:{...props,onKnowledgeRefresh:()=>{}},return:wrapper};
+  outer.__reactFiber$fixture={type:'div',memoizedProps:{},return:owner};
+  const main={querySelectorAll:selector=>selector==='.ac-inline-parameters[data-share-city]'?[outer]:[],
+    getAttribute:name=>name==='data-offer-price-rub'?value.dom.mainAmount:null};
+  return {main,outer,owner,wrapper,props};
+}
+
+test('the public reader accepts the real transparent wrapper and binds the nearest DOM owner',()=>{
+  const dom=publicDom(),value=readEuropePublicDetailState(dom.main);
+  assert.equal(value.valid,true);assert.deepEqual(value.policy.identity,dom.props.priceIdentity);
+  assert.deepEqual(value.saved,dom.props.savedCalculation);
+  const direct=publicDom();direct.owner.return=null;assert.equal(readEuropePublicDetailState(direct.main).valid,true);
+  for(const key of ['preparedEuropeCityContext','deliveryMarket','offerId','priceIdentity','savedCalculation',
+    'initialScenario','canSave','autoCalculate','calculationUnavailable']){
+    const changed=publicDom();changed.wrapper.memoizedProps[key]=key==='offerId'?'b'.repeat(24):
+      key==='priceIdentity'?{...changed.props.priceIdentity,id:'b'.repeat(24)}:
+      key==='savedCalculation'?{...changed.props.savedCalculation,version:'854e665a-6da9-456d-bc89-eacfd2285c7e'}:
+      key==='initialScenario'?{}:key==='preparedEuropeCityContext'?false:key==='deliveryMarket'?'china':true;
+    assert.deepEqual(readEuropePublicDetailState(changed.main),{valid:false,reason:'component_wrapper'},key);
+  }
+  const wrongOwner=publicDom();wrongOwner.owner.memoizedProps={};
+  assert.equal(readEuropePublicDetailState(wrongOwner.main).valid,false,'cannot skip an unrelated nearest owner');
+  const tooDeep=publicDom();let parent=tooDeep.owner;
+  for(let i=0;i<32;i++)parent={type:'div',memoizedProps:{},return:parent};
+  tooDeep.outer.__reactFiber$fixture=parent;
+  assert.equal(readEuropePublicDetailState(tooDeep.main).valid,false,'owner beyond fixed bound is refused');
+});
+
+test('saved detail failure diagnostics expose only fixed reasons from an actual failed check',()=>{
+  const changed=publicDom();changed.wrapper.memoizedProps.canSave=true;
+  assert.throws(()=>checked(readEuropePublicDetailState(changed.main)),error=>{
+    assert.equal(error.message,'europe_local_live_saved_detail');
+    assert.equal(europeSavedDetailFailureReason(error),'component_wrapper');return true;
+  });
+  assert.throws(()=>checked({valid:false,reason:'PRIVATE_SAVED_AUTHOR_AND_PARAMETERS'}),error=>{
+    assert.equal(europeSavedDetailFailureReason(error),'policy');return true;
+  });
+  for(const unrelated of [null,{},'PRIVATE_VALUE',Object.assign(Error('PRIVATE_MESSAGE'),
+    {savedDetailReason:'component_wrapper',reason:'PRIVATE_SAVED_AUTHOR'})])
+    assert.equal(europeSavedDetailFailureReason(unrelated),null);
+});
 
 test('saved month is proved without treating an absent old quote as a numeric price',()=>{
   const result=checked(snapshot());assert.equal(result.state,'restored_saved_edit_requires_quote');
