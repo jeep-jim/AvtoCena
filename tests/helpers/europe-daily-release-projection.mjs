@@ -14,8 +14,23 @@ const catalogRecoveryChanges=Object.freeze([
     "after": "    if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);\n    else if(codeUpdate&&isEuropeModelSearchSpeedProfile(servingPlan))checkedEuropeModelSearchSpeedAcceptedPredecessor(prior.current);\n"
   }
 ].map(Object.freeze));
-export function projectCatalogRecoveryDailyRelease(value){
+export function projectJapanGroupedCountDailyRelease(value){
   let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+  if(!source.includes("from './japan-grouped-count-code-scope.mjs'"))return source;
+  const changes=[
+    ["import {isJapanGroupedCountProfile,checkedJapanGroupedCountAcceptedPredecessor} from './japan-grouped-count-code-scope.mjs';\n",''],
+    ['const japanPageFillEurope=codeUpdate&&(isJapanGroupedCountProfile(servingPlan)||','const japanPageFillEurope=codeUpdate&&('],
+    ['    if(codeUpdate&&isJapanGroupedCountProfile(servingPlan))checkedJapanGroupedCountAcceptedPredecessor(prior.current);\n    else if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))','    if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))'],
+  ];
+  for(const [after,before] of changes){
+    assert.equal(source.split(after).length,2,'grouped successor installer delta must match its exact reviewed bytes');
+    source=source.replace(after,before);
+  }
+  return source;
+}
+
+export function projectCatalogRecoveryDailyRelease(value){
+  let source=projectJapanGroupedCountDailyRelease(value);
   if(!source.includes("from './catalog-recovery-code-scope.mjs'"))return source;
   for(const {before,after} of catalogRecoveryChanges){
     assert.equal(source.split(after).length,2,'catalog recovery installer delta must match its exact reviewed bytes');

@@ -2182,6 +2182,7 @@ def europe_local_binding_ready():
     return [row['path'] for row in rows] == sorted(EUROPE_LOCAL_CODE_FILES) and sha(json.dumps(rows,separators=(',',':')).encode()) == proof['manifestSha256']
 
 def europe_local_identity(plan):
+    if japan_grouped_count_identity(plan):return True
     if catalog_recovery_identity(plan):return True
     if europe_model_search_speed_identity(plan):return True
     if europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan):return True
@@ -2191,6 +2192,7 @@ def europe_local_identity(plan):
         plan.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
 
 def europe_local_plan(plan):
+    if japan_grouped_count_identity(plan):return japan_grouped_count_plan(plan)
     if catalog_recovery_identity(plan):return catalog_recovery_plan(plan)
     if europe_model_search_speed_identity(plan):return europe_model_search_speed_plan(plan)
     if europe_model_search_identity(plan):return europe_model_search_plan(plan)
@@ -2327,7 +2329,7 @@ def add_europe_local_mount(plan,env,mounts,binds,candidate_env):
              and binds.count(str(root)+':'+mount+':ro') == 1 and sum(row.split(':',1)[0] == str(root) for row in binds) == 1
              and candidate_env.count(entry+'='+mount) == 1 and sum(row.split('=',1)[0] == entry for row in candidate_env) == 1,
              'europe_'+market+'_mount')
-    if catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan):
+    if japan_grouped_count_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan):
         retained=[row for row in mounts if row.get('Destination') == EUROPE_LOCAL_MOUNT or row.get('Source') == str(EUROPE_LOCAL_ROOT)]
         entry='CATALOG_EUROPE_LOCAL_ROOT'
         need(env.get(entry) == EUROPE_LOCAL_MOUNT and len(retained) == 1 and retained[0].get('Type') == 'bind'
@@ -2346,6 +2348,7 @@ def add_europe_local_mount(plan,env,mounts,binds,candidate_env):
             list(candidate_env)+['CATALOG_EUROPE_LOCAL_ROOT='+EUROPE_LOCAL_MOUNT])
 
 def europe_local_pricing_passed(proof,plan):
+    if japan_grouped_count_identity(plan):return japan_grouped_count_pricing_passed(proof,plan)
     if catalog_recovery_identity(plan):return catalog_recovery_pricing_passed(proof,plan)
     if europe_model_search_speed_identity(plan):return europe_model_search_speed_pricing_passed(proof,plan)
     if europe_model_search_identity(plan):return europe_model_search_pricing_passed(proof,plan)
@@ -2423,6 +2426,7 @@ def europe_live_passed(report,plan,oracle_sha):
             report.get('galleryViewports') == [390,1440] and \
             (plan.get('runtimeSha') != EUROPE_MODEL_SEARCH_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report)) and \
             (plan.get('runtimeSha') != CATALOG_RECOVERY_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report) and europe_saved_detail_witnesses_passed(report)) and \
+            (not japan_grouped_count_identity(plan) or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report) and europe_saved_detail_witnesses_passed(report)) and \
             (plan.get('runtimeSha') != EUROPE_MODEL_SEARCH_SPEED_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report)) and \
             all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
                 'identityPassed','readOnlyBrowserFence','generationPinnedPassed')) and \
@@ -3331,12 +3335,14 @@ def japan_drive_page_fill_europe_receipt(receipt):
         and receipt.get('retainedImageId') == JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_IMAGE
 
 def europe_family_source(plan):
+    if japan_grouped_count_identity(plan):return JAPAN_GROUPED_COUNT_BINDING['sourceProof']
     if catalog_recovery_identity(plan):return CATALOG_RECOVERY_EXACT_SOURCE_PROOF
     if europe_model_search_speed_identity(plan):return EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF
     if europe_model_search_identity(plan):return EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF
     return JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else EUROPE_LOCAL_EXACT_SOURCE_PROOF
 
 def europe_family_retained_image(plan):
+    if japan_grouped_count_identity(plan):return JAPAN_GROUPED_COUNT_BINDING['retainedImage']
     if catalog_recovery_identity(plan):return CATALOG_RECOVERY_RETAINED_IMAGE
     if europe_model_search_speed_identity(plan):return EUROPE_MODEL_SEARCH_SPEED_RETAINED_IMAGE
     if europe_model_search_identity(plan):return EUROPE_MODEL_SEARCH_RETAINED_IMAGE
@@ -3697,6 +3703,110 @@ def catalog_recovery_pricing_passed(proof,plan):
     except (KeyError,TypeError,AttributeError,StopIteration):return False
 
 
+# Dormant exact successor of accepted 4f. This is committed configuration, never
+# supplied by PLAN, an environment variable or a caller-selected host path.
+JAPAN_GROUPED_COUNT_RETAINED = '4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'
+JAPAN_GROUPED_COUNT_BINDING = {'version': 1, 'enabled': False, 'sourceProof': None,
+    'reviewedFiles': [], 'retainedImage': None, 'retainedAcceptanceReceiptSha256': None,
+    'countObservationReceiptSha256': None, 'pricingFiles': [], 'pricingDiffSha256': None}
+JAPAN_GROUPED_COUNT_ALLOWED_PATHS = (
+    'apps/web/lib/catalog/ajes-catalog.ts', 'apps/web/lib/catalog/ajes-client.ts',
+    'apps/web/lib/catalog/ajes-count-display.ts', 'apps/web/lib/catalog/ajes-grouped-count-acceptance.ts',
+    'apps/web/lib/catalog/ajes-grouped-count-evaluator.ts', 'apps/web/lib/catalog/ajes-grouped-count-proof.ts',
+    'apps/web/lib/catalog/ajes-grouped-count-query.ts', 'apps/web/lib/catalog/ajes-grouped-count-runtime.ts',
+    'apps/web/lib/catalog/ajes-grouped-count.ts', 'apps/web/lib/catalog/brands.ts', 'apps/web/lib/catalog/japan-drive.ts',
+    'docs/operations/2026-12-10-japan-grouped-count-status.md', 'tests/ajes-count-progressive.test.ts', 'tests/ajes-count-unavailable.test.ts',
+    'tests/ajes-grouped-count-query.test.ts', 'tests/ajes-grouped-count-reader.test.ts',
+    'tests/ajes-grouped-count-route.test.ts', 'tests/ajes-grouped-count-sql-parity.test.ts',
+    'tests/ajes-japan-only.test.ts', 'tests/ajes-source-count.test.ts',
+    'tests/helpers/ajes-grouped-count-v2-reference.ts')
+
+
+def japan_grouped_count_binding_ready(value=None):
+    b = JAPAN_GROUPED_COUNT_BINDING if value is None else value
+    def exact_hash(value, size=64):
+        return isinstance(value,str) and re.fullmatch(r'[a-f0-9]{%d}' % size,value) is not None and value != '0'*size
+    try:
+        p,rows=b['sourceProof'],b['reviewedFiles']
+        if not (isinstance(b,dict) and set(b) == {'version','enabled','sourceProof','reviewedFiles','retainedImage',
+                'retainedAcceptanceReceiptSha256','countObservationReceiptSha256','pricingFiles','pricingDiffSha256'}
+                and type(b['version']) is int and b['version'] == 1 and b['enabled'] is True
+                and isinstance(p,dict) and set(p) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
+                and type(p['version']) is int and p['version'] == 1 and p['kind'] == 'japan-grouped-count-source-v1'
+                and p['retainedRuntime'] == JAPAN_GROUPED_COUNT_RETAINED and p['runtimeSha'] != p['retainedRuntime']
+                and all(exact_hash(p[key],40) for key in ('runtimeSha','runtimeTree'))
+                and all(exact_hash(p[key]) for key in ('runtimeDiffSha256','manifestSha256'))
+                and isinstance(rows,list) and type(p['files']) is int and 0 < p['files'] == len(rows)
+                and all(exact_hash(b[key]) for key in ('retainedAcceptanceReceiptSha256','countObservationReceiptSha256','pricingDiffSha256'))
+                and isinstance(b['retainedImage'],str) and b['retainedImage'].startswith('sha256:') and exact_hash(b['retainedImage'][7:])
+                and catalog_recovery_binding_ready() and CATALOG_RECOVERY_RUNTIME == JAPAN_GROUPED_COUNT_RETAINED):return False
+        paths=[]
+        for row in rows:
+            if not (isinstance(row,dict) and set(row) == {'path','beforeMode','beforeSha256','afterMode','afterSha256'}
+                    and row['path'] in JAPAN_GROUPED_COUNT_ALLOWED_PATHS and row['afterMode'] == '100644'
+                    and exact_hash(row['afterSha256']) and row['beforeSha256'] != row['afterSha256']
+                    and (row['beforeMode'] is None and row['beforeSha256'] is None
+                         or row['beforeMode'] == '100644' and exact_hash(row['beforeSha256']))):return False
+            paths.append(row['path'])
+        required=[name for name in JAPAN_GROUPED_COUNT_ALLOWED_PATHS if name.startswith('apps/') or '/ajes-grouped-count-' in name]
+        return paths == sorted(set(paths)) and set(required) <= set(paths) \
+            and sha(json.dumps(rows,separators=(',',':')).encode()) == p['manifestSha256'] \
+            and b['pricingFiles'] == sorted(set(CATALOG_RECOVERY_PRICING_FILES) | set(paths))
+    except (KeyError,TypeError,AttributeError):return False
+
+
+def japan_grouped_count_identity(plan):
+    return japan_grouped_count_binding_ready() and isinstance(plan,dict) \
+        and plan.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE and plan.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY \
+        and 'countAcceptance' not in plan and all(plan.get(key) == JAPAN_GROUPED_COUNT_BINDING['sourceProof'][key]
+            for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'))
+
+
+def japan_grouped_count_plan(plan):
+    return japan_grouped_count_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and all(isinstance(name,str) for name in plan['runtimeFiles']) \
+        and sorted(plan['runtimeFiles']) == [row['path'] for row in JAPAN_GROUPED_COUNT_BINDING['reviewedFiles']]
+
+
+def japan_grouped_count_receipt(receipt):
+    return japan_grouped_count_binding_ready() and isinstance(receipt,dict) \
+        and receipt.get('release') == JAPAN_GROUPED_COUNT_BINDING['sourceProof']['runtimeSha'] \
+        and receipt.get('transition') == 'code-update' and receipt.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == JAPAN_GROUPED_COUNT_RETAINED \
+        and receipt.get('retainedImageId') == JAPAN_GROUPED_COUNT_BINDING['retainedImage']
+
+
+def japan_grouped_count_pricing_passed(proof,plan):
+    try:
+        p=proof.get('europeLocalPricingProjection')
+        retained={key:CATALOG_RECOVERY_EXACT_SOURCE_PROOF[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')}
+        retained.update(codeScope=EUROPE_LOCAL_CODE_SCOPE,acceptancePolicy=EUROPE_LOCAL_TIMING_POLICY)
+        previous={'version':1,'kind':'china-serving-pricing-compatibility-v1','runtimeSha':retained['runtimeSha'],'runtimeTree':retained['runtimeTree'],
+            'pricingRuntimeSha':EUROPE_LOCAL_PRICING_RUNTIME,'pricingRuntimeTree':EUROPE_LOCAL_PRICING_TREE,
+            'pricingToServingDiffSha256':CATALOG_RECOVERY_PRICING_DIFF,'pricingToServingFiles':CATALOG_RECOVERY_PRICING_FILES,
+            'retainedPricingToServingDiffSha256':JAPAN_DRIVE_PAGE_FILL_EUROPE_PRICING_DIFF,
+            'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
+            'europeLocalPricingProjection':p.get('retainedPricingProjection') if isinstance(p,dict) else None}
+        return japan_grouped_count_identity(plan) and type(proof.get('version')) is int and proof['version'] == 1 \
+            and proof.get('kind') == 'china-serving-pricing-compatibility-v1' \
+            and proof.get('pricingToServingDiffSha256') == JAPAN_GROUPED_COUNT_BINDING['pricingDiffSha256'] \
+            and proof.get('pricingToServingFiles') == JAPAN_GROUPED_COUNT_BINDING['pricingFiles'] \
+            and isinstance(p,dict) and type(p.get('version')) is int and p['version'] == 1 \
+            and p.get('kind') == 'japan-grouped-count-pricing-projection-v1' and p.get('runtimeSha') == plan['runtimeSha'] \
+            and p.get('retainedRuntime') == JAPAN_GROUPED_COUNT_RETAINED \
+            and p.get('reviewedManifestSha256') == JAPAN_GROUPED_COUNT_BINDING['sourceProof']['manifestSha256'] \
+            and p.get('retainedSourceManifestSha256') == CATALOG_RECOVERY_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and all(p.get(key) is True for key in ('acceptedPricingProjectionPreserved','formulasUnchanged','chinaPricingUnchanged',
+                'koreaPricingUnchanged','uaePricingUnchanged','greenPricingUnchanged','georgiaPricingUnchanged','europePricingUnchanged','encyclopediaBytesPreserved')) \
+            and catalog_recovery_pricing_passed(previous,retained) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan['runtimeSha'] and proof.get('runtimeTree') == plan['runtimeTree'] \
+            and proof.get('pricingRuntimeSha') == EUROPE_LOCAL_PRICING_RUNTIME and proof.get('pricingRuntimeTree') == EUROPE_LOCAL_PRICING_TREE \
+            and proof.get('retainedPricingToServingDiffSha256') == CATALOG_RECOVERY_PRICING_DIFF and 'sharedPricingExportOnly' not in proof
+    except (KeyError,TypeError,AttributeError):return False
+
+
 def europe_model_search_live_passed(report):
     if not (isinstance(report,dict) and report.get('modelSearchRequired') is True and report.get('modelSearchPassed') is True):return False
     cases=report.get('modelSearchCases');queries=('Yaris Cross','ярис кросс','Cross','кросс','Yaris','ярис')
@@ -3721,13 +3831,13 @@ def europe_recommendations_live_passed(report):
         and type(counts.get('partial')) is bool
 
 
-def japan_drive_family_identity(plan):return catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or japan_drive_identity(plan)
-def japan_drive_family_plan(plan):return catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or japan_drive_plan(plan)
-def japan_drive_family_source(plan):return CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF
+def japan_drive_family_identity(plan):return japan_grouped_count_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or japan_drive_identity(plan)
+def japan_drive_family_plan(plan):return japan_grouped_count_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or japan_drive_plan(plan)
+def japan_drive_family_source(plan):return JAPAN_GROUPED_COUNT_BINDING['sourceProof'] if japan_grouped_count_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF
 
-def japan_shared_links_family_identity(plan):return catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or japan_shared_links_identity(plan)
-def japan_shared_links_family_plan(plan):return catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or japan_shared_links_plan(plan)
-def japan_shared_links_family_source(plan):return CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
+def japan_shared_links_family_identity(plan):return japan_grouped_count_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or japan_shared_links_identity(plan)
+def japan_shared_links_family_plan(plan):return japan_grouped_count_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or japan_shared_links_plan(plan)
+def japan_shared_links_family_source(plan):return JAPAN_GROUPED_COUNT_BINDING['sourceProof'] if japan_grouped_count_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
 
 def georgia_recommendations_family_identity(plan):return japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or georgia_recommendations_identity(plan)
 def georgia_recommendations_family_plan(plan):return japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or georgia_recommendations_plan(plan)
@@ -3788,8 +3898,8 @@ JAPAN_DRIVE_COUNT_SCREENSHOTS=('japan-drive-count-390.png','japan-drive-count-12
 def japan_drive_count_fixture_passed(value,plan):
     try:
         digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
-        source=CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF
-        if not ((catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan)) and isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1
+        source=JAPAN_GROUPED_COUNT_BINDING['sourceProof'] if japan_grouped_count_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF
+        if not ((japan_grouped_count_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan)) and isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1
                 and value.get('kind') == 'japan-drive-count-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture'
                 and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree']
                 and value.get('reviewedManifestSha256') == source['manifestSha256']
@@ -3845,12 +3955,12 @@ def japan_drive_page_fill_fixture_passed(value,plan):
         keys=lambda row,expected:isinstance(row,dict) and set(row) == set(expected)
         digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
         flags=lambda row,expected:keys(row,expected) and all(row[key] is True for key in expected)
-        if not ((catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan)) and keys(value,('version','kind','mode','runtimeSha','runtimeTree',
+        if not ((japan_grouped_count_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan)) and keys(value,('version','kind','mode','runtimeSha','runtimeTree',
                 'reviewedManifestSha256','runtimeDirty','baselineRef','passed','pagination','recovery'))
                 and type(value['version']) is int and value['version'] == 1 and value['kind'] == 'japan-drive-page-fill-fixtures-v1'
                 and value['mode'] == 'controlled-runtime-fixture' and value['runtimeSha'] == plan['runtimeSha']
                 and value['runtimeTree'] == plan['runtimeTree']
-                and value['reviewedManifestSha256'] == (CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF)['manifestSha256']
+                and value['reviewedManifestSha256'] == (JAPAN_GROUPED_COUNT_BINDING['sourceProof'] if japan_grouped_count_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF)['manifestSha256']
                 and value['runtimeDirty'] is False and value['baselineRef'] is None and value['passed'] is True):return False
         pagination=value['pagination']
         if not (keys(pagination,('reportSha256','metadataSha256','externalRequests','unexpectedRequests','report'))
@@ -3939,6 +4049,77 @@ def japan_drive_scalar_count_report_passed(report):
     except (KeyError,TypeError,ValueError,AttributeError,OverflowError):return False
 
 
+JAPAN_GROUPED_COUNT_SELECTION_KEY = json.dumps({'city':'Новокузнецк','drive':'awd','market':'japan'},ensure_ascii=False,separators=(',',':'))
+JAPAN_GROUPED_COUNT_QUERY_HASH = sha(JAPAN_GROUPED_COUNT_SELECTION_KEY.encode())
+JAPAN_GROUPED_COUNT_SCHEMA_SHA256 = '33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0'
+
+
+def japan_drive_grouped_count_time(value):
+    if not isinstance(value,str) or re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z',value) is None:
+        raise ValueError('grouped_count_time')
+    return datetime.datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()*1000
+
+
+def japan_drive_grouped_count_api_passed(value):
+    keys=lambda v,names:isinstance(v,dict) and set(v) == set(names)
+    digest=lambda v:isinstance(v,str) and re.fullmatch(r'[a-f0-9]{64}',v) is not None
+    numbers=('sourceTotal','sourceDistinctTotal','groupedTotal','groupCount','unknownGroups','knownWeight','unknownWeight',
+        'knownAdmittedTotal','unknownAdmittedTotal','admittedTotal')
+    proof_keys=('version','kind','predicateVersion','requestedQueryHash','selectionKey','queryHash','evidenceEpoch',
+        'schemaContractSha256','identityMode','optionalFieldsMode','complete','sourceObservedAt','responseSha256')+numbers
+    try:
+        if not (keys(value,('url','httpStatus','mimeCategory','bodySha256','checkedAt','total','countIncomplete','itemRows','countSummary'))
+                and value['url'] == japan_drive_scalar_count_url() and type(value['httpStatus']) is int and value['httpStatus'] == 200
+                and value['mimeCategory'] == 'json' and digest(value['bodySha256'])
+                and type(value['total']) is int and 48 <= value['total'] <= 9007199254740991
+                and value['countIncomplete'] is False and type(value['itemRows']) is int and value['itemRows'] == 0):return False
+        summary=value['countSummary'];proof=summary.get('countProof') if isinstance(summary,dict) else None
+        if not (keys(summary,('total','stale','observedAt','upperBound','countProof')) and type(summary['total']) is int
+                and summary['total'] == value['total'] and summary['stale'] is False and summary['upperBound'] is False
+                and 0 <= japan_drive_grouped_count_time(value['checkedAt'])-japan_drive_grouped_count_time(summary['observedAt']) < 30*60000
+                and keys(proof,proof_keys) and type(proof['version']) is int and proof['version'] == 1
+                and proof['kind'] == 'japan-admitted-grouped' and proof['complete'] is True
+                and proof['predicateVersion'] == 'japan-drive-unknown-groups-v3' and proof['schemaContractSha256'] == JAPAN_GROUPED_COUNT_SCHEMA_SHA256
+                and proof['identityMode'] == 'same-statement-global-distinct' and proof['optionalFieldsMode'] == 'same-statement-ambiguity-default'
+                and proof['selectionKey'] == JAPAN_GROUPED_COUNT_SELECTION_KEY and proof['requestedQueryHash'] == JAPAN_GROUPED_COUNT_QUERY_HASH
+                and all(digest(proof[key]) for key in ('queryHash','evidenceEpoch','responseSha256'))
+                and proof['sourceObservedAt'] == summary['observedAt']
+                and all(type(proof[key]) is int and 0 <= proof[key] <= 9007199254740991 for key in numbers)):return False
+        return proof['sourceDistinctTotal'] == proof['sourceTotal'] == proof['groupedTotal'] \
+            and proof['knownWeight']+proof['unknownWeight'] == proof['sourceTotal'] \
+            and proof['groupCount'] <= 499 and proof['unknownGroups'] <= proof['groupCount'] \
+            and proof['groupCount'] == proof['unknownGroups']+(1 if proof['knownWeight'] > 0 else 0) \
+            and proof['unknownWeight'] >= proof['unknownGroups'] and (proof['unknownWeight'] == 0) == (proof['unknownGroups'] == 0) \
+            and proof['knownAdmittedTotal'] <= proof['knownWeight'] and proof['unknownAdmittedTotal'] <= proof['unknownWeight'] \
+            and proof['knownAdmittedTotal']+proof['unknownAdmittedTotal'] == proof['admittedTotal'] == value['total'] \
+            and proof['admittedTotal'] <= proof['sourceTotal'] and (proof['sourceTotal'] == 0) == (proof['groupCount'] == 0)
+    except (KeyError,TypeError,ValueError,AttributeError,OverflowError):return False
+
+
+def japan_drive_grouped_count_dom_passed(value,count,rows):
+    try:
+        return japan_drive_grouped_count_api_passed(count) and isinstance(value,dict) and type(rows) is int and 24 <= rows <= 48 \
+            and value.get('countStatus') == 'exact' and isinstance(value.get('countLabel'),str) \
+            and re.sub(r'\s+',' ',value['countLabel']).strip() == format(count['total'],',').replace(',',' ') \
+            and 'sourceTotal' in value and value['sourceTotal'] is None and value.get('marketTotal') == str(count['total']) \
+            and value.get('countProof') == 'japan-admitted-grouped' and value.get('countQueryHash') == JAPAN_GROUPED_COUNT_QUERY_HASH \
+            and value.get('countObservedAt') == count['countSummary']['observedAt'] \
+            and type(value.get('countLoadedRows')) is int and value['countLoadedRows'] == rows and count['total'] >= rows
+    except (KeyError,TypeError,ValueError,AttributeError):return False
+
+
+def japan_drive_grouped_count_report_passed(report):
+    try:
+        count=report.get('groupedCount');observations=report.get('browserObservations')
+        return report.get('driveGroupedCountPassed') is True and japan_drive_grouped_count_api_passed(count) \
+            and japan_drive_grouped_count_time(report.get('checkedAt')) >= japan_drive_grouped_count_time(count['checkedAt']) \
+            and japan_drive_grouped_count_time(report['checkedAt'])-japan_drive_grouped_count_time(count['countSummary']['observedAt']) < 30*60000 \
+            and isinstance(observations,list) and len(observations) == 6 \
+            and all(i in (2,3) or japan_drive_grouped_count_dom_passed(row,count,24) for i,row in enumerate(observations)) \
+            and japan_drive_grouped_count_dom_passed(report.get('continuation'),count,48)
+    except (KeyError,TypeError,ValueError,AttributeError,OverflowError):return False
+
+
 def japan_drive_page_fill_catalog_url(drive):
     return 'https://avtocena.com/cars/japan?'+urlencode([('drive',drive),('city','Новокузнецк')])
 
@@ -3947,9 +4128,10 @@ def japan_drive_page_fill_live_passed(report,plan,oracle_sha):
     try:
         count_fix=True
         scalar_count=japan_drive_scalar_count_live(plan)
+        grouped_count=japan_grouped_count_identity(plan)
         digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value)
         checked=report.get('checkedAt');valid_time=isinstance(checked,str) and datetime.datetime.fromisoformat(checked.replace('Z','+00:00')).tzinfo is not None
-        if not ((catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan)) and isinstance(report,dict) and type(report.get('version')) is int and report.get('version') == 1 and report.get('kind') == 'japan-drive-live-v1'
+        if not ((japan_grouped_count_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan)) and isinstance(report,dict) and type(report.get('version')) is int and report.get('version') == 1 and report.get('kind') == 'japan-drive-live-v1'
                 and report.get('passed') is True and report.get('release') == plan['runtimeSha'] and report.get('nonce') == plan['nonce']
                 and report.get('generationManifestSha256') == plan['generationManifestSha256'] and report.get('oracleSha256') == oracle_sha and digest(oracle_sha)
                 and report.get('city') == 'Новокузнецк' and report.get('viewports') == [390,1280]
@@ -3972,13 +4154,15 @@ def japan_drive_page_fill_live_passed(report,plan,oracle_sha):
                     and row.get('width') == (390,1280)[i%2] and row.get('drive') == drive and type(row.get('rows')) is int and row['rows'] == query['rows']
                     and row.get('idsSha256') == query['idsSha256']
                     and (japan_drive_scalar_count_dom_passed(row,report.get('scalarCount'),query['rows']) if scalar_count and drive == 'awd'
+                         else japan_drive_grouped_count_dom_passed(row,report.get('groupedCount'),query['rows']) if grouped_count and drive == 'awd'
                          else row.get('countStatus') in ('stale','bounded','source','partial','pending')
                          and (not count_fix or row.get('countStatus') in ('partial','pending','stale') and row.get('countLabel') == ''
                               and 'sourceTotal' in row and row['sourceTotal'] is None and 'marketTotal' in row and row['marketTotal'] is None))
                     and (not count_fix or type(row.get('iconRows')) is int and row['iconRows'] == row['rows'])):return False
         if count_fix and not (report.get('driveCountIconPassed') is True and report.get('driveContinuationPassed') is True
-                              and japan_drive_count_continuation_passed(report.get('continuation'),report['queries'][0],report.get('scalarCount') if scalar_count else None)):return False
+                              and japan_drive_count_continuation_passed(report.get('continuation'),report['queries'][0],report.get('scalarCount') if scalar_count else None,report.get('groupedCount') if grouped_count else None)):return False
         if scalar_count and not japan_drive_scalar_count_report_passed(report):return False
+        if grouped_count and not japan_drive_grouped_count_report_passed(report):return False
         timings=report.get('interactionTimings')
         if not isinstance(timings,list) or len(timings) != 5:return False
         initial_url='https://avtocena.com/cars/japan?'+urlencode([('city','Новокузнецк')])
@@ -4003,9 +4187,9 @@ def japan_drive_page_fill_live_passed(report,plan,oracle_sha):
 
 
 
-def japan_drive_count_continuation_passed(value,query,scalar_count=None):
+def japan_drive_count_continuation_passed(value,query,scalar_count=None,grouped_count=None):
     digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
-    return isinstance(value,dict) and value.get('drive') == 'awd' and type(value.get('width')) is int and value['width'] == 1280 and value.get('clicked') is True \
+    return not (scalar_count is not None and grouped_count is not None) and isinstance(value,dict) and value.get('drive') == 'awd' and type(value.get('width')) is int and value['width'] == 1280 and value.get('clicked') is True \
         and type(value.get('firstRows')) is int and value['firstRows'] == 24 and query.get('rows') == 24 and query.get('hasMore') is True \
         and type(value.get('rows')) is int and value['rows'] == 48 and type(value.get('uniqueIds')) is int and value['uniqueIds'] == 48 \
         and value.get('firstIdsSha256') == query.get('idsSha256') and digest(value.get('idsSha256')) and digest(value.get('apiIdsSha256')) \
@@ -4013,7 +4197,7 @@ def japan_drive_count_continuation_passed(value,query,scalar_count=None):
         and type(value.get('apiRows')) is int and value['apiRows'] == 24 and type(value.get('nextPage')) is int and value['nextPage'] == 3 \
         and value.get('queryPreserved') is True and value.get('cursorMatched') is True and 'total' in value and value['total'] is None \
         and value.get('sourceScopeComplete') is True \
-        and (japan_drive_scalar_count_dom_passed(value,scalar_count,48) if scalar_count is not None else value.get('countLabel') == '' \
+        and (japan_drive_scalar_count_dom_passed(value,scalar_count,48) if scalar_count is not None else japan_drive_grouped_count_dom_passed(value,grouped_count,48) if grouped_count is not None else value.get('countLabel') == '' \
              and 'sourceTotal' in value and value['sourceTotal'] is None and 'marketTotal' in value and value['marketTotal'] is None) \
         and type(value.get('iconRows')) is int and value['iconRows'] == 48
 
@@ -4023,6 +4207,7 @@ def japan_drive_catalog_url(drive):
 
 
 def japan_drive_live_passed(report,plan,oracle_sha):
+    if japan_grouped_count_identity(plan):return japan_drive_page_fill_live_passed(report,plan,oracle_sha)
     if catalog_recovery_identity(plan):return japan_drive_page_fill_live_passed(report,plan,oracle_sha)
     if europe_model_search_speed_identity(plan):return japan_drive_page_fill_live_passed(report,plan,oracle_sha)
     if europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan):return japan_drive_page_fill_live_passed(report,plan,oracle_sha)
@@ -7473,7 +7658,7 @@ def accepted_reference_receipt(reference):
             checked_uae_target(receipt.get('preservedUaeTarget'))
     if receipt.get('release') == EUROPE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') or receipt.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE:
         if any(key in receipt for key in ('transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId')):
-            need(catalog_recovery_receipt(receipt) or europe_model_search_speed_receipt(receipt) or europe_model_search_receipt(receipt) or japan_drive_page_fill_europe_receipt(receipt) or (europe_local_binding_ready() and receipt.get('transition') == 'code-update'
+            need(japan_grouped_count_receipt(receipt) or catalog_recovery_receipt(receipt) or europe_model_search_speed_receipt(receipt) or europe_model_search_receipt(receipt) or japan_drive_page_fill_europe_receipt(receipt) or (europe_local_binding_ready() and receipt.get('transition') == 'code-update'
                  and receipt.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE and receipt.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY
                  and 'countAcceptance' not in receipt and receipt.get('release') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']
                  and receipt.get('retainedRuntimeSha') == EUROPE_LOCAL_RETAINED and receipt.get('retainedImageId') == EUROPE_LOCAL_RETAINED_IMAGE),
@@ -7902,6 +8087,9 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
             EUROPE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') != '0' * 40 and plan.get('runtimeSha') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
         need(code_update(plan) and europe_local_identity(plan), 'europe_code_identity')
         checked_europe_target(plan.get('europeTarget'));checked_europe_preserved_targets(plan)
+        if japan_grouped_count_identity(plan):
+            need(japan_grouped_count_binding_ready(),'japan_grouped_count_parent_acceptance_unbound')
+            need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == JAPAN_GROUPED_COUNT_RETAINED,'japan_grouped_count_parent')
         if catalog_recovery_identity(plan):
             need(catalog_recovery_release_binding_ready(),'catalog_recovery_parent_acceptance_unbound')
             need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == CATALOG_RECOVERY_RETAINED,'catalog_recovery_parent')
@@ -10378,6 +10566,8 @@ class Host:
         image = json.loads(image_raw)
         scope = code_scope(self.plan)
         required_code_files = CODE_SCOPE_FILES[scope]
+        if scope == EUROPE_LOCAL_CODE_SCOPE and japan_grouped_count_identity(self.plan):
+            required_code_files={row['path'] for row in JAPAN_GROUPED_COUNT_BINDING['reviewedFiles']}
         if scope == EUROPE_LOCAL_CODE_SCOPE and catalog_recovery_identity(self.plan):
             required_code_files=CATALOG_RECOVERY_CODE_FILES
         if scope == EUROPE_LOCAL_CODE_SCOPE and europe_model_search_speed_identity(self.plan):
@@ -10429,7 +10619,7 @@ class Host:
                  and europe_local_fixture_passed(image.get('europeLocalFixtures'),image), 'europe_image_binding')
         else:
             need('europeLocalReviewedSource' not in image and 'europeLocalFixtures' not in image, 'europe_image_scope')
-        if japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or catalog_recovery_identity(self.plan):
+        if japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or catalog_recovery_identity(self.plan) or japan_grouped_count_identity(self.plan):
             need(japan_drive_page_fill_europe_fixture_passed(image.get('japanDrivePageFillEuropeFixtures'),image),'japan_page_fill_europe_image_binding')
         else:
             need('japanDrivePageFillEuropeFixtures' not in image,'japan_page_fill_europe_image_scope')
@@ -11340,7 +11530,7 @@ class Host:
                  and checked_europe_preserved_targets(details) == checked_europe_preserved_targets(self.plan), 'europe_browser_binding')
             regular(self.directory / 'SERVER_TIMING.json',16*1024)
             need(details.get('serverTiming') == json.loads((self.directory / 'SERVER_TIMING.json').read_bytes()), 'europe_server_timing_binding')
-            if japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or catalog_recovery_identity(self.plan):
+            if japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or catalog_recovery_identity(self.plan) or japan_grouped_count_identity(self.plan):
                 need(japan_drive_page_fill_europe_live_evidence_passed(details,self.plan,file_sha(self.directory / 'acceptance.json')),'japan_page_fill_europe_browser_binding')
         if uae:
             need(uae_timing_fields(details) and details.get('retainedChinaOraclePassed') is True

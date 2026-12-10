@@ -16,6 +16,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {runEuropeLocalLive} from '../scripts/catalog-next/europe-local-live.mjs';
 import {europeLocalLiveAcceptancePassed,europeModelSearchLiveProofPassed,europeRecommendationsLiveProofPassed} from '../scripts/catalog-next/europe-local-code-browser.mjs';
 import {CATALOG_RECOVERY_RUNTIME} from '../scripts/catalog-next/catalog-recovery-code-scope.mjs';
+import {isJapanGroupedCountProfile} from '../scripts/catalog-next/japan-grouped-count-code-scope.mjs';
 import {europeSavedDetailWitnessesPassed} from '../scripts/catalog-next/europe-saved-detail-live-proof.mjs';
 import {EUROPE_MODEL_SEARCH_RUNTIME} from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
 
@@ -172,7 +173,7 @@ try {
   await write('playwright.mjs','export const chromium={launch:options=>globalThis[Symbol.for('+JSON.stringify(key)+')].launch(options)};\n');
   const oraclePath=path.join(directory,'oracle.json'),oracleRaw=JSON.stringify({runtimeSha:plan.runtimeSha,generationManifestSha256:'d'.repeat(64)});
   await write('oracle.json',oracleRaw);
-  for(const name of ['filtered_witness','source_page2',...(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME?['restored_saved_states']:[])]){
+  for(const name of ['filtered_witness','source_page2',...(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME||isJapanGroupedCountProfile(plan)?['restored_saved_states']:[])]){
     await fs.writeFile(fixtureFile,JSON.stringify({name}));
     const trace={contexts:0,pages:0,gotos:[],backs:0,documents:0,assets:0,rsc:0,resizes:[],clicks:[],lastDocumentAssets:0,forbiddenBrowserRequests:0};
     globalThis[Symbol.for(key)]={launch:async options=>{
@@ -249,7 +250,7 @@ try {
     assert.deepEqual(result.galleryViewports,[390,1440]);assert.equal(result.galleryImageCount,witness.galleryImageCount);
     assert.deepEqual(trace.clicks,witnesses.flatMap(row=>[{kind:'detail',id:row.id,width:390},
       ...[390,1440].flatMap(width=>[{kind:'photo',index:1,width,retryControl:false},{kind:'photo',index:row.galleryImageCount,width,retryControl:false}])]));
-    if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME){
+    if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME||isJapanGroupedCountProfile(plan)){
       assert.equal(europeSavedDetailWitnessesPassed(result),true);
       assert.deepEqual(result.detailWitnesses.cases.map(row=>row.state),restored
         ?['restored_saved_edit_requires_quote','restored_saved_quote','pristine']:['pristine']);

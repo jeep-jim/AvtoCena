@@ -1,3 +1,4 @@
+import {isJapanGroupedCountProfile,japanGroupedCountBindingReady,JAPAN_GROUPED_COUNT_RUNTIME,JAPAN_GROUPED_COUNT_RETAINED_RUNTIME,verifyJapanGroupedCountPricingProjection} from './japan-grouped-count-code-scope.mjs';
 import {catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
 import {europeModelSearchSpeedBindingReady,EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF} from './europe-model-search-speed-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
@@ -35,6 +36,10 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
+ if(JAPAN_GROUPED_COUNT_RUNTIME&&Array.isArray(choices)&&choices.at(-1)===JAPAN_GROUPED_COUNT_RUNTIME){
+  need(japanGroupedCountBindingReady()&&choices.length===(market==='georgia'?12:13)&&choices.at(-2)===JAPAN_GROUPED_COUNT_RETAINED_RUNTIME,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
  need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?11:12)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');

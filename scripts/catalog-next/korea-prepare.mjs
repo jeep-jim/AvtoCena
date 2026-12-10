@@ -1,3 +1,4 @@
+import {isJapanGroupedCountProfile,japanGroupedCountBindingReady,JAPAN_GROUPED_COUNT_RUNTIME,JAPAN_GROUPED_COUNT_RETAINED_RUNTIME,verifyJapanGroupedCountPricingProjection} from './japan-grouped-count-code-scope.mjs';
 import {isCatalogRecoveryProfile,catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
 import {isEuropeModelSearchSpeedProfile,europeModelSearchSpeedBindingReady,EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF} from './europe-model-search-speed-code-scope.mjs';
 import {isJapanDrivePageFillEuropeProfile,japanDrivePageFillEuropeBindingReady,JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF} from './japan-drive-page-fill-europe-code-scope.mjs';
@@ -93,6 +94,10 @@ export async function readKoreaPlans(root) {
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
+  if(JAPAN_GROUPED_COUNT_RUNTIME&&Array.isArray(runtimeShas)&&runtimeShas.at(-1)===JAPAN_GROUPED_COUNT_RUNTIME){
+    need(japanGroupedCountBindingReady()&&runtimeShas.length===15&&runtimeShas.at(-2)===JAPAN_GROUPED_COUNT_RETAINED_RUNTIME,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 14
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};

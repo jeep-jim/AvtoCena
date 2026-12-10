@@ -34,6 +34,8 @@ on:
       - scripts/catalog-next/georgia-local-live.mjs
       - scripts/catalog-next/japan-shared-links-*.mjs
       - scripts/catalog-next/japan-drive-*.mjs
+      - scripts/catalog-next/japan-grouped-count-*.mjs
+      - scripts/catalog-next/japan-grouped-count-retained-plan.json
       - tests/helpers/japan-shared-links-live-runtime-*
       - scripts/catalog-next/parser-market-generation-gc.mjs
       - scripts/catalog-next/georgia-protected-source-references.mjs
@@ -240,6 +242,7 @@ jobs:
           import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
           import {isCatalogFilterControlsUiProfile} from './scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
           import {isCatalogRecoveryProfile} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+          import {isJapanGroupedCountProfile} from './scripts/catalog-next/japan-grouped-count-code-scope.mjs';
           import {isEuropeModelSearchProfile} from './scripts/catalog-next/europe-model-search-code-scope.mjs';
           import {isEuropeModelSearchSpeedProfile} from './scripts/catalog-next/europe-model-search-speed-code-scope.mjs';
           import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
@@ -268,8 +271,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'catalog_recovery_required=' + isCatalogRecoveryProfile(plan) + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'europe_model_search_required=' + (isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'catalog_recovery_required=' + (isCatalogRecoveryProfile(plan)||isJapanGroupedCountProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'europe_model_search_required=' + (isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan)||isJapanGroupedCountProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_scalar_count_required=' + isEuropeModelSearchProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
@@ -1322,15 +1325,17 @@ jobs:
         with:
           node-version: '24.22.3'
           cache: npm
-      - name: Select only the exact catalog recovery fixture
+      - name: Select only the exact catalog recovery or grouped count fixture
         id: recovery_scope
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {isCatalogRecoveryProfile,CATALOG_RECOVERY_RUNTIME} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+          import {isJapanGroupedCountProfile,JAPAN_GROUPED_COUNT_RUNTIME} from './scripts/catalog-next/japan-grouped-count-code-scope.mjs';
           const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
-          const required=isCatalogRecoveryProfile(plan);
+          const required=isCatalogRecoveryProfile(plan)||isJapanGroupedCountProfile(plan);
           if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME&&!required)throw Error('catalog_recovery_profile');
+          if(JAPAN_GROUPED_COUNT_RUNTIME!==null&&plan.runtimeSha===JAPAN_GROUPED_COUNT_RUNTIME&&!required)throw Error('japan_grouped_count_profile');
           fs.appendFileSync(process.env.GITHUB_OUTPUT,'catalog_recovery_required='+required+'\n');
           if(required){
             fs.appendFileSync(process.env.GITHUB_OUTPUT,'runtime_sha='+plan.runtimeSha+'\n');
