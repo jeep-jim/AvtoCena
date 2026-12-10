@@ -24456,3 +24456,11 @@ Green56tests+budget1440/390+layout10cases/negativeControl/standalone PASS; city8
 - TypeScript и36 адресных проверок PASS. Сборка browser fixture проходит; локальный Chromium заблокирован средой socket EPERM, поэтому обязательная проверка браузером запускается в CI ДО подготовки/активации. Все существующие функциональные/security gates и откат сохранены. Успех публичного выпуска и скорость пока не подтверждены; P0 открыт.
 - Публикация этого адресного выпуска: https://github.com/jeep-jim/AvtoCena/commit/e4270d123e1d0d4ba6dece5a0b6b34c22de09554
 
+
+
+### 10.12.2026 — локально подготовлен общий механизм выбора марки в полосе
+
+- По новому поручению владельца в отдельной sparse worktree от `4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60` полоса марок подключена к draft существующего CatalogFilters. Functional updater сохраняет быстрые последовательные выборы; общий apply-effect, city/market, reset модели/chassis, scroll и history используются тем же путём, что в боковом фильтре.
+- Горизонтальный wheel больше не запускает smooth-анимацию на каждом событии; обработаны обе оси Shift-wheel и единицы deltaMode. Вертикальная прокрутка, touch и мышиный drag сохраняют свои механизмы. Каталожные ссылки полосы исключены из общего RoutePreloader, href и modified-click остаются.
+- 26/26 focused tests и TypeScript PASS. Новый offline browser fixture собран, но Chrome binary отсутствует: `buildOnly=true`, `passed=false`, браузерные сценарии не запускались. Публикации, live-приёмки и замера ускорения не было.
+- Подробности и воспроизводимые команды: [docs/operations/2026-12-10-brand-rail-local-review.md](docs/operations/2026-12-10-brand-rail-local-review.md). Future count checkpoint и dormant bindings не менялись.

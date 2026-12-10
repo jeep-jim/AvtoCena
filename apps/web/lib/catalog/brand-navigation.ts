@@ -9,6 +9,6 @@ export function brandSelectionQuery(context:string,brands:string[]){
  const params=new URLSearchParams(context);
  const ordered=catalogBrandSelections(brands).sort((a,b)=>a.localeCompare(b,'ru'));
  if(ordered.length)params.set('make',ordered.join(','));else params.delete('make');
- for(const key of ['brand','model','page','after'])params.delete(key);
+ for(const key of ['brand','model','chassis','page','after'])params.delete(key);
  return params.toString();
 }

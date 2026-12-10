@@ -3,7 +3,11 @@ import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCipheriv,createHash} from 'node:crypto';
 import {AjesUnavailable,createAjesClient} from '../apps/web/lib/catalog/ajes-client';
-import {ajesPassword} from '../apps/web/lib/catalog/ajes-settings';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import {japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
+import {readFilteredAjesPage} from '../apps/web/lib/catalog/ajes-filtered-page';
+import {ajesPassword,withAjesPageSettings} from '../apps/web/lib/catalog/ajes-settings';
 import {reserveAjesRequest} from '../apps/web/lib/catalog/ajes-quota';
 import {assertCollectionEnabled,clearCollectionControlsCache,COLLECTION_CONTROLS_KEY,CollectionDisabledError} from '../apps/web/lib/catalog/collection-controls';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema';
@@ -160,4 +164,83 @@ test('quota read/write failures and supplier failures never replay the quota tra
   assert.equal(f.reads.filter(path=>path===quotaKey).length,1);
   assert.equal(f.writes.length,phase==='quota_read'?0:1);assert.equal(f.urls.length,phase==='supplier'?1:0);
  });
+});
+
+test('AWD search and append each reuse one configuration read across several 48-row source batches',async t=>{
+ const f=fixture(t);
+ f.hooks.fetch=async()=>{
+  const sql=f.urls.at(-1)!.searchParams.get('sql')!;
+  const offset=Number(/limit (\d+),48$/.exec(sql)?.[1]);
+  assert.ok(Number.isInteger(offset));
+  return Response.json(Array.from({length:48},(_,i)=>({...row,ID:'test-'+(offset+i),PRIV:i<10?'4WD':'FF'})));
+ };
+ // Exercise the actual GET branch with real continuation, credentials, client
+ // and quota. Only the catalog projection and framework adapters are local.
+ const bindings={
+  selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,japanCatalogSearchParams,withAjesPageSettings,
+  NextResponse:{json:(body:unknown,init:ResponseInit)=>Response.json(body,init)},ajesErrorResponse:(error:unknown)=>{throw error;},
+  readAjesCatalogPage:(params:Record<string,string>,_measure:unknown,options:{includeCount:boolean})=>{
+   assert.equal(options.includeCount,false);
+   return readFilteredAjesPage<{id:string}>({
+    page:Number(params.page||1),pageSize:24,sourcePageSize:48,after:params.after,cursorKey:params.drive,
+    itemKey:v=>v.id,fillRequestedPage:true,read:async page=>{
+     const result=await f.client.read({table:'stats',page,pageSize:48,drive:params.drive},ip);
+     return {...result,items:result.items.filter((item:any)=>item.sourceDrive==='4WD').map(({id}:any)=>({id}))};
+    },
+   });
+  },
+ };
+ const route=readFileSync(new URL('../apps/web/app/(public)/api/catalog/search/route.ts',import.meta.url),'utf8');
+ const source=stripTypeScriptTypes(route.slice(route.indexOf('export async function GET(')).replace(/^export /,''),{mode:'transform'});
+ const get=new Function(...Object.keys(bindings),source+'\nreturn GET;')(...Object.values(bindings));
+ const request=async(page:number,after?:string)=>{
+  const params=new URLSearchParams({market:'japan',drive:'awd',city:'Новокузнецк',page:String(page),...(after?{after}:{})});
+  const response=await get(new Request('https://catalog.invalid/api/catalog/search?'+params));
+  assert.equal(response.status,200);
+  const result=await response.json();
+  assert.equal(result.items.length,24);assert.equal(result.reads,3);
+  assert.doesNotMatch(JSON.stringify(result),/fixture-password|encryptedPassword|config\.json/);
+  return result;
+ };
+ const configReads=()=>f.reads.filter(key=>key===configKey).length;
+ const first=await request(1);
+ assert.equal(configReads(),1);assert.equal(f.passwordChecks,3);assert.equal(f.urls.length,3);
+ const second=await request(2,first.nextCursor);
+ assert.equal(configReads(),2);assert.equal(f.passwordChecks,6);
+ assert.deepEqual(first.items.concat(second.items).map((v:any)=>v.id),
+  Array.from({length:48},(_,i)=>'test-'+(Math.floor(i/10)*48+i%10)));
+ assert.equal(f.urls.length,5);assert.equal(f.writes.length,5);
+ assert.equal(f.reads.filter(key=>key===quotaKey).length,5);
+ assert.equal(f.controlChecks,11); // six requests, plus five admissions on cache misses
+ assert.ok(f.urls.every(url=>url.searchParams.get('ip')===ip&&url.searchParams.get('code')==='fixture-password'));
+ // Warm pages still check identity and configuration, once per user action.
+ await request(1);assert.equal(configReads(),3);assert.equal(f.controlChecks,14);
+ assert.equal(f.urls.length,5);assert.equal(f.writes.length,5);
+});
+
+test('page settings cannot cross concurrent calls, a failed read, or a closed API scope',async t=>{
+ const f=fixture(t),read=f.hooks.read;
+ let reads=0;
+ f.hooks.read=async key=>{if(key===configKey&&++reads===1)throw timeout(key);return read(key);};
+ let delayed!:Promise<string|undefined>,resume!:()=>void;
+ const ready=new Promise<void>(resolve=>{resume=resolve;});
+ await withAjesPageSettings(async()=>{
+  await f.client.read(query,ip);
+  assert.equal(await ajesPassword(),'fixture-password');
+  delayed=ready.then(()=>ajesPassword());
+ });
+ assert.equal(reads,2);assert.equal(f.urls.length,1);
+ resume();assert.equal(await delayed,'fixture-password');assert.equal(reads,3);
+ await Promise.all([1,2].map(()=>withAjesPageSettings(async()=>{
+  const a=ajesPassword();assert.strictEqual(ajesPassword(),a);
+  await a;assert.strictEqual(ajesPassword(),a);
+ })));
+ assert.equal(reads,5);
+ await withAjesPageSettings(async()=>{
+  await f.client.read(query,ip);
+  f.controls.sources.ajes_japan_feed.enabled=false;
+  clearCollectionControlsCache();
+  await assert.rejects(f.client.read(query,ip),CollectionDisabledError);
+ });
+ assert.equal(f.urls.length,1);assert.equal(f.writes.length,1);
 });

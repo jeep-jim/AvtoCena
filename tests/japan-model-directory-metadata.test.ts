@@ -93,7 +93,8 @@ test('Japanese rail loading and unavailable metadata cannot render a false not-f
   (globalThis as any).__japanSourceUi.query='market=china';assert.match(render('unavailable'),/Марка не найдена/);
   // Execute the actual retry handler with inert hooks; no DOM, source or storage request.
   let refreshes=0;(globalThis as any).__japanSourceUi={query:'market=japan',router:{refresh(){refreshes++;}}};
-  const inert={...railStubs,'next/link':"export default ()=>null;",react:"export const useMemo=fn=>fn();export const useEffect=()=>{};export const useState=value=>[value,()=>{}];export const useRef=value=>({current:value});export const useSyncExternalStore=(_subscribe,_read,server)=>server();export const useTransition=()=>[false,fn=>fn()];"};
+  // This standalone rail has no CatalogSelectionProvider. Return the declared context default.
+  const inert={...railStubs,'next/link':"export default ()=>null;",react:"export const createContext=value=>({value});export const useContext=context=>context.value;export const useLayoutEffect=()=>{};export const useMemo=fn=>fn();export const useEffect=()=>{};export const useState=value=>[value,()=>{}];export const useRef=value=>({current:value});export const useSyncExternalStore=(_subscribe,_read,server)=>server();export const useTransition=()=>[false,fn=>fn()];"};
   const retryApi=await component('apps/web/components/catalog/BrandLogoRail.tsx',inert);
   const shell=retryApi.BrandLogoRail({brands:[],sourceDirectoryState:'unavailable'}),tree=shell.type(shell.props);
   const buttons:any[]=[];const walk=(node:any)=>{if(!node||typeof node!=='object')return;if(Array.isArray(node)){node.forEach(walk);return;}if(node.type==='button')buttons.push(node);walk(node.props?.children);};walk(tree);
