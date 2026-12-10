@@ -36,7 +36,13 @@ try {
  for(const width of [390,1440])for(const theme of ['dark','light']) {
   const context=await browser.newContext({viewport:{width,height:844}}), page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const models={version:1,brands:[['Toyota',['Тойота']],['Geely',['Джили']]],models:[['Toyota','Corolla',[],1],['Toyota','Camry',[],1],['Geely','Vision',[],1],['Geely','Vision X3',[],1],['Geely','Vision X6',[],1],['Geely','GX3 Pro',[],1],['Geely','Vision X30',[],1]]};
-  await page.route('**/api/catalog/**',route=>route.fulfill({json:route.request().url().includes('scope=inventory')?models:{counts:{Toyota:12},items:[],facets:{makes:['Toyota']}}}));
+  await page.route('**/api/catalog/**',route=>{
+   const url=new URL(route.request().url());
+   // The shared picker also requests its source directory. A complete empty
+   // directory is valid; an unrelated counts response would make it partial.
+   return route.fulfill({json:url.pathname==='/api/catalog/source-models'?{version:1,brands:[],models:[],stale:false}
+    :url.searchParams.get('scope')==='inventory'?models:{counts:{Toyota:12},items:[],facets:{makes:['Toyota']}}});
+  });
   const asset=JSON.parse(fs.readFileSync('apps/web/lib/catalog/model-search-asset.json','utf8')).asset;
   await page.route('**'+asset,route=>route.fulfill({json:models}));
   await page.goto(`${origin}/cars?theme=${theme}`);
@@ -78,14 +84,16 @@ try {
    const field=scope.getByRole('searchbox',{name:'Модель автомобиля'});
    let picker=scope;
    if(width<1024){await field.click();picker=page.getByRole('dialog',{name:'Выбор моделей'});await picker.getByRole('searchbox',{name:'Поиск модели'}).fill(query);}else await field.fill(query);
-   const expected=query==='X6'?'Vision X6':'Vision X3';
-   await picker.getByRole('button',{name:new RegExp('^'+expected+'(?: Geely)?$')}).waitFor();
+   const suggestion=query==='X6'?'Vision X6':'Vision X3';
+   await picker.getByRole('button',{name:new RegExp('^'+suggestion+'(?: Geely)?$')}).waitFor();
    await picker.getByRole('button',{name:'Применить',exact:true}).click();
-   assert.equal(await scope.locator('input[name=model]').inputValue(),expected);
-   assert.equal(await scope.locator('input[name=make]').inputValue(),'Geely');
+   // Free family text must not silently select one visible model or its make.
+   // Explicitly clicking Vision X3 remains a separate exact selection.
+   assert.equal(await scope.locator('input[name=model]').inputValue(),query);
+   assert.equal(await scope.locator('input[name=make]').inputValue(),'');
    if(width<1024)await scope.getByRole('button',{name:'Показать автомобили',exact:true}).click();
-   await page.waitForFunction(model=>new URLSearchParams(location.search).get('model')===model,expected);
-   assert.equal(new URL(page.url()).searchParams.get('make'),'Geely');
+   await page.waitForFunction(model=>new URLSearchParams(location.search).get('model')===model,query);
+   assert.equal(new URL(page.url()).searchParams.has('make'),false);
    assert.deepEqual(errors,[]);
   }
   await page.screenshot({path:`${out}/${width}-${theme}-geely.png`});

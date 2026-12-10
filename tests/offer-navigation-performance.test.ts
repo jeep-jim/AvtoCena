@@ -159,12 +159,15 @@ test("offer detail falls back to its active admitted projection instead of 404",
   assert.match(storage, /return row && !isConfirmedSourceWithdrawn\(row\) && catalogInventoryAgeDecision\(row\)\.eligible && !catalogVehicleExcluded\(row\) \? offerDetailFromProjection\(row\) : null/);
   assert.match(storage, /export function isJapanCatalogOfferId/);
   assert.match(data, /isJapanCatalogOfferId\(id\)/);
-  assert.match(page, /await readOfferDetailForPage\(id,!Boolean\(query\.calculation\|\|query\.estimate\|\|query\.edit\|\|query\.modificationId\|\|safeRequestedPowerHp\),\{market:query\.market,city:query\.city,preparedCut:query\.preparedCut\}\)/);
+  assert.match(page, /await readOfferDetailForPage\(id,!Boolean\(query\.calculation\|\|query\.estimate\|\|editorialPreview\|\|query\.modificationId\|\|safeRequestedPowerHp\),\{market:query\.market,city:query\.city,preparedCut:query\.preparedCut\}\)/);
   assert.doesNotMatch(page, /query\.direct\b/, 'retired advertising parameters cannot change detail admission');
   assert.match(data, /const offer=await getOfferDetailRecord\(id\);/);
   assert.match(data, /getOfferFromCurrentShard\(id\)[\s\S]*getOfferForPage\(id\)[\s\S]*getOfferFromCurrentProjection\(id\)/);
   assert.match(data, /getOfferForPage\(id\)[\s\S]*getOfferFromCurrentShard\(id\)[\s\S]*getOfferFromCurrentProjection\(id\)/);
-  assert.match(layout, /normalizeVehicleOfferSpecs\(storedOffer\)/);
+  assert.match(page, /const editorialPreview = query\.edit === "1" && canEditCatalog\(await getCurrentUser\(\)\)/);
+  assert.match(layout, /editorialCalculationOffer\(storedOffer\)/);
+  assert.match(layout, /const source = editorial\?\.sourceResetPending \? null : editorial\?\.offer/);
+  assert.match(layout, /normalizeVehicleOfferSpecs\(source\)/);
   assert.match(fs.readFileSync("apps/web/lib/catalog/offer-display-data.ts", "utf8"), /normalizeVehicleOfferSpecs\(enrichedOffer\)[\s\S]*publicOffer\(normalizedEnrichedOffer\)/);
   assert.doesNotMatch(page, /normalizeVehicleOfferSpecs\(publicOffer\(enrichedOffer\)\)/);
   // Complete-index absence and incomplete-index recovery are exercised with
@@ -192,8 +195,8 @@ test("offer actions retain stable page slots when the mobile contact floats", ()
 
 test("offer page does not re-run source-only publication gates on compact public records", () => {
   assert.match(page, /if \(!storedOffer\) return <UnavailableOffer/);
-  assert.match(page, /const initialScenario = sharedScenario \|\| \(clientScenario \? \{draft:clientScenario\.draft,calculation:clientScenario\.calculation\} : detail\.prepared&&storedOffer\.market==='georgia'\?georgiaPreparedInitialScenario\(display\.raw\):detail\.prepared&&isGreenCornerOffer\(storedOffer\)\?greenPreparedInitialScenario\(display\.raw\):null\)/);
-  assert.match(page, /if \(!retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\) && !isPriceOnRequestMobiledeOffer\(raw\) && !\(detail\.prepared&&\(isGreenCornerOffer\(offer\)\|\|offer\.market==='georgia'\)\)\) return <UnavailableOffer/);
+  assert.match(page, /const initialScenario = sharedScenario \|\| \(clientScenario \? \{draft:clientScenario\.draft,calculation:clientScenario\.calculation\} : !preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&storedOffer\.market==='georgia'\?georgiaPreparedInitialScenario\(display\.raw\):!preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&isGreenCornerOffer\(storedOffer\)\?greenPreparedInitialScenario\(display\.raw\):null\)/);
+  assert.match(page, /if \(!preparedEditorial\?\.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\) && !isPriceOnRequestMobiledeOffer\(raw\) && !\(detail\.prepared&&\(isGreenCornerOffer\(offer\)\|\|offer\.market==='georgia'\)\)\) return <UnavailableOffer/);
   assert.doesNotMatch(page, /\bdirectScenario\b|yandex-direct-scenario|\?direct=novokuznetsk/, 'retired advertising scenarios cannot bypass publication or populate links');
   assert.doesNotMatch(page, /notFound\(\)/);
   assert.doesNotMatch(page, /!offer \|\| !isCrediblePublicOffer\(offer\)/);

@@ -27,6 +27,11 @@ export async function selectSavedEuropeRecommendations(current:VehicleOffer,mark
   const [model,market]=await Promise.all([
     safe(()=>deps.own({make,model:familyModel,city})),safe(()=>deps.own({city})),
   ]);
+  // A sparse model must not leave a European offer without useful cars of
+  // its make. Reuse the saved make index only when the model cannot fill the
+  // existing four-card rail; no source request or catalogue-wide scan.
+  const sameModelIds=new Set(model.items.filter(row=>row.id!==current.id&&isRenderableRelatedOffer(row)).map(row=>String(row.id)));
+  const makeRows=make&&sameModelIds.size<4?await safe(()=>deps.own({make,city})):null;
   const crossResults:Array<{market:string;items:any[]}>=[];
   // Keep at most one saved neighbor read in flight. Failure retains all other
   // accepted groups and never asks a provider to fill the missing group.
@@ -34,10 +39,12 @@ export async function selectSavedEuropeRecommendations(current:VehicleOffer,mark
     const value=await safe(()=>deps.neighbor({market:name,make,model:familyModel,city}));
     crossResults.push({market:name,items:value.items});
   }
-  const groups=await selectRelatedOfferGroups({current,modelRows:model.items,marketRows:market.items,
+  const groups=await selectRelatedOfferGroups({current,modelRows:[...model.items,...(makeRows?.items||[])],marketRows:market.items,
     crossResults,greenModels:[],greenRows:[],price:async rows=>rows,renderable:isRenderableRelatedOffer});
   const presented=presentCatalogOffer(current);
+  const makeScope=makeRows&&groups.sameModel.some(row=>String(row.model||'').trim().toLocaleLowerCase('ru-RU')!==familyModel.toLocaleLowerCase('ru-RU'));
   return {kind:'related',current:{id:current.id,market:'europe'},make,familyModel,greenCurrent:false,
+    ...(makeScope?{sameModelScope:'make' as const,sameModelTitle:presented.makeLabel}:{}),
     modelTitle:[presented.makeLabel,familyModel].filter(Boolean).join(' '),marketLabel:String(presented.marketLabel||'Европы'),
     marketTotal:market.total===undefined||market.total===null?null:market.total,
     stockModels:[],sameModel:groups.sameModel,crossMarketGroups:groups.crossMarketGroups,marketRows:groups.marketRows,partial};

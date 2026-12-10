@@ -63,7 +63,7 @@ function JapanSanctionsSheet({description, onClose}: {description: string; onClo
   </PublicSheet>;
 }
 
-export function JapanSanctionsGuide({description, className = "", variant = "badge"}: {description: string; className?: string; variant?: "badge" | "detail"}) {
+export function JapanSanctionsGuide({description, className = "", variant = "badge"}: {description: string; className?: string; variant?: "badge" | "detail" | "help"}) {
   const [open, setOpen] = useState(false);
   const tap = useTapActivation();
   const stopParentKeys = (event: KeyboardEvent) => {
@@ -77,9 +77,9 @@ export function JapanSanctionsGuide({description, className = "", variant = "bad
   if (!description) return null;
   return <span className="contents" onKeyDown={stopParentKeys} onFocus={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}>
     <button type="button" {...tap} onClick={show} aria-label="Санкции: условия и исключения" aria-haspopup="dialog" aria-expanded={open} data-japan-sanctions-trigger={variant} data-no-route-loader="true"
-      className={variant === "detail" ? "mt-3 flex min-h-12 w-full items-center gap-3 rounded-xl bg-[var(--ac-surface-2)] px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d]" : `${className} cursor-pointer text-white outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d] focus-visible:ring-offset-2`}
+      className={variant === "detail" ? "mt-3 flex min-h-12 w-full items-center gap-3 rounded-xl bg-[var(--ac-surface-2)] px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d]" : `${className} cursor-pointer ${variant === "badge" ? "text-white" : ""} outline-none focus-visible:ring-2 focus-visible:ring-[#ff353d] focus-visible:ring-offset-2`}
       style={{touchAction: "manipulation"}}>
-      {variant === "detail" ? <><span className="ac-japan-badge shrink-0 rounded-md bg-[#be3545] px-2 py-1 text-xs font-bold leading-none text-white">Санкции</span><span className="min-w-0 flex-1 text-sm font-medium text-[var(--ac-muted)]">Условия и исключения</span><ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--ac-muted)]" /></> : "Санкции"}
+      {variant === "detail" ? <><span className="ac-japan-badge shrink-0 rounded-md bg-[#be3545] px-2 py-1 text-xs font-bold leading-none text-white">Санкции</span><span className="min-w-0 flex-1 text-sm font-medium text-[var(--ac-muted)]">Условия и исключения</span><ChevronRight aria-hidden="true" size={18} className="shrink-0 text-[var(--ac-muted)]" /></> : variant === "help" ? "?" : "Санкции"}
     </button>
     {open ? <JapanSanctionsSheet description={description} onClose={() => setOpen(false)} /> : null}
   </span>;
