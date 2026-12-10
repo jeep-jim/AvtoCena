@@ -79,7 +79,27 @@ class CatalogBrandModelHost(unittest.TestCase):
         self.assertEqual(host.CATALOG_BRAND_MODEL_REVIEWED_FILES, constants['rows'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN, constants['retained'])
         self.assertEqual(host.CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES, constants['sourceHashes'])
-        self.assertEqual(len(constants['rows']), 12)
+        self.assertEqual(len(constants['rows']), 17)
+        # Keep the reviewed path set explicit, including the Japanese API and its regression tests.
+        self.assertEqual([row['path'] for row in constants['rows']], [
+            'apps/web/app/(public)/api/catalog/search/route.ts',
+            'apps/web/components/catalog/BrandLogoRail.tsx',
+            'apps/web/components/catalog/CatalogBrandSelectionContext.tsx',
+            'apps/web/components/catalog/CatalogFilters.tsx',
+            'apps/web/components/catalog/CatalogSelectionContext.tsx',
+            'apps/web/lib/catalog/ajes-settings.ts',
+            'apps/web/lib/catalog/brand-navigation.ts',
+            'apps/web/lib/catalog/brand-rail-scroll.ts',
+            'docs/operations/2026-12-10-brand-rail-local-review.md',
+            'roadmap.md',
+            'tests/ajes-census.test.ts',
+            'tests/ajes-critical-read-recovery.test.ts',
+            'tests/browser/catalog-brand-rail-fixture.tsx',
+            'tests/browser/catalog-brand-rail.mjs',
+            'tests/catalog-brand-rail-interactions.test.ts',
+            'tests/catalog-filter-followup.test.ts',
+            'tests/japan-model-directory-metadata.test.ts',
+        ])
         self.assertEqual(len(constants['sourceHashes']), 8)
         self.assertFalse(host.CATALOG_BRAND_MODEL_CODE_FILES & set(host.CATALOG_RECOVERY_PRICING_ORIGINALS))
         self.assertFalse(hasattr(host, 'CATALOG_BRAND_MODEL_PRICING_BASELINE'))
