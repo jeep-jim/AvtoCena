@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "kind": "japan-saved-failure-two-object-observation-v1",
+  "executionEnabled": false,
+  "nativeSha": "4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60",
+  "acceptedImageId": null,
+  "acceptedReceiptSha256": null,
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "objects": [
+    {
+      "slot": "latest_stats",
+      "key": "integrations/ajes/catalog-failure-stats.json"
+    },
+    {
+      "slot": "stats_count",
+      "key": "integrations/ajes/catalog-failure-pages/stats-count.json"
+    }
+  ],
+  "maxStorageRequests": 2,
+  "maxObjectBytes": 65536,
+  "maxAcceptedBytes": 131072,
+  "maxReportBytes": 16384,
+  "storageRequestMs": 5000,
+  "runtimeMs": 15000,
+  "providerRequests": 0,
+  "quotaReservations": 0,
+  "storageWrites": 0,
+  "objectListings": 0,
+  "credentialValuesExported": 0,
+  "rawSqlExported": false,
+  "peerExported": false,
+  "failureMetadataMutation": false,
+  "ttlPolicyMutation": false,
+  "productionCapabilityActivated": false,
+  "purpose": "observe-existing-failure-reason-and-expiry-only"
+}

@@ -1,0 +1,32 @@
+{
+  "source": "count-prototype-575-v3-review/host-profile/host-contract.template.py",
+  "sha256": "fcaf653c31fae70beca6a8ee2912dc60cee8148d2587cf35093ec750ccc7da6e",
+  "preservedSections": [
+    "ssh_peer",
+    "fixed_frame",
+    "existing_lock",
+    "host_deadline",
+    "bounded_command",
+    "backend",
+    "canonical_container",
+    "checked_container",
+    "SystemHostIo ingress/container/health",
+    "before-after runtime adapter"
+  ],
+  "preservedSourceSha256": {
+    "ssh_peer": "74fe006ef8e88790b112d89ba40cb66fe8cbb2ec657ee212fcebb0afcc5cd840",
+    "fixed_frame": "8a4894a76f08a6dd9ab53731db496188bee00f57be3636214db9beff85782a72",
+    "known_refusal_blocks": "105da60714c54f150e210d1bcc0774a3460dba8a464591fa72ce934a2037d3cc",
+    "backend": "ce2eb40a87b5a752c8cb405ddcb4a95dc2cbf394700e90c12231a2ef54c80a18",
+    "checked_lock_failure": "60b74f2304e46cb2c5f3c700e89f326e4a3132fb7947798e13f22d549f718f31",
+    "lock_os_failure": "75756b97b27550faaf7086eacc039a8563f77d585a7499023f3c18d7d3793eef",
+    "existing_lock": "63db1c3ee1d9ee587c0cebde7b1aea6c8c88c6a8c5680169616bee55d058f4b7",
+    "host_deadline": "97531b388899be9863f65c59174540e0248af045c3a002baedf6f3ec39bdd0c9",
+    "bounded_command": "23e6670db7d03b29ae00d088311aaf926693287110731ad132d8981efafef379",
+    "canonical_container": "303ede78a13303087f8bc99f43cec0385f5498a194afb8eb9cac2d34b1554df8",
+    "checked_container": "310a6be4a7f15273a865f59a3f369a5f6e83d290d7111c9be65c9972d42ac461",
+    "SystemHostIo.ingress": "5be66691d22f958944c1eefad0c4dfbc018a9b7763e85d79c68cf1183cd2b4e9",
+    "SystemHostIo.container": "380d64531924543212e82e7717488efccf02a9eca07522e2f088433ba2f567b2",
+    "SystemHostIo.health": "a02203f9d4fd2027e3ad0384c4d4308711c0994936b7bff62b834addc66a4c8f"
+  }
+}
