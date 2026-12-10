@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "kind": "japan-saved-failure-two-object-observation-v1",
+  "executionEnabled": true,
+  "nativeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+  "acceptedImageId": "sha256:4c38d1587bcd93b8443f4db21bba6b1a41140b97ce1df56921f197def154a5f5",
+  "acceptedReceiptSha256": "4b62aebc0140202fe61091f9c8840d322c1e911c177e3e044fdd4ff126d870aa",
+  "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+  "objects": [
+    {
+      "slot": "latest_stats",
+      "key": "integrations/ajes/catalog-failure-stats.json"
+    },
+    {
+      "slot": "stats_count",
+      "key": "integrations/ajes/catalog-failure-pages/stats-count.json"
+    }
+  ],
+  "maxStorageRequests": 2,
+  "maxObjectBytes": 65536,
+  "maxAcceptedBytes": 131072,
+  "maxReportBytes": 16384,
+  "storageRequestMs": 5000,
+  "runtimeMs": 15000,
+  "providerRequests": 0,
+  "quotaReservations": 0,
+  "storageWrites": 0,
+  "objectListings": 0,
+  "credentialValuesExported": 0,
+  "rawSqlExported": false,
+  "peerExported": false,
+  "failureMetadataMutation": false,
+  "ttlPolicyMutation": false,
+  "productionCapabilityActivated": false,
+  "purpose": "observe-existing-failure-reason-and-expiry-only"
+}

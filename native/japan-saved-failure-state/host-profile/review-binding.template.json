@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "japan-saved-failure-reviewed-program-v1",
+  "nativeSha": "5750359b0f5b04584f96d239fce4158cd2a4a863",
+  "nativeTree": "ec75a764d2f772c7420adb804477cb8540b5e639",
+  "moduleCount": 5,
+  "sourceManifestSha256": "adca011b94122927fbd5270a4c75488dd5ed4be9a9deebcf8fdc38f26dcd2336",
+  "reviewedSourcesSha256": "faa1385058a1976e93b644cd46ffe6ec6dc048e96f2fa65797252ec6eca1c28f",
+  "profileSha256": "af43c2463494ffbd79f5f33822384ad2efd27ab699310424a05b3a9234df6510",
+  "programSha256": "1b7d5b88f004948998ff7d7d26d86dab98524b01f507d506709f27b6f3eb149c",
+  "hostProgramSha256": "deeeb84f18a88ca54ed8aba3ff43efa00211eb82dccb87c048be40e4dd7cbf0d",
+  "knownHostsSha256": "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c"
+}
