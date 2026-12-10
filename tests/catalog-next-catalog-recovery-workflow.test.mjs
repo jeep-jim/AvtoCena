@@ -83,6 +83,11 @@ test('parallel sanctions feedback runs only the exact recovery source and cannot
  assert(focused.includes('actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'));
  assert(focused.includes("assert.equal(git(['rev-parse','HEAD^{tree}']),process.env.RECOVERY_RUNTIME_TREE)"));
  assert(focused.includes('node --import tsx tests/browser/japan-sanctions-filter.mjs'));
+ const europeFast=step(focused,'Verify Europe saved detail navigation independently of the full gate');
+ assert(europeFast.text.includes("if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'"));
+ assert(europeFast.text.includes('node tests/catalog-next-europe-live-browser.check.mjs "$GITHUB_WORKSPACE/catalog-recovery-native"'));
+ assert(focused.includes('${{ runner.temp }}/europe-live-fast-regression.json'));
+ assert(full.includes('Verify EUROPE live navigation request budgets with real browser'));
  for(const candidate of [plan,speedPlan,oldPlan,parent]){
   const result=runSelector(source,candidate,'recovery_scope');assert.equal(result.status,0,result.stderr||result.stdout);
   assert.equal(result.outputs.catalog_recovery_required,String(candidate===plan));

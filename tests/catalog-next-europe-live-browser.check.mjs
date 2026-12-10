@@ -15,6 +15,8 @@ import {execFileSync,spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {runEuropeLocalLive} from '../scripts/catalog-next/europe-local-live.mjs';
 import {europeLocalLiveAcceptancePassed,europeModelSearchLiveProofPassed,europeRecommendationsLiveProofPassed} from '../scripts/catalog-next/europe-local-code-browser.mjs';
+import {CATALOG_RECOVERY_RUNTIME} from '../scripts/catalog-next/catalog-recovery-code-scope.mjs';
+import {europeSavedDetailWitnessesPassed} from '../scripts/catalog-next/europe-saved-detail-live-proof.mjs';
 import {EUROPE_MODEL_SEARCH_RUNTIME} from '../scripts/catalog-next/europe-model-search-code-scope.mjs';
 
 const controller=fileURLToPath(new URL('..',import.meta.url)),runtime=path.resolve(process.argv[2]||'');
@@ -27,13 +29,14 @@ const origin='https://avtocena.com',CITY='Новокузнецк',assetCount=48,
 const target={generationId:'gen_europe_123_1',manifestSha256:'a'.repeat(64)};
 const preserved=Object.fromEntries(['Korea','Uae','Green','Georgia'].map(name=>['preserved'+name+'Target',
   {generationId:'gen_'+name.toLowerCase()+'_456_1',manifestSha256:'e'.repeat(64)}]));
-const components=['apps/web/components/catalog/IntentPrefetchLink.tsx','apps/web/components/catalog/VehicleGallery.tsx'];
+const components=['apps/web/components/catalog/IntentPrefetchLink.tsx','apps/web/components/catalog/VehicleGallery.tsx',
+  'apps/web/components/catalog/InlineOfferParameters.tsx'];
 const before=await Promise.all(components.map(async name=>({name,sha256:hash(await fs.readFile(path.join(runtime,name)))})));
 const directory=await fs.mkdtemp(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'europe-live-next-'));
 await fs.chmod(directory,0o700);
 const report={version:1,kind:'europe-live-observer-regression-v1',mode:'loopback-next-fixture',passed:false,
   runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,nativeComponents:before,assetRequestsPerDocument:assetCount,
-  realNextNavigation:true,realNativeGallery:true,responseSubstitutions:0,productionRequests:0,externalRequests:0,cases:[]};
+  realNextNavigation:true,realNativeGallery:true,realNativeParameters:true,responseSubstitutions:0,productionRequests:0,externalRequests:0,cases:[]};
 let child,proxy,fixturePort,activeBrowser,resolveChild;const sockets=new Set();let childLog='',childExited=false;
 const childDone=new Promise(resolve=>{resolveChild=resolve;});
 const fixtureFile=path.join(directory,'fixture-case.json');
@@ -57,9 +60,18 @@ try {
   await write('fixture-data.mjs',`import fs from 'node:fs';
     export const target=${JSON.stringify(target)},rows=${JSON.stringify(rows)},city=${JSON.stringify(CITY)};
     export const scenario=()=>JSON.parse(fs.readFileSync(${JSON.stringify(fixtureFile)},'utf8'));
-    export function inventory(){const value=rows.map(row=>({...row}));if(scenario().name==='source_page2')value[25].totalRub=null;return value;}
+    export function inventory(){const value=rows.map(row=>({...row}));if(scenario().name==='source_page2')value[25].totalRub=null;
+      if(scenario().name==='restored_saved_states'){value[26].totalRub=3000026;value[26].galleryImageCount=12;}return value;}
+    export function draft(month=''){return {...Object.fromEntries(['year','productionMonth','productionDay','customsCalculationDate','fuel','engineCc','powerHp','powerKw',
+      'hybridKind','power30MinKw','icePowerKw','vehicleCategory','grossVehicleWeightKg','n1IceFuel','transportToBorderRub','deliveryCity'].map(key=>[key,''])),
+      year:'2024',productionMonth:month,fuel:'diesel',engineCc:'1248',powerHp:'95',deliveryCity:city};}
+    export function savedState(row){if(scenario().name!=='restored_saved_states'||![rows[25].id,rows[26].id].includes(row.id))return null;
+      return {version:row.id===rows[25].id?'c1d8b333-6c71-4c97-912d-c1f46c647998':'854e665a-6da9-456d-bc89-eacfd2285c7e',draft:draft('1'),
+        calculation:row.id===rows[25].id?null:{totalRub:1800000,deliveryQuote:{city,status:'estimated'},
+          breakdown:[{id:'car',amountRub:1705000},{id:'rf-delivery',amountRub:95000}]}};}
     export function search(query){const all=inventory(),filtered=Boolean(query.make);let ordered=all;
       if(filtered&&scenario().name==='filtered_witness')ordered=[all[25],...all.slice(0,25),...all.slice(26)];
+      if(filtered&&scenario().name==='restored_saved_states')ordered=[all[25],all[26],all[24],...all.slice(0,24),...all.slice(27)];
       if(['Yaris Cross','ярис кросс'].includes(query.model))ordered=ordered.filter(row=>row.model==='Yaris Cross');
       if(['Cross','кросс'].includes(query.model))ordered=ordered.filter(row=>row.model.includes('Cross'));
       if(['Yaris','ярис'].includes(query.model))ordered=ordered.filter(row=>row.model.includes('Yaris'));
@@ -73,7 +85,8 @@ try {
   `);
   const postcss=nativeRequire('postcss'),tailwind=nativeRequire('tailwindcss');
   const css=await postcss([tailwind({content:[path.join(runtime,'apps/web/components/catalog/VehicleGallery.tsx'),
-    path.join(runtime,'apps/web/components/catalog/PhotoBrowser.tsx'),path.join(runtime,'apps/web/components/catalog/RecoverablePhoto.tsx')]})])
+    path.join(runtime,'apps/web/components/catalog/PhotoBrowser.tsx'),path.join(runtime,'apps/web/components/catalog/RecoverablePhoto.tsx'),
+    path.join(runtime,components[2]),path.join(runtime,'apps/web/components/catalog/PriceTrend.tsx'),path.join(runtime,'apps/web/components/home/CitySelector.tsx')]})])
     .process('@tailwind utilities;*{box-sizing:border-box}body{margin:0;font:16px Arial;background:#222;color:#fff}main,section[data-catalog-loaded-count]{max-width:1200px;margin:auto;padding:12px;min-width:0}article{min-width:0;padding:8px}a{color:inherit;display:block}h1{font-size:24px}button{cursor:pointer}img{max-width:100%}',{from:undefined});
   await write('app/fixture.css',css.css);
   await write('app/cars/europe/page.jsx',`import {search,href,checkedQuery} from '../../../fixture-data.mjs';
@@ -83,14 +96,17 @@ try {
       return <section data-catalog-loaded-count={result.items.length} data-catalog-total={result.total}><h1>Local fixture catalog</h1>
         {result.items.map(row=><article key={row.id}><IntentPrefetchLink href={href(row)}>Fixture {row.id}</IntentPrefetchLink></article>)}</section>;}
   `);
-  await write('app/cars/offer/[id]/[slug]/page.jsx',`import {inventory,target,checkedQuery} from '../../../../../fixture-data.mjs';
+  await write('app/cars/offer/[id]/[slug]/page.jsx',`import {inventory,target,checkedQuery,savedState,draft} from '../../../../../fixture-data.mjs';
     import {VehicleGallery} from ${JSON.stringify(path.join(runtime,components[1]))};
+    import {InlineOfferParameters} from ${JSON.stringify(path.join(runtime,components[2]))};
     export const dynamic='force-dynamic';
     export default async function Detail({params,searchParams}){const query=await searchParams;checkedQuery(query);const id=(await params).id;const row=inventory().find(row=>row.id===id);
-      if(!row)throw Error('fixture_missing_offer');return <main data-offer-id={row.id} data-prepared-europe-generation={target.generationId}
-        data-offer-price-rub={row.totalRub} data-offer-gallery-count={row.galleryImageCount}><h1>Actual native gallery fixture</h1>
-        <p className="ac-offer-price-panel">{row.totalRub} ₽</p><VehicleGallery title="Fixture" preserveAllImages
-          images={Array.from({length:row.galleryImageCount},(_,i)=>'/fixture-image-'+i+'.svg')}/></main>;}
+      if(!row)throw Error('fixture_missing_offer');const saved=savedState(row),displayed=saved?saved.calculation?.totalRub:row.totalRub;return <main data-offer-id={row.id} data-prepared-europe-generation={target.generationId}
+        data-offer-price-rub={displayed||undefined} data-offer-gallery-count={row.galleryImageCount}><h1>Actual native gallery fixture</h1>
+        <VehicleGallery title="Fixture" preserveAllImages images={Array.from({length:row.galleryImageCount},(_,i)=>'/fixture-image-'+i+'.svg')}/>
+        <InlineOfferParameters calculationUnavailable={false} preparedEuropeCityContext initialScenario={null} canSave={false} autoCalculate={false}
+          offerId={row.id} deliveryMarket="europe" priceIdentity={{id:row.id,market:'europe',sourceId:'mobile_de_open',offerType:'fixed'}}
+          savedCalculation={saved} initial={draft()} price={<p className="ac-offer-price-panel">{row.totalRub} ₽</p>}><div/></InlineOfferParameters></main>;}
   `);
   await write('app/api/catalog/search/route.js',`import {search,target} from '../../../../fixture-data.mjs';
     export const dynamic='force-dynamic';export async function GET(request){return Response.json(search(Object.fromEntries(new URL(request.url).searchParams)),
@@ -156,7 +172,7 @@ try {
   await write('playwright.mjs','export const chromium={launch:options=>globalThis[Symbol.for('+JSON.stringify(key)+')].launch(options)};\n');
   const oraclePath=path.join(directory,'oracle.json'),oracleRaw=JSON.stringify({runtimeSha:plan.runtimeSha,generationManifestSha256:'d'.repeat(64)});
   await write('oracle.json',oracleRaw);
-  for(const name of ['filtered_witness','source_page2']){
+  for(const name of ['filtered_witness','source_page2',...(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME?['restored_saved_states']:[])]){
     await fs.writeFile(fixtureFile,JSON.stringify({name}));
     const trace={contexts:0,pages:0,gotos:[],backs:0,documents:0,assets:0,rsc:0,resizes:[],clicks:[],lastDocumentAssets:0,forbiddenBrowserRequests:0};
     globalThis[Symbol.for(key)]={launch:async options=>{
@@ -220,18 +236,27 @@ try {
       assert.equal(europeRecommendationsLiveProofPassed(result),true);
       assert.deepEqual(result.recommendationCounts,{sameModel:4,marketRows:4,crossMarketGroups:0,crossMarketRows:0,marketTotal:48,partial:false});
     }
-    assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,1);
-    const documents=name==='filtered_witness'?2:3,witness=name==='filtered_witness'?rows[25]:rows[24];
+    const restored=name==='restored_saved_states',witnesses=restored?[rows[25],{...rows[26],galleryImageCount:12},rows[24]]:[name==='filtered_witness'?rows[25]:rows[24]];
+    assert.equal(trace.contexts,1);assert.equal(trace.pages,1);assert.equal(trace.backs,witnesses.length);
+    const documents=name==='source_page2'?3:2,witness=witnesses.at(-1);
     assert.equal(trace.gotos.length,documents);assert.equal(trace.documents,documents,'hydrated Next Link and Back keep the document');
-    assert.deepEqual(trace.gotos.map(row=>[row.page,row.filtered]),name==='filtered_witness'?[['1',false],['1',true]]:[['1',false],['1',true],['2',false]]);
+    assert.deepEqual(trace.gotos.map(row=>[row.page,row.filtered]),name==='source_page2'?[['1',false],['1',true],['2',false]]:[['1',false],['1',true]]);
     assert.equal(trace.lastDocumentAssets,assetCount);assert.equal(trace.assets,documents*assetCount);
     assert(trace.rsc>=1,'the real Next App Router reads an actual RSC detail response');
-    assert.equal(result.detailClickAttempts,1);assert.equal(result.backNavigationPassed,true);assert(result.detailHttpResponses>=1);
+    assert.equal(result.detailClickAttempts,witnesses.length);assert.equal(result.backNavigationPassed,true);assert(result.detailHttpResponses>=1);
     assert.equal(result.detailHttpFailures,0);assert.equal(result.budgetExceeded,false);assert.equal(result.budgetReason,null);
     assert.deepEqual(result.catalogViewports,[390,1440]);assert.deepEqual(result.filteredCatalogViewports,[390,1440]);
     assert.deepEqual(result.galleryViewports,[390,1440]);assert.equal(result.galleryImageCount,witness.galleryImageCount);
-    assert.deepEqual(trace.clicks,[{kind:'detail',id:witness.id,width:390},
-      ...[390,1440].flatMap(width=>[{kind:'photo',index:1,width,retryControl:false},{kind:'photo',index:witness.galleryImageCount,width,retryControl:false}])]);
+    assert.deepEqual(trace.clicks,witnesses.flatMap(row=>[{kind:'detail',id:row.id,width:390},
+      ...[390,1440].flatMap(width=>[{kind:'photo',index:1,width,retryControl:false},{kind:'photo',index:row.galleryImageCount,width,retryControl:false}])]));
+    if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME){
+      assert.equal(europeSavedDetailWitnessesPassed(result),true);
+      assert.deepEqual(result.detailWitnesses.cases.map(row=>row.state),restored
+        ?['restored_saved_edit_requires_quote','restored_saved_quote','pristine']:['pristine']);
+      if(restored){assert.equal(result.detailWitnesses.cases[0].displayedTotalRub,null);
+        assert.equal(result.detailWitnesses.cases[1].displayedTotalRub,1800000);
+        assert.notEqual(result.detailWitnesses.cases[1].displayedTotalRub,result.detailWitnesses.cases[1].listTotalRub);}
+    }
     assert(result.apiRequests>=6&&result.apiRequests<=32&&result.siteRequests<=256&&result.elapsedMs<=240000);
     assert.equal(Object.values(result.requestTypes).reduce((a,b)=>a+b,0),result.siteRequests);
     assert.equal(trace.forbiddenBrowserRequests,0);
@@ -239,7 +264,7 @@ try {
     report.cases.push({name,passed:true,contexts:trace.contexts,pages:trace.pages,documents,assets:trace.assets,rsc:trace.rsc,
       backTraversals:trace.backs,detailClicks:result.detailClickAttempts,catalogViewports:result.catalogViewports,
       filteredCatalogViewports:result.filteredCatalogViewports,galleryViewports:result.galleryViewports,
-      galleryImageCount:result.galleryImageCount,firstThenLastSelectionsPerWidth:true,backExactUrlAndDom:true,
+      galleryImageCount:result.galleryImageCount,detailWitnesses:result.detailWitnesses,firstThenLastSelectionsPerWidth:true,backExactUrlAndDom:true,
       apiRequests:result.apiRequests,siteRequests:result.siteRequests,requestTypes:result.requestTypes,
       modelSearchRequired:result.modelSearchRequired,modelSearchPassed:result.modelSearchPassed,modelSearchCases:result.modelSearchCases,
       recommendationsRequired:result.recommendationsRequired,recommendationsPassed:result.recommendationsPassed,recommendationCounts:result.recommendationCounts,

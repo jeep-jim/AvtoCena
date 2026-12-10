@@ -2377,6 +2377,40 @@ def europe_local_fixture_passed(value,plan):
             isinstance(row.get('sha256'),str) and re.fullmatch(r'[a-f0-9]{64}',row['sha256']) and type(row.get('bytes')) is int and row['bytes'] > 24
             for index,row in enumerate(value['screenshots']))
 
+def europe_saved_detail_witnesses_passed(report):
+    # New recovery evidence is additive; historical profiles retain their gates.
+    try:
+        if not isinstance(report,dict):return False
+        proof=report.get('detailWitnesses');cases=proof.get('cases') if isinstance(proof,dict) else None
+        digest=lambda value:isinstance(value,str) and re.fullmatch(r'[a-f0-9]{64}',value) is not None
+        positive=lambda value:type(value) in (int,float) and math.isfinite(value) and 0 < value <= 9007199254740991
+        keys={'backPassed','displayedTotalRub','draftSha256','galleryImageCount','galleryPassed','identitySha256',
+              'ledgerRows','ledgerSha256','listTotalRub','navigationPassed','parametersPassed','state','versionSha256','viewports'}
+        if not isinstance(proof,dict) or set(proof) != {'candidateLimit','cases','kind','version'} or type(proof.get('version')) is not int or \
+           proof['version'] != 1 or proof.get('kind') != 'europe-saved-detail-witnesses-v1' or type(proof.get('candidateLimit')) is not int or \
+           proof['candidateLimit'] != 3 or not isinstance(cases,list) or not 1 <= len(cases) <= 3 or \
+           type(report.get('detailClickAttempts')) is not int or report['detailClickAttempts'] != len(cases) or \
+           type(report.get('detailHttpResponses')) is not int or not len(cases) <= report['detailHttpResponses'] <= 256 or \
+           type(report.get('detailHttpFailures')) is not int or report['detailHttpFailures'] != 0 or report.get('backNavigationPassed') is not True:
+            return False
+        if any(not isinstance(row,dict) or set(row) != keys for row in cases) or len({row['identitySha256'] for row in cases}) != len(cases):return False
+        for index,row in enumerate(cases):
+            if not digest(row['identitySha256']) or not positive(row['listTotalRub']) or \
+               not all(row[key] is True for key in ('parametersPassed','galleryPassed','navigationPassed','backPassed')) or \
+               type(row['galleryImageCount']) is not int or not 2 <= row['galleryImageCount'] <= 9007199254740991 or row['viewports'] != [390,1440]:return False
+            if index == len(cases)-1:
+                if row['state'] != 'pristine' or any(row[key] is not None for key in ('versionSha256','draftSha256','ledgerSha256')) or \
+                   type(row['ledgerRows']) is not int or row['ledgerRows'] != 0 or not positive(row['displayedTotalRub']) or \
+                   row['displayedTotalRub'] != row['listTotalRub'] or row['galleryImageCount'] != report.get('galleryImageCount'):return False
+            elif not digest(row['versionSha256']) or not digest(row['draftSha256']):return False
+            elif row['state'] == 'restored_saved_edit_requires_quote':
+                if row['displayedTotalRub'] is not None or row['ledgerSha256'] is not None or type(row['ledgerRows']) is not int or row['ledgerRows'] != 0:return False
+            elif row['state'] == 'restored_saved_quote':
+                if not positive(row['displayedTotalRub']) or not digest(row['ledgerSha256']) or type(row['ledgerRows']) is not int or not 1 <= row['ledgerRows'] <= 128:return False
+            else:return False
+        return True
+    except (KeyError,TypeError,ValueError):return False
+
 def europe_live_passed(report,plan,oracle_sha):
     try:
         return isinstance(report,dict) and report.get('version') == 1 and report.get('kind') == 'europe-local-browser-v1' and \
@@ -2388,7 +2422,7 @@ def europe_live_passed(report,plan,oracle_sha):
             report.get('allPhotosPassed') is True and type(report.get('galleryImageCount')) is int and report['galleryImageCount'] >= 2 and \
             report.get('galleryViewports') == [390,1440] and \
             (plan.get('runtimeSha') != EUROPE_MODEL_SEARCH_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report)) and \
-            (plan.get('runtimeSha') != CATALOG_RECOVERY_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report)) and \
+            (plan.get('runtimeSha') != CATALOG_RECOVERY_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report) and europe_saved_detail_witnesses_passed(report)) and \
             (plan.get('runtimeSha') != EUROPE_MODEL_SEARCH_SPEED_RUNTIME or europe_model_search_live_passed(report) and europe_recommendations_live_passed(report)) and \
             all(report.get(key) is True for key in ('catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
                 'identityPassed','readOnlyBrowserFence','generationPinnedPassed')) and \

@@ -1379,6 +1379,12 @@ jobs:
         run: |
           set -euo pipefail
           node --import tsx tests/browser/japan-sanctions-filter.mjs
+      - name: Verify Europe saved detail navigation independently of the full gate
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_LIVE_BROWSER_REPORT="$RUNNER_TEMP/europe-live-fast-regression.json" node tests/catalog-next-europe-live-browser.check.mjs "$GITHUB_WORKSPACE/catalog-recovery-native"
       - name: Keep focused sanctions fixture evidence
         if: always() && steps.recovery_scope.outputs.catalog_recovery_required == 'true'
         uses: actions/upload-artifact@v4
@@ -1387,5 +1393,6 @@ jobs:
           path: |
             catalog-recovery-native/artifacts/japan-sanctions-filter/results.json
             catalog-recovery-native/artifacts/japan-sanctions-filter/*.png
+            ${{ runner.temp }}/europe-live-fast-regression.json
           if-no-files-found: error
           retention-days: 14

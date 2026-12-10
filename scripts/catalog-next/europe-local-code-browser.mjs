@@ -1,3 +1,5 @@
+import {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
+export {europeSavedDetailWitnessesPassed} from './europe-saved-detail-live-proof.mjs';
 import {CATALOG_RECOVERY_RUNTIME} from './catalog-recovery-code-scope.mjs';
 import {EUROPE_MODEL_SEARCH_SPEED_RUNTIME} from './europe-model-search-speed-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -110,7 +112,8 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && same(checkedEuropeLocalTarget(report.europeTarget),target)
       && same(checkedEuropePreservedTargets(report),checkedEuropePreservedTargets(binding))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
-      && (binding.runtimeSha!==CATALOG_RECOVERY_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
+      && (binding.runtimeSha!==CATALOG_RECOVERY_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report)
+        &&europeSavedDetailWitnessesPassed(report))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_SPEED_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',
         'identityPassed','readOnlyBrowserFence','generationPinnedPassed','allPhotosPassed'].every(key => report[key] === true)
