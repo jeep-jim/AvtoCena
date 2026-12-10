@@ -18,14 +18,14 @@ export async function reviewSavedFailureObservation(nativeRoot){
  const profile=JSON.parse(await fs.readFile(path.join(root,'host-profile/profile.template.json'),'utf8'));
  const fixedObjects=[{slot:'latest_stats',key:'integrations/ajes/catalog-failure-stats.json'},
   {slot:'stats_count',key:'integrations/ajes/catalog-failure-pages/stats-count.json'}];
- need(profile.nativeSha==='5750359b0f5b04584f96d239fce4158cd2a4a863'&&profile.maxStorageRequests===2
+ need(profile.nativeSha==='4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'&&profile.maxStorageRequests===2
   &&profile.maxObjectBytes===65536&&profile.maxAcceptedBytes===131072&&profile.maxReportBytes===16384
   &&profile.storageRequestMs===5000&&profile.runtimeMs===15000&&profile.providerRequests===0&&profile.quotaReservations===0
   &&profile.storageWrites===0&&profile.objectListings===0&&JSON.stringify(profile.objects)===JSON.stringify(fixedObjects),'profile');
  need(!profile.executionEnabled||/^sha256:[a-f0-9]{64}$/.test(profile.acceptedImageId)&&/^[a-f0-9]{64}$/.test(profile.acceptedReceiptSha256),'profile');
  const git=args=>execFileSync('/usr/bin/git',['--no-optional-locks','--no-replace-objects','-c','core.fsmonitor=false','-C',nativeRoot,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:1024*1024,env:{PATH:'/usr/bin:/bin'}});
- const tree=git(['rev-parse',profile.nativeSha+'^{tree}']).trim();need(tree==='ec75a764d2f772c7420adb804477cb8540b5e639','native_tree');
+ const tree=git(['rev-parse',profile.nativeSha+'^{tree}']).trim();need(tree==='0f93bbcf5c7b127b12ecabc372ed0697478e343f','native_tree');
  const nativeFiles=new Set(['apps/web/lib/data.ts','apps/web/lib/catalog-projection-parts.ts']);
  const reviewed=new Map(await Promise.all(REVIEWED_FILES.map(async file=>['/saved-failure/'+file,await fs.readFile(path.join(root,file),'utf8')])));
  const sources=new Map(),externals=new Set();let sourceBytes=0;
