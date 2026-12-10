@@ -1,4 +1,4 @@
-name: Check brand rail in isolated Chrome
+name: Check brand rail in isolated Chrome and verify Japan append
 on:
   push:
     branches: [verify/brand-rail-20261210]
@@ -20,6 +20,7 @@ jobs:
         run: |
           set -eu
           git diff --stat 5161e443ab0cc782f7679edf042aa685d61fa1e1 HEAD
+          git diff --check 53a6eacafd37963c4a561845e78083af4d08b4eb HEAD
           for base in 4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60 64c6338e0db23c8999096bceefbf113c0136fe15; do
             git diff --binary --full-index --no-ext-diff --no-renames "$base" 5161e443ab0cc782f7679edf042aa685d61fa1e1 | sha256sum
             git diff --binary --full-index --no-ext-diff --no-renames "$base" HEAD -- . ':(exclude).github/workflows/check-brand-rail-standalone.yml' | sha256sum
@@ -30,4 +31,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock --ignore-scripts playwright@1.55.0
           export CHROME_BIN="$(which google-chrome)"
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/japan-model-directory-metadata.test.ts
           node --import tsx tests/browser/catalog-brand-rail.mjs
+      - name: Verify catalog and Japan selection and delivery tests
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=2 tests/ajes-*.test.ts tests/japan-drive*.test.ts tests/catalog-brand-rail-interactions.test.ts
+          npm run typecheck
