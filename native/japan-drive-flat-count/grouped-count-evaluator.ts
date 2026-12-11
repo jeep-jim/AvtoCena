@@ -14,7 +14,7 @@ const number=(value:unknown)=>{
  return Number(value);
 };
 const plus=(a:number,b:number)=>{const total=a+b;if(!nonnegative(total))failure('aggregate_overflow');return total;};
-const exactKeys=['weight','bucket'];
+const exactKeys=['weight','bucket','key_limit','key_bytes'];
 const decoder=new TextDecoder('utf-8',{fatal:true});
 export type GroupedCountResponse={rows:Record<string,unknown>[];observedAt:string;queryHash:string;stale:false;partial:false};
 
@@ -38,32 +38,45 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
  if(responseBytes>512*1024)failure('response_bytes');
  await options.assertCurrent();
  const seen=new Set<string>();let total=0,sourceTotal=0,knownWeight=0,unknownWeight=0,unknownGroups=0;
- let grandTotal:{weight:number}|undefined;
+ let sqlAdmittedTotal=0,nativeAdmittedTotal=0,maxUnknownKeyBytes=0;
+ let grandTotal:{weight:number;keyBytes:number|null}|undefined,sortLimit:number|undefined,maxKeyBytes=0;
  for(const raw of response.rows){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==exactKeys.length)failure('aggregate_shape');
   const record:Record<string,unknown>={};
   for(const [key,value] of Object.entries(raw)){
-   const lowered=key.toLowerCase().trim(),name=lowered==='tag0'||lowered==='count(*)'||lowered==='count'?'weight':lowered==='tag1'?'bucket':lowered;
+   const lowered=key.toLowerCase().trim(),name=lowered==='tag0'||lowered==='count(*)'||lowered==='count'?'weight':lowered==='tag1'?'bucket':lowered==='tag2'?'key_limit':lowered==='tag3'?'key_bytes':lowered;
    if(!exactKeys.includes(name)||Object.hasOwn(record,name))failure('aggregate_shape');
    record[name]=value;
   }
   if(exactKeys.some(key=>!Object.hasOwn(record,key)))failure('aggregate_shape');
   const key=record.bucket;
   const weight=number(record.weight);
+  const limit=number(record.key_limit);
+  if(limit<2||limit>8388608||sortLimit!==undefined&&sortLimit!==limit)failure('group_key_prefix');
+  sortLimit=limit;
+  const keyBytes=record.key_bytes===null?null:number(record.key_bytes);
+  if(keyBytes!==null&&keyBytes>512*1024)failure('group_key_prefix');
   if(key===null||key===''){
    if(grandTotal||raw!==response.rows.at(-1))failure('rollup_shape');
-   grandTotal={weight};continue;
+   if(weight===0?keyBytes!==null:keyBytes===null)failure('rollup_shape');
+   grandTotal={weight,keyBytes};continue;
   }
-  if(typeof key!=='string'||key.length>1024||seen.has(key))failure('cohort_key');
+  if(typeof key!=='string'||key.length>512*1024||seen.has(key))failure('cohort_key');
   seen.add(key);
   if(!weight)failure('identity_or_finish');
+  if(keyBytes===null||keyBytes<2)failure('group_key_prefix');
+  maxKeyBytes=Math.max(maxKeyBytes,keyBytes);
   sourceTotal=plus(sourceTotal,weight);
   if(key==='K0'||key==='K1'){
    knownWeight=plus(knownWeight,weight);
-   if(key==='K1')total=plus(total,weight);
+   if(key==='K1'){total=plus(total,weight);sqlAdmittedTotal=plus(sqlAdmittedTotal,weight);}
    continue;
   }
   if(!key.startsWith('U|'))failure('cohort_key');
+  // MAX sees every original key in this aggregate, including any longer key
+  // hidden by prefix grouping. A representative alone cannot establish this.
+  if(keyBytes>limit||Buffer.byteLength(key)!==keyBytes)failure('group_key_prefix');
+  maxUnknownKeyBytes=Math.max(maxUnknownKeyBytes,keyBytes);
   const encoded=key.slice(2).split('|');
   if(encoded.length!==JAPAN_GROUP_FIELDS.length)failure('cohort_dimensions');
   const values:Record<string,string>={};
@@ -86,11 +99,13 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
    accepted=Boolean(offer&&filter.matchesPower(offer)&&filter.matches(offer));
   }
   unknownGroups++;unknownWeight=plus(unknownWeight,weight);
-  if(accepted)total=plus(total,weight);
+  if(accepted){total=plus(total,weight);nativeAdmittedTotal=plus(nativeAdmittedTotal,weight);}
  }
  if(!grandTotal)failure(response.rows.length===500?'group_cap':'rollup_missing');
- if(grandTotal.weight!==sourceTotal)failure('rollup_incomplete');
+ if(grandTotal.weight!==sourceTotal||grandTotal.keyBytes!==(sourceTotal?maxKeyBytes:null))failure('rollup_incomplete');
  await options.assertCurrent();
  return {prototype:true as const,total,sourceTotal,groupCount:seen.size,knownWeight,unknownWeight,unknownGroups,responseBytes,
-  observedAt:response.observedAt,proof:{...plan.proof,admittedTotal:total,sourceTotal,groupedTotal:sourceTotal}};
+  sqlAdmittedTotal,nativeAdmittedTotal,groupingMaxSortLength:sortLimit!,maxUnknownKeyBytes,
+  observedAt:response.observedAt,proof:{...plan.proof,admittedTotal:total,sourceTotal,groupedTotal:sourceTotal,
+   sqlAdmittedTotal,nativeAdmittedTotal,groupingMaxSortLength:sortLimit!,maxUnknownKeyBytes}};
 }

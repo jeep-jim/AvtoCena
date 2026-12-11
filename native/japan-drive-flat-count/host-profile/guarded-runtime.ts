@@ -13,6 +13,7 @@ import {ajesEndpoint} from '../../native/apps/web/lib/catalog/ajes-routing';
 import {ajesPowerEvidenceEpoch} from '../../native/apps/web/lib/catalog/ajes-filtered-page';
 import {sanitizeAjesResponseValidation} from '../../native/apps/web/lib/catalog/ajes-request-diagnostic';
 import {AjesUnavailable} from '../../native/apps/web/lib/catalog/ajes-access-policy';
+import {ajesPublicFailureReason} from '../../native/apps/web/lib/catalog/ajes-read-receipt';
 import {ajesQuery,ajesSourceCacheSql,AJES_CENSUS_REQUIRED_FIELDS} from '../../native/apps/web/lib/catalog/ajes-query';
 import {ajesQueryCacheLocation,readAjesQueryCache} from '../../native/apps/web/lib/catalog/ajes-query-cache';
 import type {CurrencyRateSnapshot} from '../../native/apps/web/lib/catalog/rates';
@@ -28,6 +29,21 @@ const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex
 const digest=(value:unknown)=>hash(JSON.stringify(value));
 const need=(value:unknown,reason='scope_refused')=>{if(!value)throw Error('group_observation_'+reason);};
 type Io={assertClean:()=>void;assertIndexCurrent:()=>void;binding:()=>{bytes:number;rawSha256:string}|null;counters:()=>Record<string,number>};
+
+/** Inspect one retained native diagnostic. The raw IP and SQL stay private.
+ * Quota failure is shared. Visitor restrictions are scoped to this exact peer.
+ * Other errors conservatively retain the native 30-second wait for this peer,
+ * including a different SQL query. Reading metadata never renews a deadline. */
+export function knownFailureCooldown(value:any,peer:string,now=Date.now()){
+ const finished=Date.parse(value?.finishedAt),age=now-finished;
+ need(value&&value.table==='stats'&&typeof value.clientIp==='string'&&isIP(value.clientIp)>0
+  &&isIP(peer)>0&&typeof value.finishedAt==='string'&&Number.isSafeInteger(now)
+  &&Number.isFinite(age)&&age>=0&&new Date(finished).toISOString()===value.finishedAt,'failure_metadata');
+ const outcome=ajesPublicFailureReason(value.outcome),samePeer=value.clientIp===peer;
+ const duration=outcome==='visitor_restricted'?300000:30000,expires=finished+duration;
+ return {outcome,finishedAt:value.finishedAt,checkedAt:new Date(now).toISOString(),expiresAt:new Date(expires).toISOString(),
+  samePeer,applies:samePeer||outcome==='quota_exhausted',remainingMs:Math.max(0,expires-now)};
+}
 let started=false;
 export async function runFixedGroupedObservation(peer:string,io:Io){
  const startedAt=new Date().toISOString(),originalFetch=globalThis.fetch;
@@ -35,6 +51,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   storageReads:0,storageWrites:0,usageReservationCalls:0,usageCasAttempts:0,usageCasConfirmed:0,blockedIoAttempts:0,
   editorialReads:0,knownFailureReads:0,fxReads:0,sourceCacheReads:0};
  let observation:any=null,localSnapshot:any=null,schema:any=null,reason:string|null=null,responseShape:any=null,providerDiagnostic:any=null,scopeStable=false;
+ const knownFailures:Array<ReturnType<typeof knownFailureCooldown>&{slot:'table'|'count'}>=[];
  let restore=()=>{},providerPassword:string|undefined,expectedQueryHash:string|undefined,routed:string|undefined;
  const clean=()=>{io.assertClean();need(counters.blockedIoAttempts===0);};
  const deny=():never=>{counters.blockedIoAttempts++;throw Error('group_observation_scope_refused');};
@@ -89,11 +106,9 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   await assertCollectionEnabled('ajes_japan_feed');
   for(const key of FAILURES){
    const previous=await storage.readJsonWithMeta<any>(key,null);if(!previous.found)continue;
-   const value=previous.value,age=Date.now()-Date.parse(value?.finishedAt);
-   need(value&&value.table==='stats'&&Number.isFinite(age)&&age>=0,'failure_metadata');
-   // The separate process cannot read another process's in-memory cooldown.
-   // Conservatively stop on any retained recent failure; never change peer.
-   need(age>=(value.outcome==='visitor_restricted'?300000:30000),'known_refusal');
+   const failure=knownFailureCooldown(previous.value,peer);
+   knownFailures.push({slot:key===FAILURES[0]?'table':'count',...failure});
+   need(!failure.applies||failure.remainingMs===0,'known_refusal');
   }
   const index=readCalculationIndex();need(index&&/^[a-f0-9]{64}$/.test(index.digest),'index_unavailable');
   const schemaQueries=[48,24].map(pageSize=>({table:'stats' as const,drive:'awd',page:1,pageSize}));
@@ -175,6 +190,6 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   reason:observation.sourceReceipt.reason??null,observedAt:observation.sourceReceipt.observedAt??null}:null}:null;
  return {version:1,kind:'japan-drive-group-count-runtime-v1',runtimeSha:profile.nativeSha,startedAt,finishedAt:new Date().toISOString(),completed,
   passed:completed&&observation?.passed===true,reason,scopeStable,observation:scopeStable?publicObservation:null,snapshot:localSnapshot,
-  schema,responseShape,providerDiagnostic,counters:{...counters,...io.counters()},sourceRowsExported:0,sourceCacheWrites:0,applicationWrites:0,
+  schema,responseShape,providerDiagnostic,knownFailures,counters:{...counters,...io.counters()},sourceRowsExported:0,sourceCacheWrites:0,applicationWrites:0,
   hostFileWrites:0,sharedPersistentUsage:true,sharedInstalledProcessCooldown:false,sharedInstalledProcessQueue:false,productionCapabilityActivated:false};
 }

@@ -410,7 +410,7 @@ class SystemHostIo:
 
 # Closed output boundary; embedded into the separate fixed host template.
 RUNTIME_KEYS = {'version','kind','runtimeSha','startedAt','finishedAt','completed','passed','reason','scopeStable',
-                'observation','snapshot','schema','responseShape','providerDiagnostic','counters','sourceRowsExported','sourceCacheWrites',
+                'observation','snapshot','schema','responseShape','providerDiagnostic','knownFailures','counters','sourceRowsExported','sourceCacheWrites',
                 'applicationWrites','hostFileWrites','sharedPersistentUsage','sharedInstalledProcessCooldown',
                 'sharedInstalledProcessQueue','productionCapabilityActivated'}
 COUNTER_KEYS = {'providerRequests','providerPostRequests','providerRequestBodyBytes','providerBytes','decodedBytes',
@@ -491,6 +491,27 @@ def checked_runtime_report(raw):
          and c['usageCasConfirmed']<=min(1,c['usageCasAttempts']) and c['usageCasAttempts']<=8
          and c['editorialReads']<=2 and c['knownFailureReads']<=2 and c['fxReads']<=1
          and c['seedConfigReads']<=8 and c['indexReads']<=3 and c['indexBytesRead']<=3*134217728 and c['sourceCacheReads']<=2,'node_output')
+    known=value['knownFailures']
+    need(isinstance(known,list) and len(known)<=min(2,c['knownFailureReads']),'node_output')
+    slots=set()
+    for item in known:
+        need(report_exact(item,{'slot','outcome','finishedAt','checkedAt','expiresAt','samePeer','applies','remainingMs'})
+             and item['slot'] in {'table','count'} and item['slot'] not in slots
+             and isinstance(item['outcome'],str) and (item['outcome'] in REASONS or re.fullmatch(r'http_[45]\d\d',item['outcome']))
+             and all(type(item[key]) is bool for key in ['samePeer','applies'])
+             and item['applies']==(item['samePeer'] or item['outcome']=='quota_exhausted')
+             and report_integer(item['remainingMs'],300000),'node_output')
+        slots.add(item['slot'])
+        failure_at,checked_at,expires_at=(report_time(item[key]) for key in ['finishedAt','checkedAt','expiresAt'])
+        duration=300000 if item['outcome']=='visitor_restricted' else 30000
+        need(failure_at is not None and checked_at is not None and expires_at is not None
+             and failure_at<=checked_at and started<=checked_at<=finished
+             and expires_at==failure_at+datetime.timedelta(milliseconds=duration)
+             and item['remainingMs']==max(0,round((expires_at-checked_at).total_seconds()*1000)),'node_output')
+        if item['applies'] and item['remainingMs']>0:
+            need(value['reason']=='known_refusal' and c['providerRequests']==0 and c['usageReservationCalls']==0,'node_output')
+    if value['reason']=='known_refusal':
+        need(any(item['applies'] and item['remainingMs']>0 for item in known),'node_output')
     s=value['snapshot']
     if s is not None:
         need(report_exact(s,{'indexDigest','bytes','rawSha256','editorialRevisionSha256','editorialSha256','epoch'})

@@ -36,7 +36,7 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-flat-groups-v2",
+  "compilerRevision": "japan-drive-flat-groups-v3",
   "compilerDiagnostic": "closed-structure-guards-v1",
   "remedyBinding": "flat-count-aggregate-single-statement",
   "priorObservationReportSha256": "60dd3ebf4ea191930d7fbd6e0c73ca93c975b32ee047e4030d6c3bb45aa6f219"

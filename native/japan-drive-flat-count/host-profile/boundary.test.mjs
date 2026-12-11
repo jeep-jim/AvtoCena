@@ -138,9 +138,64 @@ test('release 142 pins, owner selection and single aggregate limits remain fixed
  assert.equal(p.profile.writeCondition,'native-usage-CAS-only');
 });
 
+test('retained failure guard preserves the genuine peer cooldown and shared quota without leaking source fields',async()=>{
+ const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
+ new Function('require','module','exports',p.source+'\nmodule.exports.failure=knownFailureCooldown;')(
+  name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
+ const inspect=module.exports.failure,peer='8.8.8.8',other='1.1.1.1',at='2026-12-11T00:00:00.000Z',now=Date.parse(at);
+ const record={table:'stats',kind:'list',clientIp:peer,finishedAt:at,outcome:'visitor_restricted',sql:'PRIVATE_SOURCE_SQL'};
+ const restricted=inspect(record,peer,now);
+ assert.deepEqual(restricted,{outcome:'visitor_restricted',finishedAt:at,checkedAt:at,expiresAt:'2026-12-11T00:05:00.000Z',samePeer:true,applies:true,remainingMs:300000});
+ assert.deepEqual(inspect(record,other,now),{...restricted,samePeer:false,applies:false});
+ assert.equal(inspect(record,peer,now+299999).remainingMs,1);
+ assert.equal(inspect(record,peer,now+300000).remainingMs,0);
+ assert.equal(inspect(record,peer,now+600000).remainingMs,0);
+ for(const outcome of ['invalid_response','request_timeout','request_failed','http_503']){
+  const same=inspect({...record,outcome},peer,now),different=inspect({...record,outcome},other,now);
+  assert.equal(same.applies,true);assert.equal(same.remainingMs,30000);assert.equal(different.applies,false);
+ }
+ const quota=inspect({...record,outcome:'quota_exhausted'},other,now);
+ assert.deepEqual([quota.samePeer,quota.applies,quota.remainingMs],[false,true,30000]);
+ assert.equal(inspect({...record,outcome:'PRIVATE_ERROR_TEXT'},peer,now).outcome,'operation_failed');
+ for(const change of [{clientIp:undefined},{clientIp:'PRIVATE_NAME'},{table:'main'},{finishedAt:'invalid'},
+  {finishedAt:'2026-12-11T00:00:00.001Z'}])assert.throws(()=>inspect({...record,...change},peer,now),/group_observation_failure_metadata/);
+ assert.throws(()=>inspect(record,'PRIVATE_PEER',now),/group_observation_failure_metadata/);
+ const serialized=JSON.stringify(restricted);
+ assert.equal(serialized.includes(peer),false);assert.equal(serialized.includes('PRIVATE_'),false);assert.equal(serialized.includes('sql'),false);
+});
+
+test('retained cooldown report permits only bounded times, reasons and peer comparison metadata',async()=>{
+ const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
+ new Function('require','module','exports',prepared.source+'\nmodule.exports.failure=knownFailureCooldown;')(
+  name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
+ const child=spawnSync(process.execPath,['--no-addons','-'],{cwd:nativeRoot,env:{PATH:process.env.PATH},
+  input:Buffer.concat([Buffer.from("const __groupCountSshPeer='8.8.8.8';const __groupCountProcessBudgetMs=10000;\n"),prepared.program]),
+  encoding:'utf8',maxBuffer:16384,timeout:15000});
+ assert.equal(child.status,1);assert.equal(child.stderr,'');
+ const runtime=JSON.parse(child.stdout),at=runtime.startedAt,peer='8.8.8.8';
+ runtime.reason='known_refusal';runtime.counters.knownFailureReads=1;
+ runtime.knownFailures=[{slot:'table',...module.exports.failure({table:'stats',clientIp:peer,finishedAt:at,outcome:'visitor_restricted'},peer,Date.parse(at))}];
+ assert.deepEqual(boundGroupedRuntimeReport(runtime,prepared),runtime);
+ for(const mutate of [
+  value=>{value.knownFailures[0].clientIp='forbidden';},
+  value=>{value.knownFailures[0].outcome='PRIVATE_ERROR';},
+  value=>{value.knownFailures[0].remainingMs=300001;},
+  value=>{value.knownFailures[0].applies=false;},
+  value=>{value.knownFailures[0].expiresAt=value.knownFailures[0].finishedAt;},
+  value=>{value.knownFailures.push(value.knownFailures[0]);},
+  value=>{value.knownFailures=[];},
+  value=>{value.counters.providerRequests=1;value.counters.providerPostRequests=1;},
+ ]){
+  const changed=structuredClone(runtime);mutate(changed);
+  assert.throws(()=>boundGroupedRuntimeReport(changed,prepared),/runtime_schema/);
+ }
+ const other=structuredClone(runtime);other.reason='runtime_binding';other.knownFailures[0].samePeer=false;other.knownFailures[0].applies=false;
+ assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
+});
+
 test('broad Japan drive count has a single bound aggregate and rejects unproved totals',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,evaluateJapanGroupedCount,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,ajesQuery};')(
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,evaluateJapanGroupedCount,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS,ajesQuery};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
  const q=module.exports.review,params={market:'japan',drive:'awd',city:'Новокузнецк'};
  const snapshot={calculationIndex:{models:{}},editorial:{entries:{}}},localEpoch='a'.repeat(64);
@@ -155,17 +210,39 @@ test('broad Japan drive count has a single bound aggregate and rejects unproved 
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.doesNotMatch(plan.sql,/\b(?:join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@(?!max_sort_length\b)/i);
+ assert.equal(plan.sql.match(/@@max_sort_length\b/gi)?.length,1);
+ assert.match(plan.sql,/max\(octet_length\(concat\('U\|'/i);
+ assert.match(plan.sql,/^select count\(\*\), cast\(case\b.*\bend as binary\) as bucket,/i);
+ assert.doesNotMatch(plan.sql,/\bas binary\s*\(/i);
  assert.match(plan.sql,/\bgroup\s+by\b.*\bwith\s+rollup\s+limit\s+(?:0\s*,\s*)?500$/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
  const check=(rows,extra={})=>q.evaluateJapanGroupedCount(plan,{rows,queryHash:plan.proof.queryHash,observedAt:new Date().toISOString(),stale:false,partial:false,...extra},
-  {params,snapshot,localEpoch,assertCurrent:async()=>{},rate:async()=>null});
- const rows=[{TAG0:'30',TAG1:'K0'},{TAG0:'10',TAG1:'K1'},{TAG0:'40',TAG1:null}];
+  {params,snapshot,localEpoch,assertCurrent:async()=>{},rate:async()=>({currency:'JPY',sourcePrice:1,sourcePriceRub:1,cbrRate:1,nominal:1,effectiveRate:1,rateDate:'2026-12-11',rateSource:'cbr'})});
+ const row=(weight,bucket,keyBytes=200,keyLimit=1024)=>({TAG0:String(weight),TAG1:bucket,TAG2:String(keyLimit),TAG3:keyBytes===null?null:String(keyBytes)});
+ const rows=[row(30,'K0'),row(10,'K1'),row(40,null)];
  const r=await check(rows);
  assert.deepEqual([r.total,r.sourceTotal,r.unknownWeight,r.knownWeight],[10,40,0,40]);
- for(const incomplete of [rows.slice(0,2),[rows[0],rows[1],{TAG0:'39',TAG1:null}], [rows[0],rows[0],rows[2]],
-  [{TAG0:'10',TAG1:'INVALID'},{TAG0:'10',TAG1:null}],Array(501).fill(rows[1])])await assert.rejects(()=>check(incomplete),/group_count_/);
+ assert.deepEqual([r.sqlAdmittedTotal,r.nativeAdmittedTotal,r.groupingMaxSortLength,r.maxUnknownKeyBytes],[10,0,1024,0]);
+ for(const incomplete of [rows.slice(0,2),[rows[0],rows[1],row(39,null)], [rows[0],rows[0],rows[2]],
+  [row(10,'INVALID'),row(10,null)],Array(501).fill(rows[1])])await assert.rejects(()=>check(incomplete),/group_count_/);
  for(const changes of [{stale:true},{partial:true},{queryHash:'b'.repeat(64)}])await assert.rejects(()=>check(rows,changes),/group_count_binding/);
+ assert.equal((await check([row(0,null,null)])).total,0);
+ for(const malformed of [[row(0,null,0)],[row(1,'K1',200,1),row(1,null,200,1)],
+  [row(1,'K1',200,1024),row(1,null,200,2048)],[row(1,'K1',200),row(1,null,201)]])await assert.rejects(()=>check(malformed),/group_count_/);
+ const fields={ID:'',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:'2023',GRADE:'',KUZOV:'RE4',ENG_V:'1998',PRIV:'4WD',KPP:'AT',TIME:'P',PW:'150',STATUS:'Sold',COLOR:'',BODY_TYPE:'',VEHICLE_CATEGORY:'',FUEL:'',AUCTION_TYPE:'2'};
+ const keyOf=value=>'U|'+q.JAPAN_GROUP_FIELDS.map(field=>Buffer.from(value[field]||'').toString('hex').toUpperCase()).join('|');
+ const key=keyOf(fields),bytes=Buffer.byteLength(key);
+ const native=await check([row(1,key,bytes),row(1,null,bytes)]);
+ assert.deepEqual([native.total,native.sqlAdmittedTotal,native.nativeAdmittedTotal,native.maxUnknownKeyBytes],[1,0,1,bytes]);
+ // A representative fits, but another source key in the group exceeds its
+ // retained comparison prefix. MAX, not the representative, closes this case.
+ await assert.rejects(()=>check([row(2,key,1025),row(2,null,1025)]),/group_count_group_key_prefix/);
+ await assert.rejects(()=>check([row(2,key,bytes+2),row(2,null,bytes+2)]),/group_count_group_key_prefix/);
+ const longKey=keyOf({...fields,COLOR:'A'.repeat(600)}),longBytes=Buffer.byteLength(longKey);
+ assert.ok(longBytes>1024);
+ assert.equal((await check([row(1,longKey,longBytes,4096),row(1,null,longBytes,4096)])).total,1);
+ await assert.rejects(()=>check([row(1,longKey,longBytes,1024),row(1,null,longBytes,1024)]),/group_count_group_key_prefix/);
 });

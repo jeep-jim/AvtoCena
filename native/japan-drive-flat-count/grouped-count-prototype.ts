@@ -176,7 +176,7 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  }
  const editorialIds=Object.values(snapshot.editorial.entries).filter(entry=>entry.market==='japan'&&entry.sourceId==='ajes_japan_feed')
   .map(entry=>entry.sourceOfferId).sort();
- // No DDL, session variables, SQL subqueries, joins or server-side functions
+ // No DDL, session mutations, SQL subqueries, joins or server-side functions
  // supplied by the caller. One GROUP BY returns counts, never ordinary lots.
  const nativeNames=new Set<string>();
  const atRisk=new Map<string,Set<string>>();
@@ -220,10 +220,16 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
  const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then 'INVALID' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then 'K0' when "+dependsOnNative+" then "+native
   +" when "+rejected+" then 'K0' when "+fastDrive+" then 'K1' else 'K0' end";
- const sql="select count(*), "+membership+" as bucket from stats where "+sourceWhere+" group by bucket with rollup limit 500";
+ // A long HEX cohort can be compared using a retained prefix by GROUP BY.
+ // Inspect the existing limit and the longest original key in every group.
+ // Neither value is set or changed, and no source row is returned separately.
+ // Unbounded BINARY conversion preserves every key byte and makes comparison
+ // independent of the session character collation. The measured limit still
+ // protects engines that compare only a binary large object's prefix.
+ const sql="select count(*), cast("+membership+" as binary) as bucket, @@max_sort_length as key_limit, max(octet_length("+native+")) as key_bytes from stats where "+sourceWhere+" group by bucket with rollup limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-flat-groups-v2',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-flat-groups-v3',
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
  groupedPrograms.add(program);return program;
