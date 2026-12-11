@@ -1,3 +1,4 @@
+import {isJapanDriveSpeedProfile,JAPAN_DRIVE_SPEED_CODE_PATHS} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile,CATALOG_AWD_CODE_PATHS} from './catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogRailProfile,CATALOG_RAIL_CODE_PATHS} from './catalog-rail-code-scope.mjs';
 import {isCatalogBrandModelProfile,CATALOG_BRAND_MODEL_CODE_PATHS} from './catalog-brand-model-code-scope.mjs';
@@ -338,7 +339,8 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
-        ...(isCatalogAwdProfile(plan)?CATALOG_AWD_CODE_PATHS:[]),
+        ...(isJapanDriveSpeedProfile(plan)?JAPAN_DRIVE_SPEED_CODE_PATHS:[]),
+        ...(isJapanDriveSpeedProfile(plan)||isCatalogAwdProfile(plan)?CATALOG_AWD_CODE_PATHS:[]),
         ...(isCatalogBrandModelProfile(plan)?[...CATALOG_RAIL_CODE_PATHS,...CATALOG_BRAND_MODEL_CODE_PATHS]:[]),
         ...(isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS:[]),
         ...(isEuropeModelSearchProfile(plan)?EUROPE_MODEL_SEARCH_CODE_PATHS:[]),

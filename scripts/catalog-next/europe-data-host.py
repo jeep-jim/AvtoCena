@@ -31,6 +31,7 @@ CATALOG_RECOVERY_RUNTIME = '4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'
 CATALOG_RAIL_RUNTIME = '54ae09a7a3a28375d9c8b2afee478f041974799b'
 CATALOG_BRAND_MODEL_RUNTIME = 'd6829545060101a69b6fa49aa456016ce28e9026'
 CATALOG_AWD_RUNTIME = '79c53e0086323f14052233c9a30d0314c989bcba'
+JAPAN_DRIVE_SPEED_RUNTIME = '14e46ad133d2ba262662875500325052b43047e2'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
@@ -290,10 +291,13 @@ class Session:
             awd_successor = brand_model_successor + (CATALOG_AWD_RUNTIME,)
             catalog_awd = isinstance(CATALOG_AWD_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_AWD_RUNTIME) \
                 and CATALOG_AWD_RUNTIME != '0' * 40 and CATALOG_AWD_RUNTIME not in brand_model_successor and params['runtimeShas'] == list(awd_successor)
+            drive_speed_successor = awd_successor + (JAPAN_DRIVE_SPEED_RUNTIME,)
+            japan_drive_speed = isinstance(JAPAN_DRIVE_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_SPEED_RUNTIME) \
+                and JAPAN_DRIVE_SPEED_RUNTIME != '0' * 40 and JAPAN_DRIVE_SPEED_RUNTIME not in awd_successor and params['runtimeShas'] == list(drive_speed_successor)
             speed_successor = historical + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
             model_search_speed = isinstance(EUROPE_MODEL_SEARCH_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_SPEED_RUNTIME) \
                 and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
-            allowed = awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            allowed = drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

@@ -1,3 +1,4 @@
+import {japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
 import {catalogAwdBindingReady,CATALOG_AWD_RUNTIME} from './catalog-brand-model-awd-code-scope.mjs';
 import {catalogRailBindingReady,CATALOG_RAIL_RUNTIME} from './catalog-rail-code-scope.mjs';
 import {catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_RUNTIME} from './catalog-brand-model-code-scope.mjs';
@@ -109,11 +110,11 @@ export async function runEuropeLocalLive({environment=process.env,fetcher=global
     identityPassed:false,readOnlyBrowserFence:false,generationPinnedPassed:false,allPhotosPassed:false,
     galleryImageCount:0,galleryViewports:[],catalogViewports:[],filteredCatalogViewports:[],
     detailClickAttempts:0,detailHttpResponses:0,detailHttpFailures:0,backNavigationPassed:false,
-    modelSearchRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME||(catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME)),modelSearchPassed:false,modelSearchCases:[],
-    recommendationsRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME||(catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME)),recommendationsPassed:false,recommendationCounts:null,
+    modelSearchRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME||(japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME)),modelSearchPassed:false,modelSearchCases:[],
+    recommendationsRequired:(runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME||runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME||runtimeSha===CATALOG_RECOVERY_RUNTIME||(japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME)),recommendationsPassed:false,recommendationCounts:null,
     productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,
     elapsedMs:0,checkedAt:new Date().toISOString()};
-  const savedDetailRequired=runtimeSha===CATALOG_RECOVERY_RUNTIME||(catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
+  const savedDetailRequired=runtimeSha===CATALOG_RECOVERY_RUNTIME||(japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
   if(savedDetailRequired)report.detailWitnesses={version:1,kind:'europe-saved-detail-witnesses-v1',candidateLimit:EUROPE_DETAIL_CANDIDATE_LIMIT,cases:[]};
   let browser,phase='initial',viewport=null;
   const budget=createEuropeLiveRequestBudget(report,{deadline});

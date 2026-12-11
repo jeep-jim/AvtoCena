@@ -1,3 +1,4 @@
+import {isJapanDriveSpeedProfile} from '../scripts/catalog-next/japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile} from '../scripts/catalog-next/catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogBrandModelProfile} from '../scripts/catalog-next/catalog-brand-model-code-scope.mjs';
 import {isCatalogRailProfile} from '../scripts/catalog-next/catalog-rail-code-scope.mjs';
@@ -159,7 +160,7 @@ for(const market of ['korea','uae'])test(market+' checkout verifies the Europe s
   }
   return {stdout:command(options.cwd,mapped)};
  };
- const context={fs,path,execute,systemPath:process.env.PATH,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
+ const context={fs,path,execute,systemPath:process.env.PATH,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,isEuropeLocalProfile:value=>value===published,
   verifyGeorgiaLocalPricingProjection:async({plan})=>{assert.equal(plan,retained);unchanged();verified.push('retained');},
   verifyEuropeLocalPricingProjection:async({git,plan})=>{assert.equal(plan,published);unchanged();assert.equal((await git(['rev-list','--parents','-n','1',next])).trim(),next+' '+prior);verified.push('europe');},

@@ -1,3 +1,4 @@
+import {isJapanDriveSpeedProfile} from '../scripts/catalog-next/japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile} from '../scripts/catalog-next/catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogBrandModelProfile} from '../scripts/catalog-next/catalog-brand-model-code-scope.mjs';
 import {isCatalogRailProfile} from '../scripts/catalog-next/catalog-rail-code-scope.mjs';
@@ -157,7 +158,7 @@ async function shallowCheckout(t,market,depthOverride){
       assert.equal((await git(['rev-list','--parents','-n','1',child])).trim(),child+' '+parent);
     await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
   };
-  const context={fs,path,execute,systemPath:process.env.PATH,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
+  const context={fs,path,execute,systemPath:process.env.PATH,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
     isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
     verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,
     verifyEuropeModelSearchPricingProjection:verifyPublished,

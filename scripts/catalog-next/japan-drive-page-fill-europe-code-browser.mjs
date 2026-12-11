@@ -1,3 +1,4 @@
+import {japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
 import {catalogAwdBindingReady,CATALOG_AWD_RUNTIME} from './catalog-brand-model-awd-code-scope.mjs';
 import {brandModelSourceProof} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
@@ -48,7 +49,7 @@ export function japanDrivePageFillEuropeLiveEvidencePassed(details,binding){
     const successor=europeModelSearchBindingReady()&&binding?.runtimeSha===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.runtimeSha;
     const recoverySuccessor=catalogRecoveryBindingReady()&&binding?.runtimeSha===CATALOG_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha;
     const speedSuccessor=europeModelSearchSpeedBindingReady()&&binding?.runtimeSha===EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF.runtimeSha;
-    const brandModelSuccessor=(catalogAwdBindingReady()&&binding?.runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&binding?.runtimeSha===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha||catalogRailBindingReady()&&binding?.runtimeSha===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha);
+    const brandModelSuccessor=(japanDriveSpeedBindingReady()&&binding?.runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&binding?.runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&binding?.runtimeSha===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha||catalogRailBindingReady()&&binding?.runtimeSha===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha);
     if(!retained&&!successor&&!speedSuccessor&&!recoverySuccessor&&!brandModelSuccessor)return false;
     return [['japanSharedLinks',japanSharedLinksLiveAcceptancePassed],['japanDrive',japanDriveLiveAcceptancePassed]].every(([name,validate])=>{
       const encoded=details?.[name+'Report'];
