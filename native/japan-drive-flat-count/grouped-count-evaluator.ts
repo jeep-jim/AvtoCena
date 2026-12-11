@@ -14,9 +14,8 @@ const number=(value:unknown)=>{
  return Number(value);
 };
 const plus=(a:number,b:number)=>{const total=a+b;if(!nonnegative(total))failure('aggregate_overflow');return total;};
-const exactKeys=['weight','bucket','key_min','key_max'];
+const exactKeys=['weight','key_min','key_max'];
 const decoder=new TextDecoder('utf-8',{fatal:true});
-const binaryCompare=(a:string,b:string)=>Buffer.compare(Buffer.from(a,'ascii'),Buffer.from(b,'ascii'));
 function nativeKey(value:unknown):string {
  if(typeof value!=='string'||value.length>512*1024||!value.startsWith('U|'))failure('group_key_prefix');
  const fields=(value as string).slice(2).split('|');
@@ -33,7 +32,7 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
  rate:(sourcePrice:number)=>Promise<CurrencyRateSnapshot|null>;assertCurrent:()=>Promise<void>;now?:()=>number;
 }){
  const now=options.now?.()??Date.now(),age=now-Date.parse(response.observedAt);
- if(!isJapanGroupedCountQuery(plan)||plan.proof.predicateVersion!=='japan-drive-flat-groups-v6'
+ if(!isJapanGroupedCountQuery(plan)||plan.proof.predicateVersion!=='japan-drive-flat-groups-v7'
   ||plan.proof.schemaContractSha256!==JAPAN_GROUP_SCHEMA_SHA256||plan.proof.groupingWitness!=='binary-extrema'||plan.proof.localEpoch!==options.localEpoch
   ||plan.proof.coverage!=='complete-single-group-response'||plan.proof.sourceGroupLimit!==500||plan.page!==1||plan.pageSize!==500
   ||response.queryHash!==plan.proof.queryHash||response.stale!==false||response.partial!==false
@@ -54,18 +53,19 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==exactKeys.length)failure('aggregate_shape');
   const record:Record<string,unknown>={};
   for(const [key,value] of Object.entries(raw)){
-   const lowered=key.toLowerCase().trim(),name=lowered==='tag0'||lowered==='count(*)'||lowered==='count'?'weight':lowered==='tag1'?'bucket':lowered==='tag2'?'key_min':lowered==='tag3'?'key_max':lowered;
+   const lowered=key.toLowerCase().trim(),name=lowered==='tag0'||lowered==='count(*)'||lowered==='count'?'weight':lowered==='tag1'?'key_min':lowered==='tag2'?'key_max':lowered;
    if(!exactKeys.includes(name)||Object.hasOwn(record,name))failure('aggregate_shape');
    record[name]=value;
   }
   if(exactKeys.some(key=>!Object.hasOwn(record,key)))failure('aggregate_shape');
-  const key=record.bucket;
+  const key=record.key_min;
+  // Both aggregates compare the complete binary membership, independently of
+  // GROUP BY prefix limits. A non-singleton key range invalidates the whole count.
+  if(key!==record.key_max)failure('group_key_prefix');
   const weight=number(record.weight);
   if(typeof key!=='string'||key.length===0||key.length>512*1024||seen.has(key))failure('cohort_key');
   seen.add(key);
   if(!weight)failure('identity_or_finish');
-  const keyMin=nativeKey(record.key_min),keyMax=nativeKey(record.key_max);
-  if(binaryCompare(keyMin,keyMax)>0)failure('group_key_prefix');
   sourceTotal=plus(sourceTotal,weight);
   if(key==='K0'||key==='K1'){
    knownWeight=plus(knownWeight,weight);
@@ -73,9 +73,7 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
    continue;
   }
   if(!key.startsWith('U|'))failure('cohort_key');
-  // Aggregate extrema compare every complete binary value. Distinct original
-  // keys merged by prefix grouping cannot both equal this representative.
-  if(keyMin!==key||keyMax!==key)failure('group_key_prefix');
+  nativeKey(key);
   maxUnknownKeyBytes=Math.max(maxUnknownKeyBytes,Buffer.byteLength(key));
   const encoded=key.slice(2).split('|');
   if(encoded.length!==JAPAN_GROUP_FIELDS.length)failure('cohort_dimensions');
