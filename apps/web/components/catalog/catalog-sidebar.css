@@ -203,3 +203,10 @@ html body :is(.ac-catalog-filter-panel,.ac-mobile-filter-sheet) button.ac-power-
  html body .ac-page-copy.ac-catalog-page .ac-catalog-brand-slot section.ac-brand-rail[aria-label="Марки автомобилей"]{border-top:1px solid var(--ac-border)!important;border-bottom:1px solid var(--ac-border)!important;padding-top:16px!important;padding-bottom:16px!important}
 }
 @media(min-width:1440px){.ac-catalog-layout.ac-catalog-layout--single-brand-rail{--ac-catalog-heading-gap:32px}}
+
+/* A pending 4WD transition owns neither the old total nor its pagination.
+ * Leave the original grid intact if it contains no confirmed matches. */
+main.ac-ajes-catalog:has([data-japan-drive-preview]) [data-japan-count-label]{visibility:hidden}
+main.ac-ajes-catalog:has([data-japan-drive-preview]) [data-catalog-japan-grid] + div{display:none!important}
+main.ac-ajes-catalog:not([data-japan-result-error],[data-japan-result-stale]):has([data-japan-drive-preview="awd"])
+ [data-catalog-japan-grid]:has([data-japan-drive="awd"]) article:not(:has([data-japan-drive="awd"])){display:none!important}

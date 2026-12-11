@@ -20,7 +20,7 @@ import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {japanPreviewParameters} from '../apps/web/lib/catalog/japan-preview-parameters';
 import {hasEncyclopediaCalculationEvidence} from '../apps/web/lib/encyclopedia/calculation-evidence';
-import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
+import {AjesUnavailable,createAjesClient} from '../apps/web/lib/catalog/ajes-client';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),catalog=path.join(root,'apps/web/lib/catalog');
 const require=createRequire(path.join(root,'package.json'));
@@ -92,7 +92,7 @@ function sourceRows(page:number){
  return Array.from({length:48},(_,i)=>({ID:'visible-'+page+'-'+i,MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:2022,KUZOV:'RE4',GRADE:'X',
   STATUS:'Sold',FINISH:2_000_000+1000*page+10*i,AUCTION_TYPE:2,PW:'150',TIME:'P',ENG_V:2000,KPP:'AT',PRIV:i<(awdByPage[page-1]??0)?'4WD':'FF'}));
 }
-function nativePage(source:string){
+function nativePage(source:string,readSource?:(q:query.AjesQuery)=>Promise<any>){
  const start=source.indexOf('export async function readAjesCatalogPage('),end=source.indexOf('/** Add once to totals',start);
  assert.ok(start>=0&&end>start);
  const body=stripTypeScriptTypes(source.slice(start,end).replace(/^export /,''),{mode:'transform'});
@@ -104,6 +104,7 @@ function nativePage(source:string){
   readAjesSourceSelection:async(value:any)=>({query:value,selectionIncomplete:false,sourceScopeComplete:true}),
   ajesSourceScopeSupportsExactCount:()=>true,readAjesCountSummary:()=>assert.fail('append must not request COUNT'),
   readAjesPublic:async(q:any)=>{
+   if(readSource)return readSource(q);
    const page=q.page||1;state.sourcePages.push(page);assert.equal(q.pageSize,48);
    if(page===state.failPage)throw new AjesUnavailable('request_timeout');
    const rawRows=state.customSourceRows?state.customSourceRows(page):sourceRows(page);
@@ -123,6 +124,64 @@ function nativePage(source:string){
 }
 const params={market:'japan',drive:'awd',city:'Новокузнецк',page:'1',pageSize:'24'};
 const options={includeCount:false};
+
+test('landing and drive share one requested raw window; no prefetch, skipped tail or price work for hidden rows',async t=>{
+ fixture(t);
+ const requests:string[]=[],receipts:any[]=[];
+ let enabled=true,reservations=0;
+ const client=createAjesClient({password:()=> 'fixture',assertEnabled:async()=>{if(!enabled)throw Error('disabled');},
+  reserve:async()=>{reservations++;},fetcher:async input=>{
+   const sql=new URL(String(input)).searchParams.get('sql')!;
+   const [,offset,width]=/ limit (\d+),(\d+)$/.exec(sql)!;
+   requests.push(offset+','+width);
+   return Response.json([...sourceRows(1),...sourceRows(2),...sourceRows(3)].slice(Number(offset),Number(offset)+Number(width)));
+  }});
+ const candidate=nativePage(after,async q=>{
+  const page=await client.read(q,'127.0.0.1');
+  receipts.push(page.sourceReceipt);
+  return {...page,items:page.items.map((lot:any)=>applyAjesLotAdmission(lot,
+   {...rates,sourcePrice:lot.finalPriceJpy,sourcePriceRub:lot.finalPriceJpy*1.5} as any,page.observedAt,snapshot)).filter(Boolean)};
+ });
+ const landing={market:'japan',city:params.city},shared={...options,shareDriveWindow:true};
+ const first=await candidate(landing,undefined,shared);
+ assert.equal(first.pageSize,24);assert.equal(first.hasMore,true);assert.match(first.nextCursor,/^j4\.1\.24\.2\./);
+ assert.deepEqual(first.items.map((v:any)=>v.id),ids(1,0,24));
+ assert.deepEqual(state.pricingBatches,[ids(1,0,24)]);
+ assert.deepEqual(requests,['0,48'],'the cold landing page uses a single LIST');
+ const selected=await candidate(params,undefined,options);
+ assert.deepEqual(selected.items.map((v:any)=>v.id),firstIds);
+ assert.equal(selected.nextCursor,firstCursor);
+ assert.deepEqual(requests,['0,48','48,48'],'the first source response was reused on the AWD click');
+ assert.equal(receipts[1].queryHash,receipts[0].queryHash);assert.equal(receipts[1].supplierAttempted,false);
+ assert.equal(receipts[1].observedAt,receipts[0].observedAt);
+ const link={...landing,page:'2',after:first.nextCursor};
+ const second=await candidate({...link,marketPage:'1'},undefined,options);
+ assert.deepEqual(second.items.map((v:any)=>v.id),ids(1,24,24));
+ assert.deepEqual(state.pricingBatches,[ids(1,0,24),firstIds,ids(1,24,24)]);
+ assert.match(second.nextCursor,/^j4\.2\.0\.3\./);
+ const third=await candidate({...landing,page:'3',after:second.nextCursor},undefined,shared);
+ assert.deepEqual(third.items.map((v:any)=>v.id),ids(2,0,24));
+ assert.deepEqual(requests,['0,48','48,48']);assert.equal(reservations,requests.length);
+ const before=receipts.length;
+ for(const patch of [{city:'Омск'},{drive:'awd'},{sort:'totalRub'},{yearFrom:'2015'},{page:'3'},{after:first.nextCursor.replace('j4.','j1.')}])
+  await assert.rejects(candidate({...link,...patch},undefined,shared),query.AjesCursorRefreshRequired);
+ assert.equal(receipts.length,before,'mismatched layout, page, city or filter must fail before LIST');
+ enabled=false;
+ await assert.rejects(candidate(params,undefined,options),/disabled/);
+ enabled=true;
+ const previous=await candidate(landing,undefined,options);
+ assert.match(previous.nextCursor,/^j1\.2\.0\.2\./);
+ for(const cursor of [undefined,'2.0',previous.nextCursor]){
+  const direct=await candidate({...landing,page:'2',after:cursor},undefined,shared);
+  assert.deepEqual(direct.items.map((v:any)=>v.id),ids(1,24,24));
+  assert.equal(receipts.at(-1).pageSize,24);
+ }
+ assert.deepEqual(requests,['0,48','48,48','0,24','24,24']);
+ t.mock.timers.tick(30*60*1000);
+ await candidate(params,undefined,options);
+ assert.deepEqual(requests.slice(4),['0,48','48,48'],'reusing a response did not extend original TTL');
+ assert.equal(reservations,requests.length);
+});
 
 // Fixed source rows have ten AWD matches on batch 1, twenty on batch 2,
 // seventeen on batch 3 and ten on batch 4. Expected values are fixture data;

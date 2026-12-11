@@ -373,7 +373,6 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const shownCount=loadedCount?.queryKey===formKey?loadedCount.count:undefined;
   const japanSummary=streamedCount?.queryKey===formKey?streamedCount.summary:undefined;
   const countText=auctionResults?ajesVisibleCount(japanSummary,shownCount).text:streamedCount?.queryKey===formKey?streamedCount.text:typeof resultCount==="number"?resultCount.toLocaleString("ru-RU"):"";
-  const countLabel=auctionResults?ajesCountLabel(japanSummary,shownCount):countText;
   const [draft, setDraft] = useState<FilterDraft>(() => draftFromInitial(initial));
   const selectBrands=useCallback((change:CatalogBrandSelectionChange)=>setDraft(current=>{
     const brands=typeof change==='function'?change(catalogBrandSelections(current.make)):change;
@@ -391,7 +390,25 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   // Server HTML can be visible before this component has its event handlers.
   const [interactive, setInteractive] = useState(false);
   useEffect(() => setInteractive(true), []);
-  const updating = pending || catalogQuery(draft,sortKey,sortDirection) !== catalogQuery(draftFromInitial(initial),initialSortState.key,initialSortState.direction);
+  const appliedQuery = catalogQuery(draftFromInitial(initial), initialSortState.key, initialSortState.direction);
+  const updating = pending || catalogQuery(draft,sortKey,sortDirection) !== appliedQuery;
+  // Only the first page of the same public auction search can supply a
+  // temporary subset. The router still owns all results, cursors and totals.
+  const selectingAwd = auctionResults && !dealer && initial.market === "japan" && !initial.stock
+    && !initial.drive && draft.drive === "awd" && draft.market === "japan" && !draft.stock;
+  const onlyAwdChanged = selectingAwd && catalogQuery({...draft, drive:""}, sortKey, sortDirection) === appliedQuery;
+  const [drivePreview, setDrivePreview] = useState<{formKey:string;city:string}|null>(null);
+  const waitingForAwd = pending && selectingAwd;
+  const previewAwd = waitingForAwd && onlyAwdChanged && !initial.after && (!initial.page || initial.page === "1")
+    && (!initial.marketPage || initial.marketPage === "1") && drivePreview?.formKey === formKey
+    && drivePreview.city === selectedCity && (!initial.city || initial.city === selectedCity);
+  const countLabel=waitingForAwd?"":auctionResults?ajesCountLabel(japanSummary,shownCount):countText;
+  useEffect(() => {
+    if (!previewAwd) return;
+    const cancel = () => setDrivePreview(null);
+    window.addEventListener("popstate", cancel);
+    return () => window.removeEventListener("popstate", cancel);
+  }, [previewAwd]);
 
   useEffect(() => {
     const incomingSort=initialSort(initial.sort || "");
@@ -433,11 +450,12 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
       const basePath=draft.market === "japan" && draft.stock === "green" ? "/cars/green" : "/cars";
       const href=dealerBrowsingHref(query.size ? `${basePath}?${query}` : basePath,dealer);
       rememberFilterScroll(href);
+      if (onlyAwdChanged) setDrivePreview({formKey,city});
       startTransition(()=>router.push(href, { scroll: false }));
     // Let a chassis/lot/frame number be typed before spending supplier requests.
-    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly ? 0 : 180);
+    }, auctionResults && (draft.chassis !== (initial.chassis || "") || draft.lotNumber !== (initial.lotNumber || "") || draft.frameNumber !== (initial.frameNumber || "")) ? 650 : committedRangeOnly || onlyAwdChanged ? 0 : 180);
     return () => window.clearTimeout(timer);
-  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen]);
+  }, [draft, sortKey, sortDirection, formKey, initial, router, mobileOpen, onlyAwdChanged]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
@@ -554,6 +572,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     if (key in draft) setField(key as keyof FilterDraft, "");
   };
   const changeCity = (city: string) => {
+    setDrivePreview(null);
     persistCity(city);
     // A city selection can supersede an in-flight Next navigation. Re-submit
     // the full current draft instead of letting the old URL win that race.
@@ -577,7 +596,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   return <><CatalogFilterUiEnhancer />
     <CatalogFilterPending pending={updating}/>
-    <form data-no-route-loader="true" aria-busy={updating} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} className="ac-catalog-filter-panel mt-6 hidden lg:block">
+    <form data-no-route-loader="true" aria-busy={updating} data-japan-drive-preview={waitingForAwd ? previewAwd ? "awd" : "pending" : undefined} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} className="ac-catalog-filter-panel mt-6 hidden lg:block">
       <div className="mb-2.5"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></div>
       <div className="grid grid-cols-3 gap-2.5">
         <SimpleSelect name="market" value={draft.market==="japan"&&draft.stock==="green"?"green":draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} />
