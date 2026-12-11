@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-priv-alias-diagnostic-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-flat-groups-v6';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -224,10 +224,11 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // CAST syntax. Group sorting may compare only a prefix. MIN and MAX compare
  // complete binary keys; a U cohort is usable only when both equal its key.
  // Fixed native expressions only, with no session-variable read or change.
- const sql="select count(*),priv as bucket,min(priv) as key_min,max(priv) as key_max from stats where "+sourceWhere+" group by bucket limit 500";
+ const bucket="unhex(hex("+membership+"))";
+ const sql="select count(*), "+bucket+", min(unhex(hex("+native+"))), max(unhex(hex("+native+"))) from stats where "+sourceWhere+" group by "+bucket+" limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-priv-alias-diagnostic-v1',groupingWitness:'binary-extrema',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-flat-groups-v6',groupingWitness:'binary-extrema',
    coverage:'complete-single-group-response',sourceGroupLimit:500,
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
