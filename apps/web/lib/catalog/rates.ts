@@ -49,6 +49,9 @@ const FALLBACK_ENV: Record<string, string> = {
 };
 
 const frozenMarkets = new Set(["china", "korea", "uae", "europe", "georgia"]);
+// Green already carries a separately captured official Japan receipt. Native
+// repair may import that authority without enabling a new Japan FX capture.
+const importedFrozenMarkets = new Set([...frozenMarkets, "japan"]);
 type FrozenRate = Readonly<Omit<CurrencyRateSnapshot, "sourcePrice" | "sourcePriceRub">>;
 // observedAt is the end of this FX observation, not the supplier's source time.
 // Source generations retain sourceObservedAt separately; an older saved source
@@ -103,7 +106,7 @@ export function importCatalogFxBatch(wire: CatalogFxBatch, expectedDigest: strin
   const r = wire?.receipt, fail = () => { throw Error("catalog_fx_receipt_mismatch"); };
   const validTimestamp = (value: string) => Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
   if (!r || !/^[a-f0-9]{64}$/.test(expectedDigest) || wire.receiptSha256 !== expectedDigest || fxDigest(r) !== expectedDigest ||
-      r.version !== 1 || !frozenMarkets.has(r.market) || !/^[a-f0-9-]{36}$/.test(r.runId) ||
+      r.version !== 1 || !importedFrozenMarkets.has(r.market) || !/^[a-f0-9-]{36}$/.test(r.runId) ||
       !validTimestamp(r.pricingAsOf) || !validTimestamp(r.observedAt) || r.observedAt < r.pricingAsOf || !r.rates ||
       !["EUR","RUB","USD",...(r.market === "china" ? ["CNY"] : [])].every(code => Object.hasOwn(r.rates, code))) return fail();
   const rates = structuredClone(r.rates);

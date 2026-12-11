@@ -7,6 +7,9 @@ import {europeLocalOfferGuard} from './europe-local-reader';
 import {greenLocalOfferGuard} from './green-local-reader';
 import {georgiaLocalOfferGuard} from './georgia-local-reader';
 import type {VehicleOffer} from './types';
+import {withoutManagementCalculation} from './management-calculation-view';
+import {isSellerPricedOffer} from './seller-price-contract';
+import {hasModificationSelection} from './modification-contract';
 
 // A fresh, bounded editorial snapshot is shared only inside this render. A
 // different worker's successful save must not wait for the process's 5s cache.
@@ -66,10 +69,14 @@ export async function readPreparedEditorialDetail(offer:VehicleOffer,snapshot?:C
  * produced the public DTO. No view copy goes back through legacy pricing. */
 export async function preparedEditorialDisplay<T extends {offer:VehicleOffer;enrichedOffer:VehicleOffer;normalizedEnrichedOffer:any;initialPublic:any;pricedOffer:VehicleOffer;raw:any;visibleRub:number}>(source:VehicleOffer,display:T){
  const editorial=await readPreparedEditorialDetail(source);
- if(!editorial||!editorial.changed)return {...display,preparedEditorial:editorial};
- const view=(row:any)=>({...row,...editorial.patch});
- return {...display,offer:editorial.offer,enrichedOffer:view(display.enrichedOffer),normalizedEnrichedOffer:view(display.normalizedEnrichedOffer),
-  initialPublic:view(display.initialPublic),pricedOffer:view(display.pricedOffer),raw:view(display.raw),visibleRub:editorial.quoteInvalidated?0:display.visibleRub,preparedEditorial:editorial};
+ const learned=(source as any).savedCalculationPreview?.managementLearned===true;
+ if(!learned&&(!editorial||!editorial.changed))return {...display,preparedEditorial:editorial};
+ const view=(row:any)=>({...withoutManagementCalculation(row,source),...editorial?.patch});
+ const offer=view(source);
+ return {...display,offer,enrichedOffer:view(display.enrichedOffer),normalizedEnrichedOffer:view(display.normalizedEnrichedOffer),
+  initialPublic:view(display.initialPublic),pricedOffer:view(display.pricedOffer),raw:view(display.raw),visibleRub:learned||editorial?.quoteInvalidated?0:display.visibleRub,
+  ...(learned&&!editorial?.quoteInvalidated?{sellerPricing:isSellerPricedOffer(offer),selectionRequired:hasModificationSelection(offer)}:{}),
+  preparedEditorial:editorial?{...editorial,offer}:null};
 }
 
 /** Explicit calculation/save accepts fresh editorial inputs on a detached

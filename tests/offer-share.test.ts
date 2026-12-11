@@ -41,13 +41,15 @@ test('metadata uses displayed calculation, archived client version and proxy ima
   'offer-display-data':`export const resolveOfferDisplay=async(offer,power,modification)=>{globalThis.__shareTest.queryCalls.push([power,modification]);return {offer,raw:offer,pricedOffer:offer,visibleRub:globalThis.__shareTest.visible,sellerPricing:!!globalThis.__shareTest.seller,selectionRequired:false}};`,
   'saved-offer-calculation':`export const getSavedOfferEditForEditor=async()=>null;export const getSavedOfferCalculation=async(offer,version)=>version==='11111111-1111-1111-1111-111111111111'?globalThis.__shareTest.client:null;`,
    'prepared-editorial-detail':`const empty={revision:'0',entries:{}};export const readPreparedEditorialIndex=async()=>empty,matchingDetailEditorial=()=>undefined,editorialCalculationOffer=async offer=>({offer,sourceResetPending:false,snapshot:empty});`,
-   'editorial':`export const withCatalogEditorialSnapshot=(_index,run)=>run();`,
+   // These transitive exports must link, but this metadata fixture must never
+   // read editorial storage or recalculate a source quote through them.
+   'editorial':`export const withCatalogEditorialSnapshot=(_index,run)=>run();export const applyCatalogEditorialPrice=()=>{throw Error('unexpected_editorial_repricing_in_metadata_fixture');};export const readCatalogEditorial=async()=>{throw Error('unexpected_editorial_read_in_metadata_fixture');};`,
   'prepared-saved-calculation':`export const getPreparedSavedCalculation=async()=>{throw Error('unexpected_prepared_snapshot_in_legacy_metadata');};`,
   'image-quality':`export const rankedCatalogImageUrls=()=>['https://source.example/car.jpg'];`,
   'photo-proxy-policy':`export const protectedPhotoUrl=()=>'/api/catalog/photo/test?url=car';`,
   'ai-discovery':`export const absoluteAvtocenaUrl=url=>new URL(url,'https://avtocena.com').toString();`,
   'public-showcase':`export const getSpecialOffer=async()=>null;`,
-  'showcase-model':`export const parseSpecialId=()=>null;export const specialTitle=()=>'';export const calculateSpecial=()=>({});`,
+  'showcase-model':`export const parseSpecialId=()=>null;export const specialTitle=()=>'';export const calculateSpecial=()=>({});export const defaultShowcase=()=>{throw Error('unexpected_showcase_default_in_metadata_fixture');};export const normalizeShowcase=()=>{throw Error('unexpected_showcase_normalization_in_metadata_fixture');};export const PILOT_DEALER_ID='metadata_fixture_dealer';`,
  };
  const built=await build({entryPoints:['apps/web/lib/catalog/offer-metadata.ts'],bundle:true,platform:'node',format:'cjs',write:false,packages:'external',plugins:[{name:'share-data',setup(b){b.onResolve({filter:/\//},a=>{const key=a.path.split('/').at(-1)!;return mocks[key]?{path:key,namespace:'share-test'}:null});b.onLoad({filter:/.*/,namespace:'share-test'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
  const m={exports:{} as any};new Function('require','module','exports',built.outputFiles[0].text)(require,m,m.exports);

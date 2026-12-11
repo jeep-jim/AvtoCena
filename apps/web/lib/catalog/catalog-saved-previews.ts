@@ -3,6 +3,8 @@ import {readDataJson} from '../data';
 import {withCatalogEditorialSnapshot} from './editorial';
 import {readPreparedEditorialDetail,readPreparedEditorialIndex} from './prepared-editorial-detail';
 import {getPreparedSavedCalculation,readSavedRecord} from './prepared-saved-calculation';
+import {getPreparedManagementCalculation,readPreparedManagementKnowledge} from './prepared-management-calculation';
+import type {ManagementKnowledge} from './management-knowledge';
 import {SAVED_PREVIEW_PATH,savedPreviewEntry,type readSavedPreviewIndex} from './saved-calculation-previews';
 import type {SavedCalculationPreview} from './saved-calculation-preview';
 import type {VehicleOffer} from './types';
@@ -47,7 +49,7 @@ function publicPreview(preview:SavedCalculationPreview):SavedCalculationPreview 
  const {deliveryPricingBasis:basis,currencyRate:rate,power30Precedent:power}=preview;
  // Avoid spreading stored nested objects. Never serialize the complete edit,
  // its author, notes, source identifiers, ledger lines or an archived scenario.
- return {catalogSaved:true,version:preview.version,totalRub:preview.totalRub,deliveryCity:'',
+ return {catalogSaved:true,...(preview.managementLearned?{managementLearned:true}:{}),version:preview.version,totalRub:preview.totalRub,deliveryCity:'',
   parameters:preview.parameters,depositCostIncluded:preview.depositCostIncluded,
   utilizationPowerKw:typeof preview.utilizationPowerKw==='number'?preview.utilizationPowerKw:undefined,
   deliveryPricingBasis:basis&&{subtotalRub:basis.subtotalRub,deliveryRub:basis.deliveryRub,percents:basis.percents},
@@ -57,13 +59,12 @@ function publicPreview(preview:SavedCalculationPreview):SavedCalculationPreview 
    ?{kw:power.kw,method:power.method,certified:false,requiresConfirmation:true}:undefined};
 }
 
-async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnType<typeof readPreparedEditorialIndex>>):Promise<Entry|null>{
+async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnType<typeof readPreparedEditorialIndex>>,knowledge:ManagementKnowledge):Promise<Entry|null>{
  const {id,market,sourceGroup,preparedCut}=scope;
  const record=await readSavedRecord(id);
- if(!record?.calculation||record.offerId!==id)return null;
  const hint=index.entries[id],barrier=index.editRevisions?.[id];
- if(barrier&&(record.identity!==barrier.identity||record.version!==barrier.version||(record.editRevision??0)!==barrier.revision))return null;
- if(hint&&(record.identity!==hint.identity||record.version!==hint.preview?.version))return null;
+ if(barrier&&(!record||record.identity!==barrier.identity||record.version!==barrier.version||(record.editRevision??0)!==barrier.revision))return null;
+ if(hint&&(!record||record.identity!==hint.identity||record.version!==hint.preview?.version))return null;
  // No generic offer lookup here: it may consult a supplier, a different
  // market or an unrelated current generation. Use the exact card's cut.
  const local=await readers[sourceGroup](id,'',preparedCut);
@@ -72,6 +73,14 @@ async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnTyp
    hint&&(hint.sourceId!==source.sourceId||hint.sourceOfferId!==source.sourceOfferId))return null;
  const view=await readPreparedEditorialDetail(source,snapshot);
  if(!view||view.hidden||view.sourceResetPending)return null;
+ if(!record){
+  const learned=await getPreparedManagementCalculation(source,view.offer,'',knowledge);
+  local?.assertCurrent();
+  return learned?{market,sourceGroup,preparedCut,preview:publicPreview(learned.preview)}:null;
+ }
+ // Any explicit edit, including a partial draft, remains authoritative over
+ // model defaults. A stale saved ledger must not revive a learned quote.
+ if(!record.calculation||record.offerId!==id)return null;
  const saved=await getPreparedSavedCalculation(view.offer,'',true,record);
  local?.assertCurrent();
  if(!saved?.calculation)return null;
@@ -82,10 +91,11 @@ async function resolvePreview(scope:Scope,index:Index,snapshot:Awaited<ReturnTyp
 async function readBatch(scopes:Scope[]){
  const result=new Map<string,Entry|null>();
  if(!scopes.length)return result;
- const index=await readIndex();
+ const [index,knowledge]=await Promise.all([readIndex(),readPreparedManagementKnowledge()]);
+ const hasKnowledge=Object.keys(knowledge.models).length>0;
  const pending=scopes.filter(scope=>{
   const hint=index.entries[scope.id];
-  if(hint?hint.market===scope.market:Object.hasOwn(index.editRevisions||{},scope.id))return true;
+  if((hint?hint.market===scope.market:Object.hasOwn(index.editRevisions||{},scope.id))||hasKnowledge)return true;
   result.set(key(scope),null);return false;
  });
  if(!pending.length)return result;
@@ -94,7 +104,7 @@ async function readBatch(scopes:Scope[]){
  await withCatalogEditorialSnapshot(snapshot,()=>Promise.all(Array.from({length:Math.min(4,pending.length)},async()=>{
   while(cursor<pending.length){
    const scope=pending[cursor++];
-   try{result.set(key(scope),await resolvePreview(scope,index,snapshot));}
+   try{result.set(key(scope),await resolvePreview(scope,index,snapshot,knowledge));}
    catch{/* Omit only this key on transient errors; keep the last price on refresh. */}
   }
  })));

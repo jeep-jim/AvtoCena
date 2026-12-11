@@ -39,7 +39,7 @@ export const savedFixtureKey=(id:string)=>'offer-calculations/'+createHash('sha2
 /** Actual save route, storage CAS, snapshot reader and leaf/metadata wiring.
  * Authentication, current source and explicit customs computation use a small
  * synthetic fixture; no production inventory, network or credentials. */
-export async function createPreparedSavedFixture(){
+export async function createPreparedSavedFixture({realKnowledge=false,realPricing=false}={}){
  const root=process.cwd(),artifacts=path.join(root,'artifacts');await fs.mkdir(artifacts,{recursive:true});
  const directory=await fs.mkdtemp(path.join(artifacts,'prepared-saved-runtime-'));
  await fs.mkdir(path.join(directory,'data'));
@@ -64,6 +64,8 @@ export async function createPreparedSavedFixture(){
   '@/lib/catalog/specification-translation-storage':'export const translatedSpecificationGroups=async groups=>groups;',
   '@/lib/dealers/resolve-browsing-context':'export const resolveDealerBrowsingContext=async()=>null,browsingContextFromShowcase=()=>null;',
  };
+ if(realKnowledge)delete sources['@/lib/catalog/management-knowledge'];
+ if(realPricing)delete sources['@/lib/catalog/offer-display-data'];
  const entry=path.join(directory,'entry.ts'),outfile=path.join(directory,'server.cjs');
  await fs.writeFile(entry,`export {POST} from ${actual('apps/web/app/api/catalog/offer/[id]/save/route.ts')};
  export {POST as EDITORIAL_POST} from ${actual('apps/web/app/api/catalog/offer/[id]/editorial/route.ts')};
@@ -74,6 +76,10 @@ export async function createPreparedSavedFixture(){
  export {publishSavedCalculationPreview,invalidateSavedCalculationPreview} from ${actual('apps/web/lib/catalog/saved-calculation-previews.ts')};
  export {readPreparedEditorialDetail} from ${actual('apps/web/lib/catalog/prepared-editorial-detail.ts')};
  export {getJsonStorage} from ${actual('apps/web/lib/data.ts')};
+ export {GET as CATALOG_PREVIEWS} from ${actual('apps/web/app/api/catalog/saved-previews/route.ts')};
+ export {readLocalEuropeOffer,searchLocalEurope,resetLocalEuropeReaderForTests} from ${actual('apps/web/lib/catalog/europe-local-reader.ts')};
+ export {getPreparedManagementCalculation} from ${actual('apps/web/lib/catalog/prepared-management-calculation.ts')};
+ export {readManagementKnowledge,managementParameters} from ${actual('apps/web/lib/catalog/management-knowledge.ts')};
  export {fixtureOfferPage} from ${JSON.stringify(page)};export {default as layout} from ${JSON.stringify(layout)};
  export {generateOfferMetadata} from ${actual('apps/web/lib/catalog/offer-metadata.ts')};`);
  const cache=require('react').cache;require('react').cache=(fn:any)=>fn;
@@ -81,8 +87,8 @@ export async function createPreparedSavedFixture(){
   await build({entryPoints:[entry],outfile,platform:'node',format:'cjs',bundle:true,packages:'external',jsx:'automatic',tsconfig:path.join(root,'apps/web/tsconfig.json'),loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'prepared-saved-boundaries',setup(b){
    b.onResolve({filter:/.*/},args=>{
     if(sources[args.path])return {path:args.path,namespace:'fixture'};
-    if(['./offer-page-data','./offer-display-data'].includes(args.path))return {path:'@/lib/catalog/'+args.path.slice(2),namespace:'fixture'};
-    if(/(?:^|\/)customs-pricing$/.test(args.path))return {path:'fixture-pricing',namespace:'fixture'};
+    if(['./offer-page-data','./offer-display-data'].includes(args.path)&&sources['@/lib/catalog/'+args.path.slice(2)])return {path:'@/lib/catalog/'+args.path.slice(2),namespace:'fixture'};
+    if(!realPricing&&/(?:^|\/)customs-pricing$/.test(args.path))return {path:'fixture-pricing',namespace:'fixture'};
    });
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='fixture-pricing'?`export * from ${actual('apps/web/lib/catalog/customs-pricing.ts')};import {applyCatalogEditorialPrice,readCatalogEditorial} from ${actual('apps/web/lib/catalog/editorial.ts')};export const calculateOfferWithCustomerParametersDetailed=async(offer,parameters)=>globalThis.__preparedSavedFixture.calculate(applyCatalogEditorialPrice(offer,await readCatalogEditorial()),parameters);`:sources[args.path],loader:'tsx',resolveDir:root}));
    b.onLoad({filter:/page\.tsx$/},async args=>args.path===page?{contents:await fs.readFile(page,'utf8')+'\nexport {OfferPageContent as fixtureOfferPage};',loader:'tsx',resolveDir:path.dirname(page)}:undefined);

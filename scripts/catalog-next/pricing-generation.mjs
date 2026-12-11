@@ -9,6 +9,7 @@ import {getDataRoot, getJsonStorage} from '../../apps/web/lib/data.ts';
 import {withCatalogFxBatch, verifyCatalogFxReadback} from '../../apps/web/lib/catalog/rates.ts';
 import {withCatalogEditorialSnapshot, readCatalogEditorialFresh} from '../../apps/web/lib/catalog/editorial.ts';
 import {readCalculationIndex} from '../../apps/web/lib/encyclopedia/calculation-index.ts';
+import {readManagementKnowledge,MANAGEMENT_KNOWLEDGE_PATH} from '../../apps/web/lib/catalog/management-knowledge.ts';
 import {DELIVERY_TARIFF_VERSION, quoteCityDelivery} from '../../apps/web/lib/catalog/city-delivery.ts';
 import {buildChinaQueryIndex} from './query-index.mjs';
 import {createChinaQuerySemantics} from './query-semantics.mjs';
@@ -45,6 +46,7 @@ async function verifyContext(context) {
     path.resolve(getDataRoot()) === path.join(process.cwd(), 'data') && await fs.realpath(process.cwd()) === process.cwd(), 'local_context');
   const expected = new Set(['data/markets/markets.json', 'data/fees/exchange-rates.json', 'data/catalog-editorial/current.json',
     'data/catalog/china-cny-prices/current.json', 'data/knowledge/encyclopedia/calculation-v1.json']);
+  if(receipt.files.some(file=>file.file==='data/'+MANAGEMENT_KNOWLEDGE_PATH))expected.add('data/'+MANAGEMENT_KNOWLEDGE_PATH);
   need(receipt.files.length === expected.size && receipt.files.every(file => expected.delete(file.file)) && expected.size === 0,
     'context_files');
   for (const file of receipt.files) {
@@ -86,6 +88,8 @@ export async function buildChinaPricingGeneration({source, context, fxBatch, sem
   const sourceSeal = pricingDigest(source.manifest), contextSeal = context.receiptSha256;
   const expectedSourceRows = source.reconciliation.sourceRows;
   const editorial = await readCatalogEditorialFresh(), encyclopedia = readCalculationIndex();
+  const management=context.receipt.files.some(file=>file.file==='data/'+MANAGEMENT_KNOWLEDGE_PATH)
+    ?await readManagementKnowledge(true):{version:1,revision:'empty',models:{}};
   need(encyclopedia?.digest === context.receipt.encyclopedia.digest &&
     pricingDigest(editorial) === context.receipt.files.find(file => file.file === 'data/catalog-editorial/current.json').sha256, 'runtime_inputs');
   await fs.mkdir(outputDirectory, {mode: 0o700});
@@ -180,7 +184,7 @@ export async function buildChinaPricingGeneration({source, context, fxBatch, sem
         if (decision.reason) {
           counts.excludedRows++; counts.excluded[decision.reason] = (counts.excluded[decision.reason] || 0) + 1;
           await dispositions.writeFile(JSON.stringify({...disposition, decision: 'excluded', reason: decision.reason}) + '\n');
-        } else pending.push({disposition, calculating: await prepareChinaCalculation(decision.offer)});
+        } else pending.push({disposition, calculating: await prepareChinaCalculation(decision.offer,management)});
         if (pending.length >= BATCH_ROWS) await flush();
         else if (counts.sourceRows % 1000 === 0) { db.exec('COMMIT; BEGIN;'); await checkInputs(); }
       }

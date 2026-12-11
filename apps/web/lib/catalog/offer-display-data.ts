@@ -1,4 +1,5 @@
 import {preparedEditorialDisplay} from './prepared-editorial-detail';
+import {preparedManagementVisibleRub} from './prepared-management-calculation';
 import {europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
 import {georgiaLocalOfferGuard,PreparedGeorgiaUnavailable} from './georgia-local-reader';
 import {greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
@@ -52,7 +53,7 @@ export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeReq
   const europePrepared=europeLocalOfferGuard(storedOffer);
   if(europePrepared&&!(safeRequestedPowerHp||modificationId)){
     europePrepared();
-    const raw=publicOffer(storedOffer),visibleRub=catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
+    const raw=publicOffer(storedOffer),visibleRub=preparedManagementVisibleRub(storedOffer)||catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
     if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedEuropeUnavailable('saved_price');
     return preparedEditorialDisplay(storedOffer,{offer:storedOffer,sellerPricing:pending,selectionRequired:pending&&hasModificationSelection(storedOffer),selectedModification:null,enrichedOffer:storedOffer,
       normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub});
@@ -66,7 +67,7 @@ export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeReq
   const uaePrepared=uaeLocalOfferGuard(storedOffer);
   if(uaePrepared&&!(safeRequestedPowerHp||modificationId)){
     uaePrepared();
-    const raw=publicOffer(storedOffer),visibleRub=catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
+    const raw=publicOffer(storedOffer),visibleRub=preparedManagementVisibleRub(storedOffer)||catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
     if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedUaeUnavailable('saved_price');
     return preparedEditorialDisplay(storedOffer,{offer:storedOffer,sellerPricing:pending,selectionRequired:pending&&hasModificationSelection(storedOffer),selectedModification:null,enrichedOffer:storedOffer,
       normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub});
@@ -80,7 +81,7 @@ export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeReq
   const korean=koreaLocalOfferGuard(storedOffer);
   if(korean&&!(safeRequestedPowerHp||modificationId)){
     korean();
-    const raw=publicOffer(storedOffer),visibleRub=catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
+    const raw=publicOffer(storedOffer),visibleRub=preparedManagementVisibleRub(storedOffer)||catalogOfferVisibleRub(raw),pending=!(Number(storedOffer.totalRub)>0);
     if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedKoreaUnavailable('saved_price');
     return preparedEditorialDisplay(storedOffer,{offer:storedOffer,sellerPricing:pending,selectionRequired:pending&&hasModificationSelection(storedOffer),selectedModification:null,enrichedOffer:storedOffer,
       normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub});
@@ -94,7 +95,7 @@ export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeReq
   const prepared=preparedChinaOfferGuard(storedOffer);
   if(prepared){
     if(safeRequestedPowerHp||modificationId)throw new PreparedChinaFixtureUnavailable();
-    const raw=publicOffer(storedOffer), visibleRub=catalogOfferVisibleRub(raw);
+    const raw=publicOffer(storedOffer), visibleRub=preparedManagementVisibleRub(storedOffer)||catalogOfferVisibleRub(raw);
     const pending=!!chinaLocalOfferGuard(storedOffer)&&!(Number(storedOffer.totalRub)>0);
     if(!pending&&(!visibleRub||visibleRub!==storedOffer.totalRub))throw new PreparedChinaFixtureUnavailable();
     await prepared();

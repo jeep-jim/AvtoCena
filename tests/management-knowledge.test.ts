@@ -1,7 +1,7 @@
 import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {LocalJsonStorage} from '../apps/web/lib/data';
-import {managementParameters,managementDraft,rememberManagementCalculation,readManagementKnowledge,MANAGEMENT_KNOWLEDGE_PATH,attachManagementKnowledge} from '../apps/web/lib/catalog/management-knowledge';
+import {managementParameters,managementDraft,rememberManagementCalculation,readManagementKnowledge,MANAGEMENT_KNOWLEDGE_PATH,attachManagementKnowledge,managementCorrections,managementKnowledgeOffer,managementSavedDraft,encyclopediaWithManagement,managementModelKey} from '../apps/web/lib/catalog/management-knowledge';
 import {modelKey} from '../apps/web/lib/encyclopedia/calculation-index';
 import {offerPrecedentParameterDraft} from '../apps/web/lib/catalog/power30-precedent';
 import {calculateOfferWithCustomerParametersDetailed} from '../apps/web/lib/catalog/customs-pricing';
@@ -159,4 +159,100 @@ test('one-year encyclopedia read preserves matching facts without processing oth
  assert.equal(record.variants[0].powerHp,undefined,'reading never modifies stored records');
  const expensive:any={id:'unrequested',year:2000,get fuel(){throw Error('unrequested year processed');}};
  assert.deepEqual(encyclopediaWithManagement({...record,variants:[...record.variants,expensive]},index,2025).variants,all.variants.filter(v=>v.year===2025));
+});
+
+const placeholderMechanics={fuel:'hybrid',engineCc:1497};
+const placeholderRecipient=(make:any,model:any)=>({id:'recipient',market:'europe',make,model,year:2025,...placeholderMechanics});
+function placeholderKnowledge(make:any,model:any,factPatch:any={}){
+ const key=managementModelKey(make,model),offerId=factPatch.offerId||'foreign-card';
+ const fact={offerId,key,year:2025,version:'synthetic-save',savedAt:'2026-12-11T01:00:00Z',savedBy:'fixture',
+  values:{...placeholderMechanics,power30MinKw:45},previousValues:[{...placeholderMechanics,power30MinKw:20}],...factPatch};
+ return {version:1,revision:'synthetic-index',models:{[key]:{[offerId]:fact}}} as any;
+}
+
+test('placeholder identities cannot inherit or correct unrelated card power across matching mechanics',()=>{
+ const names:any[]=['Other','Others','etc','etc.','ｅｔｃ．','Unknown','Ｕｎｋｎｏｗｎ',' Ｏｔｈｅｒｓ ','UNBEKANNT','UEBRIGE  (SIEHE TYP)','N/A','Неизвестно','ПРОЧИЕ','—','',null,undefined];
+ for(const name of names)for(const [make,model] of [[name,name],[name,'Yaris Cross'],['Toyota',name]]){
+  const target=placeholderRecipient(make,model),before=JSON.stringify(target);
+  const knowledge=placeholderKnowledge(make,model),knowledgeBefore=JSON.stringify(knowledge);
+  assert.deepEqual(managementParameters(target,knowledge),{},JSON.stringify([make,model]));
+  assert.deepEqual(managementCorrections({...target,power30MinKw:20},knowledge),{});
+  assert.equal((managementKnowledgeOffer(target,knowledge) as any).operational?.managementKnowledge,undefined);
+  assert.equal(JSON.stringify(target),before);assert.equal(JSON.stringify(knowledge),knowledgeBefore);
+ }
+});
+
+test('placeholder encyclopedia views preserve own variants and exclude unrelated staff contributions',()=>{
+ const own={id:'own',year:2025,...placeholderMechanics,power30MinKw:20,status:'verified',manualEditedAt:'2026-12-10T01:00:00Z'};
+ const otherYear={...own,id:'older',year:2024,power30MinKw:30};
+ const record:any={id:'unknown-model',make:'Other',model:'Other',variants:[own,otherYear]},before=JSON.stringify(record);
+ const knowledge=placeholderKnowledge('Other','Other');
+ assert.deepEqual(encyclopediaWithManagement(record,knowledge).variants,[own,otherYear]);
+ assert.deepEqual(encyclopediaWithManagement(record,knowledge,2025).variants,[own]);
+ assert.deepEqual(encyclopediaWithManagement({...record,variants:[]},knowledge).variants,[]);
+ assert.equal(JSON.stringify(record),before);
+});
+
+test('placeholder own saved drafts and editorial fields survive unrelated canonical knowledge',()=>{
+ const target=placeholderRecipient('Other','Other'),knowledge=placeholderKnowledge('Other','Other',{offerId:'encyclopedia:unrelated:variant'});
+ const draft={year:'2025',fuel:'hybrid',engineCc:'1497',powerHp:'98',hybridKind:'other_hybrid',icePowerKw:'72',power30MinKw:'20',deliveryCity:'Новокузнецк'},before=JSON.stringify(draft);
+ assert.deepEqual(managementSavedDraft(target,draft,'2026-12-10T00:00:00Z',knowledge),draft);
+ const edited={...target,power30MinKw:55,editorialSpecifications:{power30MinKw:'55'}};
+ const viewed:any=managementKnowledgeOffer(edited,knowledge);
+ assert.equal(viewed.power30MinKw,55);assert.deepEqual(viewed.editorialSpecifications,{power30MinKw:'55'});
+ assert.equal(viewed.operational?.managementKnowledge,undefined);
+ assert.equal(managementDraft(viewed,{...draft,power30MinKw:'55'}).power30MinKw,'55');
+ assert.equal(JSON.stringify(draft),before);
+});
+
+test('placeholder canonical corrections remain bound to their exact target offer',()=>{
+ const target=placeholderRecipient('Other','Other');
+ const knowledge=placeholderKnowledge('Other','Other',{offerId:'encyclopedia:linked:variant',targetOfferId:target.id});
+ assert.equal(managementParameters(target,knowledge).power30MinKw,45);
+ assert.equal(managementCorrections({...target,power30MinKw:20},knowledge).power30MinKw,45);
+ assert.equal(managementSavedDraft(target,{year:'2025',fuel:'hybrid',engineCc:'1497',powerHp:'98',hybridKind:'other_hybrid',icePowerKw:'72',power30MinKw:'20'},'2026-12-10T00:00:00Z',knowledge).power30MinKw,'45');
+ assert.deepEqual(managementParameters({...target,id:'unrelated-recipient'},knowledge),{});
+ assert.deepEqual(managementCorrections({...target,id:'unrelated-recipient',power30MinKw:20},knowledge),{});
+ assert.deepEqual(managementParameters({...target,power30MinKw:55,editorialSpecifications:{power30MinKw:'55'}},knowledge),{});
+ const foreign=placeholderKnowledge('Other','Other',{offerId:'encyclopedia:foreign:variant',targetOfferId:'another-card'});
+ assert.deepEqual(managementParameters(target,foreign),{});
+ const noncanonical=placeholderKnowledge('Other','Other',{targetOfferId:target.id});
+ assert.deepEqual(managementParameters(target,noncanonical),{});
+});
+
+test('placeholder linked encyclopedia variant follows only its originating card',()=>{
+ const own=placeholderKnowledge('Other','Other',{offerId:'own-card'}),foreign=placeholderKnowledge('Other','Other',{offerId:'foreign-card',values:{...placeholderMechanics,power30MinKw:60}});
+ own.models['other:other']={...own.models['other:other'],...foreign.models['other:other']};
+ const variant={id:'own-variant',managementOfferId:'own-card',year:2025,...placeholderMechanics,power30MinKw:20};
+ const record:any={id:'linked-model',make:'Other',model:'Other',variants:[variant]},before=JSON.stringify(record);
+ const viewed=encyclopediaWithManagement(record,own);
+ assert.equal(viewed.variants.length,1);assert.equal(viewed.variants[0].power30MinKw,45);
+ assert.deepEqual(encyclopediaWithManagement({...record,variants:[{...variant,managementOfferId:'unrelated-card'}]},own).variants,[{...variant,managementOfferId:'unrelated-card'}]);
+ assert.equal(JSON.stringify(record),before);
+});
+
+test('known Toyota identities retain compatible cross-card knowledge without a directory whitelist',()=>{
+ for(const [make,model] of [['Toyota','Yaris Cross'],['Synthetic independent maker','Unlisted fixture model']]){
+  const target=placeholderRecipient(make,model),knowledge=placeholderKnowledge(make,model);
+  assert.equal(managementParameters(target,knowledge).power30MinKw,45);
+  assert.equal(managementCorrections({...target,power30MinKw:20},knowledge).power30MinKw,45);
+ }
+});
+
+test('placeholder direct management save keeps its original key and immutable history',async()=>{
+ const map=new Map<string,any>();
+ const read=mock.method(LocalJsonStorage.prototype,'readJsonWithMeta',async(key:string,fallback:any)=>({found:map.has(key),value:structuredClone(map.get(key)??fallback)}));
+ const write=mock.method(LocalJsonStorage.prototype,'writeJson',async(key:string,value:any)=>{assert.ok(key.startsWith('knowledge/management-vehicle-parameters/'));map.set(key,structuredClone(value));});
+ try{
+  const own:any={...placeholderRecipient('Other','Other'),id:'own-card'};
+  const record={version:'placeholder-own-save',savedAt:'2026-12-11T01:00:00Z',savedBy:'fixture',draft:{year:'2025',fuel:'hybrid',engineCc:'1497',powerHp:'98',hybridKind:'other_hybrid',icePowerKw:'72',power30MinKw:'55'}};
+  await rememberManagementCalculation(own,record);
+  const current=await readManagementKnowledge(true),key=managementModelKey(own.make,own.model);
+  assert.equal(key,'other:other');assert.equal(current.models[key]['own-card'].values.power30MinKw,55);
+  assert.equal(map.size,2);assert.equal([...map.keys()].filter(key=>key.includes('/history/')).length,1);
+  const archived=JSON.stringify([...map.entries()].find(([key])=>key.includes('/history/'))![1]);
+  assert.deepEqual(managementParameters({...own,id:'different-card'},current),{});
+  assert.equal(JSON.stringify([...map.entries()].find(([key])=>key.includes('/history/'))![1]),archived);
+  assert.equal(own.power30MinKw,undefined);assert.equal(record.draft.power30MinKw,'55');
+ }finally{read.mock.restore();write.mock.restore();}
 });

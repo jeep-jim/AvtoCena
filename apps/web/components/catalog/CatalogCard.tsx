@@ -14,6 +14,7 @@ import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
 import {offerCardPath,preparedEuropeCardContext,preparedChinaCardContext,preparedGreenCardContext,preparedGeorgiaCardContext,preparedKoreaCardContext,preparedUaeCardContext} from "@/lib/catalog/offer-url";
 import {useSelectedCity} from "../../lib/location/selected-city";
 import {useSavedCalculationPreview} from "./useSavedCalculationPreview";
+import {withoutManagementCalculation} from "../../lib/catalog/management-calculation-view";
 import {isCatalogSavedPreview,offerWithSavedPreview,savedCalculationPreviewRub} from "../../lib/catalog/saved-calculation-preview";
 import { isGreenCornerOffer } from "../../lib/catalog/green-corner-contract";
 import { CatalogCover } from "./CatalogCover";
@@ -82,9 +83,9 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   deliveryCity=deliveryCity??selectedCity;
   const candidatePreview = useSavedCalculationPreview(offer,true);
   const savedPreview = isCatalogSavedPreview(candidatePreview) ? candidatePreview
-    : greenCut||georgiaCut ? offer.savedCalculationPreview
+    : greenCut||georgiaCut ? (offer.savedCalculationPreview?.managementLearned?undefined:offer.savedCalculationPreview)
     : !cut&&!europeCut && savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
-  offer = {...offer,savedCalculationPreview:savedPreview};
+  offer = {...(selection?withoutManagementCalculation(offer):offer),savedCalculationPreview:savedPreview};
   const selectionRequired = !retro && !savedPreview && hasModificationSelection(offer);
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
   const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : europeCut || greenCut || georgiaCut || selectionRequired || sellerPricing ? offer : normalizeVehicleOfferSpecs(offer);

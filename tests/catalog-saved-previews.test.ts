@@ -6,6 +6,7 @@ import {getJsonStorage} from '../apps/web/lib/data';
 import {attachCatalogPreviewGroups,attachCatalogSavedPreviews} from '../apps/web/lib/catalog/catalog-saved-previews';
 import {GET} from '../apps/web/app/api/catalog/saved-previews/route';
 import {savedCalculationContext,savedOfferIdentity} from '../apps/web/lib/catalog/saved-offer-calculation';
+import {MANAGEMENT_KNOWLEDGE_PATH} from '../apps/web/lib/catalog/management-knowledge';
 import {SAVED_PREVIEW_PATH,savedPreviewEntry} from '../apps/web/lib/catalog/saved-calculation-previews';
 import {priceCardForCity} from '../apps/web/lib/catalog/card-city-delivery';
 import {validateCustomerParameters} from '../apps/web/lib/catalog/customer-parameters';
@@ -95,7 +96,8 @@ test('six prepared catalogs use the same saved ledger in listings and refreshes 
  assert.equal(reads.filter(key=>key===SAVED_PREVIEW_PATH).length,1);
  assert.equal(reads.filter(key=>key==='catalog-editorial/current.json').length,1);
  assert.equal(reads.filter(key=>key.startsWith('offer-calculations/')).length,6);
- assert.equal(reads.length,8);
+ assert.equal(reads.filter(key=>key===MANAGEMENT_KNOWLEDGE_PATH).length,1);
+ assert.equal(reads.length,9);
  for(const [i,{lane,card,offer,context}] of cards.entries()){
   const [shown]=groups[i],preview=shown.catalogSavedPreview;
   assert.equal(preview?.catalogSaved,true,lane);
@@ -129,16 +131,16 @@ test('six prepared catalogs use the same saved ledger in listings and refreshes 
  assert.deepEqual(counters,{network:0,writes:0});
 });
 
-test('an empty catalog batch reads only its index, malformed scopes are rejected and outages permit a retry',async t=>{
+test('an empty catalog batch reads only its two small indexes, malformed scopes are rejected and outages permit a retry',async t=>{
  const {records,reads}=store(t),cut='gen_europe_1_1';
  const cards=Array.from({length:48},(_,i)=>({market:'europe',id:i.toString(16).padStart(24,'0'),preparedEuropeSelection:{version:1,generationId:cut}}));
  const checked=await attachCatalogSavedPreviews(cards);
  assert(checked.every((card:any)=>card.catalogSavedPreview===null));
- assert.deepEqual(reads,[SAVED_PREVIEW_PATH]);
+ assert.deepEqual(reads,[SAVED_PREVIEW_PATH,MANAGEMENT_KNOWLEDGE_PATH]);
  await attachCatalogSavedPreviews([]);await attachCatalogSavedPreviews([{market:'japan',id:'ajes-stats-123'}]);
  for(const [market,id] of [['europe','ajes-stats-123'],['china',cards[0].id],['japan','green-123'],['','green-123']])
   assert.equal((await request(market,cut,id)).status,400);
- assert.deepEqual(reads,[SAVED_PREVIEW_PATH]);
+ assert.deepEqual(reads,[SAVED_PREVIEW_PATH,MANAGEMENT_KNOWLEDGE_PATH]);
  records.set(SAVED_PREVIEW_PATH,new Error('private outage'));
  const [card]:any[]=await attachCatalogSavedPreviews(cards);
  assert.equal(card.catalogSavedPreviewPending,true);assert.equal(card.catalogSavedPreview,undefined);

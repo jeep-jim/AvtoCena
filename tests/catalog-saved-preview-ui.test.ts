@@ -113,6 +113,26 @@ test("a manual price supersedes frozen tables exactly once, and a missing or inv
  }
 });
 
+test("retracted learned previews cannot restore frozen totals, city prices or power on catalog cards",async t=>{
+ const render=await renderer(t);
+ for(const lane of lanes.filter(lane=>lane!=="japan")){
+  const base=fixture(lane,"Новокузнецк"),own=base.catalogSavedPreview;
+  const frozen={...own,managementLearned:true,catalogSaved:undefined,totalRub:7654321,
+   parameters:{...own.parameters,power30MinKw:10},managementSource:{fields:["power30MinKw"],values:{}}};
+  const offer={...base,power30MinKw:10,savedCalculationPreview:frozen,catalogSavedPreview:null,totalRub:7654321,
+   publicVisibleRub:7654321,calculationStatus:"ready",catalogPricingMode:undefined,sellerPriceRub:undefined};
+  const original=structuredClone(offer);
+  for(const view of ["grid","list"]){
+   const {text}=render(offer,view);
+   assert.ok(text.includes("2250000₽"),lane+" restores only the recipient's seller amount");
+   assert.doesNotMatch(text,/7654321₽|2345678₽|1234567₽|10кВт/);
+   const quoted=render({...offer,catalogSavedPreview:own},view);
+   assert.ok(quoted.text.includes(Math.round(savedFixtureCalculation(base,{...parameters,deliveryCity:"Новокузнецк"}).totalRub)+"₽"),lane+" keeps a current own saved scenario");
+  }
+  assert.deepEqual(offer,original,lane+" does not mutate the frozen generation");
+ }
+});
+
 test("browser refresh is bound to market, source, cut and latest request; SSR and pinned favourites stay quiet",async t=>{
  const listeners:Function[]=[],updates:any[]=[],requests:URL[]=[];
  const runtime={
@@ -142,12 +162,14 @@ test("browser refresh is bound to market, source, cut and latest request; SSR an
  };
  const flush=()=>new Promise(resolve=>setTimeout(resolve,10));
  assert.equal(usePreview(row,true),row.catalogSavedPreview);
+ const sibling={...row,id:'green-900002'};
+ assert.equal(usePreview(sibling,true),sibling.catalogSavedPreview);
  const pinned={...row,catalogSavedPreview:undefined};
  assert.equal(usePreview(pinned),row.savedCalculationPreview);
  await flush();assert.equal(requests.length,0);
- invalidate(row.id);await flush();
+ invalidate('edited-donor-in-another-market');await flush();
  assert.equal(requests.length,1);
- assert.deepEqual(Object.fromEntries(requests[0].searchParams),{mode:"catalog",market:"japan",preparedCut:cut,ids:row.id});
+ assert.deepEqual(Object.fromEntries(requests[0].searchParams),{mode:"catalog",market:"japan",preparedCut:cut,ids:row.id+','+sibling.id});
  response=valid;invalidate(row.id);await flush();
  assert.equal(updates.length,1);assert.equal(updates[0].preview.version,"latest");
  resolveOld(null);await flush();assert.equal(updates.length,1,"late deletion cannot clear a more recent save");
@@ -168,8 +190,16 @@ test("browser refresh is bound to market, source, cut and latest request; SSR an
  assert.equal(requests.length,before+2,"retry an omitted server result only once");
  const related={...fixture("georgia",""),catalogSavedPreview:undefined};
  usePreview(related,true);await flush();
- assert.equal(requests.length,before+2,"missing metadata on a prepared snapshot does not start a request");
+ assert.equal(requests.length,before+3,"a recipient mounted after a model-knowledge save refreshes even without an own edit");
  usePreview({...related,catalogSavedPreviewPending:true},true);await flush();
- assert.equal(requests.length,before+3,"immutable recommendations fetch their saved overlay in one client batch");
+ assert.equal(requests.length,before+4,"immutable recommendations fetch their saved overlay in one client batch");
  assert.equal(requests.at(-1)?.searchParams.get("preparedCut"),related.preparedGeorgiaSelection.generationId);
+ for(const stop of listeners.splice(0))stop();
+ const learned={...fixture("europe",""),catalogSavedPreview:null,savedCalculationPreview:{...valid.preview,managementLearned:true}};
+ globals.fetch=async()=>({ok:true,json:async()=>({previews:{[learned.id]:null}})});
+ assert.equal(usePreview(learned,true),undefined,"SSR explicit absence cannot restore frozen learned knowledge");
+ await flush();
+ assert.equal(updates.at(-1)?.owner,learned);
+ assert.equal(updates.at(-1)?.preview,undefined,"a null refresh clears learned knowledge instead of restoring its frozen preview");
+ assert.equal(usePreview(learned),learned.savedCalculationPreview,"pinned immutable favourite snapshots retain their own scenario");
 });

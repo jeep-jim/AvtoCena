@@ -1,3 +1,4 @@
+import {getPreparedManagementCalculation} from '@/lib/catalog/prepared-management-calculation';
 import {readPreparedEditorialIndex,matchingDetailEditorial,editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import {preparedEuropeDetailPresentation} from '@/lib/catalog/prepared-europe-detail-city';
 import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy';
@@ -247,12 +248,14 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const preparedEditorial=display.preparedEditorial;
   if(preparedEditorial?.hidden&&!editorialPreview)return <UnavailableOffer offer={unavailableOfferRecord(storedOffer)} />;
   const savedCalculation=detail.prepared?await getPreparedSavedCalculation(display.offer,query.city??storedOffer.deliveryCity??'',!preparedEditorial?.sourceResetPending):await withCatalogEditorialSnapshot(editorialIndex,()=>getSavedOfferEditForEditor(storedOffer));
+  const learnedScenario=detail.prepared&&!savedCalculation&&!preparedEditorial?.quoteInvalidated&&!clientScenario&&!query.estimate
+    ?await withCatalogEditorialSnapshot(editorialIndex,()=>getPreparedManagementCalculation(storedOffer,display.offer,query.city??storedOffer.deliveryCity??'')).catch(()=>null):null;
   const sharedScenario = query.estimate ? await withCatalogEditorialSnapshot(editorialIndex,()=>sharedOfferScenario(storedOffer,query.estimate!)) : null;
   // The last saved edit belongs to the vehicle, independently of shared scenarios.
   const savedByName = isCrmRole(currentUser?.role) && savedCalculation
     ? savedCalculation.savedByName || (await readCrmUsers()).find(user=>user.id===savedCalculation.savedBy)?.displayName || "Сотрудник"
     : undefined;
-  const initialScenario = sharedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : !preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&storedOffer.market==='georgia'?georgiaPreparedInitialScenario(display.raw):!preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
+  const initialScenario = sharedScenario || learnedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : !preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&storedOffer.market==='georgia'?georgiaPreparedInitialScenario(display.raw):!preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
   const {offer,sellerPricing,selectionRequired,selectedModification,enrichedOffer,normalizedEnrichedOffer,initialPublic,pricedOffer,raw} = display;
   const retro=isRetroOffer(offer);
   const sourceUrl = enrichedOffer.market === "japan" && !isGreenCornerOffer(enrichedOffer)
@@ -283,11 +286,11 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const structuredContext={totalRub:sellerPricing&&!savedCalculation&&!initialScenario?null:displayedRub||null,
     parameters:initialScenario?.draft||savedCalculation?.draft,
     ...(detail.prepared?{url:absoluteAvtocenaUrl(offerCardPath(raw))}:{})};
-  const greenStructuredData = preparedGreen&&!preparedEditorial?.changed&&!savedCalculation ? preparedGreenStructuredData(storedOffer)
+  const greenStructuredData = preparedGreen&&!preparedEditorial?.changed&&!savedCalculation&&!learnedScenario ? preparedGreenStructuredData(storedOffer)
     : isGreenCornerOffer(storedOffer) && greenLocalRuntimeConfigured() ? offerStructuredData(raw, {
       ...structuredContext,
     }) : null;
-  const georgiaStructuredData = preparedGeorgia&&!preparedEditorial?.changed&&!savedCalculation ? preparedGeorgiaStructuredData(storedOffer)
+  const georgiaStructuredData = preparedGeorgia&&!preparedEditorial?.changed&&!savedCalculation&&!learnedScenario ? preparedGeorgiaStructuredData(storedOffer)
     : storedOffer.market === 'georgia' && georgiaLocalRuntimeConfigured() ? offerStructuredData(raw, {
       ...structuredContext,
     }) : null;

@@ -1,3 +1,5 @@
+import {managementFactValues} from '../../apps/web/lib/catalog/management-knowledge.ts';
+import {prepareManagementCalculation} from '../../apps/web/lib/catalog/management-calculation.ts';
 import {applyUaeManualSpecifications} from '../../apps/web/lib/catalog/uae-manual-specifications.ts';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -31,7 +33,7 @@ export function enrichAndAdmitUaeOffer(input, {editorial, encyclopedia, pricingA
   need(input?.market === 'uae' && input.sourceId === 'dubicars_uae_exact' &&
     typeof input.sourceOfferId === 'string' && /^\d{1,32}$/.test(input.sourceOfferId) &&
     input.id === createHash('sha256').update(input.sourceId + ':' + input.sourceOfferId).digest('hex').slice(0, 24), 'source_identity');
-  const manual = applyUaeManualSpecifications(input), edited = applyCatalogEditorial(manual, editorial), enriched = applyEncyclopediaCalculation(edited, encyclopedia);
+  const manual = applyUaeManualSpecifications({...input,operational:{...input.operational,managementSourceIdentity:managementFactValues(input)}}), edited = applyCatalogEditorial(manual, editorial), enriched = applyEncyclopediaCalculation(edited, encyclopedia);
   let reason = null;
   if (input.status !== 'active' || isConfirmedSourceWithdrawn(enriched)) reason = 'source_withdrawn';
   else if (publicationWithdrawn(enriched)) reason = 'publication_withdrawn';
@@ -43,11 +45,13 @@ export function enrichAndAdmitUaeOffer(input, {editorial, encyclopedia, pricingA
 
 /** Delete previously derived prices before a new frozen batch. Saved source
  * attributes, manual inputs and their attestation remain unchanged. */
-export async function prepareUaeCalculation(offer) {
+export async function prepareUaeCalculation(offer, management) {
   const input = {...offer, deliveryCity: undefined, totalRub: null, previousTotalRub: null, priceDeltaRub: null,
     publicVisibleRub: undefined, publicSpecificationVerified: false, sellerPriceRub: undefined,
     savedCalculationPreview: undefined, deliveredCalculationPreview: undefined, japanDeliveredPreview: undefined,
     calculationSnapshot: undefined, calculationStatus: 'needs_data'};
+  const learned = await prepareManagementCalculation(input, management);
+  if (learned) return learned.full;
   if (!specificationEvidenceComplete(input)) return {...input, catalogPricingMode: 'seller'};
   const result = await calculateOfferWithVerifiedSpecifications({...input, catalogPricingMode: undefined,
     modificationSelection: undefined, recoveryQualification: undefined});
@@ -64,21 +68,25 @@ function assertFrozenRate(rate, fx) {
 /** Calls the unchanged verified/business pricing path only inside the caller's
  * issued frozen-FX scope. Full private ledgers are retained for offline cities. */
 export async function freezeUaePriceBatch(inputs, fx) {
-  const results = await applyActiveBusinessPriceBatch(inputs, {readOnly: true, retainFullSnapshot: true});
+  const ordinary = inputs.filter(row => !row.savedCalculationPreview?.managementLearned);
+  const priced = await applyActiveBusinessPriceBatch(ordinary, {readOnly: true, retainFullSnapshot: true});
+  const byId = new Map(priced.map(row => [row.id, row]));
+  const results = inputs.map(row => row.savedCalculationPreview?.managementLearned ? row : byId.get(row.id));
   need(results.length === inputs.length, 'batch_count');
   return results.map((value, index) => {
     need(value.id === inputs[index].id && value.market === 'uae' && value.updatedAt === inputs[index].updatedAt, 'batch_identity');
-    let offer = safePublicPricing(value);
+    const learned = value.savedCalculationPreview?.managementLearned === true;
+    let offer = learned ? value : safePublicPricing(value);
     const snapshot = offer.calculationSnapshot || {};
     for (const key of ['currencyRate', 'customsCurrencyRate', 'eurRate']) assertFrozenRate(snapshot[key], fx);
-    const visible = catalogOfferVisibleRub(offer);
+    const visible = learned ? calculatedCatalogPrice(offer) : catalogOfferVisibleRub(offer);
     if (visible > 0) {
       need(Number.isSafeInteger(visible) && visible === offer.totalRub && Array.isArray(snapshot.breakdown) &&
         snapshot.breakdown.reduce((sum, line) => sum + line.amountRub, 0) === visible, 'full_ledger');
       need(snapshot.customs?.status === 'ready' && snapshot.priceIncludesAllCustoms !== false &&
         snapshot.priceIncludesUtilizationFee !== false && !snapshot.missing?.length, 'incomplete_price');
       offer = {...offer, catalogPricingMode: undefined, sellerPriceRub: undefined,
-        publicVisibleRub: visible, publicSpecificationVerified: true, previousTotalRub: null, priceDeltaRub: null};
+        publicVisibleRub: learned ? undefined : visible, publicSpecificationVerified: !learned, previousTotalRub: null, priceDeltaRub: null};
     } else {
       const rate = snapshot.currencyRate, seller = positive(rate?.sourcePriceRub) ? Math.round(rate.sourcePriceRub) : null;
       offer = {...offer, totalRub: null, previousTotalRub: null, priceDeltaRub: null, publicVisibleRub: undefined,
@@ -92,7 +100,11 @@ export async function freezeUaePriceBatch(inputs, fx) {
       const {vin: _opVin, frameNumber: _opFrame, ...operational} = full.operational;
       full.operational = operational;
     }
-    const projection = searchProjectionFromOffer(full);
+    const baseProjection = searchProjectionFromOffer(full);
+    const projection = learned ? {...baseProjection, ...full.savedCalculationPreview.parameters, totalRub: full.totalRub, catalogPricingMode: undefined,
+      powerDataConfidence: 'estimated', powerDataSource: 'management_model_memory', calculationStatus: full.calculationStatus,
+      calculationSnapshot: {...baseProjection.calculationSnapshot, currencyRate: full.calculationSnapshot.currencyRate, deliveryPricingBasis: deliveryPricingBasis(full.calculationSnapshot)},
+      publicVisibleRub: undefined, publicSpecificationVerified: false, savedCalculationPreview: full.savedCalculationPreview} : baseProjection;
     need(projection.id === full.id && (projection.totalRub ?? null) === (full.totalRub ?? null), 'projection_price');
     return {full, projection, priceState: projection.totalRub ? 'priced' : positive(projection.sellerPriceRub) ? 'seller_only' : 'unpriced'};
   });
