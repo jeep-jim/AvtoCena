@@ -1,6 +1,6 @@
 # Shared vehicle knowledge restoration — 11 December 2026
 
-## Current reviewed source
+## Withheld source — do not activate
 
 - Native: `fee27ad6db943440edf3e5aa5556949bf58c15ee`.
 - Tree: `f4c24a257386ca59d07e4763bcfad2c55cd5a57c`.
@@ -8,8 +8,20 @@
 - Exact manifest: 39 files, SHA256 `2c837bcf4d8724d788bf15610f2f3355667eaa2fe703fc5ddb8310d854d64c6f`.
 - The earlier native candidate `24fab6172b0e9e691989db20ca3aad2d4ac2a7c5` was **not installed**. It was superseded after a real retraction regression and required CI fixture failures were reproduced and fixed.
 
-Production installation is pending. A published source branch or a successful
-local test is not evidence of installation.
+Native `fee27` is withheld and must not be activated. The owner's new `Other`
+example led to a synthetic reproduction of unsafe shared-memory matching:
+`Other/Other`, `Others/Others`, `Unknown/Unknown`, `Other/Golf` and
+`Toyota/Other` received a different offer's missing 30-minute power solely from
+matching year/fuel/engine. Canonical corrections had the same gap. No production
+memory was read or changed for this reproduction. A narrow identity guard is
+being prepared; individual saved edits and explicitly ID-bound corrections must
+remain valid. The safe installed runtime remains release143/058.
+
+Combined controller `44700567ced370cae3f59bfc44d7991cb63c53e2` also failed
+required CI422/run `48739148679` during the controller contract phase:
+8906 tests, 8825 pass, 27 fail, 54 historical skips. Native replay was not reached.
+Concrete fixture/projection failures are being corrected without changing
+historical baselines. This failed run must not be treated as acceptance.
 
 ## Root cause and behavior
 
