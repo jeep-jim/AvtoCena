@@ -1,3 +1,4 @@
+import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSearchInputFromParams } from "@/lib/avtocena";
@@ -83,10 +84,12 @@ export default async function ResultsPage({ searchParams }: { searchParams?: Pro
   ]);
   const exactTotal = exactGroups.reduce((sum, group) => sum + group.total, 0);
   const relaxed = exactTotal === 0;
-  const grouped = relaxed ? await Promise.all(marketList.map(async (item) => {
+  const selected = relaxed ? await Promise.all(marketList.map(async (item) => {
     const result = await searchOffers({ budgetFrom, budgetTo, market: item.id, powerTo, fuel: fuel || undefined, pageSize: 12, sort: "updatedAt" });
     return { ...item, items: result.items, total: result.total };
   })) : exactGroups;
+  const cards=await attachCatalogPreviewGroups(selected.map(group=>group.items));
+  const grouped=selected.map((group,i)=>({...group,items:cards[i]}));
   const foundCount = grouped.reduce((sum, group) => sum + group.total, 0);
   const filterInitial: Record<string, string> = {
     make,

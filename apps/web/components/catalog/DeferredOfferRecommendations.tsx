@@ -4,9 +4,21 @@ import {useEffect,useRef,useState} from 'react';
 import {DealerLink} from '@/components/dealers/DealerBrowsingContext';
 import {CatalogCard} from './CatalogCard';
 import {RelatedOffersView} from './RelatedOffersView';
+import type {PublicVehicleOffer} from '@/lib/catalog/types';
 import type {OfferRecommendations} from './recommendation-types';
 
 type Props={offerId?:string;markets?:string[];kind?:'related'|'alternatives';city?:string;preparedCut?:string};
+
+// The immutable recommendation endpoint has no dependency on editorial
+// storage. Ask for overlays only for cards it actually puts on screen.
+function withSavedPriceRequest(result:OfferRecommendations):OfferRecommendations {
+  const pending=(item:PublicVehicleOffer)=>
+    item.catalogSavedPreview===undefined?{...item,catalogSavedPreviewPending:true as const}:item;
+  if(result.kind==='alternatives')return {...result,items:result.items.map(pending)};
+  return {...result,stockModels:result.stockModels.map(pending),sameModel:result.sameModel.map(pending),
+    marketRows:result.marketRows.map(pending),
+    crossMarketGroups:result.crossMarketGroups.map(group=>({...group,items:group.items.map(pending)}))};
+}
 
 function Loading({kind}:{kind:string}) {
   if(kind==='alternatives')return <div className="ac-unavailable-loading" role="status">Подбираем другие автомобили…</div>;
@@ -52,7 +64,7 @@ function DeferredRecommendations({offerId='',markets,kind='related',city,prepare
         if(!response.ok)throw Error('recommendations_unavailable');
         const result:OfferRecommendations=await response.json();
         if(result.kind!==kind)throw Error('recommendations_invalid');
-        if(mounted){setData(result);setStatus('ready');}
+        if(mounted){setData(withSavedPriceRequest(result));setStatus('ready');}
       })
       .catch(()=>{if(mounted)setStatus('error');})
       .finally(()=>clearTimeout(timeout));

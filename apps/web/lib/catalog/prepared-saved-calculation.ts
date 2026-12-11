@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {cache} from 'react';
+import {isDeepStrictEqual} from 'node:util';
 import {readDataJson} from '../data';
 import {cleanSavedDraft,savedCalculationDraft,matchingSavedEdit,savedCalculationContext,type SavedOfferCalculation,type SavedOfferEdit,type SavedCalculationResult} from './saved-offer-calculation';
 import {priceCardForCity} from './card-city-delivery';
@@ -9,15 +10,40 @@ import type {VehicleOffer} from './types';
 /** A valid edit/version remains useful even when its old quote is no longer
  * compatible with the current source or has no safely replayable city ledger. */
 export type PreparedSavedCalculation = Omit<SavedOfferCalculation,'calculation'> & {calculation:SavedCalculationResult|null};
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const same=isDeepStrictEqual;
 const readRecord=(id:string)=>readDataJson<SavedOfferEdit|null>(`offer-calculations/${createHash('sha256').update(id).digest('hex')}.json`,null);
-const readSavedRecord=typeof cache==='function'?cache(readRecord):readRecord;
+export const readSavedRecord=typeof cache==='function'?cache(readRecord):readRecord;
 const finite=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER;
 const quoteKeys=['version','origin','city','amountRub','distanceKm','status'] as const;
 
 /** City-only presentation uses the established saved-price delivery basis.
  * No source, generation quote, FX, customs or mutable knowledge is recalculated. */
 export function preparedSavedCalculation(offer:VehicleOffer,record:SavedOfferEdit|null,city='',quoteAllowed=true):PreparedSavedCalculation|null {
+  return readLedger(offer,record,city,quoteAllowed,false);
+}
+
+// A manually saved price is a separate, dated customer scenario. A matching
+// generation always uses the strict snapshot path. Existing customer edits
+// can also predate the generation key. Only restore those from a complete
+// ledger for this exact seller amount, source identity and currency. Never
+// replace an explicit calculation-version or body mismatch. A new feed
+// cannot copy a price across markets or turn a draft into a quote.
+function compatibleSavedLedger(offer:VehicleOffer,record:SavedOfferEdit,current:NonNullable<ReturnType<typeof savedCalculationContext>>){
+  const previous=record.quoteContext;
+  if(!Number.isFinite(Date.parse(record.savedAt)))return false;
+  // Release 141 introduced the current UAE freight charge. Its engine
+  // selection ID did not change, so exclude earlier receipts explicitly.
+  if(offer.market==='uae'&&Date.parse(record.savedAt)<Date.parse('2026-12-10T14:45:54.610Z'))return false;
+  if(previous===undefined){
+    if(current.editorialBodyType||offer.editorialPriceKey)return false;
+    return true;
+  }
+  const lane=current.generationId.split('_')[1];
+  return previous?.version===1&&typeof previous.generationId==='string'
+    &&new RegExp('^gen_'+lane+'_[1-9]\\d*_[1-9]\\d*$').test(previous.generationId)
+    &&same({...previous,generationId:current.generationId},current);
+}
+function readLedger(offer:VehicleOffer,record:SavedOfferEdit|null,city:string,quoteAllowed:boolean,includeSaved:boolean):PreparedSavedCalculation|null {
   if(!matchingSavedEdit(record,offer)||!record||!/^[a-f0-9-]{36}$/i.test(record.version))return null;
   if(!record.draft||typeof record.draft!=='object'||Array.isArray(record.draft))return null;
   let savedDraft=savedCalculationDraft(record.draft),parametersValid=true;
@@ -25,7 +51,8 @@ export function preparedSavedCalculation(offer:VehicleOffer,record:SavedOfferEdi
   const target=quoteCityDelivery(city,offer.market);
   const restored:PreparedSavedCalculation={...record,draft:{...savedDraft,deliveryCity:target.city},calculation:null};
   const context=savedCalculationContext(offer);
-  if(!quoteAllowed||!parametersValid||!context||!same(record.quoteContext,context))return restored;
+  if(!quoteAllowed||!parametersValid||!context||
+    !(same(record.quoteContext,context)||includeSaved&&compatibleSavedLedger(offer,record,context)))return restored;
   const original=record.calculation,rate=original?.currencyRate;
   if(!finite(original?.totalRub)||original.totalRub<=0||rate?.currency!==context.sourceCurrency||rate.sourcePrice!==context.sourcePrice||
     !finite(rate.effectiveRate)||rate.effectiveRate<=0)return restored;
@@ -63,6 +90,8 @@ export function preparedSavedCalculation(offer:VehicleOffer,record:SavedOfferEdi
     deliveryPricingBasis:{...basis,subtotalRub:basis.subtotalRub+difference,deliveryRub:target.amountRub}}};
 }
 
-export async function getPreparedSavedCalculation(offer:VehicleOffer,city='',quoteAllowed=true) {
-  return preparedSavedCalculation(offer,await readSavedRecord(offer.id),city,quoteAllowed);
+/** No rate lookup, mutable price reader or supplier call on a catalog GET.
+ * Editors and listings replay the same saved lines and only vary delivery. */
+export async function getPreparedSavedCalculation(offer:VehicleOffer,city='',quoteAllowed=true,record?:SavedOfferEdit|null) {
+  return readLedger(offer,record===undefined?await readSavedRecord(offer.id):record,city,quoteAllowed,true);
 }

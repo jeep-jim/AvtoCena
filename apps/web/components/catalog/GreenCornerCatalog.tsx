@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {MarketResultCount} from './MarketResultCount';
 import {CatalogCountLabel} from './CatalogCountLabel';
 import {CatalogSidebar} from './CatalogSidebar';
@@ -25,7 +26,7 @@ export async function GreenCornerCatalog({params:input,embedded=false}:{params:R
  const Container=embedded?"div":"main";
  const page=result.page;
  if('preparedGreen' in result)initial.preparedCut=result.preparedGreen.generationId;
- const items=result.items.map(publicGreenOffer);
+ const items=await attachCatalogSavedPreviews(result.items.map(publicGreenOffer));
 
  // Embedded catalogs already inherit the authorized profile's browsing provider.
  // Keep this root a direct #catalog child: dealer CSS places its filters and

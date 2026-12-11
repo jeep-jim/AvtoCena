@@ -1,5 +1,6 @@
 import type { VehicleOffer } from "./types";
 export type SavedCalculationPreview = {
+ catalogSaved?:true;
  managementLearned?:boolean;
  power30Precedent?:{kw:number;method:string;certified:false;requiresConfirmation:true};
  depositCostIncluded?:boolean;
@@ -8,6 +9,14 @@ export type SavedCalculationPreview = {
 };
 export function savedCalculationPreviewRub(preview:SavedCalculationPreview|undefined):number {
  return preview && Number.isFinite(preview.totalRub) && preview.totalRub>0 ? preview.totalRub : 0;
+}
+/** Only a verified, city-neutral manual quote may take priority over a prepared price. */
+export function isCatalogSavedPreview(preview?:SavedCalculationPreview|null):preview is SavedCalculationPreview & {catalogSaved:true} {
+ const basis=preview?.deliveryPricingBasis;
+ return preview?.catalogSaved===true && !!savedCalculationPreviewRub(preview) && preview.deliveryCity==="" &&
+  !!preview.version && !!preview.parameters && typeof preview.parameters==="object" && !Array.isArray(preview.parameters) &&
+  basis?.deliveryRub===0 && Number.isFinite(basis.subtotalRub) && basis.subtotalRub>=0 &&
+  Array.isArray(basis.percents) && basis.percents.every(value=>Number.isFinite(value)&&value>=0);
 }
 /** A manager's saved scenario is a display overlay, never imported source evidence. */
 export function offerWithSavedPreview(offer:any) {

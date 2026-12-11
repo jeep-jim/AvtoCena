@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {NextResponse} from 'next/server';
 import {searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
 import {publicOffer} from '@/lib/catalog/storage';
@@ -11,7 +12,7 @@ export async function GET(request:Request){
   const result=await searchLocalGeorgia({...Object.fromEntries(params),market:'georgia'},
    {countOnly:params.get('countOnly')==='1',includeFacets:params.get('includeFacets')==='1',includeRates:params.get('includeRates')==='1',clampPage:false});
   if(!result)return NextResponse.json({ok:false,reason:'prepared_georgia_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});
-  return NextResponse.json({ok:true,...result,items:result.items.map(publicOffer)},
+  return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items.map(publicOffer))},
    {headers:{'Cache-Control':'private, no-store','x-avtocena-georgia-generation':result.preparedGeorgia.generationId,'x-avtocena-georgia-manifest':result.preparedGeorgia.manifestSha256}});
  }catch(error){
   const changed=error instanceof Error&&error.message==='georgia_local_cut_changed';
