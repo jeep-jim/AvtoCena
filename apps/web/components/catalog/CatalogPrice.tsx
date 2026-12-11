@@ -68,13 +68,24 @@ function CatalogPriceContent({
   );
 }
 
-export function CatalogPrice(props: Parameters<typeof CatalogPriceContent>[0]) {
- const selection = props.offer?.preparedEuropeSelection || props.offer?.preparedGeorgiaSelection || props.offer?.preparedGreenSelection || props.offer?.preparedChinaSelection;
- const initialCity = (props.offer?.market === "europe" || props.offer?.market === "georgia" || props.offer?.market === "china" || isGreenCornerOffer(props.offer)) && selection?.version === 1 && typeof selection.city === "string" ? selection.city : "";
- const selectedCity = useSelectedCity(initialCity);
- const city = props.deliveryCity ?? selectedCity;
+type CatalogPriceProps=Parameters<typeof CatalogPriceContent>[0];
+
+function SelectedCityPrice(props:CatalogPriceProps){
+ const selection = props.offer?.preparedEuropeSelection || props.offer?.preparedGeorgiaSelection || props.offer?.preparedGreenSelection || props.offer?.preparedChinaSelection || props.offer?.preparedKoreaSelection || props.offer?.preparedUaeSelection;
+ const initialCity = selection?.version === 1 && typeof selection.city === "string" ? selection.city
+  : props.offer?.market === "japan" && !isGreenCornerOffer(props.offer) && typeof props.offer.deliveryCity === "string" ? props.offer.deliveryCity : "";
+ const city=useSelectedCity(initialCity);
+ return <PriceForCity {...props} deliveryCity={city}/>;
+}
+
+function PriceForCity(props:CatalogPriceProps){
+ const city=props.deliveryCity;
  if(isPriceOnRequestDubicarsOffer(props.offer)||isPriceOnRequestMobiledeOffer(props.offer))return <div data-price-on-request>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  if(isRetroOffer(props.offer))return <div data-retro-price>{props.label&&<p className="text-xs text-[var(--ac-muted)]">{props.label}</p>}<p className={`mt-1 font-black ${props.priceClassName||"text-[22px]"}`}>Цена по запросу</p></div>;
  const priced = priceCardForCity(props.offer,city);
  return <CatalogPriceContent {...props} offer={priced.offer} deliveryCity={city} />;
+}
+
+export function CatalogPrice(props:CatalogPriceProps){
+ return props.deliveryCity===undefined ? <SelectedCityPrice {...props}/> : <PriceForCity {...props}/>;
 }

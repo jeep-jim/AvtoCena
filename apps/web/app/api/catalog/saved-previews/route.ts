@@ -1,5 +1,5 @@
-import {georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer,withPinnedGeorgiaGeneration} from '@/lib/catalog/georgia-local-reader';
-import {greenLocalRuntimeConfigured,readLocalGreenOffer,withPinnedGreenGeneration} from '@/lib/catalog/green-local-reader';
+import {georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer,withPinnedGeorgiaGeneration} from '../../../../lib/catalog/georgia-local-reader';
+import {greenLocalRuntimeConfigured,readLocalGreenOffer,withPinnedGreenGeneration} from '../../../../lib/catalog/green-local-reader';
 import {readManagementKnowledge} from '../../../../lib/catalog/management-knowledge';
 import {attachManagementPreviews} from '../../../../lib/catalog/management-previews';
 import {NextResponse} from "next/server";
@@ -12,6 +12,10 @@ export async function GET(request:Request) {
  const ids=params.get("ids")||"";
  const keys=[...new Set(ids.split(",").filter(Boolean))];
  if(ids.length>6000||keys.length>50||keys.some(id=>!/^[a-zA-Z0-9_-]{1,120}$/.test(id)))return NextResponse.json({error:"invalid_ids"},{status:400});
+ if(params.get('mode')==='catalog'){
+  const {catalogSavedPreviewResponse}=await import('../../../../lib/catalog/catalog-saved-previews');
+  return catalogSavedPreviewResponse(keys,params.get('market')||'',params.get('preparedCut')||'');
+ }
  const greenKeys=greenLocalRuntimeConfigured()?keys.filter(id=>/^green-\d+$/.test(id)):[];
  let legacyKeys=keys.filter(id=>!greenKeys.includes(id));
  const frozen=new Map<string,any>();

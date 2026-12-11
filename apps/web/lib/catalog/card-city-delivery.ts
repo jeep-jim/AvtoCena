@@ -1,5 +1,6 @@
 import {hasPreparedGeorgiaPresentation} from './georgia-prepared-guard';
 import { normalizeDeliveryCity, quoteCityDelivery } from "./city-delivery";
+import { isCatalogSavedPreview } from "./saved-calculation-preview";
 
 export type DeliveryPricingBasis = { subtotalRub: number; deliveryRub: number; percents: number[] };
 /** Enough to replay delivery and each rounded percentage without exposing a full ledger. */
@@ -14,6 +15,14 @@ export function deliveryPricingBasis(snapshot: any): DeliveryPricingBasis | unde
 }
 
 export function priceCardForCity(offer: any, city: string) {
+ const saved=offer?.savedCalculationPreview;
+ if(isCatalogSavedPreview(saved)){
+  // Reprice from the original no-city amount even after another city was
+  // displayed. The generation's frozen tables and seller price stay intact.
+  return priceRegularCardForCity({...offer,totalRub:saved.totalRub,previousTotalRub:null,priceDeltaRub:null,
+   japanDeliveredPreview:undefined,deliveredCalculationPreview:undefined,
+   calculationSnapshot:{currencyRate:saved.currencyRate,deliveryPricingBasis:saved.deliveryPricingBasis}},city);
+ }
  const georgiaFrozen=offer?.preparedGeorgiaCityPrices;
  if(hasPreparedGeorgiaPresentation(offer)&&georgiaFrozen?.version===1&&georgiaFrozen.generationId===offer.preparedGeorgiaSelection.generationId){
   const name=normalizeDeliveryCity(city).toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
@@ -78,6 +87,10 @@ export function priceCardForCity(offer: any, city: string) {
   if(Number.isSafeInteger(rub)&&rub>0)return {offer:{...offer,totalRub:rub,publicVisibleRub:rub},quote,included:quote.status==='estimated'};
   return {offer:{...offer,totalRub:null,publicVisibleRub:undefined},quote,included:false};
  }
+ return priceRegularCardForCity(offer,city);
+}
+
+function priceRegularCardForCity(offer:any,city:string){
  const delivered=!offer.savedCalculationPreview && offer.deliveredCalculationPreview;
  if(delivered && Number(delivered.totalRub)>0)offer={...offer,totalRub:delivered.totalRub,catalogPricingMode:undefined,previousTotalRub:null,priceDeltaRub:null,calculationSnapshot:{currencyRate:delivered.currencyRate,deliveryPricingBasis:delivered.deliveryPricingBasis}};
  const quote = quoteCityDelivery(city, offer.market);

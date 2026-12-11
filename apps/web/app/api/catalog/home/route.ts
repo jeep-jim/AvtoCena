@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {readGreenCornerSelection} from '@/lib/catalog/green-corner';
 import {withAjesCount} from '@/lib/catalog/ajes-catalog';
 import { NextResponse } from "next/server";
@@ -49,6 +50,7 @@ export async function GET() {
         console.error('catalog_home_retained_pricing_unavailable');
       }
     }
+    items=await attachCatalogSavedPreviews(items);
     const pricingMs = performance.now() - started - readMs;
     return NextResponse.json({ ...combined, total:combined.total+(green?.total||0),countIncomplete:combined.countIncomplete||!green||pricingIncomplete,
       ...(pricingIncomplete?{pricingUnavailableMarkets:[...new Set(combined.items.filter(item=>!item.preparedChinaSelection).map(item=>item.market))]}:{}),items }, {

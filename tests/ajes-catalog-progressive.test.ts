@@ -94,5 +94,20 @@ test('ready cards do not wait for optional brand/model directories; exact select
   const scanning=walk(await mod.exports.AjesCatalog({params:{market:'japan',powerTo:'160',sort:'totalRubDesc',city:'Новокузнецк'}}));
   assert.equal(scanning.find(n=>n.props?.resultScope)?.props.resultError,undefined,'fresh scan continuation is not mislabelled as a source failure');
   assert.equal(scanning.find(n=>n.type?.name==='CatalogLoadMore')?.props.initialHasMore,true);
+  const before=countCalls;
+  readyCount=null;pageFlags={hasMore:true};items=[{id:'car1',drive:'awd'}];
+  const awd={market:'japan',city:'Новокузнецк',drive:'awd'};
+  const driveNodes=walk(await mod.exports.AjesCatalog({params:awd}));
+  assert.equal(countCalls,before,'a broad local AWD search must not compete with a market-wide scalar');
+  assert.ok(!driveNodes.some(n=>n.type?.name==='AjesIndependentCount'));
+  assert.ok(driveNodes.some(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending&&!n.props.request&&n.props.initialCount===1),
+    'the browser must not automatically repeat the unusable scalar');
+  readyCount={total:25,stale:false,upperBound:false,observedAt:'2026-11-28T00:00:00Z'};
+  const driveTail=walk(await mod.exports.AjesCatalog({params:{...awd,page:'2',after:'bound-tail'}}));
+  assert.equal(countCalls,before);
+  assert.ok(driveTail.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===25&&n.props.summary===readyCount));
+  assert.equal(driveTail.find(n=>n.props?.auctionResults).props.resultCount,25);
+  await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
+  assert.equal(countCalls,before+1,'a narrower source scope retains its existing scalar path');
  }finally{delete (globalThis as any).__ajesTest;}
 });

@@ -178,7 +178,7 @@ export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeR
    if(page){if(data.calculation)page.dataset.offerSavedVersion=data.version;else delete page.dataset.offerSavedVersion;}
    setSaveMessage(data.calculation===null?`Характеристики сохранены. ${data.calculationWarning||"Для стоимости заполните недостающие параметры."}`:data.knowledgeWarning || (data.knowledgeSaved?"Сохранено. Параметры переданы в энциклопедию и совместимые автомобили.":"Расчёт сохранён."));setKnowledgeRetry(Boolean(data.knowledgeWarning));setSavedVersion(data.version);setSavedAt(data.savedAt);setSavedByName(data.savedByName || "Сотрудник");setSavedDraft(completePowerUnitDraft(data.draft));
    if(version===revision.current){setResult(data.calculation);setUserEdited(false);setQuoteRefreshRequested(false);}
-   invalidateSavedCalculationPreviews();
+   invalidateSavedCalculationPreviews(offerId);
    if(data.knowledgeSaved)notifyEncyclopediaUpdate();
 
   }catch(error){setSaveMessage(error instanceof Error?error.message:"Не удалось сохранить");}

@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {europeLocalRuntimeConfigured,searchLocalEurope} from '@/lib/catalog/europe-local-reader';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
 import {uaeLocalRuntimeConfigured,searchLocalUae} from '@/lib/catalog/uae-local-reader';
@@ -126,7 +127,7 @@ export async function GET(request: Request) {
     if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_georgia_query'},{status:400,headers:{'Cache-Control':'no-store'}});
     try{
       const result=(await searchLocalGeorgia({...query,preparedCut:p.get('preparedCut')||undefined},{countOnly:p.get('countOnly')==='1',marketPage:p.get('marketPage')==='1',includeFacets:p.get('includeFacets')==='1',includeRates:p.get('includeRates')==='1'}))!;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'no-store',
+      return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items)},{headers:{'Cache-Control':'no-store',
         'x-avtocena-georgia-generation':result.preparedGeorgia.generationId,
         'x-avtocena-georgia-manifest':result.preparedGeorgia.manifestSha256,
         'Server-Timing':`catalog-georgia;dur=${(performance.now()-started).toFixed(1)}`}});
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
     if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_europe_query'},{status:400,headers:{'Cache-Control':'no-store'}});
     try{
       const result=(await searchLocalEurope({...query,preparedCut:p.get('preparedCut')||undefined},{countOnly:p.get('countOnly')==='1',marketPage:p.get('marketPage')==='1',includeFacets:p.get('includeFacets')==='1',includeRates:p.get('includeRates')==='1'}))!;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'no-store',
+      return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items)},{headers:{'Cache-Control':'no-store',
         'x-avtocena-europe-generation':result.preparedEurope.generationId,
         'x-avtocena-europe-manifest':result.preparedEurope.manifestSha256,
         'Server-Timing':`catalog-europe;dur=${(performance.now()-started).toFixed(1)}`}});
@@ -156,7 +157,7 @@ export async function GET(request: Request) {
     if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_uae_query'},{status:400,headers:{'Cache-Control':'no-store'}});
     try{
       const result=(await searchLocalUae({...query,preparedCut:p.get('preparedCut')||undefined},{countOnly:p.get('countOnly')==='1',marketPage:p.get('marketPage')==='1',includeFacets:p.get('includeFacets')==='1',includeRates:p.get('includeRates')==='1'}))!;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'no-store',
+      return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items)},{headers:{'Cache-Control':'no-store',
         'x-avtocena-uae-generation':result.preparedUae.generationId,
         'x-avtocena-uae-manifest':result.preparedUae.manifestSha256,
         'Server-Timing':`catalog-uae;dur=${(performance.now()-started).toFixed(1)}`}});
@@ -171,7 +172,7 @@ export async function GET(request: Request) {
     if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(page*48)||p.get('source')||p.get('stock'))return NextResponse.json({ok:false,reason:'invalid_korea_query'},{status:400,headers:{'Cache-Control':'no-store'}});
     try{
       const result=(await searchLocalKorea({...query,preparedCut:p.get('preparedCut')||undefined},{countOnly:p.get('countOnly')==='1',marketPage:p.get('marketPage')==='1',includeFacets:p.get('includeFacets')==='1',includeRates:p.get('includeRates')==='1'}))!;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':'no-store',
+      return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items)},{headers:{'Cache-Control':'no-store',
         'x-avtocena-korea-generation':result.preparedKorea.generationId,
         'x-avtocena-korea-manifest':result.preparedKorea.manifestSha256,
         'Server-Timing':`catalog-korea;dur=${(performance.now()-started).toFixed(1)}`}});
@@ -191,14 +192,14 @@ export async function GET(request: Request) {
         const stale=()=>NextResponse.json({ok:false,reason:'prepared_china_cut_changed'},{status:409,headers:{'Cache-Control':'no-store'}});
         const countOnly=p.get('countOnly')==='1';
         const indexed=extras?null:query.city?await readPreparedChinaIndexedCity(query,countOnly):await readPreparedChinaIndexedModel(query,countOnly);
-        if(indexed)return current(indexed)?NextResponse.json({ok:true,...indexed},{headers:{'Cache-Control':'no-store'}}):stale();
+        if(indexed)return current(indexed)?NextResponse.json({ok:true,...indexed,items:await attachCatalogSavedPreviews(indexed.items)},{headers:{'Cache-Control':'no-store'}}):stale();
         if(hasIndependentChinaHttpFixture()){
           const marketPage=p.get('marketPage')==='1',requestedPage=p.has('page')?Number(p.get('page')):1;
           if(marketPage&&(!Number.isSafeInteger(requestedPage)||requestedPage<1||!Number.isSafeInteger(requestedPage*24)))
             return NextResponse.json({ok:false},{status:400});
           const cut=await readPreparedChinaCompatibility(query,{countOnly,marketPage,includeFacets:p.get('includeFacets')==='1',
             unsupported:Boolean(p.get('source')||p.get('stock')||p.get('includeRates')==='1'&&!chinaLocalRuntimeConfigured()),expectedGeneration:pinned});
-          if(cut){const rateExtras=p.get('includeRates')==='1'&&chinaLocalRuntimeConfigured()?await localChinaPublicRates():{};return current(cut)?NextResponse.json({ok:true,...cut,...rateExtras},{headers:{'Cache-Control':'no-store'}}):stale();}
+          if(cut){const rateExtras=p.get('includeRates')==='1'&&chinaLocalRuntimeConfigured()?await localChinaPublicRates():{};return current(cut)?NextResponse.json({ok:true,...cut,...rateExtras,items:await attachCatalogSavedPreviews(cut.items)},{headers:{'Cache-Control':'no-store'}}):stale();}
           if(pinned)return stale();
         }
       }else{
@@ -206,7 +207,7 @@ export async function GET(request: Request) {
         if(prepared){
           const result=await projectPreparedChinaFixtureSearch(prepared.rows,query,p.get('countOnly')==='1');
           await prepared.assertCurrent();
-          return NextResponse.json({ok:true,generationId:prepared.generationId,...result},{headers:{'Cache-Control':'no-store'}});
+          return NextResponse.json({ok:true,generationId:prepared.generationId,...result,items:await attachCatalogSavedPreviews(result.items)},{headers:{'Cache-Control':'no-store'}});
         }
       }
     }catch(error){const stale=error instanceof PreparedChinaCutChanged;return NextResponse.json({ok:false,reason:stale?'prepared_china_cut_changed':'prepared_china_unavailable'},{status:stale?409:503,headers:{'Cache-Control':'no-store'}});}
@@ -221,7 +222,7 @@ export async function GET(request: Request) {
     // 10,000 pages. Validate arithmetic instead of imposing an inventory cap.
     if (!PUBLIC_CATALOG_MARKET_SET.has(query.market as CatalogMarket) || !Number.isSafeInteger(requestedPage) || requestedPage < 1 || !Number.isSafeInteger(requestedPage * 24)) return NextResponse.json({ok:false}, {status:400});
     const result = await readCatalogMarketPage(query);
-    return NextResponse.json({ok:true,...result}, {headers:{"Cache-Control":"public, max-age=30, s-maxage=30", "Server-Timing":`catalog-page;dur=${(performance.now()-started).toFixed(1)}`}});
+    return NextResponse.json({ok:true,...result,items:await attachCatalogSavedPreviews(result.items)}, {headers:{"Cache-Control":"public, max-age=30, s-maxage=30", "Server-Timing":`catalog-page;dur=${(performance.now()-started).toFixed(1)}`}});
   }
   if (p.get("countOnly") === "1") {
     return withChinaAggregateAuthority(query.market,async()=>{
@@ -249,7 +250,7 @@ export async function GET(request: Request) {
   const crossMarket=!query.market;
   const [liveChina,liveKorea]=crossMarket ? await Promise.all([usesAjesMarket('china'),usesAjesMarket('korea')]) : [false,false];
   const candidates=crossMarket?result.items.filter(offer=>(!liveKorea||offer.market!=='korea')&&(!liveChina||offer.market!=='china')):result.items;
-  const items = await applyActiveBusinessPricingBatch(candidates);
+  const items = await attachCatalogSavedPreviews(await applyActiveBusinessPricingBatch(candidates));
   const pricingMs = performance.now() - started - readMs;
   return NextResponse.json({ ok: true, ...result, ...(crossMarket?{total:null,partial:true,countIncomplete:true}:{}), items, ...extras }, { headers: { "Cache-Control": crossMarket&&chinaRegcloudRuntimeConfigured()?"no-store":"public, max-age=30, s-maxage=30", "Server-Timing": `catalog-read;dur=${readMs.toFixed(1)}, catalog-pricing;dur=${pricingMs.toFixed(1)}` } });
 }

@@ -53,13 +53,13 @@ function project(offer:VehicleOffer,index:CatalogEditorialIndex):PreparedEditori
 
 /** No cloned object receives the reader's proof. The immutable source is
  * checked before and after the bounded read, then kept separate from its view. */
-async function readPreparedState(offer:VehicleOffer){
+async function readPreparedState(offer:VehicleOffer,snapshot?:CatalogEditorialIndex){
  const guard=guardFor(offer);if(!guard)return null;
- guard();const index=await readPreparedEditorialIndex();guard();
+ guard();const index=snapshot??await readPreparedEditorialIndex();guard();
  return {detail:project(offer,index),index};
 }
-export async function readPreparedEditorialDetail(offer:VehicleOffer):Promise<PreparedEditorialDetail|null>{
- return (await readPreparedState(offer))?.detail||null;
+export async function readPreparedEditorialDetail(offer:VehicleOffer,snapshot?:CatalogEditorialIndex):Promise<PreparedEditorialDetail|null>{
+ return (await readPreparedState(offer,snapshot))?.detail||null;
 }
 
 /** Called only after the existing resolver has verified its frozen quote and

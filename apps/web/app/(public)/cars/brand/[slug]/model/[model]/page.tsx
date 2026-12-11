@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -68,13 +69,13 @@ export default async function ModelLandingPage({ params }: PageProps) {
       if (isRenderablePublicCatalogOffer(offer)) uniqueOffers.set(String(offer.id), offer);
     }
   }
-  const offers = [...uniqueOffers.values()];
+  const offers = await attachCatalogSavedPreviews([...uniqueOffers.values()]);
   const heroImageUrl = String((publishedCover ? autocatalogCoverUrl(publishedCover) : "")
     || offers.find((offer: any) => offer.images?.[0]?.url || offer.cardImageUrl)?.images?.[0]?.url
     || offers.find((offer: any) => offer.cardImageUrl)?.cardImageUrl
     || "");
   const grouped = MARKET_ORDER.map((market) => ({ market, offers: offers.filter((offer: any) => offer.market === market) })).filter((group) => group.offers.length);
-  const brandFallback = offers.length ? [] : (await searchOffers({ make: rawMakes.join(","), pageSize: 16, sort: "updatedAt" })).items.filter((offer: any) => isRenderablePublicCatalogOffer(offer)).slice(0, 12);
+  const brandFallback = offers.length ? [] : await attachCatalogSavedPreviews((await searchOffers({ make: rawMakes.join(","), pageSize: 16, sort: "updatedAt" })).items.filter((offer: any) => isRenderablePublicCatalogOffer(offer)).slice(0, 12));
   const otherModels = directory.filter((item) => item.id !== model.id && item.count > 0).slice(0, 18);
   const canonicalUrl = `https://avtocena.com/cars/brand/${brand.slug}/model/${model.slug}`;
   const structuredData = {

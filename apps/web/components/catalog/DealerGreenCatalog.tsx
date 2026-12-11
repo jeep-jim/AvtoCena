@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import { cookies } from "next/headers";
 import { GreenCornerDeliveryBanner } from "@/components/catalog/GreenCornerDeliveryBanner";
 import { CatalogFilters } from "@/components/catalog/CatalogFilters";
@@ -13,7 +14,7 @@ export async function DealerGreenCatalog({params:input}:{params:Record<string,st
  const initial=Object.fromEntries(Object.entries({...params,market:"japan",stock:"green"}).filter((entry):entry is [string,string]=>typeof entry[1]==="string"));
  const page=result.page;
  if('preparedGreen' in result)initial.preparedCut=result.preparedGreen.generationId;
- const items=result.items.map(publicGreenOffer);
+ const items=await attachCatalogSavedPreviews(result.items.map(publicGreenOffer));
 
  return <div data-green-generation={'preparedGreen' in result?result.preparedGreen.generationId:undefined} data-green-manifest={'preparedGreen' in result?result.preparedGreen.manifestSha256:undefined} className="dealer-shared-catalog ac-catalog-page ac-page-copy"><div className="py-6 md:py-10">
   <div className="ac-green-intro"><div>

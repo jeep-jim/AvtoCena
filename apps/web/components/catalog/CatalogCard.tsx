@@ -11,9 +11,10 @@ import {publicationWithdrawn} from "@/lib/catalog/publication-policy";
 import {chinaCardVariant} from "@/lib/catalog/china-card-variant";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
-import {offerCardPath,preparedEuropeCardContext,preparedChinaCardContext,preparedGreenCardContext,preparedGeorgiaCardContext} from "@/lib/catalog/offer-url";
+import {offerCardPath,preparedEuropeCardContext,preparedChinaCardContext,preparedGreenCardContext,preparedGeorgiaCardContext,preparedKoreaCardContext,preparedUaeCardContext} from "@/lib/catalog/offer-url";
+import {useSelectedCity} from "../../lib/location/selected-city";
 import {useSavedCalculationPreview} from "./useSavedCalculationPreview";
-import {offerWithSavedPreview,savedCalculationPreviewRub} from "../../lib/catalog/saved-calculation-preview";
+import {isCatalogSavedPreview,offerWithSavedPreview,savedCalculationPreviewRub} from "../../lib/catalog/saved-calculation-preview";
 import { isGreenCornerOffer } from "../../lib/catalog/green-corner-contract";
 import { CatalogCover } from "./CatalogCover";
 import { recyclingPowerInfo } from "../../lib/catalog/recycling-power";
@@ -63,13 +64,26 @@ function ThirtyMinuteIcon({ dense = false }: { dense?: boolean }) {
   return <svg className={dense ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-3.5 w-3.5"} viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="6" width="12" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.8" /><path d="M15.5 10h2v4h-2M7.5 9.5h4M7.5 14.5h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><circle cx="18" cy="18" r="4" fill="var(--ac-surface, #11141c)" stroke="currentColor" strokeWidth="1.7" /><path d="M18 15.8V18l1.4 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
+function cardPathForCity(offer:any,city:string){
+  const path=offerCardPath(offer);
+  const url=new URL(path,"https://avtocena.com");
+  if(city)url.searchParams.set("city",city);
+  else url.searchParams.delete("city");
+  return url.pathname+url.search+url.hash;
+}
+
 export function CatalogCard({ offer, compact = false, dense = false, eagerPrefetch = false, deliveryCity }: { offer: any; compact?: boolean; dense?: boolean; eagerPrefetch?: boolean; deliveryCity?:string }) {
   const retro=isRetroOffer(offer);
   const dealer=useDealerBrowsing();
   const view=useCatalogView();
   const europeCut=preparedEuropeCardContext(offer),cut=preparedChinaCardContext(offer),greenCut=preparedGreenCardContext(offer),georgiaCut=preparedGeorgiaCardContext(offer);
-  const candidatePreview = useSavedCalculationPreview(cut||europeCut||greenCut||georgiaCut?{id:""}:offer);
-  const savedPreview = greenCut||georgiaCut?offer.savedCalculationPreview:!cut&&!europeCut&&savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
+  const selection=europeCut||cut||greenCut||georgiaCut||preparedKoreaCardContext(offer)||preparedUaeCardContext(offer);
+  const selectedCity=useSelectedCity(selection?.city ?? (isAjesJapanOffer(offer)?offer.deliveryCity:""));
+  deliveryCity=deliveryCity??selectedCity;
+  const candidatePreview = useSavedCalculationPreview(offer,true);
+  const savedPreview = isCatalogSavedPreview(candidatePreview) ? candidatePreview
+    : greenCut||georgiaCut ? offer.savedCalculationPreview
+    : !cut&&!europeCut && savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
   offer = {...offer,savedCalculationPreview:savedPreview};
   const selectionRequired = !retro && !savedPreview && hasModificationSelection(offer);
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
@@ -94,7 +108,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const isElectric = powertrainKind === "electric" || ["electric", "электро", "электромобиль", "bev"].includes(fuelKind);
   const isElectrified = isElectric || ["series_hybrid", "other_hybrid"].includes(powertrainKind) || /hybrid|гибрид|phev|hev/.test(fuelKind);
   const variantLabel=chinaCardVariant(offer);
-  const href = dealerBrowsingHref(offerCardPath(offer),dealer,deliveryCity);
+  const href = dealerBrowsingHref(cardPathForCity(offer,deliveryCity),dealer);
   const imageUrl = o.images[0] || "";
 
   /* Imported prices pass the public gate. The separate manager overlay comes
@@ -107,6 +121,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null;
   const displayOffer = {
     ...o,
+    deliveryCity: offer.deliveryCity,
     ...(greenCut?{sourceId:offer.sourceId,preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     ...(georgiaCut?{preparedGeorgiaSelection:offer.preparedGeorgiaSelection,preparedGeorgiaCityPrices:offer.preparedGeorgiaCityPrices}:{}),
     ...(europeCut?{paidMobilede:true,preparedEuropeSelection:offer.preparedEuropeSelection,preparedEuropeCityPrices:offer.preparedEuropeCityPrices}:{}),
@@ -119,6 +134,9 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   };
   const snapshot = {
     sourceId: offer.sourceId, offerType: offer.offerType,
+    ...(cut?{preparedChinaSelection:offer.preparedChinaSelection,preparedChinaCityPrices:offer.preparedChinaCityPrices}:{}),
+    ...(offer.preparedKoreaSelection?{preparedKoreaSelection:offer.preparedKoreaSelection,preparedKoreaCityPrices:offer.preparedKoreaCityPrices}:{}),
+    ...(offer.preparedUaeSelection?{preparedUaeSelection:offer.preparedUaeSelection,preparedUaeCityPrices:offer.preparedUaeCityPrices}:{}),
     ...(greenCut?{preparedGreenSelection:offer.preparedGreenSelection,preparedGreenCityPrices:offer.preparedGreenCityPrices}:{}),
     ...(georgiaCut?{preparedGeorgiaSelection:offer.preparedGeorgiaSelection,preparedGeorgiaCityPrices:offer.preparedGeorgiaCityPrices}:{}),
     ...(europeCut?{paidMobilede:true,preparedEuropeSelection:offer.preparedEuropeSelection,preparedEuropeCityPrices:offer.preparedEuropeCityPrices}:{}),
