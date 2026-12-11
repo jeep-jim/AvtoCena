@@ -1,0 +1,676 @@
+{
+  "version": 1,
+  "kind": "japan-drive-speed-release143",
+  "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48721031909",
+  "status": "accepted",
+  "runtimeSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+  "runtimeTree": "fca4a332c1f5cd5bb6d53e989d25521a25b3148f",
+  "retainedRuntime": "79c53e0086323f14052233c9a30d0314c989bcba",
+  "imageId": "sha256:6caae9267e5baf69c187d872ef853c9e52cee52fab7bc4fff3384c31b255452c",
+  "cycleFinishedAt": "2026-12-11T06:13:14.398Z",
+  "releaseReportSha256": "bf1d8f59038242c3b533a4a99836c8e0b77884cb190a85f0e5ab78d9149b09aa",
+  "leaseReleased": true,
+  "generationWrites": 0,
+  "encyclopediaWrites": 0,
+  "otherMarketWrites": 0,
+  "applicationImageCleanup": {
+    "version": 1,
+    "kind": "china-terminal-app-image-cleanup-v1",
+    "completed": false,
+    "status": "pending",
+    "uncertain": false,
+    "errorCode": "proof_invalid",
+    "failureDiagnostic": {
+      "version": 1,
+      "kind": "china-terminal-app-image-failure-v1",
+      "phase": "host_prepare",
+      "code": "china_host_operation_failed"
+    }
+  },
+  "requiredCi": {
+    "runUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/48720836512",
+    "conclusion": "success",
+    "controllerPassed": 8700,
+    "controllerSkipped": 54,
+    "nativePassed": 1432,
+    "nativeSkipped": 0
+  },
+  "releaseBrowserObservation": {
+    "reportSha256": "a0e64135d968effd1fb4da12fe338350ad2b55ad39d5ba2b5939e24b08cfe90a",
+    "checkedAt": "2026-12-11T06:12:35.375Z",
+    "passed": true,
+    "interactionTimings": [
+      {
+        "label": "initial",
+        "method": "goto-to-linked-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 2395.2,
+        "rows": 24
+      },
+      {
+        "label": "awd",
+        "method": "filter-click-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1715.4,
+        "rows": 24,
+        "idsSha256": "f8860c3c13644211e322eed91676438b36ca28277944c82e1684cdbcc7f9d37a"
+      },
+      {
+        "label": "fwd",
+        "method": "goto-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=fwd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1574.2,
+        "rows": 24,
+        "idsSha256": "d42eaac65ba0f04fc22b786db711cdbf77f8266173fd532e7c0ac7ed9c7dc658"
+      },
+      {
+        "label": "back",
+        "method": "history-back-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1640.1,
+        "rows": 24,
+        "idsSha256": "f8860c3c13644211e322eed91676438b36ca28277944c82e1684cdbcc7f9d37a"
+      },
+      {
+        "label": "append",
+        "method": "show-more-click-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 10192.1,
+        "rows": 48,
+        "idsSha256": "e37fa7267b666aaa626fbea253b81fbb08d2f8cf1e78905f99f3c021c9a73bcb"
+      }
+    ],
+    "viewports": [
+      390,
+      1280
+    ],
+    "apiRequests": 6,
+    "siteRequests": 202,
+    "imagesBlocked": true,
+    "driveContinuationPassed": true,
+    "exactAwdTotal": null
+  },
+  "additionalWarmBrowserObservation": {
+    "reportSha256": "0a5d1a272c6b499b4cdab40ad16cba18d60cd824027eecf8038096e1f574ae2f",
+    "report": {
+      "version": 1,
+      "kind": "japan-drive-visible-price-timing-v1",
+      "expectedRelease": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+      "city": "Новокузнецк",
+      "viewport": {
+        "width": 1280,
+        "height": 1000
+      },
+      "checkedAt": "2026-12-11T06:26:55.112Z",
+      "passed": true,
+      "phase": "completed",
+      "errorCode": null,
+      "imagesBlocked": true,
+      "browserHttpCacheDisabledByRouting": true,
+      "freshBrowserContext": true,
+      "applicationCacheState": "uncontrolled",
+      "warmRepeat": false,
+      "firstPageOnly": true,
+      "priceScope": "visible RUB amounts; no independent calculation or detail-page comparison",
+      "productionMutations": 0,
+      "directSupplierApiRequests": 0,
+      "siteRequests": 61,
+      "siteApiRequests": 4,
+      "maximumSiteApiRequests": 20,
+      "blockedImages": 59,
+      "blockedOtherRequests": 3,
+      "apiBudgetExceeded": false,
+      "sourceRefused": false,
+      "apiResponses": [
+        {
+          "path": "/api/catalog/rates",
+          "status": 200,
+          "countOnly": false
+        }
+      ],
+      "pageErrorCount": 0,
+      "health": {
+        "ok": true,
+        "releaseSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+        "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+      },
+      "initial": {
+        "elapsedMs": null,
+        "firstEligibleElapsedMs": null,
+        "rows": 24,
+        "loadedRows": 24,
+        "inViewportRows": 6,
+        "pricedRows": 24,
+        "pricedInViewportRows": 3,
+        "retainedRows": 0,
+        "unchangedInitialRubRows": 0,
+        "unchangedInitialRubInViewportRows": 0,
+        "idsSha256": "3863073f899a8caa6299f6d85f4ba88332e5982d62e444f13bccb4ac5c1fad57",
+        "displayedRub": [
+          {
+            "idSha256": "1211928245789e547435888ace6df25f69281984cc630df7a8835926eabba953",
+            "rub": 1024949,
+            "inViewport": true
+          },
+          {
+            "idSha256": "0db0a26fc1396031338a08bd252a919ae001974def80e357e2780764eeaf955d",
+            "rub": 960729,
+            "inViewport": true
+          },
+          {
+            "idSha256": "35096782d4009740ea5a009e7c3e39ae76549890c7d357c195a44c5b91e95aaf",
+            "rub": 38532,
+            "inViewport": true
+          },
+          {
+            "idSha256": "51dadee7eb4d396212725c551d6706e2ebecea8aa0d9fee41453f73c15185c99",
+            "rub": 562566,
+            "inViewport": false
+          },
+          {
+            "idSha256": "fb5cb6112c902d2bae662d1cb4838851a12ffacb29daf07c51efd7ea71defe80",
+            "rub": 1484764,
+            "inViewport": false
+          },
+          {
+            "idSha256": "359f1b7dcc0e80c41dc6f5fc38f99e630784e9c528bf65c64ba0e0744885e034",
+            "rub": 3398688,
+            "inViewport": false
+          },
+          {
+            "idSha256": "79453c42b662e3fb75b8ab7aa79d9f61b41bfe7cbf9c9a7d137082a972f9f526",
+            "rub": 208072,
+            "inViewport": false
+          },
+          {
+            "idSha256": "8e2908f691e5e6738e836c9c2413c69584a55f5d0b9600e0f90ed9096f933849",
+            "rub": 118165,
+            "inViewport": false
+          },
+          {
+            "idSha256": "ad5862e2e31cb599ef335dd4ef5430f03a8ea653e2c499b2cbd6f4c2f906ad3c",
+            "rub": 315962,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e166e83c7c8aecdcc96cbb6fcee2ed77492675e56514feac89d13a8bb830366b",
+            "rub": 911922,
+            "inViewport": false
+          },
+          {
+            "idSha256": "f6e82974f3a5ce5875ae001c157b0c7a88dfeb80b8fb33a179897671d74fc691",
+            "rub": 1251003,
+            "inViewport": false
+          },
+          {
+            "idSha256": "a7911fff035cb9db21bed56aab6bbc52ac28fdd0f7a1cd37d8f2663a4d68bb60",
+            "rub": 7363200,
+            "inViewport": false
+          },
+          {
+            "idSha256": "61ea610579b3382145ef891e61bbd68734820ee26ab08d1d05e2dab6d1fcd8a2",
+            "rub": 3273608,
+            "inViewport": false
+          },
+          {
+            "idSha256": "75097b70d3b7a582cc3e92d4faf97f0861dc0cc80d949f91285e111a6fe2a9c8",
+            "rub": 7060993,
+            "inViewport": false
+          },
+          {
+            "idSha256": "5326e3ee4706d93bc2a48ec8a2d5373ae1c5dd4c43161a1d4a03c0b2688bb8d8",
+            "rub": 1173939,
+            "inViewport": false
+          },
+          {
+            "idSha256": "f4a112dfc4cf0930d49057b89e6021bdbe60f305aa03969fdca88fea6f32c325",
+            "rub": 246604,
+            "inViewport": false
+          },
+          {
+            "idSha256": "7050d3fea9dbb9fe0ae4f3d272d638e7da7d74fc3571a8c22bffea8df954b7ef",
+            "rub": 5082083,
+            "inViewport": false
+          },
+          {
+            "idSha256": "3b8be222ed15fdff396812298f0cc077ef0b7b5e695ea0c3537baa2a2f6ee01a",
+            "rub": 3167826,
+            "inViewport": false
+          },
+          {
+            "idSha256": "624595e98140fd9d071a602796b546f0a15f5b01fa214b1ba279b62eba67c6fd",
+            "rub": 2789711,
+            "inViewport": false
+          },
+          {
+            "idSha256": "98552b6540f67c6d0a0fa1a8e99a34030df0234f48a1d7940ac619b499addba7",
+            "rub": 1272253,
+            "inViewport": false
+          },
+          {
+            "idSha256": "b1ba45f93c75894d91a486d454f2f4f6deb4a61d5444dfb1bcd02de8bf102024",
+            "rub": 1019812,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e17ef86f5a0ffff12a4d3c907142332e27af6226944331b26727362418262af5",
+            "rub": 1569609,
+            "inViewport": false
+          },
+          {
+            "idSha256": "1a957b1af715f21bedee5f400173e680bc9290081b4d511b23516baab72d55c4",
+            "rub": 991555,
+            "inViewport": false
+          },
+          {
+            "idSha256": "a00e21464184f7e5c8f7e299aa8b3bd5516d69051588438a1f5f45553a3604e9",
+            "rub": 1446232,
+            "inViewport": false
+          }
+        ],
+        "allAwd": false,
+        "cityPreserved": true,
+        "preview": null,
+        "appliedAwd": false,
+        "sourceReceiptCount": 1,
+        "sourceAttemptedCount": 0,
+        "stale": false,
+        "partial": false,
+        "resultError": false,
+        "countStatus": "bounded",
+        "countLabelRendered": true,
+        "countValue": 649795
+      },
+      "initialLoadMs": 12850.7,
+      "initialDomReadyMs": 10206,
+      "initialScrollToCatalog": true,
+      "readinessBeforeScroll": {
+        "invalid": false,
+        "reason": null,
+        "renderedCount": 0,
+        "loadedCount": 24,
+        "inViewportCount": 0,
+        "pricedCount": 0,
+        "priceInViewportCount": 0,
+        "validIds": true,
+        "linksKeepCity": true,
+        "cityControlMatches": true,
+        "storedCityMatches": false,
+        "market": "japan",
+        "drive": "",
+        "busy": false,
+        "preview": null,
+        "appliedAwd": false,
+        "sourceRefused": false,
+        "sourceReceiptCount": 1,
+        "sourceAttemptedCount": 0,
+        "resultError": false,
+        "resultStale": false,
+        "resultPartial": false,
+        "refreshRequired": false
+      },
+      "readinessAtFinish": {
+        "invalid": false,
+        "reason": null,
+        "renderedCount": 24,
+        "loadedCount": 24,
+        "inViewportCount": 6,
+        "pricedCount": 24,
+        "priceInViewportCount": 4,
+        "validIds": true,
+        "linksKeepCity": true,
+        "cityControlMatches": true,
+        "storedCityMatches": true,
+        "market": "japan",
+        "drive": "awd",
+        "busy": false,
+        "preview": null,
+        "appliedAwd": true,
+        "sourceRefused": false,
+        "sourceReceiptCount": 2,
+        "sourceAttemptedCount": 0,
+        "resultError": false,
+        "resultStale": false,
+        "resultPartial": false,
+        "refreshRequired": false
+      },
+      "clickObserved": true,
+      "previewSeen": true,
+      "firstAwd": {
+        "elapsedMs": 41.7,
+        "firstEligibleElapsedMs": 36.5,
+        "rows": 6,
+        "loadedRows": 24,
+        "inViewportRows": 6,
+        "pricedRows": 6,
+        "pricedInViewportRows": 4,
+        "retainedRows": 6,
+        "unchangedInitialRubRows": 6,
+        "unchangedInitialRubInViewportRows": 4,
+        "idsSha256": "273485efa6c7b529c9a74467d1ef251cc9e90b20f6e131029f4535d2bebd1f4d",
+        "displayedRub": [
+          {
+            "idSha256": "359f1b7dcc0e80c41dc6f5fc38f99e630784e9c528bf65c64ba0e0744885e034",
+            "rub": 3398688,
+            "inViewport": true
+          },
+          {
+            "idSha256": "75097b70d3b7a582cc3e92d4faf97f0861dc0cc80d949f91285e111a6fe2a9c8",
+            "rub": 7060993,
+            "inViewport": true
+          },
+          {
+            "idSha256": "3b8be222ed15fdff396812298f0cc077ef0b7b5e695ea0c3537baa2a2f6ee01a",
+            "rub": 3167826,
+            "inViewport": true
+          },
+          {
+            "idSha256": "624595e98140fd9d071a602796b546f0a15f5b01fa214b1ba279b62eba67c6fd",
+            "rub": 2789711,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e17ef86f5a0ffff12a4d3c907142332e27af6226944331b26727362418262af5",
+            "rub": 1569609,
+            "inViewport": true
+          },
+          {
+            "idSha256": "1a957b1af715f21bedee5f400173e680bc9290081b4d511b23516baab72d55c4",
+            "rub": 991555,
+            "inViewport": false
+          }
+        ],
+        "allAwd": true,
+        "cityPreserved": true,
+        "preview": "awd",
+        "appliedAwd": false,
+        "sourceReceiptCount": 1,
+        "sourceAttemptedCount": 0,
+        "stale": false,
+        "partial": false,
+        "resultError": false,
+        "countStatus": "bounded",
+        "countLabelRendered": false,
+        "countValue": null
+      },
+      "firstAwdWithRub": {
+        "elapsedMs": 41.7,
+        "firstEligibleElapsedMs": 36.5,
+        "rows": 6,
+        "loadedRows": 24,
+        "inViewportRows": 6,
+        "pricedRows": 6,
+        "pricedInViewportRows": 4,
+        "retainedRows": 6,
+        "unchangedInitialRubRows": 6,
+        "unchangedInitialRubInViewportRows": 4,
+        "idsSha256": "273485efa6c7b529c9a74467d1ef251cc9e90b20f6e131029f4535d2bebd1f4d",
+        "displayedRub": [
+          {
+            "idSha256": "359f1b7dcc0e80c41dc6f5fc38f99e630784e9c528bf65c64ba0e0744885e034",
+            "rub": 3398688,
+            "inViewport": true
+          },
+          {
+            "idSha256": "75097b70d3b7a582cc3e92d4faf97f0861dc0cc80d949f91285e111a6fe2a9c8",
+            "rub": 7060993,
+            "inViewport": true
+          },
+          {
+            "idSha256": "3b8be222ed15fdff396812298f0cc077ef0b7b5e695ea0c3537baa2a2f6ee01a",
+            "rub": 3167826,
+            "inViewport": true
+          },
+          {
+            "idSha256": "624595e98140fd9d071a602796b546f0a15f5b01fa214b1ba279b62eba67c6fd",
+            "rub": 2789711,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e17ef86f5a0ffff12a4d3c907142332e27af6226944331b26727362418262af5",
+            "rub": 1569609,
+            "inViewport": true
+          },
+          {
+            "idSha256": "1a957b1af715f21bedee5f400173e680bc9290081b4d511b23516baab72d55c4",
+            "rub": 991555,
+            "inViewport": false
+          }
+        ],
+        "allAwd": true,
+        "cityPreserved": true,
+        "preview": "awd",
+        "appliedAwd": false,
+        "sourceReceiptCount": 1,
+        "sourceAttemptedCount": 0,
+        "stale": false,
+        "partial": false,
+        "resultError": false,
+        "countStatus": "bounded",
+        "countLabelRendered": false,
+        "countValue": null
+      },
+      "firstRetainedAwdWithRub": {
+        "elapsedMs": 41.7,
+        "firstEligibleElapsedMs": 36.5,
+        "rows": 6,
+        "loadedRows": 24,
+        "inViewportRows": 6,
+        "pricedRows": 6,
+        "pricedInViewportRows": 4,
+        "retainedRows": 6,
+        "unchangedInitialRubRows": 6,
+        "unchangedInitialRubInViewportRows": 4,
+        "idsSha256": "273485efa6c7b529c9a74467d1ef251cc9e90b20f6e131029f4535d2bebd1f4d",
+        "displayedRub": [
+          {
+            "idSha256": "359f1b7dcc0e80c41dc6f5fc38f99e630784e9c528bf65c64ba0e0744885e034",
+            "rub": 3398688,
+            "inViewport": true
+          },
+          {
+            "idSha256": "75097b70d3b7a582cc3e92d4faf97f0861dc0cc80d949f91285e111a6fe2a9c8",
+            "rub": 7060993,
+            "inViewport": true
+          },
+          {
+            "idSha256": "3b8be222ed15fdff396812298f0cc077ef0b7b5e695ea0c3537baa2a2f6ee01a",
+            "rub": 3167826,
+            "inViewport": true
+          },
+          {
+            "idSha256": "624595e98140fd9d071a602796b546f0a15f5b01fa214b1ba279b62eba67c6fd",
+            "rub": 2789711,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e17ef86f5a0ffff12a4d3c907142332e27af6226944331b26727362418262af5",
+            "rub": 1569609,
+            "inViewport": true
+          },
+          {
+            "idSha256": "1a957b1af715f21bedee5f400173e680bc9290081b4d511b23516baab72d55c4",
+            "rub": 991555,
+            "inViewport": false
+          }
+        ],
+        "allAwd": true,
+        "cityPreserved": true,
+        "preview": "awd",
+        "appliedAwd": false,
+        "sourceReceiptCount": 1,
+        "sourceAttemptedCount": 0,
+        "stale": false,
+        "partial": false,
+        "resultError": false,
+        "countStatus": "bounded",
+        "countLabelRendered": false,
+        "countValue": null
+      },
+      "final24": {
+        "elapsedMs": 715.6,
+        "firstEligibleElapsedMs": 701.1,
+        "rows": 24,
+        "loadedRows": 24,
+        "inViewportRows": 6,
+        "pricedRows": 24,
+        "pricedInViewportRows": 4,
+        "retainedRows": 6,
+        "unchangedInitialRubRows": 6,
+        "unchangedInitialRubInViewportRows": 4,
+        "idsSha256": "f8860c3c13644211e322eed91676438b36ca28277944c82e1684cdbcc7f9d37a",
+        "displayedRub": [
+          {
+            "idSha256": "359f1b7dcc0e80c41dc6f5fc38f99e630784e9c528bf65c64ba0e0744885e034",
+            "rub": 3398688,
+            "inViewport": true
+          },
+          {
+            "idSha256": "75097b70d3b7a582cc3e92d4faf97f0861dc0cc80d949f91285e111a6fe2a9c8",
+            "rub": 7060993,
+            "inViewport": true
+          },
+          {
+            "idSha256": "3b8be222ed15fdff396812298f0cc077ef0b7b5e695ea0c3537baa2a2f6ee01a",
+            "rub": 3167826,
+            "inViewport": true
+          },
+          {
+            "idSha256": "624595e98140fd9d071a602796b546f0a15f5b01fa214b1ba279b62eba67c6fd",
+            "rub": 2789711,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e17ef86f5a0ffff12a4d3c907142332e27af6226944331b26727362418262af5",
+            "rub": 1569609,
+            "inViewport": true
+          },
+          {
+            "idSha256": "1a957b1af715f21bedee5f400173e680bc9290081b4d511b23516baab72d55c4",
+            "rub": 991555,
+            "inViewport": false
+          },
+          {
+            "idSha256": "bfad966383e32964b7d9a3716e04569debfaa3ff15663fef7d03e03c7f6c6213",
+            "rub": 7326518,
+            "inViewport": false
+          },
+          {
+            "idSha256": "ac864e9979dbe2dcf11f253044a88056aabaf962d63b22758c0f8d29a71096ab",
+            "rub": 3564264,
+            "inViewport": false
+          },
+          {
+            "idSha256": "0c4dcd15da1407ffdf39ca785de50c8e91a3682188724f60ac5ce21fdd0e3af7",
+            "rub": 1828982,
+            "inViewport": false
+          },
+          {
+            "idSha256": "79c386feb9e528ddbd2d1d0456354b7b3cee4118a4447b5eb4be11f37ff76815",
+            "rub": 2464459,
+            "inViewport": false
+          },
+          {
+            "idSha256": "7f4e14a6e9f05243b8d1c72378432e2c9176351672afcf7f56eded971058810f",
+            "rub": 3015765,
+            "inViewport": false
+          },
+          {
+            "idSha256": "1a89b2d259f7f20e985e5b2e0df64d0bdff38d06aaa55792eb67ec3597ac1b75",
+            "rub": 3057209,
+            "inViewport": false
+          },
+          {
+            "idSha256": "f5183d15dbdb4af649cba08879c62ab1ef226a08fd6fe27a5eab94cbfa43cb67",
+            "rub": 2706709,
+            "inViewport": false
+          },
+          {
+            "idSha256": "a6c3f412049964c38f00fb1ecc6a3209c827f5f4680339d8257ccb78937405e3",
+            "rub": 10626698,
+            "inViewport": false
+          },
+          {
+            "idSha256": "f95a52ac38277d6ceb1fd1bb1ed4d4b3c4f37e493a56e75c000ad10b30bb77a9",
+            "rub": 2203532,
+            "inViewport": false
+          },
+          {
+            "idSha256": "aab0a4f29b689729ea909b5f878071d90297cd3889d1c21eca73b17522874f19",
+            "rub": 1525065,
+            "inViewport": false
+          },
+          {
+            "idSha256": "8b860ce62f7d337b435aee24a2b04c0665b1e788486e52ef553e67dfaeefc898",
+            "rub": 3691358,
+            "inViewport": false
+          },
+          {
+            "idSha256": "cdc72e37165f43d0b5105cdf32f2afca3d9fc6ffb08d6b7547e77b7d07236a5a",
+            "rub": 3837780,
+            "inViewport": false
+          },
+          {
+            "idSha256": "329ef4ff02e9914d63350487c6c02baafc355508bd87450cf18db1f4884c21d3",
+            "rub": 1972835,
+            "inViewport": false
+          },
+          {
+            "idSha256": "7b37cad86ec3f7d3d0ea172f37574502f7951dd0cac156db7e939939a6e62235",
+            "rub": 3431735,
+            "inViewport": false
+          },
+          {
+            "idSha256": "81d1ae3a7c461d862574f344047f6c5e6fef8de160e5841f2ae76a99c5469352",
+            "rub": 3451464,
+            "inViewport": false
+          },
+          {
+            "idSha256": "4a86dc197fd3dcb3c96ed1b1cd338aab4df5111b56bbdd0c43a7ea2155ecaaa3",
+            "rub": 4056127,
+            "inViewport": false
+          },
+          {
+            "idSha256": "c375ce420b363b380e2f60eec0a326bfa3989c07453c916d6b5ab5fec3a13174",
+            "rub": 1672286,
+            "inViewport": false
+          },
+          {
+            "idSha256": "e4285c6a6a2da1b91f74273db79ebc646fdd73a3b410a144cdcf586501d98484",
+            "rub": 2270815,
+            "inViewport": false
+          }
+        ],
+        "allAwd": true,
+        "cityPreserved": true,
+        "preview": null,
+        "appliedAwd": true,
+        "sourceReceiptCount": 2,
+        "sourceAttemptedCount": 0,
+        "stale": false,
+        "partial": false,
+        "resultError": false,
+        "countStatus": "partial",
+        "countLabelRendered": false,
+        "countValue": null
+      },
+      "environmentProxyUsed": true,
+      "browserTlsValidationDisabledForEnvironmentProxy": true,
+      "elapsedMs": 22198,
+      "finishedAt": "2026-12-11T06:27:17.310Z"
+    }
+  },
+  "scopeNotes": [
+    "Existing confirmed AWD cards and their displayed RUB amounts are retained during the drive-only transition. The full first page then replaces them.",
+    "The additional observation used a fresh browser context and the current application cache. Source receipts recorded supplierAttempted=false. It is not a fresh supplier response measurement.",
+    "Images were blocked in both browser observations. The additional environment used its network proxy and disabled browser TLS validation for that proxy. The health read used the runtime trust configuration.",
+    "Visible RUB values were compared across the transition. No independent financial calculation was performed by the timing observer.",
+    "The exact total of the complete AWD catalogue is still unknown and was not displayed. Loaded card counts are measurements, not a catalogue total.",
+    "The release was accepted. Cleanup of the older application image remains pending with the bounded host_prepare failure recorded above. Its underlying cause is unproved."
+  ]
+}

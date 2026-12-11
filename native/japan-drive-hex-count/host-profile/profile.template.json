@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-priv-hex-projection-diagnostic-v1",
+  "compilerRevision": "japan-drive-priv-hex-wrapped-extrema-diagnostic-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "priv-hex-projection-only-diagnostic",
-  "priorObservationReportSha256": "d999c67473268801efb25eda4f7ad33d0c50cdbb48e297660d20704bf615befd"
+  "remedyBinding": "priv-hex-wrapped-extrema-compatibility-diagnostic",
+  "priorObservationReportSha256": "5bbce446c268899df72e26869bf9cb16fa742be5a5b4e111223247c35e8287aa"
 }

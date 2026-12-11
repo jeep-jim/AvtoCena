@@ -57,7 +57,7 @@ export function createSingleGroupedObservation(){
    report.observedAt=result.observedAt;
    report.groupRows=Array.isArray(result.driveGroups)?result.driveGroups.length:null;
    report.phase='cohort_validation';
-   if(['japan-drive-priv-group-diagnostic-v1','japan-drive-expression-diagnostic-v1','japan-drive-expression-no-rollup-diagnostic-v1','japan-drive-if-binary-ordinal-diagnostic-v1','japan-drive-priv-extrema-diagnostic-v1','japan-drive-priv-binary-extrema-diagnostic-v1','japan-drive-priv-literal-extrema-diagnostic-v1','japan-drive-priv-hex-extrema-diagnostic-v1','japan-drive-priv-hex-projection-diagnostic-v1'].includes(plan.proof.predicateVersion))throw Error('group_count_aggregate_shape');
+   if(['japan-drive-priv-group-diagnostic-v1','japan-drive-expression-diagnostic-v1','japan-drive-expression-no-rollup-diagnostic-v1','japan-drive-if-binary-ordinal-diagnostic-v1','japan-drive-priv-extrema-diagnostic-v1','japan-drive-priv-binary-extrema-diagnostic-v1','japan-drive-priv-literal-extrema-diagnostic-v1','japan-drive-priv-hex-extrema-diagnostic-v1','japan-drive-priv-hex-projection-diagnostic-v1','japan-drive-priv-hex-wrapped-extrema-diagnostic-v1'].includes(plan.proof.predicateVersion))throw Error('group_count_aggregate_shape');
    const counted=await evaluateJapanGroupedCount(plan,{rows:result.driveGroups,queryHash:receipt.queryHash,
     observedAt:result.observedAt,stale:result.stale,partial:Boolean(result.partial) as false},{
     snapshot:input.snapshot,localEpoch:input.localEpoch,params:GROUP_OBSERVATION_SELECTION,rate:input.rate,assertCurrent:input.assertCurrent,
