@@ -1,3 +1,4 @@
+import {checkoutManagementPreparation} from '../scripts/catalog-next/management-preparation-runtime.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -173,7 +174,8 @@ async function checkout(t,market,legacyDepth=false){
   }});assert.fail('exact inherited verifier must reach tree check');}
   catch(error){if(error!==reachedTree)throw error;ancestryPassed=true;}
  };
- const context={fs,path,execute,systemPath:process.env.PATH,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
+ const context={fs,path,execute,
+  checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,verifyGeorgiaLocalPricingProjection:verifyServing,
   need:(ok,code)=>{if(!ok)throw Error(market+'_prepare_'+code);},
   ['read'+title+'Plans']:async()=>({plan:{runtimeSha:pricing,runtimeTree:pricingTree},codePlan:{},servingCodePlan:plan,greenServingPlan:null}),

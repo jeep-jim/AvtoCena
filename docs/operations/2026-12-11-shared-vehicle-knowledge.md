@@ -1,6 +1,14 @@
 # Shared vehicle knowledge restoration — 11 December 2026
 
-## Withheld source — do not activate
+## Guarded candidate — pending required CI, not installed
+
+- Native [acb886](https://github.com/jeep-jim/AvtoCena/commit/acb8861739661b24cd4134d060091f9f2ee80191), direct parent release143/058, tree `91bef33d8a3d8e2a05a4d4c44c140497cede62de`.
+- 40 reviewed paths, canonical manifest SHA256 `1a0c302e937a71b93e69fbf97be516c02227c3470c746e8059f544fc058d6e89`. Real native report `ef6c7f635fb9eea79f3e2552ddd417f79afcccff69972a7618b9e1a5d711bd93`: 64/64, no skips, typecheck passed. Verified exact source and retained pricing projection.
+- Explicitly linked corrections and individual saved scenarios remain usable for placeholder identities. Unknown makes OR models cannot transfer facts between unrelated cards. New guard covers Others, etc, NFKC and existing placeholder vocabulary.
+- Repairs to the failed CI422 contract fixtures: 46 checkout/deadline and 117 projection cases passed locally; frozen historical digests are unchanged. This is not a claim of passing the repository CI or deployment.
+- The previous feed wiring remains present. The pre-existing release host changes are preserved; only four runtime pin segments changed in that file. No feed marker, release marker or schedule changed in this commit.
+
+## Historical withheld source — do not activate
 
 - Native: `fee27ad6db943440edf3e5aa5556949bf58c15ee`.
 - Tree: `f4c24a257386ca59d07e4763bcfad2c55cd5a57c`.
@@ -46,7 +54,7 @@ this cleanup. No obsolete management draft may reintroduce the removed values.
 
 ## Evidence
 
-The final tree passed the real 57-case inheritance/retraction run and TypeScript
+The prior fee27 tree passed the real 57-case inheritance/retraction run and TypeScript
 check. Its two new cases cover complete global retraction and canonical clearing
 of 30-minute power after preparation. The original full 10 kW quote did not
 return in the editor, catalog, metadata or displayed price; the original seller
@@ -56,7 +64,7 @@ The tests retain source/FX-network and write prohibitions, allow only the
 necessary small management read on an ordinary leaf, and retain the immutable
 source guards. The archived/explicit paths avoid mutable management reads.
 
-The deterministic native knowledge report is
+The prior fee27 native knowledge report was
 `479f07dcf32a0eb3dc7fde5af5c111d601e8c2b7769c53ffce05a1b7cb03b9c3`.
 The controller and release workflows replay the actual tests and compare the
 complete source-bound witness before building an image.
@@ -100,8 +108,12 @@ SQL-function fault. A successful complete membership/count proof is still needed
 
 ## Additional identity report
 
-The owner supplied a Europe home-rail card labelled `Other`: year 2023,
-99,000 km, 1248 cc, 95 hp. Its saved source identity and normalizer path are under
-investigation. No make/model has been inferred from the photograph, and no
-identity repair is included in the 39-file knowledge native or 36-file future
-controller package.
+The owner's 2023 car `541b3819536348dc6d16b1c7` has the saved title
+`Other Fiat 500X 1.3 MJet Telecamera` (source 60564485047520); the second car
+`7a5e17018005be4bf6a45e91` has `Other Fiat 500X 1.3 MultiJet 2022`.
+Europe cut `gen_europe_48250285356_1` also has `f888c31c06eb55e734830a47`
+with known Fiat, model Other and title `Fiat FIAT Doblo Doblò MAXI 1.6 MJT 105CV N1`.
+The public catalog's make filter Other,Others,Unknown returned 5,643 in Europe,
+38 in Korea and 10 in UAE. Korea also has a separate etc label. These are
+query results, not recovered counts. Title recovery, labels and reindexing
+are separate from the guarded knowledge release and are not yet installed.

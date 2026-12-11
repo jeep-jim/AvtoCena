@@ -30,7 +30,7 @@ test('knowledge-only activation binds real native evidence and preserves the acc
  assert.equal(plan.pricingRuntimeSha,child.JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN.pricingRuntimeSha);
  assert.equal(plan.pricingRuntimeTree,child.JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN.pricingRuntimeTree);
  assert.equal(plan.countAcceptance,undefined);
- assert.equal(child.JAPAN_DRIVE_COMPLETE_KNOWLEDGE_WITNESS.cases,57);
+ assert.equal(child.JAPAN_DRIVE_COMPLETE_KNOWLEDGE_WITNESS.cases,64);
  assert.ok(child.japanDriveCompleteKnowledgeWitnessPassed(child.JAPAN_DRIVE_COMPLETE_KNOWLEDGE_WITNESS,plan));
  assert.deepEqual(child.JAPAN_DRIVE_COMPLETE_KNOWLEDGE_WITNESS.sourceHashes,
   Object.fromEntries(child.JAPAN_DRIVE_COMPLETE_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])));
@@ -44,7 +44,7 @@ test('knowledge-only activation binds real native evidence and preserves the acc
 });
 
 test('knowledge witness rejects a synthetic pass, omitted source, changed test producer and wrong runtime',{skip:!active},()=>{
- assert.equal(child.japanDriveCompleteKnowledgeWitnessPassed({passed:true,cases:57},plan),false);
+ assert.equal(child.japanDriveCompleteKnowledgeWitnessPassed({passed:true,cases:64},plan),false);
  for(const alter of [value=>{value.runtimeSha=plan.retainedRuntime;},value=>{value.reportSha256='0'.repeat(64);},
   value=>{delete value.sourceHashes[Object.keys(value.sourceHashes)[0]];},
   value=>{value.producerHashes['scripts/catalog-next/knowledge-runtime-evidence.mjs']='f'.repeat(64);},

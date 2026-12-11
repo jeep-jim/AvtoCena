@@ -49,7 +49,7 @@ test('prepare forwards its original overall deadline from source reuse through p
   t.mock.module(contextUrl.href,{namedExports:{...await import(contextUrl.href),
     createKoreaRuntimeReader:()=>async()=>{throw Error('unexpected_runtime_read');},
     materializeKoreaRuntimeContext:async()=>({paths:{directory:contextDirectory,data:contextDirectory},
-      receiptSha256:'e'.repeat(64),receipt:{calculationVersion:'test'}}),
+      receiptSha256:'e'.repeat(64),receipt:{calculationVersion:'test',files:[]}}),
   }});
   t.mock.module('node:child_process',{namedExports:{...childProcess,spawn:()=>{
     workers++;const child=new EventEmitter();child.stderr=new EventEmitter();queueMicrotask(()=>child.emit('close',0));return child;
@@ -58,7 +58,8 @@ test('prepare forwards its original overall deadline from source reuse through p
   t.mock.module(saveUrl.href,{namedExports:{...await import(saveUrl.href),savePrivateKoreaGeneration:async options=>{
     saves++;assert.equal(options.deadlineAt,deadlineAt);
     assert.equal(options.binding.sourceDescriptorSha256,hash(source));assert.equal(options.binding.generationManifestSha256,manifestSha256);
-    return {receiptSha256,receipt:{kind:'synthetic-private-receipt'}};
+    assert.equal(Object.hasOwn(options.files,'management-knowledge.json'),false,'legacy context retains explicit snapshot absence');
+    return {receiptSha256,receipt:{kind:'synthetic-private-receipt',files:Object.keys(options.files).map(name=>({name}))}};
   }}});
   const {prepareKoreaGeneration}=await import(new URL('../scripts/catalog-next/korea-prepare.mjs?deadline-forward',import.meta.url).href);
   const prepared=await prepareKoreaGeneration({root,runtimeRoot,runnerTemp,owner,deadlineAt,sourceReference:{},

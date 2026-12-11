@@ -1,3 +1,4 @@
+import {checkoutManagementPreparation} from '../scripts/catalog-next/management-preparation-runtime.mjs';
 import {isJapanDriveCountProfile} from '../scripts/catalog-next/japan-drive-count-code-scope.mjs';
 import {isJapanDrivePageFillProfile} from '../scripts/catalog-next/japan-drive-page-fill-code-scope.mjs';
 import {isGeorgiaGalleryProfile,georgiaGalleryBindingReady,GEORGIA_GALLERY_RETAINED_SERVING_PLAN,GEORGIA_GALLERY_EXACT_SOURCE_PROOF as exact,
@@ -90,7 +91,8 @@ async function runCheckout(t,market,{legacyDepth=false}={}){
    assert.fail('the retained verifier must reach its tree check');
   }catch(error){if(error!==reachedTree)throw error;retainedParentVerified=true;}
  };
- const context={fs,path,execute,systemPath:process.env.PATH,isJapanDriveCountProfile,isJapanDrivePageFillProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
+ const context={fs,path,execute,
+  checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,isJapanDriveCountProfile,isJapanDrivePageFillProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,verifyGeorgiaLocalPricingProjection:verifyServing,
   need:(value,code)=>{if(!value)throw Error(market+'_prepare_'+code);},
   ['read'+title+'Plans']:async()=>({plan:pricingPlan,codePlan:pricingPlan,servingCodePlan:serving,greenServingPlan:null}),

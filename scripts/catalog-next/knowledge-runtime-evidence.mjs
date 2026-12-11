@@ -25,6 +25,13 @@ const REQUIRED_CASES=[
  'actual Apply route teaches an untouched sibling, detail and later generation without donor prices or source/FX fetches',
  'prepared learned recipient loses its old quote after global deletion or canonical null retraction',
  'retracted learned previews cannot restore frozen totals, city prices or power on catalog cards',
+ 'placeholder identities cannot inherit or correct unrelated card power across matching mechanics',
+ 'placeholder encyclopedia views preserve own variants and exclude unrelated staff contributions',
+ 'placeholder own saved drafts and editorial fields survive unrelated canonical knowledge',
+ 'placeholder canonical corrections remain bound to their exact target offer',
+ 'placeholder linked encyclopedia variant follows only its originating card',
+ 'known Toyota identities retain compatible cross-card knowledge without a directory whitelist',
+ 'placeholder direct management save keeps its original key and immutable history',
 ];
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

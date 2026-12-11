@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {EUROPE_DAILY_RETAINED_SHA256,projectEuropeDailyRelease,
+import {projectManagementPreparationDailyRelease,EUROPE_DAILY_RETAINED_SHA256,projectEuropeDailyRelease,
   JAPAN_DRIVE_PAGE_FILL_EUROPE_DAILY_RETAINED_SHA256,projectJapanDrivePageFillEuropeDailyRelease,
   EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256,projectEuropeModelSearchDailyRelease}
   from './helpers/europe-daily-release-projection.mjs';
@@ -60,4 +60,27 @@ for(const [before,after] of [
 ])test('Europe reverse projection rejects an altered admission or live-evidence predicate: '+before,()=>{
   assert.equal(source.split(before).length,2);
   assert.throws(()=>projectEuropeDailyRelease(source.replace(before,after)),/Europe installer delta must match its exact reviewed bytes/);
+});
+
+
+test('management preparation reverses only its exact reviewed transition and preserves every historical installer digest',()=>{
+  const retained=projectManagementPreparationDailyRelease(source);
+  assert.equal(projectManagementPreparationDailyRelease(retained),retained);
+  assert.equal(hash(projectEuropeModelSearchDailyRelease(source)),EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256);
+  assert.equal(hash(projectEuropeDailyRelease(source)),EUROPE_DAILY_RETAINED_SHA256);
+  assert.equal(hash(projectGeorgiaDailyRelease(source)),'66e7cdf62ba307658a389b9983a9531ea2d71155b2e873f30b63dd70ab881bc9');
+  for(const [before,after] of [
+    ['import {chinaPreparationTransitionPassed}','import {unreviewedTransitionPassed}'],
+    ['preparationPlan = pricingPlan','preparationPlan = servingPlan'],
+    ["&& chinaPreparationTransitionPassed(prior.current,candidate,preparationPlan)","&& true"],
+    ["candidate.runtimeSha === servingPlan.runtimeSha\n      && chinaPreparationTransitionPassed", "true\n      && chinaPreparationTransitionPassed"],
+  ]){
+    assert.equal(source.split(before).length,2);
+    assert.throws(()=>projectManagementPreparationDailyRelease(source.replace(before,after)),
+      /management preparation installer delta must match its exact reviewed bytes/);
+  }
+  const unrelated=source.replace('validateChinaGenerationReference({...candidate, proof}, {requireAccepted: true});',
+    'validateChinaGenerationReference({...candidate, proof});');
+  assert.notEqual(hash(projectGeorgiaDailyRelease(unrelated)),
+    '66e7cdf62ba307658a389b9983a9531ea2d71155b2e873f30b63dd70ab881bc9');
 });
