@@ -85,10 +85,8 @@ const negative=['FF','FWD','FR','RWD','2WD','4X2','TWO WHEEL DRIVE'];
 
 const hexSet=(field:string,values:string[])=>"ifnull(hex("+field+"),'') in ("+values.map(value=>"'"+hex(value)+"'").join(',')+')';
 const has=(expression:string,fragments:string[])=>'('+fragments.map(t=>expression+" like '%"+t+"%'").join(' or ')+')';
-const nonAscii=(s:string)=>{
- const cast='cast('+s+' as char character set utf8mb4)';
- return 'length('+cast+')<>char_length('+cast+')';
-};
+// All control bytes and non-ASCII input need full local normalisation.
+const nonAscii=(s:string)=>s+" regexp '[^ -~]'";
 const riskModels=new WeakMap<CalculationIndex,Map<string,Set<number>>>();
 function annualRisks(index:CalculationIndex|null){
  if(!index)return new Map<string,Set<number>>();
@@ -154,14 +152,11 @@ function codeSet(values:Set<string>){
 // permits extra candidates, never discards a matching field.
 const fields="concat(marka_name,model_name,ifnull(grade,''))";
 const title="upper("+fields+")";
-const identifiers="concat(marka_name,model_name)";
-const controlFree=[9,10,11,12,13].reduce((s,n)=>"replace("+s+",char("+n+"),'')",identifiers);
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
  nonAscii(fields),has(fields,['&']),...['marka_name','model_name'].map(trimRisk),
  "hex(upper(status))<>'534F4C44'",
- "length("+controlFree+")<>length("+identifiers+")",
  // Only changed case, spacing or encoding can evade the identical
  // make/family exclusions already in the source WHERE.
  "hex(upper(marka_name))<>hex(marka_name)",
@@ -186,8 +181,10 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-const idResidue=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'].reduce((s,c)=>"replace("+s+",'"+c+"','')",'upper(id)');
-const identityAnomaly='(id is null or length(id)=0 or '+nonAscii('id')+' or length('+idResidue+')<>0)';
+// Equivalent to a non-empty native ID with every byte in [A-Za-z0-9_-].
+// A negated character class also rejects a trailing newline, which some
+// providers' end-of-text anchors permit.
+const identityAnomaly="(id is null or length(id)=0 or length(id)>64 or id regexp '[^A-Za-z0-9_-]')";
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
