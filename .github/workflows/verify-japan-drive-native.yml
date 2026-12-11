@@ -1,20 +1,21 @@
 name: Verify Japan drive candidate with actual browser components
 on:
   push:
-    branches: [work/japan-drive-20261208-v7-r2, fix/japan-drive-count-icon-20261209, fix/japan-drive-count-icon-v2-20261209, fix/japan-drive-page-fill-20261209, fix/japan-drive-page-fill-v2-20261209, fix/japan-drive-page-fill-europe-20261209]
+    branches: [ci/japan-awd-local-total-20261212]
 permissions:
   contents: read
 concurrency:
-  group: verify-japan-drive-native
+  group: verify-japan-awd-offline-20261212
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository_id == '1289722938' && (github.ref == 'refs/heads/work/japan-drive-20261208-v7-r2' || github.ref == 'refs/heads/fix/japan-drive-count-icon-20261209' || github.ref == 'refs/heads/fix/japan-drive-count-icon-v2-20261209' || github.ref == 'refs/heads/fix/japan-drive-page-fill-20261209' || github.ref == 'refs/heads/fix/japan-drive-page-fill-v2-20261209' || github.ref == 'refs/heads/fix/japan-drive-page-fill-europe-20261209')
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/japan-awd-local-total-20261212'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: 6daa7dcbfd6631afb5683c4bbcbc5e515d07f68c
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -22,6 +23,8 @@ jobs:
           node-version: '24.22.3'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Count a complete series of already observed site pages offline
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive-local-count.test.ts tests/ajes-source-count.test.ts tests/ajes-count-unavailable.test.ts tests/ajes-catalog-failure-diagnostic.test.ts
       - name: Check Japan classification, admission, pagination and pricing
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive*.test.ts tests/japan-chassis-drive.test.ts tests/ajes-admitted-pricing.test.ts tests/ajes-empty-page-validation.test.ts tests/ajes-query-stability.test.ts tests/ajes-saved-source-fields.test.ts tests/japan-default-fuel.test.ts tests/japan-source-selection.test.ts tests/catalog-multiselect.test.ts
       - name: Keep source count failures separate from available Japan cards
