@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-flat-groups-v4';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-expression-diagnostic-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -220,14 +220,12 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
  const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then 'INVALID' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then 'K0' when "+dependsOnNative+" then "+native
   +" when "+rejected+" then 'K0' when "+fastDrive+" then 'K1' else 'K0' end";
- // Group sorting may compare only a key prefix. MIN and MAX aggregate the
- // full binary values through MySQL's string comparator. The evaluator accepts
- // a U cohort only when both extrema equal its complete returned key.
- // Fixed native expressions only, with no session-variable read or change.
- const sql="select count(*), cast("+membership+" as binary) as bucket, min(cast("+native+" as binary)) as key_min, max(cast("+native+" as binary)) as key_max from stats where "+sourceWhere+" group by bucket with rollup limit 500";
+ // Small compatibility query for CASE, binary casts, extrema and ROLLUP.
+ // The observer always stops before any admitted-count evaluation.
+ const sql="select count(*),cast(case when priv='4WD' then 'A' else 'B' end as binary) as bucket,min(cast(priv as binary)) as key_min,max(cast(priv as binary)) as key_max from stats where "+sourceWhere+" group by bucket with rollup limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-flat-groups-v4',groupingWitness:'binary-extrema',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-expression-diagnostic-v1',groupingWitness:'binary-extrema',
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
  groupedPrograms.add(program);return program;
