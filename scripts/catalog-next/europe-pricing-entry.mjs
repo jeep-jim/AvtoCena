@@ -36,6 +36,10 @@ try {
   const source = await openEuropeSavedSource({identity:local.identity,storage:local.storage,now:() => new Date().toISOString()});
   const semanticRuntime = await runtimeImport('scripts/catalog-next/europe-query-semantics.mjs');
   const semantics = await semanticRuntime.createSemanticSnapshotFromRuntime(config.runtimeRoot);
+  // Older exact runtimes retain their original normalization. A newer verified
+  // runtime supplies the pure title/directory resolver before knowledge/pricing.
+  const resolveSourceIdentity=typeof semanticRuntime.createSourceTitleIdentityResolver==='function'
+    ?semanticRuntime.createSourceTitleIdentityResolver(semantics.models):undefined;
   const delivery = await runtimeImport('apps/web/lib/catalog/city-delivery.ts');
   phase = 'capture_fx';
   const {captureCatalogFxBatch,withCatalogFxBatch} = await runtimeImport('apps/web/lib/catalog/rates.ts');
@@ -51,7 +55,7 @@ try {
   const prepared = await withCatalogFxBatch(fxBatch,() => withCatalogEditorialSnapshot(editorial,() =>
     buildEuropeGeneration({source,context:{receipt,receiptSha256:config.contextReceiptSha256},fxBatch,
       semanticModels:semantics.models,generationId:config.generationId,outputDirectory:config.outputDirectory,
-      prepareOffers,createSemantics:semanticRuntime.createEuropeQuerySemantics,
+      prepareOffers,createSemantics:semanticRuntime.createEuropeQuerySemantics,resolveSourceIdentity,
       deliveryTariff:{version:delivery.DELIVERY_TARIFF_VERSION,quote:city => delivery.quoteCityDelivery(city,'europe')},
       onProgress:value => process.stdout.write(JSON.stringify(value) + '\n')})));
   need(blockedRequests === 0,'network_after_capture');

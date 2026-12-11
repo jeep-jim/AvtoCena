@@ -1,3 +1,4 @@
+import {catalogIdentityBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
 import {JAPAN_DRIVE_COMPLETE_MODE} from './japan-drive-complete-binding.mjs';
 import {japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
 import {japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
@@ -73,7 +74,7 @@ export function japanDrivePageFillLiveRuntime(runtimeSha){
   ||europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME
   ||europeModelSearchSpeedBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME
   ||catalogRecoveryBindingReady()&&runtimeSha===CATALOG_RECOVERY_RUNTIME
-  ||(japanDriveCompleteBindingReady()&&runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
+  ||(catalogIdentityBindingReady()&&runtimeSha===CATALOG_IDENTITY_RUNTIME||japanDriveCompleteBindingReady()&&runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
 }
 export const japanDriveLiveCity=runtimeSha=>japanDrivePageFillLiveRuntime(runtimeSha)?JAPAN_DRIVE_PAGE_FILL_CITY:JAPAN_DRIVE_CITY;
 export const JAPAN_DRIVE_FIXTURE_FLAGS=Object.freeze(['candidateClassification','sourcePriority','ambiguousUnknown','twoWheelExclusion','manualPriority','noChassis','filterRoundTrip','sharedUrl','city','back']);

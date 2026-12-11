@@ -7,6 +7,7 @@ export const MANAGEMENT_CONTEXT_LIMIT=16*1024**2;
 export const MANAGEMENT_ARCHIVE_FILE='management-knowledge.json';
 const CALCULATION_SOURCE='apps/web/lib/catalog/management-calculation.ts';
 const VIEW_SOURCE='apps/web/lib/catalog/management-calculation-view.ts';
+const IDENTITY_SOURCE='apps/web/lib/catalog/source-title-identity.ts';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('runtime_management_context_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
@@ -26,7 +27,7 @@ export function projectManagementKnowledge(value){
  * exact Git tree includes it, its bytes must join the receipt's source pins. */
 export async function optionalManagementRuntimeFiles(git,runtimeSha){
  const files=[];
- for(const file of [CALCULATION_SOURCE,VIEW_SOURCE]){
+ for(const file of [CALCULATION_SOURCE,VIEW_SOURCE,IDENTITY_SOURCE]){
   const entry=(await git(['ls-tree','-z',runtimeSha,'--',file])).toString();
   if(!entry){if(file===CALCULATION_SOURCE)return [];continue;}
   need(new RegExp('^100644 blob [a-f0-9]{40}\\t'+file.replaceAll('.','\\.')+'\\x00$').test(entry),'runtime_source');

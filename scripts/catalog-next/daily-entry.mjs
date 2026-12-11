@@ -253,14 +253,19 @@ export async function checkoutChinaDailyRuntimes({root = ROOT, runnerTemp = proc
   const servingRoots = Object.fromEntries(servingPlans.map(plan => [plan.runtimeSha, path.join(temporary, servingDirectoryName(planSet, plan))]));
   const preparationRoot = preparationPlan === pricingPlan ? pricingRoot
     : path.join(temporary,'china-runtime-' + preparationPlan.runtimeSha);
-  for (const directory of new Set([pricingRoot,preparationRoot,...Object.values(servingRoots)])) {
+  // While the controller knows about the new image, the predecessor may
+  // still be the running, accepted app. Keep its producer root distinct too.
+  const preparations = servingPlans.map(plan => managementPreparationPlan(pricingPlan,plan))
+    .filter(plan => plan !== pricingPlan).map(plan => [path.join(temporary,'china-runtime-' + plan.runtimeSha),plan.runtimeSha]);
+  need(preparationRoot === pricingRoot || preparations.some(([directory]) => directory === preparationRoot),'preparation_checkout');
+  for (const directory of [pricingRoot,...preparations.map(([directory]) => directory),...Object.values(servingRoots)]) {
     const exists = await fs.lstat(directory).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
     need(!exists, 'checkout_exists');
   }
   for (const revision of new Set([pricingPlan.retainedRuntime, pricingPlan.runtimeSha, ...servingPlans.map(plan => plan.runtimeSha)]))
     git(['fetch', '--no-tags', 'https://github.com/jeep-jim/AvtoCena.git', revision]);
   for (const [directory, revision] of [[pricingRoot, pricingPlan.runtimeSha],
-    ...(preparationRoot === pricingRoot ? [] : [[preparationRoot,preparationPlan.runtimeSha]]),
+    ...preparations,
     ...servingPlans.map(plan => [servingRoots[plan.runtimeSha], plan.runtimeSha])]) {
     git(['worktree', 'add', '--detach', directory, revision]);
     await fs.symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'dir');

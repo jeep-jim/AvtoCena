@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "reviewOnly": true,
+  "releaseBindingReady": false,
+  "repository": "jeep-jim/AvtoCena",
+  "baseController": "588d5545e2332ae80c9e99b3cdb30f143e8edcb4",
+  "runtimeSha": "aaad59472559e961875024ec9aab81b98e5f7365",
+  "mode": "identity-and-japan-preview",
+  "retainedRuntime": "acb8861739661b24cd4134d060091f9f2ee80191",
+  "previousRuntime": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+  "sourceProof": {
+    "version": 1,
+    "kind": "catalog-identity-japan-preview-source-v1",
+    "retainedRuntime": "acb8861739661b24cd4134d060091f9f2ee80191",
+    "runtimeSha": "aaad59472559e961875024ec9aab81b98e5f7365",
+    "runtimeTree": "42a050911b623036c3391f1f3f05a37370a12665",
+    "runtimeDiffSha256": "70538c2a1dc76bf26a47bc8a215176150981686e19a19ea1e95fdd978ab0987a",
+    "manifestSha256": "81f173a00a98dd8f5fd1b683b1cb3e6f92c4f25189f15d9fd9ab12979681ac62",
+    "files": 22
+  },
+  "groupedCountPin": null,
+  "reviewedManifestRawSha256": "f0c567987751bb73f4d57c3959b49a1813ea93c4ab04317fa1889b9b8b1ee2bb",
+  "evidenceSha256": {
+    "native-report.json": "2ecec187754d24bee4a3280214807c679c719537e846ee8e0e8fcfc39bb6f270",
+    "pricing-proof.json": "d0d4d19a2fde2840a01ddfceab63ff5ad581c4dd98e9466cd92ea39b73b3a1e7"
+  },
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/china-code-serving-plan.json",
+      "baseSha256": "cdff6e4d59943cfaa65e2db65c20928c7dbaac589a5714f691bf034ca0b828e6",
+      "baseBlobSha": "ac5b7174b555480b6e30078f3804c9b0a81a93df",
+      "baseGitHubStatus": 200,
+      "draftSha256": "16a2adea39db12a83349fc648fb8e66a155ba413e91338fbc5837194e4635b2f",
+      "draftBlobSha": "d58d441064722a77d4e1553a271e54b5e86d960f",
+      "bytes": 39202
+    },
+    {
+      "path": ".github/workflows/catalog-next-china-photo-release.yml",
+      "baseSha256": "c0915c4dc816496d827bff77184f5a665563653f7b1db53cf859492562cb0058",
+      "baseBlobSha": "880032e06fa83dbfbfaf0838196ac94dfe74eb62",
+      "baseGitHubStatus": 200,
+      "draftSha256": "f45674ee2c5e15783bea4053c7a8ff03e6ab2e663706974c6003bba090b439f1",
+      "draftBlobSha": "5abf0bb5f26af7d1ef0eb9fa74cbd5a85937222a",
+      "bytes": 89377
+    },
+    {
+      "path": ".github/workflows/verify-china-photo-code.yml",
+      "baseSha256": "6598913dd2a545584b3b6fb9b4c4644eccb6d2fc86bd933a473758cc25ea102f",
+      "baseBlobSha": "f02313611cbb77b867d356cf63b6d7b5f230f19d",
+      "baseGitHubStatus": 200,
+      "draftSha256": "649c3702dbbee563efcbcddcb088733a1f2863302b6fb897f66270636ce41790",
+      "draftBlobSha": "7af6fec19e6eb68eade1fa94b3b4d8809a8ccb7b",
+      "bytes": 107398
+    },
+    {
+      "path": "scripts/catalog-next/catalog-brand-model-code-scope.mjs",
+      "baseSha256": "7381371d6a97cc952c529194cf079a08679cc62bf018b9e1240a2660464ae22b",
+      "baseBlobSha": "2244facbe4e40eb3d997d2338db9ee5f297437a0",
+      "baseGitHubStatus": 200,
+      "draftSha256": "ff5e849b1184eb446cf0897e4e34fe9f2ac97e31c703bfa28b33391a1949beff",
+      "draftBlobSha": "db24b35f141ee14de177ee60cc5292d3a6781218",
+      "bytes": 2600
+    },
+    {
+      "path": "scripts/catalog-next/catalog-identity-binding.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "d90f388a295519f5b4a1a48811a4983e8d442f75e50047993ba0c83216addd1b",
+      "draftBlobSha": "fd24966059934677b28a81a915a69388a4ec6a09",
+      "bytes": 85393
+    },
+    {
+      "path": "scripts/catalog-next/catalog-identity-code-scope.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "7c7dc8f2d7f039cec06c469f955f9d248e450fedb50c595b0dea2db77a43de0b",
+      "draftBlobSha": "8c53411851513628ceb82a9023302b69d95b5dfc",
+      "bytes": 16425
+    },
+    {
+      "path": "scripts/catalog-next/catalog-identity-runtime-evidence.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "620900adde997befaca8376834b8b9b361a3e03c042ca7d3ccb2c62c856a7035",
+      "draftBlobSha": "74b8ae69e0a2479632512e8cf684b0c4816db16c",
+      "bytes": 14949
+    },
+    {
+      "path": "scripts/catalog-next/check-photo-runtime-tests.mjs",
+      "baseSha256": "4af3be98a1d65b0bfafbc78bd016b20b82509bfb61cd985055b284fe32269ee2",
+      "baseBlobSha": "26d2563804ad8093f76dfd1600e4db1e26872bde",
+      "baseGitHubStatus": 200,
+      "draftSha256": "6b9ebed6efac78bfe98288004504d368ca6cbfb033c5a34c51e5f15e06923d5c",
+      "draftBlobSha": "881b2bc6391bcaa843ce2423d87f8211c7451cee",
+      "bytes": 41126
+    },
+    {
+      "path": "scripts/catalog-next/code-controller.mjs",
+      "baseSha256": "693cb07c67fa8fd09769c685ab8c01c109074ac953f9e600420534da524bbfbf",
+      "baseBlobSha": "a55d73a763f11db42bbcceb125b22c5aba49ec12",
+      "baseGitHubStatus": 200,
+      "draftSha256": "c5f62e7b2640aa34435cb64bf3252cb86c4c94842bf438e1d0e8c28d73d28e5b",
+      "draftBlobSha": "c6ccdd1976c2c4c4b999a6b83b7b64bc9dfd1869",
+      "bytes": 29030
+    },
+    {
+      "path": "scripts/catalog-next/daily-entry.mjs",
+      "baseSha256": "f85268cb99fb878089244a2c9dda8142d37740286c7723d340230e04544ba4d6",
+      "baseBlobSha": "ab534a910ebde88c0dced4c87e562d929d2593e5",
+      "baseGitHubStatus": 200,
+      "draftSha256": "80548ef696a1a6ef702ac41b096a8b0db29e865c8dbef49bf0212842a9703b37",
+      "draftBlobSha": "cc4b2f03c80c76908d2ed15892f9784ff7025a75",
+      "bytes": 33780
+    },
+    {
+      "path": "scripts/catalog-next/europe-code-family.mjs",
+      "baseSha256": "3e398d4aebda0a23e64c69d33568dd6d9d86e7c60c56cb478ef031dd0472f376",
+      "baseBlobSha": "55a0c8295550bea8a81d18d6928d047479420ef3",
+      "baseGitHubStatus": 200,
+      "draftSha256": "1c37e64b5e06ded1278a5e42ed9c9f5593134965f5c54ee672217566fdcd38e2",
+      "draftBlobSha": "b0894d4baa23363f604799050f34859750581837",
+      "bytes": 12601
+    },
+    {
+      "path": "scripts/catalog-next/europe-data-host.py",
+      "baseSha256": "e00d4f67d38cb7c32d68d5d3213264d7f75580392edbcc2fbd4232fd160487c3",
+      "baseBlobSha": "c6a63212bc7ac1c3fb34c79214449e5f4501deec",
+      "baseGitHubStatus": 200,
+      "draftSha256": "e31b0e0d875655fd3d53dc385fd472b5d4e22e09ec2dbe75404ea4e1712d8aa3",
+      "draftBlobSha": "e698d33d681021f87e081c44ba4c41aa03c0cbae",
+      "bytes": 33606
+    },
+    {
+      "path": "scripts/catalog-next/europe-generation.mjs",
+      "baseSha256": "f500884f2bb302e30b98aee0c3d69f0204f7ff0c2b06280352715065336c5f3b",
+      "baseBlobSha": "05dd8e087ec9a55eb46f736b4a31498f490c3f59",
+      "baseGitHubStatus": 200,
+      "draftSha256": "28799f9246890c7359c8fe58809f8989e5f4a3460101a78a93af400f5ab498dc",
+      "draftBlobSha": "cad48001caa8dc9d16239760a6c14667fbb47f19",
+      "bytes": 18680
+    },
+    {
+      "path": "scripts/catalog-next/europe-local-code-browser.mjs",
+      "baseSha256": "08c2c421c7d5b7c44858c2359ed4bb58304f9e7bd486373e87d1813f8e1b9df4",
+      "baseBlobSha": "9f159b89adab638cbad2b93b53ebb2853b581bce",
+      "baseGitHubStatus": 200,
+      "draftSha256": "00546986b224bc25e7e3e460a7010fb6392f05b1eb5ebe759c64f7e75b47f3e6",
+      "draftBlobSha": "fb776a11a80345afe753096e2ee37f24904ea435",
+      "bytes": 10708
+    },
+    {
+      "path": "scripts/catalog-next/europe-local-live.mjs",
+      "baseSha256": "e95105e9dd705e026e67117517058ac38f3bda002ca47bbf28d370082f216a32",
+      "baseBlobSha": "15ea05fc3d1723a15862fab83621e8d630d6aebb",
+      "baseGitHubStatus": 200,
+      "draftSha256": "abb80c58673d2150cc772663392960c7092ff3dbf5e72bd129016861f23306e9",
+      "draftBlobSha": "efcee6628bf6f59493b263ca1dddc5a48ab39dd9",
+      "bytes": 30268
+    },
+    {
+      "path": "scripts/catalog-next/europe-prepare.mjs",
+      "baseSha256": "e02f451721b9582970d2e218fc4b79b4ca346aa4712c0cd8ec16a78bf5202104",
+      "baseBlobSha": "3479388eb0ed1494b26376ec365ecffae001cfea",
+      "baseGitHubStatus": 200,
+      "draftSha256": "1484fe2f69aba16386dd60f380952e711d828d175dad0d0bade0e2ef483a8d26",
+      "draftBlobSha": "591a682b3a592255be5306fd19823411bc80afcf",
+      "bytes": 28817
+    },
+    {
+      "path": "scripts/catalog-next/europe-pricing-entry.mjs",
+      "baseSha256": "ee32650fd640728ace585dcf5a5363f532fc4e4e138c6b5a5e8b604bfb4302d4",
+      "baseBlobSha": "4a7b8d18e9a36619a1e7f61afb1eb986c5314479",
+      "baseGitHubStatus": 200,
+      "draftSha256": "8f17e2bd55da7eb98be2d02b988087f9c2fa6a4d0b29f2c581236f30d0c5fc10",
+      "draftBlobSha": "bd5ba3fad88bb51ba399f391ddcd0c74ff05cb8c",
+      "bytes": 5517
+    },
+    {
+      "path": "scripts/catalog-next/europe-serving-continuity.mjs",
+      "baseSha256": "dadd869e0c82a139e11ba72b3f86b4c4d7b9f3025aa03f49e2f19ccba3ef49e5",
+      "baseBlobSha": "38153b4d6e46b715bfeac3b9d9887bf66b0d0dba",
+      "baseGitHubStatus": 200,
+      "draftSha256": "e60cca83d5f3ee465f63ca1c4b58cc7375c49349720710fb6c71234d55a448eb",
+      "draftBlobSha": "96606add82d9a324a3cb04bed5090db299bad89e",
+      "bytes": 2438
+    },
+    {
+      "path": "scripts/catalog-next/georgia-cycle-entry.mjs",
+      "baseSha256": "d7bd86d07a1767e057ae2555b0ce702b92016b81309fcf62e378a651ac47f41f",
+      "baseBlobSha": "526bd9af5ea84480cd7ebc0b494ae733a0069ac1",
+      "baseGitHubStatus": 200,
+      "draftSha256": "06f2cc303d0337445d2524b072ad9f01c8afc67a60ecc06a863b8d85bbc4390f",
+      "draftBlobSha": "958ce5b82b52dc0d6db6b59fe9ad8376601ca510",
+      "bytes": 50611
+    },
+    {
+      "path": "scripts/catalog-next/green-cycle-entry.mjs",
+      "baseSha256": "3f38e2af6c17eb3f7765f88c6bfb71d02240b360d446a96539080a955f793951",
+      "baseBlobSha": "b0c883e3c3def8480543ea37dc1115cb0fb9d48d",
+      "baseGitHubStatus": 200,
+      "draftSha256": "c4488634ca28f97011791a7cf29dcdc508aaa1bd5251f7ca55f03abe7dc7e06b",
+      "draftBlobSha": "b4e3fd0b1d6747c7190d5bfb10e264e3219a9212",
+      "bytes": 31269
+    },
+    {
+      "path": "scripts/catalog-next/japan-drive-code-browser.mjs",
+      "baseSha256": "b48f7346d9d51e230d616f5c5a23a202a6765e3fe7f1545c352515274f42ee1f",
+      "baseBlobSha": "f771e989c14cfbd2b7d121dc539e82cb9e1b31b4",
+      "baseGitHubStatus": 200,
+      "draftSha256": "8dfd0f6b265041cc342add2cf5433255bb921ff395a3f239841ecde7070d44f1",
+      "draftBlobSha": "1939138fdf338d46da5fde9ffddb4d787f725676",
+      "bytes": 20612
+    },
+    {
+      "path": "scripts/catalog-next/japan-drive-page-fill-code-family.mjs",
+      "baseSha256": "403fc517967d0226909de8914b67422719f128200da13003245e152232283e9b",
+      "baseBlobSha": "b1e957d2cd83ac449b3751b55f834f6a197f5735",
+      "baseGitHubStatus": 200,
+      "draftSha256": "f854303fd227785eff8dcb890ab422a812489460a9510fdaf7bb733effc48d80",
+      "draftBlobSha": "523d9ee065943ada0766c9c833e56f033497df4e",
+      "bytes": 2126
+    },
+    {
+      "path": "scripts/catalog-next/japan-drive-page-fill-europe-code-browser.mjs",
+      "baseSha256": "eea1a7e5043b27d78d234e0f88c0338424bba32ea16269cade1ce6113a5c138e",
+      "baseBlobSha": "928f78fc549f4975402e4554822d5d67b4376f4c",
+      "baseGitHubStatus": 200,
+      "draftSha256": "7849d1a9adef29bd66f43427a3e8bdc4d8d58a7355a8aa4628786410a3758a08",
+      "draftBlobSha": "80725830d300907753fa36178ccc315b82fb014c",
+      "bytes": 6628
+    },
+    {
+      "path": "scripts/catalog-next/korea-data-host.py",
+      "baseSha256": "2c76c4626f83a05d90a3021e20b393d152d2676b6457e1c50f5b34a19d63fccb",
+      "baseBlobSha": "d90847c7dd7fba949738603c039521ede8113ed3",
+      "baseGitHubStatus": 200,
+      "draftSha256": "de6bdffa729d94ab439e9bf871f53b62081cc072c03374e0facb193fc17a9347",
+      "draftBlobSha": "6dfdcef07643673f2b8c27d0029cb2c5216deea5",
+      "bytes": 40509
+    },
+    {
+      "path": "scripts/catalog-next/korea-prepare.mjs",
+      "baseSha256": "6ad8e8da42bf1330a354fc0d90e541088295a15a80581a0a094f5fabba719e36",
+      "baseBlobSha": "af8cafa41bdca6509ba3e6db1f0adf182af6f02b",
+      "baseGitHubStatus": 200,
+      "draftSha256": "f2ed13b617a297e3b16d70a53f24e6d4b6afe9a41f8305eb621e27deec50b24b",
+      "draftBlobSha": "f0afb758be4a01eedfd3b49bdcb1a06528a49864",
+      "bytes": 33401
+    },
+    {
+      "path": "scripts/catalog-next/management-preparation-runtime.mjs",
+      "baseSha256": "e889d2a31215ee990b807aeac7f4648e0390db77832407ef8c674e4c946cbb50",
+      "baseBlobSha": "46e44b7ee9bdb913a23475f3ffbcb28b808cb196",
+      "baseGitHubStatus": 200,
+      "draftSha256": "7f4300eca8c822d0f73827c31f27d155f9eccfcd00870792e162e187363ed1e1",
+      "draftBlobSha": "e8154c9e973686acdb08d4a342c4069900b0617f",
+      "bytes": 9465
+    },
+    {
+      "path": "scripts/catalog-next/parser-market-cycle.mjs",
+      "baseSha256": "d801327ae1cdebb6e614b56547ce5a3351bade2ac17db8d591f47ff545917324",
+      "baseBlobSha": "1856196d6f59c75dd693c7cab0459ca54261f0b6",
+      "baseGitHubStatus": 200,
+      "draftSha256": "c86b6d777964485070ae1179ce8f84672147de71413b1118bafd5aa8481e39b5",
+      "draftBlobSha": "2e261933fd8b3db71ccb6f645e027f3a57a6da8e",
+      "bytes": 28876
+    },
+    {
+      "path": "scripts/catalog-next/parser-market-data-host.py",
+      "baseSha256": "5d4fbec103d76d1b9295b72975d726130290da6013958995fe6ac86988b5ae88",
+      "baseBlobSha": "02353ffdf20bbec4af2b63c2a362f255911d2680",
+      "baseGitHubStatus": 200,
+      "draftSha256": "b8d7d6b97e55006b78669056caaf96b4822965be2421ecb2a84aa66bf2782dcb",
+      "draftBlobSha": "0150ba93cad572a956a1e00e229041e99c4d8c1e",
+      "bytes": 58510
+    },
+    {
+      "path": "scripts/catalog-next/release-host.py",
+      "baseSha256": "15b034704207416d74a312b3de3f7a7d03459bcc436671e0b71ea19834c8b128",
+      "baseBlobSha": "7d4322ec7d32500932ab6f1253d9f3651209afb5",
+      "baseGitHubStatus": 200,
+      "draftSha256": "fbb444c621bdac5ea306be7f5cc8c11dc9e542503552153af4c1b4252e4ff6f1",
+      "draftBlobSha": "729afeb0b12f3416493befb4e5f80cb53af556d9",
+      "bytes": 1926174
+    },
+    {
+      "path": "scripts/catalog-next/runtime-management-context.mjs",
+      "baseSha256": "852d1ef46877709db6eb3f1e605aa8886fd03460ec77f262e107f472d420bc90",
+      "baseBlobSha": "d333e3c123f186a2b4dc61ad646b32c68bc9fe8e",
+      "baseGitHubStatus": 200,
+      "draftSha256": "cf07480727cc789dcb3accc95e9ce2012c91d359638ebe1e8b9d1a95e4ee4320",
+      "draftBlobSha": "6f9b0ba442347109ea24766a37969a89a667876b",
+      "bytes": 4970
+    },
+    {
+      "path": "scripts/catalog-next/uae-data-host.py",
+      "baseSha256": "ea0e5877f38c508673adf747c0fd0cfdafae28ca85b58e8434e92fe58363a49f",
+      "baseBlobSha": "96873f5f0349fd3ac682fd51e2b8c50981ed016c",
+      "baseGitHubStatus": 200,
+      "draftSha256": "9844cfbf4d690274b117c4405222aa844aa2ee892f26676b2bfaf3ca501818a0",
+      "draftBlobSha": "6d517572cffe42d8bf5cdb6077f0ffb71a4c3180",
+      "bytes": 39605
+    },
+    {
+      "path": "scripts/catalog-next/uae-prepare.mjs",
+      "baseSha256": "302f5a11ed3a4694b9b358521de5672032af00008a37a078a19580db8965ed00",
+      "baseBlobSha": "e11d3964eb447d23001eeb9da49ba431fa83a3ec",
+      "baseGitHubStatus": 200,
+      "draftSha256": "5b7d1d1b8f2ce1b1395b0ab51a2ec8725fae9e61f7d3875817d0ecab6fbd2798",
+      "draftBlobSha": "53dbe7051c69d266bd5743a9f40efde99ffbfafe",
+      "bytes": 33786
+    },
+    {
+      "path": "tests/catalog-next-europe-continuity.test.mjs",
+      "baseSha256": "bf0c75d1542bef936850591450fda4a0c6afc6af5e8636585825b1f486d9673d",
+      "baseBlobSha": "28a8cfb3abdf6b097cd6b54139508e81772bb6cc",
+      "baseGitHubStatus": 200,
+      "draftSha256": "befdeaaf4f2691586330ad50d15b892a7550b3f5a838b56c5240ae7eb09e716b",
+      "draftBlobSha": "0a5f2a1151f4dc641bf84bb108c499c1bd0209a8",
+      "bytes": 14512
+    },
+    {
+      "path": "tests/catalog-next-europe-model-search-continuity.test.mjs",
+      "baseSha256": "4701a65ef0d14a61cf3f02584554c6bc2d1cba5df6f11a533b6d14f232f4e9c1",
+      "baseBlobSha": "a8e4cd20ad8ccee7f18acc66b47bd27b40a7fff8",
+      "baseGitHubStatus": 200,
+      "draftSha256": "9803abedde5a80a72746bcacb4431048e88a8ed8e68e4bd094facf9059a100a8",
+      "draftBlobSha": "a52e8c543f9d3e06fb7389d476b148917d3f0056",
+      "bytes": 14740
+    },
+    {
+      "path": "tests/catalog-next-europe-source-identity.test.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "0a522f42eec943c7d1eb2f53aad147f2f5d554d3af968389d8d60d671205c7a6",
+      "draftBlobSha": "4c3e9f5ade7fe17efb6ea70b3e1250bec4ab9f35",
+      "bytes": 4085
+    },
+    {
+      "path": "tests/catalog-next-identity-preparation.test.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "41e4ff459b3b555510416b171581d5cd00133057b2a2ce28778b504e524830f5",
+      "draftBlobSha": "e331ea81480baef605bab2defcf384b2e5188e4d",
+      "bytes": 6613
+    },
+    {
+      "path": "tests/catalog-next-identity-release.test.mjs",
+      "baseSha256": null,
+      "baseBlobSha": null,
+      "baseGitHubStatus": 404,
+      "draftSha256": "63c02ab0d48a74392d9634891ad1258087afded9cfd0e1822d0ec05ecde9d2bc",
+      "draftBlobSha": "21b410a9f15c421240b425efa5242f648d2e6f36",
+      "bytes": 8705
+    }
+  ]
+}

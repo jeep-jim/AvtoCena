@@ -48,13 +48,14 @@ function orderKeys(row){
 /** Offline preparation uses the exact source/context and the caller's pinned
  * formula adapter. This module never fetches rates, suppliers or shared state. */
 export async function buildEuropeGeneration({source,context,fxBatch,semanticModels,generationId,outputDirectory,
-  prepareOffer,prepareOffers,createSemantics,deliveryTariff,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  prepareOffer,prepareOffers,createSemantics,resolveSourceIdentity,deliveryTariff,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
   const identity=validateEuropeSourceIdentity(source?.identity),complete=validateEuropeSourceRecord(source?.complete,identity,'complete');
   need(typeof source.rows==='function'&&typeof source.assertComplete==='function'&&SHA.test(source.receiptSha256??'')
     &&hash(europeSourceBytes(complete))===source.receiptSha256&&source.sourceObservedAt===complete.completedAt,'source');
   europeGenerationRoot(generationId);
   need(path.isAbsolute(outputDirectory)&&Array.isArray(semanticModels)&&(typeof prepareOffer==='function'||typeof prepareOffers==='function')
-    &&typeof createSemantics==='function'&&typeof deliveryTariff?.version==='string'&&typeof deliveryTariff.quote==='function','arguments');
+    &&typeof createSemantics==='function'&&(resolveSourceIdentity===undefined||typeof resolveSourceIdentity==='function')
+    &&typeof deliveryTariff?.version==='string'&&typeof deliveryTariff.quote==='function','arguments');
   const receipt=context?.receipt,fx=fxBatch?.receipt;
   need(receipt?.market==='europe'&&SHA.test(context.receiptSha256??'')&&digest(receipt)===context.receiptSha256
     &&SHA.test(receipt.calculationVersion??'')&&SHA.test(receipt.encyclopedia?.indexSha256??'')&&Array.isArray(receipt.files),'context');
@@ -146,7 +147,11 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         await dispositions.writeFile(JSON.stringify({id,sourceOfferId,sourceSha256,decision:'identical_duplicate'})+'\n');continue;}
       see.run(id,sourceSha256);
       if(reason){await exclude(entry,reason);continue;}
-      const offer=normalizeSavedEuropeOffer(raw,source.sourceObservedAt);
+      const normalized=normalizeSavedEuropeOffer(raw,source.sourceObservedAt);
+      const identity=resolveSourceIdentity?.(normalized);
+      need(identity==null||object(identity)&&Object.keys(identity).sort().join(',')==='make,model'
+        &&typeof identity.make==='string'&&typeof identity.model==='string','resolved_identity');
+      const offer=identity?{...normalized,make:identity.make,model:identity.model}:normalized;
       need(offer.id===id&&offer.market==='europe'&&offer.sourceId==='mobile_de_open','normalized_identity');
       pending.push({...entry,offer});if(pending.length===64)await flush();
     }
