@@ -18,6 +18,7 @@ const pageEntry='apps/web/app/(public)/cars/offer/[id]/page.tsx';
 const layoutEntry='apps/web/app/(public)/cars/offer/[id]/layout.tsx';
 const savedKey=(id:string)=>'offer-calculations/'+createHash('sha256').update(id).digest('hex')+'.json';
 const editorialKey='catalog-editorial/current.json';
+const knowledgeKey='knowledge/management-vehicle-parameters/v1/current.json';
 const emptyEditorial={revision:'0',entries:{}};
 const pageMocks={
  '@/lib/auth':'export const getCurrentUser=async()=>null,isCrmRole=()=>false;',
@@ -52,18 +53,19 @@ async function fixture(t:any,count=40,fractionalRub=0){
  const old=process.env.CATALOG_GREEN_LOCAL_ROOT;process.env.CATALOG_GREEN_LOCAL_ROOT=f.root;
  t.after(async()=>{await resetLocalGreenReaderForTests();if(old===undefined)delete process.env.CATALOG_GREEN_LOCAL_ROOT;else process.env.CATALOG_GREEN_LOCAL_ROOT=old;});
  const reads:string[]=[],records=new Map<string,any>();let probe=false,network=0,writes=0;
- // The current detail reads its bounded editorial snapshot and exact saved-edit
- // key. Knowledge, FX, other catalog objects and all writes stay fenced.
+ // A normal live leaf may read one bounded staff-knowledge snapshot after
+ // checking its exact saved edit. FX, source objects and writes stay fenced.
  const savedKeys=new Set(Array.from({length:count},(_,index)=>savedKey('green-'+(index+1))));
  t.mock.method(getJsonStorage(),'readJsonWithMeta',async(key:string)=>{
   reads.push(key);if(probe&&records.has(key))return {found:true,value:records.get(key)};
   if(!probe&&key===editorialKey)return {found:true,value:emptyEditorial};
+  if(!probe&&key===knowledgeKey)return {found:true,value:{version:1,revision:'empty',models:{}}};
   if(!probe&&savedKeys.has(key))return {found:records.has(key),value:records.get(key)||null};
   throw Error('forbidden_mutable_read:'+key);
  });
  t.mock.method(getJsonStorage(),'writeJson',async()=>{writes++;throw Error('forbidden_storage_write');});
  t.mock.method(globalThis,'fetch',async()=>{network++;throw Error('forbidden_network');});
- return {...f,records,reads,probe:(value:boolean)=>{probe=value;},counts:()=>({storage:reads.filter(key=>key!==editorialKey&&!savedKeys.has(key)).length,network,writes})};
+ return {...f,records,reads,probe:(value:boolean)=>{probe=value;},knowledgeReads:()=>reads.filter(key=>key===knowledgeKey).length,counts:()=>({storage:reads.filter(key=>key!==editorialKey&&key!==knowledgeKey&&!savedKeys.has(key)).length,network,writes})};
 }
 function scripts(node:any):any[]{
  if(Array.isArray(node))return node.flatMap(scripts);
@@ -95,7 +97,9 @@ for(const fractionalRub of [0,0.4])test(`Green leaf restores saved inputs withou
   const offer=(await readLocalGreenOffer(id,city,f.manifest.generationId))!.offer;
   const matching=savedRecord(offer,layout.savedOfferIdentity);f.records.set(savedKey(id),matching);assert.equal(layout.matchingSavedCalculation(matching,offer),matching);
   assert.deepEqual(scripts(await layout.default({params:Promise.resolve({id}),children:'content'})),[],'layout has no city/cut authority and emits no Green quote');
+  const knowledgeBefore=f.knowledgeReads();
   const restored=await leaf(page,offer),savedLd=scripts(restored);
+  assert.equal(f.knowledgeReads(),knowledgeBefore,'an own saved draft does not consult mutable model defaults');
   assert.equal(savedLd.length,1);assert.equal(savedLd[0].offers,undefined,'an old unbound saved quote is never presented as current');
   assert.equal(savedLd[0].vehicleModelDate,'2027');assert.equal(savedLd[0].vehicleEngine.engineDisplacement.value,1998);
   assert.equal((restored as any).props['data-offer-price-rub'],undefined);
@@ -103,6 +107,7 @@ for(const fractionalRub of [0,0.4])test(`Green leaf restores saved inputs withou
   const editor=findEditor(restored);assert.equal(editor.savedCalculation.version,matching.version);assert.equal(editor.savedCalculation.draft.powerHp,'147');assert.equal(editor.savedCalculation.draft.deliveryCity,city);assert.equal(editor.savedCalculation.calculation,null);assert.equal(editor.initialScenario,null);
   f.records.delete(savedKey(id));
   const content=await leaf(page,offer),ld=scripts(content);assert.equal(ld.length,1,'the actual leaf emits exactly one Car');
+  assert.equal(f.knowledgeReads(),knowledgeBefore+1,'a normal leaf reads only one bounded current-knowledge snapshot');
   assert.equal(ld[0]['@type'],'Car');assert.equal(ld[0].url,'https://avtocena.com'+offerCardPath(offer));assert.equal(ld[0]['@id'],ld[0].url);
   const saved=offer.preparedGreenCalculation;
   if(saved){
@@ -130,6 +135,7 @@ test('Green leaf keeps a pinned rollback city while its unqualified layout reads
  const retained=scripts(await leaf(page,old))[0],fresh=scripts(await leaf(page,current))[0];
  assert.equal(retained.offers.price,oldPrice);assert.equal(new URL(retained.url).searchParams.get('preparedCut'),f.manifest.generationId);assert.equal(new URL(retained.url).searchParams.get('city'),'Красноярск');
  assert.equal(fresh.offers.price,oldPrice+delta);assert.equal(new URL(fresh.url).searchParams.get('preparedCut'),generationId);
+ assert.equal(f.knowledgeReads(),2,'one current-knowledge snapshot per old/new live leaf');
  assert.deepEqual(f.counts(),{storage:0,network:0,writes:0});
 });
 
@@ -163,6 +169,7 @@ test('Explicit Green calculation actions detach the real reader; anonymous edit 
  for(const query of [{calculation:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'},{estimate:'explicit'},{modificationId:'selected'},{powerHp:'147'}]){
   f.reads.length=0;state.calls.length=0;
   await assert.rejects(leaf(page,offer,query),/forbidden_detached_calculation/);
+  assert.equal(f.knowledgeReads(),0,'archived and explicit actions do not read mutable defaults before detaching');
   assert.deepEqual(state.calls,[{allowPrepared:false,prepared:false,selection:false}],'explicit calculation uses the actual detached reader without a frozen generation quote');
  }
  state.user={id:'owner',companyId:'dealer_topavto',role:'owner'};state.calls.length=0;f.reads.length=0;
@@ -173,6 +180,7 @@ test('Explicit Green calculation actions detach the real reader; anonymous edit 
   const content=await leaf(page,offer,{edit:'1'});
   assert.deepEqual(state.calls,[{allowPrepared:true,prepared:true,selection:true}],'query text alone cannot grant catalog editing authority');
   assert.equal(scripts(content).length,1);assert.equal((content as any).props['data-offer-id'],offer.id);
+  assert.equal(f.knowledgeReads(),1,'ordinary read uses one bounded knowledge snapshot');
   assert.deepEqual(f.counts(),{storage:0,network:0,writes:0});
  }
  assert.equal(f.counts().network,0);assert.equal(f.counts().writes,0);

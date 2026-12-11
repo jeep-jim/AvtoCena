@@ -2,6 +2,7 @@ import type { VehicleOffer } from "./types";
 export type SavedCalculationPreview = {
  catalogSaved?:true;
  managementLearned?:boolean;
+ managementSource?:import('./management-calculation-view').ManagementCalculationBaseline;
  power30Precedent?:{kw:number;method:string;certified:false;requiresConfirmation:true};
  depositCostIncluded?:boolean;
  version:string; totalRub:number; deliveryCity:string;

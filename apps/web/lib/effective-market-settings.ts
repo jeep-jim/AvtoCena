@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { activeMarketCosts } from "../../../packages/engine/src/calculation/market-cost-policy";
 import { getMarketsSettings, selectActiveMarketVersion } from "./business-settings";
 import { CATALOG_MARKET_DEFAULTS } from "./catalog/estimated-market-config";
@@ -95,7 +96,13 @@ export function resolveEffectiveMarketVersion(marketId: MarketId, current: any) 
   };
 }
 
+const calculationMarket=new AsyncLocalStorage<{market:string;version:any}>();
+export function withEffectiveMarketVersion<T>(market:string,version:any,work:()=>T):T{
+ return calculationMarket.run({market,version},work);
+}
 export async function getEffectiveMarketVersion(marketId: string) {
+  const captured=calculationMarket.getStore();
+  if(captured){if(captured.market!==marketId)throw Error('management_market_context_scope');return captured.version;}
   if (!MARKET_IDS.includes(marketId as MarketId)) return null;
   const raw = await getCachedMarketsSettings();
   const market = raw.find((item) => item.id === marketId);

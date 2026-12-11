@@ -68,7 +68,7 @@ async function seal(filename) {
   return {name:path.basename(filename),bytes:bytes.length,sha256:hash(bytes)};
 }
 
-export async function writeEuropeFixtureGeneration(root,{run='47000000001',attempt='1',offers=[europeRow('42196907')]}={}) {
+export async function writeEuropeFixtureGeneration(root,{run='47000000001',attempt='1',offers=[europeRow('42196907')],prepareOffer=prepareFixtureOffer}={}) {
   const generationId = `gen_europe_${run}_${attempt}`;
   const directory = path.join(root,'generations',generationId);
   await fs.mkdir(directory,{recursive:true});
@@ -77,11 +77,12 @@ export async function writeEuropeFixtureGeneration(root,{run='47000000001',attem
       {make:'Kia',model:'K5',aliases:[],makeAliases:[],popularityDecile:2}]});
   const identity = {version:2,market:'europe',provider:'auto_api_mobilede',runId:run,attempt,producerSha:'a'.repeat(40),scope,scopeSha256:jsonHash(scope)};
   const sourceReceiptSha256 = jsonHash({identity,offers});
-  const fxReceipt = {version:1,market:'europe',pricingAsOf,observedAt:pricingAsOf,rates:{
+  const fxReceipt = {version:1,market:'europe',runId:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',pricingAsOf,observedAt:pricingAsOf,rates:{
     AED:{currency:'AED',effectiveRate:23,rateDate:'2026-12-03'},
     EUR:{currency:'EUR',effectiveRate:95,rateDate:'2026-12-03'},
     USD:{currency:'USD',effectiveRate:85,rateDate:'2026-12-03'},
     RUB:{currency:'RUB',effectiveRate:1,rateDate:'2026-12-03'}}};
+  for(const rate of Object.values(fxReceipt.rates))Object.assign(rate,{cbrRate:rate.effectiveRate,nominal:1,rateSource:'cbr'});
   const pricingReceiptSha256 = jsonHash(fxReceipt);
   const binding = {version:1,market:'europe',generationId,sourceRunId:run,sourceAttempt:attempt,
     sourceReceiptSha256,sourceSha256:sourceReceiptSha256,sourceObservedAt:observedAt,pricingAsOf,
@@ -92,7 +93,7 @@ export async function writeEuropeFixtureGeneration(root,{run='47000000001',attem
   const put = details.prepare('INSERT INTO offers VALUES(?,?,?,?,?)'), putCity = details.prepare('INSERT INTO city_ledgers VALUES(?,?,?)');
   const rows = [];
   for (const [ordinal,input] of offers.entries()) {
-    const {full,projection,cityPatches} = prepareFixtureOffer(input,semantics.cities);
+    const {full,projection,cityPatches} = await prepareOffer(input,semantics.cities);
     const fullJson = JSON.stringify(full), projectionJson=JSON.stringify(projection), patchJson=JSON.stringify(cityPatches);
     put.run(full.id,fullJson,hash(fullJson),projectionJson,hash(projectionJson));
     putCity.run(full.id,gzipSync(patchJson),hash(patchJson));

@@ -197,7 +197,10 @@ test("offer actions retain stable page slots when the mobile contact floats", ()
 
 test("offer page does not re-run source-only publication gates on compact public records", () => {
   assert.match(page, /if \(!storedOffer\) return <UnavailableOffer/);
-  assert.match(page, /const initialScenario = sharedScenario \|\| \(clientScenario \? \{draft:clientScenario\.draft,calculation:clientScenario\.calculation\} : !preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&storedOffer\.market==='georgia'\?georgiaPreparedInitialScenario\(display\.raw\):!preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&isGreenCornerOffer\(storedOffer\)\?greenPreparedInitialScenario\(display\.raw\):null\)/);
+  // Model knowledge is a prepared display scenario, and cannot replace an
+  // explicit saved/client/shared scenario or a quote invalidated by an edit.
+  assert.match(page, /const learnedScenario=detail\.prepared&&!savedCalculation&&!preparedEditorial\?\.quoteInvalidated&&!clientScenario&&!query\.estimate\s*\?await withCatalogEditorialSnapshot\(editorialIndex,\(\)=>getPreparedManagementCalculation\(storedOffer,display\.offer,query\.city\?\?storedOffer\.deliveryCity\?\?''\)\)\.catch\(\(\)=>null\):null/);
+  assert.match(page, /const initialScenario = sharedScenario \|\| learnedScenario \|\| \(clientScenario \? \{draft:clientScenario\.draft,calculation:clientScenario\.calculation\} : !preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&storedOffer\.market==='georgia'\?georgiaPreparedInitialScenario\(display\.raw\):!preparedEditorial\?\.quoteInvalidated&&!savedCalculation&&detail\.prepared&&isGreenCornerOffer\(storedOffer\)\?greenPreparedInitialScenario\(display\.raw\):null\)/);
   assert.match(page, /if \(!preparedEditorial\?\.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\) && !isPriceOnRequestMobiledeOffer\(raw\) && !\(detail\.prepared&&\(isGreenCornerOffer\(offer\)\|\|offer\.market==='georgia'\)\)\) return <UnavailableOffer/);
   assert.doesNotMatch(page, /\bdirectScenario\b|yandex-direct-scenario|\?direct=novokuznetsk/, 'retired advertising scenarios cannot bypass publication or populate links');
   assert.doesNotMatch(page, /notFound\(\)/);

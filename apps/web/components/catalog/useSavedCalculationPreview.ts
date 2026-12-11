@@ -14,6 +14,7 @@ const savedEvent="avtocena:calculation-saved";
 // CatalogLoadMore can restore this tab's old React nodes for 30 minutes.
 // Keep only public IDs, never a price that could survive a generation change.
 const recentSaves=new Map<string,number>();
+let lastKnowledgeSaveAt=0;
 let stopRates:(()=>void)|undefined;
 let rateKey="";
 let timer:ReturnType<typeof setTimeout>|undefined;
@@ -51,21 +52,25 @@ async function flush(){
 
 function refreshLegacy(){for(const group of groups.values())if(!group.scope)queue(group);}
 function refresh(){for(const group of groups.values())queue(group);}
+function refreshKnowledge(){lastKnowledgeSaveAt=Date.now();refresh();}
 export function invalidateSavedCalculationPreviews(offerId?:string){
- if(!offerId){refresh();return;}
+ if(!offerId){refreshKnowledge();return;}
  recentSaves.delete(offerId);
  recentSaves.set(offerId,Date.now());
+ lastKnowledgeSaveAt=Date.now();
  while(recentSaves.size>300)recentSaves.delete(recentSaves.keys().next().value!);
- for(const group of groups.values())if(group.id===offerId)queue(group);
+ // A save also updates model knowledge. Every visible recipient must ask for
+ // its own quote, even when the edited vehicle is in another market.
+ refresh();
  // A separate tab may show the same item, including a partial save which
  // removed its previous quote. Do not put edit data or the ID into storage.
  try{localStorage.setItem(savedEvent,String(Date.now()));}catch{}
 }
 function savedInAnotherTab(event:StorageEvent){
- if(event.key===ENCYCLOPEDIA_UPDATED_KEY||event.key===savedEvent)refresh();
+ if(event.key===ENCYCLOPEDIA_UPDATED_KEY||event.key===savedEvent)refreshKnowledge();
 }
 function refreshOnReturn(event:PageTransitionEvent){
- if(event.persisted)refresh();
+ if(event.persisted)refreshKnowledge();
 }
 
 export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCalculationPreview|undefined {
@@ -82,7 +87,8 @@ export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCal
  // Immutable related-offer feeds intentionally omit the editable overlay.
  // Only such rows and a failed server read need a first client-side batch.
  const pending=offer.catalogSavedPreviewPending===true;
- const initial=cut && isCatalogSavedPreview(offer.catalogSavedPreview)?offer.catalogSavedPreview:offer.savedCalculationPreview;
+ const fallback=cut&&catalogCard&&offer.savedCalculationPreview?.managementLearned?undefined:offer.savedCalculationPreview;
+ const initial=cut && isCatalogSavedPreview(offer.catalogSavedPreview)?offer.catalogSavedPreview:fallback;
  const [update,setUpdate]=useState<{owner:object;preview?:SavedCalculationPreview}>();
  useEffect(()=>{
   // Legacy prepared snapshots, including pinned favourites, cannot be
@@ -93,13 +99,13 @@ export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCal
     if(entry?.market!==market||(source&&entry.sourceGroup!==source)||entry.preparedCut!==cut)return;
     if(cut&&!isCatalogSavedPreview(entry.preview))return;
    }
-   setUpdate({owner:offer,preview:entry===null?(cut?offer.savedCalculationPreview:undefined):entry.preview});
+   setUpdate({owner:offer,preview:entry===null?(cut?fallback:undefined):entry.preview});
   };
   if(!groups.size){
    window.addEventListener("focus",refresh);
    window.addEventListener("pageshow",refreshOnReturn);
    window.addEventListener("storage",savedInAnotherTab);
-   window.addEventListener(savedEvent,refresh);
+   window.addEventListener(savedEvent,refreshKnowledge);
   }
   const group:RequestGroup=groups.get(key)||{id,scope,listeners:new Set(),revision:0};
   group.listeners.add(receive);
@@ -113,7 +119,7 @@ export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCal
     rateKey=key;
    });
   }
-  if(!cut||pending||Date.now()-(recentSaves.get(id)||0)<30*60_000)queue(group);
+  if(!cut||pending||Date.now()-Math.max(recentSaves.get(id)||0,lastKnowledgeSaveAt)<30*60_000)queue(group);
   return()=>{
    group.listeners.delete(receive);
    if(!group.listeners.size){groups.delete(key);queued.delete(group);}
@@ -122,7 +128,7 @@ export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCal
     window.removeEventListener("focus",refresh);
     window.removeEventListener("pageshow",refreshOnReturn);
     window.removeEventListener("storage",savedInAnotherTab);
-    window.removeEventListener(savedEvent,refresh);
+    window.removeEventListener(savedEvent,refreshKnowledge);
    }
   };
  },[key,id,market,source,scope,cut,catalogCard,pending,offer]);

@@ -1,3 +1,4 @@
+import {registerPreparedPricingContext} from './prepared-pricing-context';
 import fs from 'node:fs/promises';
 import {createReadStream, statSync} from 'node:fs';
 import path from 'node:path';
@@ -147,7 +148,7 @@ async function openGeneration() {
     // The generation's lookup is weak, so visiting more cars cannot pin the
     // entire all-city inventory in memory. Collection simply causes a reread.
     const cityLedgers = cityLedgerCache();
-    return {config, manifest, query, semantics, details, offer, city, cityLedgers, cityPriceDb, cityPricesForIds, assertCurrent, publicRates};
+    return {config, manifest, fx, query, semantics, details, offer, city, cityLedgers, cityPriceDb, cityPricesForIds, assertCurrent, publicRates};
   } catch (error) { cityPriceDb?.close(); details.close(); query.close(); throw error; }
 }
 
@@ -203,7 +204,7 @@ function mark<T extends object>(state: State, row: T, city?: string, baseRub?: n
   const data = row as any;
   const result = {...row, preparedChinaSelection: {version: 1, generationId: state.manifest.generationId, ...(city ? {city} : {})},
     preparedChinaCityPrices: {version: 1, generationId: state.manifest.generationId, baseRub: baseRub === undefined ? data.totalRub ?? null : baseRub, values: preparedPrices ?? state.query.cityPrices(data.id)}};
-  state.cityLedgers.carry(ledgerSource, result); guards.set(result, state.assertCurrent); return result;
+  state.cityLedgers.carry(ledgerSource, result); guards.set(result, state.assertCurrent); registerPreparedPricingContext(result,state); return result;
 }
 function checkCut(state: State, expected?: string | null) { if (expected && expected !== state.manifest.generationId) fail('cut_changed'); state.assertCurrent(); }
 
