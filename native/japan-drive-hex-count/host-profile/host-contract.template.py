@@ -426,7 +426,7 @@ REASONS = {'already_attempted','profile_pending','peer','runtime_binding','confi
            'failure_metadata','known_refusal','index_unavailable','stored_currency_unavailable','evidence_changed','scope_refused',
            'filesystem_scope','index_changed','operation_failed','compiler_unavailable','compiler_input','compiler_constraint_fields',
            'compiler_editorial_specifications','schema_unavailable','binding','unsupported_filter',
-           'group_cap','response_bytes','aggregate_shape','aggregate_integer','aggregate_overflow','cohort_key','cohort_dimensions',
+           'ordinary_dictionary_observed','group_cap','response_bytes','aggregate_shape','aggregate_integer','aggregate_overflow','cohort_key','cohort_dimensions',
            'cohort_encoding','identity_or_finish','editorial_identity','group_key_prefix','rollup_missing','rollup_shape',
            'rollup_incomplete','currency','client_ip_missing','not_configured','quota_busy','quota_invalid','quota_exhausted',
            'visitor_restricted','invalid_response','connect_timeout','request_timeout','query_too_large','response_too_large',
@@ -554,6 +554,10 @@ def checked_runtime_report(raw):
                  and obj['category'] in {'unclassified','query_missing','sql_invalid','sql_or_access','auth','quota','visitor','method_unsupported','internal'}
                  and diagnostic['classification']=='object','node_output')
     o=value['observation']
+    if DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:
+        need(value['completed'] is False and value['passed'] is False,'node_output')
+        if value['reason']=='ordinary_dictionary_observed':
+            need(o is not None and value['scopeStable'] is True and o.get('reason')==value['reason'],'node_output')
     if o is not None:
         need(report_exact(o,OBSERVATION_KEYS) and o['version']==1 and type(o['version']) is int
              and o['kind']=='japan-drive-group-count-observation-v1' and o['runtimeSha']==ACCEPTED_RUNTIME
@@ -624,10 +628,16 @@ def checked_runtime_report(raw):
                  and (r['reason'] in REASONS|{None} or isinstance(r['reason'],str) and re.fullmatch(r'http_[45]\d\d',r['reason']))
                  and (r['observedAt'] is None or report_time(r['observedAt']) is not None)
                  and q is not None and r['queryHash']==q['sha256'],'node_output')
-        if o['diagnosticAggregateWeight'] is not None:
+        if DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:
+            need(o['completed'] is False and o['passed'] is False
+                 and all(o[key] is None for key in ['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups']),'node_output')
+        if o['diagnosticAggregateWeight'] is not None or o['reason']=='ordinary_dictionary_observed':
             need(DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED and o['completed'] is False and o['passed'] is False
-                 and o['status']=='refused' and o['reason']=='aggregate_shape' and o['phase']=='cohort_validation'
-                 and o['groupRows']==1 and all(o[key] is None for key in ['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups'])
+                 and o['status']=='refused' and o['reason']==value['reason']=='ordinary_dictionary_observed' and o['phase']=='cohort_validation'
+                 and o['groupRows'] is not None and 1<=o['groupRows']<=500
+                 and o['diagnosticAggregateWeight'] is not None and o['diagnosticAggregateWeight']>=o['groupRows']
+                 and q is not None and c['providerRequestBodyBytes']==q['encodedBytes']
+                 and r is not None and r['stage']=='supplier'
                  and r is not None and r['outcome']=='fresh' and r['supplierAttempted'] is True
                  and r['observedAt']==o['observedAt'] and o['observedAt'] is not None
                  and c['providerRequests']==c['usageReservationCalls']==c['usageCasConfirmed']==1

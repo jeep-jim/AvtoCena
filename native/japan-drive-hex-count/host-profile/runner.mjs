@@ -44,9 +44,10 @@ const LOCK_FAILURE_REASONS={open:['missing','permission_denied','symlink','other
 export function boundGroupedRuntimeReport(value,prepared){
  NEED(HASH(prepared.host)===prepared.audit.hostProgramSha256,'program_binding');
  const o=value?.observation,w=o?.diagnosticAggregateWeight;
- if(w!==null&&w!==undefined)NEED(['japan-drive-unknown-weight-diagnostic-v1','japan-drive-unknown-weight-diagnostic-v2'].includes(prepared.profile.compilerRevision)
+ if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-drive-ordinary-raw-hex-diagnostic-v1'
   &&Number.isSafeInteger(w)&&w>=0&&!Object.is(w,-0)&&o.completed===false&&o.passed===false&&o.status==='refused'
-  &&o.reason==='aggregate_shape'&&o.phase==='cohort_validation'&&o.groupRows===1
+  &&o.reason==='ordinary_dictionary_observed'&&o.phase==='cohort_validation'
+  &&Number.isSafeInteger(o.groupRows)&&o.groupRows>0&&o.groupRows<=500&&w>=o.groupRows
   &&['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups'].every(key=>o[key]===null)
   &&o.sourceReceipt?.outcome==='fresh'&&o.sourceReceipt?.supplierAttempted===true
   &&o.sourceReceipt?.observedAt===o.observedAt&&typeof o.observedAt==='string'

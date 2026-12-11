@@ -1,5 +1,5 @@
-// ISOLATED PROTOTYPE: disjoint WHERE partitions on the published stats schema.
-// Membership is extracted from v6 unchanged. No source execution or exact-total claim.
+// A single ordinary dictionary from the disjoint WHERE compiler.
+// No scalar or editorial requests and no exact-count claim.
 export const JAPAN_GROUP_SCHEMA_SHA256='33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0';
 export const JAPAN_GROUP_FIELDS=Object.freeze(['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','BODY_TYPE','VEHICLE_CATEGORY','FUEL','AUCTION_TYPE'] as const);
 const groupedPrograms=new WeakSet<object>();
@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-unknown-weight-diagnostic-v2';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-ordinary-raw-hex-diagnostic-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -178,22 +178,25 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
   .map(entry=>entry.sourceOfferId).sort();
  // No DDL, session mutations, SQL subqueries, joins or server-side functions
  // supplied by the caller. One GROUP BY returns counts, never ordinary lots.
- const nativeNames=new Set<string>();
- const atRisk=new Map<string,Set<string>>();
- const mark=(make:string,model:string)=>{
+ const bodyRisk=new Map<string,Set<string>>(),driveRisk=new Map<string,Set<string>>();
+ const mark=(target:Map<string,Set<string>>,make:string,model:string)=>{
   const k=make.toUpperCase(),m=model.toUpperCase();
   if(!/^[A-Z0-9]+$/.test(k)||!/^[A-Z0-9]+$/.test(m))throw Error('japan_count_risk');
-  const values=atRisk.get(k)??new Set();values.add(m);atRisk.set(k,values);
+  const values=target.get(k)??new Set();values.add(m);target.set(k,values);
  };
  for(const row of annualRisks(snapshot.calculationIndex)){
   if(row.year<yearFrom||row.year>yearTo||!row.body&&!row.mass)continue;
-  const [make,model]=row.key.split(':');mark(make,model);
+  const [make,model]=row.key.split(':');mark(bodyRisk,make,model);
  }
- for(const {make,model} of driveExceptions)for(const alias of makeAliases(make))mark(alias,token(model));
- for(const [make,models] of atRisk){
-  const keys=[make,...Array.from(brandAliases).filter(([,to])=>to===make).map(([from])=>from)];
-  nativeNames.add('('+keys.map(keyPattern).join('|')+')&('+[...models].map(keyPattern).join('|')+')');
- }
+ for(const {make,model} of driveExceptions)for(const alias of makeAliases(make))mark(driveRisk,alias,token(model));
+ const riskPattern=(risks:Map<string,Set<string>>)=>{
+  const names=[...risks].map(([make,models])=>{
+   const keys=[make,...Array.from(brandAliases).filter(([,to])=>to===make).map(([from])=>from)];
+   return '('+keys.map(keyPattern).join('|')+')&('+[...models].map(keyPattern).join('|')+')';
+  });
+  return names.length?'^('+names.join('|')+')$':null;
+ };
+ const bodyRiskPattern=riskPattern(bodyRisk),driveRiskPattern=riskPattern(driveRisk);
  const norm=(s:string)=>"upper(trim(ifnull("+s+",'')))";
  const b=norm('marka_name'),m=norm('model_name'),p=norm('priv'),g=norm('grade'),c=norm('kuzov');
  const cat=(...n:string[])=>'concat('+n.join(",'&',")+")";
@@ -205,54 +208,51 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  const recognized=Object.values(rules.sourceCodes).flat();
  // Known outcomes are split into independent K0 and K1 counters. Never
  // conflate a 2WD conflict, negative assertion or ambiguous grade with AWD.
+ const explicitConflict=[re(w,patterns.n),re(u,patterns.o),re(v,patterns.v),re(w,patterns.w)].join(" or ");
  const fastDrive="case when "+inList(p,recognized)+" then "+inList(p,rules.sourceCodes.awd)
-  +" when "+[re(w,patterns.n),re(u,patterns.o),re(v,patterns.v),re(w,patterns.w)].join(" or ")+" then 0"
+  +" when "+explicitConflict+" then 0"
   +" when "+re(w,patterns.x)+" then 1 else "+re(cat(b,c),registryPattern)+" end";
+ // Source codes and decisive/conflicting text return before the native annual
+ // chassis fallback. Preserve this CASE order, including negative assertions.
+ const needsDriveFallback="case when "+inList(p,recognized)+" then 0 when "+explicitConflict
+  +" then 0 when "+re(w,patterns.x)+" then 0 else 1 end";
  const rejected=[b+"=''",m+"=''",norm('status')+"!='SOLD'",re(mt,patterns.e),re(cat(m,g),patterns.b),re(title,patterns.h)].join(' or ');
  const dependsOnNative=[isEdit,"not ("+clean+")",re(title,word('TRUCK|LORRY')),re(c,'^([A-Z0-9]{1,3}-){2}|^[A-Z0-9]{1,3}-($|[ ])'),
-  re(mt,'[ ]{2}'),...nativeNames.size?[re(mt,'^('+[...nativeNames].join('|')+')$')]:[]].join(' or ');
+  re(mt,'[ ]{2}'),...bodyRiskPattern?[re(mt,bodyRiskPattern)]:[],
+  ...driveRiskPattern?['('+re(mt,driveRiskPattern)+' and ('+needsDriveFallback+'))']:[]].join(' or ');
  // Year, auction_type and finish are integer columns. Non-empty status,
  // year range and positive finish are fixed in sourceWhere. id is the
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
- const invalidIdentity="id not regexp '^[A-Za-z0-9_-]{1,64}$'";
- const earlyKnownZero="not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex));
- const membership="case when "+invalidIdentity+" then '2' when "+earlyKnownZero+" then '0' when "+dependsOnNative+" then 'U'"
+ const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then '2' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then '0' when "+dependsOnNative+" then 'U'"
   +" when "+rejected+" then '0' when "+fastDrive+" then '1' else '0' end";
- // The original CASE can return U only at its third branch. Keep all three
- // WHEN conditions and their order; later K0/K1 branches can only return 0.
- // Using CASE rather than NOT/AND distribution preserves SQL NULL decisions.
- const minimalUnknownMembership="case when "+invalidIdentity+" then 0 when "+earlyKnownZero
-  +" then 0 when "+dependsOnNative+" then 1 else 0 end";
  // Reuse the exact CASE rather than distributing its predicates. This keeps
  // SQL NULL handling, editorial precedence and all early-zero branches.
  const selectWhere=(label:string)=>"("+sourceWhere+") and ("+membership+")="+quoted(label);
- const knownWhere=selectWhere('1'),unknownWhere=selectWhere('U'),invalidWhere=selectWhere('2');
+ const unknownWhere=selectWhere('U');
  const ordinaryWhere=unknownWhere+" and not ("+isEdit+")";
- const editorialWhere=unknownWhere+" and ("+isEdit+")";
- // Every string is independently HEX projected; integer fields remain integer.
- // Do not apply HEX(integer): MySQL represents its numeric value, not UTF-8.
- const dimensions=JAPAN_GROUP_FIELDS.filter(field=>field!=='ID'&&!extras.has(field));
- const expression=(field:string)=>['YEAR','ENG_V','AUCTION_TYPE'].includes(field)?field.toLowerCase():"hex("+field.toLowerCase()+")";
- const project=(withId:boolean)=>(withId?['ID',...dimensions]:dimensions).map(expression);
- const query=(name:string,sql:string)=>Object.freeze({name,table:'stats' as const,kind:'count' as const,
-  sql,queryHash:sha(sql),page:1 as const,pageSize:500 as const,empty:Boolean(source.empty)});
- const queries=Object.freeze({
-  known:query('known',"select count(*) from stats where "+knownWhere),
-  fullUnknownWeight:query('fullUnknownWeight',"select count(*) from stats where "+unknownWhere),
-  unknownWeight:query('unknownWeight',"select count(*) from stats where ("+sourceWhere+") and ("+minimalUnknownMembership+")=1"),
-  ordinaryWeight:query('ordinaryWeight',"select count(*) from stats where "+ordinaryWhere),
-  editorialWeight:query('editorialWeight',"select count(*) from stats where "+editorialWhere),
-  invalid:query('invalid',"select count(*) from stats where "+invalidWhere),
-  ordinary:query('ordinary',"select count(*), "+project(false).join(', ')+" from stats where "+ordinaryWhere+" group by "+project(false).join(', ')+" limit 500"),
-  editorial:query('editorial',"select count(*), "+project(true).join(', ')+" from stats where "+editorialWhere+" group by "+project(true).join(', ')+" limit 500")
- });
+ // Pair each HEX identity with the provider's ordinary JSON text. Do not
+ // assume the source column charset is UTF-8. Integer fields remain integer;
+ // HEX(integer) encodes its numeric value rather than character bytes.
+ const dimensions=JAPAN_GROUP_FIELDS.filter(field=>!['ID','COLOR','AUCTION_TYPE','PW'].includes(field)&&!extras.has(field));
+ type Projection={field:string;kind:'integer'|'hex'|'text';sql:string};
+ const ordinaryProjection=Object.freeze(dimensions.flatMap<Projection>(field=>
+  ['YEAR','ENG_V'].includes(field)?[{field,kind:'integer' as const,sql:field.toLowerCase()}]
+  :[{field,kind:'hex' as const,sql:"hex("+field.toLowerCase()+")"},{field,kind:'text' as const,sql:field.toLowerCase()}])
+  .map(part=>Object.freeze(part)));
+ const project=ordinaryProjection.map(part=>part.sql).join(', ');
+ // Each nullable raw/HEX pair stays within the per-string grouping bound.
+ // This observation lacks an independent scalar coverage witness.
+ const ordinaryGroupingGuard=ordinaryProjection.filter(part=>part.kind==='hex')
+  .map(part=>'('+part.field.toLowerCase()+' is null or length('+part.sql+')<=@@max_sort_length)').join(' and ');
+ const sql="select count(*), "+project+" from stats where "+ordinaryWhere+" and ("+ordinaryGroupingGuard+") group by "+project+" limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,
-  sql:queries.unknownWeight.sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
+  sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,dimensions:Object.freeze(dimensions),editorialIds:Object.freeze(editorialIds),
-  sourceWhere,membership,minimalUnknownMembership,isEdit,queries,
-  proof:Object.freeze({version:1,kind:'japan-admitted-disjoint',predicateVersion:JAPAN_DRIVE_COUNT_PREDICATE,
-   coverage:'complete-disjoint-refresh',requestedQueryHash:binding.requestedQueryHash,
-   queryHash:queries.unknownWeight.queryHash,partitionHash:sha(JSON.stringify(Object.values(queries).map(q=>q.queryHash))),localEpoch:binding.localEpoch,
+  sourceWhere,membership,isEdit,ordinaryProjection,ordinaryGroupingGuard,
+  representatives:Object.freeze({FINISH:1,AUCTION_TYPE:2,COLOR:'',PW:'',BODY_TYPE:'',VEHICLE_CATEGORY:'',FUEL:''}),
+  proof:Object.freeze({version:1,kind:'japan-ordinary-diagnostic',predicateVersion:JAPAN_DRIVE_COUNT_PREDICATE,
+   coverage:'unverified-ordinary-only',requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,
+   admissionSnapshotHash:sha(JSON.stringify({editorial:snapshot.editorial,calculationIndex:snapshot.calculationIndex})),
    schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,identityMode:'documented-primary-key-canonical-guard',
    optionalFieldsMode:'verified-native-list-schema',atomicSourceSnapshot:false,
    sourceSyntaxVerified:false,groupingEqualityVerified:false})});

@@ -203,9 +203,9 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
 });
 
 
-test('minimal U COUNT exports only its bounded diagnostic weight and never an admitted total',async()=>{
+test('ordinary dictionary is the only bound request and cannot establish an exact count',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,readDiagnosticAggregateWeight};')(
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
  const q=module.exports.review,localEpoch='a'.repeat(64),snapshot={calculationIndex:{models:{}},editorial:{entries:{}}};
  const sourceFields=['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','AUCTION_TYPE','FINISH'];
@@ -216,34 +216,48 @@ test('minimal U COUNT exports only its bounded diagnostic weight and never an ad
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-unknown-weight-diagnostic-v2');
- assert.equal(plan.sql,plan.queries.unknownWeight.sql);
- assert.equal(plan.proof.queryHash,plan.queries.unknownWeight.queryHash);
- assert.notEqual(plan.proof.queryHash,plan.queries.known.queryHash);
- assert.equal(plan.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.minimalUnknownMembership})=1`);
- assert.equal(plan.queries.fullUnknownWeight.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.membership})='U'`);
- assert.ok(Buffer.byteLength(plan.sql)<Buffer.byteLength(plan.queries.fullUnknownWeight.sql));
+ assert.equal(plan.proof.predicateVersion,'japan-drive-ordinary-raw-hex-diagnostic-v1');
+ assert.equal(plan.proof.coverage,'unverified-ordinary-only');
+ assert.equal(plan.proof.groupingEqualityVerified,false);
+ assert.equal(plan.proof.sourceSyntaxVerified,false);
+ assert.equal(plan.queries,undefined);
+ assert.deepEqual(plan.dimensions,['MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','STATUS']);
+ assert.equal(plan.ordinaryProjection.length,18);
+ assert.ok(plan.ordinaryProjection.every(Object.isFrozen));
+ const projection=plan.ordinaryProjection.map(part=>part.sql).join(', ');
+ assert.equal(plan.sql,"select count(*), "+projection+" from stats where ("+plan.sourceWhere+") and ("+plan.membership+")='U' and not ("+plan.isEdit+") and ("+plan.ordinaryGroupingGuard+") group by "+projection+" limit 500");
+ assert.equal(plan.ordinaryProjection.filter(part=>part.kind==='hex').length,8);
+ for(const part of plan.ordinaryProjection.filter(part=>part.kind==='hex'))
+  assert.ok(plan.ordinaryGroupingGuard.includes('('+part.field.toLowerCase()+' is null or length('+part.sql+')<=@@max_sort_length)'));
+ const editorialEntry={market:'japan',id:'ajes-stats-edited',sourceId:'ajes_japan_feed',sourceOfferId:'edited',status:'visible',specifications:{drive:'awd'}};
+ const edited=q.compileJapanDriveGroupedPrototype(input,{...snapshot,editorial:{entries:{[editorialEntry.id]:editorialEntry}}},binding);
+ assert.ok(edited.isEdit.includes(Buffer.from('edited').toString('hex').toUpperCase()));
+ assert.ok(edited.sql.endsWith("='U' and not ("+edited.isEdit+") and ("+edited.ordinaryGroupingGuard+") group by "+projection+" limit 500"));
+ assert.notEqual(plan.proof.queryHash,edited.proof.queryHash);
  const syntax=plan.sql.replace(/'(?:''|\\.|[^'\\])*'/g,"''");
- assert.match(syntax,/^select count\(\*\) from stats where /i);
+ assert.match(syntax,/^select count\(\*\), hex\(marka_name\), marka_name, /i);
  assert.equal(syntax.match(/\bselect\b/gi)?.length,1);
  assert.equal(syntax.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.doesNotMatch(syntax,/\b(?:group|limit|join|union|update|insert|delete|drop|outfile|sleep)\b|@@/i);
+ assert.doesNotMatch(syntax,/\b(?:join|offset|union|update|insert|delete|drop|outfile|sleep)\b/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
- const accepted=[[[{'COUNT(*)':'0'}],0],[[{'count(*)':'123'}],123],[[{'CoUnT(*)':Number.MAX_SAFE_INTEGER}],Number.MAX_SAFE_INTEGER],[[{'COUNT(*)':'00001'}],1],
-  [[{'TAG0':'17'}],17],[[{'count':'18'}],18],[[{'TOTAL':19}],19],[[{'cOuNt ( * )':'20'}],20]];
- const rejected=[null,[],[{'COUNT(*)':'1'},{'COUNT(*)':'2'}],[null],[[]],
-  [{'TAG1':'1'}],[{'subtotal':'1'}],[{'COUNT(*)':'1',priv:'4WD'}],[{'COUNT(*)':'1',tag0:'1'}],
-  [{'COUNT(*)':'1','count(*)':'1'}],[{'COUNT(*)':'-1'}],[{'COUNT(*)':-1}],[{'COUNT(*)':-0}],
-  [{'COUNT(*)':'1.5'}],[{'COUNT(*)':1.5}],[{'COUNT(*)':'1e3'}],[{'COUNT(*)':' 1'}],[{'COUNT(*)':true}],
-  [{'COUNT(*)':null}],[{'COUNT(*)':{}}],[{'COUNT(*)':'9007199254740992'}],[{'COUNT(*)':Number.MAX_SAFE_INTEGER+1}],
-  [{TAG0:'10',TAG1:'K1',TAG2:'PRIVATE_KEY',TAG3:'PRIVATE_KEY'}]];
- for(const [rows,total] of accepted)assert.equal(q.readDiagnosticAggregateWeight(rows),total);
- for(const rows of rejected)assert.throws(()=>q.readDiagnosticAggregateWeight(rows),/group_count_aggregate_(?:shape|integer)/);
+ assert.equal(syntax.match(/@@max_sort_length/g)?.length,8);
+ assert.equal(syntax.replaceAll('@@max_sort_length','').includes('@@'),false);
+ const base={MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:2023,GRADE:'4WD ハイブリッド PRIVATE_KEY',KUZOV:'RE4',ENG_V:1998,PRIV:'',KPP:'AT',TIME:'P',STATUS:'Sold'};
+ const row=(weight,fields={},tags=false)=>{const values={...base,...fields};return Object.fromEntries([[tags?'TAG0':'COUNT(*)',weight],...plan.ordinaryProjection.map((part,i)=>{
+  const v=values[part.field];return [tags?'TAG'+(i+1):part.sql,part.kind==='hex'&&v!==null?Buffer.from(String(v)).toString('hex').toUpperCase():v];
+ })]);};
+ const rate={currency:'JPY',sourcePrice:1,sourcePriceRub:1,cbrRate:1,nominal:1,effectiveRate:1,rateDate:'2026-12-11',rateSource:'cbr'};
+ const accepted=[[[row('3'),row(2,{GRADE:'NOT 4WD ハイブリッド'},true)],5],[[row(1,{ENG_V:null,KPP:null})],1],[[row(Number.MAX_SAFE_INTEGER)],Number.MAX_SAFE_INTEGER],
+  [Array.from({length:500},(_,i)=>row(1,{GRADE:'PRIVATE_KEY '+i})),500]];
+ const rejected=[null,[],[null],[[]],[{'COUNT(*)':'5'}],[row(1),row(3,{},true)],[row(Number.MAX_SAFE_INTEGER),row(1,{GRADE:'OTHER'})],
+  [{...row(1),extra:'PRIVATE_KEY'}],[{...row(1),'hex(grade)':'A'}],[{...row(1),'hex(grade)':null}],[{...row(1),grade:null}],
+  [{...row(1),year:'1.5'}],[{...row(1),eng_v:NaN}],[{...row(1),grade:'x'.repeat(151)}],[{...row(1),grade:'x'.repeat(524288)}],
+  Array(501).fill(row(1)),...[-1,0,-0,1.5,'1e3',' 1',true,null,{},'9007199254740992'].map(value=>[row(value)])];
  const run=async(rows,extra={},assertCurrent=async()=>{})=>{
   const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0,checks=0;
   const context={runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot,visitorIp:'8.8.8.8',
-   assertCurrent:async()=>{checks++;await assertCurrent(checks);},rate:async()=>{rateCalls++;throw Error('unexpected_pricing');},
+   assertCurrent:async()=>{checks++;await assertCurrent(checks);},rate:async amount=>{rateCalls++;assert.equal(amount,1);return rate;},
    client:{readGroupedCount:async(compiled,peer)=>{
     sourceCalls++;assert.equal(peer,'8.8.8.8');assert.equal(compiled.sql,plan.sql);
     const at=new Date().toISOString();
@@ -253,25 +267,31 @@ test('minimal U COUNT exports only its bounded diagnostic weight and never an ad
    }}};
   const report=await observe(context);
   assert.deepEqual([report.completed,report.passed,report.status,report.exactTotal,report.sourceTotal,report.unknownWeight,report.knownWeight],[false,false,'refused',null,null,null,null]);
-  assert.deepEqual([sourceCalls,rateCalls],[1,0]);
+  assert.equal(sourceCalls,1);if(report.diagnosticAggregateWeight!==null)assert.equal(rateCalls,rows.length);
   assert.equal(JSON.stringify(report).includes('PRIVATE_KEY'),false);
   const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(repeated.diagnosticAggregateWeight,null);assert.equal(sourceCalls,1);
   return {report,checks};
  };
- for(const [rows,total] of accepted){const {report,checks}=await run(rows);assert.equal(report.diagnosticAggregateWeight,total);assert.equal(report.reason,'aggregate_shape');assert.equal(checks,2);}
+ for(const [rows,total] of accepted){const {report,checks}=await run(rows);assert.equal(report.diagnosticAggregateWeight,total);assert.equal(report.reason,'ordinary_dictionary_observed');assert.equal(checks,2);}
  for(const rows of rejected){const {report}=await run(rows);assert.equal(report.diagnosticAggregateWeight,null);}
- for(const extra of [{stale:true},{partial:true}]){const {report}=await run([{'COUNT(*)':'5'}],extra);assert.equal(report.diagnosticAggregateWeight,null);assert.equal(report.reason,'binding');}
- const changed=await run([{'COUNT(*)':'5'}],{},async checks=>{if(checks===2)throw Error('group_count_binding');});
+ for(const extra of [{stale:true},{partial:true}]){const {report}=await run([row(5)],extra);assert.equal(report.diagnosticAggregateWeight,null);assert.equal(report.reason,'binding');}
+ const changed=await run([row(5)],{},async checks=>{if(checks===2)throw Error('group_count_binding');});
  assert.equal(changed.report.diagnosticAggregateWeight,null);assert.equal(changed.report.reason,'binding');
 
+ // Scope changes before the client call must not spend the single attempt.
+ const changedBefore=structuredClone(snapshot);
+ let calls=0;
+ const blocked=await q.createSingleGroupedObservation()({runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot:changedBefore,visitorIp:'8.8.8.8',
+  assertCurrent:async()=>{changedBefore.editorial.revision='changed';},rate:async()=>rate,client:{readGroupedCount:async()=>{calls++;throw Error('unexpected');}}});
+ assert.equal(calls,0);assert.equal(blocked.reason,'binding');assert.equal(blocked.diagnosticAggregateWeight,null);
  // The same closed boundary is applied locally in JS and by the pinned host's
  // Python validator. A diagnostic number never opens the exact-count branch.
  const child=spawnSync(process.execPath,['--no-addons','-'],{cwd:nativeRoot,env:{PATH:process.env.PATH},
   input:Buffer.concat([Buffer.from("const __groupCountSshPeer='8.8.8.8';const __groupCountProcessBudgetMs=10000;\n"),p.program]),
   encoding:'utf8',maxBuffer:16384,timeout:15000});
  assert.equal(child.status,1);assert.equal(child.stderr,'');
- const runtime=JSON.parse(child.stdout),{report}=await run([{'COUNT(*)':'123'}]),h='a'.repeat(64),receipt=report.sourceReceipt;
- runtime.finishedAt=new Date().toISOString();runtime.scopeStable=true;runtime.reason='aggregate_shape';
+ const runtime=JSON.parse(child.stdout),{report}=await run([row(120),row(3,{GRADE:'OTHER'})]),h='a'.repeat(64),receipt=report.sourceReceipt;
+ runtime.finishedAt=new Date().toISOString();runtime.scopeStable=true;runtime.reason='ordinary_dictionary_observed';
  runtime.snapshot={indexDigest:h,bytes:100,rawSha256:h,editorialRevisionSha256:h,editorialSha256:h,epoch:localEpoch};
  runtime.schema={observations:1,fieldCount:sourceFields.length,fieldsSha256:h,bodyTypePresent:false,vehicleCategoryPresent:false,fuelPresent:false};
  runtime.observation={...report,sourceReceipt:{sha256:h,queryHash:receipt.queryHash,table:receipt.table,kind:receipt.kind,page:receipt.page,
@@ -284,7 +304,17 @@ test('minimal U COUNT exports only its bounded diagnostic weight and never an ad
   value=>{value.observation.diagnosticAggregateWeight=Number.MAX_SAFE_INTEGER+1;},
   value=>{value.observation.diagnosticAggregateWeight='123';},
   value=>{value.observation.diagnosticAggregateWeight=true;},
-  value=>{value.observation.groupRows=2;},
+  value=>{value.observation.groupRows=0;},
+  value=>{value.observation.groupRows=501;},
+  value=>{value.observation.groupRows=124;},
+  value=>{value.observation.diagnosticAggregateWeight=null;},
+  value=>{value.observation.reason='aggregate_shape';},
+  value=>{value.reason='aggregate_shape';},
+  value=>{value.counters.providerRequestBodyBytes--;},
+  value=>{value.counters.usageCasConfirmed=0;},
+  value=>{value.observation.unknownWeight=1;},
+  value=>{value.observation.knownWeight=1;},
+  value=>{value.observation.unknownGroups=1;},
   value=>{value.observation.sourceReceipt.outcome='stale';},
   value=>{value.observation.exactTotal=123;},
   value=>{value.observation.sourceTotal=123;},
