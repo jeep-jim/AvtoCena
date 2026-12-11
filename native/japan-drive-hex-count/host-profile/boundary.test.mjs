@@ -203,7 +203,7 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
 });
 
 
-test('full U COUNT exports only its bounded diagnostic weight and never an admitted total',async()=>{
+test('minimal U COUNT exports only its bounded diagnostic weight and never an admitted total',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,readDiagnosticAggregateWeight};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
@@ -216,11 +216,13 @@ test('full U COUNT exports only its bounded diagnostic weight and never an admit
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-unknown-weight-diagnostic-v1');
+ assert.equal(plan.proof.predicateVersion,'japan-drive-unknown-weight-diagnostic-v2');
  assert.equal(plan.sql,plan.queries.unknownWeight.sql);
  assert.equal(plan.proof.queryHash,plan.queries.unknownWeight.queryHash);
  assert.notEqual(plan.proof.queryHash,plan.queries.known.queryHash);
- assert.equal(plan.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.membership})='U'`);
+ assert.equal(plan.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.minimalUnknownMembership})=1`);
+ assert.equal(plan.queries.fullUnknownWeight.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.membership})='U'`);
+ assert.ok(Buffer.byteLength(plan.sql)<Buffer.byteLength(plan.queries.fullUnknownWeight.sql));
  const syntax=plan.sql.replace(/'(?:''|\\.|[^'\\])*'/g,"''");
  assert.match(syntax,/^select count\(\*\) from stats where /i);
  assert.equal(syntax.match(/\bselect\b/gi)?.length,1);
@@ -228,9 +230,10 @@ test('full U COUNT exports only its bounded diagnostic weight and never an admit
  assert.doesNotMatch(syntax,/\b(?:group|limit|join|union|update|insert|delete|drop|outfile|sleep)\b|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
- const accepted=[[[{'COUNT(*)':'0'}],0],[[{'count(*)':'123'}],123],[[{'CoUnT(*)':Number.MAX_SAFE_INTEGER}],Number.MAX_SAFE_INTEGER],[[{'COUNT(*)':'00001'}],1]];
+ const accepted=[[[{'COUNT(*)':'0'}],0],[[{'count(*)':'123'}],123],[[{'CoUnT(*)':Number.MAX_SAFE_INTEGER}],Number.MAX_SAFE_INTEGER],[[{'COUNT(*)':'00001'}],1],
+  [[{'TAG0':'17'}],17],[[{'count':'18'}],18],[[{'TOTAL':19}],19],[[{'cOuNt ( * )':'20'}],20]];
  const rejected=[null,[],[{'COUNT(*)':'1'},{'COUNT(*)':'2'}],[null],[[]],
-  [{'TAG0':'1'}],[{'COUNT (*)':'1'}],[{'COUNT(*)':'1',priv:'4WD'}],
+  [{'TAG1':'1'}],[{'subtotal':'1'}],[{'COUNT(*)':'1',priv:'4WD'}],[{'COUNT(*)':'1',tag0:'1'}],
   [{'COUNT(*)':'1','count(*)':'1'}],[{'COUNT(*)':'-1'}],[{'COUNT(*)':-1}],[{'COUNT(*)':-0}],
   [{'COUNT(*)':'1.5'}],[{'COUNT(*)':1.5}],[{'COUNT(*)':'1e3'}],[{'COUNT(*)':' 1'}],[{'COUNT(*)':true}],
   [{'COUNT(*)':null}],[{'COUNT(*)':{}}],[{'COUNT(*)':'9007199254740992'}],[{'COUNT(*)':Number.MAX_SAFE_INTEGER+1}],

@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-unknown-weight-diagnostic-v1",
+  "compilerRevision": "japan-drive-unknown-weight-diagnostic-v2",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "full-unknown-partition-weight-diagnostic",
-  "priorObservationReportSha256": "a924cec40e8af5db29d54dcb2f6d5064b7c81c7c94243033238a99c97a376b5d"
+  "remedyBinding": "minimal-unknown-partition-weight-diagnostic",
+  "priorObservationReportSha256": "f8111580cc72d168c6515bc3b945ead7f8ee40be48f2bc9f2cd3f618c288b45b"
 }

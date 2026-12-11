@@ -22,7 +22,7 @@ const providerReasons=new Set(['client_ip_missing','not_configured','configurati
 function readDiagnosticAggregateWeight(rows:unknown):number {
  if(!Array.isArray(rows)||rows.length!==1||!rows[0]||typeof rows[0]!=='object'||Array.isArray(rows[0]))throw Error('group_count_aggregate_shape');
  const keys=Object.keys(rows[0]);
- if(keys.length!==1||!/^count\(\*\)$/i.test(keys[0]))throw Error('group_count_aggregate_shape');
+ if(keys.length!==1||!['count(*)','count','tag0','total'].includes(keys[0].toLowerCase().replace(/\s/g,'')))throw Error('group_count_aggregate_shape');
  const raw=rows[0][keys[0]];
  if(!(typeof raw==='number'||typeof raw==='string'&&/^\d+$/.test(raw)))throw Error('group_count_aggregate_integer');
  const value=typeof raw==='number'?raw:Number(raw);
@@ -68,7 +68,7 @@ export function createSingleGroupedObservation(){
    report.observedAt=result.observedAt;
    report.groupRows=Array.isArray(result.driveGroups)?result.driveGroups.length:null;
    report.phase='cohort_validation';
-   if(plan.proof.predicateVersion==='japan-drive-unknown-weight-diagnostic-v1'){
+   if(['japan-drive-unknown-weight-diagnostic-v1','japan-drive-unknown-weight-diagnostic-v2'].includes(plan.proof.predicateVersion)){
     const age=Date.now()-Date.parse(result.observedAt);
     if(result.stale!==false||Boolean(result.partial)||!Number.isFinite(age)||age<0||age>=30*60*1000)throw Error('group_count_binding');
     const weight=readDiagnosticAggregateWeight(result.driveGroups);

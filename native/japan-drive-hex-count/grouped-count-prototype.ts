@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-unknown-weight-diagnostic-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-unknown-weight-diagnostic-v2';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -214,8 +214,15 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // Year, auction_type and finish are integer columns. Non-empty status,
  // year range and positive finish are fixed in sourceWhere. id is the
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
- const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then '2' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then '0' when "+dependsOnNative+" then 'U'"
+ const invalidIdentity="id not regexp '^[A-Za-z0-9_-]{1,64}$'";
+ const earlyKnownZero="not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex));
+ const membership="case when "+invalidIdentity+" then '2' when "+earlyKnownZero+" then '0' when "+dependsOnNative+" then 'U'"
   +" when "+rejected+" then '0' when "+fastDrive+" then '1' else '0' end";
+ // The original CASE can return U only at its third branch. Keep all three
+ // WHEN conditions and their order; later K0/K1 branches can only return 0.
+ // Using CASE rather than NOT/AND distribution preserves SQL NULL decisions.
+ const minimalUnknownMembership="case when "+invalidIdentity+" then 0 when "+earlyKnownZero
+  +" then 0 when "+dependsOnNative+" then 1 else 0 end";
  // Reuse the exact CASE rather than distributing its predicates. This keeps
  // SQL NULL handling, editorial precedence and all early-zero branches.
  const selectWhere=(label:string)=>"("+sourceWhere+") and ("+membership+")="+quoted(label);
@@ -231,7 +238,8 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
   sql,queryHash:sha(sql),page:1 as const,pageSize:500 as const,empty:Boolean(source.empty)});
  const queries=Object.freeze({
   known:query('known',"select count(*) from stats where "+knownWhere),
-  unknownWeight:query('unknownWeight',"select count(*) from stats where "+unknownWhere),
+  fullUnknownWeight:query('fullUnknownWeight',"select count(*) from stats where "+unknownWhere),
+  unknownWeight:query('unknownWeight',"select count(*) from stats where ("+sourceWhere+") and ("+minimalUnknownMembership+")=1"),
   ordinaryWeight:query('ordinaryWeight',"select count(*) from stats where "+ordinaryWhere),
   editorialWeight:query('editorialWeight',"select count(*) from stats where "+editorialWhere),
   invalid:query('invalid',"select count(*) from stats where "+invalidWhere),
@@ -241,7 +249,7 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,
   sql:queries.unknownWeight.sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,dimensions:Object.freeze(dimensions),editorialIds:Object.freeze(editorialIds),
-  sourceWhere,membership,isEdit,queries,
+  sourceWhere,membership,minimalUnknownMembership,isEdit,queries,
   proof:Object.freeze({version:1,kind:'japan-admitted-disjoint',predicateVersion:JAPAN_DRIVE_COUNT_PREDICATE,
    coverage:'complete-disjoint-refresh',requestedQueryHash:binding.requestedQueryHash,
    queryHash:queries.unknownWeight.queryHash,partitionHash:sha(JSON.stringify(Object.values(queries).map(q=>q.queryHash))),localEpoch:binding.localEpoch,
