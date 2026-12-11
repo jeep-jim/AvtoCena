@@ -1,3 +1,4 @@
+import {createJapanAwdCoverage} from './japan-awd-local-count';
 import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
 import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
 import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
@@ -643,7 +644,15 @@ export function createAjesClient(deps:Dependencies) {
     await assertEnabled(query.table);
     return fields(saved);
   }
-  return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+  // The AWD counter can see only fresh scalars already in this reader.
+  // A miss cannot open the network, read storage or reserve provider quota.
+  const peekScalar=(sql:string)=>{
+    const key=ajesSourceCacheSql(sql);
+    return [cache.peekFresh(key),preparedReads.peekFresh(key)].filter(Boolean)
+      .sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
+  };
+  const localAwd=createJapanAwdCoverage(peekScalar);
+  return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
     const trace=startAjesReadTrace();
     try{
       const value=await read(input,clientIp,undefined,trace);

@@ -21,7 +21,7 @@ export type AjesPublicEvidenceSnapshot=Readonly<{editorial:CatalogEditorialIndex
 export async function readAjesPublicEvidenceSnapshot():Promise<AjesPublicEvidenceSnapshot>{
  return Object.freeze({editorial:await readCatalogEditorial(),calculationIndex:readCalculationIndex()});
 }
-export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void;onStage?:(stage:AjesPipelineStage)=>unknown}={}){
+export async function readAjesPublic(query:AjesQuery,options:{onListIds?:(ids:string[])=>void;editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void;onStage?:(stage:AjesPipelineStage)=>unknown}={}){
  const mark=(stage:AjesPipelineStage)=>{try{observeAjesPipeline(options.onStage,stage);}catch{}};
  mark('source_read');
  query=await cappedAjesQuery(query);
@@ -48,6 +48,11 @@ export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean
   options.measure?.('enrichment-sum',performance.now()-enrichStart);
   return offer;
  }));
+ // Keep raw identities server-side. The public DTO must never include
+ // candidate IDs that were removed during local admission.
+ if(options.onListIds&&result.items.length===result.received){
+  options.onListIds(result.items.map((lot:{id:string})=>lot.id));
+ }
  mark('projection');
  const {sourceEvidence: _privateEvidence,sourceEvidenceById: _privateListEvidence,emptyPageEvidence: _privateEmptyEvidence,sourceFields:_privateSchema,...publicResult}=result;
  return {...publicResult,items:items.filter((offer):offer is NonNullable<typeof offer>=>Boolean(offer))};

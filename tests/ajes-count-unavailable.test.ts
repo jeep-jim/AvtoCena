@@ -46,10 +46,10 @@ function fixture(){
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
   readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},
-  ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
+  ajesQuery,ajesCatalogQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
   headers:async()=>new Map([['x-real-ip',state.ip]]),
   cappedAjesQuery:async(q:unknown)=>{if(state.cappedError)throw state.cappedError;return q;},
-  ajesClient:{read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
+  ajesClient:{localAwd:client.localAwd,peekScalar:client.peekScalar,read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
  },'readAjesCountSummary');
  const route=sourceFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
   ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,
@@ -96,14 +96,14 @@ test('legacy and canonical shared links keep HTTP 200 empty scalar rejected but 
  assert.deepEqual(warm.countSummary,recovered.countSummary);assert.equal(f.calls.scalar,3);assert.equal(f.calls.supplier,2);
 });
 
-test('a successful drive scalar responds with unknown matching total without leaking the whole source inventory',async()=>{
+test('AWD count misses stay local without a scalar, a directory request or a LIST',async()=>{
  const f=fixture();f.state.body=[{TOTAL:'654060'}];
  const response=await f.response({...selection,drive:'awd'}),result=await response.json();
  assert.equal(response.status,200);
  assert.deepEqual({ok:result.ok,total:result.total,countSummary:result.countSummary,countIncomplete:result.countIncomplete,items:result.items},
   {ok:true,total:null,countSummary:null,countIncomplete:true,items:[]});
  assert.doesNotMatch(JSON.stringify(result),/654060/);
- assert.equal(f.calls.scalar,1);assert.equal(f.calls.supplier,1);assert.equal(f.calls.list,0);
+ assert.equal(f.calls.scalar,0);assert.equal(f.calls.supplier,0);assert.equal(f.calls.list,0);
 });
 
 test('a fresh proven zero and a retained source count preserve their own observation/proof instead of becoming unknown',async()=>{

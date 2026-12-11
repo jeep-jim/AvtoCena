@@ -6,14 +6,15 @@ import {stripTypeScriptTypes} from 'node:module';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import {unavailableAjesCountResult} from '../apps/web/lib/catalog/ajes-count-unavailable';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
-import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery} from '../apps/web/lib/catalog/ajes-query';
+import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery,ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
 import {enrichJapanDrive} from '../apps/web/lib/catalog/japan-drive';
-import {ajesSourceScopeSupportsExactCount} from '../apps/web/lib/catalog/ajes-census';
+import {createJapanAwdCoverage} from '../apps/web/lib/catalog/japan-awd-local-count';
+import {ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount} from '../apps/web/lib/catalog/ajes-census';
 
 const params={market:'japan',page:'1',pageSize:'24',city:'Новокузнецк'};
 const diagnostic=(stage:string,category='unexpected')=>({version:1,kind:'japan-pipeline-failure-v1',stage,category});
@@ -29,10 +30,12 @@ function loadFunction(file:string,start:string,end:string|undefined,bindings:Rec
 // Execute the real catalog, public enrichment and route functions with bounded
 // local adapters. Their control flow is not copied; no supplier or storage IO.
 function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
+ const localAwd=createJapanAwdCoverage(()=>hooks.scalar);
  const calls={snapshot:0,source:0,conversion:0,admission:0,pricing:0,projection:0,count:0};
  const editorial={revision:'fixture',entries:{}};
  const offer={id:'ajes-stats-fixture',market:'japan',powerHp:150};
  const hooks={
+  scalar:undefined as {total:number;observedAt:string}|undefined,
   snapshot:async():Promise<any>=>editorial,
   query:async(key:string)=>({query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),
   selection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
@@ -53,7 +56,7 @@ function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
   applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
-  normalizeJapanCatalogParams,
+  normalizeJapanCatalogParams,ajesRequestedCountQueryHash,ajesQuery,ajesClient:{localAwd},
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
   ajesResultFilter,
   parseCatalogSort:()=>[],readAjesPublicEvidenceSnapshot:snapshot,
@@ -321,4 +324,28 @@ test('one complete ordinary Japan response is locally classified before pricing 
  assert.equal(result.reads,1);assert.equal(result.hasMore,false);
  assert.equal(result.sourceScopeComplete,true);assert.equal(result.total,expected.length);
  assert.equal(result.countSummary.total,expected.length);assert.equal(result.countSummary.upperBound,false);
+});
+
+test('Japan AWD counts a fully covered local selection before slicing, preserving the cursor and the same cached result',async()=>{
+ const f=fixture(),at=new Date().toISOString();
+ const records=Array.from({length:64},(_,i)=>({id:'r'+i,finalPriceJpy:100000,currency:'JPY',
+  drive:i%2===0?'awd':'fwd'}));
+ f.hooks.scalar={total:64,observedAt:at};
+ f.hooks.source=async q=>{
+  const page=q.page||1,items=records.slice((page-1)*48,page*48);
+  return {items,received:items.length,page,pageSize:48,stale:false,observedAt:at,sourceReceipt:{outcome:'fresh'}};
+ };
+ f.hooks.admission=row=>({id:'ajes-stats-'+row.id,sourceOfferId:row.id,drive:row.drive,market:'japan',powerHp:150});
+ const selected={...params,drive:'awd'};
+ const get=(q:Record<string,string>)=>f.readPage(q,undefined,{includeCount:false});
+ const first=await get(selected);
+ assert.equal(first.items.length,24);assert.equal(first.total,null);assert.equal(f.calls.source,1);
+ const second=await get({...selected,page:'2',after:first.nextCursor});
+ assert.equal(second.items.length,8);assert.equal(second.total,32);
+ assert.equal(second.countSummary.countProof.sourceDistinctTotal,64);
+ const warm=await get(selected);
+ assert.equal(warm.total,32);assert.equal(warm.countSummary.upperBound,false);
+ assert.equal(warm.nextCursor,first.nextCursor);assert.equal(f.calls.count,0);
+ assert.equal(f.calls.source,3,'each page consumed only the ordinary list batch');
+ assert.equal((await get({...selected,yearFrom:'2021'})).total,null);
 });
