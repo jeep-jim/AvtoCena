@@ -1,0 +1,78 @@
+# Shared vehicle knowledge restoration — 11 December 2026
+
+## Current reviewed source
+
+- Native: `fee27ad6db943440edf3e5aa5556949bf58c15ee`.
+- Tree: `f4c24a257386ca59d07e4763bcfad2c55cd5a57c`.
+- Direct retained parent: `058fe09b85a9e2ea60f078796d40e5a74e929731`.
+- Exact manifest: 39 files, SHA256 `2c837bcf4d8724d788bf15610f2f3355667eaa2fe703fc5ddb8310d854d64c6f`.
+- The earlier native candidate `24fab6172b0e9e691989db20ca3aad2d4ac2a7c5` was **not installed**. It was superseded after a real retraction regression and required CI fixture failures were reproduced and fixed.
+
+Production installation is pending. A published source branch or a successful
+local test is not evidence of installation.
+
+## Root cause and behavior
+
+Apply already saved staff vehicle knowledge durably. Prepared market readers
+and saved-preview lookup bypassed that knowledge for offers without their own
+saved calculation. This reproduced the owner's Europe Yaris Cross case: the
+edited donor showed a complete total while compatible siblings still showed
+their seller prices.
+
+The repair uses the existing model/year/mechanical compatibility rules and each
+recipient's own seller price. Catalog cards, detail pages and metadata share the
+same calculation. The accepted generation supplies the verified FX context;
+there is no supplier or currency refresh on ordinary reads. Explicit offer
+edits and archived saved scenarios retain their separate precedence.
+
+A frozen learned quote is revalidated against current knowledge before being
+displayed. Retraction clears its old total, breakdown, city-price tables and
+derived technical values, including per-motor power. A small public baseline
+contains only allowed scalar technical facts, without donor identity, author,
+price or private knowledge records. Fresh validated scenarios are applied after
+this cleanup. No obsolete management draft may reintroduce the removed values.
+
+## Evidence
+
+The final tree passed the real 57-case inheritance/retraction run and TypeScript
+check. Its two new cases cover complete global retraction and canonical clearing
+of 30-minute power after preparation. The original full 10 kW quote did not
+return in the editor, catalog, metadata or displayed price; the original seller
+amount remained. Fourteen prepared Green/Georgia structured-data cases and 21
+navigation/share cases also passed with the concrete CI72 failures resolved.
+The tests retain source/FX-network and write prohibitions, allow only the
+necessary small management read on an ordinary leaf, and retain the immutable
+source guards. The archived/explicit paths avoid mutable management reads.
+
+The deterministic native knowledge report is
+`479f07dcf32a0eb3dc7fde5af5c111d601e8c2b7769c53ffce05a1b7cb03b9c3`.
+The controller and release workflows replay the actual tests and compare the
+complete source-bound witness before building an image.
+
+## Future generations
+
+China, Europe, Korea and UAE need the separately prepared sealed-context and
+exact producer-runtime controller patch. Green/Georgia preparation already used
+shared management knowledge. The four-market patch preserves old descriptors
+for old producers and selects the new producer only after observing the reviewed
+application runtime. It retains the exact management snapshot in the private
+generation archive. Historical accepted-generation pricing lineage is unchanged.
+
+That controller patch is not yet published. Current generation query membership
+and numeric indexes are not rewritten by ordinary page reads. Future prepared
+generations incorporate learned parameters and each recipient's own quote.
+
+## Japan AWD task remains separate
+
+Accepted release143/runtime058 preserves the existing AWD classifier and speed
+improvements. The native knowledge patch does not contain the 21 experimental
+count paths. No exact AWD total has been established or activated.
+
+The complete aggregate-only V7 observation, run `48734231196`, made one bounded
+source POST. It returned a 55-byte error object, not a count. Its runtime058
+bindings remained stable and no application writes occurred. ZIP SHA256:
+`34ec715dd08cde78b918d2648c2300b94af282dab57ab7e83426426b525a2e1c`;
+report SHA256: `94705afc382bde3acb3310cd670ec2071371b473f719bd585b1e983c9527037f`.
+Separate small normalized-WHERE/HEX observations accepted their limited forms,
+so the full result does not establish a general supplier outage or a particular
+SQL-function fault. A successful complete membership/count proof is still needed.

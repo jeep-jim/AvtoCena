@@ -1,3 +1,5 @@
+> Superseded; not installed. The `24fab617` candidate was withheld after a reproduced retraction regression and required CI failures. The corrected source and current status are in [Shared vehicle knowledge restoration](2026-12-11-shared-vehicle-knowledge.md).
+
 # Shared vehicle knowledge restoration — 11 December 2026
 
 ## Owner request

@@ -23,6 +23,8 @@ const REQUIRED_CASES=[
  'all six accepted market contexts calculate compatible recipients without external reads and preserve 116 hp conflicts',
  'four verified import paths apply staff knowledge before freezing and keep conflicting modifications seller-only',
  'actual Apply route teaches an untouched sibling, detail and later generation without donor prices or source/FX fetches',
+ 'prepared learned recipient loses its old quote after global deletion or canonical null retraction',
+ 'retracted learned previews cannot restore frozen totals, city prices or power on catalog cards',
 ];
 const sha=raw=>createHash('sha256').update(raw).digest('hex');
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
