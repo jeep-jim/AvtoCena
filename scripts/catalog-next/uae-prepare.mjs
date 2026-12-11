@@ -1,3 +1,4 @@
+import {isJapanDriveCompleteProfile,japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
 import {UAE_FREIGHT_PRICING,UAE_FREIGHT_SERVING,verifyUaeFreightCheckout,acceptedUaeArchive,verifyUaeFreightLedger} from './uae-logistics-reprice.mjs';
@@ -89,9 +90,14 @@ export async function readUaePlans(root) {
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 17
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 18
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.at(-1)===JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha){
+    need(japanDriveCompleteBindingReady()&&runtimeShas.length===18
+      &&runtimeShas.at(-2)===JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.at(-1)===JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF.runtimeSha){
     need(japanDriveSpeedBindingReady()&&runtimeShas.length===17
       &&runtimeShas.at(-2)===JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
@@ -237,7 +243,7 @@ export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      isJapanDriveCompleteProfile(publishedServingCodePlan)?'--depth=12':isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

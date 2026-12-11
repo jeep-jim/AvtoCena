@@ -1,0 +1,156 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {execFile,spawn} from 'node:child_process';
+import {promisify} from 'node:util';
+
+const execute=promisify(execFile),here=path.dirname(fileURLToPath(import.meta.url));
+export const KNOWLEDGE_RETAINED_RUNTIME='058fe09b85a9e2ea60f078796d40e5a74e929731';
+export const KNOWLEDGE_TEST_FILES=Object.freeze([
+ 'tests/catalog-next-pricing-worker.test.mjs','tests/catalog-saved-preview-ui.test.ts',
+ 'tests/catalog-saved-previews.test.ts','tests/management-hybrid-knowledge.test.ts',
+ 'tests/management-knowledge.test.ts','tests/management-prepared-context.test.ts',
+ 'tests/management-prepared-route.test.ts','tests/management-preview-record-reuse.test.ts',
+ 'tests/management-preview-route.test.ts','tests/management-revision-sync.test.ts',
+ 'tests/management-save-route.test.ts','tests/management-saved-revision.test.ts',
+ 'tests/prepared-saved-calculation.test.ts',
+]);
+const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package.json','package-lock.json',
+ 'apps/web/package.json','apps/web/tsconfig.json'].sort();
+const PRODUCERS=['knowledge-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
+const REQUIRED_CASES=[
+ 'all six accepted market contexts calculate compatible recipients without external reads and preserve 116 hp conflicts',
+ 'four verified import paths apply staff knowledge before freezing and keep conflicting modifications seller-only',
+ 'actual Apply route teaches an untouched sibling, detail and later generation without donor prices or source/FX fetches',
+];
+const sha=raw=>createHash('sha256').update(raw).digest('hex');
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const need=(value,code)=>{if(!value)throw Error('knowledge_runtime_evidence_'+code);};
+const isSha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const sorted=(a,b)=>a<b?-1:a>b?1:0;
+
+async function nativeGit(root,args){
+ return (await execute('git',['--no-optional-locks','-C',root,...args],{encoding:'buffer',maxBuffer:64*1024**2,
+  env:{...process.env,GIT_TERMINAL_PROMPT:'0'}})).stdout;
+}
+
+export async function verifyKnowledgeWorkingTree({runtimeRoot,runtimeSha,reviewedManifest}){
+ need(path.isAbsolute(runtimeRoot)&&await fs.realpath(runtimeRoot)===runtimeRoot,'runtime_root');
+ need(/^[a-f0-9]{40}$/.test(runtimeSha??''),'runtime_sha');
+ const git=args=>nativeGit(runtimeRoot,args),parent=KNOWLEDGE_RETAINED_RUNTIME;
+ need(String(await git(['rev-list','--parents','-n','1',runtimeSha])).trim()===runtimeSha+' '+parent,'direct_parent');
+ const runtimeTree=String(await git(['rev-parse',runtimeSha+'^{tree}'])).trim();
+ need(String(await git(['rev-parse','HEAD^{tree}'])).trim()===runtimeTree,'worktree_tree');
+ await git(['diff','--quiet','--no-ext-diff',runtimeSha,'--']);
+ const untracked=String(await git(['ls-files','--others','--exclude-standard','-z'])).split('\0').filter(Boolean);
+ need(!untracked.some(file=>/^(?:apps|scripts|tests|packages)\//.test(file)||/^(?:package(?:-lock)?\.json|tsconfig\.json)$/.test(file)),'untracked_source');
+ const paths=String(await git(['diff','--name-only','-z','--no-renames',parent,runtimeSha])).split('\0').filter(Boolean).sort();
+ const rows=[];
+ for(const file of paths){
+  const row={path:file};
+  for(const [prefix,revision] of [['before',parent],['after',runtimeSha]]){
+   const entry=String(await git(['ls-tree','-z',revision,'--',':(literal)'+file]));
+   row[prefix+'Mode']=entry?entry.slice(0,6):null;
+   row[prefix+'Sha256']=entry?sha(await git(['show',revision+':'+file])):null;
+  }
+  need(row.afterMode==='100644'&&(row.beforeMode===null||row.beforeMode==='100644'),'file_mode');
+  rows.push(row);
+ }
+ need(rows.length>0&&equal(rows,reviewedManifest),'reviewed_manifest');
+ const sourceHashes=Object.fromEntries(rows.map(row=>[row.path,row.afterSha256]));
+ const testInputHashes={};
+ for(const file of [...new Set([...paths,...INPUTS])].sort()){
+  const raw=await fs.readFile(path.join(runtimeRoot,file));
+  need(sha(raw)===sha(await git(['show',runtimeSha+':'+file])),'source_bytes');
+  if(INPUTS.includes(file))testInputHashes[file]=sha(raw);
+ }
+ const producerHashes={};
+ for(const file of PRODUCERS)producerHashes['scripts/catalog-next/'+file]=sha(await fs.readFile(path.join(here,file)));
+ return {runtimeSha,runtimeTree,retainedRuntime:parent,reviewedManifestSha256:sha(JSON.stringify(rows)),sourceHashes,testInputHashes,producerHashes};
+}
+
+async function child(root,args){
+ return new Promise((resolve,reject)=>{
+  const output=[],errors=[];let bytes=0,ended=false;
+  const processChild=spawn(process.execPath,args,{cwd:root,env:{...process.env,NODE_OPTIONS:''},stdio:['ignore','pipe','pipe']});
+  const timer=setTimeout(()=>{processChild.kill('SIGKILL');},20*60*1000);timer.unref();
+  const collect=(parts,chunk)=>{bytes+=chunk.length;if(bytes>16*1024**2)processChild.kill('SIGKILL');else parts.push(chunk);};
+  processChild.stdout.on('data',chunk=>collect(output,chunk));processChild.stderr.on('data',chunk=>collect(errors,chunk));
+  processChild.on('error',error=>{if(!ended){ended=true;clearTimeout(timer);reject(error);}});
+  processChild.on('close',(code,signal)=>{if(!ended){ended=true;clearTimeout(timer);resolve({code,signal,
+   stdout:Buffer.concat(output).toString('utf8'),stderr:Buffer.concat(errors).toString('utf8')});}});
+ });
+}
+
+export function checkedKnowledgeReport(report,{runtimeSha,runtimeTree,reviewedManifest,producerHashes}={}){
+ need(report?.version===1&&report.kind==='catalog-knowledge-fixture-report-v1'&&report.passed===true,'report');
+ need(report.runtimeSha===runtimeSha&&report.runtimeTree===runtimeTree&&report.retainedRuntime===KNOWLEDGE_RETAINED_RUNTIME
+  &&report.reviewedManifestSha256===sha(JSON.stringify(reviewedManifest)),'report_binding');
+ need(equal(report.sourceHashes,Object.fromEntries(reviewedManifest.map(row=>[row.path,row.afterSha256]))),'report_sources');
+ need(equal(report.testFiles,KNOWLEDGE_TEST_FILES)&&equal(Object.keys(report.testInputHashes??{}),INPUTS)
+  &&Object.values(report.testInputHashes).every(isSha),'report_test_inputs');
+ need(equal(report.producerHashes,producerHashes)&&Object.values(producerHashes).every(isSha),'report_producer');
+ const counts=report.summary;
+ need(counts&&Number.isSafeInteger(counts.tests)&&counts.tests>0&&counts.passed===counts.tests
+  &&['failed','cancelled','skipped','todo'].every(key=>counts[key]===0),'report_summary');
+ need(Array.isArray(report.cases)&&report.cases.length===counts.tests&&report.cases.every(row=>
+  row?.status==='passed'&&KNOWLEDGE_TEST_FILES.includes(row.file)&&typeof row.name==='string'&&row.name.length>0
+  &&Number.isSafeInteger(row.nesting)&&row.nesting>=0&&row.type==='test'),'report_cases');
+ need(KNOWLEDGE_TEST_FILES.every(file=>report.cases.some(row=>row.file===file))
+  &&REQUIRED_CASES.every(name=>report.cases.some(row=>row.name===name)),'report_case_coverage');
+ need(report.typecheckExitCode===0&&report.offlineFetchGuard===true&&report.worktreeVerifiedBeforeAndAfter===true,'report_execution');
+ return report;
+}
+
+export async function produceKnowledgeEvidence({runtimeRoot,runtimeSha,reviewedManifest,outputPath,expectedWitness}){
+ const before=await verifyKnowledgeWorkingTree({runtimeRoot,runtimeSha,reviewedManifest});
+ need(path.isAbsolute(outputPath)&&!outputPath.startsWith(runtimeRoot+path.sep),'output_scope');
+ const tests=await child(runtimeRoot,['--import','tsx','--import','./tests/helpers/offline-fetch.mjs',
+  '--test','--test-concurrency=1','--test-reporter',path.join(here,'knowledge-test-reporter.mjs'),...KNOWLEDGE_TEST_FILES]);
+ need(tests.code===0&&tests.signal===null,'tests_failed');
+ const events=tests.stdout.split('\n').filter(Boolean).map(line=>JSON.parse(line));
+ const summaries=events.filter(row=>row.type==='test:summary');
+ need(summaries.length===1&&summaries[0].success===true,'runner_summary');
+ need(events.every(row=>['test:pass','test:summary'].includes(row.type)),'runner_failed_case');
+ const cases=events.filter(row=>row.type==='test:pass').map(row=>{
+  need(row.skip===false&&row.todo===false&&typeof row.file==='string'&&path.isAbsolute(row.file),'runner_case');
+  const file=path.relative(runtimeRoot,row.file).split(path.sep).join('/');
+  return {file,name:row.name,nesting:row.nesting,type:row.caseType,status:'passed'};
+ }).sort((a,b)=>sorted(a.file,b.file)||sorted(a.name,b.name)||a.nesting-b.nesting);
+ const types=await child(runtimeRoot,['node_modules/typescript/bin/tsc','--noEmit','--incremental','false','-p','apps/web/tsconfig.json','--pretty','false']);
+ need(types.code===0&&types.signal===null,'typecheck_failed');
+ const after=await verifyKnowledgeWorkingTree({runtimeRoot,runtimeSha,reviewedManifest});
+ need(equal(before,after),'changed_during_run');
+ const summary=Object.fromEntries(['tests','passed','failed','cancelled','skipped','todo'].map(key=>[key,summaries[0].counts[key]]));
+ const report={version:1,kind:'catalog-knowledge-fixture-report-v1',...before,testFiles:KNOWLEDGE_TEST_FILES,
+  summary,cases,typecheckExitCode:0,offlineFetchGuard:true,worktreeVerifiedBeforeAndAfter:true,passed:true};
+ checkedKnowledgeReport(report,{...before,reviewedManifest});
+ const bytes=Buffer.from(JSON.stringify(report)+'\n'),witness={version:1,kind:'japan-drive-knowledge-fixtures-v1',
+  runtimeSha,runtimeTree:before.runtimeTree,reviewedManifestSha256:before.reviewedManifestSha256,
+  reportSha256:sha(bytes),cases:summary.tests,passed:true,sourceHashes:before.sourceHashes,
+  testInputHashes:before.testInputHashes,producerHashes:before.producerHashes,testFiles:KNOWLEDGE_TEST_FILES};
+ if(expectedWitness)need(equal(witness,expectedWitness),'replay_mismatch');
+ await fs.writeFile(outputPath,bytes,{flag:'wx',mode:0o600});
+ return witness;
+}
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ try{
+  const args=Object.fromEntries(process.argv.slice(2).reduce((items,arg,index,list)=>{
+   if(index%2===0){need(arg.startsWith('--')&&typeof list[index+1]==='string','arguments');items.push([arg.slice(2),list[index+1]]);}return items;
+  },[]));
+  need(Object.keys(args).every(key=>['runtime-root','runtime-sha','reviewed-manifest','output','plan'].includes(key)),'arguments');
+  let runtimeSha=args['runtime-sha'],reviewedManifest,expectedWitness;
+  if(args.plan){
+   need(!runtimeSha&&!args['reviewed-manifest'],'arguments');
+   const binding=await import('./japan-drive-complete-binding.mjs'),plan=JSON.parse(await fs.readFile(args.plan));
+   need(binding.JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only'&&plan.runtimeSha===binding.JAPAN_DRIVE_COMPLETE_RUNTIME,'plan');
+   runtimeSha=plan.runtimeSha;reviewedManifest=binding.JAPAN_DRIVE_COMPLETE_REVIEWED_FILES;
+   expectedWitness=binding.JAPAN_DRIVE_COMPLETE_KNOWLEDGE_WITNESS;need(expectedWitness,'witness_unbound');
+  }else reviewedManifest=JSON.parse(await fs.readFile(args['reviewed-manifest']));
+  const witness=await produceKnowledgeEvidence({runtimeRoot:path.resolve(args['runtime-root']),runtimeSha,
+   reviewedManifest,outputPath:path.resolve(args.output),expectedWitness});
+  console.log(JSON.stringify(witness));
+ }catch(error){console.error(/^knowledge_runtime_evidence_[a-z_]+$/.test(error?.message??'')?error.message:'knowledge_runtime_evidence_failed');process.exitCode=1;}
+}

@@ -1,3 +1,4 @@
+import {isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedReleaseBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile,catalogAwdReleaseBindingReady,CATALOG_AWD_RUNTIME} from './catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogBrandModelProfile,catalogBrandModelReleaseBindingReady,checkedCatalogBrandModelAcceptedPredecessor,CATALOG_BRAND_MODEL_RUNTIME} from './catalog-brand-model-code-scope.mjs';
@@ -102,6 +103,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   if(plan.runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
     need(isJapanDrivePageFillEuropeProfile(plan),'japan_page_fill_europe_profile');
     need(japanDrivePageFillEuropeReleaseBindingReady(),'japan_page_fill_europe_parent_acceptance_unbound');
+  }
+  if(plan.runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME){
+    need(isJapanDriveCompleteProfile(plan),'japan_drive_complete_profile');
+    need(japanDriveCompleteReleaseBindingReady(),'japan_drive_complete_parent_acceptance_unbound');
   }
   if(plan.runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME){
     need(isJapanDriveSpeedProfile(plan),'japan_drive_speed_profile');

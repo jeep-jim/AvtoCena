@@ -74,6 +74,7 @@ CATALOG_RAIL_RUNTIME = '54ae09a7a3a28375d9c8b2afee478f041974799b'
 CATALOG_BRAND_MODEL_RUNTIME = 'd6829545060101a69b6fa49aa456016ce28e9026'
 CATALOG_AWD_RUNTIME = '79c53e0086323f14052233c9a30d0314c989bcba'
 JAPAN_DRIVE_SPEED_RUNTIME = '058fe09b85a9e2ea60f078796d40e5a74e929731'
+JAPAN_DRIVE_COMPLETE_RUNTIME = '24fab6172b0e9e691989db20ca3aad2d4ac2a7c5'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 GREEN_MODEL_SEARCH_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GREEN_CATALOG_RECOVERY_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (CATALOG_RECOVERY_RUNTIME,)
@@ -81,6 +82,7 @@ GREEN_CATALOG_RAIL_SERVING_CHAIN = GREEN_CATALOG_RECOVERY_SERVING_CHAIN + (CATAL
 GREEN_CATALOG_BRAND_MODEL_SERVING_CHAIN = GREEN_CATALOG_RAIL_SERVING_CHAIN + (CATALOG_BRAND_MODEL_RUNTIME,)
 GREEN_CATALOG_AWD_SERVING_CHAIN = GREEN_CATALOG_BRAND_MODEL_SERVING_CHAIN + (CATALOG_AWD_RUNTIME,)
 GREEN_JAPAN_DRIVE_SPEED_SERVING_CHAIN = GREEN_CATALOG_AWD_SERVING_CHAIN + (JAPAN_DRIVE_SPEED_RUNTIME,)
+GREEN_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN = GREEN_JAPAN_DRIVE_SPEED_SERVING_CHAIN + (JAPAN_DRIVE_COMPLETE_RUNTIME,)
 GREEN_MODEL_SEARCH_SPEED_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
 GEORGIA_MODEL_SEARCH_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GEORGIA_CATALOG_RECOVERY_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (CATALOG_RECOVERY_RUNTIME,)
@@ -88,6 +90,7 @@ GEORGIA_CATALOG_RAIL_SERVING_CHAIN = GEORGIA_CATALOG_RECOVERY_SERVING_CHAIN + (C
 GEORGIA_CATALOG_BRAND_MODEL_SERVING_CHAIN = GEORGIA_CATALOG_RAIL_SERVING_CHAIN + (CATALOG_BRAND_MODEL_RUNTIME,)
 GEORGIA_CATALOG_AWD_SERVING_CHAIN = GEORGIA_CATALOG_BRAND_MODEL_SERVING_CHAIN + (CATALOG_AWD_RUNTIME,)
 GEORGIA_JAPAN_DRIVE_SPEED_SERVING_CHAIN = GEORGIA_CATALOG_AWD_SERVING_CHAIN + (JAPAN_DRIVE_SPEED_RUNTIME,)
+GEORGIA_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_SPEED_SERVING_CHAIN + (JAPAN_DRIVE_COMPLETE_RUNTIME,)
 GEORGIA_MODEL_SEARCH_SPEED_SERVING_CHAIN = GEORGIA_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
 GEORGIA_GALLERY_RUNTIME = '41d6bd6f6dd92645afec4dcdf06d45fbaf47a5f3'
 GREEN_GALLERY_SERVING_CHAIN = GREEN_RECOMMENDATIONS_SERVING_CHAIN + (GEORGIA_GALLERY_RUNTIME,)
@@ -339,6 +342,8 @@ class Session:
         europe_chain = GEORGIA_EUROPE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_EUROPE_SERVING_CHAIN
         model_search_chain = GEORGIA_MODEL_SEARCH_SERVING_CHAIN if MARKET == 'georgia' else GREEN_MODEL_SEARCH_SERVING_CHAIN
         model_search = isinstance(EUROPE_MODEL_SEARCH_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_RUNTIME) and EUROPE_MODEL_SEARCH_RUNTIME != '0' * 40 and allowed == list(model_search_chain)
+        japan_drive_complete_chain = GEORGIA_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN
+        japan_drive_complete = isinstance(JAPAN_DRIVE_COMPLETE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COMPLETE_RUNTIME) and JAPAN_DRIVE_COMPLETE_RUNTIME != '0' * 40 and allowed == list(japan_drive_complete_chain)
         japan_drive_speed_chain = GEORGIA_JAPAN_DRIVE_SPEED_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_SPEED_SERVING_CHAIN
         japan_drive_speed = isinstance(JAPAN_DRIVE_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_SPEED_RUNTIME) and JAPAN_DRIVE_SPEED_RUNTIME != '0' * 40 and allowed == list(japan_drive_speed_chain)
         catalog_awd_chain = GEORGIA_CATALOG_AWD_SERVING_CHAIN if MARKET == 'georgia' else GREEN_CATALOG_AWD_SERVING_CHAIN
@@ -362,23 +367,24 @@ class Session:
         need(isinstance(allowed,list) and (1 <= len(allowed) <= 3
              or MARKET == 'green' and (allowed == list(GREEN_UI_SERVING_CHAIN) or allowed == list(GREEN_FILTER_SERVING_CHAIN))
              or MARKET == 'georgia' and allowed == list(GEORGIA_FILTER_SERVING_CHAIN)
-             or allowed == list(japan_chain) or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed) and len(set(allowed)) == len(allowed)
-             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive or drive_count or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_COUNT_RUNTIME is None or JAPAN_DRIVE_COUNT_RUNTIME not in allowed or drive_count or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_RUNTIME is None or JAPAN_DRIVE_PAGE_FILL_RUNTIME not in allowed or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
+             or allowed == list(japan_chain) or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete) and len(set(allowed)) == len(allowed)
+             and ('runtimeShas' not in params or filter_chain[-1] not in allowed or allowed in (list(filter_chain),list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or japan_chain[-1] not in allowed or allowed in (list(japan_chain),list(recommendations_chain)) or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or GEORGIA_RECOMMENDATIONS_RUNTIME not in allowed or recommendations or drive or drive_count or drive_page_fill or gallery or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_RUNTIME is None or JAPAN_DRIVE_RUNTIME not in allowed or drive or drive_count or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_COUNT_RUNTIME is None or JAPAN_DRIVE_COUNT_RUNTIME not in allowed or drive_count or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_RUNTIME is None or JAPAN_DRIVE_PAGE_FILL_RUNTIME not in allowed or drive_page_fill or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
              and ('runtimeShas' not in params or GEORGIA_GALLERY_RUNTIME is None or GEORGIA_GALLERY_RUNTIME not in allowed or gallery)
-             and ('runtimeShas' not in params or EUROPE_LOCAL_RUNTIME is None or EUROPE_LOCAL_RUNTIME not in allowed or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME not in allowed or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
+             and ('runtimeShas' not in params or EUROPE_LOCAL_RUNTIME is None or EUROPE_LOCAL_RUNTIME not in allowed or europe or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_PAGE_FILL_EUROPE_RUNTIME not in allowed or page_fill_europe or model_search or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
              and ('runtimeShas' not in params or EUROPE_MODEL_SEARCH_RUNTIME not in allowed or model_search)
-             and ('runtimeShas' not in params or EUROPE_MODEL_SEARCH_SPEED_RUNTIME not in allowed or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or CATALOG_RECOVERY_RUNTIME not in allowed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or CATALOG_RAIL_RUNTIME not in allowed or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or CATALOG_BRAND_MODEL_RUNTIME not in allowed or catalog_brand_model or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or CATALOG_AWD_RUNTIME not in allowed or catalog_awd or japan_drive_speed)
-             and ('runtimeShas' not in params or JAPAN_DRIVE_SPEED_RUNTIME not in allowed or japan_drive_speed)
+             and ('runtimeShas' not in params or EUROPE_MODEL_SEARCH_SPEED_RUNTIME not in allowed or model_search_speed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or CATALOG_RECOVERY_RUNTIME not in allowed or catalog_recovery or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or CATALOG_RAIL_RUNTIME not in allowed or catalog_rail or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or CATALOG_BRAND_MODEL_RUNTIME not in allowed or catalog_brand_model or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or CATALOG_AWD_RUNTIME not in allowed or catalog_awd or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_SPEED_RUNTIME not in allowed or japan_drive_speed or japan_drive_complete)
+             and ('runtimeShas' not in params or JAPAN_DRIVE_COMPLETE_RUNTIME not in allowed or japan_drive_complete)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')
