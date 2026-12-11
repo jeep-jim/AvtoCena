@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-native-groups-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-priv-group-diagnostic-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -220,18 +220,12 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
  const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then 'INVALID' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then 'K0' when "+dependsOnNative+" then "+native
   +" when "+rejected+" then 'K0' when "+fastDrive+" then 'K1' else 'K0' end";
- // A long HEX cohort can be compared using a retained prefix by GROUP BY.
- // Inspect the existing limit and the longest original key in every group.
- // Neither value is set or changed, and no source row is returned separately.
- // Unbounded BINARY conversion preserves every key byte and makes comparison
- // independent of the session character collation. The measured limit still
- // protects engines that compare only a binary large object's prefix.
- // Every cohort is evaluated through native admission. The HAVING guard
- // also removes the grand rollup if any source identity is noncanonical.
- const sql="select count(*), cast("+native+" as binary) as bucket, @@max_sort_length as key_limit, max(octet_length("+native+")) as key_bytes from stats where "+sourceWhere+" group by bucket with rollup having min(id regexp '^[A-Za-z0-9_-]{1,64}$')=1 limit 500";
+ // Compatibility diagnostic for documented COUNT and GROUP BY primitives.
+ // The guarded observer always stops before exact-count evaluation.
+ const sql="select count(*),priv from stats where "+sourceWhere+" group by priv limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-native-groups-v1',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-priv-group-diagnostic-v1',
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
  groupedPrograms.add(program);return program;

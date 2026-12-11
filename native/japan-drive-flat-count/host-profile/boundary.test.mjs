@@ -193,63 +193,52 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('broad Japan drive count has a single bound aggregate and rejects unproved totals',async()=>{
+test('documented PRIV grouping diagnoses one bounded response and can never establish an exact count',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,evaluateJapanGroupedCount,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS,ajesQuery};')(
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
- const q=module.exports.review,params={market:'japan',drive:'awd',city:'Новокузнецк'};
+ const q=module.exports.review;
  const snapshot={calculationIndex:{models:{}},editorial:{entries:{}}},localEpoch='a'.repeat(64);
  const sourceFields=['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','AUCTION_TYPE','FINISH'];
  const binding={requestedQueryHash:q.GROUP_OBSERVATION_REQUEST_HASH,localEpoch,sourceFields,schemaContractSha256:q.JAPAN_GROUP_SCHEMA_SHA256};
- const input={table:'stats',drive:'awd'};
- const plan=q.compileJapanDriveGroupedPrototype(input,snapshot,binding);
+ const input={table:'stats',drive:'awd'},plan=q.compileJapanDriveGroupedPrototype(input,snapshot,binding);
  assert.ok(plan&&Object.isFrozen(plan)&&q.isJapanGroupedCountQuery(plan));
  assert.equal(q.isJapanGroupedCountQuery({...plan}),false);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
+ assert.equal(plan.proof.predicateVersion,'japan-drive-priv-group-diagnostic-v1');
+ assert.equal(plan.sql,`select count(*),priv from stats where ${plan.sourceWhere} group by priv limit 500`);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@(?!max_sort_length\b)/i);
- assert.equal(plan.sql.match(/@@max_sort_length\b/gi)?.length,1);
- assert.match(plan.sql,/max\(octet_length\(concat\('U\|'/i);
- assert.equal(plan.proof.predicateVersion,'japan-drive-native-groups-v1');
- assert.match(plan.sql,/^select count\(\*\), cast\(concat\('U\|'/i);
- assert.doesNotMatch(plan.sql,/\bcase\b/i);
- assert.doesNotMatch(plan.sql,/\bas binary\s*\(/i);
- assert.match(plan.sql,/\bgroup\s+by\s+bucket\s+with\s+rollup\s+having\s+min\(id regexp '\^\[A-Za-z0-9_-\]\{1,64\}\$'\)=1 limit 500$/i);
+ assert.doesNotMatch(plan.sql,/\b(?:case|cast|concat|concat_ws|hex|octet_length|rollup|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
- const check=(rows,extra={})=>q.evaluateJapanGroupedCount(plan,{rows,queryHash:plan.proof.queryHash,observedAt:new Date().toISOString(),stale:false,partial:false,...extra},
-  {params,snapshot,localEpoch,assertCurrent:async()=>{},rate:async()=>({currency:'JPY',sourcePrice:1,sourcePriceRub:1,cbrRate:1,nominal:1,effectiveRate:1,rateDate:'2026-12-11',rateSource:'cbr'})});
- const row=(weight,bucket,keyBytes=200,keyLimit=1024)=>({TAG0:String(weight),TAG1:bucket,TAG2:String(keyLimit),TAG3:keyBytes===null?null:String(keyBytes)});
- const fields={ID:'',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:'2023',GRADE:'',KUZOV:'RE4',ENG_V:'1998',PRIV:'4WD',KPP:'AT',TIME:'P',PW:'150',STATUS:'Sold',COLOR:'',BODY_TYPE:'',VEHICLE_CATEGORY:'',FUEL:'',AUCTION_TYPE:'2'};
- const keyOf=value=>'U|'+q.JAPAN_GROUP_FIELDS.map(field=>Buffer.from(value[field]||'').toString('hex').toUpperCase()).join('|');
- const key=keyOf(fields),bytes=Buffer.byteLength(key),fwd=keyOf({...fields,PRIV:'FF'}),fwdBytes=Buffer.byteLength(fwd);
- const rows=[row(30,fwd,fwdBytes),row(10,key,bytes),row(40,null,Math.max(bytes,fwdBytes))];
- const r=await check(rows);
- assert.deepEqual([r.total,r.sourceTotal,r.unknownWeight,r.knownWeight],[10,40,40,0]);
- assert.deepEqual([r.sqlAdmittedTotal,r.nativeAdmittedTotal,r.groupingMaxSortLength,r.maxUnknownKeyBytes],[0,10,1024,Math.max(bytes,fwdBytes)]);
- for(const incomplete of [rows.slice(0,2),[rows[0],rows[1],row(39,null)], [rows[0],rows[0],rows[2]],
-  [row(10,'INVALID'),row(10,null)],Array(501).fill(rows[1])])await assert.rejects(()=>check(incomplete),/group_count_/);
- for(const changes of [{stale:true},{partial:true},{queryHash:'b'.repeat(64)}])await assert.rejects(()=>check(rows,changes),/group_count_binding/);
- assert.equal((await check([row(0,null,null)])).total,0);
- for(const malformed of [[row(0,null,0)],[row(1,'K1',200,1),row(1,null,200,1)],
-  [row(1,'K1',200,1024),row(1,null,200,2048)],[row(1,'K1',200),row(1,null,201)]])await assert.rejects(()=>check(malformed),/group_count_/);
- for(const unexpected of ['K0','K1'])await assert.rejects(()=>check([row(1,unexpected),row(1,null)]),/group_count_cohort_key/);
- const native=await check([row(1,key,bytes),row(1,null,bytes)]);
- assert.deepEqual([native.total,native.sqlAdmittedTotal,native.nativeAdmittedTotal,native.maxUnknownKeyBytes],[1,0,1,bytes]);
- // A representative fits, but another source key in the group exceeds its
- // retained comparison prefix. MAX, not the representative, closes this case.
- await assert.rejects(()=>check([row(2,key,1025),row(2,null,1025)]),/group_count_group_key_prefix/);
- await assert.rejects(()=>check([row(2,key,bytes+2),row(2,null,bytes+2)]),/group_count_group_key_prefix/);
- const longKey=keyOf({...fields,COLOR:'A'.repeat(600)}),longBytes=Buffer.byteLength(longKey);
- assert.ok(longBytes>1024);
- assert.equal((await check([row(1,longKey,longBytes,4096),row(1,null,longBytes,4096)])).total,1);
- await assert.rejects(()=>check([row(1,longKey,longBytes,1024),row(1,null,longBytes,1024)]),/group_count_group_key_prefix/);
- const incomplete=Array.from({length:500},(_,i)=>{
-  const bucket=keyOf({...fields,COLOR:String(i).padStart(3,'0')});return row(1,bucket,Buffer.byteLength(bucket));
- });
- await assert.rejects(()=>check(incomplete),/group_count_group_cap/);
+ // These arrays are private source fixtures. Even a forged former proof shape
+ // must stop before native admission, before pricing, and before any total.
+ for(const rows of [
+  [{TAG0:'30',PRIV:'FF'},{TAG0:'10',PRIV:'4WD'}],
+  [{TAG0:'1',TAG1:'PRIVATE_SOURCE_DRIVE'}],
+  [{TAG0:'10',TAG1:'K1',TAG2:'1024',TAG3:'200'},{TAG0:'10',TAG1:null,TAG2:'1024',TAG3:'200'}],
+  [],
+ ]){
+  const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0;
+  const context={runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot,visitorIp:'8.8.8.8',
+   assertCurrent:async()=>{},rate:async()=>{rateCalls++;throw Error('unexpected_pricing');},
+   client:{readGroupedCount:async(compiled,peer)=>{
+    sourceCalls++;assert.equal(peer,'8.8.8.8');assert.equal(compiled.sql,plan.sql);
+    const at=new Date().toISOString();
+    return {driveGroups:rows,observedAt:at,stale:false,partial:false,sourceReceipt:{version:1,
+     requestId:'11111111-1111-1111-1111-111111111111',queryHash:compiled.proof.queryHash,table:'stats',kind:'count',
+     page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at}};
+   }}};
+  const report=await observe(context);
+  assert.deepEqual([report.completed,report.passed,report.status,report.reason,report.phase],[false,false,'refused','aggregate_shape','cohort_validation']);
+  assert.deepEqual([report.exactTotal,report.sourceTotal,report.knownWeight,report.unknownWeight],[null,null,null,null]);
+  assert.deepEqual([sourceCalls,rateCalls,report.groupRows],[1,0,rows.length]);
+  assert.equal(report.sourceReceipt.outcome,'fresh');assert.equal(report.sourceReceipt.supplierAttempted,true);
+  assert.equal(JSON.stringify(report).includes('PRIVATE_SOURCE_DRIVE'),false);
+  const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(sourceCalls,1);
+ }
 });
