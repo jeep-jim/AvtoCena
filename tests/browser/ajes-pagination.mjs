@@ -41,32 +41,45 @@ const fixture={queries:[],counts:0,independentCounts:0,ssrRenders:0,sequence:0,m
    assert.equal(options.evidenceSnapshot,fixture.snapshot,'all source pages in one visitor read use one evidence snapshot');
    assert(Object.isFrozen(options.evidenceSnapshot));
   }
-  assert.equal(query.pageSize,24,'every local source read preserves the 24-row provider contract');
+  const sourceWidth=query.pageSize;
+  assert.ok(sourceWidth===24||sourceWidth===48,'the fixture supports only the two bounded source windows');
+  if(sourceWidth===48){
+   assert.equal(fixture.mode,'normal');
+   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||['table','page','pageSize'].includes(key)),
+    'only the ordinary shared entry window uses 48 raw rows in this fixture');
+  }
   const sourceReceipt={version:1,requestId:'12345678-1234-4234-8234-'+String(++fixture.sequence).padStart(12,'0'),
-   queryHash:createHash('sha256').update(JSON.stringify(query)).digest('hex'),table:'stats',kind:'list',page:query.page,pageSize:24,
+   queryHash:createHash('sha256').update(JSON.stringify(query)).digest('hex'),table:'stats',kind:'list',page:query.page,pageSize:sourceWidth,
    startedAt:'2026-11-26T10:00:00.000Z',finishedAt:'2026-11-26T10:00:00.001Z',stage:'supplier',supplierAttempted:true,
    outcome:'fresh',observedAt:'2026-11-26T10:00:00.000Z'};
   if(fixture.mode==='failure'&&query.page===2)throw Object.assign(new FixtureUnavailable('request_timeout'),
    {sourceReceipt:{...sourceReceipt,outcome:'unavailable',reason:'request_timeout'}});
   const emptyKnown=fixture.mode==='empty-known';
-  const count=emptyKnown?(query.page<=9?24:0):query.page===1?23:query.page===2?24:query.page===3?2:0;
-  const items=Array.from({length:count},(_,index)=>{
-   const i=fixture.changed&&query.page===2?count-1-index:index,id='ajes-stats-refill-'+query.page+'-'+i;
-   const localUpdated=options.evidenceSnapshot?.editorial.revision==='fixture-2'&&query.page===1&&i===0;
-   return {id,sourceId:'ajes_japan_feed',sourceOfferId:'refill-'+query.page+'-'+i,market:'japan',
+  let received=0;
+  // Both widths cover the same finite raw sequence. The first 24-row block
+  // contains one rejected row, leaving the same 49 admitted identities.
+  const blocks=sourceWidth/24;
+  const items=Array.from({length:blocks},(_,block)=>(query.page-1)*blocks+block+1).flatMap(sourcePage=>{
+   const count=emptyKnown?(sourcePage<=9?24:0):sourcePage===1?23:sourcePage===2?24:sourcePage===3?2:0;
+   received+=emptyKnown?count:sourcePage<3?24:count;
+   return Array.from({length:count},(_,index)=>{
+   const i=fixture.changed&&sourcePage===2?count-1-index:index,id='ajes-stats-refill-'+sourcePage+'-'+i;
+   const localUpdated=options.evidenceSnapshot?.editorial.revision==='fixture-2'&&sourcePage===1&&i===0;
+   return {id,sourceId:'ajes_japan_feed',sourceOfferId:'refill-'+sourcePage+'-'+i,market:'japan',
     offerType:'auction',status:'sold',catalogKind:'auction_result',auctionResult:'sold',auctionPriceKind:'hammer',
     make:'TOYOTA',model:'TEST',year:2022,mileageKm:50000,engineCc:1500,fuel:'petrol',drive:'fwd',bodyType:'hatchback',
     sourcePrice:500000,sourceCurrency:'JPY',priceMode:'auction_start',catalogPricingMode:'seller',sellerPriceRub:300000,
     calculationSnapshot:{currencyRate:{currency:'JPY',sourcePrice:500000,effectiveRate:0.6,rateSource:'cbr',rateDate:'2026-11-26',sourcePriceRub:300000}},
     totalRub:null,calculationStatus:'needs_data',images:[],firstSeenAt:'2026-11-26T10:00:00.000Z',updatedAt:'2026-11-26T10:00:00.000Z',
-    ...(localUpdated?{powerHp:150,powerDataSource:'manual',powerDataConfidence:'verified',publicSpecificationVerified:true}:(emptyKnown?query.page===9:i%3)
+    ...(localUpdated?{powerHp:150,powerDataSource:'manual',powerDataConfidence:'verified',publicSpecificationVerified:true}:(emptyKnown?sourcePage===9:i%3)
      ?{japanSupplierPower:{offerId:id,hp:150,unit:'hp',source:'ajes_pw'}}:{japanPowerUnknown:true}),
     operational:{semanticEvidence:{
-     engineCc:{status:'exact',value:1500,source:'ajes:stats:refill-'+query.page+'-'+i+':ENG_V',rawValues:['1500']},
-     fuel:{status:'exact',value:'petrol',source:'ajes:stats:refill-'+query.page+'-'+i+':TIME',rawValues:['P']},
+     engineCc:{status:'exact',value:1500,source:'ajes:stats:refill-'+sourcePage+'-'+i+':ENG_V',rawValues:['1500']},
+     fuel:{status:'exact',value:'petrol',source:'ajes:stats:refill-'+sourcePage+'-'+i+':TIME',rawValues:['P']},
     }}};
+   });
   });
-  return {items,page:query.page,pageSize:24,received:emptyKnown?count:query.page<3?24:count,partial:false,stale:false,observedAt:'2026-11-26T10:00:00.000Z',sourceReceipt};
+  return {items,page:query.page,pageSize:sourceWidth,received,partial:false,stale:false,observedAt:'2026-11-26T10:00:00.000Z',sourceReceipt};
  }};
 globalThis.__japanRefillFixture=fixture;
 const serverStubs={
@@ -371,15 +384,23 @@ async function runJapanCases(page,width){
  fixture.changed=false;fixture.queries.length=0;responses.length=0;
  await page.goto(origin+'/cars/japan?fixture=refill&city='+encodeURIComponent('Новокузнецк'));
  await waitCards(24);
+ assert.deepEqual(await cardIds(),expected.slice(0,24));
+ assert.deepEqual((await ssrEvidence(1)).receipts.map(row=>[row.page,row.pageSize]),[[1,48]]);
+ const supportedNext=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin);
+ assert.match(supportedNext.searchParams.get('after'),/^j4\.1\.24\.2\./);
+ assert.equal(supportedNext.searchParams.get('city'),'Новокузнецк');
  await page.getByRole('link',{name:'Страница 2',exact:true}).click();await waitCards(24);
+ assert.deepEqual(await cardIds(),expected.slice(24,48));
+ assert.deepEqual((await ssrEvidence(2,supportedNext.searchParams.get('after'))).receipts.map(row=>[row.page,row.pageSize]),[[1,48],[2,48]]);
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(25);
  const supported=responses.at(-1);
  assert.equal(supported.data.partial,false,'a proven source scope must not inherit unproved-filter state');
  assert.equal(supported.data.hasMore,false);assert.equal(supported.data.nextCursor,null);
  await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).waitFor();
  assert.equal(await page.getByText('Показаны сохранённые автомобили. Полный список пока недоступен.',{exact:true}).count(),0);
- assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,2,3,3]);
+ assert.deepEqual(fixture.queries.map(query=>[query.page,query.pageSize]),[[1,48],[1,48],[2,48],[2,48]]);
  assert.deepEqual(await cardIds(),expected.slice(24));
+ assert.equal(new Set([...expected.slice(0,24),...await cardIds()]).size,49);
 
  fixturePhase='japan_failure_recovery';
  fixture.changed=false;fixture.queries.length=0;responses.length=0;

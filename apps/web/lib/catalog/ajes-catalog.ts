@@ -152,7 +152,7 @@ export async function readAjesResolvedPublic(params:Record<string,unknown>,optio
  if(directoryUnavailable&&!result.items.length)throw Object.assign(new AjesUnavailable('directory_unavailable'),result.sourceReceipt?{sourceReceipt:result.sourceReceipt}:{});
  return {...result,...(directoryUnavailable?{partial:true}:{})};
 }
-export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
+export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
  let pipelineStage:AjesPipelineStage='query_resolution';
  try{
  assertAjesJapanMarket(params.market);
@@ -195,16 +195,23 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const query=selectedSource.query;
  const selectionIncomplete=modelDirectoryUnavailable||makeDirectoryUnavailable||selectedSource.selectionIncomplete;
  const sourceScopeUnproven=!ajesSourceScopeSupportsExactCount(query.drive?{...query,drive:undefined}:query)||!selectedSource.sourceScopeComplete;
- // A local drive filter can discard most of an ordinary source page. Read
- // the already-supported 48-row source batch, while the visitor still gets
- // 24 cards. The source-read ceiling and refusal/age policies are unchanged.
- const sourcePageSize=query.drive?48:query.pageSize||24;
+ // The ordinary Japan landing page and the local drive filter use identical
+ // raw SQL except for LIMIT. Align that first window so the next drive click
+ // reuses the same fresh AJ response, without prefetching a second page.
+ // j4 marks this layout for both SSR and API continuation. Keep j1, legacy
+ // offsets and direct numbered links at their original raw width.
+ const sharedCursor=typeof params.after==='string'&&params.after.startsWith('j4.');
+ const shareDriveWindow=(sharedCursor||options.shareDriveWindow===true&&!params.after&&(query.page||1)===1)
+  &&params.market==='japan'&&!filter.active&&!query.drive&&query.pageSize===24
+  &&Object.entries(query).every(([key,value])=>value==null||value===''||['table','page','pageSize'].includes(key));
+ if(sharedCursor&&!shareDriveWindow)throw new AjesCursorRefreshRequired();
+ const sourcePageSize=query.drive||shareDriveWindow?48:query.pageSize||24;
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
- const sourceQuery=query.drive?{...query,pageSize:sourcePageSize}:query;
+ const sourceQuery=query.drive||shareDriveWindow?{...query,pageSize:sourcePageSize}:query;
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  // Broad AWD membership is already decided before previews. Price only the
  // visible page after its cursor consumes the prior prefix and retains a tail.
- const deferBroadDrivePricing=query.drive==='awd'&&!filter.priceFilter&&!filter.powerFilter
+ const deferBroadDrivePricing=shareDriveWindow||query.drive==='awd'&&!filter.priceFilter&&!filter.powerFilter
   &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','view','hideSanctioned'].includes(key));
  const priceMatched=async(items:Awaited<ReturnType<typeof readAjesPublic>>['items'])=>{
   // Only newly attested auction cards need the existing delivered-preview path.
@@ -291,9 +298,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,evidenceEpoch,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,sourceBodyPartition:query.sourceBodyPartition,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
- }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,
+ }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,
+  after:sharedCursor?String(params.after).replace(/^j4\./,'j1.'):params.after,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
   read:readPage});
+ // All query, width, evidence and consumed-membership checks remain in
+ // readFilteredAjesPage. Only the transport tag distinguishes the layout.
+ if(shareDriveWindow&&page.nextCursor)page.nextCursor=page.nextCursor.replace(/^j1\./,'j4.');
  if(deferBroadDrivePricing&&page.items.length){
   const membershipBefore=new Map(page.items.map(offer=>[offer.id,filter.matches(offer)]));
   await checkEvidence();
