@@ -44,7 +44,7 @@ const LOCK_FAILURE_REASONS={open:['missing','permission_denied','symlink','other
 export function boundGroupedRuntimeReport(value,prepared){
  NEED(HASH(prepared.host)===prepared.audit.hostProgramSha256,'program_binding');
  const o=value?.observation,w=o?.diagnosticAggregateWeight;
- if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-drive-source-coverage-v1'
+ if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-awd-dictionaries-v1'
   &&Number.isSafeInteger(w)&&w>=0&&!Object.is(w,-0)&&o.completed===false&&o.passed===false&&o.status==='refused'
   &&o.reason==='ordinary_dictionary_observed'&&o.phase==='cohort_validation'
   &&Number.isSafeInteger(o.groupRows)&&o.groupRows>0&&o.groupRows<=500&&w>=o.groupRows
@@ -66,7 +66,7 @@ export function boundGroupedHostReport(value,prepared){
   &&value.programSha256===prepared.audit.programSha256&&value.peerSource==='sshd-SSH_CONNECTION'&&value.peerExported===false
   &&value.knownRefusalScope==='current-bounded-failure-metadata-before-request'&&value.knownRefusedUntilMs===null,'host_binding');
  for(const key of ['completed','passed','lockAcquired','bindingVerifiedBefore','bindingVerifiedAfter','nodeStarted','nodeExited','usageWritesMayHaveOccurred'])NEED(typeof value[key]==='boolean','host_schema');
- NEED([null,0,1].includes(value.providerRequests)&&[value.containerIdentitySha256,value.ingressSha256].every(v=>v===null||HEX(v))
+ NEED((value.providerRequests===null||Number.isSafeInteger(value.providerRequests)&&value.providerRequests>=0&&value.providerRequests<=96)&&[value.containerIdentitySha256,value.ingressSha256].every(v=>v===null||HEX(v))
   &&[null,...HOST_ERRORS].includes(value.errorCode)&&value.hostFileWrites===0&&value.leaseOperations===0&&value.publicationOperations===0,'host_schema');
  const lock=value.lockFailure;
  NEED(lock===null||EXACT(lock,['stage','reason','errno'])&&value.errorCode==='runtime_lock'
@@ -160,7 +160,7 @@ class GroupedCountSshSession{
   const id=++this.sequence;NEED(id===1&&method==='japan_drive_group_count_v1'||id===2&&method==='close','ssh_sequence');
   if(id===1){this.attemptSent=true;this.lastProviderRequests=null;}
   const result=new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>this.abort(Error('group_runner_ssh_timeout')),id===1?65000:10000);
+   const timer=setTimeout(()=>this.abort(Error('group_runner_ssh_timeout')),id===1?305000:10000);
    this.pending={id,resolve,reject,timer};
   });result.catch(()=>{});
   await this.write(Buffer.from(JSON.stringify({version:1,id,method,params:{}})+'\n'));
@@ -236,12 +236,12 @@ export async function executeGroupedObservation({runtimeRoot,controllerRoot=CONT
   await session.close();report.completed=report.host.completed;report.passed=report.host.passed;
   report.errorCode=report.completed?null:'host_refused';
   report.countEstablished=report.completed&&report.passed&&report.host.bindingVerifiedAfter===true;
-  report.exactTotal=report.countEstablished?report.host.runtime.observation.exactTotal:null;
+  report.exactTotal=report.countEstablished?(report.host.runtime.dictionary??report.host.runtime.observation).exactTotal:null;
  }catch{
   if(session&&!report.host){report.providerRequests=session.attemptSent?session.lastProviderRequests:0;report.usageWritesMayHaveOccurred=session.attemptSent;}
   session?.abort();
  }finally{report.finishedAt=new Date().toISOString();}
- NEED([null,0,1].includes(report.providerRequests)&&Buffer.byteLength(JSON.stringify(report))<=PROFILE.maxReportBytes,'report_size');
+ NEED((report.providerRequests===null||Number.isSafeInteger(report.providerRequests)&&report.providerRequests>=0&&report.providerRequests<=96)&&Buffer.byteLength(JSON.stringify(report))<=PROFILE.maxReportBytes,'report_size');
  return report;
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){

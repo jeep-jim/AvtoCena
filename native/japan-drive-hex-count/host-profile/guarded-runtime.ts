@@ -1,3 +1,4 @@
+import {collectAwdGroups} from '../japan-awd-engine';
 /** Fixed broad AWD observation. This file has no CLI, SSH or activation path;
  * it is bundled only after native Git bytes and the final profile are sealed. */
 import {createHash} from 'node:crypto';
@@ -50,7 +51,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
  const counters={providerRequests:0,providerPostRequests:0,providerRequestBodyBytes:0,providerBytes:0 as number|null,decodedBytes:0 as number|null,
   storageReads:0,storageWrites:0,usageReservationCalls:0,usageCasAttempts:0,usageCasConfirmed:0,blockedIoAttempts:0,
   editorialReads:0,knownFailureReads:0,fxReads:0,sourceCacheReads:0};
- let observation:any=null,localSnapshot:any=null,schema:any=null,reason:string|null=null,responseShape:any=null,providerDiagnostic:any=null,scopeStable=false;
+ let dictionary:any=null,observation:any=null,localSnapshot:any=null,schema:any=null,reason:string|null=null,responseShape:any=null,providerDiagnostic:any=null,scopeStable=false;
  const knownFailures:Array<ReturnType<typeof knownFailureCooldown>&{slot:'table'|'count'}>=[];
  let restore=()=>{},providerPassword:string|undefined,expectedQueryHash:string|undefined,routed:string|undefined;
  const clean=()=>{io.assertClean();need(counters.blockedIoAttempts===0);};
@@ -79,7 +80,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   const editorialBodies:string[]=[];
   globalThis.fetch=async(value,options)=>{
    clean();const url=value instanceof URL?value.href:typeof value==='string'?value:'',key=urls.get(url),method=options?.method||'GET';
-   if(!key||!['GET','PUT'].includes(method)||method==='PUT'&&key!==QUOTA||counters.storageReads+counters.storageWrites>=40)deny();
+   if(!key||!['GET','PUT'].includes(method)||method==='PUT'&&key!==QUOTA||counters.storageReads+counters.storageWrites>=1800)deny();
    if(method==='PUT'){
     const headers=new Headers(options?.headers);if(!headers.has('if-match')&&headers.get('if-none-match')!=='*')deny();counters.storageWrites++;
    }else counters.storageReads++;
@@ -98,7 +99,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   });
   replace('writeJson',async(key:string,value:unknown,condition:any)=>{
    clean();if(key!==QUOTA||!condition||!(typeof condition.ifMatch==='string'||condition.ifNoneMatch==='*'))deny();
-   counters.usageCasAttempts++;need(counters.usageCasAttempts<=8);await write(key,value,condition);counters.usageCasConfirmed++;
+   counters.usageCasAttempts++;need(counters.usageCasAttempts<=8*profile.maxProviderAttempts);await write(key,value,condition);counters.usageCasConfirmed++;
   });
   for(const method of ['deleteJson','exists','putBinary','getBinary','getBinaryBounded','createBinaryDownloadUrl','binaryExists','deleteBinary',
    'listObjects','listBucketObjects','listObjectVersions','listMultipartUploads','deleteObjects','deletePrefix','readObjectMetadata','head'])replace(method,deny);
@@ -132,15 +133,15 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   const clientDeps:Parameters<typeof createAjesClient>[0]={
    calculationIndex:()=>index!,
    assertEnabled:async()=>{clean();await assertCollectionEnabled('ajes_japan_feed');clean();},
-   password:async()=>{clean();providerPassword=await ajesPassword();clean();return providerPassword;},
-   reserve:async(table,kind)=>{clean();need(table==='stats'&&kind==='count'&&counters.usageReservationCalls===0);counters.usageReservationCalls++;await reserveAjesRequest(storage,table);},
+   password:async()=>{clean();providerPassword??=await ajesPassword();clean();return providerPassword;},
+   reserve:async(table,kind)=>{clean();need(table==='stats'&&kind==='count'&&counters.usageReservationCalls===counters.providerRequests&&counters.usageReservationCalls<profile.maxProviderAttempts);counters.usageReservationCalls++;await reserveAjesRequest(storage,table);},
    endpoint:ip=>{clean();need(ip===peer);routed=ajesEndpoint(ip);need(ENDPOINTS.has(routed));return routed!;},
    saveRequestFailure:async value=>{const checked=sanitizeAjesResponseValidation(value.responseValidation);if(checked)responseShape={
     phase:checked.phase,code:checked.code,rootKind:checked.rootKind??null,rowCount:checked.rowCount??null,
     wireBytes:checked.wireBytes??null,decodedBytes:checked.decodedBytes??null};},
    fetcher:async(value,options)=>{
     clean();const url=new URL(String(value)),form=new URLSearchParams(String(options?.body||''));
-    need(counters.providerRequests===0&&routed===url.origin+url.pathname&&JSON.stringify([...url.searchParams.keys()])==='["ip","json","code"]'
+    need(counters.providerRequests<profile.maxProviderAttempts&&counters.usageReservationCalls===counters.providerRequests+1&&counters.usageCasConfirmed===counters.providerRequests+1&&routed===url.origin+url.pathname&&JSON.stringify([...url.searchParams.keys()])==='["ip","json","code"]'
      &&url.searchParams.get('ip')===peer&&url.searchParams.get('code')===providerPassword&&url.searchParams.get('json')===''
      &&!url.username&&!url.password&&!url.hash&&options?.method==='POST'&&options.redirect==='error'&&options.cache==='no-store'&&options.signal
      &&JSON.stringify([...form.keys()])==='["sql"]'&&hash(form.get('sql')||'')===expectedQueryHash
@@ -148,7 +149,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
     counters.providerRequests++;counters.providerPostRequests++;counters.providerRequestBodyBytes=Buffer.byteLength(String(options!.body));
     // A bounded reader may stop after receiving part of a body. Until a full
     // bounded body is available the byte total is unknown, never a false zero.
-    counters.providerBytes=null;counters.decodedBytes=null;
+    providerDiagnostic=null;responseShape=null;counters.providerBytes=null;counters.decodedBytes=null;
     const response=await originalFetch(value,options),body=await boundedBody(response,profile.maxWireBytes);counters.providerBytes=body.length;
     let decoded=body;
     if(body[0]===0x1f&&body[1]===0x8b){try{decoded=gunzipSync(body,{maxOutputLength:profile.maxDecodedBytes});}catch{
@@ -170,26 +171,43 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
   const fieldNames=[...sourceFields].sort();schema={observations,fieldCount:fieldNames.length,fieldsSha256:digest(fieldNames),
    bodyTypePresent:sourceFields.has('BODY_TYPE'),vehicleCategoryPresent:sourceFields.has('VEHICLE_CATEGORY'),fuelPresent:sourceFields.has('FUEL')};
   io.assertIndexCurrent();
-  observation=await createSingleGroupedObservation()({runtimeSha:profile.nativeSha,localEpoch:epoch,sourceFields:fieldNames,snapshot:{calculationIndex:index!,editorial},visitorIp:peer,
+  if(profile.maxProviderAttempts===1)observation=await createSingleGroupedObservation()({runtimeSha:profile.nativeSha,localEpoch:epoch,sourceFields:fieldNames,snapshot:{calculationIndex:index!,editorial},visitorIp:peer,
    client:{readGroupedCount:(plan,ip)=>{expectedQueryHash=plan.proof.queryHash;return client.readGroupedCount(plan,ip);}},
    rate:async amount=>{need(amount===1);return rateValue;},assertCurrent:async()=>{clean();},
   });
+  else{
+   need(!schema.bodyTypePresent&&!schema.vehicleCategoryPresent&&!schema.fuelPresent,'schema_unavailable');
+   dictionary={phase:'prepare',lane:null,page:0,queryHash:null,encodedBytes:0,sourceTotal:null,exactTotal:null,pages:0,groups:0,coverageHash:null,error:null};
+   try{
+    const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
+     assertCurrent:async()=>{clean();},read:async part=>{expectedQueryHash=part.proof.queryHash;return client.readGroupedCount(part as any,peer);},
+     onPart:part=>{Object.assign(dictionary,{lane:part.key,page:part.page,queryHash:part.queryHash,encodedBytes:part.encodedBytes,phase:'read'});},
+     onAccepted:(key,rows,_delta,source)=>{dictionary.pages++;dictionary.groups+=rows;dictionary.sourceTotal=source;dictionary.phase='accepted';}
+    });
+    if(!result)throw Error('unsupported');
+    need(result.pages===counters.providerRequests&&result.sourceTotal===dictionary.sourceTotal);
+    Object.assign(dictionary,{phase:'done',exactTotal:result.total,coverageHash:result.coverageHash});
+   }catch(error:any){
+    const msg=error instanceof AjesUnavailable?error.reason:String(error?.message);
+    dictionary.error=["ajes_drive_dictionary_aggregate", "ajes_drive_dictionary_ajes_drive_dictionary_", "ajes_drive_dictionary_ajes_japan_feed", "ajes_drive_dictionary_annual", "ajes_drive_dictionary_awd", "ajes_drive_dictionary_binary_key", "ajes_drive_dictionary_cbr", "ajes_drive_dictionary_chassis", "ajes_drive_dictionary_code_literal", "ajes_drive_dictionary_codes", "ajes_drive_dictionary_count", "ajes_drive_dictionary_coverage_order", "ajes_drive_dictionary_drive", "ajes_drive_dictionary_duplicate", "ajes_drive_dictionary_edited", "ajes_drive_dictionary_editor_identity", "ajes_drive_dictionary_fwd", "ajes_drive_dictionary_hex", "ajes_drive_dictionary_id", "ajes_drive_dictionary_identity", "ajes_drive_dictionary_incomplete", "ajes_drive_dictionary_invalid", "ajes_drive_dictionary_japan", "ajes_drive_dictionary_lane", "ajes_drive_dictionary_length", "ajes_drive_dictionary_make", "ajes_drive_dictionary_marka_name", "ajes_drive_dictionary_model", "ajes_drive_dictionary_model_name", "ajes_drive_dictionary_negative", "ajes_drive_dictionary_neutral", "ajes_drive_dictionary_noncanonical_ids", "ajes_drive_dictionary_null", "ajes_drive_dictionary_number", "ajes_drive_dictionary_object", "ajes_drive_dictionary_overflow", "ajes_drive_dictionary_page", "ajes_drive_dictionary_page_size", "ajes_drive_dictionary_partition_coverage", "ajes_drive_dictionary_positive", "ajes_drive_dictionary_rwd", "ajes_drive_dictionary_shape", "ajes_drive_dictionary_sort", "ajes_drive_dictionary_source_coverage", "ajes_drive_dictionary_stats", "ajes_drive_dictionary_string", "ajes_drive_dictionary_table", "ajes_drive_dictionary_text", "ajes_drive_dictionary_total", "ajes_drive_dictionary_transmission", "ajes_drive_dictionary_two_wheel", "ajes_drive_dictionary_up", "ajes_drive_dictionary_weight", "ajes_drive_dictionary_year", "awd_limit", "awd_receipt", "awd_rows", "awd_query", "awd_size", "awd_age", "awd_coverage", "unsupported", "operation_failed", "invalid_response", "visitor_restricted", "quota_exhausted", "quota_busy", "quota_invalid", "connect_timeout", "request_timeout", "request_failed", "response_too_large", "query_too_large", "not_configured", "source_disabled", "provider_http", "empty_response"].includes(msg)?msg:/^http_[45][0-9]{2}$/.test(msg)?'provider_http':'operation_failed';
+   }
+  }
   io.assertIndexCurrent();const after=await readCatalogEditorialFresh();
   scopeStable=digest(after)===editorialHash&&after.revision===editorial.revision&&editorialBodies.length===2&&editorialBodies[0]===editorialBodies[1];
-  need(scopeStable,'evidence_changed');reason=observation.reason;
+  need(scopeStable,'evidence_changed');reason=dictionary?(dictionary.phase==='done'?null:'operation_failed'):observation.reason;
  }catch(error:any){
   const value=String(error?.message||'').startsWith('group_observation_')?String(error.message).slice(18):'';
   reason=['already_attempted','profile_pending','peer','runtime_binding','configuration_unavailable','editorial_missing','failure_metadata','known_refusal',
    'index_unavailable','stored_currency_unavailable','schema_unavailable','evidence_changed','scope_refused','filesystem_scope','index_changed'].includes(value)?value:'operation_failed';
  }finally{providerPassword=undefined;globalThis.fetch=originalFetch;restore();}
- const completed=Boolean(observation?.completed&&scopeStable&&counters.providerRequests===1&&counters.blockedIoAttempts===0);
+ const completed=Boolean((dictionary?dictionary.phase==='done'&&dictionary.pages===counters.providerRequests:observation?.completed&&counters.providerRequests===1)&&scopeStable&&counters.blockedIoAttempts===0);
  const publicObservation=observation?{...observation,sourceReceipt:observation.sourceReceipt?{
   sha256:digest(observation.sourceReceipt),queryHash:observation.sourceReceipt.queryHash,table:observation.sourceReceipt.table,
   kind:observation.sourceReceipt.kind,page:observation.sourceReceipt.page,pageSize:observation.sourceReceipt.pageSize,
   stage:observation.sourceReceipt.stage,outcome:observation.sourceReceipt.outcome,supplierAttempted:observation.sourceReceipt.supplierAttempted,
   reason:observation.sourceReceipt.reason??null,observedAt:observation.sourceReceipt.observedAt??null}:null}:null;
  return {version:1,kind:'japan-drive-group-count-runtime-v1',runtimeSha:profile.nativeSha,startedAt,finishedAt:new Date().toISOString(),completed,
-  passed:completed&&observation?.passed===true,reason,scopeStable,observation:scopeStable?publicObservation:null,snapshot:localSnapshot,
+  ...(dictionary&&scopeStable?{dictionary}:{}),passed:completed&&(dictionary?dictionary.phase==='done':observation?.passed===true),reason,scopeStable,observation:scopeStable?publicObservation:null,snapshot:localSnapshot,
   schema,responseShape,providerDiagnostic,knownFailures,counters:{...counters,...io.counters()},sourceRowsExported:0,sourceCacheWrites:0,applicationWrites:0,
   hostFileWrites:0,sharedPersistentUsage:true,sharedInstalledProcessCooldown:false,sharedInstalledProcessQueue:false,productionCapabilityActivated:false};
 }

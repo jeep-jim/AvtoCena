@@ -44,8 +44,8 @@ test('fresh local snapshot is bounded, detects changed bytes, and rejects other 
 test('release 145 broad AWD short-circuits the new sanctions dependency branch',async()=>{
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  assert.equal(prepared.audit.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
- assert.equal(prepared.audit.moduleCount,129);
- assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,119);
+ assert.equal(prepared.audit.moduleCount,140);
+ assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,128);
  assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
  // Expose the actual bundled native function only to this in-memory fixture.
  // The approved runtime entry and source modules remain byte-identical.
@@ -132,14 +132,14 @@ test('compiler refusal metadata is a closed numeric shape and cannot conceal a s
  assert.deepEqual(boundGroupedRuntimeReport(editorial,prepared),editorial);
 });
 
-test('release 145 pins, owner selection and single aggregate limits remain fixed',async()=>{
+test('release 145 pins, owner selection and aggregate limits remain fixed',async()=>{
  const p=await preparedPromise;
  assert.equal(p.profile.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
  assert.equal(p.profile.acceptedReceiptSha256,'06a9f9ba7de3e13c2a793cd57134abc56a76f837236c3391cad95f30184043e6');
  assert.equal(p.profile.acceptedImageId,'sha256:84c5d5a59c25135f6fb41cc4596bb12c42ad991980dfffe48ebf499e473df5df');
  assert.deepEqual(p.profile.selection,{market:'japan',drive:'awd',city:'Новокузнецк'});
  assert.deepEqual([p.profile.method,p.profile.table,p.profile.quotaKind],['POST','stats','count']);
- assert.deepEqual([p.profile.maxProviderAttempts,p.profile.providerFallbacks,p.profile.maxSourceMetadataReads],[1,0,2]);
+ assert.deepEqual([p.profile.maxProviderAttempts,p.profile.providerFallbacks,p.profile.maxSourceMetadataReads],[96,0,2]);
  assert.deepEqual([p.profile.sourceRowsExported,p.profile.sourceCacheWrites,p.profile.applicationWrites,p.profile.hostFileWrites],[0,0,0,0]);
  assert.deepEqual([p.profile.maxEncodedSqlBytes,p.profile.maxWireBytes,p.profile.maxDecodedBytes,p.profile.maxGroupRowsIncludingRollup],[262144,524288,524288,500]);
  assert.equal(p.profile.runtimeMutation,false);
@@ -284,6 +284,17 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  Object.assign(runtime.counters,{providerRequests:1,providerPostRequests:1,providerRequestBodyBytes:report.query.encodedBytes,
   usageReservationCalls:1,usageCasAttempts:1,usageCasConfirmed:1,storageWrites:1});
  assert.deepEqual(boundGroupedRuntimeReport(runtime,p),runtime);
+ const counted=structuredClone(runtime);
+ Object.assign(counted,{reason:null,observation:null,completed:true,passed:true,
+  dictionary:{lane:'annualWeight',phase:'done',page:1,pages:6,groups:8,queryHash:h,coverageHash:h,encodedBytes:3250,exactTotal:3,sourceTotal:12,error:null},
+  providerDiagnostic:{wireSha256:h,httpStatus:200,classification:'array',rootKind:'array',rowCount:1,decodedBytes:11,decodedSha256:h,html:false,markers:null,objectError:null}});
+ Object.assign(counted.counters,{providerRequests:6,providerPostRequests:6,usageReservationCalls:6,usageCasAttempts:6,usageCasConfirmed:6,editorialReads:2,storageWrites:6,providerRequestBodyBytes:3250,decodedBytes:11,providerBytes:11});
+ assert.deepEqual(boundGroupedRuntimeReport(counted,p),counted);
+ for(const mutate of [x=>x.dictionary.pages--,x=>x.dictionary.phase='accepted',x=>x.dictionary.exactTotal=13,x=>x.dictionary.exactTotal=null,
+  x=>x.dictionary.raw=[],x=>x.dictionary.lane='unknown',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
+  x=>x.counters.usageCasConfirmed--,x=>x.counters.blockedIoAttempts++,x=>x.dictionary.coverageHash=null,x=>x.providerDiagnostic.httpStatus=500]){
+  const bad=structuredClone(counted);mutate(bad);assert.throws(()=>boundGroupedRuntimeReport(bad,p));
+ }
  for(const mutate of [
   value=>{value.observation.diagnosticAggregateWeight=-1;},
   value=>{value.observation.diagnosticAggregateWeight=Number.MAX_SAFE_INTEGER+1;},

@@ -34,7 +34,7 @@ SCOPE_SHA256 = None
 EXPECTED_PROGRAM_SHA256 = None
 MAX_FRAME_BYTES = 1024
 MAX_REPORT_BYTES = 16384
-HOST_SECONDS = 60
+HOST_SECONDS = 300
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 DOCKER = '/usr/bin/docker'
@@ -399,7 +399,7 @@ class SystemHostIo:
         need(SHA64.fullmatch(identity) and isinstance(program, bytes) and len(program) <= 2 * 1024 * 1024,
              'runtime_binding')
         # Both values originate on this host. Neither is a protocol parameter.
-        budget = min(50000, int((deadline - time.monotonic()) * 1000) - 1500)
+        budget = min(285000, int((deadline - time.monotonic()) * 1000) - 1500)
         need(budget >= 1000, 'host_deadline')
         prefix = ('const __groupCountSshPeer=' + json.dumps(peer) + ';\n'
                   'const __groupCountProcessBudgetMs=' + str(budget) + ';\n').encode('ascii')
@@ -474,22 +474,22 @@ def checked_runtime_report(raw):
              and value['reason'] in {'process_failed','process_deadline','process_output'}
              and value['providerRequests'] is None and value['usageWritesMayHaveOccurred'] is True,'node_output')
         return value
-    need(report_exact(value,RUNTIME_KEYS) and value['version']==1 and type(value['version']) is int
+    need(report_exact(value,RUNTIME_KEYS|({"dictionary"} if "dictionary" in value else set())) and value['version']==1 and type(value['version']) is int
          and value['kind']=='japan-drive-group-count-runtime-v1' and value['runtimeSha']==ACCEPTED_RUNTIME
          and all(type(value[key]) is bool for key in ['completed','passed','scopeStable'])
          and value['reason'] in REASONS|{None},'node_output')
     started,finished=(report_time(value[key]) for key in ['startedAt','finishedAt'])
-    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 60,'node_output')
+    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 300,'node_output')
     need(all(report_integer(value[key]) and value[key]==0 for key in ['sourceRowsExported','sourceCacheWrites','applicationWrites','hostFileWrites'])
          and value['sharedPersistentUsage'] is True and value['sharedInstalledProcessCooldown'] is False
          and value['sharedInstalledProcessQueue'] is False and value['productionCapabilityActivated'] is False,'node_output')
     c=value['counters']
     need(report_exact(c,COUNTER_KEYS) and all(report_integer(c[key]) for key in COUNTER_KEYS-{'providerBytes','decodedBytes'})
-         and c['providerRequests']<=1 and c['providerPostRequests']==c['providerRequests']
+         and c['providerRequests']<=(96 if 'dictionary' in value else 1) and c['providerPostRequests']==c['providerRequests']
          and c['providerRequestBodyBytes']<=262144
          and all(c[key] is None or report_integer(c[key],524288) for key in ['providerBytes','decodedBytes'])
-         and c['storageReads']+c['storageWrites']<=40 and c['usageReservationCalls']<=1
-         and c['usageCasConfirmed']<=min(1,c['usageCasAttempts']) and c['usageCasAttempts']<=8
+         and c['storageReads']+c['storageWrites']<=1800 and c['usageReservationCalls']<=96
+         and c['usageCasConfirmed']<=min(c['usageReservationCalls'],c['usageCasAttempts']) and c['usageCasAttempts']<=768
          and c['editorialReads']<=2 and c['knownFailureReads']<=2 and c['fxReads']<=1
          and c['seedConfigReads']<=8 and c['indexReads']<=3 and c['indexBytesRead']<=3*134217728 and c['sourceCacheReads']<=2,'node_output')
     known=value['knownFailures']
@@ -538,7 +538,7 @@ def checked_runtime_report(raw):
              and diagnostic['rootKind'] in {None,'array','object','string','number','boolean','null'}
              and (diagnostic['rowCount'] is None or report_integer(diagnostic['rowCount'],524288))
              and report_integer(diagnostic['decodedBytes'],524288) and diagnostic['decodedBytes']==c['decodedBytes']
-             and type(diagnostic['html']) is bool and c['providerRequests']==1,'node_output')
+             and type(diagnostic['html']) is bool and c['providerRequests']>=1,'node_output')
         markers=diagnostic['markers']
         flags={'gzip','sqlSyntax','unknownColumn','unsupportedQuery','accessRefusal','credentialError','shortBotOrBan'}
         if markers is not None:
@@ -554,7 +554,34 @@ def checked_runtime_report(raw):
                  and obj['category'] in {'unclassified','query_missing','sql_invalid','sql_or_access','auth','quota','visitor','method_unsupported','internal'}
                  and diagnostic['classification']=='object','node_output')
     o=value['observation']
-    if DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:
+    d=value.get('dictionary')
+    if 'dictionary' in value:
+        need(report_exact(d,{'phase','lane','page','queryHash','encodedBytes','sourceTotal','exactTotal','pages','groups','coverageHash','error'})
+          and o is None and value['scopeStable'] is True and s is not None and schema is not None
+          and not any(schema[k] for k in ['bodyTypePresent','vehicleCategoryPresent','fuelPresent'])
+          and d['phase'] in {'prepare','accepted','read','done'}
+          and d['lane'] in {None,'total','invalid','codes','chassis','textWeight','text','annualWeight','annual','editedWeight','edited'}
+          and report_integer(d['page'],96) and report_integer(d['encodedBytes'],262144)
+          and (d['queryHash'] is None or report_hash(d['queryHash']))
+          and (d['sourceTotal'] is None or report_integer(d['sourceTotal']))
+          and report_integer(d['pages'],96) and d['pages']<=c['providerRequests']<=d['pages']+1
+          and report_integer(d['groups'],48000) and d['pages']<=d['groups']<=500*d['pages']
+          and c['providerRequests']<=c['usageCasConfirmed']<=c['usageReservationCalls']<=c['providerRequests']+1
+          and (d['phase']=='done')==value['completed'],'node_output')
+        if value['completed']:
+            need(value['passed'] is True and value['reason'] is None and d['error'] is None
+              and d['lane'] is not None and d['page']>=1 and report_hash(d['queryHash']) and report_hash(d['coverageHash'])
+              and report_integer(d['sourceTotal']) and report_integer(d['exactTotal'],d['sourceTotal'])
+              and (d['sourceTotal']==0 and d['pages']==1 or d['sourceTotal']>0 and d['pages']>=5)
+              and d['pages']==c['providerRequests']==c['usageReservationCalls']==c['usageCasConfirmed']
+              and c['blockedIoAttempts']==c['blockedFilesystemAttempts']==0
+              and c['providerRequestBodyBytes']==d['encodedBytes']>0 and c['editorialReads']==2
+              and diagnostic is not None and diagnostic['httpStatus']==200 and diagnostic['classification']=='array'
+              and shape is None and diagnostic['rowCount']>=1,'node_output')
+        else:
+            need(d['exactTotal'] is None and d['coverageHash'] is None and d['error'] in ['ajes_drive_dictionary_aggregate', 'ajes_drive_dictionary_ajes_drive_dictionary_', 'ajes_drive_dictionary_ajes_japan_feed', 'ajes_drive_dictionary_annual', 'ajes_drive_dictionary_awd', 'ajes_drive_dictionary_binary_key', 'ajes_drive_dictionary_cbr', 'ajes_drive_dictionary_chassis', 'ajes_drive_dictionary_code_literal', 'ajes_drive_dictionary_codes', 'ajes_drive_dictionary_count', 'ajes_drive_dictionary_coverage_order', 'ajes_drive_dictionary_drive', 'ajes_drive_dictionary_duplicate', 'ajes_drive_dictionary_edited', 'ajes_drive_dictionary_editor_identity', 'ajes_drive_dictionary_fwd', 'ajes_drive_dictionary_hex', 'ajes_drive_dictionary_id', 'ajes_drive_dictionary_identity', 'ajes_drive_dictionary_incomplete', 'ajes_drive_dictionary_invalid', 'ajes_drive_dictionary_japan', 'ajes_drive_dictionary_lane', 'ajes_drive_dictionary_length', 'ajes_drive_dictionary_make', 'ajes_drive_dictionary_marka_name', 'ajes_drive_dictionary_model', 'ajes_drive_dictionary_model_name', 'ajes_drive_dictionary_negative', 'ajes_drive_dictionary_neutral', 'ajes_drive_dictionary_noncanonical_ids', 'ajes_drive_dictionary_null', 'ajes_drive_dictionary_number', 'ajes_drive_dictionary_object', 'ajes_drive_dictionary_overflow', 'ajes_drive_dictionary_page', 'ajes_drive_dictionary_page_size', 'ajes_drive_dictionary_partition_coverage', 'ajes_drive_dictionary_positive', 'ajes_drive_dictionary_rwd', 'ajes_drive_dictionary_shape', 'ajes_drive_dictionary_sort', 'ajes_drive_dictionary_source_coverage', 'ajes_drive_dictionary_stats', 'ajes_drive_dictionary_string', 'ajes_drive_dictionary_table', 'ajes_drive_dictionary_text', 'ajes_drive_dictionary_total', 'ajes_drive_dictionary_transmission', 'ajes_drive_dictionary_two_wheel', 'ajes_drive_dictionary_up', 'ajes_drive_dictionary_weight', 'ajes_drive_dictionary_year', 'awd_age', 'awd_coverage', 'awd_limit', 'awd_query', 'awd_receipt', 'awd_rows', 'awd_size', 'connect_timeout', 'empty_response', 'invalid_response', 'not_configured', 'operation_failed', 'provider_http', 'query_too_large', 'quota_busy', 'quota_exhausted', 'quota_invalid', 'request_failed', 'request_timeout', 'response_too_large', 'source_disabled', 'unsupported', 'visitor_restricted']
+              and value['reason']=='operation_failed','node_output')
+    if DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED and d is None:
         need(value['completed'] is False and value['passed'] is False,'node_output')
         if value['reason']=='ordinary_dictionary_observed':
             need(o is not None and value['scopeStable'] is True and o.get('reason')==value['reason'],'node_output')
@@ -658,11 +685,11 @@ def checked_runtime_report(raw):
                  and r['supplierAttempted'] is True and r['observedAt']==o['observedAt'] and c['providerRequests']==1,'node_output')
         else:
             need(o['passed'] is False and o['status']=='refused' and o['reason'] in REASONS and o['exactTotal'] is None,'node_output')
-    if value['completed']:
+    if value['completed'] and d is None:
         need(value['passed'] is True and value['scopeStable'] is True and o is not None and o['completed'] is True
              and c['providerRequests']==1 and c['usageReservationCalls']==1 and c['usageCasConfirmed']==1
              and c['blockedIoAttempts']==c['blockedFilesystemAttempts']==0,'node_output')
-    else:
+    elif not value['completed']:
         need(value['passed'] is False and value['reason'] in REASONS,'node_output')
     return value
 

@@ -12,7 +12,7 @@ jobs:
   count:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -41,7 +41,7 @@ jobs:
           node --check native/japan-drive-hex-count/host-profile/entry.mjs
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/boundary.test.mjs
           node native/japan-drive-hex-count/host-profile/runner.mjs --verify-native "$GITHUB_WORKSPACE/.japan-group-count-runtime"
-      - name: Execute the one fixed aggregate through the authenticated host
+      - name: Execute the fixed bounded AWD dictionaries through the authenticated host
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |

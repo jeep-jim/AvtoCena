@@ -1,3 +1,4 @@
+import {isJapanAwdPage} from './japan-awd-engine';
 import {isJapanGroupedCountQuery,compileJapanDriveGroupedPrototype} from './grouped-count-prototype';
 import {checkedAjesChassisCodes} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-chassis-protocol';
 import {AjesChassisParseError,parseAjesChassisCodes} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-chassis-parser';
@@ -94,7 +95,7 @@ export function createAjesClient(deps:Dependencies) {
   // A queued detail may wait for the preceding 45-second read instead of failing
   // at the ordinary five-second queue deadline solely due to serialization.
   const sourceExpiry=(value:any)=>Math.min(Date.parse(value?.observedAt||'')+sourceTtlMs,value?.emptyPageEvidence?Date.parse(value.emptyPageEvidence.countObservedAt||'')+sourceTtlMs:Infinity);
-  const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
+  const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.driveGroups&&!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
   // Stored recovery has its own bounded queue. It must neither occupy supplier
   // admission nor promote a visitor's stale result into the shared fresh cache.
   // Inspect exact already requested lists and metadata, never detail responses.
@@ -278,7 +279,7 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        const driveGroups=isJapanGroupedCountQuery(query);
+        const driveGroups=isJapanGroupedCountQuery(query)||isJapanAwdPage(query);
         url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveGroups?{}:{sql:query.sql})}).toString();
         const groupRequestBody=driveGroups?new URLSearchParams({sql:query.sql}).toString():undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
@@ -653,7 +654,7 @@ export function createAjesClient(deps:Dependencies) {
     return fields(saved);
   }
   return {readSavedSourceFields,readGroupedCount:async(program:NonNullable<ReturnType<typeof compileJapanDriveGroupedPrototype>>,clientIp:string)=>{
-    if(!isJapanGroupedCountQuery(program))throw new AjesInputError();
+    if(!isJapanGroupedCountQuery(program)&&!isJapanAwdPage(program))throw new AjesInputError();
     if(Buffer.byteLength(new URLSearchParams({sql:program.sql}).toString())>256*1024)throw new AjesUnavailable('query_too_large');
     const trace=startAjesReadTrace();
     try{

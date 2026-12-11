@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const scratchNativeRoot='/__verified_japan_release__';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,reason)=>{if(!value)throw Error('group_package_'+reason);};
-export const REVIEWED_FILES=Object.freeze(['grouped-count-prototype.ts','grouped-count-evaluator.ts','inherited-drive.ts',
+export const REVIEWED_FILES=Object.freeze(['japan-awd-engine.ts','ajes-drive-dictionary.ts','grouped-count-prototype.ts','grouped-count-evaluator.ts','inherited-drive.ts',
  'inherited-brands.ts','native-client-overlay.ts','single-request-observation.ts','compiler-diagnostic.ts','host-profile/guarded-runtime.ts',
  'host-profile/profile.template.json','host-profile/provider-response-diagnostic.ts'].sort());
 const permittedExternals=new Set(['node:crypto','node:net','node:zlib','node:util','node:fs','node:path',
@@ -22,7 +22,7 @@ export async function reviewGroupedObservation(nativeRoot){
  nativeRoot=path.resolve(nativeRoot);
  const require=createRequire(path.join(nativeRoot,'package.json')),{build}=require('esbuild');
  const profile=JSON.parse(await fs.readFile(path.join(root,'host-profile/profile.template.json'),'utf8'));
- need(/^[a-f0-9]{40}$/.test(profile.nativeSha)&&profile.maxProviderAttempts===1&&profile.method==='POST'
+ need(/^[a-f0-9]{40}$/.test(profile.nativeSha)&&profile.maxProviderAttempts===96&&profile.method==='POST'
   &&profile.maxWireBytes===524288&&profile.maxDecodedBytes===524288&&profile.maxGroupRowsIncludingRollup===500,'profile');
  need(!profile.executionEnabled||/^sha256:[a-f0-9]{64}$/.test(profile.acceptedImageId)&&/^[a-f0-9]{64}$/.test(profile.acceptedReceiptSha256),'profile');
  const git=args=>execFileSync('/usr/bin/git',['--no-optional-locks','--no-replace-objects','-c','core.fsmonitor=false','-C',nativeRoot,...args],
@@ -74,7 +74,7 @@ export async function reviewGroupedObservation(nativeRoot){
  let host=await fs.readFile(path.join(root,'host-profile/host-contract.template.py'),'utf8');
  const validation=await fs.readFile(path.join(root,'host-profile/runtime-report-validation.py'),'utf8');
  need(host.includes(validation),'host_validation');
- const binding={EXECUTION_ENABLED:profile.executionEnabled,DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:profile.compilerRevision==='japan-drive-source-coverage-v1',ACCEPTED_RUNTIME:profile.nativeSha,ACCEPTED_IMAGE:profile.acceptedImageId,
+ const binding={EXECUTION_ENABLED:profile.executionEnabled,DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:profile.compilerRevision==='japan-awd-dictionaries-v1',ACCEPTED_RUNTIME:profile.nativeSha,ACCEPTED_IMAGE:profile.acceptedImageId,
   ACCEPTED_RECEIPT:profile.acceptedReceiptSha256,CALCULATION:profile.calculationVersion,SCOPE_SHA256:hash(JSON.stringify(profile)),EXPECTED_PROGRAM_SHA256:hash(program)};
  for(const [key,value] of Object.entries(binding)){
   const pattern=new RegExp('^'+key+' = .+$','m');need(pattern.test(host),'host_binding');

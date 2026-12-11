@@ -11,7 +11,7 @@
     "drive": "awd",
     "city": "Новокузнецк"
   },
-  "maxProviderAttempts": 1,
+  "maxProviderAttempts": 96,
   "method": "POST",
   "table": "stats",
   "quotaKind": "count",
@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-source-coverage-v1",
+  "compilerRevision": "japan-awd-dictionaries-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "source-code-coverage-raw-hex",
-  "priorObservationReportSha256": "15e74375b2688dd2cdb575fb29b9cd83555eb7c3af3e99ec1810d374bbde9baa"
+  "remedyBinding": "validated-native-aggregate-partitions",
+  "priorObservationReportSha256": "d0fcb14205cb072bf01d4a62a7b90504c40bdee86d0887b519ecdbbd0d59a901"
 }
