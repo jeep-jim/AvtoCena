@@ -85,8 +85,10 @@ const negative=['FF','FWD','FR','RWD','2WD','4X2','TWO WHEEL DRIVE'];
 
 const hexSet=(field:string,values:string[])=>"ifnull(hex("+field+"),'') in ("+values.map(value=>"'"+hex(value)+"'").join(',')+')';
 const has=(expression:string,fragments:string[])=>'('+fragments.map(t=>expression+" like '%"+t+"%'").join(' or ')+')';
-// All control bytes and non-ASCII input need full local normalisation.
-const nonAscii=(s:string)=>s+" regexp '[^ -~]'";
+const nonAscii=(s:string)=>{
+ const cast='convert('+s+' using utf8mb4)';
+ return 'length('+cast+')<>char_length('+cast+')';
+};
 const riskModels=new WeakMap<CalculationIndex,Map<string,Set<number>>>();
 function annualRisks(index:CalculationIndex|null){
  if(!index)return new Map<string,Set<number>>();
@@ -152,11 +154,14 @@ function codeSet(values:Set<string>){
 // permits extra candidates, never discards a matching field.
 const fields="concat(marka_name,model_name,ifnull(grade,''))";
 const title="upper("+fields+")";
+const identifiers="concat(marka_name,model_name)";
+const controls=[9,10,11,12,13].map(n=>'instr('+identifiers+',char('+n+'))>0');
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
  nonAscii(fields),has(fields,['&']),...['marka_name','model_name'].map(trimRisk),
  "hex(upper(status))<>'534F4C44'",
+ ...controls,
  // Only changed case, spacing or encoding can evade the identical
  // make/family exclusions already in the source WHERE.
  "hex(upper(marka_name))<>hex(marka_name)",
@@ -181,10 +186,13 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Equivalent to a non-empty native ID with every byte in [A-Za-z0-9_-].
-// A negated character class also rejects a trailing newline, which some
-// providers' end-of-text anchors permit.
-const identityAnomaly="(id is null or length(id)=0 or length(id)>64 or id regexp '[^A-Za-z0-9_-]')";
+// AJ stats.id is varchar(20). HEX + separators make membership exact
+// across collations, without relying on an extended SQL operator. INSTR
+// returns 1 for an empty substring, so short valid identifiers are accepted.
+const idBytes=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(hex).join('/');
+const invalidIdBytes=Array.from({length:maxLength.ID},(_,i)=>
+ "instr('"+idBytes+"',hex(substr(id,"+(i+1)+",1)))=0");
+const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+' or '+invalidIdBytes.join(' or ')+')';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
@@ -251,7 +259,6 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   });
  }
  add('total','',[],(_r,n)=>{all=n;expected.set('codes',n);return 0;});
- add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('codes','',selected.length?['PRIV','KUZOV']:['PRIV'],(row,n,keys)=>{
   const key=codeKey(keys[0]),kind=classifyCode(row.PRIV);
   if(kind==='positive')positives.add(key);
@@ -260,6 +267,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   return include(row)?n*hits(key):0;
  },false);
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
+ add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
   include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
  const annual=annualPredicate(snapshot,query);
