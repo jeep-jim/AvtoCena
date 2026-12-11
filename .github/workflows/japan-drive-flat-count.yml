@@ -1,0 +1,59 @@
+name: Check one Japan AWD count against release 142
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/japan-drive-flat-count.json']
+permissions:
+  contents: read
+concurrency:
+  group: japan-drive-group-count
+  cancel-in-progress: false
+jobs:
+  count:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Verify the new marker without credentials
+        run: node native/japan-drive-flat-count/host-profile/entry.mjs --verify
+      - name: Install pinned compiler dependencies without credentials
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 79c53e0086323f14052233c9a30d0314c989bcba
+          path: .japan-group-count-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the immutable reviewed programs without credentials
+        env:
+          JAPAN_GROUP_COUNT_TEST_RUNTIME: ${{ github.workspace }}/.japan-group-count-runtime
+        run: |
+          node --check native/japan-drive-flat-count/host-profile/runner.mjs
+          node --check native/japan-drive-flat-count/host-profile/entry.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-flat-count/host-profile/boundary.test.mjs
+          node native/japan-drive-flat-count/host-profile/runner.mjs --verify-native "$GITHUB_WORKSPACE/.japan-group-count-runtime"
+      - name: Execute the one fixed aggregate through the authenticated host
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -u SSH_PRIVATE_KEY node native/japan-drive-flat-count/host-profile/entry.mjs --verify
+          node native/japan-drive-flat-count/host-profile/runner.mjs --run "$GITHUB_WORKSPACE/.japan-group-count-runtime" > japan-drive-flat-count-report.json
+      - name: Preserve bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-flat-count
+          path: japan-drive-flat-count-report.json
+          if-no-files-found: ignore
+          retention-days: 14
