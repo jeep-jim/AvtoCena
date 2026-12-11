@@ -1,5 +1,5 @@
 "use client";
-import {catalogBrandMatches,catalogBrandSelections} from "@/lib/catalog/brands";
+import {catalogBrandMatches,catalogBrandSelections,isCatalogBrandPlaceholder} from "@/lib/catalog/brands";
 import {PublicSheet} from "@/components/ui/PublicSheet";
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
 import {dealerBrowsingHref} from "@/lib/dealers/browsing-context";
@@ -181,7 +181,7 @@ function BrandLogoRailContent({
     const map = new Map<string, string>();
     for (const value of brands) {
       const canonical = canonicalCatalogBrand(value);
-      if (canonical) map.set(canonical.toLocaleLowerCase("en-US"), canonical);
+      if (!isCatalogBrandPlaceholder(canonical)) map.set(canonical.toLocaleLowerCase("en-US"), canonical);
     }
     return [...map.values()].sort(compareBrands);
   }, [brands]);

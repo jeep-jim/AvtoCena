@@ -68,12 +68,12 @@ async function seal(filename) {
   return {name:path.basename(filename),bytes:bytes.length,sha256:hash(bytes)};
 }
 
-export async function writeEuropeFixtureGeneration(root,{run='47000000001',attempt='1',offers=[europeRow('42196907')],prepareOffer=prepareFixtureOffer}={}) {
+export async function writeEuropeFixtureGeneration(root,{run='47000000001',attempt='1',offers=[europeRow('42196907')],prepareOffer=prepareFixtureOffer,models}={}) {
   const generationId = `gen_europe_${run}_${attempt}`;
   const directory = path.join(root,'generations',generationId);
   await fs.mkdir(directory,{recursive:true});
   const semantics = createEuropeQuerySemantics({pricingAsOf,modelPairs:offers,
-    models:[{make:'Hyundai',model:'Avante',aliases:['Аванте'],makeAliases:[],popularityDecile:2},
+    models:models??[{make:'Hyundai',model:'Avante',aliases:['Аванте'],makeAliases:[],popularityDecile:2},
       {make:'Kia',model:'K5',aliases:[],makeAliases:[],popularityDecile:2}]});
   const identity = {version:2,market:'europe',provider:'auto_api_mobilede',runId:run,attempt,producerSha:'a'.repeat(40),scope,scopeSha256:jsonHash(scope)};
   const sourceReceiptSha256 = jsonHash({identity,offers});

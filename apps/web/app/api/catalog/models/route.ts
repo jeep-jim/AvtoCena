@@ -1,4 +1,5 @@
 import {europeLocalRuntimeConfigured,localEuropeFacets} from '@/lib/catalog/europe-local-reader';
+import {isCatalogBrandPlaceholder,publicCatalogIdentityFacets} from '@/lib/catalog/brands';
 import {georgiaLocalRuntimeConfigured,localGeorgiaFacets} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenFacets} from '@/lib/catalog/green-local-reader';
 import {uaeLocalRuntimeConfigured,localUaeFacets} from '@/lib/catalog/uae-local-reader';
@@ -38,6 +39,7 @@ function mergeSuggestions(primary: ModelSuggestion[], catalog: ModelSuggestion[]
   const requested = compact(query);
   const merged = new Map<string, ModelSuggestion>();
   for (const item of [...primary, ...catalog]) {
+    if(isCatalogBrandPlaceholder(item.make)||isCatalogBrandPlaceholder(item.model))continue;
     const key = `${compact(item.make)}:${compact(item.model)}`;
     if (!key.endsWith(":")) merged.set(key, merged.has(key) ? { ...item, ...merged.get(key) } : item);
   }
@@ -87,7 +89,7 @@ export async function GET(request: Request) {
     try{
     const scope=url.searchParams.get('scope'),make=clean(url.searchParams.get('make')),query=clean(url.searchParams.get('q'));
     const limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localGeorgiaFacets({...Object.fromEntries(url.searchParams),q:undefined,market:'georgia',make:make||undefined,model:scope==='facets'?url.searchParams.get('model')||undefined:undefined}))!;
+    const facets=publicCatalogIdentityFacets((await localGeorgiaFacets({...Object.fromEntries(url.searchParams),q:undefined,market:'georgia',make:make||undefined,model:scope==='facets'?url.searchParams.get('model')||undefined:undefined}))!);
     if(scope==='inventory')return NextResponse.json({version:1,models:facets.models.filter((row:any)=>row.make&&row.model).map((row:any)=>[row.make,row.model,[],1]),brands:[]},{headers:{'Cache-Control':'no-store'}});
     if(scope==='facets')return NextResponse.json({facets},{headers:{'Cache-Control':'no-store'}});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))},{headers:{'Cache-Control':'no-store'}});
@@ -98,7 +100,7 @@ export async function GET(request: Request) {
   if(greenLocalRuntimeConfigured()&&(url.searchParams.get('market')==='green'||url.searchParams.get('market')==='japan'&&url.searchParams.get('stock')==='green')&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),make=clean(url.searchParams.get('make')),query=clean(url.searchParams.get('q'));
     const limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localGreenFacets({...Object.fromEntries(url.searchParams),q:undefined,market:'green',make:make||undefined,model:scope==='facets'?url.searchParams.get('model')||undefined:undefined}))!;
+    const facets=publicCatalogIdentityFacets((await localGreenFacets({...Object.fromEntries(url.searchParams),q:undefined,market:'green',make:make||undefined,model:scope==='facets'?url.searchParams.get('model')||undefined:undefined}))!);
     if(scope==='inventory')return NextResponse.json({version:1,models:facets.models.filter((row:any)=>row.make&&row.model).map((row:any)=>[row.make,row.model,[],1]),brands:[]},{headers:{'Cache-Control':'no-store'}});
     if(scope==='facets')return NextResponse.json({facets},{headers:{'Cache-Control':'no-store'}});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))},{headers:{'Cache-Control':'no-store'}});
@@ -113,7 +115,7 @@ export async function GET(request: Request) {
     const rows = market === 'green' ? (await readGreenCorner()).items : await readCatalogModelNames(make, market);
     // Paid-source directories arrive independently in the browser. A slow supplier
     // must not hold back names already available in our published inventory.
-    const models = [...new Map(rows.filter(row => row.make && row.model)
+    const models = [...new Map(rows.filter(row => !isCatalogBrandPlaceholder(row.make) && !isCatalogBrandPlaceholder(row.model))
       .map(row => [`${compact(row.make)}:${compact(row.model)}`, [row.make, row.model, [], 1]])).values()];
     return NextResponse.json({version: 1, models, brands: []}, {headers: {"Cache-Control": "no-store"}});
   }
@@ -121,28 +123,28 @@ export async function GET(request: Request) {
   const rawMake = clean(url.searchParams.get("make"));
   if(europeLocalRuntimeConfigured()&&url.searchParams.get('market')==='europe'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localEuropeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    const facets=publicCatalogIdentityFacets((await localEuropeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!);
     if(scope==='facets')return NextResponse.json({facets});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
     return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
   }
   if(uaeLocalRuntimeConfigured()&&url.searchParams.get('market')==='uae'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localUaeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    const facets=publicCatalogIdentityFacets((await localUaeFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!);
     if(scope==='facets')return NextResponse.json({facets});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
     return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
   }
   if(koreaLocalRuntimeConfigured()&&url.searchParams.get('market')==='korea'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localKoreaFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    const facets=publicCatalogIdentityFacets((await localKoreaFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!);
     if(scope==='facets')return NextResponse.json({facets});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
     return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
   }
   if(chinaLocalRuntimeConfigured()&&url.searchParams.get('market')==='china'&&url.searchParams.get('scope')!=='autocalc'){
     const scope=url.searchParams.get('scope'),limit=Math.min(500,Math.max(1,Number(url.searchParams.get('limit')||30)));
-    const facets=(await localChinaFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!;
+    const facets=publicCatalogIdentityFacets((await localChinaFacets({...contextualFilters(url.searchParams,rawMake,scope==='facets'),...(rawQuery?{model:rawQuery}:{})}))!);
     if(scope==='facets')return NextResponse.json({facets});
     if(scope==='makes')return NextResponse.json({items:facets.makes.slice(0,limit).map((value:string)=>({value,label:value}))});
     return NextResponse.json({items:facets.models.slice(0,limit).map((row:any)=>({...row,aliases:[],label:rawMake?row.model:`${row.make} ${row.model}`}))});
@@ -177,14 +179,14 @@ export async function GET(request: Request) {
   const inventoryContext = hasInventoryContext(modelFilters);
 
   if (scope === "facets") {
-    const facets = await selectedFacets(facetFilters);
+    const facets = publicCatalogIdentityFacets(await selectedFacets(facetFilters));
     return NextResponse.json({ facets });
   }
 
   if (!query) {
     if (!make) {
       if (scope !== "makes") return NextResponse.json({ items: [] });
-      const facets = await selectedFacets(facetFilters);
+      const facets = publicCatalogIdentityFacets(await selectedFacets(facetFilters));
       return NextResponse.json({
         items: facets.makes.slice(0, limit).map((item) => ({ value: item, label: item })),
       });

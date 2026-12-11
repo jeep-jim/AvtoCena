@@ -9,7 +9,7 @@ import {AUCTION_SALE_PERIODS} from "@/lib/catalog/auction-sale-period";
 import {CatalogChevron as Chevron} from "./CatalogChevron";
 import {CatalogSortSelect} from "./CatalogSortSelect";
 import {normalizedCatalogSort} from "@/lib/catalog/catalog-sort";
-import {catalogBrandSelections} from '@/lib/catalog/brands';
+import {catalogBrandSelections,isCatalogBrandPlaceholder} from '@/lib/catalog/brands';
 import {filterSelections} from '@/lib/catalog/filter-selections';
 import {CHINA_MIN_MODEL_YEAR} from "@/lib/catalog/china-year-policy";
 import {KOREA_MIN_MODEL_YEAR} from "@/lib/catalog/korea-year-policy";
@@ -505,7 +505,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   // Reuse the server's directory; a toggle must not launch a second full search.
   const activeFacets = facets;
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
-  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...selectedMakes]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes]);
+  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...selectedMakes]).filter(value => !isCatalogBrandPlaceholder(value)).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes]);
   const marketOptions = dealer ? markets.filter(m=>!m.value||dealer.markets.includes((m.value==="green"?"japan":m.value) as any)) : markets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the

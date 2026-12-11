@@ -3,7 +3,7 @@ import {applyJapanOwnerSpecifications} from './japan-owner-specifications';
 import {catalogBodyType} from './pickup-body';
 import {internationalModel} from './international-model';
 import { CATALOG_MARKET_LABELS } from "./runtime-config";
-import { CATALOG_BRANDS } from "./brands";
+import { CATALOG_BRANDS, isCatalogBrandPlaceholder } from "./brands";
 import {japanMiniPresentation} from './japan-mini-presentation';
 
 const directPhrases: Array<[RegExp, string]> = [
@@ -385,6 +385,7 @@ function nativeSourceIdentity(value: unknown) {
 }
 
 function publicMarketIdentity(value: unknown, marketValue: unknown) {
+  if (isCatalogBrandPlaceholder(safeCatalogText(value))) return "";
   const translated = cleanIdentityLabel(compactListingText(value));
   if (translated) return translated;
   // Public identity is fail-closed. A native-source fallback is useful in the
@@ -415,7 +416,7 @@ function knownCatalogBrandInText(value: unknown) {
 function publicChinaMake(offer: any) {
   const translated = cleanIdentityLabel(compactListingText(offer?.make));
   const cleaned = stripUnresolvedHan(translated);
-  if (cleaned) return cleaned;
+  if (cleaned && !isCatalogBrandPlaceholder(cleaned)) return cleaned;
 
   for (const candidate of [offer?.sourceTitle, offer?.model, offer?.operational?.sourceTitle]) {
     const brand = knownCatalogBrandInText(candidate);
@@ -423,10 +424,11 @@ function publicChinaMake(offer: any) {
   }
 
   const nativeMake = nativeSourceIdentity(offer?.make);
-  return /^(?:未知(?:厂商|品牌)?|其他|unknown|other)$/i.test(nativeMake) ? "" : nativeMake;
+  return isCatalogBrandPlaceholder(nativeMake) || /^(?:未知(?:厂商|品牌)?|其他)$/i.test(nativeMake) ? "" : nativeMake;
 }
 
 function publicChinaModel(offer: any) {
+  if (isCatalogBrandPlaceholder(safeCatalogText(offer?.model))) return "";
   const publicMake = publicChinaMake(offer);
   const translated = cleanIdentityLabel(compactListingText(internationalModel(publicMake,offer?.model)));
   const translatedIsUseful = translated
@@ -452,6 +454,7 @@ function publicResolvedModelLabel(offer: any, fallback: string) {
   // Preserve that proven source model label for humans/SEO (RX300, NX350h, etc.)
   // while the stored canonical family remains RX/NX for grouping and dedupe.
   if ((source === "safe_alias" || source === "search_index")
+    && !isCatalogBrandPlaceholder(rawModel)
     && /^[A-Za-z0-9][A-Za-z0-9+._ /-]{0,47}$/.test(rawModel)
     && rawModel.length > fallback.length
     && normalizedIdentity(rawModel).startsWith(normalizedIdentity(fallback))) {
@@ -604,9 +607,10 @@ export function catalogOfferTitle(offer: any, options: PresentationOptions = {})
     ? model
     : [make, model].filter(Boolean).join(" ").trim();
   const base = collapseAdjacentRepeatedPhrases(china ? rawBase : stripUnresolvedHan(rawBase));
+  if (!base) return `${catalogMarketName(offer?.market)} · автомобиль ${offer?.year || ""}`.trim();
 
   let trim = china ? "" : collapseAdjacentRepeatedPhrases(publicTitleTrim(offer?.trim));
-  if (/^(?:other|другое|прочее|прочий|unknown|n\/?a)$/i.test(trim)) trim = "";
+  if (isCatalogBrandPlaceholder(trim) || /^(?:прочий|n\/?a)$/i.test(trim)) trim = "";
   trim = removeLeadingPhrase(trim, base);
   trim = removeLeadingPhrase(trim, make);
   trim = removeLeadingPhrase(trim, model);

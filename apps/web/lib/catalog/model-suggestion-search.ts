@@ -1,4 +1,4 @@
-import {canonicalCatalogBrand} from './brands';
+import {canonicalCatalogBrand,isCatalogBrandPlaceholder} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
 export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
 export type ModelSuggestion = {id?:string;make:string;model:string;aliases:string[];related?:boolean};
@@ -35,6 +35,7 @@ function* compileSearch(data:ModelSearchData){
  const rows:{make:string;model:string;aliases:string[];canonical:number;brand:string;names:string[]}[]=[];
  for(let i=0;i<data.models.length;i++){
   const [make,model,aliases,canonical]=data.models[i];
+  if(isCatalogBrandPlaceholder(make)||isCatalogBrandPlaceholder(model))continue;
   // Source-master contains unreviewed document headings as well as model names.
   // Localized observations remain in knowledge storage; live inventory (canonical=1)
   // is always searchable and is not subject to this directory-only display guard.

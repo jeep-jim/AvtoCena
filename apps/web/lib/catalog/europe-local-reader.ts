@@ -1,4 +1,5 @@
 import {registerPreparedPricingContext} from './prepared-pricing-context';
+import {createSourceTitleIdentityResolver, needsSourceTitleIdentity} from './source-title-identity';
 import fs from 'node:fs/promises';
 import {createReadStream, statSync} from 'node:fs';
 import path from 'node:path';
@@ -177,7 +178,8 @@ async function openGeneration(config: {root: string; directory: string; generati
     // The generation's lookup is weak, so visiting more cars cannot pin the
     // entire all-city inventory in memory. Collection simply causes a reread.
     const cityLedgers = cityLedgerCache();
-    return {config, manifest, fx, query, semantics, details, offer, city, cityLedgers, cityPriceDb, cityPricesForIds, assertCurrent, publicRates};
+    const resolveSourceTitleIdentity = createSourceTitleIdentityResolver(semantics.receipt.models, semantics.receipt.modelPairs);
+    return {config, manifest, fx, query, semantics, details, offer, city, cityLedgers, cityPriceDb, cityPricesForIds, assertCurrent, publicRates, resolveSourceTitleIdentity};
   } catch (error) { cityPriceDb?.close(); details.close(); query.close(); throw error; }
 }
 
@@ -272,6 +274,21 @@ function mark<T extends object>(state: State, row: T, city?: string, baseRub?: n
 }
 function checkCut(state: State, expected?: string | null) { if (expected && expected !== state.manifest.generationId) fail('cut_changed'); state.assertCurrent(); }
 
+function verifiedDetail(state: State, id: string, locator: any) {
+  need(locator?.version === 1 && locator.file === 'details.sqlite' && locator.id === id, 'locator');
+  const found = state.offer.get(id);
+  need(found && typeof found.full_json === 'string' && sha(found.full_json) === found.full_sha256 && found.full_sha256 === locator.sha256, 'detail_checksum');
+  let offer: any; try { offer = JSON.parse(String(found!.full_json)); } catch { fail('detail_json'); }
+  need(offer?.id === id && offer.market === 'europe' && offer.sourceId === 'mobile_de_open' && offer.operational?.provider === 'auto_api_mobilede'
+    && Number.isSafeInteger(offer.year) && offer.year >= 0, 'detail_identity');
+  return offer;
+}
+
+function recoverSavedIdentity(state: State, offer: any) {
+  const identity = state.resolveSourceTitleIdentity(offer);
+  return identity ? {...offer, ...identity} : offer;
+}
+
 export async function searchLocalEurope(params: CatalogSearchParams, options: {countOnly?: boolean; includeFacets?: boolean; navigationFacets?: boolean; marketPage?: boolean; includeRates?: boolean; expectedGeneration?: string | null} = {}) {
   const state = await initializeLocalEuropeReader(options.expectedGeneration || params.preparedCut); if (!state) return null;
   checkCut(state, options.expectedGeneration || params.preparedCut);
@@ -285,7 +302,15 @@ export async function searchLocalEurope(params: CatalogSearchParams, options: {c
   }
   const items = result.items.map((item: any) => {
     need(item.projection?.market === 'europe' && Number.isSafeInteger(item.projection.year) && item.projection.year >= 0, 'projection_admission');
-    const projection = cityPatch(state, item.id, item.projection, query.cityKey, params.city);
+    let savedProjection = item.projection;
+    if (needsSourceTitleIdentity(savedProjection)) {
+      // Older projections omit sourceTitle. Read only this already selected ID
+      // from the verified local generation; no market scan or provider lookup.
+      const detail = verifiedDetail(state, item.id, item.detailLocator);
+      const identity = state.resolveSourceTitleIdentity({...savedProjection, sourceTitle: detail.sourceTitle, operational: detail.operational});
+      if (identity) savedProjection = {...savedProjection, ...identity};
+    }
+    const projection = cityPatch(state, item.id, savedProjection, query.cityKey, params.city);
     if (item.queryRub !== null) need(projection.totalRub === item.queryRub, 'city_query_price');
     return mark(state, publicProjection(projection), params.city, item.projection.totalRub ?? null, cityPricesById.get(item.id), projection);
   });
@@ -318,12 +343,7 @@ export async function readLocalEuropeOffer(id: string, city?: string, expectedGe
   const query = state.semantics.compileRequest({market: 'europe', city});
   const locator = state.query.get(id, query.cityKey);
   if (!locator) return {offer: null, assertCurrent: state.assertCurrent};
-  need(locator.detailLocator?.version === 1 && locator.detailLocator.file === 'details.sqlite' && locator.detailLocator.id === id, 'locator');
-  const found = state.offer.get(id);
-  need(found && typeof found.full_json === 'string' && sha(found.full_json) === found.full_sha256 && found.full_sha256 === locator.detailLocator.sha256, 'detail_checksum');
-  let offer: any; try { offer = JSON.parse(String(found!.full_json)); } catch { fail('detail_json'); }
-  need(offer?.id === id && offer.market === 'europe' && offer.sourceId === 'mobile_de_open' && offer.operational?.provider === 'auto_api_mobilede'
-    && Number.isSafeInteger(offer.year) && offer.year >= 0, 'detail_identity');
+  let offer = recoverSavedIdentity(state, verifiedDetail(state, id, locator.detailLocator));
   const baseRub = offer.totalRub ?? null;
   offer = cityPatch(state, id, offer, query.cityKey, city, true);
   if (locator.queryRub !== null) need(offer.totalRub === locator.queryRub, 'detail_price');

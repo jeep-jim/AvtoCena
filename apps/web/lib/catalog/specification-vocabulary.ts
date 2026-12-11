@@ -1,3 +1,4 @@
+import {isCatalogBrandPlaceholder} from './brands';
 /** UI vocabulary only. Model codes, measurements and source evidence are untouched. */
 export const specificationVocabulary: Record<string,string> = {
  'Basic Specifications':'Основные характеристики','Basic specification':'Основные характеристики','Basic Information':'Основные сведения','General Information':'Общие сведения','Technical Data':'Технические данные','Technical specifications':'Технические характеристики','Vehicle details':'Данные автомобиля','Vehicle information':'Данные автомобиля','Additional equipment':'Дополнительное оснащение','Optional equipment':'Дополнительное оснащение','Standard equipment':'Стандартное оснащение','Comfort & Convenience':'Комфорт и удобство','Comfort and convenience':'Комфорт и удобство','Comfort':'Комфорт','Convenience':'Удобство','Safety & Security':'Безопасность и защита','Safety and security':'Безопасность и защита','Security':'Защита от угона','Interior':'Салон','Exterior':'Внешнее оснащение','Entertainment & Media':'Мультимедиа','Entertainment':'Мультимедиа','Multimedia':'Мультимедиа','Infotainment':'Мультимедиа','Audio':'Аудиосистема','Lighting':'Освещение','Chassis Steering':'Шасси и рулевое управление','Chassis and Steering':'Шасси и рулевое управление','Wheels and brakes':'Колёса и тормоза','Wheels & Tyres':'Колёса и шины','Dimensions and weight':'Размеры и масса','Performance':'Динамические характеристики','Consumption':'Расход топлива','Battery':'Тяговая батарея','Electric motor':'Электродвигатель','Charging':'Зарядка','Warranty':'Гарантия','Service history':'История обслуживания','Vehicle condition':'Состояние автомобиля','Options':'Оснащение','Other':'Прочее оснащение','Extras':'Дополнительное оснащение',
@@ -32,4 +33,12 @@ export function translateKnownSpecification(value:string) {
  if(cache.size>=4096)cache.clear();
  cache.set(value,result);
  return result;
+}
+
+/** Context for identity values; equipment headings retain their translation. */
+export function translateSpecificationValue(name:string,value:string,translate:(value:string)=>string=translateKnownSpecification) {
+ const label=translateKnownSpecification(name).normalize('NFKC').trim();
+ if(/^(?:Марка|Модель|Модификация|Производитель|Brand|Make|Mark|Manufacturer|Model(?: name)?)$/iu.test(label)
+   &&(isCatalogBrandPlaceholder(value.normalize('NFKC').trim())||value.trim()==='Прочее оснащение'))return 'Не указано';
+ return translate(value);
 }
