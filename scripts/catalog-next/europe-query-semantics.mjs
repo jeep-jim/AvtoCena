@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+export {createSourceTitleIdentityResolver} from '../../apps/web/lib/catalog/source-title-identity.ts';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';

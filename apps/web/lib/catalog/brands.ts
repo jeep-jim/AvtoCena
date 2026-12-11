@@ -328,7 +328,14 @@ export function catalogBrandPresentation(value:string){
  return match?{name:canonicalCatalogBrand(match[1].toUpperCase()==='VW'?'Volkswagen':match[1]),conversion:match[2].toUpperCase()}:{name:canonical,conversion:''};
 }
 export function isCatalogBrandPlaceholder(value:string){
- return /^(?:UEBRIGE \(SIEHE TYP\)|UNKNOWN|UNBEKANNT|OTHER|N\/A|НЕИЗВЕСТНО|ПРОЧИЕ|[-—]+)$/i.test(value.trim())||!value.trim();
+ const name=value.normalize('NFKC').replace(/\s+/g,' ').trim();
+ return /^(?:UEBRIGE \(SIEHE TYP\)|ÜBRIGE|UNKNOWN|UNBEKANNT|OTHER(?:S)?|SONSTIGE(?:S)?|ETC\.?|N\/A|НЕИЗВЕСТНО|ПРОЧИЕ|ПРОЧЕЕ|ДРУГОЕ|ДРУГИЕ|[-—]+)$/iu.test(name)||!name;
+}
+
+/** Directory labels only. Unknown cars remain in inventory and total counts. */
+export function publicCatalogIdentityFacets<T extends {makes: string[]; models: Array<{make: string; model: string}>}>(facets: T): T {
+ return {...facets, makes: facets.makes.filter(value => !isCatalogBrandPlaceholder(value)),
+  models: facets.models.filter(row => !isCatalogBrandPlaceholder(row.make) && !isCatalogBrandPlaceholder(row.model))};
 }
 
 /** Public selection names only; does not rewrite stored technical evidence. */

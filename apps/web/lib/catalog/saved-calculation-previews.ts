@@ -54,9 +54,12 @@ export async function rebuildSavedPreviewIndex():Promise<Index> {
  });
 }
 const refreshedEntries=new DetailReadCache<Entry|null>({maxEntries:512,maxBytes:4*1024*1024,ttlMs:60000,concurrency:4});
+/** Internal candidate lookup only. Never use a stored amount until its saved
+ * record has been matched to the already admitted, complete auction row. */
+export const readCompactSavedPreviewIndex=()=>cache.get("current",()=>readDataJson<Index>(SAVED_PREVIEW_PATH,{version:1,entries:{}}));
 export async function readSavedPreviewIndex(requestedIds?:string[],freshKnowledge=false) {
  const [editorial,knowledge]=await Promise.all([readCatalogEditorial(),readManagementKnowledge(freshKnowledge)]);
- const index=await cache.get("current",()=>readDataJson<Index>(SAVED_PREVIEW_PATH,{version:1,entries:{}}));
+ const index=await readCompactSavedPreviewIndex();
  const ids=[...new Set(requestedIds||Object.keys(index.entries))].filter(id=>index.entries[id]);
  const entries:Record<string,Entry>={};
  if(ids.length){

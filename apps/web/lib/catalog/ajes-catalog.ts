@@ -214,11 +214,12 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const deferBroadDrivePricing=shareDriveWindow||query.drive==='awd'&&!filter.priceFilter&&!filter.powerFilter
   &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','view','hideSanctioned'].includes(key));
  const priceMatched=async(items:Awaited<ReturnType<typeof readAjesPublic>>['items'])=>{
-  // Only newly attested auction cards need the existing delivered-preview path.
-  // Leave unmatched supplier rows on their current inexpensive path.
+  // Keep admission, ordering and power membership independent of staff prices.
+  // A missing auction input can still be supplied by a compatible saved edit.
   const matched=items.filter(v=>{if(v.powerHp!=null&&hasEncyclopediaCalculationEvidence(v))return true;try{const parameters=japanPreviewParameters(v);return parameters.powerHp!=null||parameters.vehicleCategory==='N1';}catch{return false;}});
-  if(!matched.length)return items;
-  const updated=new Map((await applyAjesAdmittedPricingBatch(matched)).map(v=>[v.id,v]));
+  if(!items.length)return items;
+  const pricedSet=new Set(matched);
+  const updated=new Map((await applyAjesAdmittedPricingBatch(matched,items.filter(row=>!pricedSet.has(row)))).map(v=>[v.id,v]));
   return items.map(v=>updated.get(v.id)||v);
  };
  measure?.('query-resolution',performance.now()-resolveStarted);

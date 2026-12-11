@@ -1,13 +1,13 @@
 import type { SourceSpecificationSnapshot } from "../../lib/catalog/source-specifications";
-import { translateKnownSpecification, readableSpecificationLabel } from "../../lib/catalog/specification-vocabulary";
+import { translateSpecificationValue, readableSpecificationLabel } from "../../lib/catalog/specification-vocabulary";
 import { SpecificationSectionIcon } from "./SpecificationSectionIcon";
 import styles from "./OfferSpecifications.module.css";
 const foreign = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Georgian}]/u;
 function readableLabel(value:string) {
  return readableSpecificationLabel(value);
 }
-function valueText(value:string) {
- return translateKnownSpecification(value).replace(/\s*\/\s*(?=(?:спереди|сзади|Передн|Задн|Водител|Пассажир))/gi,"\n").replace(/;\s*/g,";\n");
+function valueText(name:string,value:string) {
+ return translateSpecificationValue(name,value).replace(/\s*\/\s*(?=(?:спереди|сзади|Передн|Задн|Водител|Пассажир))/gi,"\n").replace(/;\s*/g,";\n");
 }
 export function OfferAllSpecifications({ snapshot, groups = snapshot?.groups || [], showHeading = true, sourceUrl }: { snapshot?: SourceSpecificationSnapshot; groups?: SourceSpecificationSnapshot["groups"]; showHeading?: boolean; sourceUrl?: string }) {
  if (!groups.length) return <p className="text-sm text-[var(--ac-muted)]">Источник пока не предоставил характеристики.</p>;
@@ -15,7 +15,7 @@ export function OfferAllSpecifications({ snapshot, groups = snapshot?.groups || 
   {showHeading ? <h2 className="text-xl font-black">Все характеристики</h2> : null}
   {groups.map((group,index)=>{
    const name=readableLabel(group.name) || "Дополнительные сведения";
-   const rows=group.items.map(item=>({...item,label:readableLabel(item.name),displayValue:valueText(item.value)}));
+   const rows=group.items.map(item=>({...item,label:readableLabel(item.name),displayValue:valueText(item.name,item.value)}));
    const known=rows.filter(item=>item.label && !foreign.test(item.displayValue));
    const unresolved=rows.filter(item=>!item.label || foreign.test(item.displayValue));
    return <section key={index} className={styles.section}>

@@ -1,4 +1,4 @@
-import { translateKnownSpecification } from "./specification-vocabulary";
+import { translateKnownSpecification, translateSpecificationValue } from "./specification-vocabulary";
 import { translateKoreanSpecification } from "./korean-specification-display";
 import type { SourceSpecificationSnapshot } from "./source-specifications";
 
@@ -314,7 +314,7 @@ function translateSpecificationTextUncached(value:string) {
 export function displaySpecificationGroups(groups:SourceSpecificationSnapshot["groups"]):SourceSpecificationSnapshot["groups"] {
   const seen=new Set<string>();
   return groups.map(group=>({name:translateSpecificationText(group.name),items:group.items.flatMap(item=>{
-    const name=translateSpecificationText(item.name),value=translateSpecificationText(item.value);
+    const name=translateSpecificationText(item.name),value=translateSpecificationValue(item.name,item.value,translateSpecificationText);
     const key=`${name.toLocaleLowerCase()}\u0000${value.toLocaleLowerCase()}`;
     if(!name.includes("неполное в источнике") && seen.has(key)) return [];
     seen.add(key);return [{name,value}];
