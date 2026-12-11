@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-expression-diagnostic-v1",
+  "compilerRevision": "japan-drive-expression-no-rollup-diagnostic-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "small-expression-compatibility-diagnostic",
-  "priorObservationReportSha256": "3511b1d2c90632b149a1ed30616012f34a7428e402bbcb60e37deddd90c5733f"
+  "remedyBinding": "small-expression-no-rollup-compatibility-diagnostic",
+  "priorObservationReportSha256": "b923d83ebb69ef5915d5ee0559cb863b63a1209f05f52e9a3b5b5877aea30d63"
 }
