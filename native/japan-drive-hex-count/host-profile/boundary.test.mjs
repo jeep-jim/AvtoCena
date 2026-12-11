@@ -202,7 +202,7 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('HEX PRIV extrema diagnostic cannot publish an admitted total from any source response',async()=>{
+test('HEX-only PRIV projection diagnostic cannot publish an admitted total from any source response',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
@@ -216,13 +216,12 @@ test('HEX PRIV extrema diagnostic cannot publish an admitted total from any sour
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-priv-hex-extrema-diagnostic-v1');
- assert.equal(plan.sql,`select count(*),hex(priv),min(hex(priv)),max(hex(priv)) from stats where ${plan.sourceWhere} group by priv limit 500`);
+ assert.equal(plan.proof.predicateVersion,'japan-drive-priv-hex-projection-diagnostic-v1');
+ assert.equal(plan.sql,`select count(*),hex(priv) from stats where ${plan.sourceWhere} group by priv limit 500`);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bmin\(hex\(priv\)\)/gi)?.length,1);
- assert.equal(plan.sql.match(/\bmax\(hex\(priv\)\)/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:binary|if|as|cast|case|rollup|concat|concat_ws|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.equal(plan.sql.match(/\bhex\(priv\)/gi)?.length,1);
+ assert.doesNotMatch(plan.sql,/\b(?:min|max|binary|if|as|cast|case|rollup|concat|concat_ws|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
  assert.ok(Buffer.byteLength(plan.sql)<4096);
@@ -233,6 +232,7 @@ test('HEX PRIV extrema diagnostic cannot publish an admitted total from any sour
  // Former valid native-count rows are deliberate adversarial fixtures. This
  // diagnostic must stop before evaluation regardless of their apparent proof.
  for(const rows of [
+  [{TAG0:'10',TAG1:'345744'},{TAG0:'30',TAG1:'4646'}],
   [{TAG0:'10',PRIV:'4WD',TAG2:'4WD',TAG3:'4WD'},{TAG0:'30',PRIV:'FF',TAG2:'FF',TAG3:'FF'}],
   [row(10,'A','4WD'),row(30,'B','FF','RWD'),row(40,null,'4WD','RWD')],
   [{TAG0:'1',TAG1:'PRIVATE_SOURCE_DRIVE'}],
