@@ -1,3 +1,4 @@
+import {CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES} from './catalog-brand-model-binding.mjs';
 import {createHash} from 'node:crypto';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_TIMING_POLICY} from './europe-local-code-scope.mjs';
 import {isCatalogAwdProfile,CATALOG_AWD_EXACT_SOURCE_PROOF,CATALOG_AWD_RETAINED_SERVING_PLAN,
@@ -6,7 +7,7 @@ import {isCatalogAwdProfile,CATALOG_AWD_EXACT_SOURCE_PROOF,CATALOG_AWD_RETAINED_
   from './catalog-brand-model-awd-code-scope.mjs';
 import {JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF,JAPAN_DRIVE_SPEED_RUNTIME,JAPAN_DRIVE_SPEED_RETAINED_RUNTIME,
   JAPAN_DRIVE_SPEED_RELEASE_READY,JAPAN_DRIVE_SPEED_RETAINED_IMAGE,JAPAN_DRIVE_SPEED_RETAINED_SERVING_PLAN,
-  JAPAN_DRIVE_SPEED_ALLOWED_PATHS,JAPAN_DRIVE_SPEED_REVIEWED_FILES,
+  JAPAN_DRIVE_SPEED_ALLOWED_PATHS,JAPAN_DRIVE_SPEED_REVIEWED_FILES,JAPAN_DRIVE_SPEED_FIXTURE_SOURCE_HASHES,
   JAPAN_DRIVE_SPEED_PRICING_FILES,JAPAN_DRIVE_SPEED_PRICING_DIFF} from './japan-drive-speed-binding.mjs';
 export * from './japan-drive-speed-binding.mjs';
 export {CATALOG_AWD_PRICING_ORIGINALS as JAPAN_DRIVE_SPEED_PRICING_ORIGINALS} from './catalog-brand-model-awd-code-scope.mjs';
@@ -48,6 +49,8 @@ export function japanDriveSpeedBindingReady(){
     &&!rows.some(row=>Object.hasOwn(CATALOG_AWD_PRICING_ORIGINALS,row.path)||row.path.startsWith('apps/web/lib/encyclopedia/'))
     &&same(JAPAN_DRIVE_SPEED_PRICING_FILES,[...new Set([...retained.pricingToServingFiles,...JAPAN_DRIVE_SPEED_CODE_PATHS])].sort())
     &&same(JAPAN_DRIVE_SPEED_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/catalog-sidebar.css","apps/web/lib/catalog/ajes-catalog.ts","tests/browser/ajes-pagination.mjs","tests/japan-drive-instant-preview.test.ts","tests/japan-drive-visible-pricing.test.ts"])
+    &&sameRecord(JAPAN_DRIVE_SPEED_FIXTURE_SOURCE_HASHES,Object.fromEntries(Object.entries(CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES)
+      .map(([file,before])=>[file,rows.find(row=>row.path===file)?.afterSha256??before])))
     &&digest(JAPAN_DRIVE_SPEED_PRICING_DIFF);
 }
 export function japanDriveSpeedIdentity(plan){

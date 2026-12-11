@@ -1,9 +1,8 @@
-import {brandModelSourceProof} from './catalog-brand-model-code-scope.mjs';
+import {brandModelSourceProof,brandModelFixtureSourceHashes} from './catalog-brand-model-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {isCatalogBrandModelProfile,CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF,
-  CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES} from './catalog-brand-model-code-scope.mjs';
+import {isCatalogBrandModelProfile} from './catalog-brand-model-code-scope.mjs';
 
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -22,7 +21,7 @@ export function catalogBrandModelFixtureProofPassed(value,plan){
   &&value.reviewedManifestSha256===brandModelSourceProof(plan).manifestSha256
   &&value.railCases===20&&same(value.railViewports,widths)
   &&digest(value.railReportSha256)
-  &&sameRecord(value.sourceHashes,CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES);
+  &&sameRecord(value.sourceHashes,brandModelFixtureSourceHashes(plan));
 }
 
 export function catalogBrandModelRailReportPassed(report,plan){
@@ -34,7 +33,7 @@ export function catalogBrandModelRailReportPassed(report,plan){
   'apps/web/components/catalog/CatalogBrandSelectionContext.tsx','apps/web/components/catalog/CatalogSelectionContext.tsx',
   'apps/web/lib/catalog/brand-navigation.ts','apps/web/lib/catalog/brand-rail-scroll.ts',
   'tests/browser/catalog-brand-rail-fixture.tsx','tests/browser/catalog-brand-rail.mjs'];
- if(!sameRecord(report.sourceHashes,Object.fromEntries(railFiles.map(file=>[file,CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES[file]]))))return false;
+ if(!sameRecord(report.sourceHashes,Object.fromEntries(railFiles.map(file=>[file,brandModelFixtureSourceHashes(plan)[file]]))))return false;
  const expected=widths.flatMap(width=>[
   {width,kind:'input',horizontalWheel:true,trackpadBurst:true,shiftWheel:true,verticalPageWheel:true,
    nativeTouchBothAxes:true,mouseDragNoClick:true,edgeRelease:true},
@@ -55,12 +54,12 @@ export async function readCatalogBrandModelFixtures({runtimeRoot,plan}){
   need(stat.isFile()&&!stat.isSymbolicLink()&&stat.nlink===1&&stat.size>0&&stat.size<=max,'file');
   const bytes=await fs.readFile(full);need(bytes.length===stat.size,'file_changed');return bytes;
  };
- for(const [file,digest] of Object.entries(CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES))
+ for(const [file,digest] of Object.entries(brandModelFixtureSourceHashes(plan)))
   need(hash(await read(file,2*1024**2))===digest,'source_hash');
  const rail=await read('artifacts/catalog-brand-rail/results.json',128*1024);
  need(catalogBrandModelRailReportPassed(JSON.parse(rail),plan),'rail_report');
  const proof={version:1,kind:'catalog-brand-model-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   reviewedManifestSha256:brandModelSourceProof(plan).manifestSha256,passed:true,railCases:20,railViewports:widths,
-  railReportSha256:hash(rail),sourceHashes:CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES};
+  railReportSha256:hash(rail),sourceHashes:brandModelFixtureSourceHashes(plan)};
  need(catalogBrandModelFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);
 }

@@ -7,6 +7,8 @@ export * from './catalog-brand-model-freight-scope.mjs';
 // validators remain specific to their respective exact commits.
 export const isCatalogBrandModelProfile=plan=>freight.isCatalogBrandModelProfile(plan)||preview.isCatalogAwdProfile(plan)||driveSpeed.isJapanDriveSpeedProfile(plan);
 export const catalogBrandModelReceipt=value=>freight.catalogBrandModelReceipt(value)||preview.catalogAwdReceipt(value)||driveSpeed.japanDriveSpeedReceipt(value);
+export const brandModelFixtureSourceHashes=plan=>driveSpeed.isJapanDriveSpeedProfile(plan)
+  ?driveSpeed.JAPAN_DRIVE_SPEED_FIXTURE_SOURCE_HASHES:freight.CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES;
 export const brandModelSourceProof=plan=>driveSpeed.isJapanDriveSpeedProfile(plan)?driveSpeed.JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF:
   preview.isCatalogAwdProfile(plan)?preview.CATALOG_AWD_EXACT_SOURCE_PROOF:freight.CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF;
 export const checkedCatalogBrandModelAcceptedPredecessor=current=>
