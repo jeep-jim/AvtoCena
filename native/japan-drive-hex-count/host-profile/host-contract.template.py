@@ -630,7 +630,15 @@ def checked_runtime_report(raw):
                  and q is not None and r['queryHash']==q['sha256'],'node_output')
         if DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:
             need(o['completed'] is False and o['passed'] is False
-                 and all(o[key] is None for key in ['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups']),'node_output')
+                 and o['exactTotal'] is None and o['sourceTotal'] is None,'node_output')
+            if o['diagnosticAggregateWeight'] is None:
+                need(all(o[k] is None for k in ['knownWeight','unknownWeight','unknownGroups']),'node_output')
+            else:
+                need(all(report_integer(o[k]) for k in ['knownWeight','unknownWeight','unknownGroups','groupRows'])
+                     and o['knownWeight']+o['unknownWeight']==o['diagnosticAggregateWeight']
+                     and o['unknownGroups']<=o['groupRows'] and o['unknownWeight']>=o['unknownGroups']
+                     and (o['unknownGroups']==0)==(o['unknownWeight']==0)
+                     and (o['groupRows']==o['unknownGroups'])==(o['knownWeight']==0),'node_output')
         if o['diagnosticAggregateWeight'] is not None or o['reason']=='ordinary_dictionary_observed':
             need(DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED and o['completed'] is False and o['passed'] is False
                  and o['status']=='refused' and o['reason']==value['reason']=='ordinary_dictionary_observed' and o['phase']=='cohort_validation'

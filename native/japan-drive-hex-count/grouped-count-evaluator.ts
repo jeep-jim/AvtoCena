@@ -37,11 +37,11 @@ export async function observeOrdinaryGroups(plan:Plan,response:{
   ||snapshotHash()!==plan.proof.admissionSnapshotHash||plan.proof.requestedQueryHash!==sha(JSON.stringify(options.params))
   ||response.queryHash!==plan.proof.queryHash||response.stale!==false||response.partial!==false||!fresh())fail('binding');
  const projection=plan.ordinaryProjection;
- if(projection.length!==18||!Array.isArray(response.rows)||!response.rows.length)fail('aggregate_shape');
+ if(projection.length!==2||!Array.isArray(response.rows)||!response.rows.length)fail('aggregate_shape');
  if(response.rows.length>plan.pageSize)fail('group_cap');
  if(Buffer.byteLength(JSON.stringify(response.rows))>512*1024)fail('response_bytes');
  const filter=ajesResultFilter(options.params),seen=new Set<string>();
- let nativeAccepted=0,nativeRejected=0,ordinaryWeight=0;
+ let knownWeight=0,unknownWeight=0,unknownGroups=0,ordinaryWeight=0;
   for(const raw of response.rows){
    if(!keys(raw)||Object.keys(raw).length!==projection.length+1)fail('aggregate_shape');
    const slots=new Map<number,unknown>();
@@ -72,19 +72,13 @@ export async function observeOrdinaryGroups(plan:Plan,response:{
    for(const [field,identity] of Object.entries(identities))if((identity===null)!==(values[field]===null))fail('cohort_encoding');
    const canonical=JSON.stringify(plan.dimensions.map(field=>Object.hasOwn(identities,field)?['hex',identities[field]]:['integer',values[field]]));
    if(seen.has(canonical))fail('cohort_key');seen.add(canonical);
-   const id='group_'+sha(canonical).slice(0,48);
-   const lot=ajesLot({...values,...plan.representatives,ID:id},'stats',false);
-   let accepted=false;
-   if(lot){
-    const rate=await options.rate(1);if(!rate)fail('currency');
-    const offer=applyAjesLotAdmission(lot,rate,response.observedAt,options.snapshot,false);
-    accepted=Boolean(offer&&filter.matchesPower(offer)&&filter.matches(offer));
-   }
-   if(accepted)nativeAccepted=add(nativeAccepted,weight);else nativeRejected=add(nativeRejected,weight);
+   const drive=String(values.PRIV??'').normalize('NFKC').trim().toUpperCase();
+   if(['FF','FR','FWD','RWD','4WD','4W','4X4','AWD','FULLTIME4WD'].includes(drive))knownWeight=add(knownWeight,weight);
+   else {unknownWeight=add(unknownWeight,weight);unknownGroups++;}
    ordinaryWeight=add(ordinaryWeight,weight);
   }
- if(add(nativeAccepted,nativeRejected)!==ordinaryWeight)fail('aggregate_overflow');
+ if(add(knownWeight,unknownWeight)!==ordinaryWeight)fail('aggregate_overflow');
  await options.assertCurrent();
  if(!fresh()||snapshotHash()!==plan.proof.admissionSnapshotHash)fail('binding');
- return ordinaryWeight;
+ return {knownWeight,unknownWeight,unknownGroups,ordinaryWeight};
 }

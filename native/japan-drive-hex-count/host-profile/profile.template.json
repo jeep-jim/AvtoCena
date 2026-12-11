@@ -2,9 +2,9 @@
   "version": 1,
   "kind": "japan-drive-group-count-single-observation-v1",
   "executionEnabled": true,
-  "nativeSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
-  "acceptedImageId": "sha256:6caae9267e5baf69c187d872ef853c9e52cee52fab7bc4fff3384c31b255452c",
-  "acceptedReceiptSha256": "bf1d8f59038242c3b533a4a99836c8e0b77884cb190a85f0e5ab78d9149b09aa",
+  "nativeSha": "acb8861739661b24cd4134d060091f9f2ee80191",
+  "acceptedImageId": "sha256:84c5d5a59c25135f6fb41cc4596bb12c42ad991980dfffe48ebf499e473df5df",
+  "acceptedReceiptSha256": "06a9f9ba7de3e13c2a793cd57134abc56a76f837236c3391cad95f30184043e6",
   "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
   "selection": {
     "market": "japan",
@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-ordinary-raw-hex-diagnostic-v1",
+  "compilerRevision": "japan-drive-source-coverage-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "ordinary-unresolved-raw-hex-dictionary-diagnostic",
-  "priorObservationReportSha256": "bf850622dfbd95b0b0859f827483b56f905ac3cfe2379452ed09968add1fbcbc"
+  "remedyBinding": "source-code-coverage-raw-hex",
+  "priorObservationReportSha256": "15e74375b2688dd2cdb575fb29b9cd83555eb7c3af3e99ec1810d374bbde9baa"
 }

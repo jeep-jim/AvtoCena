@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-ordinary-raw-hex-diagnostic-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-source-coverage-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -233,18 +233,15 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // Pair each HEX identity with the provider's ordinary JSON text. Do not
  // assume the source column charset is UTF-8. Integer fields remain integer;
  // HEX(integer) encodes its numeric value rather than character bytes.
- const dimensions=JAPAN_GROUP_FIELDS.filter(field=>!['ID','COLOR','AUCTION_TYPE','PW'].includes(field)&&!extras.has(field));
+ const dimensions=['PRIV'];
  type Projection={field:string;kind:'integer'|'hex'|'text';sql:string};
  const ordinaryProjection=Object.freeze(dimensions.flatMap<Projection>(field=>
   ['YEAR','ENG_V'].includes(field)?[{field,kind:'integer' as const,sql:field.toLowerCase()}]
   :[{field,kind:'hex' as const,sql:"hex("+field.toLowerCase()+")"},{field,kind:'text' as const,sql:field.toLowerCase()}])
   .map(part=>Object.freeze(part)));
  const project=ordinaryProjection.map(part=>part.sql).join(', ');
- // Each nullable raw/HEX pair stays within the per-string grouping bound.
- // This observation lacks an independent scalar coverage witness.
- const ordinaryGroupingGuard=ordinaryProjection.filter(part=>part.kind==='hex')
-  .map(part=>'('+part.field.toLowerCase()+' is null or length('+part.sql+')<=@@max_sort_length)').join(' and ');
- const sql="select count(*), "+project+" from stats where "+ordinaryWhere+" and ("+ordinaryGroupingGuard+") group by "+project+" limit 500";
+ const ordinaryGroupingGuard=''; // PRIV is a varchar(20)
+ const sql="select count(*), "+project+" from stats where "+sourceWhere+" group by "+project+" order by hex(priv) limit 0,500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,
   sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,dimensions:Object.freeze(dimensions),editorialIds:Object.freeze(editorialIds),

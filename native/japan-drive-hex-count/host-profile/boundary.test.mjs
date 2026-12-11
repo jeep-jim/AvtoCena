@@ -41,11 +41,11 @@ test('fresh local snapshot is bounded, detects changed bytes, and rejects other 
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('release 143 broad AWD short-circuits the new sanctions dependency branch',async()=>{
+test('release 145 broad AWD short-circuits the new sanctions dependency branch',async()=>{
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- assert.equal(prepared.audit.nativeSha,'058fe09b85a9e2ea60f078796d40e5a74e929731');
- assert.equal(prepared.audit.moduleCount,138);
- assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,128);
+ assert.equal(prepared.audit.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
+ assert.equal(prepared.audit.moduleCount,129);
+ assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,119);
  assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
  // Expose the actual bundled native function only to this in-memory fixture.
  // The approved runtime entry and source modules remain byte-identical.
@@ -132,11 +132,11 @@ test('compiler refusal metadata is a closed numeric shape and cannot conceal a s
  assert.deepEqual(boundGroupedRuntimeReport(editorial,prepared),editorial);
 });
 
-test('release 143 pins, owner selection and single aggregate limits remain fixed',async()=>{
+test('release 145 pins, owner selection and single aggregate limits remain fixed',async()=>{
  const p=await preparedPromise;
- assert.equal(p.profile.nativeSha,'058fe09b85a9e2ea60f078796d40e5a74e929731');
- assert.equal(p.profile.acceptedReceiptSha256,'bf1d8f59038242c3b533a4a99836c8e0b77884cb190a85f0e5ab78d9149b09aa');
- assert.equal(p.profile.acceptedImageId,'sha256:6caae9267e5baf69c187d872ef853c9e52cee52fab7bc4fff3384c31b255452c');
+ assert.equal(p.profile.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
+ assert.equal(p.profile.acceptedReceiptSha256,'06a9f9ba7de3e13c2a793cd57134abc56a76f837236c3391cad95f30184043e6');
+ assert.equal(p.profile.acceptedImageId,'sha256:84c5d5a59c25135f6fb41cc4596bb12c42ad991980dfffe48ebf499e473df5df');
  assert.deepEqual(p.profile.selection,{market:'japan',drive:'awd',city:'Новокузнецк'});
  assert.deepEqual([p.profile.method,p.profile.table,p.profile.quotaKind],['POST','stats','count']);
  assert.deepEqual([p.profile.maxProviderAttempts,p.profile.providerFallbacks,p.profile.maxSourceMetadataReads],[1,0,2]);
@@ -216,43 +216,28 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-ordinary-raw-hex-diagnostic-v1');
+ assert.equal(plan.proof.predicateVersion,'japan-drive-source-coverage-v1');
  assert.equal(plan.proof.coverage,'unverified-ordinary-only');
  assert.equal(plan.proof.groupingEqualityVerified,false);
  assert.equal(plan.proof.sourceSyntaxVerified,false);
  assert.equal(plan.queries,undefined);
- assert.deepEqual(plan.dimensions,['MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','STATUS']);
- assert.equal(plan.ordinaryProjection.length,18);
+ assert.deepEqual(plan.dimensions,['PRIV']);
+ assert.equal(plan.ordinaryProjection.length,2);
  assert.ok(plan.ordinaryProjection.every(Object.isFrozen));
- const projection=plan.ordinaryProjection.map(part=>part.sql).join(', ');
- assert.equal(plan.sql,"select count(*), "+projection+" from stats where ("+plan.sourceWhere+") and ("+plan.membership+")='U' and not ("+plan.isEdit+") and ("+plan.ordinaryGroupingGuard+") group by "+projection+" limit 500");
- assert.equal(plan.ordinaryProjection.filter(part=>part.kind==='hex').length,8);
- for(const part of plan.ordinaryProjection.filter(part=>part.kind==='hex'))
-  assert.ok(plan.ordinaryGroupingGuard.includes('('+part.field.toLowerCase()+' is null or length('+part.sql+')<=@@max_sort_length)'));
- const editorialEntry={market:'japan',id:'ajes-stats-edited',sourceId:'ajes_japan_feed',sourceOfferId:'edited',status:'visible',specifications:{drive:'awd'}};
- const edited=q.compileJapanDriveGroupedPrototype(input,{...snapshot,editorial:{entries:{[editorialEntry.id]:editorialEntry}}},binding);
- assert.ok(edited.isEdit.includes(Buffer.from('edited').toString('hex').toUpperCase()));
- assert.ok(edited.sql.endsWith("='U' and not ("+edited.isEdit+") and ("+edited.ordinaryGroupingGuard+") group by "+projection+" limit 500"));
- assert.notEqual(plan.proof.queryHash,edited.proof.queryHash);
- const syntax=plan.sql.replace(/'(?:''|\\.|[^'\\])*'/g,"''");
- assert.match(syntax,/^select count\(\*\), hex\(marka_name\), marka_name, /i);
- assert.equal(syntax.match(/\bselect\b/gi)?.length,1);
- assert.equal(syntax.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.doesNotMatch(syntax,/\b(?:join|offset|union|update|insert|delete|drop|outfile|sleep)\b/i);
+ assert.equal(plan.sql,"select count(*), hex(priv), priv from stats where "+plan.sourceWhere+" group by hex(priv), priv order by hex(priv) limit 0,500");
+ assert.doesNotMatch(plan.sql,/\b(?:regexp|union|insert|join|update|delete|drop|outfile|sleep)\b/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
- assert.equal(syntax.match(/@@max_sort_length/g)?.length,8);
- assert.equal(syntax.replaceAll('@@max_sort_length','').includes('@@'),false);
  const base={MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:2023,GRADE:'4WD ハイブリッド PRIVATE_KEY',KUZOV:'RE4',ENG_V:1998,PRIV:'',KPP:'AT',TIME:'P',STATUS:'Sold'};
  const row=(weight,fields={},tags=false)=>{const values={...base,...fields};return Object.fromEntries([[tags?'TAG0':'COUNT(*)',weight],...plan.ordinaryProjection.map((part,i)=>{
   const v=values[part.field];return [tags?'TAG'+(i+1):part.sql,part.kind==='hex'&&v!==null?Buffer.from(String(v)).toString('hex').toUpperCase():v];
  })]);};
  const rate={currency:'JPY',sourcePrice:1,sourcePriceRub:1,cbrRate:1,nominal:1,effectiveRate:1,rateDate:'2026-12-11',rateSource:'cbr'};
- const accepted=[[[row('3'),row(2,{GRADE:'NOT 4WD ハイブリッド'},true)],5],[[row(1,{ENG_V:null,KPP:null})],1],[[row(Number.MAX_SAFE_INTEGER)],Number.MAX_SAFE_INTEGER],
-  [Array.from({length:500},(_,i)=>row(1,{GRADE:'PRIVATE_KEY '+i})),500]];
- const rejected=[null,[],[null],[[]],[{'COUNT(*)':'5'}],[row(1),row(3,{},true)],[row(Number.MAX_SAFE_INTEGER),row(1,{GRADE:'OTHER'})],
-  [{...row(1),extra:'PRIVATE_KEY'}],[{...row(1),'hex(grade)':'A'}],[{...row(1),'hex(grade)':null}],[{...row(1),grade:null}],
-  [{...row(1),year:'1.5'}],[{...row(1),eng_v:NaN}],[{...row(1),grade:'x'.repeat(151)}],[{...row(1),grade:'x'.repeat(524288)}],
+ const accepted=[[[row('3'),row(2,{PRIV:'4WD'},true)],5],[[row(1,{PRIV:null})],1],[[row(Number.MAX_SAFE_INTEGER)],Number.MAX_SAFE_INTEGER],
+  [Array.from({length:500},(_,i)=>row(1,{PRIV:'CODE_'+i})),500]];
+ const rejected=[null,[],[null],[[]],[{'COUNT(*)':'5'}],[row(1),row(3,{},true)],[row(Number.MAX_SAFE_INTEGER),row(1,{PRIV:'OTHER'})],
+  [{...row(1),extra:'PRIVATE_KEY'}],[{...row(1),'hex(priv)':'A'}],[{...row(1),'hex(priv)':null}],[{...row(1),priv:null}],
+  [{...row(1),year:'1.5'}],[{...row(1),eng_v:NaN}],[{...row(1),priv:'x'.repeat(151)}],[{...row(1),priv:'x'.repeat(524288)}],
   Array(501).fill(row(1)),...[-1,0,-0,1.5,'1e3',' 1',true,null,{},'9007199254740992'].map(value=>[row(value)])];
  const run=async(rows,extra={},assertCurrent=async()=>{})=>{
   const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0,checks=0;
@@ -266,8 +251,8 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
      page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at},...extra};
    }}};
   const report=await observe(context);
-  assert.deepEqual([report.completed,report.passed,report.status,report.exactTotal,report.sourceTotal,report.unknownWeight,report.knownWeight],[false,false,'refused',null,null,null,null]);
-  assert.equal(sourceCalls,1);if(report.diagnosticAggregateWeight!==null)assert.equal(rateCalls,rows.length);
+  assert.deepEqual([report.completed,report.passed,report.status,report.exactTotal,report.sourceTotal],[false,false,'refused',null,null]);
+  assert.equal(sourceCalls,1);if(report.diagnosticAggregateWeight!==null)assert.equal(rateCalls,0);
   assert.equal(JSON.stringify(report).includes('PRIVATE_KEY'),false);
   const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(repeated.diagnosticAggregateWeight,null);assert.equal(sourceCalls,1);
   return {report,checks};
@@ -290,7 +275,7 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
   input:Buffer.concat([Buffer.from("const __groupCountSshPeer='8.8.8.8';const __groupCountProcessBudgetMs=10000;\n"),p.program]),
   encoding:'utf8',maxBuffer:16384,timeout:15000});
  assert.equal(child.status,1);assert.equal(child.stderr,'');
- const runtime=JSON.parse(child.stdout),{report}=await run([row(120),row(3,{GRADE:'OTHER'})]),h='a'.repeat(64),receipt=report.sourceReceipt;
+ const runtime=JSON.parse(child.stdout),{report}=await run([row(120),row(3,{PRIV:'OTHER'})]),h='a'.repeat(64),receipt=report.sourceReceipt;
  runtime.finishedAt=new Date().toISOString();runtime.scopeStable=true;runtime.reason='ordinary_dictionary_observed';
  runtime.snapshot={indexDigest:h,bytes:100,rawSha256:h,editorialRevisionSha256:h,editorialSha256:h,epoch:localEpoch};
  runtime.schema={observations:1,fieldCount:sourceFields.length,fieldsSha256:h,bodyTypePresent:false,vehicleCategoryPresent:false,fuelPresent:false};
@@ -314,7 +299,7 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
   value=>{value.counters.usageCasConfirmed=0;},
   value=>{value.observation.unknownWeight=1;},
   value=>{value.observation.knownWeight=1;},
-  value=>{value.observation.unknownGroups=1;},
+  value=>{value.observation.unknownGroups=501;},
   value=>{value.observation.sourceReceipt.outcome='stale';},
   value=>{value.observation.exactTotal=123;},
   value=>{value.observation.sourceTotal=123;},

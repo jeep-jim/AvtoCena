@@ -44,11 +44,12 @@ const LOCK_FAILURE_REASONS={open:['missing','permission_denied','symlink','other
 export function boundGroupedRuntimeReport(value,prepared){
  NEED(HASH(prepared.host)===prepared.audit.hostProgramSha256,'program_binding');
  const o=value?.observation,w=o?.diagnosticAggregateWeight;
- if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-drive-ordinary-raw-hex-diagnostic-v1'
+ if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-drive-source-coverage-v1'
   &&Number.isSafeInteger(w)&&w>=0&&!Object.is(w,-0)&&o.completed===false&&o.passed===false&&o.status==='refused'
   &&o.reason==='ordinary_dictionary_observed'&&o.phase==='cohort_validation'
   &&Number.isSafeInteger(o.groupRows)&&o.groupRows>0&&o.groupRows<=500&&w>=o.groupRows
-  &&['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups'].every(key=>o[key]===null)
+  &&o.exactTotal===null&&o.sourceTotal===null&&[o.knownWeight,o.unknownWeight,o.unknownGroups].every(v=>Number.isSafeInteger(v)&&v>=0)
+  &&o.knownWeight+o.unknownWeight===w&&o.unknownGroups<=o.groupRows&&o.unknownWeight>=o.unknownGroups
   &&o.sourceReceipt?.outcome==='fresh'&&o.sourceReceipt?.supplierAttempted===true
   &&o.sourceReceipt?.observedAt===o.observedAt&&typeof o.observedAt==='string'
   &&value.counters?.providerRequests===1&&value.counters?.usageReservationCalls===1&&value.counters?.usageCasConfirmed===1,'runtime_schema');

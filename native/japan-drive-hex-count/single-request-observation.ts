@@ -65,7 +65,8 @@ export function createSingleGroupedObservation(){
     observedAt:result.observedAt,stale:result.stale,partial:Boolean(result.partial)},{
     snapshot:input.snapshot,localEpoch:input.localEpoch,params:GROUP_OBSERVATION_SELECTION,rate:input.rate,assertCurrent:input.assertCurrent,
    });
-   report.diagnosticAggregateWeight=weight;
+   report.diagnosticAggregateWeight=weight.ordinaryWeight;
+   report.knownWeight=weight.knownWeight;report.unknownWeight=weight.unknownWeight;report.unknownGroups=weight.unknownGroups;
    report.reason='ordinary_dictionary_observed';
    return report;
   }catch(error:any){
