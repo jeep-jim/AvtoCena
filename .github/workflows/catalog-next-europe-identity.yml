@@ -1,0 +1,66 @@
+name: Reindex accepted EUROPE identities from saved titles
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/catalog-next-europe-identity.json]
+permissions:
+  contents: read
+concurrency:
+  group: catalog-next-europe
+  cancel-in-progress: false
+  queue: max
+jobs:
+  identity:
+    if: >-
+      github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+      && github.event_name == 'push' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact controller parent and approved identity runtime
+        id: approval
+        run: node --import tsx scripts/catalog-next/europe-identity-entry.mjs --verify
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.approval.outputs.runtime_sha }}
+          path: .identity-runtime
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/lib
+            packages
+            scripts/catalog-next
+            tests/helpers
+      - name: Verify real index, target, rollback and source preservation without credentials
+        env:
+          EUROPE_IDENTITY_RUNTIME_ROOT: ${{ github.workspace }}/.identity-runtime
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-identity-activation.test.mjs
+      - name: Reproject only the pinned private generation and verify before acceptance
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/europe-identity-entry.mjs --activate
+      - name: Save bounded aggregate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-europe-identity
+          path: catalog-next-europe-identity-report.json
+          if-no-files-found: ignore
+          retention-days: 14

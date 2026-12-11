@@ -79,12 +79,12 @@ export async function createEuropeLeaseManager({storage,owner}) {
   };
 }
 
-async function hostSession(root,temporary,environment) {
+export async function hostSession(root,temporary,environment) {
   const directory = await fs.mkdtemp(path.join(temporary,'europe-ssh-'));
   return openEuropeDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY});
 }
 
-async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
+export async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
   const files = await Promise.all(INSTALL_FILES.map(name => sealEuropeFile(paths[name])));
   const observed = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
   need(samePair(observed.pointer?.current,previous?.current),'host_predecessor');

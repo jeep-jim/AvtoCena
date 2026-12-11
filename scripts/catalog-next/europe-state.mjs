@@ -181,6 +181,22 @@ export function createEuropeState({storage,now=()=>new Date().toISOString()}={})
     await checkedPrevious(intent.value.previous);
     return {completed:false,status:'activation_pending',intent,accepted:await read('accepted')};
   };
+  // A failed, explicitly rolled-back identity projection must not be retried
+  // as a pending supplier refresh by the next normal cycle. Do not resolve an
+  // ambiguous host write, a different owner or a changed accepted reference.
+  const abortIdentityAfterRollback=async({lease,intent,rollbackReceipt,verification})=>{
+    await assertLease(lease);const {value}=await checkedIntent(intent),previous=value.previous.value?.current;
+    need(value.status==='prepared'&&value.transition==='publish'&&previous&&same(value.owner,lease.value.owner)
+      &&value.leaseNonce===lease.value.nonce&&value.leaseEpoch===lease.value.epoch
+      &&same(value.candidate.owner,value.owner)&&['sourceRoot','sourceReceiptSha256','sourceObservedAt','pricingAsOf','runtimeSha']
+        .every(key=>previous[key]&&previous[key]===value.candidate[key]),'identity_abort_binding');
+    const matches=row=>row?.generationId===previous.generationId&&row?.manifestSha256===previous.manifestSha256;
+    need(rollbackReceipt?.rolledBack===true&&matches(rollbackReceipt.generation)
+      &&verification?.verified===true&&matches(verification)&&verification.nonce===value.previous.value.publicationNonce,
+      'identity_abort_host');
+    await checkedPrevious(value.previous);await assertLease(lease);
+    return write('intent',intent,{...value,status:'aborted',resolvedAt:at()});
+  };
   const rollback=args=>reserve({...args,candidate:args.previousAccepted?.value?.rollback,transition:'rollback'});
-  return Object.freeze({read,assertLease,acquireLease,renewLease,releaseLease,reserve,commit,reconcile,rollback});
+  return Object.freeze({read,assertLease,acquireLease,renewLease,releaseLease,reserve,commit,reconcile,rollback,abortIdentityAfterRollback});
 }

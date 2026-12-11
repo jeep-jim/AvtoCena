@@ -1,0 +1,127 @@
+{
+  "health": {
+    "at": "2026-12-11T08:54:53.864444+00:00",
+    "url": "https://avtocena.com/api/health",
+    "durationMs": 5208,
+    "sha256": "27c16c8585ee2b7b1a6c5ad6abea8c4603572b609e9e61c1a5b4962e595e8bcb",
+    "httpStatus": 200,
+    "headers": {
+      "Date": "Fri, 11 Dec 2026 08:54:53 GMT"
+    },
+    "ok": true,
+    "releaseSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+    "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90"
+  },
+  "Yaris": {
+    "at": "2026-12-11T08:54:54.817431+00:00",
+    "url": "https://avtocena.com/api/catalog/search?market=europe&make=Toyota&model=Yaris+Cross&yearFrom=2026&yearTo=2026&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&page=1&pageSize=48",
+    "durationMs": 6161,
+    "sha256": "1f2017361815a02df284fb1a3a35cbef70429fa763862f801dbe5f4697fd160c",
+    "httpStatus": 200,
+    "headers": {
+      "Date": "Fri, 11 Dec 2026 08:54:53 GMT"
+    },
+    "ok": true,
+    "generationId": "gen_europe_48250285356_1",
+    "total": 125,
+    "pageSize": 48,
+    "pageLength": 48,
+    "items": [
+      {
+        "id": "055be2faa31ceb527c5b1adc",
+        "make": "Toyota",
+        "model": "Yaris Cross",
+        "year": 2026,
+        "engineCc": 1490,
+        "powerHp": 131,
+        "fuel": "hybrid",
+        "drive": "",
+        "sellerPriceRub": 2639487,
+        "sourcePrice": 28990,
+        "totalRub": null,
+        "deliveryCity": "Владивосток",
+        "priceMode": "fixed",
+        "calculationStatus": "needs_data",
+        "catalogPricingMode": "seller",
+        "status": "active",
+        "preview": {}
+      },
+      {
+        "id": "ce838e07d08dde310aeef400",
+        "make": "Toyota",
+        "model": "Yaris Cross",
+        "year": 2026,
+        "engineCc": 1490,
+        "powerHp": 131,
+        "fuel": "hybrid",
+        "drive": "",
+        "sellerPriceRub": 2407314,
+        "sourcePrice": 26440,
+        "totalRub": null,
+        "deliveryCity": "Владивосток",
+        "priceMode": "fixed",
+        "calculationStatus": "needs_data",
+        "catalogPricingMode": "seller",
+        "status": "active",
+        "preview": {
+          "totalRub": 4246020,
+          "deliveryCity": ""
+        }
+      },
+      {
+        "id": "a9f9b2275f8f66a1cc5a3d1c",
+        "make": "Toyota",
+        "model": "Yaris Cross",
+        "year": 2026,
+        "engineCc": 1490,
+        "powerHp": 131,
+        "fuel": "hybrid",
+        "drive": "",
+        "sellerPriceRub": 2448104,
+        "sourcePrice": 26888,
+        "totalRub": null,
+        "deliveryCity": "Владивосток",
+        "priceMode": "fixed",
+        "calculationStatus": "needs_data",
+        "catalogPricingMode": "seller",
+        "status": "active",
+        "preview": {}
+      },
+      {
+        "id": "7bdb7f2b63fd60351c1d80dd",
+        "make": "Toyota",
+        "model": "Yaris Cross",
+        "year": 2026,
+        "engineCc": 1490,
+        "powerHp": 131,
+        "fuel": "hybrid",
+        "drive": "",
+        "sellerPriceRub": 3361773,
+        "sourcePrice": 36923,
+        "totalRub": null,
+        "deliveryCity": "Владивосток",
+        "priceMode": "fixed",
+        "calculationStatus": "needs_data",
+        "catalogPricingMode": "seller",
+        "status": "active",
+        "preview": {}
+      }
+    ]
+  },
+  "Fiat": {
+    "at": "2026-12-11T08:54:53.870786+00:00",
+    "url": "https://avtocena.com/api/catalog/search?market=europe&make=Fiat&model=500X&yearFrom=2023&yearTo=2023&mileageFrom=99000&mileageTo=99000&page=1&pageSize=24",
+    "durationMs": 5214,
+    "sha256": "37ada4f5a98dbff39af7c6d6191219a6338aedfa19c6494da64dbaa517622de6",
+    "httpStatus": 200,
+    "headers": {
+      "Date": "Fri, 11 Dec 2026 08:54:53 GMT"
+    },
+    "ok": true,
+    "generationId": "gen_europe_48250285356_1",
+    "total": 0,
+    "pageSize": 24,
+    "pageLength": 0,
+    "items": []
+  }
+}

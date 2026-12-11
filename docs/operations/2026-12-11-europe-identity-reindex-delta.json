@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "kind": "europe-identity-controller-delta",
+  "basis": "cddc6f7bd98af961d2687be4f07283dd05940c94",
+  "runtimeSha": "aaad59472559e961875024ec9aab81b98e5f7365",
+  "tree": "42a050911b623036c3391f1f3f05a37370a12665",
+  "files": [
+    {
+      "path": ".github/operations/catalog-next/europe-identity-plan.json",
+      "beforeSha256": null,
+      "beforeBlob": null,
+      "afterSha256": "6e136f51a254344b86e2fe6343ac09c91f2309e5e3e47f7848d9a394618d476d",
+      "afterMode": "100644"
+    },
+    {
+      "path": ".github/workflows/catalog-next-europe-identity.yml",
+      "beforeSha256": null,
+      "beforeBlob": null,
+      "afterSha256": "d096ff54e30869709dfbbe48f37c63daa6b1bc834810a9ad136a061dda7d023b",
+      "afterMode": "100644"
+    },
+    {
+      "path": "scripts/catalog-next/europe-cycle-entry.mjs",
+      "beforeSha256": "a8f34efeadba9d886b9f462dcb6a30245bf6480f043e8bdee71e892f83aaa019",
+      "beforeBlob": "69473e672fb9c86adc03070f3a9eebcd276b151f",
+      "afterSha256": "fc7877ee0d699cd9ead3c167b17f43f0ec72a0a7ba617938d74a9589098ca417",
+      "afterMode": "100644"
+    },
+    {
+      "path": "scripts/catalog-next/europe-identity-entry.mjs",
+      "beforeSha256": null,
+      "beforeBlob": null,
+      "afterSha256": "416d2b1d03770b90798bf62e091bff44be8306791df467ca33c639bb6a85913c",
+      "afterMode": "100644"
+    },
+    {
+      "path": "scripts/catalog-next/europe-state.mjs",
+      "beforeSha256": "1b8ddda42c960ad0aa0bdd790c3842de6f0362664570fb062ed7d9537b2293a9",
+      "beforeBlob": "35473f6517fac57363b20c722fca93d4e5e54adb",
+      "afterSha256": "3c4bd5770f7a9a1bd14049161fd52731d2230828f13e935ac79938490a559f29",
+      "afterMode": "100644"
+    },
+    {
+      "path": "tests/catalog-next-europe-identity-activation.test.mjs",
+      "beforeSha256": null,
+      "beforeBlob": null,
+      "afterSha256": "0acc0f53f9713002cf0cea5368b6ea5e1b983944e53a09775a5f3c028d6b5a60",
+      "afterMode": "100644"
+    }
+  ],
+  "sparseOffline": {
+    "cases": 9,
+    "failures": 0,
+    "tapSha256": "ae85b7c2b73d11ca832b8fd974f60f57264833bb8439e1aa7028da6bdfc1dbfa"
+  },
+  "stateFixtures": {
+    "cases": 14,
+    "failures": 0
+  },
+  "activated": false
+}

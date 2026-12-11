@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "europe-identity-activation-v1",
+  "market": "europe",
+  "runtimeSha": "aaad59472559e961875024ec9aab81b98e5f7365",
+  "runtimeTree": "42a050911b623036c3391f1f3f05a37370a12665",
+  "retainedRuntime": "acb8861739661b24cd4134d060091f9f2ee80191",
+  "parent": {
+    "generationId": "gen_europe_48250285356_1",
+    "manifestSha256": "1633bfe5f03944632e4fa320552924c1bcbc5491ed0046ee1e5606c0cc7c86ff",
+    "sourceObservedAt": "2026-12-09T06:38:31.106Z",
+    "pricingAsOf": "2026-12-09T07:17:32.992Z",
+    "sourceRoot": "catalog/market-rebuild/v1/europe/runs/48237367830/1/source/",
+    "sourceReceiptSha256": "c077af51cb5a0d95d8709c3eed080acffcc7efe6df0d0623579a59275d13fa7e",
+    "runtimeSha": "d507e2cf1b5821d47497023e79150a45ea57a8af",
+    "owner": {
+      "runId": "48250285356",
+      "attempt": "1",
+      "revision": "e0efeafb0c5d4a0a24d3cc8bcb9d732ff03363eb"
+    }
+  },
+  "rows": 107121,
+  "archiveFiles": 13,
+  "archiveBytes": 6123886033
+}
