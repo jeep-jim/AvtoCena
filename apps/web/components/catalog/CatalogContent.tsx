@@ -1,3 +1,4 @@
+import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
 import {GeorgiaCatalog} from './GeorgiaCatalog';
 import {omitLegacyChinaAggregate,withChinaAggregateAuthority} from '@/lib/catalog/china-public-aggregate';
@@ -224,7 +225,10 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   }
   const green = (!dealer||dealer.markets.includes("japan")) ? await greenRead : null;
   const greenSelection = showGreen ? green : null;
-  const greenItems = (greenSelection?.items || []).map(publicGreenOffer);
+  const [greenItems,...groupItems]=await attachCatalogPreviewGroups([
+    (greenSelection?.items || []).map(publicGreenOffer),...groupedMarkets.map(group=>group.items),
+  ]);
+  groupedMarkets=groupedMarkets.map((group,index)=>({...group,items:groupItems[index]}));
   const greenTotal = greenSelection?.total || 0;
   if (showGreen && green) {
     facets={...facets};

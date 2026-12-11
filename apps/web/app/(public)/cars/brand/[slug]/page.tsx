@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {Suspense} from 'react';
 import {BrandPreviewProvider,BrandPreviewUpdate} from '@/components/catalog/BrandPreviewContext';
 import {AjesRail,readAjesRailData} from '@/components/catalog/AjesRail';
@@ -17,7 +18,7 @@ import { readBrandModelDirectory } from "@/lib/catalog/model-directory";
 import { isRenderablePublicCatalogOffer } from "@/lib/catalog/offer-quality";
 import { CATALOG_MARKET_LABELS, PUBLIC_CATALOG_MARKETS } from "@/lib/catalog/runtime-config";
 import { readCatalogBrandModelCounts, searchOffers } from "@/lib/catalog/storage";
-import type { CatalogMarket } from "@/lib/catalog/types";
+import type { CatalogMarket, PublicVehicleOffer } from "@/lib/catalog/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -104,7 +105,7 @@ async function BrandMarketOffers({market,make}:{market:CatalogMarket;make:string
     return <><BrandPreviewUpdate rows={result.items.flatMap((offer:any)=>{const url=offer.images?.[0]?.url;return url?[{model:offer.model,url}]:[];})}/><AjesRail market={sourceMarket} params={{make}} prepared={Promise.resolve(result)}/></>;
   }
   const result=await searchOffers({market,make,pageSize:12,sort:'updatedAt'});
-  const offers=result.items.filter(offer=>isRenderablePublicCatalogOffer(offer));
+  const offers=await attachCatalogSavedPreviews<PublicVehicleOffer>(result.items.filter(offer=>isRenderablePublicCatalogOffer(offer)));
   if(!offers.length)return null;
   return <section>
     <BrandPreviewUpdate rows={offers.flatMap(offer=>{const url=offer.images?.[0]?.url;return url?[{model:offer.model,url}]:[];})}/>

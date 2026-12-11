@@ -1,49 +1,130 @@
 "use client";
-import {subscribePublicRates} from "../../lib/catalog/public-rates-client";
 import {useEffect,useState} from "react";
-import type {SavedCalculationPreview} from "../../lib/catalog/saved-calculation-preview";
-type Value={market:string;sourceGroup:string;preview:SavedCalculationPreview}|null;
-const listeners=new Map<string,Set<(value:Value)=>void>>();
-const known=new Map<string,{value:Value;at:number}>();
-const queued=new Set<string>();
+import {subscribePublicRates} from "../../lib/catalog/public-rates-client";
+import {isAjesJapanOffer} from "../../lib/catalog/japan-source-power";
+import {isCatalogSavedPreview,type SavedCalculationPreview} from "../../lib/catalog/saved-calculation-preview";
+import {preparedChinaCardContext,preparedEuropeCardContext,preparedGeorgiaCardContext,preparedGreenCardContext,preparedKoreaCardContext,preparedUaeCardContext} from "../../lib/catalog/offer-url";
+import {ENCYCLOPEDIA_UPDATED_KEY} from "../encyclopedia/updates";
+
+type Value={market:string;sourceGroup:string;preparedCut?:string;preview:SavedCalculationPreview}|null;
+type RequestGroup={id:string;scope:string;listeners:Set<(value:Value)=>void>;revision:number};
+const groups=new Map<string,RequestGroup>();
+const queued=new Set<RequestGroup>();
+const savedEvent="avtocena:calculation-saved";
+// CatalogLoadMore can restore this tab's old React nodes for 30 minutes.
+// Keep only public IDs, never a price that could survive a generation change.
+const recentSaves=new Map<string,number>();
 let stopRates:(()=>void)|undefined;
 let rateKey="";
 let timer:ReturnType<typeof setTimeout>|undefined;
-function queue(id:string){queued.add(id);if(!timer)timer=setTimeout(flush,0);}
+function queue(group:RequestGroup){
+ group.revision++;
+ queued.add(group);
+ if(!timer)timer=setTimeout(flush,0);
+}
 async function flush(){
- timer=undefined;const ids=[...queued];queued.clear();
- for(let start=0;start<ids.length;start+=50){
-  const batch=ids.slice(start,start+50);
-  try{
-   const response=await fetch(`/api/catalog/saved-previews?ids=${encodeURIComponent(batch.join(","))}`,{cache:"no-store",signal:AbortSignal.timeout(15000)});
-   if(!response.ok)continue;
-   const data=await response.json();
-   for(const id of batch){if(!Object.prototype.hasOwnProperty.call(data.previews||{},id))continue;
-    const value=data.previews[id] as Value;known.set(id,{value,at:Date.now()});
-    for(const listener of listeners.get(id)||[])listener(value);
-   }
-   while(known.size>300)known.delete(known.keys().next().value!);
-  }catch{/* Keep the server-rendered calculation on a temporary network error. */}
+ timer=undefined;
+ const batches=new Map<string,RequestGroup[]>();
+ for(const group of queued){
+  if(!group.listeners.size)continue;
+  const batch=batches.get(group.scope)||[];
+  batch.push(group);
+  batches.set(group.scope,batch);
+ }
+ queued.clear();
+ for(const [scope,groups] of batches){
+  for(let start=0;start<groups.length;start+=50){
+   const batch=groups.slice(start,start+50).map(group=>({group,revision:group.revision}));
+   const ids=batch.map(({group})=>group.id);
+   try{
+    const response=await fetch(`/api/catalog/saved-previews?${scope}ids=${encodeURIComponent(ids.join(","))}`,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if(!response.ok)continue;
+    const data=await response.json();
+    for(const {group,revision} of batch){
+     if(group.revision!==revision || !Object.hasOwn(data.previews||{},group.id))continue;
+     for(const listener of group.listeners)listener(data.previews[group.id]);
+    }
+   }catch{/* Keep the server-rendered calculation on a temporary network error. */}
+  }
  }
 }
-export function invalidateSavedCalculationPreviews(){known.clear();refresh();}
-function refresh(){for(const id of listeners.keys())queue(id);}
-export function useSavedCalculationPreview(offer:any):SavedCalculationPreview|undefined {
- const [value,setValue]=useState<SavedCalculationPreview|undefined>(offer.savedCalculationPreview);
+
+function refreshLegacy(){for(const group of groups.values())if(!group.scope)queue(group);}
+function refresh(){for(const group of groups.values())queue(group);}
+export function invalidateSavedCalculationPreviews(offerId?:string){
+ if(!offerId){refresh();return;}
+ recentSaves.delete(offerId);
+ recentSaves.set(offerId,Date.now());
+ while(recentSaves.size>300)recentSaves.delete(recentSaves.keys().next().value!);
+ for(const group of groups.values())if(group.id===offerId)queue(group);
+ // A separate tab may show the same item, including a partial save which
+ // removed its previous quote. Do not put edit data or the ID into storage.
+ try{localStorage.setItem(savedEvent,String(Date.now()));}catch{}
+}
+function savedInAnotherTab(event:StorageEvent){
+ if(event.key===ENCYCLOPEDIA_UPDATED_KEY||event.key===savedEvent)refresh();
+}
+function refreshOnReturn(event:PageTransitionEvent){
+ if(event.persisted)refresh();
+}
+
+export function useSavedCalculationPreview(offer:any,catalogCard=false):SavedCalculationPreview|undefined {
+ const {id,market}=offer;
+ const green=preparedGreenCardContext(offer);
+ const selection=green || preparedGeorgiaCardContext(offer) || preparedChinaCardContext(offer)
+  || preparedEuropeCardContext(offer) || preparedKoreaCardContext(offer) || preparedUaeCardContext(offer);
+ const cut=selection?.generationId;
+ // A prepared public projection omits the private supplier ID. Its public
+ // group is the selected market except for the separate Japanese stock lane.
+ const source=cut?(green?"green":market):offer.sourceId||offer.sourceGroup||(isAjesJapanOffer(offer)?"ajes_japan_feed":"");
+ const scope=cut?`mode=catalog&market=${encodeURIComponent(market)}&preparedCut=${encodeURIComponent(cut)}&`:"";
+ const key=scope+id;
+ // Immutable related-offer feeds intentionally omit the editable overlay.
+ // Only such rows and a failed server read need a first client-side batch.
+ const pending=offer.catalogSavedPreviewPending===true||Boolean(cut&&catalogCard&&offer.catalogSavedPreview===undefined);
+ const initial=cut && isCatalogSavedPreview(offer.catalogSavedPreview)?offer.catalogSavedPreview:offer.savedCalculationPreview;
+ const [update,setUpdate]=useState<{owner:object;preview?:SavedCalculationPreview}>();
  useEffect(()=>{
-  if(!offer.id||offer.preparedGreenSelection?.version===1||offer.preparedGeorgiaSelection?.version===1)return;
+  // Legacy prepared snapshots, including pinned favourites, cannot be
+  // refreshed through an unscoped ID-only lookup.
+  if(!id||!market||(cut&&!catalogCard))return;
   const receive=(entry:Value)=>{
-   if(!entry){setValue(undefined);return;}
-   const source=offer.sourceId||offer.sourceGroup;
-   if(entry.market===offer.market && (!source||source===entry.sourceGroup))setValue(entry.preview);
+   if(entry!==null){
+    if(entry?.market!==market||(source&&entry.sourceGroup!==source)||entry.preparedCut!==cut)return;
+    if(cut&&!isCatalogSavedPreview(entry.preview))return;
+   }
+   setUpdate({owner:offer,preview:entry===null?(cut?offer.savedCalculationPreview:undefined):entry.preview});
   };
-  if(!listeners.size){stopRates=subscribePublicRates(rates=>{const key=JSON.stringify(rates.map(r=>[r.currency,r.effectiveRate,r.rateDate]));if(rateKey&&key!==rateKey)refresh();rateKey=key;});window.addEventListener("focus",refresh);window.addEventListener("avtocena:calculation-saved",refresh);}
-  const set=listeners.get(offer.id)||new Set();set.add(receive);listeners.set(offer.id,set);
-  const cached=known.get(offer.id);
-  if(cached && Date.now()-cached.at<30000)receive(cached.value);else queue(offer.id);
-  return()=>{set.delete(receive);if(!set.size)listeners.delete(offer.id);
-   if(!listeners.size){stopRates?.();stopRates=undefined;window.removeEventListener("focus",refresh);window.removeEventListener("avtocena:calculation-saved",refresh);}
+  if(!groups.size){
+   window.addEventListener("focus",refresh);
+   window.addEventListener("pageshow",refreshOnReturn);
+   window.addEventListener("storage",savedInAnotherTab);
+   window.addEventListener(savedEvent,refresh);
+  }
+  const group:RequestGroup=groups.get(key)||{id,scope,listeners:new Set(),revision:0};
+  group.listeners.add(receive);
+  groups.set(key,group);
+  // Prepared rows already include the current quote or its explicit absence.
+  // Never re-read them on hydration, scroll, or a live currency update.
+  if(!cut){
+   stopRates??=subscribePublicRates(rates=>{
+    const key=JSON.stringify(rates.map(r=>[r.currency,r.effectiveRate,r.rateDate]));
+    if(rateKey&&key!==rateKey)refreshLegacy();
+    rateKey=key;
+   });
+  }
+  if(!cut||pending||Date.now()-(recentSaves.get(id)||0)<30*60_000)queue(group);
+  return()=>{
+   group.listeners.delete(receive);
+   if(!group.listeners.size){groups.delete(key);queued.delete(group);}
+   if(stopRates&&![...groups.values()].some(group=>!group.scope)){stopRates();stopRates=undefined;}
+   if(!groups.size){
+    window.removeEventListener("focus",refresh);
+    window.removeEventListener("pageshow",refreshOnReturn);
+    window.removeEventListener("storage",savedInAnotherTab);
+    window.removeEventListener(savedEvent,refresh);
+   }
   };
- },[offer.id,offer.market,offer.sourceId,offer.sourceGroup]);
- return value;
+ },[key,id,market,source,scope,cut,catalogCard,pending,offer]);
+ return update?.owner===offer?update.preview:initial;
 }

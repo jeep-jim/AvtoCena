@@ -78,6 +78,7 @@ async function homeFixture(t:any){
   '@/components/dealers/SpecialRail':'export const SpecialRail="SpecialRail";',
   '@/components/catalog/JapanRailFrame':'export const JapanRailLoading="JapanRailLoading";',
   '@/components/catalog/AjesRail':'export const AjesRail="AjesRail";export const readAjesRailData=async()=>{throw Error("unexpected eager Japan rail")};',
+  '@/lib/catalog/catalog-saved-previews':'export const attachCatalogPreviewGroups=async groups=>groups;',
   '@/lib/catalog/search-metadata':'export const WEBSITE_SCHEMA={name:"АвтоЦена"};',
   '@/components/dealers/DealerCitySync':'export const DealerCitySync="DealerCitySync";',
   '@/lib/dealers/showcase-store':'export const readShowcase=async()=>null;',

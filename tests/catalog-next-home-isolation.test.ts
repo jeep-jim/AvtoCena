@@ -196,6 +196,7 @@ test('home API keeps native and accepted foreign records if only retained repric
   total:15,independentChina:true,countIncomplete:false,unavailableMarkets:[]};
  const value={snapshot,repricing:[] as any[]};(globalThis as any)[key]=value;
  const mocks:Record<string,string>={
+  '@/lib/catalog/catalog-saved-previews':'export const attachCatalogSavedPreviews=async rows=>rows;',
   'next/server':'export const NextResponse={json:(value,options={})=>new Response(JSON.stringify(value),options)};',
   '@/lib/catalog/storage':`export const readHomeCatalogSnapshot=async()=>globalThis.${key}.snapshot;export const searchOffers=async()=>{throw Error('unexpected recovery')};`,
   '@/lib/catalog/live-business-pricing':`export const applyActiveBusinessPricingBatch=async rows=>{globalThis.${key}.repricing=rows;throw Error('foreign settings unavailable')};`,
@@ -226,6 +227,7 @@ test('homepage SSR survives the Green Corner pricing rejection in its shared Pro
  const savedGreen={id:'green-ready',market:'japan',totalRub:2345678,calculationSnapshot:{rate:0.56}};
  const value={china,savedGreen,priced:[] as any[]};(globalThis as any)[key]=value;
  const mocks:Record<string,string>={
+  '@/lib/catalog/catalog-saved-previews':'export const attachCatalogPreviewGroups=async groups=>groups;',
   'react':'export const Suspense="Suspense";',
   'react/jsx-runtime':'export const jsx=(type,props)=>({type,props});export const jsxs=jsx;export const Fragment="Fragment";',
   'next/headers':'export const cookies=async()=>({get:()=>undefined});',
