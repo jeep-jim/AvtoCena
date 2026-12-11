@@ -1,3 +1,4 @@
+import {isCatalogAwdProfile} from './catalog-brand-model-awd-code-scope.mjs';
 import {isCatalogBrandModelProfile} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRailProfile} from './catalog-rail-code-scope.mjs';
 import {isEuropeLocalProfile,EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,europeLocalRetainedServingPlan,europeLocalServingHistory} from './europe-code-family.mjs';
@@ -13,8 +14,9 @@ export function unwrapEuropeServingPlan(publishedPlan){
     ||JSON.stringify(publishedPlan.encyclopedia)!==JSON.stringify(predecessor.encyclopedia))
     throw Error('europe_continuity_serving_plan_binding');
   const history=europeLocalServingHistory(publishedPlan);
-  if(history.length===2||history.length===3||isCatalogRailProfile(publishedPlan)&&history.length===4
-    ||isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
+  if(isCatalogAwdProfile(publishedPlan)&&history.length===6
+    ||history.length===2||history.length===3||isCatalogRailProfile(publishedPlan)&&history.length===4
+    ||!isCatalogAwdProfile(publishedPlan)&&isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
     const inherited=unwrapEuropeServingPlan(predecessor);
     return {servingCodePlan:inherited.servingCodePlan,europeServingCodePlan:publishedPlan,europeServingPlans:history};
   }

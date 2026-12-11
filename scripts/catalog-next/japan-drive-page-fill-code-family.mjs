@@ -1,3 +1,4 @@
+import * as awd from './catalog-brand-model-awd-code-scope.mjs';
 import * as rail from './catalog-rail-code-scope.mjs';
 import * as brandModel from './catalog-brand-model-code-scope.mjs';
 import * as recovery from './catalog-recovery-code-scope.mjs';
@@ -7,5 +8,5 @@ import * as original from './japan-drive-page-fill-code-scope.mjs';
 import * as combined from './japan-drive-page-fill-europe-code-scope.mjs';
 import * as search from './europe-model-search-code-scope.mjs';
 export const isJapanDrivePageFillProfile=plan=>brandModel.isCatalogBrandModelProfile(plan)||rail.isCatalogRailProfile(plan)||recovery.isCatalogRecoveryProfile(plan)||speed.isEuropeModelSearchSpeedProfile(plan)||original.isJapanDrivePageFillProfile(plan)||combined.isJapanDrivePageFillEuropeProfile(plan)||search.isEuropeModelSearchProfile(plan);
-export const japanDrivePageFillFamilyExactSourceProof=plan=>brandModel.catalogBrandModelIdentity(plan)?brandModel.CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF:rail.catalogRailIdentity(plan)?rail.CATALOG_RAIL_EXACT_SOURCE_PROOF:recovery.catalogRecoveryIdentity(plan)?recovery.CATALOG_RECOVERY_EXACT_SOURCE_PROOF:speed.europeModelSearchSpeedIdentity(plan)?speed.EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF:search.europeModelSearchIdentity(plan)?search.EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF:combined.japanDrivePageFillEuropeIdentity(plan)
+export const japanDrivePageFillFamilyExactSourceProof=plan=>awd.catalogAwdIdentity(plan)?awd.CATALOG_AWD_EXACT_SOURCE_PROOF:brandModel.catalogBrandModelIdentity(plan)?brandModel.CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF:rail.catalogRailIdentity(plan)?rail.CATALOG_RAIL_EXACT_SOURCE_PROOF:recovery.catalogRecoveryIdentity(plan)?recovery.CATALOG_RECOVERY_EXACT_SOURCE_PROOF:speed.europeModelSearchSpeedIdentity(plan)?speed.EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF:search.europeModelSearchIdentity(plan)?search.EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF:combined.japanDrivePageFillEuropeIdentity(plan)
   ?combined.JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF:original.JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF;

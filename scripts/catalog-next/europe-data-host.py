@@ -30,6 +30,7 @@ EUROPE_MODEL_SEARCH_RUNTIME = "bd4dd6dd48fa4fc7525f5f2c8952320eb67394a6"
 CATALOG_RECOVERY_RUNTIME = '4f8010b44e0f49dc1baa23ea083b2b37a5ce0b60'
 CATALOG_RAIL_RUNTIME = '54ae09a7a3a28375d9c8b2afee478f041974799b'
 CATALOG_BRAND_MODEL_RUNTIME = 'd6829545060101a69b6fa49aa456016ce28e9026'
+CATALOG_AWD_RUNTIME = 'f6f9a6098abf43a4896e44dc0340d960220abfb3'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
@@ -286,10 +287,13 @@ class Session:
             brand_model_successor = rail_successor + (CATALOG_BRAND_MODEL_RUNTIME,)
             catalog_brand_model = isinstance(CATALOG_BRAND_MODEL_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_BRAND_MODEL_RUNTIME) \
                 and CATALOG_BRAND_MODEL_RUNTIME != '0' * 40 and params['runtimeShas'] == list(brand_model_successor)
+            awd_successor = brand_model_successor + (CATALOG_AWD_RUNTIME,)
+            catalog_awd = isinstance(CATALOG_AWD_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_AWD_RUNTIME) \
+                and CATALOG_AWD_RUNTIME != '0' * 40 and CATALOG_AWD_RUNTIME not in brand_model_successor and params['runtimeShas'] == list(awd_successor)
             speed_successor = historical + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
             model_search_speed = isinstance(EUROPE_MODEL_SEARCH_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_SPEED_RUNTIME) \
                 and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
-            allowed = brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            allowed = awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

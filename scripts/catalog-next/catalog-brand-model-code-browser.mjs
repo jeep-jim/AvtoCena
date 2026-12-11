@@ -1,3 +1,4 @@
+import {brandModelSourceProof} from './catalog-brand-model-code-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -18,7 +19,7 @@ export function catalogBrandModelFixtureProofPassed(value,plan){
  return isCatalogBrandModelProfile(plan)&&object(value)&&same(Object.keys(value).sort(),proofKeys)
   &&value.version===1&&value.kind==='catalog-brand-model-fixtures-v1'&&value.passed===true
   &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
-  &&value.reviewedManifestSha256===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.manifestSha256
+  &&value.reviewedManifestSha256===brandModelSourceProof(plan).manifestSha256
   &&value.railCases===20&&same(value.railViewports,widths)
   &&digest(value.railReportSha256)
   &&sameRecord(value.sourceHashes,CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES);
@@ -59,7 +60,7 @@ export async function readCatalogBrandModelFixtures({runtimeRoot,plan}){
  const rail=await read('artifacts/catalog-brand-rail/results.json',128*1024);
  need(catalogBrandModelRailReportPassed(JSON.parse(rail),plan),'rail_report');
  const proof={version:1,kind:'catalog-brand-model-fixtures-v1',runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
-  reviewedManifestSha256:CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.manifestSha256,passed:true,railCases:20,railViewports:widths,
+  reviewedManifestSha256:brandModelSourceProof(plan).manifestSha256,passed:true,railCases:20,railViewports:widths,
   railReportSha256:hash(rail),sourceHashes:CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES};
  need(catalogBrandModelFixtureProofPassed(proof,plan),'proof');return Object.freeze(proof);
 }

@@ -1,3 +1,5 @@
+import {catalogAwdBindingReady,CATALOG_AWD_RUNTIME} from './catalog-brand-model-awd-code-scope.mjs';
+import {brandModelSourceProof} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
 import {isCatalogBrandModelProfile,catalogBrandModelBindingReady,CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF} from './catalog-brand-model-code-scope.mjs';
 import {isCatalogRecoveryProfile,catalogRecoveryBindingReady,CATALOG_RECOVERY_EXACT_SOURCE_PROOF} from './catalog-recovery-code-scope.mjs';
@@ -17,7 +19,7 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...names].sort());
 const need=(value,code)=>{if(!value)throw Error('japan_drive_page_fill_europe_browser_'+code);};
 const profile=plan=>isCatalogBrandModelProfile(plan)||isCatalogRailProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan);
-const source=plan=>isCatalogBrandModelProfile(plan)?CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF:isCatalogRailProfile(plan)?CATALOG_RAIL_EXACT_SOURCE_PROOF:isCatalogRecoveryProfile(plan)?CATALOG_RECOVERY_EXACT_SOURCE_PROOF:isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF:isEuropeModelSearchProfile(plan)?EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF:JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF;
+const source=plan=>isCatalogBrandModelProfile(plan)?brandModelSourceProof(plan):isCatalogRailProfile(plan)?CATALOG_RAIL_EXACT_SOURCE_PROOF:isCatalogRecoveryProfile(plan)?CATALOG_RECOVERY_EXACT_SOURCE_PROOF:isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF:isEuropeModelSearchProfile(plan)?EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF:JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF;
 const suites=Object.freeze([
   ['japanSharedLinksFixtures',readJapanSharedLinksFixtures,japanSharedLinksFixtureProofPassed],
   ['japanDriveFixtures',readJapanDriveFixtures,japanDriveFixtureProofPassed],
@@ -46,7 +48,7 @@ export function japanDrivePageFillEuropeLiveEvidencePassed(details,binding){
     const successor=europeModelSearchBindingReady()&&binding?.runtimeSha===EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.runtimeSha;
     const recoverySuccessor=catalogRecoveryBindingReady()&&binding?.runtimeSha===CATALOG_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha;
     const speedSuccessor=europeModelSearchSpeedBindingReady()&&binding?.runtimeSha===EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF.runtimeSha;
-    const brandModelSuccessor=(catalogBrandModelBindingReady()&&binding?.runtimeSha===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha||catalogRailBindingReady()&&binding?.runtimeSha===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha);
+    const brandModelSuccessor=(catalogAwdBindingReady()&&binding?.runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&binding?.runtimeSha===CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha||catalogRailBindingReady()&&binding?.runtimeSha===CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha);
     if(!retained&&!successor&&!speedSuccessor&&!recoverySuccessor&&!brandModelSuccessor)return false;
     return [['japanSharedLinks',japanSharedLinksLiveAcceptancePassed],['japanDrive',japanDriveLiveAcceptancePassed]].every(([name,validate])=>{
       const encoded=details?.[name+'Report'];
