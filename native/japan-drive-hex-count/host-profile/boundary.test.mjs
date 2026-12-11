@@ -202,7 +202,7 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('WHERE CASE normalization diagnostic cannot publish an admitted total from any source response',async()=>{
+test('WHERE CASE with HEX grouping diagnostic cannot publish an admitted total from any source response',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
@@ -216,13 +216,14 @@ test('WHERE CASE normalization diagnostic cannot publish an admitted total from 
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-where-case-normalization-diagnostic-v1');
- assert.equal(plan.sql,`select count(*),priv from stats where ${plan.sourceWhere} and (case when upper(trim(ifnull(priv,''))) in ('4WD','AWD','4X4') then 1 else 0 end)=1 group by priv limit 500`);
+ assert.equal(plan.proof.predicateVersion,'japan-drive-where-case-hex-group-diagnostic-v1');
+ assert.equal(plan.sql,`select count(*),hex(priv) from stats where ${plan.sourceWhere} and (case when upper(trim(ifnull(priv,''))) in ('4WD','AWD','4X4') then 1 else 0 end)=1 group by hex(priv) limit 500`);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bcase\b/gi)?.length,1);
+ assert.equal(plan.sql.match(/\bhex\(priv\)/gi)?.length,2);
  assert.equal(plan.sql.match(/\bupper\(trim\(ifnull\(priv,''\)\)\)/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:hex|min|max|binary|if|as|cast|rollup|concat|concat_ws|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.doesNotMatch(plan.sql,/\b(?:min|max|binary|if|as|cast|rollup|concat|concat_ws|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
  assert.ok(Buffer.byteLength(plan.sql)<4096);
