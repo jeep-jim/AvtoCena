@@ -5,7 +5,7 @@ export const KOREA_REG_GENERATION_FILES = Object.freeze([
   'GENERATION.json','details.sqlite','query.sqlite','reports.sqlite',
   'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json',
   'DISPOSITIONS.ndjson','RUNTIME_CONTEXT.json','SOURCE.json',
-  'korea-market.json','editorial.json','exchange-rates.json','encyclopedia.json',
+  'korea-market.json','editorial.json','exchange-rates.json','encyclopedia.json','management-knowledge.json',
 ]);
 const need = (v,c) => { if (!v) throw Error('korea_storage_' + c); };
 export function koreaObjectKey(key) {

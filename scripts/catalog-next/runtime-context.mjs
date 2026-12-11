@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {calculationVersion} from '../catalog-calculation-version.mjs';
 import {signRawGcS3Request} from '../lib/catalog-raw-gc-s3.mjs';
+import {MANAGEMENT_CONTEXT_PATH,MANAGEMENT_CONTEXT_LIMIT,projectManagementKnowledge,optionalManagementRuntimeFiles} from './runtime-management-context.mjs';
 
 const exec = promisify(execFile);
 const MiB = 1024 ** 2, SHA = /^[a-f0-9]{64}$/, REV = /^[a-f0-9]{40}$/;
@@ -16,15 +17,17 @@ const mutable = Object.freeze({
   'markets/markets.json': 2 * MiB,
   'fees/exchange-rates.json': 2 * MiB,
   'catalog-editorial/current.json': 8 * MiB,
+  [MANAGEMENT_CONTEXT_PATH]: MANAGEMENT_CONTEXT_LIMIT,
   'catalog/china-cny-prices/current.json': 64 * MiB,
 });
-const optional = new Set(['catalog-editorial/current.json', 'catalog/china-cny-prices/current.json']);
+const optional = new Set([MANAGEMENT_CONTEXT_PATH, 'catalog-editorial/current.json', 'catalog/china-cny-prices/current.json']);
 const runtimeFiles = Object.freeze([
   'apps/web/lib/data.ts', 'apps/web/lib/business-settings.ts', 'apps/web/lib/effective-market-settings.ts',
   'apps/web/lib/catalog/rates.ts', 'apps/web/lib/catalog/customs-pricing.ts',
   'apps/web/lib/catalog/live-business-pricing.ts', 'apps/web/lib/catalog/market-logistics.ts',
   'apps/web/lib/catalog/city-delivery.ts', 'apps/web/lib/catalog/estimated-market-config.ts',
   'apps/web/lib/catalog/editorial.ts', 'apps/web/lib/catalog/editorial-specifications.ts',
+  'apps/web/lib/catalog/management-knowledge.ts',
   'apps/web/lib/catalog/china-cny-price.ts', 'apps/web/lib/encyclopedia/calculation-index.ts',
 ]);
 const sourcePaths = ['apps/web/lib', 'packages', 'data', 'scripts', 'package.json', 'package-lock.json',
@@ -139,7 +142,7 @@ function selectAnchors(value) {
   need(object(value) && value.version === 1 && object(value.entries), 'anchors_shape');
   return {body: value, effective: value};
 }
-function project(objects) {
+function project(objects,managementEnabled) {
   const market = selectChinaMarket(objects.get('markets/markets.json')?.value);
   const editorial = selectChinaEditorial(objects.get('catalog-editorial/current.json')?.value ?? null);
   const currencies = requiredCurrencies(editorial.body);
@@ -147,6 +150,7 @@ function project(objects) {
     ['markets/markets.json', market],
     ['fees/exchange-rates.json', selectRates(objects.get('fees/exchange-rates.json')?.value, currencies)],
     ['catalog-editorial/current.json', editorial],
+    ...(managementEnabled ? [[MANAGEMENT_CONTEXT_PATH, projectManagementKnowledge(objects.get(MANAGEMENT_CONTEXT_PATH)?.value)]] : []),
     ['catalog/china-cny-prices/current.json', selectAnchors(objects.get('catalog/china-cny-prices/current.json')?.value ?? null)],
   ])};
 }
@@ -180,8 +184,10 @@ export async function materializeChinaRuntimeContext({runtimeRoot, runtimeSha, e
     await git(['diff', '--quiet', '--no-ext-diff', 'HEAD', '--', ...sourcePaths]);
   };
   await assertRuntime();
+  const managementRuntimeFiles = await optionalManagementRuntimeFiles(git,runtimeSha);
+  const managementEnabled = managementRuntimeFiles.length > 0;
   const runtimeInputs = [];
-  for (const file of runtimeFiles) {
+  for (const file of [...runtimeFiles.filter(file => managementEnabled || !file.endsWith('/management-knowledge.ts')),...managementRuntimeFiles]) {
     const bytes = await git(['show', runtimeSha + ':' + file]);
     need(bytes.length > 0 && bytes.length <= MiB, 'runtime_reader_missing');
     runtimeInputs.push({file, sha256: hash(bytes)});
@@ -214,14 +220,14 @@ export async function materializeChinaRuntimeContext({runtimeRoot, runtimeSha, e
     'encyclopedia_index');
   const readMutable = async () => {
     const result = new Map();
-    for (const key of Object.keys(mutable)) {
+    for (const key of Object.keys(mutable).filter(key => managementEnabled || key !== MANAGEMENT_CONTEXT_PATH)) {
       const value = await read('GET', key);
       need(value !== null || optional.has(key), 'required_object_missing'); result.set(key, value);
     }
     return result;
   };
-  const before = await readMutable(), first = project(before);
-  const after = await readMutable(), second = project(after);
+  const before = await readMutable(), first = project(before,managementEnabled);
+  const after = await readMutable(), second = project(after,managementEnabled);
   for (const [key, value] of first.data)
     need(digest(value.effective) === digest(second.data.get(key).effective), 'china_inputs_changed');
   need(sameMeta(bindingHead, await read('HEAD', bindingKey)) && sameMeta(indexHead, await read('HEAD', indexKey)),

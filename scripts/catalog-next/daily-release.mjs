@@ -1,3 +1,4 @@
+import {chinaPreparationTransitionPassed} from './management-preparation-runtime.mjs';
 import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';
 import {readCatalogBrandModelFixtures,catalogBrandModelFixtureProofPassed} from './catalog-brand-model-code-browser.mjs';
 import {isCatalogRecoveryProfile,checkedCatalogRecoveryAcceptedPredecessor} from './catalog-recovery-code-scope.mjs';
@@ -280,7 +281,7 @@ export function checkedChinaCodePreflight(value, previous, runtimeSha, {includeM
 /** Production SSH adapter for data-only updates of the already accepted image.
  * Test substitutions are in-process capabilities, never workflow inputs/env.
  * The first-release controller is neither imported nor modified. */
-export function createChinaDailyRelease({root, servingRoot, pricingPlan, servingPlan, controllerSha, runnerTemp,
+export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparationPlan = pricingPlan, servingPlan, controllerSha, runnerTemp,
   environment = process.env, capabilities = {}, onProgress = () => {}}) {
   const defaults = {verifyCompatibility: verifyServingCompatibility, verifyBaselines: verifyFrozenSpeedBaselines,
     verifyCodeCompatibility: verifyChinaPhotoCodeRuntime,
@@ -342,9 +343,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan, serving
         && candidate.pricingRuntimeSha === pricingPlan.runtimeSha, 'code_plan');
       const checked = await use.verifyCodeCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
       need(checked.frozenHttpOracleReusable === true && checked.retainedRuntime === prior.current.runtimeSha, 'code_scope');
-    } else need(candidate.runtimeSha === prior.current.runtimeSha && candidate.imageId === prior.current.imageId
-        && candidate.pricingRuntimeSha === prior.current.pricingRuntimeSha && candidate.runtimeSha === servingPlan.runtimeSha
-        && candidate.pricingRuntimeSha === pricingPlan.runtimeSha && candidate.generationId !== prior.current.generationId, 'retained_image');
+    } else need(candidate.runtimeSha === servingPlan.runtimeSha
+      && chinaPreparationTransitionPassed(prior.current,candidate,preparationPlan),'retained_image');
     const guard = async () => { await assertAuthority(); await use.checkControl(); };
     if(codeUpdate&&isCatalogBrandModelProfile(servingPlan))checkedCatalogBrandModelAcceptedPredecessor(prior.current);
     else if(codeUpdate&&isCatalogRecoveryProfile(servingPlan))checkedCatalogRecoveryAcceptedPredecessor(prior.current);

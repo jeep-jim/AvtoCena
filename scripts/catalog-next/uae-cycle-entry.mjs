@@ -1,3 +1,4 @@
+import {selectManagementPreparationPlan,isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import {uaeFreightPlan,uaeRepriceNeeded,UAE_FREIGHT_PRICING} from './uae-logistics-reprice.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -115,7 +116,7 @@ async function restoreCandidate({reference,storage,temporary}) {
 
 export async function runUaeCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyUaeInvocation({root,environment,finalize});
-  const {plan,servingRuntimeShas} = await readUaePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
+  const {plan,servingCodePlan,servingRuntimeShas} = await readUaePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
   let pricingPlan = plan;
   const report = {version:1,kind:'uae-cycle-report-v1',market:'uae',minimumYear:null,intervalHours:48,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
@@ -124,7 +125,7 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
   let servingRuntimeSha = plan.runtimeSha;
   const hostPlan = () => ({...plan,runtimeSha:servingRuntimeSha});
   const checkFreight = async reference => {
-    if (reference.runtimeSha !== UAE_FREIGHT_PRICING) return;
+    if (reference.runtimeSha !== UAE_FREIGHT_PRICING && !isManagementPreparationRuntime(reference.runtimeSha)) return;
     const {verifyUaePublishedLogistics} = await import('./uae-local-live.mjs');
     report.publicLogistics = await verifyUaePublishedLogistics({...pair(reference),pricingRuntimeSha:reference.runtimeSha,
       pricingAsOf:reference.pricingAsOf,ledger:report.logistics});
@@ -142,7 +143,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       const observed = await session.call('observe',uaeServingObservationParameters(servingRuntimeShas));
       servingRuntimeSha = checkedUaeServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
-      pricingPlan = uaeFreightPlan(plan,servingRuntimeShas,servingRuntimeSha);
+      pricingPlan = selectManagementPreparationPlan(uaeFreightPlan(plan,servingRuntimeShas,servingRuntimeSha),
+        servingCodePlan,servingRuntimeSha);
       report.runtimeSha = report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }

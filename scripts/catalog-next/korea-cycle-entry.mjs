@@ -1,3 +1,4 @@
+import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -116,8 +117,8 @@ async function restoreCandidate({reference,storage,temporary}) {
 
 export async function runKoreaCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyKoreaInvocation({root,environment,finalize});
-  const {plan,servingRuntimeShas} = await readKoreaPlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
-  const runtimeRoot = path.join(temporary,'korea-runtime-' + plan.runtimeSha);
+  const {plan,servingCodePlan,servingRuntimeShas} = await readKoreaPlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
+  let pricingPlan = plan;
   const report = {version:1,kind:'korea-cycle-report-v1',market:'korea',minimumYear:2015,intervalHours:48,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createKoreaRegStorage({environment});
@@ -136,7 +137,8 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       const observed = await session.call('observe',koreaServingObservationParameters(servingRuntimeShas));
       servingRuntimeSha = checkedKoreaServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
-      report.pricingRuntimeSha = plan.runtimeSha;
+      pricingPlan = selectManagementPreparationPlan(plan,servingCodePlan,servingRuntimeSha);
+      report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }
     let replacement;
@@ -225,7 +227,8 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
-      const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
+      const runtimeRoot = path.join(temporary,'korea-runtime-' + pricingPlan.runtimeSha);
+      const prepared = await prepareKoreaGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
         // This reviewed archived source is one-time bootstrap input. A normal
         // 48-hour refresh always collects a new source under its own run.
         sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,

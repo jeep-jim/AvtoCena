@@ -1,3 +1,4 @@
+import {chinaPreparationReferenceCompatible} from './management-preparation-runtime.mjs';
 import {randomBytes} from 'node:crypto';
 import {prepareChinaGeneration} from './prepare-generation.mjs';
 import {chinaGenerationRoot} from './generation-storage.mjs';
@@ -284,7 +285,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     const current = expected.accepted.value?.current;
     need(current, 'accepted_source_required');
     validateChinaGenerationReference(current, {requireAccepted: true});
-    need(current.pricingRuntimeSha === plan.runtimeSha, 'pricing_runtime_changed');
+    need(chinaPreparationReferenceCompatible(current,plan),'pricing_runtime_changed');
     await resumeRetention();
     if (trigger === 'schedule' && !chinaDailyIsDue(current, at())) {
       const remembered = report.retentionResume;

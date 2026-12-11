@@ -1,3 +1,4 @@
+import {chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -144,7 +145,8 @@ function checkedCurrent(view, plans) {
   const current = validateChinaGenerationReference(view.accepted.value.current, {requireAccepted: true});
   if (view.accepted.value.rollback) validateChinaGenerationReference(view.accepted.value.rollback, {requireAccepted: true});
   const servingPlan = selectChinaDailyServingPlan(plans, current.runtimeSha);
-  need(current.pricingRuntimeSha === plans.pricingPlan.runtimeSha && servingPlan.pricingRuntimeSha === plans.pricingPlan.runtimeSha, 'plans');
+  need(chinaAcceptedPreparationReference(current,plans.pricingPlan)
+    && servingPlan.pricingRuntimeSha === plans.pricingPlan.runtimeSha,'plans');
   return {current, servingPlan};
 }
 export function summarizeChinaRetention(value) {

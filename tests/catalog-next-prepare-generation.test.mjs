@@ -8,6 +8,7 @@ import {normalizeAutoApiChe168} from '../apps/web/lib/catalog/auto-api-che168.ts
 import {refreshChinaSource, openLocalRefreshedChinaSource} from '../scripts/catalog-next/refresh-china-source.mjs';
 import {savePrivateChinaGeneration, restorePrivateChinaGeneration} from '../scripts/catalog-next/private-generation.mjs';
 import {chinaGenerationRoot, CHINA_GENERATION_FILES} from '../scripts/catalog-next/generation-storage.mjs';
+import {MANAGEMENT_CONTEXT_PATH, MANAGEMENT_ARCHIVE_FILE} from '../scripts/catalog-next/runtime-management-context.mjs';
 import {selectChinaPreparationSource, restoreChinaPreparationSource, prepareChinaGeneration}
   from '../scripts/catalog-next/prepare-generation.mjs';
 
@@ -174,7 +175,11 @@ async function orchestration(f, overrides = {}) {
         const filename = path.join(data, name); await fs.mkdir(path.dirname(filename), {recursive: true});
         await fs.writeFile(filename, JSON.stringify({fixture: 'fresh-context', name}));
       }
-      const receipt = {runtimeSha, encyclopedia: {indexSha256: '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'}};
+      const management = Buffer.from(JSON.stringify({version: 1, revision: 'fresh-context', models: {}}));
+      const managementPath = path.join(data, MANAGEMENT_CONTEXT_PATH);
+      await fs.mkdir(path.dirname(managementPath), {recursive: true}); await fs.writeFile(managementPath, management);
+      const receipt = {runtimeSha, files: [{file: 'data/' + MANAGEMENT_CONTEXT_PATH, bytes: management.length,
+        sha256: hash(management)}], encyclopedia: {indexSha256: '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'}};
       const receiptPath = path.join(outputDirectory, 'RUNTIME_CONTEXT.json');
       await fs.writeFile(receiptPath, JSON.stringify(receipt));
       return {receipt, receiptSha256: digest(receipt), paths: {directory: outputDirectory, data, receipt: receiptPath}};
@@ -248,6 +253,10 @@ test('a later cycle refreshes the accepted cursor and rebuilds fresh context/pri
   assert.equal(nextSource.manifest.source.cursor, 102);
   assert.equal(nextSource.lineage.inputPrivateReceiptSha256, f.saved.receiptSha256);
   assert.equal(restored.receipt.files.length, CHINA_GENERATION_FILES.length);
+  const management = restored.receipt.files.find(row => row.name === MANAGEMENT_ARCHIVE_FILE);
+  const context = JSON.parse(await fs.readFile(path.join(run.contextCalls[0], 'RUNTIME_CONTEXT.json')));
+  const pin = context.files.find(row => row.file === 'data/' + MANAGEMENT_CONTEXT_PATH);
+  assert.equal(management.sha256, pin.sha256); assert.equal(management.bytes, pin.bytes);
   await assert.rejects(fs.stat(path.join(path.dirname(run.contextCalls[0]), 'saved-source')), {code: 'ENOENT'});
 });
 

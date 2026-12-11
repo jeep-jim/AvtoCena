@@ -58,9 +58,18 @@ for old producers and selects the new producer only after observing the reviewed
 application runtime. It retains the exact management snapshot in the private
 generation archive. Historical accepted-generation pricing lineage is unchanged.
 
-That controller patch is not yet published. Current generation query membership
-and numeric indexes are not rewritten by ordinary page reads. Future prepared
-generations incorporate learned parameters and each recipient's own quote.
+The 36-file future preparation controller patch is published with this update.
+Its reviewed manifest SHA256 is
+`7fbb3a3f4b5f863015ddac9b6b22d2d48dfad8901a9eee6c649f9d97e440f6fc`;
+publication payload SHA256 is
+`2351fd93625b428bc1a400cf8a3a13ef38f003e2eb391e247c083cf0500eb161`.
+The actual fee27 source proof, 81 scoped cases and the final eight host transition
+cases passed. Required combined CI and application activation are still pending.
+Before the reviewed runtime is observed, old producers and descriptors remain.
+This push changes no feed marker or schedule and does not itself run a feed.
+Current generation query membership and numeric indexes are not rewritten by
+ordinary page reads. Future prepared generations incorporate learned parameters
+and each recipient's own quote.
 
 ## Japan AWD task remains separate
 
@@ -76,3 +85,11 @@ report SHA256: `94705afc382bde3acb3310cd670ec2071371b473f719bd585b1e983c9527037f
 Separate small normalized-WHERE/HEX observations accepted their limited forms,
 so the full result does not establish a general supplier outage or a particular
 SQL-function fault. A successful complete membership/count proof is still needed.
+
+## Additional identity report
+
+The owner supplied a Europe home-rail card labelled `Other`: year 2023,
+99,000 km, 1248 cc, 95 hp. Its saved source identity and normalizer path are under
+investigation. No make/model has been inferred from the photograph, and no
+identity repair is included in the 39-file knowledge native or 36-file future
+controller package.

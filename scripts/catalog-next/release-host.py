@@ -8192,6 +8192,18 @@ def accepted_reference_receipt(reference):
     return receipt, raw
 
 
+def management_preparation_transition(plan, reference):
+    # A data update may adopt this exact reviewed producer only after the same
+    # serving image is already accepted. Historical code plans stay unchanged.
+    proof = JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF
+    return JAPAN_DRIVE_COMPLETE_MODE == 'knowledge-only' and japan_drive_complete_release_binding_ready() \
+        and plan.get('runtimeSha') == reference.get('runtimeSha') == JAPAN_DRIVE_COMPLETE_RUNTIME \
+        and plan.get('runtimeTree') == proof['runtimeTree'] \
+        and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256'] \
+        and plan.get('pricingRuntimeSha') == JAPAN_DRIVE_COMPLETE_RUNTIME \
+        and reference.get('pricingRuntimeSha') in (JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN['pricingRuntimeSha'], JAPAN_DRIVE_COMPLETE_RUNTIME)
+
+
 def accepted_predecessor(plan):
     """Authenticate the exact supplied state observation against its retained
     host receipt. Local receipt and mounted-generation checks happen at start."""
@@ -8216,7 +8228,8 @@ def accepted_predecessor(plan):
         need(plan.get('runtimeSha') != reference.get('runtimeSha') and plan.get('imageId') != reference.get('imageId') and
              all(plan.get(left) == reference.get(right) for left, right in bindings.items()), 'code_only_identity')
     else:
-        need(all(plan.get(key) == reference.get(key) for key in ('runtimeSha', 'pricingRuntimeSha', 'imageId')) and
+        need(all(plan.get(key) == reference.get(key) for key in ('runtimeSha', 'imageId')) and
+             (plan.get('pricingRuntimeSha') == reference.get('pricingRuntimeSha') or management_preparation_transition(plan, reference)) and
              plan.get('generationId') != reference.get('generationId'), 'data_only_identity')
     return reference, receipt, raw
 

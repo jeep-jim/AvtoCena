@@ -1,3 +1,4 @@
+import {verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import {restorePrivateChinaSource} from './restore-private-source.mjs';
 import {chinaSourceOutputRoot, PRIVATE_SOURCE_FILES} from './private-source-output.mjs';
 import {createPrivateChinaStorage} from './private-storage.mjs';
 import {materializeChinaRuntimeContext, createChinaRuntimeReader} from './runtime-context.mjs';
+import {managementArchiveInputs} from './runtime-management-context.mjs';
 import {createPrivateChinaGenerationStorage, chinaGenerationRoot} from './generation-storage.mjs';
 import {savePrivateChinaGeneration, restorePrivateChinaGeneration} from './private-generation.mjs';
 import {validateChinaGenerationReference} from './china-state.mjs';
@@ -92,6 +94,7 @@ export async function restoreChinaPreparationSource({plan, sourceSelection, stor
 }
 
 function runtimeProof(runtimeRoot, plan) {
+  if (Object.hasOwn(plan,'preparationBinding')) return verifyManagementPreparationCheckout(runtimeRoot,plan);
   const git = args => execFileSync('git', ['--no-optional-locks', ...args], {cwd: runtimeRoot, encoding: 'utf8', maxBuffer: 32 * 1024 ** 2, stdio: ['ignore', 'pipe', 'pipe']});
   need(/^[a-f0-9]{40}$/.test(plan.runtimeSha ?? '') && /^[a-f0-9]{40}$/.test(plan.runtimeTree ?? '') &&
     plan.retainedRuntime === '56d6b94fea70457e0ce2b0820596da9972846b90', 'runtime_plan');
@@ -248,10 +251,13 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       'exchange-rates.json': path.join(context.paths.data, 'fees/exchange-rates.json'),
       'editorial.json': path.join(context.paths.data, 'catalog-editorial/current.json'),
       'cny-anchors.json': path.join(context.paths.data, 'catalog/china-cny-prices/current.json')});
+    const managementArchive = await managementArchiveInputs(context);
+    Object.assign(files, managementArchive.files);
     const durable = await step('save_complete_private_generation', () => savePrivateChinaGeneration({storage: generationStorage,
       owner, files, binding: {market: 'china', generationId, runtimeSha: plan.runtimeSha,
         sourceDescriptorSha256: refreshed.descriptorSha256, generationManifestSha256: pricing.generationManifestSha256},
       onProgress, assertAuthority: () => checkControl()}));
+    managementArchive.verify(durable.receipt);
     report.privateGeneration = {owner, receiptSha256: durable.receiptSha256, totalBytes: durable.receipt.totalBytes,
       storedBytes: durable.receipt.storedBytes, generationId, generationManifestSha256: pricing.generationManifestSha256,
       sourceDescriptorSha256: refreshed.descriptorSha256};

@@ -1,3 +1,4 @@
+import {isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -130,7 +131,7 @@ async function freightDetail(get,car,city,generationId,freight,domestic) {
  * also answer pinned queries. Bind the public rates to the active manifest. */
 export async function verifyUaePublishedLogistics({generationId,manifestSha256,pricingRuntimeSha,pricingAsOf,
   ledger,fetcher=globalThis.fetch}) {
-  if(pricingRuntimeSha!==FREIGHT_WORKER)return null;
+  if(pricingRuntimeSha!==FREIGHT_WORKER&&!isManagementPreparationRuntime(pricingRuntimeSha))return null;
   const target=checkedUaeLocalTarget({generationId,manifestSha256});
   const signal=AbortSignal.timeout(90000);
   let requests=0;

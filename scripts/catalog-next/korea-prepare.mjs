@@ -1,3 +1,4 @@
+import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import {isJapanDriveCompleteProfile,japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile,catalogAwdBindingReady,CATALOG_AWD_EXACT_SOURCE_PROOF} from './catalog-brand-model-awd-code-scope.mjs';
@@ -35,6 +36,7 @@ import {validateKoreaCompleteSourceReference,restoreKoreaCompleteSource} from '.
 import {safeKoreaImmutableDiagnostic} from './korea-immutable-write.mjs';
 import {isKoreaSourceReadFailureCode} from './korea-cycle-recovery.mjs';
 import {materializeKoreaRuntimeContext,createKoreaRuntimeReader} from './korea-runtime-context.mjs';
+import {managementArchiveInputs} from './runtime-management-context.mjs';
 import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {savePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {isKoreaLocalProfile,verifyKoreaLocalReviewedSource,verifyKoreaLocalPricingProjection} from './korea-local-code-scope.mjs';
@@ -261,8 +263,10 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   }
-  if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd:directory,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
-  return {directory,plan,codePlan};
+  const preparation = await checkoutManagementPreparation({git,runnerTemp,plan,servingPlan:publishedServingCodePlan});
+  for (const cwd of [directory,...(preparation ? [preparation.directory] : [])])
+    if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
+  return {directory,plan,codePlan,preparation};
 }
 
 export async function sealKoreaFile(filename) {
@@ -282,6 +286,7 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
   let recoveryScope = 'source';
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'korea' && plan.minimumYear === 2015,'arguments');
+    if (Object.hasOwn(plan,'preparationBinding')) await verifyManagementPreparationCheckout(runtimeRoot,plan);
     let identity = createKoreaSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:KOREA_SOURCE_SCOPE});
     const directory = path.join(runnerTemp,'korea-work-' + owner.runId + '-' + owner.attempt);
     try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
@@ -376,10 +381,13 @@ export async function prepareKoreaGeneration({root,runtimeRoot,runnerTemp,plan,o
     for (const [name,contextPath] of [['korea-market.json','markets/markets.json'],['exchange-rates.json','fees/exchange-rates.json'],
       ['editorial.json','catalog-editorial/current.json'],['encyclopedia.json','knowledge/encyclopedia/calculation-v1.json']])
       files[name] = path.join(context.paths.data,contextPath);
+    const managementArchive = await managementArchiveInputs(context);
+    Object.assign(files,managementArchive.files);
     const sourceDescriptor = await sealKoreaFile(files['SOURCE.json']);
     const saved = await savePrivateKoreaGeneration({storage:createPrivateKoreaGenerationStorage({owner,storage}),owner,files,
       binding:{market:'korea',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
         generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress,deadlineAt});
+    managementArchive.verify(saved.receipt);
     const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
       pricingAsOf:manifest.pricingAsOf,sourceRoot:koreaSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
       receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};

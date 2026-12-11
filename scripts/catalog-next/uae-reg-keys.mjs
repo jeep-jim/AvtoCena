@@ -5,7 +5,7 @@ export const UAE_REG_GENERATION_FILES = Object.freeze([
   'GENERATION.json','details.sqlite','query.sqlite',
   'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json',
   'DISPOSITIONS.ndjson','RUNTIME_CONTEXT.json','SOURCE.json',
-  'uae-market.json','editorial.json','exchange-rates.json','encyclopedia.json',
+  'uae-market.json','editorial.json','exchange-rates.json','encyclopedia.json','management-knowledge.json',
 ]);
 const need = (v,c) => { if (!v) throw Error('uae_storage_' + c); };
 export function uaeObjectKey(key) {

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {readSealedManagementContext} from './runtime-management-context.mjs';
 import {createUaeRuntimePricingAdapter} from './uae-runtime-pricing-adapter.mjs';
 import {openUaeSourceDisk} from './uae-source-disk.mjs';
 import {openUaeSavedSource} from './uae-intake.mjs';
@@ -28,6 +29,7 @@ try {
     const value = await fs.readFile(path.join(config.contextDirectory,file.file));
     need(value.length === file.bytes && hash(value) === file.sha256,'context_file');
   }
+  const management = await readSealedManagementContext(config.contextDirectory,receipt);
   const runtimeImport = relative => import(pathToFileURL(path.join(config.runtimeRoot,relative)).href);
   phase = 'source';
   const local = await openUaeSourceDisk({filename:config.sourceInput,expectedSha256:config.sourceInputSha256});
@@ -45,7 +47,7 @@ try {
   let blockedRequests = 0;
   globalThis.fetch = async () => { blockedRequests++; throw Error('uae_pricing_unexpected_network'); };
   phase = 'prepare';
-  const prepareOffers = await createUaeRuntimePricingAdapter({runtimeRoot:config.runtimeRoot,fxBatch,editorial,encyclopedia});
+  const prepareOffers = await createUaeRuntimePricingAdapter({runtimeRoot:config.runtimeRoot,fxBatch,editorial,encyclopedia,management});
   const prepared = await withCatalogFxBatch(fxBatch,() => withCatalogEditorialSnapshot(editorial,() =>
     buildUaeGeneration({source,context:{receipt,receiptSha256:config.contextReceiptSha256},fxBatch,
       semanticModels:semantics.models,generationId:config.generationId,outputDirectory:config.outputDirectory,

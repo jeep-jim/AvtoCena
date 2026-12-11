@@ -17,7 +17,7 @@ const raw = value => Buffer.from(JSON.stringify(value));
 const readerFiles = ['data.ts', 'business-settings.ts', 'effective-market-settings.ts',
   'catalog/rates.ts', 'catalog/customs-pricing.ts', 'catalog/live-business-pricing.ts',
   'catalog/market-logistics.ts', 'catalog/city-delivery.ts', 'catalog/estimated-market-config.ts',
-  'catalog/editorial.ts', 'catalog/editorial-specifications.ts', 'catalog/china-cny-price.ts',
+  'catalog/editorial.ts', 'catalog/editorial-specifications.ts', 'catalog/china-cny-price.ts', 'catalog/management-knowledge.ts', 'catalog/management-calculation.ts',
   'encyclopedia/calculation-index.ts', 'catalog/shared-budget-prices.ts'];
 
 async function fixture(t) {
@@ -76,7 +76,7 @@ async function fixture(t) {
 
 const absent = async p => assert.rejects(fs.access(p), error => error.code === 'ENOENT');
 
-test('captures complete China manual values and exact bound encyclopedia in five private files without evaluating foreign markets', async t => {
+test('captures complete China manual values and exact bound encyclopedia in six private files without evaluating foreign markets', async t => {
   const f = await fixture(t), result = await materializeChinaRuntimeContext(f.options);
   const read = async name => JSON.parse(await fs.readFile(path.join(result.paths.data, name), 'utf8'));
   assert.deepEqual(await read('markets/markets.json'), [f.china]);
@@ -85,7 +85,7 @@ test('captures complete China manual values and exact bound encyclopedia in five
   assert.equal((await read('fees/exchange-rates.json')).rates.find(row => row.currency === 'CNY').nominal, 10);
   assert.deepEqual(await read('catalog/china-cny-prices/current.json'), f.objects.get('catalog/china-cny-prices/current.json'));
   assert.equal((await read('knowledge/encyclopedia/calculation-v1.json')).digest, f.options.encyclopedia.expectedIndexDigest);
-  assert.equal(result.receipt.files.length, 5);
+  assert.equal(result.receipt.files.length, 6);
   assert.equal(result.receipt.runtimeSha, f.runtimeSha);
   assert.notEqual(result.receipt.runtimeSha, result.receipt.encyclopedia.bindingReleaseSha, 'Candidate source is not confused with the installed encyclopedia binding');
   assert.equal(result.receipt.storageWrites, 0); assert.equal(result.receipt.supplierRequests, 0);
@@ -157,6 +157,7 @@ test('optional absent records have explicit empty local defaults and cannot hide
   const result = await materializeChinaRuntimeContext(f.options);
   const edits = JSON.parse(await fs.readFile(path.join(result.paths.data, 'catalog-editorial/current.json'), 'utf8'));
   assert.deepEqual(edits, {revision: '0', entries: {}});
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(result.paths.data,'knowledge/management-vehicle-parameters/v1/current.json'),'utf8')),{version:1,revision:'0',models:{}});
   assert.deepEqual(result.receipt.currencies, ['CNY', 'EUR', 'USD', 'RUB']);
   await fs.rm(f.outputDirectory, {recursive: true});
   f.beforeRead(({method, key, count}) => {

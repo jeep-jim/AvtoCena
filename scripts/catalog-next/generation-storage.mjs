@@ -8,7 +8,7 @@ export const CHINA_GENERATION_FILES = Object.freeze([
   'DISPOSITIONS.ndjson', 'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'GENERATION.json',
   'RECONCILIATION.json', 'RUNTIME_CONTEXT.json', 'SOURCE.json', 'china-market.json',
   'cny-anchors.json', 'details.sqlite', 'editorial.json', 'exchange-rates.json',
-  'query.sqlite', 'source.sqlite',
+  'query.sqlite', 'source.sqlite', 'management-knowledge.json',
 ]);
 const hash = value => createHash('sha256').update(value).digest('hex');
 const need = (value, code) => assert(value, 'china_generation_storage_' + code);

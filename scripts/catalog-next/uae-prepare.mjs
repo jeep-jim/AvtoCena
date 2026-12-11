@@ -1,3 +1,4 @@
+import {checkoutManagementPreparation,verifyManagementPreparationCheckout,isManagementPreparationPlan} from './management-preparation-runtime.mjs';
 import {isJapanDriveCompleteProfile,japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogRailProfile,catalogRailBindingReady,CATALOG_RAIL_EXACT_SOURCE_PROOF} from './catalog-rail-code-scope.mjs';
@@ -36,6 +37,7 @@ import {validateUaeCompleteSourceReference,restoreUaeCompleteSource} from './uae
 import {safeUaeImmutableDiagnostic} from './uae-immutable-write.mjs';
 import {isUaeSourceReadFailureCode} from './uae-cycle-recovery.mjs';
 import {materializeUaeRuntimeContext,createUaeRuntimeReader} from './uae-runtime-context.mjs';
+import {managementArchiveInputs} from './runtime-management-context.mjs';
 import {createPrivateUaeGenerationStorage} from './uae-private-storage.mjs';
 import {savePrivateUaeGeneration} from './uae-private-generation.mjs';
 import {isUaeLocalProfile,verifyUaeLocalReviewedSource,verifyUaeLocalPricingProjection} from './uae-local-code-scope.mjs';
@@ -259,9 +261,11 @@ export async function checkoutUaeRuntime({root,runnerTemp,install = true}) {
     directories.push(target);
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
   }
+  const preparation = await checkoutManagementPreparation({git,runnerTemp,plan,servingPlan:publishedServingCodePlan});
+  if (preparation) directories.push(preparation.directory);
   if (install) for (const cwd of directories) await execute('npm',['ci','--no-audit','--no-fund'],
     {cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
-  return {directory,plan,codePlan};
+  return {directory,plan,codePlan,preparation};
 }
 
 export async function sealUaeFile(filename) {
@@ -281,6 +285,7 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
   let recoveryScope = 'source';
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'uae' && plan.minimumYear === null,'arguments');
+    if (Object.hasOwn(plan,'preparationBinding')) await verifyManagementPreparationCheckout(runtimeRoot,plan);
     let identity = createUaeSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:UAE_SOURCE_SCOPE});
     const directory = path.join(runnerTemp,'uae-work-' + owner.runId + '-' + owner.attempt);
     try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
@@ -379,14 +384,18 @@ export async function prepareUaeGeneration({root,runtimeRoot,runnerTemp,plan,own
     for (const [name,contextPath] of [['uae-market.json','markets/markets.json'],['exchange-rates.json','fees/exchange-rates.json'],
       ['editorial.json','catalog-editorial/current.json'],['encyclopedia.json','knowledge/encyclopedia/calculation-v1.json']])
       files[name] = path.join(context.paths.data,contextPath);
+    const managementArchive = await managementArchiveInputs(context);
+    Object.assign(files,managementArchive.files);
     if (repriceCurrent !== undefined) need(manifest.sourceObservedAt === repriceCurrent.sourceObservedAt
       && manifest.source?.receiptSha256 === repriceCurrent.sourceReceiptSha256
       && manifest.source?.sourceRoot === repriceCurrent.sourceRoot,'repricing_source');
-    const logistics = plan.runtimeSha === UAE_FREIGHT_PRICING ? await verifyUaeFreightLedger({files,manifest}) : undefined;
+    const logistics = plan.runtimeSha === UAE_FREIGHT_PRICING || isManagementPreparationPlan(plan)
+      ? await verifyUaeFreightLedger({files,manifest}) : undefined;
     const sourceDescriptor = await sealUaeFile(files['SOURCE.json']);
     const saved = await savePrivateUaeGeneration({storage:createPrivateUaeGenerationStorage({owner,storage}),owner,files,
       binding:{market:'uae',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
         generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress,deadlineAt});
+    managementArchive.verify(saved.receipt);
     const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
       pricingAsOf:manifest.pricingAsOf,sourceRoot:uaeSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
       receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};

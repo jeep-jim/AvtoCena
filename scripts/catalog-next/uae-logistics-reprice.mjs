@@ -1,3 +1,4 @@
+import {isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
@@ -75,7 +76,8 @@ export async function acceptedUaeArchive({current,storage,assertEnabled,deadline
 export async function verifyUaeFreightLedger({files,manifest}) {
   const fx = JSON.parse(await readFile(files['FX_RECEIPT.json'],'utf8'));
   const usd = fx.receipt?.rates?.USD;
-  need(manifest.pricingRuntimeSha === UAE_FREIGHT_PRICING && fx.receipt?.market === 'uae'
+  need((manifest.pricingRuntimeSha === UAE_FREIGHT_PRICING || isManagementPreparationRuntime(manifest.pricingRuntimeSha))
+    && fx.receipt?.market === 'uae'
     && fx.receiptSha256 === manifest.pricingReceiptSha256 && sha(JSON.stringify(fx.receipt)) === fx.receiptSha256
     && ['cbr','cbr_live'].includes(usd?.rateSource) && Number.isFinite(usd?.effectiveRate) && usd.effectiveRate > 0,'fx');
   const expectedRub = Math.round(4000 * usd.effectiveRate);

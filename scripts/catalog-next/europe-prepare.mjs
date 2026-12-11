@@ -1,3 +1,4 @@
+import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,japanDriveCompleteBindingReady,verifyJapanDriveCompletePricingProjection} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,JAPAN_DRIVE_SPEED_RETAINED_SERVING_PLAN,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF,japanDriveSpeedBindingReady,verifyJapanDriveSpeedPricingProjection} from './japan-drive-speed-code-scope.mjs';
 import {isCatalogAwdProfile,CATALOG_AWD_RETAINED_SERVING_PLAN,CATALOG_AWD_EXACT_SOURCE_PROOF,catalogAwdBindingReady,verifyCatalogAwdPricingProjection} from './catalog-brand-model-awd-code-scope.mjs';
@@ -25,6 +26,7 @@ import {validateEuropeCompleteSourceReference,restoreEuropeCompleteSource} from 
 import {safeEuropeImmutableDiagnostic} from './europe-immutable-write.mjs';
 import {isEuropeSourceReadFailureCode} from './europe-cycle-recovery.mjs';
 import {materializeEuropeRuntimeContext,createEuropeRuntimeReader} from './europe-runtime-context.mjs';
+import {managementArchiveInputs} from './runtime-management-context.mjs';
 import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs';
 import {savePrivateEuropeGeneration} from './europe-private-generation.mjs';
 import {isEuropeLocalProfile,verifyEuropeLocalReviewedSource,verifyEuropeLocalPricingProjection} from './europe-local-code-scope.mjs';
@@ -188,8 +190,10 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
   }
   need(String(await git(['rev-parse','HEAD'])).trim() === plan.runtimeSha,'pricing_runtime_changed');
   await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
-  if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd:directory,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
-  return {directory,plan,codePlan};
+  const preparation = await checkoutManagementPreparation({git,runnerTemp,plan,servingPlan:servingCodePlan});
+  for (const cwd of [directory,...(preparation ? [preparation.directory] : [])])
+    if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
+  return {directory,plan,codePlan,preparation};
 }
 
 export async function sealEuropeFile(filename) {
@@ -209,6 +213,7 @@ export async function prepareEuropeGeneration({root,runtimeRoot,runnerTemp,plan,
   let recoveryScope = 'source';
   try {
     need(typeof assertAuthority === 'function' && plan.market === 'europe' && plan.minimumYear === null,'arguments');
+    if (Object.hasOwn(plan,'preparationBinding')) await verifyManagementPreparationCheckout(runtimeRoot,plan);
     let identity = createEuropeSourceIdentity({runId:owner.runId,attempt:owner.attempt,producerSha:owner.revision,scope:EUROPE_SOURCE_SCOPE});
     const directory = path.join(runnerTemp,'europe-work-' + owner.runId + '-' + owner.attempt);
     try { await fs.mkdir(directory,{mode:0o700}); } catch (error) { if (error?.code !== 'EEXIST') throw error; }
@@ -303,10 +308,13 @@ export async function prepareEuropeGeneration({root,runtimeRoot,runnerTemp,plan,
     for (const [name,contextPath] of [['europe-market.json','markets/markets.json'],['exchange-rates.json','fees/exchange-rates.json'],
       ['editorial.json','catalog-editorial/current.json'],['encyclopedia.json','knowledge/encyclopedia/calculation-v1.json']])
       files[name] = path.join(context.paths.data,contextPath);
+    const managementArchive = await managementArchiveInputs(context);
+    Object.assign(files,managementArchive.files);
     const sourceDescriptor = await sealEuropeFile(files['SOURCE.json']);
     const saved = await savePrivateEuropeGeneration({storage:createPrivateEuropeGenerationStorage({owner,storage}),owner,files,
       binding:{market:'europe',generationId,runtimeSha:plan.runtimeSha,sourceDescriptorSha256:sourceDescriptor.sha256,
         generationManifestSha256:result.manifestSha256},assertAuthority:assertEnabled,onProgress,deadlineAt});
+    managementArchive.verify(saved.receipt);
     const reference = {generationId,manifestSha256:result.manifestSha256,sourceObservedAt:manifest.sourceObservedAt,
       pricingAsOf:manifest.pricingAsOf,sourceRoot:europeSourceRoot(identity),sourceReceiptSha256:summary.completeSha256,
       receiptSha256:saved.receiptSha256,runtimeSha:plan.runtimeSha,owner};

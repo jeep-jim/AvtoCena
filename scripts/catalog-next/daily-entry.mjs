@@ -1,3 +1,4 @@
+import {managementPreparationPlan,selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,europeLocalServingHistory,isEuropeLocalProfile} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
 import {isJapanDriveCountProfile,JAPAN_DRIVE_COUNT_RETAINED_SERVING_PLAN} from './japan-drive-count-code-scope.mjs';
@@ -24,7 +25,7 @@ import {fileURLToPath} from 'node:url';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility} from './serving-compatibility.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference, inspectChinaPublicationState} from './china-state.mjs';
-import {createChinaDailyRelease} from './daily-release.mjs';
+import {createChinaDailyRelease,checkedChinaDailyReleaseHealth} from './daily-release.mjs';
 import {runChinaDailyCycle} from './daily-controller.mjs';
 import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
@@ -231,7 +232,7 @@ export async function readChinaDailyPlans(root = ROOT) {
       && [plan.runtimeSha, plan.runtimeTree, plan.retainedRuntime].every(value => SHA.test(value ?? ''))
       && plan.pricingRuntimeSha === pricingPlan.runtimeSha && plan.pricingRuntimeTree === pricingPlan.runtimeTree)
     && new Set(servingPlans.map(plan => plan.runtimeSha)).size === servingPlans.length, 'plans');
-  return {pricingPlan, servingPlan, servingPlans};
+  return {pricingPlan, servingPlan, servingPlans,preparationPlan:managementPreparationPlan(pricingPlan,latestCodePlan)};
 }
 
 /** State selects a reviewed plan, never an unreviewed checkout revision. Both
@@ -247,28 +248,32 @@ const servingDirectoryName = (planSet, plan) => plan === planSet.servingPlan
 /** Two detached roots remain distinct throughout pricing and public-oracle
  * execution. A retained image is reused on the server; no Docker build here. */
 export async function checkoutChinaDailyRuntimes({root = ROOT, runnerTemp = process.env.RUNNER_TEMP, git = gitAt(root)}) {
-  const planSet = await readChinaDailyPlans(root), {pricingPlan, servingPlan, servingPlans} = planSet;
+  const planSet = await readChinaDailyPlans(root), {pricingPlan, servingPlan, servingPlans,preparationPlan} = planSet;
   const temporary = await fs.realpath(runnerTemp), pricingRoot = path.join(temporary, 'china-pricing-runtime');
   const servingRoots = Object.fromEntries(servingPlans.map(plan => [plan.runtimeSha, path.join(temporary, servingDirectoryName(planSet, plan))]));
-  for (const directory of [pricingRoot, ...Object.values(servingRoots)]) {
+  const preparationRoot = preparationPlan === pricingPlan ? pricingRoot
+    : path.join(temporary,'china-runtime-' + preparationPlan.runtimeSha);
+  for (const directory of new Set([pricingRoot,preparationRoot,...Object.values(servingRoots)])) {
     const exists = await fs.lstat(directory).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
     need(!exists, 'checkout_exists');
   }
   for (const revision of new Set([pricingPlan.retainedRuntime, pricingPlan.runtimeSha, ...servingPlans.map(plan => plan.runtimeSha)]))
     git(['fetch', '--no-tags', 'https://github.com/jeep-jim/AvtoCena.git', revision]);
   for (const [directory, revision] of [[pricingRoot, pricingPlan.runtimeSha],
+    ...(preparationRoot === pricingRoot ? [] : [[preparationRoot,preparationPlan.runtimeSha]]),
     ...servingPlans.map(plan => [servingRoots[plan.runtimeSha], plan.runtimeSha])]) {
     git(['worktree', 'add', '--detach', directory, revision]);
     await fs.symlink(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'dir');
   }
-  return {pricingRoot, servingRoot: servingRoots[servingPlan.runtimeSha], servingRoots,
-    pricingRuntimeSha: pricingPlan.runtimeSha, runtimeSha: servingPlan.runtimeSha};
+  return {pricingRoot,preparationRoot,servingRoot: servingRoots[servingPlan.runtimeSha],servingRoots,
+    pricingRuntimeSha:pricingPlan.runtimeSha,preparationRuntimeSha:preparationPlan.runtimeSha,runtimeSha:servingPlan.runtimeSha};
 }
 
 /** Callable production entry. Only root-controlled dependency functions can be
  * replaced by local tests; no callback paths or source receipts come from CLI. */
 export async function runChinaDailyEntry({root = ROOT, environment = process.env, capabilities = {}, log = () => {}} = {}) {
   const defaults = {verifyInvocation: verifyChinaDailyInvocation, verifyCompatibility: verifyServingCompatibility,
+    verifyServingHealth: checkedChinaDailyReleaseHealth,
     verifyBaselines: verifyFrozenSpeedBaselines, runtimeGit: gitAt,
     createStorage: () => createChinaStateStorage({environment, retryTransientReads: true}), createRelease: createChinaDailyRelease, runCycle: runChinaDailyCycle,
     readDeadline: readChinaDailyDeadline,
@@ -282,18 +287,21 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     need(environment.JSON_STORAGE_DRIVER === 'object', 'storage_driver');
     const planSet = await readChinaDailyPlans(root), {pricingPlan} = planSet;
     const runnerTemp = await fs.realpath(environment.RUNNER_TEMP);
-    const pricingRoot = await fs.realpath(path.join(runnerTemp, 'china-pricing-runtime'));
-    const pricingGit = use.runtimeGit(pricingRoot);
-    need(pricingGit(['rev-parse', 'HEAD']).trim() === pricingPlan.runtimeSha
-      && pricingGit(['rev-parse', 'HEAD^{tree}']).trim() === pricingPlan.runtimeTree, 'pricing_checkout');
-    pricingGit(['diff', '--quiet', '--no-ext-diff', 'HEAD', '--']);
     const storage = use.createStorage();
     need((await storage.assertPrivateBucket())?.verified === true, 'state_privacy');
     const state = createChinaState({storage}), accepted = await state.read('accepted');
     need(accepted.found && accepted.value.current, 'accepted_source_required');
     const reference = validateChinaGenerationReference(accepted.value.current, {requireAccepted: true});
-    selectChinaDailyServingPlan(planSet, reference.runtimeSha);
-    need(reference.pricingRuntimeSha === pricingPlan.runtimeSha, 'accepted_runtime');
+    const acceptedServingPlan = selectChinaDailyServingPlan(planSet,reference.runtimeSha);
+    need(chinaAcceptedPreparationReference(reference,pricingPlan),'accepted_runtime');
+    const preparationPlan = selectManagementPreparationPlan(pricingPlan,acceptedServingPlan,reference.runtimeSha);
+    if (preparationPlan !== pricingPlan) await use.verifyServingHealth(preparationPlan.runtimeSha);
+    const pricingRoot = await fs.realpath(path.join(runnerTemp,preparationPlan === pricingPlan
+      ? 'china-pricing-runtime' : 'china-runtime-' + preparationPlan.runtimeSha));
+    const pricingGit = use.runtimeGit(pricingRoot);
+    need(pricingGit(['rev-parse','HEAD']).trim() === preparationPlan.runtimeSha
+      && pricingGit(['rev-parse','HEAD^{tree}']).trim() === preparationPlan.runtimeTree,'pricing_checkout');
+    pricingGit(['diff','--quiet','--no-ext-diff','HEAD','--']);
     const progress = value => {
       if (typeof value?.phase !== 'string' || !/^[a-z0-9_:-]{1,120}$/.test(value.phase)) return;
       const record = {phase: value.phase, market: 'china'};
@@ -316,7 +324,8 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       const servingRoot = await fs.realpath(path.join(runnerTemp, servingDirectoryName(planSet, servingPlan)));
       need(pricingRoot !== servingRoot, 'separate_runtime_roots');
       await use.verifyCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
-      const release = use.createRelease({root, servingRoot, pricingPlan, servingPlan, controllerSha: invocation.sourceSha,
+      const release = use.createRelease({root,servingRoot,pricingPlan,servingPlan,
+        preparationPlan:selectManagementPreparationPlan(pricingPlan,servingPlan,runtimeSha),controllerSha:invocation.sourceSha,
         runnerTemp, environment, onProgress: progress});
       need(['stageRelease', 'recoverRelease', 'retireHost', 'retireTerminalAppImage'].every(key => typeof release?.[key] === 'function'), 'retirement_hook');
       releases.set(runtimeSha, release); return release;
@@ -338,7 +347,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
         await args.assertAuthority();
         need(inspectChinaPublicationState(current).status === 'resolved', 'retirement_state');
         const retained = validateChinaGenerationReference(current.accepted.value?.current, {requireAccepted: true});
-        need(retained.pricingRuntimeSha === pricingPlan.runtimeSha, 'accepted_runtime');
+        need(chinaAcceptedPreparationReference(retained,pricingPlan),'accepted_runtime');
         const adapter = await releaseFor(retained.runtimeSha);
         await args.assertAuthority();
         // Historical permission stays intact; only the host adapter is selected
@@ -352,7 +361,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
         await args.assertAuthority();
         need(inspectChinaPublicationState(current).status === 'resolved', 'app_image_cleanup_state');
         const retained = validateChinaGenerationReference(current.accepted.value?.current, {requireAccepted: true});
-        need(retained.pricingRuntimeSha === pricingPlan.runtimeSha, 'accepted_runtime');
+        need(chinaAcceptedPreparationReference(retained,pricingPlan),'accepted_runtime');
         const adapter = await releaseFor(retained.runtimeSha);
         await args.assertAuthority();
         // The current reviewed adapter receives the original terminal witness;
@@ -365,7 +374,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     catch { progress({phase: 'daily_cleanup_deadline_unavailable'}); }
     const notDueDeadlineAt = deadlineAt ? chinaNotDueCleanupDeadline(deadlineAt) : null;
     let cleanupMode = null, cleanupDeadlineAt = null;
-    const report = await use.runCycle({runtimeRoot: pricingRoot, plan: pricingPlan, invocation,
+    const report = await use.runCycle({runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
       trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', storage,

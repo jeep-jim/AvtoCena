@@ -1,3 +1,4 @@
+import {selectManagementPreparationPlan} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -114,8 +115,8 @@ async function restoreCandidate({reference,storage,temporary}) {
 
 export async function runEuropeCycle({root = ROOT,environment = process.env,finalize = false,sourceDeadlineAt} = {}) {
   const invocation = verifyEuropeInvocation({root,environment,finalize});
-  const {plan,servingRuntimeShas} = await readEuropePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
-  const runtimeRoot = path.join(temporary,'europe-runtime-' + plan.runtimeSha);
+  const {plan,servingCodePlan,servingRuntimeShas} = await readEuropePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
+  let pricingPlan = plan;
   const report = {version:1,kind:'europe-cycle-report-v1',market:'europe',minimumYear:null,intervalHours:48,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createEuropeRegStorage({environment});
@@ -134,7 +135,8 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       const observed = await session.call('observe',europeServingObservationParameters(servingRuntimeShas));
       servingRuntimeSha = checkedEuropeServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
-      report.pricingRuntimeSha = plan.runtimeSha;
+      pricingPlan = selectManagementPreparationPlan(plan,servingCodePlan,servingRuntimeSha);
+      report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }
     if (intent.value?.status === 'prepared') {
@@ -194,7 +196,8 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       const before = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : servingRuntimeSha});
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
-      const prepared = await prepareEuropeGeneration({root,runtimeRoot,runnerTemp:temporary,plan,owner,storage,environment,
+      const runtimeRoot = path.join(temporary,'europe-runtime-' + pricingPlan.runtimeSha);
+      const prepared = await prepareEuropeGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
         // The pinned complete archive is initial bootstrap input only. Every
         // accepted 48-hour refresh captures a new full supplier snapshot.
         sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
