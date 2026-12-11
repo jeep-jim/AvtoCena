@@ -477,6 +477,30 @@
       "applicationWrites": 0,
       "productionCapabilityActivated": false,
       "rawReportSha256": "5bbce446c268899df72e26869bf9cb16fa742be5a5b4e111223247c35e8287aa"
+    },
+    {
+      "runId": 48731965646,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/48731965646",
+      "queryVariant": "HEX wrappers around ordinary PRIV extrema",
+      "runtimeSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+      "startedAt": "2026-12-11T06:55:15.791Z",
+      "finishedAt": "2026-12-11T06:55:23.742Z",
+      "providerRequests": 1,
+      "runError": "host_refused",
+      "runtimeReason": "invalid_response",
+      "phase": "native_read",
+      "httpStatus": 200,
+      "responseKind": "object",
+      "responseGroups": null,
+      "responseBytes": 25,
+      "responseSha256": "804d27da8f22aa1346ce99797daa908eecc100fae11dd93fe41c4b08c219acf1",
+      "verifiedErrorLiteral": "unknown field",
+      "countEstablished": false,
+      "exactTotal": null,
+      "sourceRowsExported": 0,
+      "applicationWrites": 0,
+      "productionCapabilityActivated": false,
+      "rawReportSha256": "c7e063a157434b2dafe54e0366f7372e758eb647d4d36874093cce1bfbf265fb"
     }
   ],
   "interpretation": [
