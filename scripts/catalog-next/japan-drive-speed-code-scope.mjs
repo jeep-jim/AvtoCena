@@ -47,7 +47,7 @@ export function japanDriveSpeedBindingReady(){
     &&retained.runtimeSha===CATALOG_AWD_EXACT_SOURCE_PROOF.runtimeSha
     &&!rows.some(row=>Object.hasOwn(CATALOG_AWD_PRICING_ORIGINALS,row.path)||row.path.startsWith('apps/web/lib/encyclopedia/'))
     &&same(JAPAN_DRIVE_SPEED_PRICING_FILES,[...new Set([...retained.pricingToServingFiles,...JAPAN_DRIVE_SPEED_CODE_PATHS])].sort())
-    &&same(JAPAN_DRIVE_SPEED_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/catalog-sidebar.css","apps/web/lib/catalog/ajes-catalog.ts","tests/japan-drive-instant-preview.test.ts","tests/japan-drive-visible-pricing.test.ts"])
+    &&same(JAPAN_DRIVE_SPEED_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/catalog-sidebar.css","apps/web/lib/catalog/ajes-catalog.ts","tests/browser/ajes-pagination.mjs","tests/japan-drive-instant-preview.test.ts","tests/japan-drive-visible-pricing.test.ts"])
     &&digest(JAPAN_DRIVE_SPEED_PRICING_DIFF);
 }
 export function japanDriveSpeedIdentity(plan){

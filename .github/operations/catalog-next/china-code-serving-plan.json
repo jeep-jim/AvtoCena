@@ -3,14 +3,15 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "79c53e0086323f14052233c9a30d0314c989bcba",
-  "runtimeSha": "14e46ad133d2ba262662875500325052b43047e2",
-  "runtimeTree": "e2b83e6ec08d49274a580402a3bac917b7a5ee62",
-  "runtimeDiffSha256": "54f010e2fb0a2e06251639dfe96e4f9947c2ce1465a2ba6022ac321598f270be",
+  "runtimeSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+  "runtimeTree": "fca4a332c1f5cd5bb6d53e989d25521a25b3148f",
+  "runtimeDiffSha256": "a3cdd3adbb121b6e424fbf61397be3d62e676957a9c61625c2e36fb60a2c8b01",
   "runtimeFiles": [
     "apps/web/components/catalog/AjesCatalog.tsx",
     "apps/web/components/catalog/CatalogFilters.tsx",
     "apps/web/components/catalog/catalog-sidebar.css",
     "apps/web/lib/catalog/ajes-catalog.ts",
+    "tests/browser/ajes-pagination.mjs",
     "tests/japan-drive-instant-preview.test.ts",
     "tests/japan-drive-visible-pricing.test.ts"
   ],
@@ -28,7 +29,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "42a398039483cfb319d187c9d095314c9735b31db0cd04868ac98eb20a55dbdb",
+  "pricingToServingDiffSha256": "3b65bde3538f039b1fda8c3ad90e0f3a496901ba259966da5c2577ccb0bf20d2",
   "pricingToServingFiles": [
     ".github/workflows/ci.yml",
     ".github/workflows/crm-telegram-delivery.yml",
