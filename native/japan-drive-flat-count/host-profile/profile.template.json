@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-priv-group-diagnostic-v1",
+  "compilerRevision": "japan-drive-flat-groups-v4",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "documented-priv-group-compatibility-diagnostic",
-  "priorObservationReportSha256": "f716ae7e79c93cac84e2f16b0cdc787b5f5c2e626c85d1edc951e078f49e6f16"
+  "remedyBinding": "flat-count-binary-extrema-single-statement",
+  "priorObservationReportSha256": "514536e77cb2e3690caa319c44a0e3900bdbddbf99a7d4f259fb16d854f989bf"
 }
