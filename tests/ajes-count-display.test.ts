@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {ajesCountText,exactAjesCount,ajesVisibleCount,latestAjesCountSummary} from '../apps/web/lib/catalog/ajes-count-display';
 import {ajesCatalogQuery,ajesQuery,type AjesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {createAjesSourceCountSummary} from '../apps/web/lib/catalog/ajes-source-count';
+import {AJES_GROUPED_COUNT_PREDICATE_VERSION} from '../apps/web/lib/catalog/ajes-grouped-count-proof';
 
 function assertModelSqlRows(make:string,selection:Pick<AjesQuery,'model'|'modelFamilies'|'resolvedModels'>,models:readonly string[],expected:readonly string[]){
  const db=new DatabaseSync(':memory:');
@@ -102,6 +103,21 @@ test('real Japan count badge renders exact and partial values without false inve
   assert.match(markup,new RegExp(`data-japan-loaded-count="${loaded}"`));
  }
  const unknown=render(null);
+ const grouped={total:60,stale:false,upperBound:false,observedAt:upper.observedAt,countProof:{
+  version:1,kind:'japan-admitted-grouped',predicateVersion:AJES_GROUPED_COUNT_PREDICATE_VERSION,complete:true,
+  requestedQueryHash:'a'.repeat(64),queryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),schemaContractSha256:'33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0',
+  sourceObservedAt:upper.observedAt,sourceTotal:100,groupedTotal:100,groupCount:4,admittedTotal:60,
+  sqlAdmittedTotal:50,nativeAdmittedTotal:10,groupingWitness:'binary-extrema',maxUnknownKeyBytes:240,
+  coverage:'complete-single-group-response',sourceGroupLimit:500,observedGroups:4,
+ }};
+ const groupedMarkup=render(grouped,48);
+ assert.equal(text(groupedMarkup),'60');
+ assert.match(groupedMarkup,/data-japan-count-status="exact"/);
+ assert.match(groupedMarkup,/data-catalog-market-count="60"/);
+ assert.match(groupedMarkup,/data-japan-count-proof="japan-admitted-grouped"/);
+ assert.match(groupedMarkup,new RegExp(`data-japan-count-query-hash="${'a'.repeat(64)}"`));
+ assert.match(groupedMarkup,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
+ assert.doesNotMatch(groupedMarkup,/data-japan-source-total=|Найдено|Показано/);
  assert.equal(text(unknown),'');assert.doesNotMatch(unknown,/data-japan-loaded-count=|data-catalog-market-count=|Загружено 0/);
  const exact=render({...upper,total:24,upperBound:false},24);
  assert.match(exact,/data-japan-count-status="exact"/);assert.match(exact,/data-catalog-market-count="24"/);

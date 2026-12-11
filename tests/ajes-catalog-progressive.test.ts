@@ -26,6 +26,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
     if(args.path.endsWith('/ajes-query'))return {contents:'export class AjesInputError extends Error {};export class AjesCursorRefreshRequired extends AjesInputError {}'};
     if(args.path.endsWith('/ajes-count-display'))return {contents:readFileSync('apps/web/lib/catalog/ajes-count-display.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-source-count'))return {contents:readFileSync('apps/web/lib/catalog/ajes-source-count.ts','utf8'),loader:'ts'};
+    if(args.path.endsWith('/ajes-grouped-count-proof'))return {contents:readFileSync('apps/web/lib/catalog/ajes-grouped-count-proof.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/count-format'))return {contents:readFileSync('apps/web/lib/catalog/count-format.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/japan-source-power'))return {contents:readFileSync('apps/web/lib/catalog/japan-source-power.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/powertrain-safety'))return {contents:readFileSync('apps/web/lib/catalog/powertrain-safety.ts','utf8'),loader:'ts'};
@@ -98,16 +99,16 @@ test('ready cards do not wait for optional brand/model directories; exact select
   readyCount=null;pageFlags={hasMore:true};items=[{id:'car1',drive:'awd'}];
   const awd={market:'japan',city:'Новокузнецк',drive:'awd'};
   const driveNodes=walk(await mod.exports.AjesCatalog({params:awd}));
-  assert.equal(countCalls,before,'a broad local AWD search must not compete with a market-wide scalar');
-  assert.ok(!driveNodes.some(n=>n.type?.name==='AjesIndependentCount'));
-  assert.ok(driveNodes.some(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending&&!n.props.request&&n.props.initialCount===1),
-    'the browser must not automatically repeat the unusable scalar');
+  assert.equal(countCalls,before+1,'a broad AWD search starts its own exact aggregate concurrently');
+  assert.ok(driveNodes.some(n=>n.type?.name==='AjesIndependentCount'));
+  assert.ok(driveNodes.some(n=>n.type?.name==='JapanCatalogCount'&&n.props.serverPending&&n.props.request.drive==='awd'&&n.props.initialCount===1),
+    'the browser shares its pending server aggregate');
   readyCount={total:25,stale:false,upperBound:false,observedAt:'2026-11-28T00:00:00Z'};
   const driveTail=walk(await mod.exports.AjesCatalog({params:{...awd,page:'2',after:'bound-tail'}}));
-  assert.equal(countCalls,before);
+  assert.equal(countCalls,before+2);
   assert.ok(driveTail.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===25&&n.props.summary===readyCount));
   assert.equal(driveTail.find(n=>n.props?.auctionResults).props.resultCount,25);
   await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
-  assert.equal(countCalls,before+1,'a narrower source scope retains its existing scalar path');
+  assert.equal(countCalls,before+3,'a narrower source scope retains its existing scalar path');
  }finally{delete (globalThis as any).__ajesTest;}
 });

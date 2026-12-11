@@ -14,6 +14,7 @@ import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/
 import {ajesPowerEvidenceEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import * as census from '../apps/web/lib/catalog/ajes-census';
 import * as sourceCounts from '../apps/web/lib/catalog/ajes-source-count';
+import * as groupedProof from '../apps/web/lib/catalog/ajes-grouped-count-proof';
 import {exactAjesCount,ajesVisibleCount} from '../apps/web/lib/catalog/ajes-count-display';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import {CollectionDisabledError} from '../apps/web/lib/catalog/collection-controls';
@@ -42,7 +43,8 @@ function fixture(){
   saveQuery:async(sql,value)=>{calls.writes.push({sql,value});},saveRequestFailure:async value=>{calls.diagnostics.push(value);},
   fetcher:async url=>{calls.supplier++;calls.supplierIps.push(new URL(String(url)).searchParams.get('ip')!);return typeof state.body==='string'?new Response(state.body,{status:state.status}):Response.json(state.body,{status:state.status});}});
  const read=sourceFunction('apps/web/lib/catalog/ajes-catalog.ts','type AjesAvailableCountSummary=','export const readAjesCount=',{
-  ...census,...sourceCounts,normalizeJapanCatalogParams,assertAjesJapanMarket,assertCollectionEnabled:enabled,ajesResultFilter,
+  ...census,...sourceCounts,...groupedProof,normalizeJapanCatalogParams,assertAjesJapanMarket,assertCollectionEnabled:enabled,ajesResultFilter,
+  readJapanDriveGroupedCount:async()=>assert.fail('this selected scalar fixture must not request broad AWD'),
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
   readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},

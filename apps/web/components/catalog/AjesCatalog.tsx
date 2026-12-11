@@ -30,12 +30,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  let failureKind:'refresh'|'filter'|'input'|'unavailable'|'unexpected'|'incomplete'|undefined;
  // Start the independent aggregate alongside LIST; neither a slow count nor
  // a slow page delays starting the other. Preserve a complete single-LIST count.
- // A drive-only search has the full market as its scalar scope. Its positive
- // COUNT cannot describe this selection and competes for a LIST slot. The
- // page still carries any exact count established from a complete response.
- const driveOnly=initial.drive==='awd'&&Object.entries(initial).every(([key,value])=>
-  !value||['market','city','drive','page','pageSize','after','marketPage','sort','view'].includes(key));
- const count=driveOnly?Promise.resolve(null):readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
+ const count=readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
  try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
   if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;
   refreshRequired=e instanceof AjesCursorRefreshRequired;
@@ -81,7 +76,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
   <AjesBrandRail initial={initial} fallbackBrands={makes} resultCount={displayTotal??undefined}/>
  </Suspense>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3 md:mt-9">
- <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial} serverPending/>}>{displayTotal!==undefined||driveOnly?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={count}/>}</Suspense></h2>
+ <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial} serverPending/>}>{displayTotal!==undefined?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={count}/>}</Suspense></h2>
  {market==='japan'&&<JapanSectionTabs active="auction" params={initial}/>}
  </div>
  {result&&<div>

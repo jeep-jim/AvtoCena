@@ -105,6 +105,7 @@ test('public direct AJ IDs and retired queries stop before saved details, rates 
  const api=await fixture('apps/web/lib/catalog/ajes-public.ts',{
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
   './ajes-runtime':'export const ajesClient={read:()=>{throw Error("must not read supplier");}};',
+  './japan-drive-grouped-compiler':'export const isJapanGroupedCountQuery=()=>false;',
   'next/headers':'export const headers=()=>{throw Error("must not read headers");};',
   './rates':'export const convertToRub=()=>{throw Error("must not read rates");};',
   './editorial':'export const applyCatalogEditorial=()=>{};export const editorialHidden=()=>{};export const matchingEditorial=()=>{throw Error("must not read editorial");};export const readCatalogEditorial=()=>{throw Error("must not read editorial");};',
@@ -125,6 +126,7 @@ test('AJ catalog counts, facets and pages reject non-Japan before shortcuts or d
   'next/headers':'export const headers=()=>{throw Error("unexpected headers");};',
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
   './ajes-runtime':'export const ajesClient={read:()=>{throw Error("unexpected supplier");}};',
+  './ajes-drive-grouped-count':'export const readJapanDriveGroupedCount=()=>{throw Error("unexpected grouped count");};',
   './ajes-public':'const fail=()=>{throw Error("unexpected public source");};export const readAjesPublic=fail,cappedAjesQuery=fail,readAjesPublicEvidenceSnapshot=fail;',
   './ajes-query':'const fail=()=>{throw Error("unexpected query");};export const ajesCatalogQuery=fail,ajesQuery=fail;export class AjesFilterUnavailable extends Error{};export class AjesInputError extends Error{};export class AjesCursorRefreshRequired extends AjesInputError{};',
   './ajes-census':'const fail=()=>{throw Error("unexpected census");};export const readAjesCensusCount=fail,ajesRequestedCountQuery=fail,ajesRequestedCountQueryHash=fail,ajesSourceScopeSupportsExactCount=fail;export const AJES_CENSUS_PREDICATE_VERSION="forbidden-fixture";',

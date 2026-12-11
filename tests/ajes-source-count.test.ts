@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {stripTypeScriptTypes} from 'node:module';
 import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {readAjesScalarCount} from '../apps/web/lib/catalog/ajes-count-unavailable';
+import {isAjesGroupedCountSummary,AJES_GROUPED_COUNT_PREDICATE_VERSION} from '../apps/web/lib/catalog/ajes-grouped-count-proof';
 import {createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_FRESH_MS,AJES_SOURCE_COUNT_RETAINED_MS,AJES_SOURCE_COUNT_PREDICATE_VERSION} from '../apps/web/lib/catalog/ajes-source-count';
 
 const observedAt='2026-11-28T08:00:00Z',observed=Date.parse(observedAt),now=observed+15*60_000;
@@ -82,7 +83,8 @@ function fixture(){
   source:{total:84,stale:false,observedAt} as any,onRead:null as null|(()=>void)};
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
  const dependencies={
-  normalizeJapanCatalogParams,readAjesScalarCount,
+  normalizeJapanCatalogParams,readAjesScalarCount,isAjesGroupedCountSummary,AJES_GROUPED_COUNT_PREDICATE_VERSION,
+  readJapanDriveGroupedCount:async()=>null,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,
   AJES_CENSUS_PREDICATE_VERSION:'japan-admitted-census-zero-v2',
@@ -128,7 +130,7 @@ test('actual count reader preserves other filter candidate counts using scalar C
 });
 test('local drive never publishes a positive or retained candidate total, but a complete fresh source zero remains exact',async t=>{
  t.mock.method(Date,'now',()=>now);
- for(const drive of ['awd','fwd','rwd','awd|fwd']){
+ for(const drive of ['fwd','rwd','awd|fwd']){
   const {state,read}=fixture();
   state.source={total:600000,stale:false,observedAt};
   assert.equal(await read({drive}),null);
@@ -139,7 +141,7 @@ test('local drive never publishes a positive or retained candidate total, but a 
  const stale=fixture();stale.state.source={total:600000,stale:true,observedAt};
  assert.equal(await stale.read({drive:'awd'}),null);
  const zero=fixture();zero.state.source={total:0,stale:false,observedAt};
- const exact=await zero.read({drive:'awd'});
+ const exact=await zero.read({drive:'awd',yearFrom:2020});
  assert.equal(exact.total,0);assert.equal(exact.upperBound,false);assert.equal(zero.state.zeroCalls,1);
  assert.equal(await zero.read({drive:'awd',fuel:'petrol'}),null,'other source restrictions remain unproven');
  assert.equal(zero.state.zeroCalls,1);

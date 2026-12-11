@@ -400,6 +400,7 @@ test('public empty responses omit internal verification and source evidence',asy
  const stubs:Record<string,string>={
   'server-only':'','next/headers':`export const headers=async()=>new Map([['x-real-ip','${ip}']]);`,
   './ajes-runtime':'export const ajesClient={read:async()=>globalThis.__emptyPageFixture};',
+  './japan-drive-grouped-compiler':'export const isJapanGroupedCountQuery=()=>false;',
   './editorial':'export const readCatalogEditorial=async()=>({});export const editorialHidden=()=>false;export const applyCatalogEditorial=x=>x;',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
   './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',

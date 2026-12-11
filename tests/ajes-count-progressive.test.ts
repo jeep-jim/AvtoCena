@@ -10,6 +10,7 @@ const counterStubs:Record<string,string>={
  './ajes-query':'export const {ajesCatalogQuery,ajesQuery,AjesFilterUnavailable,AjesInputError,AjesCursorRefreshRequired}=globalThis.__countFixture.query;',
  './ajes-census':'export const {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION}=globalThis.__countFixture.census;',
  './ajes-count-pricing-context':'export const captureAjesCountPricingContext=async()=>{throw Error("unexpected price-filter context");};',
+ './ajes-drive-grouped-count':'export const readJapanDriveGroupedCount=()=>{throw Error("unexpected grouped count");};',
  '../data':'export const getJsonStorage=()=>({readJson:async()=>null,writeJson:async()=>{}});',
 };
 test('ready Japanese cards return while the independent count is still pending',async()=>{

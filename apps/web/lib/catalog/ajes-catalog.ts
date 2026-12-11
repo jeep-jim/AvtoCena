@@ -1,5 +1,7 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
 import {readAjesScalarCount} from './ajes-count-unavailable';
+import {readJapanDriveGroupedCount} from './ajes-drive-grouped-count';
+import {isAjesGroupedCountSummary,AJES_GROUPED_COUNT_PREDICATE_VERSION,type AjesGroupedCountSummary} from './ajes-grouped-count-proof';
 import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
 import {createHash} from 'node:crypto';
@@ -55,10 +57,10 @@ const resolvedCatalogQuery=cache(async(key:string)=>{
  const {query,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));
  return {...await resolveAjesQueryModels(query,()=>readAjesDirectory({market:params.market,make:query.make})),makeDirectoryUnavailable};
 });
-type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary;
-const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries:128,maxBytes:512*1024,ttlMs:30*60000,expiresAt:value=>Date.parse(value.observedAt)+30*60000,concurrency:2,
- shouldCache:value=>!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
-  :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
+type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary|AjesGroupedCountSummary;
+const selectionCounts=new DetailReadCache<AjesAvailableCountSummary|null>({maxEntries:128,maxBytes:512*1024,ttlMs:30*60000,expiresAt:value=>value?Date.parse(value.observedAt)+30*60000:0,concurrency:2,
+ shouldCache:value=>Boolean(value&&!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
+  :isAjesGroupedCountSummary(value)||'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION))});
 const countDigest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCountSummary|null>=>{
  const params=normalizeJapanCatalogParams(JSON.parse(key));
@@ -85,8 +87,27 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
  };
  const binding={requestedQueryHash:ajesRequestedCountQueryHash(params),
   sourceQueryHash:createHash('sha256').update(sourceDefinition).digest('hex'),evidenceEpoch,sourceScopeComplete,directoryComplete};
- const cacheKey=countDigest([ajesRequestedCountQuery(params),sourceDefinition,evidenceEpoch,sourceScopeComplete,directoryComplete]);
+ const requested=ajesRequestedCountQuery(params);
  const ip=(await headers()).get('x-real-ip')||'';
+ const groupedDrive=requested.drive==='awd'&&Object.keys(requested).every(key=>['market','drive','city'].includes(key));
+ if(groupedDrive){
+  // One exact aggregate owns this selection. An unsupported or unavailable
+  // grouped proof must not launch an unrelated scalar count or source walk.
+  if(!sourceScopeComplete)return null;
+  const groupedEpoch=countDigest([AJES_GROUPED_COUNT_PREDICATE_VERSION,local]);
+  const groupedKey=countDigest([requested,sourceDefinition,groupedEpoch]);
+  const grouped=await selectionCounts.get(groupedKey,async()=>{
+   const candidate=await readJapanDriveGroupedCount(requested,q,snapshot,groupedEpoch,ip,assertCurrent);
+   await assertCurrent();
+   if(candidate===null)return null;
+   if(candidate.stale||!isAjesGroupedCountSummary(candidate,{requestedQueryHash:binding.requestedQueryHash,evidenceEpoch:groupedEpoch}))
+    throw new AjesUnavailable('grouped_count_proof_invalid');
+   return candidate;
+  },ip+'\0'+groupedKey);
+  await assertCurrent();
+  return grouped;
+ }
+ const cacheKey=countDigest([requested,sourceDefinition,evidenceEpoch,sourceScopeComplete,directoryComplete]);
  const result=await selectionCounts.get(cacheKey,async()=>{
   // The ordinary reader already preserves exact requested COUNT responses with
   // their source date. It owns fresh reuse and permitted retained recovery; no
@@ -104,7 +125,7 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
    read:async()=>{throw new AjesUnavailable('census_source_snapshot_unavailable');},rate:async()=>null,assertCurrent});
  },ip+'\0'+cacheKey);
  await assertCurrent();
- return (q.drive||resultFilter.hideSanctioned)&&result.upperBound?null:result;
+ return result&&(q.drive||resultFilter.hideSanctioned)&&result.upperBound?null:result;
 });
 export const readAjesCount=cache(async(key='{}'):Promise<number|null> => (await readAjesCountSummary(key))?.total??null);
 const directories=new DetailReadCache<any>({maxEntries:16,maxBytes:4*1024*1024,ttlMs:30*60000,concurrency:2,shouldCache:value=>!value.stale});

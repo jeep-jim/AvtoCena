@@ -335,3 +335,8 @@ export function isCatalogBrandPlaceholder(value:string){
 export function catalogBrandFilter(value:string){
  return [...new Set(value.split(',').map(v=>v.trim()).filter(Boolean).map(v=>catalogBrandPresentation(v).name))].join(',');
 }
+
+export function catalogBrandCanonicalSamples():string[]{
+ return [...new Set([...Object.keys(ALIASES),...Object.keys(LOCALIZED_ALIASES),
+  ...CATALOG_BRANDS.flatMap(brand=>[brand.name,brand.slug,brand.aliasSlug,...(brand.aliases??[])])])];
+}

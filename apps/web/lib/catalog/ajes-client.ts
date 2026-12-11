@@ -1,3 +1,4 @@
+import {isJapanGroupedCountQuery,compileJapanDriveGroupedPrototype} from './japan-drive-grouped-compiler';
 import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
 import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
 import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
@@ -277,7 +278,10 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,sql:query.sql}).toString();
+        const driveGroups=isJapanGroupedCountQuery(query);
+        const responseLimit=driveGroups?512*1024:2*1024*1024;
+        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveGroups?{}:{sql:query.sql})}).toString();
+        const groupRequestBody=driveGroups?new URLSearchParams({sql:query.sql}).toString():undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         const startedAt=new Date().toISOString();
         const controller=new AbortController();
@@ -307,7 +311,7 @@ export function createAjesClient(deps:Dependencies) {
           await deps.reserve(query.table,query.kind);
           requestStarted=true;
           if(trace){trace.stage='supplier';trace.supplierAttempted=true;}
-          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store'});
+          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(driveGroups?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:groupRequestBody}:{})});
           httpStatus=response.status;
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
@@ -320,11 +324,11 @@ export function createAjesClient(deps:Dependencies) {
             }catch{}
             throw new AjesUnavailable(response.status===414?'query_too_large':`http_${response.status}`);
           }
-          if(Number(response.headers.get('content-length'))>2*1024*1024)throw new AjesUnavailable('response_too_large');
+          if(Number(response.headers.get('content-length'))>responseLimit)throw new AjesUnavailable('response_too_large');
           const reader=response.body?.getReader();
           if(!reader)throw new AjesUnavailable('empty_response');
           const chunks:Uint8Array[]=[];let bytes=0;
-          while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>2*1024*1024){await reader.cancel();throw new AjesUnavailable('response_too_large');}chunks.push(value);}
+          while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>responseLimit){await reader.cancel();throw new AjesUnavailable('response_too_large');}chunks.push(value);}
           let rows:unknown;
           let decodeCode:'gzip_invalid'|'json_invalid'='gzip_invalid';
           try{
@@ -332,7 +336,7 @@ export function createAjesClient(deps:Dependencies) {
             responseFacts.wireBytes=body.length;
             // Node fetch usually decompresses Content-Encoding automatically. The
             // provider can also return a gzip body without that header: inspect magic.
-            const decoded=body[0]===0x1f&&body[1]===0x8b?gunzipSync(body,{maxOutputLength:2*1024*1024}):body;
+            const decoded=body[0]===0x1f&&body[1]===0x8b?gunzipSync(body,{maxOutputLength:responseLimit}):body;
             responseFacts.decodedBytes=decoded.length;decodeCode='json_invalid';
             // The provider returns a short plaintext bot refusal containing the
             // API password for some visitor addresses. Classify it without ever
@@ -367,6 +371,12 @@ export function createAjesClient(deps:Dependencies) {
           // complete rows still pass the unchanged admission policy below.
           if(query.kind==='detail'&&(!ajesText(rows[0].MARKA_NAME)||!ajesText(rows[0].MODEL_NAME)))
             throw new AjesUnavailable('invalid_response');
+          if(driveGroups){
+            // Internal aggregate only. The caller validates every cohort and
+            // the ROLLUP witness before any admitted total can be published.
+            // No query/evidence/detail persistence callback receives these rows.
+            return {items:[],driveGroups:rows,page:query.page,pageSize:query.pageSize,received:rows.length,rejected:0,stale:false,observedAt:new Date().toISOString()};
+          }
           if(query.kind==='census'){
             const {parseAjesCensusGroups}=await import('./ajes-census-protocol');
             let groups;try{groups=parseAjesCensusGroups(rows,query.censusFields);}catch{throw invalidResponse('aggregate_shape','total_invalid');}
@@ -643,7 +653,20 @@ export function createAjesClient(deps:Dependencies) {
     await assertEnabled(query.table);
     return fields(saved);
   }
-  return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+  return {readSavedSourceFields,readGroupedCount:async(program:NonNullable<ReturnType<typeof compileJapanDriveGroupedPrototype>>,clientIp:string)=>{
+    if(!isJapanGroupedCountQuery(program))throw new AjesInputError();
+    if(Buffer.byteLength(new URLSearchParams({sql:program.sql}).toString())>256*1024)throw new AjesUnavailable('query_too_large');
+    const trace=startAjesReadTrace();
+    try{
+      const result=await read({table:'stats',aggregate:'count'},clientIp,program as any,trace);
+      const sourceReceipt=finishAjesReadReceipt(trace,result);
+      return {...result,...(sourceReceipt?{sourceReceipt}:{})};
+    }catch(error){
+      if(!(error instanceof AjesUnavailable))throw error;
+      trace.reason=error.reason;const sourceReceipt=finishAjesReadReceipt(trace);
+      throw Object.assign(new AjesUnavailable(error.reason),sourceReceipt?{sourceReceipt}:{});
+    }
+  },read:async(input:unknown,clientIp:string)=>{
     const trace=startAjesReadTrace();
     try{
       const value=await read(input,clientIp,undefined,trace);
