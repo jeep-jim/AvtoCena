@@ -193,7 +193,7 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('expression without rollup cannot publish an admitted total from any source response',async()=>{
+test('IF and binary ordinal diagnostic cannot publish an admitted total from any source response',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
@@ -207,12 +207,13 @@ test('expression without rollup cannot publish an admitted total from any source
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-expression-no-rollup-diagnostic-v1');
- assert.equal(plan.sql,`select count(*),cast(case when priv='4WD' then 'A' else 'B' end as binary) as bucket,min(cast(priv as binary)) as key_min,max(cast(priv as binary)) as key_max from stats where ${plan.sourceWhere} group by bucket limit 500`);
+ assert.equal(plan.proof.predicateVersion,'japan-drive-if-binary-ordinal-diagnostic-v1');
+ assert.equal(plan.sql,`select count(*),if(priv='4WD','A','B'),min(binary priv),max(binary priv) from stats where ${plan.sourceWhere} group by 2 limit 500`);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bcast\(/gi)?.length,3);
- assert.doesNotMatch(plan.sql,/\b(?:rollup|concat|concat_ws|hex|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.equal(plan.sql.match(/\bif\(/gi)?.length,1);
+ assert.equal(plan.sql.match(/\bbinary\s+priv\b/gi)?.length,2);
+ assert.doesNotMatch(plan.sql,/\b(?:as|cast|case|rollup|concat|concat_ws|hex|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
  assert.ok(Buffer.byteLength(plan.sql)<4096);
@@ -225,6 +226,8 @@ test('expression without rollup cannot publish an admitted total from any source
  for(const rows of [
   [row(10,'A','4WD'),row(30,'B','FF','RWD'),row(40,null,'4WD','RWD')],
   [{TAG0:'1',TAG1:'PRIVATE_SOURCE_DRIVE'}],
+  [row(10,'K1',nativeKey)],
+  [row(1,nativeKey,nativeKey)],
   [row(10,'K1',nativeKey),row(10,null,nativeKey)],
   [row(1,nativeKey,nativeKey),row(1,null,nativeKey)],
   [],
