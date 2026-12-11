@@ -9589,6 +9589,31 @@ def app_image_references(value, trail=(), depth=0):
     return found
 
 
+def terminal_app_image_exception_code(error):
+    """Closed exception-class/function labels only; no stderr, paths or values.
+    Observational only. The existing failure, rollback, cleanup and uncertainty
+    decisions below remain unchanged, including every removal fence.
+    """
+    classes = {BlockingIOError:'blocking_io', FileNotFoundError:'file_not_found',
+               PermissionError:'permission', TimeoutError:'timeout', OSError:'os',
+               json.JSONDecodeError:'json_decode', ValueError:'value', TypeError:'type',
+               KeyError:'key', NameError:'name'}
+    sites = ('prepare', 'authority', 'select_target', 'pin_protected', 'assert_protected', 'check_references', 'require_retired_files', 'inspect_target', 'fence', 'free', 'read_outcome', 'reference_plan', 'generation_reference', 'accepted_predecessor', 'close', 'unknown')
+    kind = classes.get(type(error), 'unexpected')
+    site = 'unknown'
+    trace = error.__traceback__
+    while trace is not None:
+        frame = trace.tb_frame
+        if frame.f_globals is globals():
+            name = frame.f_code.co_name
+            if name == '__init__' and isinstance(frame.f_locals.get('self'), TerminalAppImageCleanup):
+                site = 'prepare'
+            elif name in sites:
+                site = name
+        trace = trace.tb_next
+    return 'china_host_app_image_exception_' + kind + '_' + site
+
+
 class TerminalAppImageCleanup:
     """One image authorized by a resolved committed/rolled-back publication.
     Prepare/remove share both host locks; the controller refreshes its private
@@ -12657,6 +12682,8 @@ def main():
         for cancellation in (signal.SIGTERM, signal.SIGHUP, signal.SIGALRM):
             signal.signal(cancellation, signal.SIG_IGN)
         code = str(error) if isinstance(error, ReleaseError) else 'china_host_operation_failed'
+        if locals().get('method') == 'retire_terminal_app_image' and not isinstance(error, ReleaseError):
+            code = terminal_app_image_exception_code(error)
         try:
             reply = {'kind': 'error', 'id': locals().get('identity'), 'code': code}
             if locals().get('method') == 'retire_terminal_app_image':

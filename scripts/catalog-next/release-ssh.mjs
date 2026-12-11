@@ -67,6 +67,10 @@ const APP_IMAGE_FAILURE_CODES = new Set([
     operation_failed protocol_input protocol_id app_image_protocol_scope diagnosis_read_only prune_protocol_scope
     witness_protocol_scope resolved_protocol_scope unknown_method terminated disconnected browser_deadline`.split(/\s+/)
     .map(code => 'china_host_' + code),
+  // Fixed observational class/site labels for uncaught image-cleanup exceptions.
+  ...["blocking_io", "file_not_found", "permission", "timeout", "os", "json_decode", "value", "type", "key", "name", "unexpected"].flatMap(kind =>
+    ["prepare", "authority", "select_target", "pin_protected", "assert_protected", "check_references", "require_retired_files", "inspect_target", "fence", "free", "read_outcome", "reference_plan", "generation_reference", "accepted_predecessor", "close", "unknown"]
+      .map(site => 'china_host_app_image_exception_' + kind + '_' + site)),
   // The host also binds response size to these finite HTTP status codes.
   ...Array.from({length: 500}, (_, index) => 'china_host_docker_http_' + (100 + index)),
 ]);
