@@ -32,7 +32,7 @@ export function editorialEntry(offer, changes = {}) {
     updatedBy: 'fixture', updatedByName: 'Fixture', originalTitle: '', originalPhoto: '', ...changes};
 }
 
-export async function fixture(t, {offers, editorial = {revision: '0', entries: {}}, models = {}, batchDate = at, versions = []} = {}) {
+export async function fixture(t, {offers, editorial = {revision: '0', entries: {}}, models = {}, management = {version:1,revision:"empty",models:{}}, batchDate = at, versions = []} = {}) {
   const previous = {cwd: process.cwd(), driver: process.env.JSON_STORAGE_DRIVER, live: process.env.CATALOG_LIVE_RATE_DISABLED};
   t.mock.timers.enable({apis: ['Date'], now: Date.parse(at)});
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-pricing-worker-test-'));
@@ -45,6 +45,7 @@ export async function fixture(t, {offers, editorial = {revision: '0', entries: {
     'data/fees/exchange-rates.json': {rates},
     'data/catalog-editorial/current.json': editorial,
     'data/catalog/china-cny-prices/current.json': {version: 1, entries: {}},
+    'data/knowledge/management-vehicle-parameters/v1/current.json': management,
     'data/knowledge/encyclopedia/calculation-v1.json': index,
   };
   const files = [];

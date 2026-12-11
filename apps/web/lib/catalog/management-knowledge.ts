@@ -16,7 +16,15 @@ export type ManagementFact={offerId:string;version:string;savedAt:string;savedBy
 export type ManagementKnowledge={encyclopediaRevisions?:Record<string,string>;version:1;revision:string;models:Record<string,Record<string,ManagementFact>>};
 const empty=():ManagementKnowledge=>({version:1,revision:'empty',models:{}});
 const cache=new DetailReadCache<ManagementKnowledge>({maxEntries:1,maxBytes:16*1024*1024,ttlMs:5000,concurrency:1});
-export const readManagementKnowledge=(fresh=false)=>fresh?readDataJson(MANAGEMENT_KNOWLEDGE_PATH,empty()):cache.get('current',()=>readDataJson(MANAGEMENT_KNOWLEDGE_PATH,empty()));
+export function validateManagementKnowledge(value:unknown):ManagementKnowledge{
+ const object=(v:any)=>v!==null&&typeof v==='object'&&!Array.isArray(v),index=value as ManagementKnowledge;
+ if(!object(index)||index.version!==1||typeof index.revision!=='string'||!object(index.models)
+  ||Object.values(index.models).some(rows=>!object(rows))||Buffer.byteLength(JSON.stringify(index))>16*1024*1024)
+  throw Error('management_knowledge_index');
+ return index;
+}
+const readKnowledge=async()=>validateManagementKnowledge(await readDataJson(MANAGEMENT_KNOWLEDGE_PATH,empty()));
+export const readManagementKnowledge=(fresh=false)=>fresh?readKnowledge():cache.get('current',readKnowledge);
 const fields=['vehicleCategory','grossVehicleWeightKg','n1IceFuel','fuel','engineCc','powerHp','powerKw','powertrainKind','icePowerKw','power30MinKw','drive','transmission','bodyType','engineCode','chassisCode','generation','batteryKwh','motorPeakKw'] as const;
 const known=(v:any)=>v!==null&&v!==undefined&&v!==''&&v!==0&&v!=='unknown';
 const token=(v:any)=>String(v).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
@@ -96,7 +104,13 @@ export function managementModelRevision(make:any,model:any,index:ManagementKnowl
 export function managementParameters(input:any,index:ManagementKnowledge):Record<string,any>{
  const offer=applyUaeManualSpecifications(input);
  const rows=activeFacts(index,modelKey(offer.make,offer.model));
- const matches=rows.filter(row=>row.offerId!==offer.id&&row.year===Number(offer.year)&&(compatibleManagementValues(offer,row.values)||row.savedAt>(offer.manualEditedAt||'')&&(row.previousValues||[]).some(before=>compatibleRevisionValues(offer,before,row.values))));
+ const compatible=(value:any,row:ManagementFact)=>compatibleManagementValues(value,row.values)
+  ||row.savedAt>(value.manualEditedAt||'')&&(row.previousValues||[]).some(before=>compatibleRevisionValues(value,before,row.values));
+ // Manual-only presentation must not erase a known conflicting modification
+ // before deciding whether a donor is compatible (for example 116 vs 131 hp).
+ const identity=input.operational?.managementSourceIdentity?{...input,...input.operational.managementSourceIdentity}:input;
+ const matches=rows.filter(row=>row.offerId!==offer.id&&row.year===Number(offer.year)&&compatible(offer,row)
+  &&(input.market!=='uae'||compatible(identity,row)));
  const parameters:Record<string,any>={};
  for(const field of fields){
   if(known(offer[field])||field==='power30MinKw'&&offer.power30MinKwByMotor?.some((v:any)=>Number(v)>0))continue;
@@ -109,7 +123,7 @@ export function managementParameters(input:any,index:ManagementKnowledge):Record
   const values=(canonical.length?canonical:available).map(r=>r.values[field]);
   if(values.length&&values.every(v=>same(field,v,values[0])))parameters[field]=managementValue(field,values[0]);
  }
- const corrections=managementCorrections(offer,index);
+ const corrections=managementCorrections(input.market==='uae'?identity:offer,index);
  Object.assign(parameters,corrections);
  if(parameters.powerHp&&(!known(offer.powerKw)||Object.hasOwn(corrections,'powerHp'))&&!Object.hasOwn(parameters,'powerKw'))parameters.powerKw=parameters.powerHp*0.73549875;
  return parameters;
@@ -188,11 +202,14 @@ export async function attachManagementKnowledge<T extends Partial<VehicleOffer>>
  const split=partitionGreenPreparedRows(offers);if(split)return split.merge(split.ordinary.length?await attachManagementKnowledge(split.ordinary,fresh):[]);
  if(!offers.length)return offers;
  const index=await restoreLegacyCommercialFacts(offers,await readManagementKnowledge(fresh).catch(()=>empty()));
- return offers.map(original=>{
-  const offer={...original,operational:{...original.operational,managementKnowledge:undefined}};
-  const parameters=managementParameters(offer,index);
-  return Object.keys(parameters).length?{...offer,operational:{...offer.operational,managementKnowledge:{revision:managementModelRevision(offer.make,offer.model,index),parameters,correctedFields:Object.keys(parameters).filter(field=>known((offer as any)[field])&&(parameters[field]===null||!same(field,(offer as any)[field],parameters[field])))}}}:offer;
- });
+ return offers.map(offer=>managementKnowledgeOffer(offer,index));
+}
+/** A separate calculation view. The caller retains the immutable source and
+ * its generation proof; learning never mutates that object or its ledger. */
+export function managementKnowledgeOffer<T extends Partial<VehicleOffer>>(original:T,index:ManagementKnowledge):T{
+ const offer={...original,operational:{...original.operational,managementKnowledge:undefined}};
+ const parameters=managementParameters(offer,index);
+ return (Object.keys(parameters).length?{...offer,operational:{...offer.operational,managementKnowledge:{revision:managementModelRevision(offer.make,offer.model,index),parameters,sourceValues:factsOf(original),correctedFields:Object.keys(parameters).filter(field=>known((offer as any)[field])&&(parameters[field]===null||!same(field,(offer as any)[field],parameters[field])))}}}:offer) as T;
 }
 /** Applied to calculation inputs only; stored feed facts are never rewritten. */
 export function managementDraft(offer:any,draft:Record<string,string>){

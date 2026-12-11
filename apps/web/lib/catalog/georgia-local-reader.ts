@@ -1,3 +1,4 @@
+import {registerPreparedPricingContext} from './prepared-pricing-context';
 import fs from 'node:fs/promises';
 import {createReadStream,statSync} from 'node:fs';
 import path from 'node:path';
@@ -205,7 +206,7 @@ async function openGeneration(config:{root:string;directory:string;generationId:
     need(db.prepare('PRAGMA quick_check').get()?.quick_check==='ok'
       &&Number(db.prepare('SELECT COUNT(*) n FROM offers').get()?.n)===manifest.sourceRows
       &&Number(db.prepare('SELECT COUNT(*) n FROM offers WHERE admitted=1').get()?.n)===manifest.rows,'details_integrity');
-    return {config,manifest,semantics,query,db,assertCurrent,sourceCoverage,
+    return {config,manifest,semantics,query,db,assertCurrent,fx,sourceCoverage,
       detail:db.prepare('SELECT full_json,full_sha256,admitted FROM offers WHERE id=?'),
       calculation:db.prepare('SELECT json,sha256 FROM calculations WHERE id=?'),
       cities:db.prepare('SELECT prices_gzip,sha256 FROM city_ledgers WHERE id=?'),
@@ -285,7 +286,7 @@ function selectedOffer(state:State,base:any,cityKey?:string,requestedCity?:strin
       values:prices.values,quoteStatuses:prices.quoteStatuses}};
 }
 function mark<T extends object>(state:State,row:T):T{
-  const proof=digest(row);guards.set(row,()=>{state.assertCurrent();need(digest(row)===proof,'offer_changed');});offerStates.set(row,state);return row;
+  const proof=digest(row);guards.set(row,()=>{state.assertCurrent();need(digest(row)===proof,'offer_changed');});offerStates.set(row,state);registerPreparedPricingContext(row,state);return row;
 }
 function localFacets(state:State,params:any){const value=state.query.facets(params);return {...value,markets:['georgia'],models:value.models.map(({make,model}:any)=>({make,model}))};}
 function compileRequest(state:State,params:Record<string,any>){

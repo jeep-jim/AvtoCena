@@ -142,12 +142,14 @@ test("browser refresh is bound to market, source, cut and latest request; SSR an
  };
  const flush=()=>new Promise(resolve=>setTimeout(resolve,10));
  assert.equal(usePreview(row,true),row.catalogSavedPreview);
+ const sibling={...row,id:'green-900002'};
+ assert.equal(usePreview(sibling,true),sibling.catalogSavedPreview);
  const pinned={...row,catalogSavedPreview:undefined};
  assert.equal(usePreview(pinned),row.savedCalculationPreview);
  await flush();assert.equal(requests.length,0);
- invalidate(row.id);await flush();
+ invalidate('edited-donor-in-another-market');await flush();
  assert.equal(requests.length,1);
- assert.deepEqual(Object.fromEntries(requests[0].searchParams),{mode:"catalog",market:"japan",preparedCut:cut,ids:row.id});
+ assert.deepEqual(Object.fromEntries(requests[0].searchParams),{mode:"catalog",market:"japan",preparedCut:cut,ids:row.id+','+sibling.id});
  response=valid;invalidate(row.id);await flush();
  assert.equal(updates.length,1);assert.equal(updates[0].preview.version,"latest");
  resolveOld(null);await flush();assert.equal(updates.length,1,"late deletion cannot clear a more recent save");
@@ -168,8 +170,8 @@ test("browser refresh is bound to market, source, cut and latest request; SSR an
  assert.equal(requests.length,before+2,"retry an omitted server result only once");
  const related={...fixture("georgia",""),catalogSavedPreview:undefined};
  usePreview(related,true);await flush();
- assert.equal(requests.length,before+2,"missing metadata on a prepared snapshot does not start a request");
+ assert.equal(requests.length,before+3,"a recipient mounted after a model-knowledge save refreshes even without an own edit");
  usePreview({...related,catalogSavedPreviewPending:true},true);await flush();
- assert.equal(requests.length,before+3,"immutable recommendations fetch their saved overlay in one client batch");
+ assert.equal(requests.length,before+4,"immutable recommendations fetch their saved overlay in one client batch");
  assert.equal(requests.at(-1)?.searchParams.get("preparedCut"),related.preparedGeorgiaSelection.generationId);
 });
