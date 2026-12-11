@@ -158,3 +158,46 @@ test('two real route workers: delayed price A cannot revive after partial B or r
  await f.storage.writeJson(previewPath,foreign);await f.api.publishSavedCalculationPreview(latest,f.state.offer);
  assert.deepEqual(await f.storage.readJson(previewPath,null),foreign,'another source identity is refused, never ordered by its counter');
 });
+
+test('the same quote context survives key reordering but preserves strict value types',()=>{
+ const offer=savedFixtureOffer(),r=recordFor(offer);
+ const context=Object.fromEntries(Object.entries(r.quoteContext!).reverse());
+ assert.equal(preparedSavedCalculation(offer,{...r,quoteContext:context} as any)?.calculation?.totalRub,r.calculation.totalRub);
+ context.sourcePrice=String(offer.sourcePrice);
+ assert.equal(preparedSavedCalculation(offer,{...r,quoteContext:context} as any)?.calculation,null);
+});
+
+test('a previously priced hybrid without generation context restores its validated saved ledger in detail and preview without fetching rates or writing',async t=>{
+ const f=await createPreparedSavedFixture();t.after(()=>f.cleanup());
+ const draft={year:'2026',fuel:'hybrid',engineCc:'1490',powerHp:'131',powerKw:'96.35033625',
+  hybridKind:'other_hybrid',icePowerKw:'96.35033625',power30MinKw:'10',deliveryCity:'Владивосток'};
+ const first=await f.post(draft,null);assert.equal(first.status,200);
+ const key=savedFixtureKey(f.state.offer.id),legacy=await f.storage.readJson(key,null);
+ delete legacy.quoteContext;
+ await f.storage.writeJson(key,legacy);
+ const calls=f.state.pricingCalls,writes=f.state.writes.length;
+ const neutral=await f.api.getPreparedSavedCalculation(f.state.offer,'',true,legacy);
+ assert.equal(neutral.calculation.totalRub,savedFixtureCalculation(f.state.offer,validateCustomerParameters({...draft,deliveryCity:''})).totalRub);
+ for(const city of ['Владивосток','Новокузнецк']){
+  const expected=savedFixtureCalculation(f.state.offer,validateCustomerParameters({...draft,deliveryCity:city}));
+  const page=await f.render(city);
+  assert.equal(page.content.props['data-offer-price-rub'],expected.totalRub);
+  assert.equal(page.editor.savedCalculation.version,legacy.version);
+  assert.equal(page.editor.savedCalculation.calculation.deliveryPricingBasis.deliveryRub,expected.deliveryPricingBasis.deliveryRub);
+ }
+ assert.equal(f.state.writes.length,writes);assert.equal(f.state.pricingCalls,calls);
+ const recover=(delta:any,row:any=legacy,allow=true)=>f.api.getPreparedSavedCalculation({...f.state.offer,...delta},'',allow,row);
+ assert.equal((await recover({},legacy,false)).calculation,null);
+ assert.equal((await recover({sourcePrice:1})).calculation,null);
+ assert.equal((await recover({sourceOfferId:'other'})),null);
+ assert.equal((await recover({},{...legacy,calculation:null})).calculation,null);
+ assert.equal((await recover({},{...legacy,draft:{...draft,power30MinKw:''}})).calculation,null);
+ assert.equal(f.state.pricingCalls,calls);
+ const prior={...legacy,quoteContext:{...savedCalculationContext(f.state.offer),generationId:'gen_europe_5_1'}};
+ assert.equal((await recover({},prior)).calculation.totalRub,neutral.calculation.totalRub);
+ assert.equal((await recover({},{...prior,quoteContext:{...prior.quoteContext,calculationVersion:'other'}})).calculation,null);
+ assert.equal((await recover({},{...prior,quoteContext:{...prior.quoteContext,generationId:'gen_korea_5_1'}})).calculation,null);
+ assert.equal((await recover({},{...legacy,calculation:{...legacy.calculation,totalRub:1}})).calculation,null);
+ assert.equal((await f.storage.readJson(key,null)).calculation.totalRub,neutral.calculation.totalRub);
+ assert.equal(f.state.pricingCalls,calls);assert.equal(f.state.network,0);
+});

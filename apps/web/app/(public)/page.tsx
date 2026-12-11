@@ -1,3 +1,4 @@
+import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import {createHomePhaseTiming} from "@/lib/catalog/home-phase-timing";
 import {BuyerGallery} from '@/components/home/BuyerGallery';
 import {SpecialRail} from '@/components/dealers/SpecialRail';
@@ -106,11 +107,11 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     // A failed read must not start counts or pricing on an invented snapshot.
     ()=>[],
   );
-  const [catalog, green, greenItems, pricedSnapshotItems] = await Promise.all([
+  const [catalog, green, greenSnapshotItems, pricedSnapshotItems] = await Promise.all([
     catalogPromise, greenPromise, greenPricingPromise, catalogPricingPromise,
   ]);
   // Keep the existing empty-catalog fallback if counts unexpectedly reject.
-  const pricedItems=catalogFailed?catalog.items:pricedSnapshotItems;
+  const [greenItems,pricedItems]=await attachCatalogPreviewGroups([greenSnapshotItems,catalogFailed?catalog.items:pricedSnapshotItems]);
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(WEBSITE_SCHEMA)}}/>
     <DealerCitySync/>

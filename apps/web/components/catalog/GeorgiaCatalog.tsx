@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia,PreparedGeorgiaUnavailable} from '@/lib/catalog/georgia-local-reader';
@@ -17,7 +18,7 @@ export async function GeorgiaCatalog({params:input,dealer=null,embedded=false}:{
  if(!result?.facets)throw new PreparedGeorgiaUnavailable();
  const initial=Object.fromEntries(Object.entries({...params,preparedCut:result.preparedGeorgia.generationId})
   .filter((entry):entry is [string,string]=>typeof entry[1]==='string'));
- const items=result.items.map(publicOffer),Container=embedded?'div':'main';
+ const items=await attachCatalogSavedPreviews(result.items.map(publicOffer)),Container=embedded?'div':'main';
  return <Container data-georgia-generation={result.preparedGeorgia.generationId} data-georgia-manifest={result.preparedGeorgia.manifestSha256}
   className={`ac-catalog-page ac-page-copy ${embedded?'dealer-shared-catalog':'min-h-screen bg-[#07080d] text-white'}`}>
   {!embedded&&<PublicHeader backHref="/cars" backLabel="Каталог"/>}

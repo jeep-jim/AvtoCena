@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 test('public preview refresh retains learned prices and gives explicit saved calculations priority',async()=>{
  const mocks:any={
+ 'catalog-saved-previews':'export const catalogSavedPreviewResponse=()=>{throw Error("unexpected prepared request")};',
  'next/server':`export const NextResponse={json:(v,o)=>Response.json(v,o)};`,
  'management-knowledge':`export const readManagementKnowledge=async()=>({models:{honda:{}}});`,
  'management-previews':`export const attachManagementPreviews=async rows=>rows.map(r=>({...r,savedCalculationPreview:{managementLearned:true,totalRub:1234567,parameters:{powerHp:150}}}));`,

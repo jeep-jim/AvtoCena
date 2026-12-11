@@ -79,10 +79,37 @@ test('drive reads raw48 while returning visible24 and resumes the same source ba
  assert.deepEqual(first.items,source.slice(0,24));assert.equal(first.pageSize,24);assert.equal(first.total,47);assert.equal(first.countSummary.total,47);assert.equal(first.countSummary.upperBound,false);assert.equal(first.hasMore,true);
  const second=await readPage({market:'japan',drive:'awd',page:'2',after:first.nextCursor},undefined,{includeCount:false});
  assert.deepEqual(second.items,source.slice(24));assert.equal(second.pageSize,24);assert.equal(second.hasMore,false);
+ assert.equal(second.total,47);assert.equal(second.countSummary.total,47);assert.equal(second.countSummary.upperBound,false);
  assert.deepEqual(state.reads,[1,1]);assert.deepEqual(state.sourceWidths,[48,48]);
  const before=state.reads.length;
  await assert.rejects(readPage({market:'japan',drive:'awd',page:'2'},undefined,{includeCount:false}),AjesCursorRefreshRequired);
  assert.equal(state.reads.length,before);
+});
+
+test('a direct AWD tail visit keeps only an exact first-batch total, never the size of the last batch',async()=>{
+ const {state,readPage}=fixture();
+ const params={market:'japan',drive:'awd'};
+ const open=(query:any)=>readPage(query,undefined,{includeCount:false});
+ for(const length of [25,31,46]){
+  const items=rows(1,length).map(row=>({...row,drive:'awd'}));
+  const observedAt=new Date().toISOString();
+  state.source=async()=>({items,received:items.length,observedAt});
+  const first=await open(params),link={...params,page:'2',after:first.nextCursor};
+  const direct=await open(link);
+  assert.equal(direct.items.length,length-24);assert.equal(direct.total,length);
+  assert.equal(direct.countSummary.observedAt,observedAt);
+  state.source=async()=>({items,received:items.length,observedAt,stale:true,partial:true});
+  assert.equal((await open(link)).total,null);
+  state.source=async()=>({items:items.slice(1),received:items.length-1,observedAt});
+  await assert.rejects(open(link),AjesCursorRefreshRequired);
+ }
+ state.source=async page=>{
+  const items=rows(page,page===1?48:7).map((row,index)=>({...row,drive:index<24?'awd':'fwd'}));
+  return {items,received:items.length,observedAt:new Date().toISOString()};
+ };
+ const first=await open(params),last=await open({...params,page:'2',after:first.nextCursor});
+ assert.equal(last.items.length,7);assert.equal(last.total,null);assert.equal(last.countSummary,null);
+ assert.equal(state.countReads,0);
 });
 
 for(const power of [false,true])test(`count availability, value and observation metadata do not change ${power?'power':'ordinary'} continuation`,async()=>{
@@ -97,7 +124,7 @@ for(const power of [false,true])test(`count availability, value and observation 
  for(const [total,upperBound,tag] of [[999,true,'b'],[0,true,'c'],[48,false,'d']] as const){
   state.count={...summary(total,upperBound,tag),observedAt:'2026-11-28T12:34:56.000Z'};
   const second=await readPage({...params,page:'2',after:first.nextCursor});
-  assert.equal(second.items.length,24);assert.deepEqual(second.items,rows(2));assert.equal(second.hasMore,true);
+  assert.equal(second.items.length,24);assert.deepEqual(second.items,rows(2).map(row=>({...row,deliveryCity:params.city})));assert.equal(second.hasMore,true);
   assert(second.nextCursor);assert.equal(second.total,upperBound?null:48);
   assert.equal(second.countSummary,state.count,'source-scope metadata remains distinct from exact total');
  }
@@ -119,6 +146,7 @@ for(const sort of ['totalRub','totalRubDesc'])test(`auction ${sort} retains sour
  assert.deepEqual(all.map(row=>row.id),ordered.slice(0,48).map(row=>row.id),'no independent re-sort of either page or power phase');
  assert.equal(new Set(all.map(row=>row.id)).size,48);
  assert.ok(state.sourceSorts.every(value=>value===sort),'source order is retained in both power phases');
+ assert.ok(all.every(row=>row.deliveryCity===params.city),'appended Japan cards keep the requested city');
  assert.deepEqual(all.map(row=>row.totalRub),ordered.slice(0,48).map(row=>row.totalRub),'city calculations are preserved, not replaced by auction prices');
  assert.deepEqual(all.map(row=>row.japanAuctionPriceJpy),ordered.slice(0,48).map(row=>row.operational!.raw.finalPriceJpy));
  assert.ok(all.every(row=>row.japanCatalogPriceOrder==='auction'));

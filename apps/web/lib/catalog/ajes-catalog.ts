@@ -279,7 +279,14 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
- const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{if(initial&&sourcePage===(query.page||1))return initial;const value=await read(sourcePage,phase,lane);first??=value;pipelineStage='projection';return value;};
+ let firstSourcePage=initial?query.page||1:undefined;
+ const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
+  if(initial&&sourcePage===(query.page||1))return initial;
+  const value=await read(sourcePage,phase,lane);
+  first??=value;firstSourcePage??=sourcePage;
+  pipelineStage='projection';
+  return value;
+ };
  pipelineStage='projection';
  const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,evidenceEpoch,
@@ -303,7 +310,11 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const observedAt=page.observedAt??first!.observedAt;
  const completePage=!page.partial&&!page.stale&&!page.interrupted&&!page.scanLimited;
  const observationAge=Date.now()-Date.parse(observedAt);
- const singleObservation=!selectionIncomplete&&!sourceScopeUnproven&&!filter.powerFilter&&Boolean(evidenceSnapshot)&&(query.page||1)===1&&!params.after
+ // A bound drive cursor can reopen the unused tail of source batch 1.
+ // Its validated full membership still proves the count on a direct page-2
+ // visit. A short batch from any later source offset cannot prove a total.
+ const startsAtOrigin=firstSourcePage===1&&((query.page||1)===1&&!params.after||Boolean(query.drive&&params.after));
+ const singleObservation=!selectionIncomplete&&!sourceScopeUnproven&&!filter.powerFilter&&Boolean(evidenceSnapshot)&&startsAtOrigin
   &&page.reads===1&&completePage&&Number.isSafeInteger(first?.received)&&first!.received>=first!.items.length
   &&first!.received<sourcePageSize&&observationAge>=0&&observationAge<30*60000
   &&first!.items.every(offer=>typeof offer.id==='string'&&offer.id.length>0)&&new Set(first!.items.map(offer=>offer.id)).size===first!.items.length;
@@ -317,8 +328,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // A chosen source order belongs to the complete query, including subsequent
  // pages. Appending never moves earlier cars or starts a new price range.
  // With a power filter, that same source order is retained within K then U.
+ // Bind the visitor's city only to this final projection, never the shared
+ // supplier page or the saved city-neutral calculation.
+ const city=Array.isArray(params.city)?params.city[0]:params.city;
+ const deliveryCity=typeof city==='string'?city.trim().slice(0,100):'';
  const items=await withCatalogEditorialSnapshot(evidenceSnapshot.editorial,async()=>page.items.map((offer:any)=>{
-  const projected=publicOffer(offer);
+  const dto=publicOffer(offer);
+  const projected=deliveryCity?{...dto,deliveryCity}:dto;
   if(filter.powerFilter&&powerIdentity(projected)!==powerIdentity(offer))throw new AjesCursorRefreshRequired();
   const auctionPrice=Number(offer.operational?.raw?.finalPriceJpy);
   return sourcePriceOrder&&Number.isFinite(auctionPrice)&&auctionPrice>0

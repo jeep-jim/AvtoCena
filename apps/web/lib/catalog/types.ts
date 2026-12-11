@@ -26,6 +26,9 @@ export type CatalogImage = {
 };
 
 export type VehicleOffer = {
+  /** Public, city-neutral display overlay. Null means the saved record was checked and no valid quote remains. */
+  catalogSavedPreview?:import('./saved-calculation-preview').SavedCalculationPreview|null;
+  catalogSavedPreviewPending?:true;
   japanSupplierPower?:import('./japan-source-power').JapanSupplierPower;
   japanPowerUnknown?:true;
   fuelPowertrainEvidence?:import('./fuel-powertrain-evidence').FuelPowertrainEvidence;

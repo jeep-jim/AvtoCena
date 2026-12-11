@@ -1,3 +1,4 @@
+import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { readGreenCornerSelection, publicGreenOffer } from "@/lib/catalog/green-corner";
@@ -11,7 +12,7 @@ export async function GET(request:Request) {
  let result:Awaited<ReturnType<typeof readGreenCornerSelection>>;
  try{result=await readGreenCornerSelection(Object.fromEntries(url.searchParams),false,pageSize);}
  catch{return NextResponse.json({ok:false,error:'green_catalog_unavailable'},{status:503,headers:{'Cache-Control':'no-store'}});}
- const items=result.items.map(publicGreenOffer);
- return NextResponse.json({ok:true,items:url.searchParams.get('countOnly')==='1'?[]:items,total:result.total,page,pageSize,hasMore:page*pageSize<result.total,...('preparedGreen' in result?{generationId:result.preparedGreen.generationId,preparedGreen:result.preparedGreen}:{})},{headers:{"Cache-Control":"private, no-store",...('preparedGreen' in result?{
+ const items=url.searchParams.get('countOnly')==='1'?[]:await attachCatalogSavedPreviews(result.items.map(publicGreenOffer));
+ return NextResponse.json({ok:true,items,total:result.total,page,pageSize,hasMore:page*pageSize<result.total,...('preparedGreen' in result?{generationId:result.preparedGreen.generationId,preparedGreen:result.preparedGreen}:{})},{headers:{"Cache-Control":"private, no-store",...('preparedGreen' in result?{
   'x-avtocena-green-generation':result.preparedGreen.generationId,'x-avtocena-green-manifest':result.preparedGreen.manifestSha256}: {})}});
 }
