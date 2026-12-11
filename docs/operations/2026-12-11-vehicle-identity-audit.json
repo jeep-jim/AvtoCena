@@ -1,0 +1,245 @@
+{
+  "asOf": "2026-12-11",
+  "scope": "Six prepared markets; excludes the live AJ auction feed. Public labels in the named generation only. Model search is substring-based. Exclude 22 named T6 other / T7 other vehicles. Union = make + exact model - intersection. No inference of recoverability.",
+  "rows": [
+    {
+      "market": "europe",
+      "generationId": "gen_europe_48250285356_1",
+      "makeLabels": [
+        "Other"
+      ],
+      "modelLabels": {
+        "Other": 53
+      },
+      "makeOnlyFilter": 5643,
+      "modelOnlyFilter": 6988,
+      "intersection": 5642,
+      "union": 6989,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=europe&scope=facets",
+          "sha256": "c55999270fc3dbf15e8e26f3ac27fa63544ee83d06026e22c9d3190e0dcf83e7"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=europe&make=Other%2COthers%2CUnknown&page=1&pageSize=1",
+          "sha256": "c24da32cb5937d8c9bbb0558b72e6154421ff214964e4dff098ddfc97b46ca47"
+        },
+        "model": {
+          "url": "https://avtocena.com/api/catalog/search?market=europe&model=Other&includeFacets=1&page=1&pageSize=1",
+          "cut": "gen_europe_48250285356_1",
+          "count": 7010,
+          "makeCount": 53,
+          "values": [
+            "Other",
+            "T6 other",
+            "T7 other"
+          ],
+          "sha": "cddcf7e532ec419a8e91fe33faf2a77b41abbeba8cfdf5692b4e6524474397ee"
+        },
+        "excludeNamedModels": {
+          "url": "https://avtocena.com/api/catalog/search?market=europe&model=T6+other%7CT7+other&includeFacets=1&page=1&pageSize=1",
+          "cut": "gen_europe_48250285356_1",
+          "count": 22,
+          "makeCount": 1,
+          "values": [
+            "T6 other",
+            "T7 other"
+          ],
+          "sha": "5bb16beeb421eed0dcd4569b4cc7e183c46fda03e605b9c8bbd40fc6cdb82348"
+        },
+        "intersection": {
+          "url": "https://avtocena.com/api/catalog/search?market=europe&model=Other&includeFacets=1&page=1&pageSize=1&make=Other",
+          "cut": "gen_europe_48250285356_1",
+          "count": 5642,
+          "makeCount": 1,
+          "values": [
+            "Other"
+          ],
+          "sha": "9ab6bab1ea51a70adec6c31507aa28b111a7727875d8f948735240b43652eaf1"
+        }
+      }
+    },
+    {
+      "market": "korea",
+      "generationId": "gen_korea_48208256829_1",
+      "makeLabels": [
+        "etc",
+        "Others"
+      ],
+      "modelLabels": {
+        "Others": 3
+      },
+      "makeOnlyFilter": 52,
+      "modelOnlyFilter": 53,
+      "intersection": 52,
+      "union": 53,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=korea&scope=facets",
+          "sha256": "bf8ebdc989f63dc49961b9bfdef44371bbcb0546eaa1c18e6d14ec80e2a6a145"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=korea&make=etc%2COthers&page=1&pageSize=1",
+          "sha256": "8f4067db1f98fb29e7c0c674893e1840e8a62aa0dae260b265173c7f7c703039"
+        },
+        "model": {
+          "url": "https://avtocena.com/api/catalog/search?market=korea&model=Others&includeFacets=1&page=1&pageSize=1",
+          "cut": "gen_korea_48208256829_1",
+          "count": 53,
+          "makeCount": 3,
+          "values": [
+            "Others"
+          ],
+          "sha": "c092f15ca146ae1d95678102aaf9174e8fff8c5ff3f60b7d1baa4ec8995c5c70"
+        },
+        "excludeNamedModels": null,
+        "intersection": {
+          "url": "https://avtocena.com/api/catalog/search?market=korea&model=Others&includeFacets=1&page=1&pageSize=1&make=etc%2COthers",
+          "cut": "gen_korea_48208256829_1",
+          "count": 52,
+          "makeCount": 2,
+          "values": [
+            "Others"
+          ],
+          "sha": "acef5bb1a6a3833f65ed5443b2ef6aabd0d1e81d5926a495576cf09c583b1883"
+        }
+      }
+    },
+    {
+      "market": "uae",
+      "generationId": "gen_uae_48572018400_1",
+      "makeLabels": [
+        "Others"
+      ],
+      "modelLabels": {
+        "Others": 1
+      },
+      "makeOnlyFilter": 10,
+      "modelOnlyFilter": 5,
+      "intersection": 5,
+      "union": 10,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=uae&scope=facets",
+          "sha256": "519979699aa2d15a9a6dd49913294ab64aee9f58d2ccb5baa7b277f173d159fd"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=uae&make=Other%2COthers%2CUnknown&page=1&pageSize=1",
+          "sha256": "a9585dcb8c71bf2005db3d2e16aed7040942f0aab34b6281be069972976e7666"
+        },
+        "model": {
+          "url": "https://avtocena.com/api/catalog/search?market=uae&model=Others&includeFacets=1&page=1&pageSize=1",
+          "cut": "gen_uae_48572018400_1",
+          "count": 5,
+          "makeCount": 1,
+          "values": [
+            "Others"
+          ],
+          "sha": "50f18b3cb72950b609ccc6d27d7737d8d020f4305e280ed170e688f840d5a478"
+        },
+        "excludeNamedModels": null,
+        "intersection": {
+          "url": "https://avtocena.com/api/catalog/search?market=uae&model=Others&includeFacets=1&page=1&pageSize=1&make=Others",
+          "cut": "gen_uae_48572018400_1",
+          "count": 5,
+          "makeCount": 1,
+          "values": [
+            "Others"
+          ],
+          "sha": "50f18b3cb72950b609ccc6d27d7737d8d020f4305e280ed170e688f840d5a478"
+        }
+      }
+    },
+    {
+      "market": "china",
+      "generationId": "gen_china_48516254350_1",
+      "makeLabels": [],
+      "modelLabels": {},
+      "makeOnlyFilter": 0,
+      "modelOnlyFilter": 0,
+      "intersection": 0,
+      "union": 0,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=china&scope=facets",
+          "sha256": "ce70a7c2b3446481ef874b108803a5ff421b2ed443d8d67e90fe38d8a6dff8ff"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=china&make=Other%2COthers%2CUnknown&page=1&pageSize=1",
+          "sha256": "2bd08eefd7088442b33bdb224c6d975dc698addbd690b8c57d19a28cbcb3fd72"
+        },
+        "excludeNamedModels": null
+      }
+    },
+    {
+      "market": "georgia",
+      "generationId": "gen_georgia_48038561152_1",
+      "makeLabels": [],
+      "modelLabels": {},
+      "makeOnlyFilter": 0,
+      "modelOnlyFilter": 0,
+      "intersection": 0,
+      "union": 0,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=georgia&scope=facets",
+          "sha256": "5ab6a5bc888e5cc7ba7f49fc82a208f376aff9977e0be5215891f96c526f53b4"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=georgia&make=Other%2COthers%2CUnknown&page=1&pageSize=1",
+          "sha256": "9ca93e6d327fd624263b8e90ee565bdbc5985cfe979afa886266d971196226a9"
+        },
+        "excludeNamedModels": null
+      }
+    },
+    {
+      "market": "green",
+      "generationId": "gen_green_48115311370_1",
+      "makeLabels": [],
+      "modelLabels": {},
+      "makeOnlyFilter": 0,
+      "modelOnlyFilter": 0,
+      "intersection": 0,
+      "union": 0,
+      "evidence": {
+        "facets": {
+          "url": "https://avtocena.com/api/catalog/models?market=green&scope=facets",
+          "sha256": "2832d0b479d8281bcba398ff2caa4cefcae734615c62674a6c9427f451df4b2d"
+        },
+        "make": {
+          "url": "https://avtocena.com/api/catalog/search?market=japan&make=Other%2COthers%2CUnknown&page=1&pageSize=1&stock=green",
+          "sha256": "b78d78ae08cb71f42d67851c33effeab0f6fd7320ec9cf117d29f837cfd2e2f7"
+        },
+        "excludeNamedModels": null
+      }
+    }
+  ],
+  "total": 7052,
+  "examples": [
+    {
+      "id": "541b3819536348dc6d16b1c7",
+      "title": "Other Fiat 500X 1.3 MJet Telecamera",
+      "sourceOfferId": "60564485047520",
+      "resolved": "Fiat 500X"
+    },
+    {
+      "id": "7a5e17018005be4bf6a45e91",
+      "title": "Other Fiat 500X 1.3 MultiJet 2022",
+      "sourceOfferId": "60564480765600",
+      "resolved": "Fiat 500X"
+    },
+    {
+      "id": "f888c31c06eb55e734830a47",
+      "title": "Fiat FIAT Doblo Doblò MAXI 1.6 MJT 105CV N1",
+      "sourceOfferId": "60014931767936",
+      "resolved": "Fiat Doblo"
+    }
+  ],
+  "ownerExampleBefore": {
+    "url": "https://avtocena.com/api/catalog/search?market=europe&make=Fiat&model=500X&yearFrom=2023&yearTo=2023&mileageFrom=99000&mileageTo=99000&page=1&pageSize=24",
+    "runtime": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+    "generationId": "gen_europe_48250285356_1",
+    "total": 0,
+    "responseSha256": "37ada4f5a98dbff39af7c6d6191219a6338aedfa19c6494da64dbaa517622de6"
+  }
+}

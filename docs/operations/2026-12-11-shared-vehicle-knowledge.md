@@ -1,6 +1,8 @@
 # Shared vehicle knowledge restoration — 11 December 2026
 
-## Guarded candidate — pending required CI, not installed
+## Guarded candidate — CI 423 passed, release 144 requested
+
+[Verification](https://github.com/jeep-jim/AvtoCena/actions/runs/48745318818) passed with the byte-identical native report below. At 09:05 UTC [release 144](https://github.com/jeep-jim/AvtoCena/actions/runs/48750030604) was still queued. The prior preparation notes are historical; [follow the current sequence](2026-12-11-vehicle-knowledge-rollout.md).
 
 - Native [acb886](https://github.com/jeep-jim/AvtoCena/commit/acb8861739661b24cd4134d060091f9f2ee80191), direct parent release143/058, tree `91bef33d8a3d8e2a05a4d4c44c140497cede62de`.
 - 40 reviewed paths, canonical manifest SHA256 `1a0c302e937a71b93e69fbf97be516c02227c3470c746e8059f544fc058d6e89`. Real native report `ef6c7f635fb9eea79f3e2552ddd417f79afcccff69972a7618b9e1a5d711bd93`: 64/64, no skips, typecheck passed. Verified exact source and retained pricing projection.
