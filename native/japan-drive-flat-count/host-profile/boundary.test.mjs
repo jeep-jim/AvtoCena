@@ -41,9 +41,9 @@ test('fresh local snapshot is bounded, detects changed bytes, and rejects other 
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('release 142 broad AWD short-circuits the new sanctions dependency branch',async()=>{
+test('release 143 broad AWD short-circuits the new sanctions dependency branch',async()=>{
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- assert.equal(prepared.audit.nativeSha,'79c53e0086323f14052233c9a30d0314c989bcba');
+ assert.equal(prepared.audit.nativeSha,'058fe09b85a9e2ea60f078796d40e5a74e929731');
  assert.equal(prepared.audit.moduleCount,138);
  assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,128);
  assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
@@ -123,11 +123,11 @@ test('compiler refusal metadata is a closed numeric shape and cannot conceal a s
  assert.deepEqual(boundGroupedRuntimeReport(editorial,prepared),editorial);
 });
 
-test('release 142 pins, owner selection and single aggregate limits remain fixed',async()=>{
+test('release 143 pins, owner selection and single aggregate limits remain fixed',async()=>{
  const p=await preparedPromise;
- assert.equal(p.profile.nativeSha,'79c53e0086323f14052233c9a30d0314c989bcba');
- assert.equal(p.profile.acceptedReceiptSha256,'af5c2a2892adee2fb4c051a1e9ff7e666ae3e8a281716830e7676bc235cff63e');
- assert.equal(p.profile.acceptedImageId,'sha256:07684c0228e335fb81e4295d73fdfd8f62c406d567a8ea33fc1dedf208c9706b');
+ assert.equal(p.profile.nativeSha,'058fe09b85a9e2ea60f078796d40e5a74e929731');
+ assert.equal(p.profile.acceptedReceiptSha256,'bf1d8f59038242c3b533a4a99836c8e0b77884cb190a85f0e5ab78d9149b09aa');
+ assert.equal(p.profile.acceptedImageId,'sha256:6caae9267e5baf69c187d872ef853c9e52cee52fab7bc4fff3384c31b255452c');
  assert.deepEqual(p.profile.selection,{market:'japan',drive:'awd',city:'Новокузнецк'});
  assert.deepEqual([p.profile.method,p.profile.table,p.profile.quotaKind],['POST','stats','count']);
  assert.deepEqual([p.profile.maxProviderAttempts,p.profile.providerFallbacks,p.profile.maxSourceMetadataReads],[1,0,2]);
@@ -193,11 +193,11 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('binary-literal PRIV extrema diagnostic cannot publish an admitted total from any source response',async()=>{
+test('one complete short group response proves v6 UNHEX binary coverage without a rollup row',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,evaluateJapanGroupedCount,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
- const q=module.exports.review;
+ const q=module.exports.review,params={market:'japan',drive:'awd',city:'Новокузнецк'};
  const snapshot={calculationIndex:{models:{}},editorial:{entries:{}}},localEpoch='a'.repeat(64);
  const sourceFields=['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','AUCTION_TYPE','FINISH'];
  const binding={requestedQueryHash:q.GROUP_OBSERVATION_REQUEST_HASH,localEpoch,sourceFields,schemaContractSha256:q.JAPAN_GROUP_SCHEMA_SHA256};
@@ -207,48 +207,105 @@ test('binary-literal PRIV extrema diagnostic cannot publish an admitted total fr
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-priv-literal-extrema-diagnostic-v1');
- assert.equal(plan.sql,`select count(*),priv,min(concat(X'',priv)),max(concat(X'',priv)) from stats where ${plan.sourceWhere} group by priv limit 500`);
+ assert.deepEqual([plan.proof.predicateVersion,plan.proof.groupingWitness,plan.proof.coverage,plan.proof.sourceGroupLimit],
+  ['japan-drive-flat-groups-v6','binary-extrema','complete-single-group-response',500]);
  assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
  assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bmin\(concat\(X'',priv\)\)/gi)?.length,1);
- assert.equal(plan.sql.match(/\bmax\(concat\(X'',priv\)\)/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:binary|if|as|cast|case|rollup|concat_ws|hex|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.doesNotMatch(plan.sql,/\b(?:rollup|having|offset|join|union|update|insert|truncate|delete|drop|outfile|sleep|key_limit|max_sort_length)\b|select\s*\*|@@/i);
+ assert.match(plan.sql,/^select count\(\*\), unhex\(hex\(case\b.*\bend\)\) as bucket,/i);
+ assert.match(plan.sql,/min\(unhex\(hex\(concat\('U\|'/i);assert.match(plan.sql,/max\(unhex\(hex\(concat\('U\|'/i);
+ assert.doesNotMatch(plan.sql,/\b(?:cast|binary)\b/i);assert.equal(plan.sql.match(/\bunhex\(/gi)?.length,3);
+ assert.match(plan.sql,/\bgroup\s+by\s+bucket\s+limit 500$/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
  assert.equal(plan.pageSize,500);
- assert.ok(Buffer.byteLength(plan.sql)<4096);
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
+ const rate=async()=>({currency:'JPY',sourcePrice:1,sourcePriceRub:1,cbrRate:1,nominal:1,effectiveRate:1,rateDate:'2026-12-11',rateSource:'cbr'});
+ const response=(rows,extra={})=>({rows,queryHash:plan.proof.queryHash,observedAt:new Date().toISOString(),stale:false,partial:false,...extra});
+ const options={params,snapshot,localEpoch,assertCurrent:async()=>{},rate};
+ const check=(rows,extra={},extraOptions={})=>q.evaluateJapanGroupedCount(plan,response(rows,extra),{...options,...extraOptions});
  const fields={ID:'',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:'2023',GRADE:'',KUZOV:'RE4',ENG_V:'1998',PRIV:'4WD',KPP:'AT',TIME:'P',PW:'150',STATUS:'Sold',COLOR:'',BODY_TYPE:'',VEHICLE_CATEGORY:'',FUEL:'',AUCTION_TYPE:'2'};
- const nativeKey='U|'+q.JAPAN_GROUP_FIELDS.map(field=>Buffer.from(fields[field]||'').toString('hex').toUpperCase()).join('|');
- const row=(weight,bucket,min,max=min)=>({TAG0:String(weight),TAG1:bucket,TAG2:min,TAG3:max});
- // Former valid native-count rows are deliberate adversarial fixtures. This
- // diagnostic must stop before evaluation regardless of their apparent proof.
- for(const rows of [
-  [{TAG0:'10',PRIV:'4WD',TAG2:'4WD',TAG3:'4WD'},{TAG0:'30',PRIV:'FF',TAG2:'FF',TAG3:'FF'}],
-  [row(10,'A','4WD'),row(30,'B','FF','RWD'),row(40,null,'4WD','RWD')],
-  [{TAG0:'1',TAG1:'PRIVATE_SOURCE_DRIVE'}],
-  [row(10,'K1',nativeKey)],
-  [row(1,nativeKey,nativeKey)],
-  [row(10,'K1',nativeKey),row(10,null,nativeKey)],
-  [row(1,nativeKey,nativeKey),row(1,null,nativeKey)],
-  [],
- ]){
-  const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0;
-  const context={runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot,visitorIp:'8.8.8.8',
-   assertCurrent:async()=>{},rate:async()=>{rateCalls++;throw Error('unexpected_pricing');},
-   client:{readGroupedCount:async(compiled,peer)=>{
-    sourceCalls++;assert.equal(peer,'8.8.8.8');assert.equal(compiled.sql,plan.sql);
-    const at=new Date().toISOString();
-    return {driveGroups:rows,observedAt:at,stale:false,partial:false,sourceReceipt:{version:1,
-     requestId:'11111111-1111-1111-1111-111111111111',queryHash:compiled.proof.queryHash,table:'stats',kind:'count',
-     page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at}};
-   }}};
-  const report=await observe(context);
-  assert.deepEqual([report.completed,report.passed,report.status,report.reason,report.phase],[false,false,'refused','aggregate_shape','cohort_validation']);
-  assert.deepEqual([report.exactTotal,report.sourceTotal,report.knownWeight,report.unknownWeight],[null,null,null,null]);
-  assert.deepEqual([sourceCalls,rateCalls,report.groupRows],[1,0,rows.length]);
-  assert.equal(report.sourceReceipt.outcome,'fresh');assert.equal(report.sourceReceipt.supplierAttempted,true);
-  assert.equal(JSON.stringify(report).includes('PRIVATE_SOURCE_DRIVE'),false);
-  const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(sourceCalls,1);
+ const keyOf=value=>'U|'+q.JAPAN_GROUP_FIELDS.map(field=>Buffer.from(value[field]||'').toString('hex').toUpperCase()).join('|');
+ const compare=(a,b)=>Buffer.compare(Buffer.from(a,'ascii'),Buffer.from(b,'ascii'));
+ const range=keys=>[...keys].sort(compare);
+ const row=(weight,bucket,keyMin,keyMax=keyMin)=>({TAG0:String(weight),TAG1:bucket,TAG2:keyMin,TAG3:keyMax});
+ const awd=keyOf(fields),fwd=keyOf({...fields,PRIV:'FF'}),ends=range([awd,fwd]);
+ const rows=[row(30,'K0',fwd),row(10,'K1',awd)];
+ const r=await check(rows);
+ assert.deepEqual([r.total,r.sourceTotal,r.unknownWeight,r.knownWeight],[10,40,0,40]);
+ assert.deepEqual([r.sqlAdmittedTotal,r.nativeAdmittedTotal,r.groupingWitness,r.maxUnknownKeyBytes],[10,0,'binary-extrema',0]);
+ assert.deepEqual([r.proof.coverage,r.proof.sourceGroupLimit,r.proof.observedGroups,r.groupCount],['complete-single-group-response',500,2,2]);
+ assert.equal(Object.hasOwn(r,'groupingMaxSortLength'),false);assert.equal(Object.hasOwn(r.proof,'groupingMaxSortLength'),false);
+ assert.equal((await check([row(30,'K0',fwd)])).total,0);
+ for(const invalid of [[],[...rows,row(40,null,ends[0],ends[1])],[row(0,null,null)],[row(1,'',awd)],
+  [rows[0],rows[0]],[row(1,'INVALID',awd)],[row(0,'K1',awd)],
+  [row(Number.MAX_SAFE_INTEGER,'K1',awd),row(1,'K0',fwd)],Array(500).fill(rows[1]),Array(501).fill(rows[1])]){
+  await assert.rejects(()=>check(invalid),/group_count_/);
  }
+ for(const changes of [{stale:true},{partial:true},{queryHash:'b'.repeat(64)},
+  {observedAt:new Date(Date.now()-30*60000-1).toISOString()},{observedAt:new Date(Date.now()+60000).toISOString()}]){
+  await assert.rejects(()=>check(rows,changes),/group_count_binding/);
+ }
+ await assert.rejects(()=>q.evaluateJapanGroupedCount({...plan},response(rows),options),/group_count_binding/);
+ await assert.rejects(()=>check(rows,{}, {localEpoch:'b'.repeat(64)}),/group_count_binding/);
+ await assert.rejects(()=>check(rows,{}, {params:{...params,powerTo:160}}),/group_count_unsupported_filter/);
+ await assert.rejects(()=>check([row(1,'K1',ends[1],ends[0])]),/group_count_group_key_prefix/);
+ await assert.rejects(()=>check([row(1,'K1','PRIVATE_SOURCE')]),/group_count_group_key_prefix/);
+ // Known classes intentionally combine complete native keys. Their extrema
+ // need not be equal, but each extremum remains canonical and ordered.
+ const awd2=keyOf({...fields,COLOR:'Z'}),knownEnds=range([awd,awd2]);
+ assert.equal((await check([row(10,'K1',knownEnds[0],knownEnds[1]),row(30,'K0',fwd)])).total,10);
+ const unknownFields={...fields,GRADE:'ハイブリッド'},key=keyOf(unknownFields),bytes=Buffer.byteLength(key);
+ const native=await check([row(1,key,key)]);
+ assert.deepEqual([native.total,native.sqlAdmittedTotal,native.nativeAdmittedTotal,native.maxUnknownKeyBytes],[1,0,1,bytes]);
+ assert.deepEqual([native.groupCount,native.unknownGroups,native.observedGroups],[1,1,1]);
+ const weighted=await check([row(666,'K1',awd),row(1,key,key)]);
+ assert.deepEqual([weighted.total,weighted.sourceTotal,weighted.observedGroups],[667,667,2]);
+ const longA=keyOf({...unknownFields,COLOR:'A'.repeat(600)+'B'}),longB=keyOf({...unknownFields,COLOR:'A'.repeat(600)+'C'});
+ assert.ok(longA.length>1024);assert.equal(longA.slice(0,1024),longB.slice(0,1024));
+ await assert.rejects(()=>check([row(2,longA,longA,longB)]),/group_count_group_key_prefix/);
+ await assert.rejects(()=>check([row(1,longA,longB)]),/group_count_group_key_prefix/);
+ const complete=await check([row(1,longA,longA),row(1,longB,longB)]);
+ assert.equal(complete.total,2);assert.equal(complete.maxUnknownKeyBytes,Buffer.byteLength(longA));
+ const many=Array.from({length:500},(_,i)=>{const key=keyOf({...unknownFields,COLOR:String(i).padStart(3,'0')});return row(1,key,key);});
+ const maximum=await check(many.slice(0,499));
+ assert.deepEqual([maximum.total,maximum.sourceTotal,maximum.groupCount,maximum.unknownGroups,maximum.proof.observedGroups],[499,499,499,499,499]);
+ await assert.rejects(()=>check(many),/group_count_group_cap/);
+ let checks=0;
+ await assert.rejects(()=>check([row(1,key,key)],{}, {assertCurrent:async()=>{if(++checks===2)throw Error('fixture_epoch_changed');}}),/fixture_epoch_changed/);
+ assert.equal(checks,2);
+ const unknownId=keyOf({...unknownFields,ID:'unreviewed-id'});
+ await assert.rejects(()=>check([row(1,unknownId,unknownId)]),/group_count_editorial_identity/);
+
+ // Exercise one real observation flow with a controlled supplier response,
+ // then its closed host-report boundary. All-U rows have no extra grand row.
+ const child=spawnSync(process.execPath,['--no-addons','-'],{cwd:nativeRoot,env:{PATH:process.env.PATH},
+  input:Buffer.concat([Buffer.from("const __groupCountSshPeer='8.8.8.8';const __groupCountProcessBudgetMs=10000;\n"),p.program]),
+  encoding:'utf8',maxBuffer:16384,timeout:15000});
+ assert.equal(child.status,1);assert.equal(child.stderr,'');
+ const runtime=JSON.parse(child.stdout),observe=q.createSingleGroupedObservation();let sourceCalls=0;
+ const context={runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot,visitorIp:'8.8.8.8',assertCurrent:async()=>{},rate,
+  client:{readGroupedCount:async(compiled,peer)=>{
+   sourceCalls++;assert.equal(peer,'8.8.8.8');assert.equal(compiled.sql,plan.sql);
+   const at=new Date().toISOString();
+   return {driveGroups:[row(1,key,key)],observedAt:at,stale:false,partial:false,sourceReceipt:{version:1,
+    requestId:'11111111-1111-1111-1111-111111111111',queryHash:compiled.proof.queryHash,table:'stats',kind:'count',
+    page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at}};
+  }}};
+ const observation=await observe(context);
+ assert.deepEqual([observation.completed,observation.exactTotal,observation.sourceTotal,observation.groupRows,observation.unknownGroups],[true,1,1,1,1]);
+ assert.equal((await observe(context)).reason,'already_attempted');assert.equal(sourceCalls,1);
+ const h='a'.repeat(64),receipt=observation.sourceReceipt;
+ runtime.completed=runtime.passed=runtime.scopeStable=true;runtime.reason=null;runtime.finishedAt=new Date().toISOString();
+ runtime.snapshot={indexDigest:h,bytes:100,rawSha256:h,editorialRevisionSha256:h,editorialSha256:h,epoch:localEpoch};
+ runtime.schema={observations:1,fieldCount:sourceFields.length,fieldsSha256:h,bodyTypePresent:false,vehicleCategoryPresent:false,fuelPresent:false};
+ runtime.observation={...observation,sourceReceipt:{sha256:h,queryHash:receipt.queryHash,table:receipt.table,kind:receipt.kind,page:receipt.page,
+  pageSize:receipt.pageSize,stage:receipt.stage,outcome:receipt.outcome,supplierAttempted:receipt.supplierAttempted,reason:null,observedAt:receipt.observedAt}};
+ Object.assign(runtime.counters,{providerRequests:1,providerPostRequests:1,providerRequestBodyBytes:observation.query.encodedBytes,
+  usageReservationCalls:1,usageCasAttempts:1,usageCasConfirmed:1,storageWrites:1});
+ assert.deepEqual(boundGroupedRuntimeReport(runtime,p),runtime);
+ for(const mutate of [
+  value=>{value.observation.groupRows=0;value.observation.unknownGroups=0;},
+  value=>{value.observation.groupRows=500;value.observation.unknownGroups=500;},
+  value=>{value.observation.unknownGroups=value.observation.groupRows+1;},
+ ]){const changed=structuredClone(runtime);mutate(changed);assert.throws(()=>boundGroupedRuntimeReport(changed,p),/runtime_schema/);}
 });

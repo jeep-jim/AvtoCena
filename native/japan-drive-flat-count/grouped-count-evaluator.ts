@@ -3,7 +3,7 @@ import {ajesLot} from '../native/apps/web/lib/catalog/ajes-query';
 import {applyAjesLotAdmission,type AjesAdmissionSnapshot} from '../native/apps/web/lib/catalog/ajes-admission';
 import {ajesResultFilter} from '../native/apps/web/lib/catalog/ajes-result-filter';
 import type {CurrencyRateSnapshot} from '../native/apps/web/lib/catalog/rates';
-import {JAPAN_GROUP_FIELDS,JAPAN_GROUP_SCHEMA_SHA256,compileJapanDriveGroupedPrototype} from './grouped-count-prototype';
+import {JAPAN_GROUP_FIELDS,JAPAN_GROUP_SCHEMA_SHA256,compileJapanDriveGroupedPrototype,isJapanGroupedCountQuery} from './grouped-count-prototype';
 
 type Plan=NonNullable<ReturnType<typeof compileJapanDriveGroupedPrototype>>;
 const hash=(text:string)=>createHash('sha256').update(text).digest('hex');
@@ -33,21 +33,23 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
  rate:(sourcePrice:number)=>Promise<CurrencyRateSnapshot|null>;assertCurrent:()=>Promise<void>;now?:()=>number;
 }){
  const now=options.now?.()??Date.now(),age=now-Date.parse(response.observedAt);
- if(plan.proof.schemaContractSha256!==JAPAN_GROUP_SCHEMA_SHA256||plan.proof.groupingWitness!=='binary-extrema'||plan.proof.localEpoch!==options.localEpoch
+ if(!isJapanGroupedCountQuery(plan)||plan.proof.predicateVersion!=='japan-drive-flat-groups-v6'
+  ||plan.proof.schemaContractSha256!==JAPAN_GROUP_SCHEMA_SHA256||plan.proof.groupingWitness!=='binary-extrema'||plan.proof.localEpoch!==options.localEpoch
+  ||plan.proof.coverage!=='complete-single-group-response'||plan.proof.sourceGroupLimit!==500||plan.page!==1||plan.pageSize!==500
   ||response.queryHash!==plan.proof.queryHash||response.stale!==false||response.partial!==false
   ||!Number.isFinite(age)||age<0||age>=30*60000)failure('binding');
  const allowed=new Set(['market','drive','city']);
  if(options.params.market!=='japan'||options.params.drive!=='awd'
   ||Object.entries(options.params).some(([key,value])=>!allowed.has(key)&&value!==undefined&&value!==null&&value!==''))failure('unsupported_filter');
- if(!Array.isArray(response.rows)||response.rows.length>500)failure('group_cap');
- // This is a bounded metadata response; never use pages to complete it.
+ // A complete first grouped result shorter than its explicit SQL LIMIT is
+ // exhausted under the source SQL contract. Exactly the limit is unknown;
+ // never use pages, a second COUNT or a grand row to complete this observation.
+ if(!Array.isArray(response.rows)||response.rows.length<1||response.rows.length>=500)failure('group_cap');
  const responseBytes=Buffer.byteLength(JSON.stringify(response.rows));
  if(responseBytes>512*1024)failure('response_bytes');
  await options.assertCurrent();
  const seen=new Set<string>();let total=0,sourceTotal=0,knownWeight=0,unknownWeight=0,unknownGroups=0;
  let sqlAdmittedTotal=0,nativeAdmittedTotal=0,maxUnknownKeyBytes=0;
- let grandTotal:{weight:number;keyMin:string|null;keyMax:string|null}|undefined;
- let groupMinimum:string|null=null,groupMaximum:string|null=null;
  for(const raw of response.rows){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==exactKeys.length)failure('aggregate_shape');
   const record:Record<string,unknown>={};
@@ -59,23 +61,11 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
   if(exactKeys.some(key=>!Object.hasOwn(record,key)))failure('aggregate_shape');
   const key=record.bucket;
   const weight=number(record.weight);
-  if(key===null||key===''){
-   if(grandTotal||raw!==response.rows.at(-1))failure('rollup_shape');
-   if(weight===0){
-    if(record.key_min!==null||record.key_max!==null)failure('rollup_shape');
-    grandTotal={weight,keyMin:null,keyMax:null};continue;
-   }
-   const keyMin=nativeKey(record.key_min),keyMax=nativeKey(record.key_max);
-   if(binaryCompare(keyMin,keyMax)>0)failure('group_key_prefix');
-   grandTotal={weight,keyMin,keyMax};continue;
-  }
-  if(typeof key!=='string'||key.length>512*1024||seen.has(key))failure('cohort_key');
+  if(typeof key!=='string'||key.length===0||key.length>512*1024||seen.has(key))failure('cohort_key');
   seen.add(key);
   if(!weight)failure('identity_or_finish');
   const keyMin=nativeKey(record.key_min),keyMax=nativeKey(record.key_max);
   if(binaryCompare(keyMin,keyMax)>0)failure('group_key_prefix');
-  if(groupMinimum===null||binaryCompare(keyMin,groupMinimum)<0)groupMinimum=keyMin;
-  if(groupMaximum===null||binaryCompare(keyMax,groupMaximum)>0)groupMaximum=keyMax;
   sourceTotal=plus(sourceTotal,weight);
   if(key==='K0'||key==='K1'){
    knownWeight=plus(knownWeight,weight);
@@ -111,11 +101,11 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
   unknownGroups++;unknownWeight=plus(unknownWeight,weight);
   if(accepted){total=plus(total,weight);nativeAdmittedTotal=plus(nativeAdmittedTotal,weight);}
  }
- if(!grandTotal)failure(response.rows.length===500?'group_cap':'rollup_missing');
- if(grandTotal.weight!==sourceTotal||grandTotal.keyMin!==groupMinimum||grandTotal.keyMax!==groupMaximum)failure('rollup_incomplete');
+ if(plus(knownWeight,unknownWeight)!==sourceTotal||plus(sqlAdmittedTotal,nativeAdmittedTotal)!==total||total>sourceTotal)failure('aggregate_integer');
  await options.assertCurrent();
  return {prototype:true as const,total,sourceTotal,groupCount:seen.size,knownWeight,unknownWeight,unknownGroups,responseBytes,
   sqlAdmittedTotal,nativeAdmittedTotal,groupingWitness:'binary-extrema' as const,maxUnknownKeyBytes,
-  observedAt:response.observedAt,proof:{...plan.proof,admittedTotal:total,sourceTotal,groupedTotal:sourceTotal,
+  coverage:'complete-single-group-response' as const,sourceGroupLimit:500 as const,observedGroups:seen.size,
+  observedAt:response.observedAt,proof:{...plan.proof,observedGroups:seen.size,admittedTotal:total,sourceTotal,groupedTotal:sourceTotal,
    sqlAdmittedTotal,nativeAdmittedTotal,groupingWitness:'binary-extrema' as const,maxUnknownKeyBytes}};
 }

@@ -627,7 +627,7 @@ def checked_runtime_report(raw):
             need(o['passed'] is True and o['status']=='exact' and o['reason'] is None and o['phase']=='complete'
                  and all(o[key] is not None for key in ['exactTotal','sourceTotal','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt'])
                  and o['exactTotal']<=o['sourceTotal'] and o['knownWeight']+o['unknownWeight']==o['sourceTotal']
-                 and o['unknownGroups']<o['groupRows'] and r is not None and r['outcome']=='fresh'
+                 and 1<=o['groupRows']<500 and o['unknownGroups']<=o['groupRows'] and r is not None and r['outcome']=='fresh'
                  and r['supplierAttempted'] is True and r['observedAt']==o['observedAt'] and c['providerRequests']==1,'node_output')
         else:
             need(o['passed'] is False and o['status']=='refused' and o['reason'] in REASONS and o['exactTotal'] is None,'node_output')

@@ -2,9 +2,9 @@
   "version": 1,
   "kind": "japan-drive-group-count-single-observation-v1",
   "executionEnabled": true,
-  "nativeSha": "79c53e0086323f14052233c9a30d0314c989bcba",
-  "acceptedImageId": "sha256:07684c0228e335fb81e4295d73fdfd8f62c406d567a8ea33fc1dedf208c9706b",
-  "acceptedReceiptSha256": "af5c2a2892adee2fb4c051a1e9ff7e666ae3e8a281716830e7676bc235cff63e",
+  "nativeSha": "058fe09b85a9e2ea60f078796d40e5a74e929731",
+  "acceptedImageId": "sha256:6caae9267e5baf69c187d872ef853c9e52cee52fab7bc4fff3384c31b255452c",
+  "acceptedReceiptSha256": "bf1d8f59038242c3b533a4a99836c8e0b77884cb190a85f0e5ab78d9149b09aa",
   "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
   "selection": {
     "market": "japan",
@@ -36,8 +36,8 @@
   "providerFallbacks": 0,
   "sourceRowsExported": 0,
   "runtimeMutation": false,
-  "compilerRevision": "japan-drive-priv-literal-extrema-diagnostic-v1",
+  "compilerRevision": "japan-drive-flat-groups-v6",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "priv-literal-extrema-compatibility-diagnostic",
+  "remedyBinding": "complete-single-group-response-unhex-binary-extrema",
   "priorObservationReportSha256": "017eb329d747726187dfad84df49a004c50a91a2c79f251b83643e912ebec460"
 }
