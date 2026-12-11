@@ -109,7 +109,7 @@ test('compiler refusal metadata is a closed numeric shape and cannot conceal a s
   constraints:Object.fromEntries(fields.map(key=>[key,key==='other'?1:0])),specifications:Object.fromEntries(specFields.map(key=>[key,0]))};
  runtime.observation={version:1,kind:'japan-drive-group-count-observation-v1',runtimeSha:runtime.runtimeSha,
   startedAt:at,finishedAt:at,completed:false,passed:false,status:'refused',reason:runtime.reason,phase:'prepare',
-  compilerDiagnostic:{version:1,code:'constraint_fields',guard:2,structure},query:null,exactTotal:null,sourceTotal:null,
+  compilerDiagnostic:{version:1,code:'constraint_fields',guard:2,structure},query:null,exactTotal:null,sourceTotal:null,diagnosticAggregateWeight:null,
   groupRows:null,unknownGroups:null,unknownWeight:null,knownWeight:null,observedAt:null,sourceReceipt:null,
   sourceRowsExported:0,sourceCacheWrites:0,applicationWrites:0,productionCapabilityActivated:false};
  assert.deepEqual(boundGroupedRuntimeReport(runtime,prepared),runtime);
@@ -202,12 +202,12 @@ test('retained cooldown report permits only bounded times, reasons and peer comp
  assert.deepEqual(boundGroupedRuntimeReport(other,prepared),other);
 });
 
-test('WHERE CASE with HEX grouping diagnostic cannot publish an admitted total from any source response',async()=>{
+
+test('full U COUNT exports only its bounded diagnostic weight and never an admitted total',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,JAPAN_GROUP_FIELDS};')(
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={compileJapanDriveGroupedPrototype,createSingleGroupedObservation,isJapanGroupedCountQuery,GROUP_OBSERVATION_REQUEST_HASH,JAPAN_GROUP_SCHEMA_SHA256,readDiagnosticAggregateWeight};')(
   name=>name==='server-only'?{}:nativeRequire(name),module,module.exports);
- const q=module.exports.review;
- const snapshot={calculationIndex:{models:{}},editorial:{entries:{}}},localEpoch='a'.repeat(64);
+ const q=module.exports.review,localEpoch='a'.repeat(64),snapshot={calculationIndex:{models:{}},editorial:{entries:{}}};
  const sourceFields=['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','AUCTION_TYPE','FINISH'];
  const binding={requestedQueryHash:q.GROUP_OBSERVATION_REQUEST_HASH,localEpoch,sourceFields,schemaContractSha256:q.JAPAN_GROUP_SCHEMA_SHA256};
  const input={table:'stats',drive:'awd'},plan=q.compileJapanDriveGroupedPrototype(input,snapshot,binding);
@@ -216,52 +216,81 @@ test('WHERE CASE with HEX grouping diagnostic cannot publish an admitted total f
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,sql:'forbidden'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype({...input,drive:'fwd'},snapshot,binding),undefined);
  assert.equal(q.compileJapanDriveGroupedPrototype(input,snapshot,{...binding,sourceFields:[]}),undefined);
- assert.equal(plan.proof.predicateVersion,'japan-drive-where-case-hex-group-diagnostic-v1');
- assert.equal(plan.sql,`select count(*),hex(priv) from stats where ${plan.sourceWhere} and (case when upper(trim(ifnull(priv,''))) in ('4WD','AWD','4X4') then 1 else 0 end)=1 group by hex(priv) limit 500`);
- assert.equal(plan.sql.match(/\bselect\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bfrom\s+stats\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bcase\b/gi)?.length,1);
- assert.equal(plan.sql.match(/\bhex\(priv\)/gi)?.length,2);
- assert.equal(plan.sql.match(/\bupper\(trim\(ifnull\(priv,''\)\)\)/gi)?.length,1);
- assert.doesNotMatch(plan.sql,/\b(?:min|max|binary|if|as|cast|rollup|concat|concat_ws|octet_length|having|join|union|update|insert|truncate|delete|drop|outfile|sleep)\b|select\s*\*|@@/i);
+ assert.equal(plan.proof.predicateVersion,'japan-drive-unknown-weight-diagnostic-v1');
+ assert.equal(plan.sql,plan.queries.unknownWeight.sql);
+ assert.equal(plan.proof.queryHash,plan.queries.unknownWeight.queryHash);
+ assert.notEqual(plan.proof.queryHash,plan.queries.known.queryHash);
+ assert.equal(plan.sql,`select count(*) from stats where (${plan.sourceWhere}) and (${plan.membership})='U'`);
+ const syntax=plan.sql.replace(/'(?:''|\\.|[^'\\])*'/g,"''");
+ assert.match(syntax,/^select count\(\*\) from stats where /i);
+ assert.equal(syntax.match(/\bselect\b/gi)?.length,1);
+ assert.equal(syntax.match(/\bfrom\s+stats\b/gi)?.length,1);
+ assert.doesNotMatch(syntax,/\b(?:group|limit|join|union|update|insert|delete|drop|outfile|sleep)\b|@@/i);
  assert.equal(plan.proof.queryHash,crypto.createHash('sha256').update(plan.sql).digest('hex'));
- assert.equal(plan.pageSize,500);
- assert.ok(Buffer.byteLength(plan.sql)<4096);
  assert.ok(Buffer.byteLength(new URLSearchParams({sql:plan.sql}).toString())<=p.profile.maxEncodedSqlBytes);
- const fields={ID:'',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:'2023',GRADE:'',KUZOV:'RE4',ENG_V:'1998',PRIV:'4WD',KPP:'AT',TIME:'P',PW:'150',STATUS:'Sold',COLOR:'',BODY_TYPE:'',VEHICLE_CATEGORY:'',FUEL:'',AUCTION_TYPE:'2'};
- const nativeKey='U|'+q.JAPAN_GROUP_FIELDS.map(field=>Buffer.from(fields[field]||'').toString('hex').toUpperCase()).join('|');
- const row=(weight,bucket,min,max=min)=>({TAG0:String(weight),TAG1:bucket,TAG2:min,TAG3:max});
- // Former valid native-count rows are deliberate adversarial fixtures. This
- // diagnostic must stop before evaluation regardless of their apparent proof.
- for(const rows of [
-  [{TAG0:'10',PRIV:'4WD'},{TAG0:'20',PRIV:'AWD'},{TAG0:'30',PRIV:'4X4'}],
-  [{TAG0:'10',TAG1:'345744',TAG2:'345744',TAG3:'345744'},{TAG0:'30',TAG1:'4646',TAG2:'4646',TAG3:'4646'}],
-  [{TAG0:'10',TAG1:'345744'},{TAG0:'30',TAG1:'4646'}],
-  [{TAG0:'10',PRIV:'4WD',TAG2:'4WD',TAG3:'4WD'},{TAG0:'30',PRIV:'FF',TAG2:'FF',TAG3:'FF'}],
-  [row(10,'A','4WD'),row(30,'B','FF','RWD'),row(40,null,'4WD','RWD')],
-  [{TAG0:'1',TAG1:'PRIVATE_SOURCE_DRIVE'}],
-  [row(10,'K1',nativeKey)],
-  [row(1,nativeKey,nativeKey)],
-  [row(10,'K1',nativeKey),row(10,null,nativeKey)],
-  [row(1,nativeKey,nativeKey),row(1,null,nativeKey)],
-  [],
- ]){
-  const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0;
+ const accepted=[[[{'COUNT(*)':'0'}],0],[[{'count(*)':'123'}],123],[[{'CoUnT(*)':Number.MAX_SAFE_INTEGER}],Number.MAX_SAFE_INTEGER],[[{'COUNT(*)':'00001'}],1]];
+ const rejected=[null,[],[{'COUNT(*)':'1'},{'COUNT(*)':'2'}],[null],[[]],
+  [{'TAG0':'1'}],[{'COUNT (*)':'1'}],[{'COUNT(*)':'1',priv:'4WD'}],
+  [{'COUNT(*)':'1','count(*)':'1'}],[{'COUNT(*)':'-1'}],[{'COUNT(*)':-1}],[{'COUNT(*)':-0}],
+  [{'COUNT(*)':'1.5'}],[{'COUNT(*)':1.5}],[{'COUNT(*)':'1e3'}],[{'COUNT(*)':' 1'}],[{'COUNT(*)':true}],
+  [{'COUNT(*)':null}],[{'COUNT(*)':{}}],[{'COUNT(*)':'9007199254740992'}],[{'COUNT(*)':Number.MAX_SAFE_INTEGER+1}],
+  [{TAG0:'10',TAG1:'K1',TAG2:'PRIVATE_KEY',TAG3:'PRIVATE_KEY'}]];
+ for(const [rows,total] of accepted)assert.equal(q.readDiagnosticAggregateWeight(rows),total);
+ for(const rows of rejected)assert.throws(()=>q.readDiagnosticAggregateWeight(rows),/group_count_aggregate_(?:shape|integer)/);
+ const run=async(rows,extra={},assertCurrent=async()=>{})=>{
+  const observe=q.createSingleGroupedObservation();let sourceCalls=0,rateCalls=0,checks=0;
   const context={runtimeSha:p.profile.nativeSha,localEpoch,sourceFields,snapshot,visitorIp:'8.8.8.8',
-   assertCurrent:async()=>{},rate:async()=>{rateCalls++;throw Error('unexpected_pricing');},
+   assertCurrent:async()=>{checks++;await assertCurrent(checks);},rate:async()=>{rateCalls++;throw Error('unexpected_pricing');},
    client:{readGroupedCount:async(compiled,peer)=>{
     sourceCalls++;assert.equal(peer,'8.8.8.8');assert.equal(compiled.sql,plan.sql);
     const at=new Date().toISOString();
     return {driveGroups:rows,observedAt:at,stale:false,partial:false,sourceReceipt:{version:1,
      requestId:'11111111-1111-1111-1111-111111111111',queryHash:compiled.proof.queryHash,table:'stats',kind:'count',
-     page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at}};
+     page:1,pageSize:500,startedAt:at,finishedAt:at,stage:'supplier',supplierAttempted:true,outcome:'fresh',observedAt:at},...extra};
    }}};
   const report=await observe(context);
-  assert.deepEqual([report.completed,report.passed,report.status,report.reason,report.phase],[false,false,'refused','aggregate_shape','cohort_validation']);
-  assert.deepEqual([report.exactTotal,report.sourceTotal,report.knownWeight,report.unknownWeight],[null,null,null,null]);
-  assert.deepEqual([sourceCalls,rateCalls,report.groupRows],[1,0,rows.length]);
-  assert.equal(report.sourceReceipt.outcome,'fresh');assert.equal(report.sourceReceipt.supplierAttempted,true);
-  assert.equal(JSON.stringify(report).includes('PRIVATE_SOURCE_DRIVE'),false);
-  const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(sourceCalls,1);
- }
+  assert.deepEqual([report.completed,report.passed,report.status,report.exactTotal,report.sourceTotal,report.unknownWeight,report.knownWeight],[false,false,'refused',null,null,null,null]);
+  assert.deepEqual([sourceCalls,rateCalls],[1,0]);
+  assert.equal(JSON.stringify(report).includes('PRIVATE_KEY'),false);
+  const repeated=await observe(context);assert.equal(repeated.reason,'already_attempted');assert.equal(repeated.diagnosticAggregateWeight,null);assert.equal(sourceCalls,1);
+  return {report,checks};
+ };
+ for(const [rows,total] of accepted){const {report,checks}=await run(rows);assert.equal(report.diagnosticAggregateWeight,total);assert.equal(report.reason,'aggregate_shape');assert.equal(checks,2);}
+ for(const rows of rejected){const {report}=await run(rows);assert.equal(report.diagnosticAggregateWeight,null);}
+ for(const extra of [{stale:true},{partial:true}]){const {report}=await run([{'COUNT(*)':'5'}],extra);assert.equal(report.diagnosticAggregateWeight,null);assert.equal(report.reason,'binding');}
+ const changed=await run([{'COUNT(*)':'5'}],{},async checks=>{if(checks===2)throw Error('group_count_binding');});
+ assert.equal(changed.report.diagnosticAggregateWeight,null);assert.equal(changed.report.reason,'binding');
+
+ // The same closed boundary is applied locally in JS and by the pinned host's
+ // Python validator. A diagnostic number never opens the exact-count branch.
+ const child=spawnSync(process.execPath,['--no-addons','-'],{cwd:nativeRoot,env:{PATH:process.env.PATH},
+  input:Buffer.concat([Buffer.from("const __groupCountSshPeer='8.8.8.8';const __groupCountProcessBudgetMs=10000;\n"),p.program]),
+  encoding:'utf8',maxBuffer:16384,timeout:15000});
+ assert.equal(child.status,1);assert.equal(child.stderr,'');
+ const runtime=JSON.parse(child.stdout),{report}=await run([{'COUNT(*)':'123'}]),h='a'.repeat(64),receipt=report.sourceReceipt;
+ runtime.finishedAt=new Date().toISOString();runtime.scopeStable=true;runtime.reason='aggregate_shape';
+ runtime.snapshot={indexDigest:h,bytes:100,rawSha256:h,editorialRevisionSha256:h,editorialSha256:h,epoch:localEpoch};
+ runtime.schema={observations:1,fieldCount:sourceFields.length,fieldsSha256:h,bodyTypePresent:false,vehicleCategoryPresent:false,fuelPresent:false};
+ runtime.observation={...report,sourceReceipt:{sha256:h,queryHash:receipt.queryHash,table:receipt.table,kind:receipt.kind,page:receipt.page,
+  pageSize:receipt.pageSize,stage:receipt.stage,outcome:receipt.outcome,supplierAttempted:receipt.supplierAttempted,reason:null,observedAt:receipt.observedAt}};
+ Object.assign(runtime.counters,{providerRequests:1,providerPostRequests:1,providerRequestBodyBytes:report.query.encodedBytes,
+  usageReservationCalls:1,usageCasAttempts:1,usageCasConfirmed:1,storageWrites:1});
+ assert.deepEqual(boundGroupedRuntimeReport(runtime,p),runtime);
+ for(const mutate of [
+  value=>{value.observation.diagnosticAggregateWeight=-1;},
+  value=>{value.observation.diagnosticAggregateWeight=Number.MAX_SAFE_INTEGER+1;},
+  value=>{value.observation.diagnosticAggregateWeight='123';},
+  value=>{value.observation.diagnosticAggregateWeight=true;},
+  value=>{value.observation.groupRows=2;},
+  value=>{value.observation.sourceReceipt.outcome='stale';},
+  value=>{value.observation.exactTotal=123;},
+  value=>{value.observation.sourceTotal=123;},
+  value=>{value.observation.completed=true;value.observation.passed=true;value.observation.status='exact';},
+  value=>{value.observation.phase='native_read';},
+  value=>{value.counters.providerRequests=0;value.counters.providerPostRequests=0;},
+ ]){const bad=structuredClone(runtime);mutate(bad);assert.throws(()=>boundGroupedRuntimeReport(bad,p),/runtime_schema/);}
+ const disabledHost=p.host.replace('DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED = True','DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED = False');
+ assert.notEqual(disabledHost,p.host);
+ const disabled={...p,host:disabledHost,audit:{...p.audit,hostProgramSha256:crypto.createHash('sha256').update(disabledHost).digest('hex')}};
+ assert.throws(()=>boundGroupedRuntimeReport(runtime,disabled),/runtime_schema/);
 });

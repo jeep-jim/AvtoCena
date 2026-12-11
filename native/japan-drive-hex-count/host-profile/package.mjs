@@ -74,7 +74,7 @@ export async function reviewGroupedObservation(nativeRoot){
  let host=await fs.readFile(path.join(root,'host-profile/host-contract.template.py'),'utf8');
  const validation=await fs.readFile(path.join(root,'host-profile/runtime-report-validation.py'),'utf8');
  need(host.includes(validation),'host_validation');
- const binding={EXECUTION_ENABLED:profile.executionEnabled,ACCEPTED_RUNTIME:profile.nativeSha,ACCEPTED_IMAGE:profile.acceptedImageId,
+ const binding={EXECUTION_ENABLED:profile.executionEnabled,DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED:profile.compilerRevision==='japan-drive-unknown-weight-diagnostic-v1',ACCEPTED_RUNTIME:profile.nativeSha,ACCEPTED_IMAGE:profile.acceptedImageId,
   ACCEPTED_RECEIPT:profile.acceptedReceiptSha256,CALCULATION:profile.calculationVersion,SCOPE_SHA256:hash(JSON.stringify(profile)),EXPECTED_PROGRAM_SHA256:hash(program)};
  for(const [key,value] of Object.entries(binding)){
   const pattern=new RegExp('^'+key+' = .+$','m');need(pattern.test(host),'host_binding');

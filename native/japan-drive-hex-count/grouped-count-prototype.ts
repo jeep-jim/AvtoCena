@@ -1,5 +1,5 @@
-// ISOLATED PROTOTYPE: one fixed grouped counter on the documented stats schema.
-// This module is not installed in native. See INSTALL.md for proof boundaries.
+// ISOLATED PROTOTYPE: disjoint WHERE partitions on the published stats schema.
+// Membership is extracted from v6 unchanged. No source execution or exact-total claim.
 export const JAPAN_GROUP_SCHEMA_SHA256='33e7df9c1158b7de84fdf6cabfe3fabbbc554a983239089245297bff384d1bb0';
 export const JAPAN_GROUP_FIELDS=Object.freeze(['ID','MARKA_NAME','MODEL_NAME','YEAR','GRADE','KUZOV','ENG_V','PRIV','KPP','TIME','PW','STATUS','COLOR','BODY_TYPE','VEHICLE_CATEGORY','FUEL','AUCTION_TYPE'] as const);
 const groupedPrograms=new WeakSet<object>();
@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-where-case-hex-group-diagnostic-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-unknown-weight-diagnostic-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -201,10 +201,6 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  const re=(x:string,r:string)=>x+' regexp '+quoted(r);
  const inList=(x:string,values:string[])=>x+' in ('+values.map(quoted).join(',')+')';
  const isEdit=editorialIds.length?inList('hex(id)',editorialIds.map(hex)):'0';
- const identity=editorialIds.length?"if("+isEdit+",id,'')":"''";
- const encoded=JAPAN_GROUP_FIELDS.map(field=>field==='ID'?"hex("+identity+")":extras.has(field)?"''":"hex(concat('',ifnull("+field.toLowerCase()+",'')))");
- const native="concat('U|',concat_ws('|',"+encoded.join(',')+"))";
-
  const clean="concat(marka_name,model_name,grade,priv,kuzov,status) regexp '^[ -%''-~]*$'";
  const recognized=Object.values(rules.sourceCodes).flat();
  // Known outcomes are split into independent K0 and K1 counters. Never
@@ -218,15 +214,39 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // Year, auction_type and finish are integer columns. Non-empty status,
  // year range and positive finish are fixed in sourceWhere. id is the
  // provider's primary key. Noncanonical ids invalidate the proof entirely.
- const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then 'INVALID' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then 'K0' when "+dependsOnNative+" then "+native
-  +" when "+rejected+" then 'K0' when "+fastDrive+" then 'K1' else 'K0' end";
- // Small compatibility query grouping top-level HEX with the accepted WHERE CASE normalization.
- // The observer always stops before any admitted-count evaluation.
- const sql="select count(*),hex(priv) from stats where "+sourceWhere+" and (case when upper(trim(ifnull(priv,''))) in ('4WD','AWD','4X4') then 1 else 0 end)=1 group by hex(priv) limit 500";
- const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
-  fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-where-case-hex-group-diagnostic-v1',groupingWitness:'binary-extrema',
-   requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
-   identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
+ const membership="case when id not regexp '^[A-Za-z0-9_-]{1,64}$' then '2' when not ("+isEdit+") and "+inList("hex("+p+")",[...rules.sourceCodes.fwd,...rules.sourceCodes.rwd].map(hex))+" then '0' when "+dependsOnNative+" then 'U'"
+  +" when "+rejected+" then '0' when "+fastDrive+" then '1' else '0' end";
+ // Reuse the exact CASE rather than distributing its predicates. This keeps
+ // SQL NULL handling, editorial precedence and all early-zero branches.
+ const selectWhere=(label:string)=>"("+sourceWhere+") and ("+membership+")="+quoted(label);
+ const knownWhere=selectWhere('1'),unknownWhere=selectWhere('U'),invalidWhere=selectWhere('2');
+ const ordinaryWhere=unknownWhere+" and not ("+isEdit+")";
+ const editorialWhere=unknownWhere+" and ("+isEdit+")";
+ // Every string is independently HEX projected; integer fields remain integer.
+ // Do not apply HEX(integer): MySQL represents its numeric value, not UTF-8.
+ const dimensions=JAPAN_GROUP_FIELDS.filter(field=>field!=='ID'&&!extras.has(field));
+ const expression=(field:string)=>['YEAR','ENG_V','AUCTION_TYPE'].includes(field)?field.toLowerCase():"hex("+field.toLowerCase()+")";
+ const project=(withId:boolean)=>(withId?['ID',...dimensions]:dimensions).map(expression);
+ const query=(name:string,sql:string)=>Object.freeze({name,table:'stats' as const,kind:'count' as const,
+  sql,queryHash:sha(sql),page:1 as const,pageSize:500 as const,empty:Boolean(source.empty)});
+ const queries=Object.freeze({
+  known:query('known',"select count(*) from stats where "+knownWhere),
+  unknownWeight:query('unknownWeight',"select count(*) from stats where "+unknownWhere),
+  ordinaryWeight:query('ordinaryWeight',"select count(*) from stats where "+ordinaryWhere),
+  editorialWeight:query('editorialWeight',"select count(*) from stats where "+editorialWhere),
+  invalid:query('invalid',"select count(*) from stats where "+invalidWhere),
+  ordinary:query('ordinary',"select count(*), "+project(false).join(', ')+" from stats where "+ordinaryWhere+" group by "+project(false).join(', ')+" limit 500"),
+  editorial:query('editorial',"select count(*), "+project(true).join(', ')+" from stats where "+editorialWhere+" group by "+project(true).join(', ')+" limit 500")
+ });
+ const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,
+  sql:queries.unknownWeight.sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
+  fields:JAPAN_GROUP_FIELDS,dimensions:Object.freeze(dimensions),editorialIds:Object.freeze(editorialIds),
+  sourceWhere,membership,isEdit,queries,
+  proof:Object.freeze({version:1,kind:'japan-admitted-disjoint',predicateVersion:JAPAN_DRIVE_COUNT_PREDICATE,
+   coverage:'complete-disjoint-refresh',requestedQueryHash:binding.requestedQueryHash,
+   queryHash:queries.unknownWeight.queryHash,partitionHash:sha(JSON.stringify(Object.values(queries).map(q=>q.queryHash))),localEpoch:binding.localEpoch,
+   schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,identityMode:'documented-primary-key-canonical-guard',
+   optionalFieldsMode:'verified-native-list-schema',atomicSourceSnapshot:false,
+   sourceSyntaxVerified:false,groupingEqualityVerified:false})});
  groupedPrograms.add(program);return program;
 }

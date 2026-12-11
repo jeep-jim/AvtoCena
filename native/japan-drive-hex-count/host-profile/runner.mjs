@@ -43,6 +43,14 @@ const LOCK_FAILURE_REASONS={open:['missing','permission_denied','symlink','other
 // reviewed local host source is evaluated; the remote report is JSON data.
 export function boundGroupedRuntimeReport(value,prepared){
  NEED(HASH(prepared.host)===prepared.audit.hostProgramSha256,'program_binding');
+ const o=value?.observation,w=o?.diagnosticAggregateWeight;
+ if(w!==null&&w!==undefined)NEED(prepared.profile.compilerRevision==='japan-drive-unknown-weight-diagnostic-v1'
+  &&Number.isSafeInteger(w)&&w>=0&&!Object.is(w,-0)&&o.completed===false&&o.passed===false&&o.status==='refused'
+  &&o.reason==='aggregate_shape'&&o.phase==='cohort_validation'&&o.groupRows===1
+  &&['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups'].every(key=>o[key]===null)
+  &&o.sourceReceipt?.outcome==='fresh'&&o.sourceReceipt?.supplierAttempted===true
+  &&o.sourceReceipt?.observedAt===o.observedAt&&typeof o.observedAt==='string'
+  &&value.counters?.providerRequests===1&&value.counters?.usageReservationCalls===1&&value.counters?.usageCasConfirmed===1,'runtime_schema');
  const source="import base64,json,sys;v=json.load(sys.stdin);s={'__name__':'__group_report_validator__'};exec(compile(base64.b64decode(v['host']),'<reviewed-group-validator>','exec'),s);r=s['runtime_report'](json.dumps(v['value'],allow_nan=False).encode());sys.stdout.write(json.dumps(r,separators=(',',':'),allow_nan=False))";
  let raw;try{raw=execFileSync('/usr/bin/python3',['-I','-B','-c',source],{
   input:JSON.stringify({host:Buffer.from(prepared.host).toString('base64'),value}),encoding:'utf8',

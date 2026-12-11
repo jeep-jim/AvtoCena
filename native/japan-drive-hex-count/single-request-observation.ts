@@ -19,6 +19,17 @@ const providerReasons=new Set(['client_ip_missing','not_configured','configurati
  * The separately sealed host supplies native credentials, actual sshd peer,
  * installed-runtime lock, unchanged native quota and bounded storage guards.
  * This core cannot establish that outer boundary merely by being imported. */
+function readDiagnosticAggregateWeight(rows:unknown):number {
+ if(!Array.isArray(rows)||rows.length!==1||!rows[0]||typeof rows[0]!=='object'||Array.isArray(rows[0]))throw Error('group_count_aggregate_shape');
+ const keys=Object.keys(rows[0]);
+ if(keys.length!==1||!/^count\(\*\)$/i.test(keys[0]))throw Error('group_count_aggregate_shape');
+ const raw=rows[0][keys[0]];
+ if(!(typeof raw==='number'||typeof raw==='string'&&/^\d+$/.test(raw)))throw Error('group_count_aggregate_integer');
+ const value=typeof raw==='number'?raw:Number(raw);
+ if(!Number.isSafeInteger(value)||value<0||Object.is(value,-0))throw Error('group_count_aggregate_integer');
+ return value;
+}
+
 export function createSingleGroupedObservation(){
  let attempted=false;
  return async function observe(input:{
@@ -31,7 +42,7 @@ export function createSingleGroupedObservation(){
    completed:false,passed:false,status:'refused',reason:null as string|null,phase:'prepare',
    compilerDiagnostic:null as GroupedCompilerDiagnostic|null,
    query:null as {sha256:string;bytes:number;encodedBytes:number}|null,exactTotal:null as number|null,
-   sourceTotal:null as number|null,groupRows:null as number|null,unknownGroups:null as number|null,
+   sourceTotal:null as number|null,diagnosticAggregateWeight:null as number|null,groupRows:null as number|null,unknownGroups:null as number|null,
    unknownWeight:null as number|null,knownWeight:null as number|null,observedAt:null as string|null,
    sourceReceipt:null as ReturnType<typeof publicAjesReadReceipt>|null,
    sourceRowsExported:0,sourceCacheWrites:0,applicationWrites:0,productionCapabilityActivated:false};
@@ -57,6 +68,15 @@ export function createSingleGroupedObservation(){
    report.observedAt=result.observedAt;
    report.groupRows=Array.isArray(result.driveGroups)?result.driveGroups.length:null;
    report.phase='cohort_validation';
+   if(plan.proof.predicateVersion==='japan-drive-unknown-weight-diagnostic-v1'){
+    const age=Date.now()-Date.parse(result.observedAt);
+    if(result.stale!==false||Boolean(result.partial)||!Number.isFinite(age)||age<0||age>=30*60*1000)throw Error('group_count_binding');
+    const weight=readDiagnosticAggregateWeight(result.driveGroups);
+    await input.assertCurrent();
+    report.diagnosticAggregateWeight=weight;
+    // This is the unresolved partition's weight, never an admitted AWD total.
+    throw Error('group_count_aggregate_shape');
+   }
    if(['japan-drive-priv-group-diagnostic-v1','japan-drive-expression-diagnostic-v1','japan-drive-expression-no-rollup-diagnostic-v1','japan-drive-if-binary-ordinal-diagnostic-v1','japan-drive-priv-extrema-diagnostic-v1','japan-drive-priv-binary-extrema-diagnostic-v1','japan-drive-priv-literal-extrema-diagnostic-v1','japan-drive-priv-hex-extrema-diagnostic-v1','japan-drive-priv-hex-projection-diagnostic-v1','japan-drive-priv-hex-wrapped-extrema-diagnostic-v1','japan-drive-where-case-normalization-diagnostic-v1','japan-drive-where-case-hex-group-diagnostic-v1'].includes(plan.proof.predicateVersion))throw Error('group_count_aggregate_shape');
    const counted=await evaluateJapanGroupedCount(plan,{rows:result.driveGroups,queryHash:receipt.queryHash,
     observedAt:result.observedAt,stale:result.stale,partial:Boolean(result.partial) as false},{

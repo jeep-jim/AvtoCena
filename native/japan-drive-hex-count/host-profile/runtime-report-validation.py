@@ -9,7 +9,7 @@ COUNTER_KEYS = {'providerRequests','providerPostRequests','providerRequestBodyBy
                 'indexBytesRead','blockedFilesystemAttempts','sourceCacheReads'}
 OBSERVATION_KEYS = {'version','kind','runtimeSha','startedAt','finishedAt','completed','passed','status','reason','phase',
                     'compilerDiagnostic',
-                    'query','exactTotal','sourceTotal','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt',
+                    'query','exactTotal','sourceTotal','diagnosticAggregateWeight','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt',
                     'sourceReceipt','sourceRowsExported','sourceCacheWrites','applicationWrites','productionCapabilityActivated'}
 REASONS = {'already_attempted','profile_pending','peer','runtime_binding','configuration_unavailable','editorial_missing',
            'failure_metadata','known_refusal','index_unavailable','stored_currency_unavailable','evidence_changed','scope_refused',
@@ -152,7 +152,7 @@ def checked_runtime_report(raw):
              and o['productionCapabilityActivated'] is False and value['scopeStable'] is True and s is not None and schema is not None,'node_output')
         os,of=(report_time(o[key]) for key in ['startedAt','finishedAt'])
         need(os is not None and of is not None and started<=os<=of<=finished,'node_output')
-        need(all(o[key] is None or report_integer(o[key]) for key in ['exactTotal','sourceTotal','unknownWeight','knownWeight'])
+        need(all(o[key] is None or report_integer(o[key]) for key in ['exactTotal','sourceTotal','unknownWeight','knownWeight','diagnosticAggregateWeight'])
              and all(o[key] is None or report_integer(o[key],500) for key in ['groupRows','unknownGroups'])
              and (o['observedAt'] is None or report_time(o['observedAt']) is not None),'node_output')
         compiler=o['compilerDiagnostic']
@@ -213,6 +213,14 @@ def checked_runtime_report(raw):
                  and (r['reason'] in REASONS|{None} or isinstance(r['reason'],str) and re.fullmatch(r'http_[45]\d\d',r['reason']))
                  and (r['observedAt'] is None or report_time(r['observedAt']) is not None)
                  and q is not None and r['queryHash']==q['sha256'],'node_output')
+        if o['diagnosticAggregateWeight'] is not None:
+            need(DIAGNOSTIC_AGGREGATE_WEIGHT_ENABLED and o['completed'] is False and o['passed'] is False
+                 and o['status']=='refused' and o['reason']=='aggregate_shape' and o['phase']=='cohort_validation'
+                 and o['groupRows']==1 and all(o[key] is None for key in ['exactTotal','sourceTotal','knownWeight','unknownWeight','unknownGroups'])
+                 and r is not None and r['outcome']=='fresh' and r['supplierAttempted'] is True
+                 and r['observedAt']==o['observedAt'] and o['observedAt'] is not None
+                 and c['providerRequests']==c['usageReservationCalls']==c['usageCasConfirmed']==1
+                 and c['blockedIoAttempts']==c['blockedFilesystemAttempts']==0,'node_output')
         if o['completed']:
             need(o['passed'] is True and o['status']=='exact' and o['reason'] is None and o['phase']=='complete'
                  and all(o[key] is not None for key in ['exactTotal','sourceTotal','groupRows','unknownGroups','unknownWeight','knownWeight','observedAt'])
