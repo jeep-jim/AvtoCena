@@ -19,7 +19,7 @@ import {ajesQuery,type AjesQuery} from '/__verified_japan_release__/apps/web/lib
 import type {AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 
 
-export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-flat-v1';
+export const JAPAN_DRIVE_COUNT_PREDICATE='japan-drive-native-groups-v1';
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const quoted=(value:string)=>"'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
 const escaped=(value:string)=>value.replace(/[\\^$.*+?()[\]{}|]/g,'\\$&');
@@ -226,10 +226,12 @@ export function compileJapanDriveGroupedPrototype(input:AjesQuery,snapshot:AjesA
  // Unbounded BINARY conversion preserves every key byte and makes comparison
  // independent of the session character collation. The measured limit still
  // protects engines that compare only a binary large object's prefix.
- const sql="select count(*), cast("+membership+" as binary) as bucket, @@max_sort_length as key_limit, max(octet_length("+native+")) as key_bytes from stats where "+sourceWhere+" group by bucket with rollup limit 500";
+ // Every cohort is evaluated through native admission. The HAVING guard
+ // also removes the grand rollup if any source identity is noncanonical.
+ const sql="select count(*), cast("+native+" as binary) as bucket, @@max_sort_length as key_limit, max(octet_length("+native+")) as key_bytes from stats where "+sourceWhere+" group by bucket with rollup having min(id regexp '^[A-Za-z0-9_-]{1,64}$')=1 limit 500";
  const program=Object.freeze({table:'stats' as const,kind:'count' as const,driveGroups:true as const,sql,page:1 as const,pageSize:500 as const,empty:Boolean(source.empty),
   fields:JAPAN_GROUP_FIELDS,editorialIds:Object.freeze(editorialIds),sourceWhere,
-  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-flat-groups-v3',
+  proof:Object.freeze({version:1,kind:'japan-admitted-grouped',predicateVersion:'japan-drive-native-groups-v1',
    requestedQueryHash:binding.requestedQueryHash,queryHash:sha(sql),localEpoch:binding.localEpoch,schemaContractSha256:JAPAN_GROUP_SCHEMA_SHA256,
    identityMode:'documented-primary-key-canonical-guard',optionalFieldsMode:'verified-native-list-schema'})});
  groupedPrograms.add(program);return program;

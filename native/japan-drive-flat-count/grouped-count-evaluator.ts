@@ -68,6 +68,7 @@ export async function evaluateJapanGroupedCount(plan:Plan,response:GroupedCountR
   maxKeyBytes=Math.max(maxKeyBytes,keyBytes);
   sourceTotal=plus(sourceTotal,weight);
   if(key==='K0'||key==='K1'){
+   if(plan.proof.predicateVersion==='japan-drive-native-groups-v1')failure('cohort_key');
    knownWeight=plus(knownWeight,weight);
    if(key==='K1'){total=plus(total,weight);sqlAdmittedTotal=plus(sqlAdmittedTotal,weight);}
    continue;
