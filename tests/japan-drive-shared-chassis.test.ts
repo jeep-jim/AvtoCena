@@ -66,3 +66,15 @@ test('exact annual identity can be shared but an unknown sibling, mismatch or co
    assert.equal(resolve({...o,...patch},facts(['rwd'])).drive,undefined);
  }
 });
+
+test('private review conflicts override an otherwise known registry code in all seven markets',async()=>{
+ const {bindSharedChassis}=await import('../apps/web/lib/encyclopedia/shared-chassis-drive');
+ const index=facts(['awd']);
+ const row={make:'Honda',model:'CR-V',year:2016,chassisCode:'RE4',drive:null,status:'review'};
+ bindSharedChassis(index,{version:1,kind:'shared-chassis-drive',manifestDigest:'m',rows:[row]});
+ for(const target of targets){
+  assert.equal(resolve({...base,...target},index).drive,undefined);
+  assert.equal(resolve({...base,...target,year:2017},index).drive,'awd');
+  assert.equal(resolve({...base,...target,drive:'rwd'},index).drive,'rwd');
+ }
+});

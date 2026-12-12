@@ -1,4 +1,5 @@
-import {enrichSharedChassisDrive,sharedChassisCode,sharedChassisDecision,sharedOfferChassis,sharedDriveBlocked,isAjesDrive} from './shared-chassis-drive';
+import chassisRevision from './shared-chassis-revision.json';
+import {bindSharedChassis,enrichSharedChassisDrive,sharedChassisCode,sharedChassisDecision,sharedOfferChassis,sharedDriveBlocked,isAjesDrive} from './shared-chassis-drive';
 import {georgiaPreparedOfferGuard} from '../catalog/georgia-prepared-guard';
 import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
@@ -120,6 +121,14 @@ export function readCalculationIndex(){
  try{
   const raw=JSON.parse(fs.readFileSync(path.join(getDataRoot(),CALCULATION_INDEX_PATH),'utf8'));
   if(raw.version!==1||raw.digest!==checksum(raw.models))throw Error('encyclopedia_calculation_index_invalid');
+  // Keep private data server-side. This read happens at most once for a
+  // release, alongside its immutable calculation index, never per offer.
+  const chassisFile=path.join(getDataRoot(),'knowledge/encyclopedia/shared-chassis-'+chassisRevision.sha256+'.json');
+  if(fs.existsSync(chassisFile)){
+   const snapshot=JSON.parse(fs.readFileSync(chassisFile,'utf8'));
+   if(checksum(snapshot)!==chassisRevision.sha256)throw Error('shared_chassis_digest_invalid');
+   bindSharedChassis(raw,snapshot);
+  }
   bundled=raw;
  }catch(e:any){if(e.code!=='ENOENT')throw e;bundled=null;}
  return bundled;

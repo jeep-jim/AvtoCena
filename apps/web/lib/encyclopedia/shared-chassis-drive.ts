@@ -39,6 +39,32 @@ const brand=(v:unknown)=>{
 const model=(v:unknown)=>text(v).replace(/[\s-]+/g,'');
 const key=(v:Group)=>JSON.stringify([v.make,v.model,v.year,v.chassis]);
 const groups=new WeakMap<CalculationIndex,Map<string,Group>>();
+type Prepared={kind:string;version:number;manifestDigest:string;rows:Array<{
+ make:string;model:string;year:number;chassisCode:string;drive:Drive|null;status:string;
+}>};
+const prepared=new WeakMap<CalculationIndex,Map<string,Group>>();
+// The private revision is bound to the build by its checked digest. Only
+// resolved groups and explicit conflict flags participate; no source rows
+// or annual evidence is transferred to a different model/year.
+export function bindSharedChassis(index:CalculationIndex,snapshot:Prepared){
+ if(snapshot?.version!==1||snapshot.kind!=='shared-chassis-drive'||!Array.isArray(snapshot.rows))throw Error('shared_chassis_shape');
+ const table=new Map<string,Group>();
+ for(const row of snapshot.rows){
+  if(row.status==='unknown')continue;
+  const make=brand(row.make),name=model(row.model),chassis=sharedChassisCode(row.chassisCode);
+  if(!make||!name||!chassis||!Number.isInteger(row.year))continue;
+  const official=sharedDriveValue(lookupJapanChassisDrive(make,chassis));
+  const reviewed=row.status==='encyclopedia_official_chassis_drive'&&official&&row.drive===official;
+  const annual=row.status==='encyclopedia_chassis_drive_consensus'&&index.manifestDigest===snapshot.manifestDigest;
+  if(!reviewed&&!annual&&row.status!=='review')continue;
+  const drive=row.status==='review'?undefined:sharedDriveValue(row.drive);
+  const group={make,model:name,year:row.year,chassis,drive};
+  const id=key(group),old=table.get(id);
+  if(!old)table.set(id,group);
+  else if(old.drive!==drive)old.drive=undefined;
+ }
+ prepared.set(index,table);
+}
 export function sharedChassisGroups(index:CalculationIndex){
  const prior=groups.get(index);
  if(prior)return prior;
@@ -70,12 +96,15 @@ export function sharedChassisDecision(offer:Record<string,any>,index:Calculation
  const make=brand(offer.make);
  if(!make)return {blocked:false,reason:'unresolved'};
  const identity={make,model:model(offer.model),year:offer.year,chassis:code};
- const group=index?sharedChassisGroups(index).get(key(identity)):undefined;
+ const id=key(identity);
+ const group=index?sharedChassisGroups(index).get(id):undefined;
+ const saved=index?prepared.get(index)?.get(id):undefined;
+ if(saved&&(!saved.drive||group?.drive&&group.drive!==saved.drive))return {blocked:true,reason:'chassis_conflict'};
  const official=sharedDriveValue(lookupJapanChassisDrive(make,code));
  if(group&&!group.drive)return {blocked:true,reason:'chassis_incomplete'};
  if(group?.drive&&official&&group.drive!==official)return {blocked:true,reason:'chassis_conflict'};
- const drive=group?.drive||official;
- return drive?{drive,source:group?.drive?'encyclopedia_chassis_drive_consensus':'encyclopedia_official_chassis_drive',blocked:false}
+ const drive=group?.drive||saved?.drive||official;
+ return drive?{drive,source:group?.drive||!official?'encyclopedia_chassis_drive_consensus':'encyclopedia_official_chassis_drive',blocked:false}
   :{blocked:false,reason:'unresolved'};
 }
 
