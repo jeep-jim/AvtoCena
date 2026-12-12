@@ -141,6 +141,8 @@ on:
       - scripts/catalog-next/japan-pagination-fixture.mjs
       - scripts/catalog-next/check-photo-runtime-tests.mjs
       - scripts/catalog-next/knowledge-*.mjs
+      - scripts/catalog-next/catalog-identity-*.mjs
+      - tests/catalog-next-identity-*.test.mjs
       - scripts/catalog-next/check-runtime-tests.mjs
       - scripts/catalog-next/photo-japan-browser-acceptance.mjs
       - scripts/catalog-next/japan-browser-acceptance.mjs
@@ -194,7 +196,7 @@ jobs:
   verify:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -233,6 +235,7 @@ jobs:
           import fs from 'node:fs';
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_MODE} from './scripts/catalog-next/japan-drive-complete-code-scope.mjs';
+          import {isCatalogIdentityProfile,CATALOG_IDENTITY_MODE} from './scripts/catalog-next/catalog-identity-code-scope.mjs';
           import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
           import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
           import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-family.mjs';
@@ -259,6 +262,7 @@ jobs:
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'knowledge_required=' + (isJapanDriveCompleteProfile(plan)&&JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'identity_required=' + (isCatalogIdentityProfile(plan)&&CATALOG_IDENTITY_MODE==='chassis-and-japan-drive') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_count_required=' + (isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan)) + '\n');
@@ -303,6 +307,20 @@ jobs:
         with:
           name: catalog-knowledge-fixture-report
           path: ${{ runner.temp }}/catalog-knowledge-fixture-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay the reviewed native chassis, knowledge and Japan drive evidence
+        if: steps.photo_scope.outputs.identity_required == 'true'
+        timeout-minutes: 25
+        run: |
+          IDENTITY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node scripts/catalog-next/catalog-identity-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$IDENTITY_RUNTIME_SHA" --output "$RUNNER_TEMP/catalog-identity-fixture-report.json"
+      - name: Preserve the real native chassis, knowledge and Japan drive report
+        if: always() && steps.photo_scope.outputs.identity_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-identity-fixture-report
+          path: ${{ runner.temp }}/catalog-identity-fixture-report.json
           if-no-files-found: error
           retention-days: 14
       - name: Prepare Chromium for the required runtime browser fixture
