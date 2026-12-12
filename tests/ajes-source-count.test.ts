@@ -79,11 +79,14 @@ const sourceScope=new Function(stripped(scopeSource)+'\nreturn ajesSourceScopeSu
 class SourceUnavailable extends Error{constructor(public reason:string){super(reason);}}
 class RefreshRequired extends Error{}
 function fixture(){
- const state={queries:[] as any[],zeroCalls:0,enabled:true,revision:'initial',makeDirectoryUnavailable:false,modelDirectoryUnavailable:false,
+ const state={drive:null as any,schedules:0,queries:[] as any[],zeroCalls:0,enabled:true,revision:'initial',makeDirectoryUnavailable:false,modelDirectoryUnavailable:false,
   source:{total:84,stale:false,observedAt} as any,onRead:null as null|(()=>void)};
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
  const localAwd=createJapanAwdCoverage(()=>state.source);
  const dependencies={
+  getJapanAwdSummary:()=>state.drive,scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
+   assert.equal(ip,'127.0.0.1');state.schedules++;
+  },
   normalizeJapanCatalogParams,readAjesScalarCount,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,
@@ -115,6 +118,19 @@ function fixture(){
  return {state,localAwd,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
 }
 
+test('countOnly publishes only the broad AWD count without a scalar or applying it to other filters',async()=>{
+ const {state,read}=fixture();
+ state.drive={total:101,observedAt:new Date().toISOString(),upperBound:false,stale:false,
+  driveProof:{sourceTotal:299,coverageHash:'a'.repeat(64),digest:'server-only-digest'},privateField:'server-only'};
+ const result=await read({drive:'awd',city:'Омск',page:'2',after:'token'});
+ assert.deepEqual(result,{total:101,observedAt:state.drive.observedAt,upperBound:false,stale:false});
+ assert.equal(state.drive.driveProof.digest,'server-only-digest','projection must preserve the original server proof');
+ assert.equal(await read({drive:'awd',chassis:'RE4'}),null);
+ assert.equal(await read({drive:'awd',make:'HONDA'}),null);
+ state.drive=null;
+ assert.equal(await read({drive:'awd',city:'Омск'}),null);
+ assert.equal(state.schedules,0);assert.equal(state.queries.length,0);
+});
 test('actual count reader preserves other filter candidate counts using scalar COUNT only',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=fixture();

@@ -1,3 +1,4 @@
+import {isJapanAwdPage,type JapanAwdPage} from './japan-awd-engine';
 import {createJapanAwdCoverage} from './japan-awd-local-count';
 import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
 import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
@@ -98,7 +99,7 @@ export function createAjesClient(deps:Dependencies) {
   // its identity only while that very response is resident; never add IDs to
   // the saved result, request receipt, public DTO or diagnostic.
   const rawListIds=new WeakMap<object,string[]>();
-  const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
+  const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.driveGroups&&!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
   // Stored recovery has its own bounded queue. It must neither occupy supplier
   // admission nor promote a visitor's stale result into the shared fresh cache.
   // Inspect exact already requested lists and metadata, never detail responses.
@@ -147,7 +148,8 @@ export function createAjesClient(deps:Dependencies) {
       const calculationIndex=compiledQuery?null:deps.calculationIndex?.()||null;
       const query=compiledQuery??ajesQuery(input,calculationIndex);
       if(trace){trace.query={queryHash:sqlHash(query.sql),table:query.table,kind:query.kind,page:query.page,pageSize:query.pageSize};trace.stage='access';}
-      const cacheSql=ajesSourceCacheSql(query.sql);
+      const driveGroups=isJapanAwdPage(query as unknown);
+      const cacheSql=driveGroups?'drive-groups:'+sqlHash(query.sql):ajesSourceCacheSql(query.sql);
       const sourceKey=query.kind==='list'?sqlHash(cacheSql):'';
       // Capture the same local query facts now; a later index refresh must not
       // change the WHERE used to verify this exact source selection.
@@ -256,7 +258,7 @@ export function createAjesClient(deps:Dependencies) {
           &&(query.kind!=='list'||!needsEmptyProof(value)||verifiedEmptyPage(value,cacheSql,countSql));
       };
       let prepared:any=null;
-      if(inspectPrepared&&deps.readQuery){
+      if(inspectPrepared&&!driveGroups&&deps.readQuery){
         if(trace)trace.stage='storage';
         prepared=await preparedReads.get(cacheSql,async()=>{
           const canonical=await deps.readQuery!(cacheSql);
@@ -282,7 +284,8 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,sql:query.sql}).toString();
+        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveGroups?{}:{sql:query.sql})}).toString();
+        const groupRequestBody=driveGroups?new URLSearchParams({sql:query.sql}).toString():undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         const startedAt=new Date().toISOString();
         const controller=new AbortController();
@@ -304,15 +307,16 @@ export function createAjesClient(deps:Dependencies) {
         // Power is a local selection over the same requested raw page. It uses
         // the ordinary source deadline, not a shorter deadline that discards
         // otherwise valid responses and unnecessarily falls back to old rows.
-        const deadlineAt=Date.now()+20000;
-        const timer=setTimeout(()=>controller.abort(),20000);
+        const requestBudget=driveGroups?65000:20000;
+        const deadlineAt=Date.now()+requestBudget;
+        const timer=setTimeout(()=>controller.abort(),requestBudget);
         try {
           const cooldown=cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey);
           if(cooldown)throw new AjesUnavailable(cooldown);
           await deps.reserve(query.table,query.kind);
           requestStarted=true;
           if(trace){trace.stage='supplier';trace.supplierAttempted=true;}
-          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store'});
+          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(driveGroups?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:groupRequestBody}:{})});
           httpStatus=response.status;
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
@@ -372,6 +376,11 @@ export function createAjesClient(deps:Dependencies) {
           // complete rows still pass the unchanged admission policy below.
           if(query.kind==='detail'&&(!ajesText(rows[0].MARKA_NAME)||!ajesText(rows[0].MODEL_NAME)))
             throw new AjesUnavailable('invalid_response');
+          if(driveGroups){
+            if(!rows.length||rows.length>250||Number(responseFacts.wireBytes)>524288||Number(responseFacts.decodedBytes)>524288)
+              throw invalidResponse('aggregate_shape','total_invalid');
+            return {items:[],driveGroups:rows,page:query.page,pageSize:query.pageSize,received:rows.length,rejected:0,stale:false,observedAt:new Date().toISOString()};
+          }
           if(query.kind==='census'){
             const {parseAjesCensusGroups}=await import('./ajes-census-protocol');
             let groups;try{groups=parseAjesCensusGroups(rows,query.censusFields);}catch{throw invalidResponse('aggregate_shape','total_invalid');}
@@ -657,7 +666,20 @@ export function createAjesClient(deps:Dependencies) {
       .sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
   };
   const localAwd=createJapanAwdCoverage(peekScalar);
-  return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string,
+  return {localAwd,peekScalar,readSavedSourceFields,readGroupedCount:async(program:JapanAwdPage,clientIp:string)=>{
+    if(!isJapanAwdPage(program))throw new AjesInputError();
+    if(Buffer.byteLength(new URLSearchParams({sql:program.sql}).toString())>256*1024)throw new AjesUnavailable('query_too_large');
+    const trace=startAjesReadTrace();
+    try{
+      const result=await read({table:'stats',aggregate:'count'},clientIp,program as any,trace);
+      const sourceReceipt=finishAjesReadReceipt(trace,result);
+      return {...result,...(sourceReceipt?{sourceReceipt}:{})};
+    }catch(error){
+      if(!(error instanceof AjesUnavailable))throw error;
+      trace.reason=error.reason;const sourceReceipt=finishAjesReadReceipt(trace);
+      throw Object.assign(new AjesUnavailable(error.reason),sourceReceipt?{sourceReceipt}:{});
+    }
+  },read:async(input:unknown,clientIp:string,
     onWindow?:(ids:string[],current:()=>boolean)=>void)=>{
     const trace=startAjesReadTrace();
     try{
