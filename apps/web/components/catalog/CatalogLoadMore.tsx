@@ -32,10 +32,10 @@ function checkedJapanNavigation(batch:Batch, total:number|null, size:number) {
   for(const target of [page-1,page,page+1,pageCount]){
     if(target<2||target>pageCount)continue;
     const token=cursors[target];
-    const parts=typeof token==='string'&&/^(j[14])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64}|-)$/.exec(token);
-    if(!parts||Number(parts[2])>1_000_000||Number(parts[3])>=48||Number(parts[4])!==target
+    const parts=typeof token==='string'&&/^(j[145])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64}|-)(?:\.([a-f0-9]{64}))?$/.exec(token);
+    if(!parts||(parts[1]==='j5')!==Boolean(parts[7])||Number(parts[2])>1_000_000||Number(parts[3])>=48||Number(parts[4])!==target
       ||(parts[3]==='0')!==(parts[6]==='-'))return;
-    const current=parts[1]+'.'+parts[5];
+    const current=(parts[1]==='j5'?'j1':parts[1])+'.'+parts[5];
     if(binding&&binding!==current)return;
     binding=current;
   }

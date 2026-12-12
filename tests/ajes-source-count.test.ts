@@ -79,11 +79,14 @@ const sourceScope=new Function(stripped(scopeSource)+'\nreturn ajesSourceScopeSu
 class SourceUnavailable extends Error{constructor(public reason:string){super(reason);}}
 class RefreshRequired extends Error{}
 function fixture(){
- const state={queries:[] as any[],zeroCalls:0,enabled:true,revision:'initial',makeDirectoryUnavailable:false,modelDirectoryUnavailable:false,
+ const state={drive:null as any,schedules:0,queries:[] as any[],zeroCalls:0,enabled:true,revision:'initial',makeDirectoryUnavailable:false,modelDirectoryUnavailable:false,
   source:{total:84,stale:false,observedAt} as any,onRead:null as null|(()=>void)};
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
  const localAwd=createJapanAwdCoverage(()=>state.source);
  const dependencies={
+  getJapanAwdSummary:()=>state.drive,scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
+   assert.equal(ip,'127.0.0.1');state.schedules++;
+  },
   normalizeJapanCatalogParams,readAjesScalarCount,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_PREDICATE_VERSION,
@@ -115,6 +118,15 @@ function fixture(){
  return {state,localAwd,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
 }
 
+test('countOnly reads the broad AWD drive proof without a scalar or applying it to other filters',async()=>{
+ const {state,read}=fixture();
+ state.drive={total:101,observedAt:new Date().toISOString(),upperBound:false,stale:false,
+  driveProof:{sourceTotal:299,coverageHash:'a'.repeat(64)}};
+ assert.equal(await read({drive:'awd',city:'Омск',page:'2',after:'token'}),state.drive);
+ assert.equal(await read({drive:'awd',chassis:'RE4'}),null);
+ assert.equal(await read({drive:'awd',make:'HONDA'}),null);
+ assert.equal(state.schedules,1);assert.equal(state.queries.length,0);
+});
 test('actual count reader preserves other filter candidate counts using scalar COUNT only',async t=>{
  t.mock.method(Date,'now',()=>now);
  const {state,read}=fixture();

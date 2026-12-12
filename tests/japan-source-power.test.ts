@@ -50,6 +50,7 @@ async function catalogPowerFixture(read:(query:any,options?:any)=>unknown|Promis
   census,compileQuery:ajesQuery,query:ajesCatalogQuery,filter:ajesResultFilter,project:publicOffer,sort:sortCatalogRows,read:async(query:any,options:any)=>{state.queries.push(query);state.snapshots.push(options?.evidenceSnapshot);return read(query,options);}};
  (globalThis as any).__japanPowerPageFixture=state;
  const stubs:Record<string,string>={
+  './japan-awd-summary':'export const scheduleJapanAwdSummary=()=>{};export const getJapanAwdSummary=()=>null;',
   'server-only':'','next/headers':"export const headers=async()=>new Map([['x-real-ip','127.0.0.1']]);",
   './ajes-census':"export const {ajesCensusFields,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION}=globalThis.__japanPowerPageFixture.census;export const readAjesCensusCount=options=>{const s=globalThis.__japanPowerPageFixture;return s.controlledCount?s.controlledCount(options):s.census.readAjesCensusCount(options);};",
   '../data':"export const getJsonStorage=()=>({readJson:async path=>globalThis.__japanPowerPageFixture.savedCount?.(path)??null,writeJson:async(path,value)=>{globalThis.__japanPowerPageFixture.countWrites.push({path,value});}});export const readDataJson=async()=>null;export const mutateDataJson=async()=>{throw Error('unexpected private write');};export const getDataRoot=()=>'/tmp';",
