@@ -41,4 +41,4 @@ jobs:
           console.log("OBSERVATION_BINDING",JSON.stringify(approved));
           writeFileSync(file,JSON.stringify(approved,null,2)+'\n');
           JS
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/boundary.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/boundary.test.mjs native/japan-drive-hex-count/host-profile/dictionary.test.mjs

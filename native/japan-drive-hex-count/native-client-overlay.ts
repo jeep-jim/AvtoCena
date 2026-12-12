@@ -303,8 +303,11 @@ export function createAjesClient(deps:Dependencies) {
         // Power is a local selection over the same requested raw page. It uses
         // the ordinary source deadline, not a shorter deadline that discards
         // otherwise valid responses and unnecessarily falls back to old rows.
-        const deadlineAt=Date.now()+20000;
-        const timer=setTimeout(()=>controller.abort(),20000);
+        // A wide server-side aggregate may exceed the interactive 20 s budget.
+        // This read-only job is still bounded by the outer host deadline.
+        const requestBudget=isJapanAwdPage(query)?45000:20000;
+        const deadlineAt=Date.now()+requestBudget;
+        const timer=setTimeout(()=>controller.abort(),requestBudget);
         try {
           const cooldown=cooling(quotaKey)||cooling('visitor:'+clientIp)||cooling(visitorKey);
           if(cooldown)throw new AjesUnavailable(cooldown);

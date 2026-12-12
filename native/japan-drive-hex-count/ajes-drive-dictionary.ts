@@ -281,6 +281,10 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   need(n===1&&edits.includes(String(row.ID)),'editor_identity');
   return include(row)?n*(admitted(row,snapshot,true)-admitted(row,snapshot,false)):0;
  });
+ // Verify eligibility and partition weights first. Refuse unsupported
+ // expressions before fetching any multi-page chassis dictionaries.
+ const rank=(key:string)=>key==='total'?0:key==='codes'?1:key==='invalid'?2:key.endsWith('Weight')?3:4;
+ lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   lanes:Object.freeze(lanes),get sourceTotal(){return all;},
   done:(key:string)=>complete.has(key),
