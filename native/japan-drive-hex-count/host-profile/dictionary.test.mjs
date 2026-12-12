@@ -145,18 +145,18 @@ test('source mismatch, invalid membership and genuine zero remain distinct',()=>
  assert.equal(empty.finish(),0);
 });
 
-test('byte-pair membership covers the entire native ID without cross-code matches',()=>{
+test('HEX lists accept exactly the native ASCII set for each ID position',()=>{
  const p=makePlan();
  const queries=p.lanes.filter(l=>l.key.startsWith('invalid')&&l.key!=='invalid');
  const seen=[];
  for(const q of queries){
   const sql=q.sql(1);
-  const matches=Array.from(sql.matchAll(/instr\('([0-9A-F/]+)',hex\(substr\(id,(\d+),1\)\)\)=0/g));
+  const matches=Array.from(sql.matchAll(/hex\(substring\(id,(\d+),1\)\) not in \('',([0-9A-F,']+)\)/g));
   assert.ok(matches.length>=1&&matches.length<=5);
   for(const m of matches){
-   seen.push(Number(m[2]));
+   seen.push(Number(m[1]));
    for(let i=0;i<256;i++)
-    assert.equal(m[1].includes(Buffer.from([i]).toString('hex').toUpperCase()),/^[A-Za-z0-9_-]$/.test(String.fromCharCode(i)));
+    assert.equal(m[2].split(',').includes("'"+Buffer.from([i]).toString('hex').toUpperCase()+"'"),/^[A-Za-z0-9_-]$/.test(String.fromCharCode(i)));
   }
  }
  assert.deepEqual(seen,Array.from({length:64},(_,i)=>i+1));

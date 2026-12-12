@@ -190,13 +190,13 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Character membership is measured on byte pairs. Delimiters between
-// tokens prevent accidental cross-code matches. Short IDs have no suffix.
-const idAlphabet=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(hex).join('/');
+// Test each character against a fixed set of single-byte HEX strings.
+// An empty suffix is valid for a short ID. NULL and empty IDs are checked separately.
+const idAlphabet=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(c=>"'"+hex(c)+"'").join(',');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
 const idGroup=(from:number,to:number)=>'length(id)>='+from+' and ('+
  Array.from({length:to-from+1},(_,i)=>
- "instr('"+idAlphabet+"',hex(substr(id,"+(from+i)+",1)))=0").join(' or ')+')';
+ "hex(substring(id,"+(from+i)+",1)) not in ('',"+idAlphabet+")").join(' or ')+')';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
