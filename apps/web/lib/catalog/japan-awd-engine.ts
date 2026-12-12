@@ -18,7 +18,7 @@ function check(ok:unknown,why:string):asserts ok {if(!ok)throw Error('awd_'+why)
  * The collector never visits the lots. Partial pages stay private to this run. */
 export async function collectAwdGroups(input:{
  query:AjesQuery;snapshot:AjesAdmissionSnapshot;read:AwdTransport;assertCurrent:()=>Promise<void>;
- onPart?:(part:AwdPart)=>void;onAccepted?:(key:string,rows:number,step:number,source?:number)=>void;
+ onWeights?:(value:Record<string,number>)=>void;onPart?:(part:AwdPart)=>void;onAccepted?:(key:string,rows:number,step:number,source?:number)=>void;
  now?:()=>number;
 }) {
  const now=input.now??Date.now;
@@ -52,7 +52,8 @@ export async function collectAwdGroups(input:{
    const json=JSON.stringify(rows),n=Buffer.byteLength(json);
    bytes+=n;
    check(n<=512*1024&&bytes<=32*1024*1024,'size');
-   const delta=plan.accept(lane.key,rows);
+   let delta:number;
+   try{delta=plan.accept(lane.key,rows);}finally{input.onWeights?.(plan.weights());}
    if(!lane.scalar)groupCount+=rows.length;
    input.onAccepted?.(lane.key,rows.length,delta,plan.sourceTotal);
    queries.update(queryHash);

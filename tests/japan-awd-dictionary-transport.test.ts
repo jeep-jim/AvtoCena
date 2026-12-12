@@ -25,7 +25,7 @@ test('national count is closed over the native client, with no listing or persis
     return row;
    };
    const rows=key==='total'?[value(289)]:key==='codes'?[value(120,'4WD'),value(22,null),value(147,'FF')]:
-     key==='chassis'?[value(17,'HONDA','RE4'),value(5,'HONDA','RE3')]:[value(0)];
+     key==='chassisWeight'?[value(22)]:key==='chassis'?[value(17,'HONDA','RE4'),value(5,'HONDA','RE3')]:[value(0)];
    return new Response(JSON.stringify(rows));
   }
  });
