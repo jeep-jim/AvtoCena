@@ -36,7 +36,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const driveOnly=initial.drive==='awd'&&Object.entries(initial).every(([key,value])=>
   !value||['market','city','drive','page','pageSize','after','marketPage','sort','view'].includes(key));
  const count=driveOnly?Promise.resolve(null):readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
- try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,streamDriveSummary:driveOnly,...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
+ try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(driveOnly?{streamDriveSummary:true}:{}),...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
   if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;
   refreshRequired=e instanceof AjesCursorRefreshRequired;
   failureKind=refreshRequired?'refresh':e instanceof AjesFilterUnavailable?'filter':e instanceof AjesInputError?'input':e instanceof AjesUnavailable?'unavailable':'unexpected';
