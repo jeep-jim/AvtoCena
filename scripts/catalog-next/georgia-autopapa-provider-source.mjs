@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {createGeorgiaProviderCapture,AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
-import {AUTOPAPA_SOURCE_ID,AUTOPAPA_HEADERS,autoPapaSourceUrl,parseAutoPapaSavedPage} from './georgia-autopapa-html.mjs';
+import {AUTOPAPA_SOURCE_ID,AUTOPAPA_HEADERS,autoPapaSourceUrl,parseAutoPapaSavedPage,parseAutoPapaCyclePage} from './georgia-autopapa-html.mjs';
 
 const descriptor={sourceId:AUTOPAPA_SOURCE_ID,route:'autopapa-list',
   parserKind:'observed-autopapa-article-pager-v2',proofKind:'autopapa-observed-next-chain-proof-v2',
@@ -11,6 +11,11 @@ const descriptor={sourceId:AUTOPAPA_SOURCE_ID,route:'autopapa-list',
 // captures explicitly select queueCapture together with the matching transport.
 const capture=createGeorgiaProviderCapture(descriptor);
 const queueCapture=createGeorgiaProviderCapture({...descriptor,retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE});
+// Do not reinterpret archived queue receipts under the cycle grammar.
+const cycleCapture=createGeorgiaProviderCapture({...descriptor,parserKind:'observed-autopapa-sparse-pager-v3',
+ parsePage:parseAutoPapaCyclePage,retryProfile:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE});
+export const collectAutoPapaCycleProviderSource=cycleCapture.collect;
+export const AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256=cycleCapture.scopeSha256;
 export const collectAutoPapaProviderSource=capture.collect;
 export const collectAutoPapaQueueProviderSource=queueCapture.collect;
 export const AUTOPAPA_PROVIDER_SCOPE_SHA256=capture.scopeSha256;
@@ -32,6 +37,7 @@ export async function openAutoPapaProviderSource(args={}){
   let collection;try{collection=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}
   catch{throw Error('georgia_provider_capture_record_json');}
   need(collection!==null&&typeof collection==='object'&&!Array.isArray(collection)&&json(collection).equals(Buffer.from(bytes)),'record_encoding');
-  const selected=collection.scopeSha256===capture.scopeSha256?capture:collection.scopeSha256===queueCapture.scopeSha256?queueCapture:null;
+  const selected=collection.scopeSha256===capture.scopeSha256?capture:collection.scopeSha256===queueCapture.scopeSha256?queueCapture:
+   collection.scopeSha256===cycleCapture.scopeSha256?cycleCapture:null;
   need(selected!==null,'scope');return selected.open(args);
 }

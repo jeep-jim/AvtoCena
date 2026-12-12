@@ -65,7 +65,7 @@ function checkedResult(value,sealed,nativeChecks){
   for(const [key,row]of Object.entries(diagnostics))Object.defineProperty(error,key,{value:row,enumerable:true});
   Object.defineProperty(error,'report',{value:{...common,...diagnostics},enumerable:true});throw error;}
  need(value.completed&&value.captureComplete&&value.marketCoverageComplete===!autopapa&&exact(value.capture,['source','inventory']),'complete_result');
- const complete=autopapa?validateGeorgiaHostAutoPapa(value.capture.source,value.capture.inventory,sealed.binding.identity)
+ const complete=autopapa?validateGeorgiaHostAutoPapa(value.capture.source,value.capture.inventory,sealed.binding.identity,sealed.binding)
   :validateGeorgiaHostComplete(value.capture.source,value.capture.inventory,sealed.binding.identity);
  need(value.providerSessions===selectedIds.length&&value.sourceRequests>=complete.pageCount&&value.providerResponses===value.sourceRequests
   &&(!autopapa||value.sourceRequests===complete.requestCount)

@@ -308,6 +308,10 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   sourceSshSessions:0,sourceProviderSessions:0,sourceLeaseChecks:0,
   runtimeChanged:false,leaseReleased:false};
  const temporaryDirectories=[];let ownerFailure,sourceLeaseManager;
+ // REG suspends object reads while it verifies the bucket ACL and policy.
+ // Queue each fresh verification with the lease heartbeat so a concurrent
+ // lease read never mistakes that temporary closure for loss of authority.
+ const verifyPrivateBucket=(...args)=>sourceLeaseManager.run(()=>storage.assertPrivateBucket(...args));
  const unchanged=async()=>{
   need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGeorgiaCyclePlans(root)),'plan_changed');
@@ -318,7 +322,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   try{await assertEnabled(storage,enabledSourceIds);return true;}catch(error){ownerFailure=error;throw error;}
  };
  const restoreSaved=async({reference,assertAuthority=ownerGuard})=>{
-  const result=await restoreGeorgiaCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore,
+  const result=await restoreGeorgiaCycleGeneration({reference,storage:{...storage,assertPrivateBucket:verifyPrivateBucket},
+   runnerTemp,preparationPlan,assertAuthority,restore,
    ...(['install-galleries','install-gallery-repair'].includes(invocation.action)?{galleryReplacement:replacement}:{})});
   temporaryDirectories.push(...(result.cleanupDirectories??[path.dirname(result.paths['GENERATION.json'])]));
   if(invocation.action==='install-fields')await assertGeorgiaFieldCandidate(result,replacement,{assertAuthority});
@@ -371,7 +376,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
      }else {const tail=key.slice(root.length);need(['invocation.json','collection.json'].includes(tail)
       ||preserving&&/^(?:raw\/retained-myauto\/[1-9]\d*\.bin|response-receipts\/retained-myauto\/[1-9]\d*\.json)$/.test(tail),'aggregate_write_scope');}
      await assertAuthority();options?.signal?.throwIfAborted();return storage.write(key,bytes,condition,options);};
-    return {root,assertPrivateBucket:options=>storage.assertPrivateBucket(options),
+    return {root,assertPrivateBucket:verifyPrivateBucket,
      async read(key,options){options?.signal?.throwIfAborted();scope.key(key);need(key.startsWith(root),'source_read_scope');return (await storage.read(key,options)).data;},
      create:createAuthorized,createAuthorized};
    };
@@ -400,7 +405,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    if(preserving){
     const prior=accepted.value.current,oldRoot=prior.sourceRoot;
     need(typeof oldRoot==='string'&&sha(prior.sourceReceiptSha256),'retained_reference');scope.key(oldRoot+'collection.json');
-    const oldStorage={root:oldRoot,assertPrivateBucket:()=>storage.assertPrivateBucket(),read:async key=>{
+    const oldStorage={root:oldRoot,assertPrivateBucket:verifyPrivateBucket,read:async key=>{
      need(typeof key==='string'&&key.startsWith(oldRoot),'retained_read_scope');scope.key(key);
      const found=await storage.read(key);return found.found?found.data:null;}};
     const oldCollectionBytes=await oldStorage.read(oldRoot+'collection.json');
@@ -468,7 +473,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     &&same(captured.inventory.providerReferences,saved.providerReferences),'source_readback');
    const sourceReference={...(preserving?{version:2,kind:'georgia-provider-preserving-reference-v2'}:{}),identity:owner,collectionSha256:saved.collection.sha256,sourceObservedAt:saved.sourceObservedAt,
     sourceCount:saved.sourceCount,providerReferences:saved.providerReferences};validateGeorgiaSourceReference(sourceReference);
-   const generationStorage={market:'georgia',root:scope.root,assertPrivateBucket:()=>storage.assertPrivateBucket(),
+   const generationStorage={market:'georgia',root:scope.root,assertPrivateBucket:verifyPrivateBucket,
     async read(key,...args){scope.key(key);need(key.startsWith(sourceRoot)||key.startsWith(generationRoot),'preparation_read_scope');
      return storage.read(key,...args);},
     async write(key,bytes,condition,...args){scope.immutable(key);need(key.startsWith(generationRoot)&&condition?.ifNoneMatch==='*'
@@ -489,7 +494,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const previousRoot=parserMarketStateModel('georgia').generationRoot(previousReference).slice(0,-1);
    const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
     Object.freeze({reference:previousReference,storage:Object.freeze({market:'georgia',
-    assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return storage.assertPrivateBucket();},
+    assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return verifyPrivateBucket();},
     read:async(key,...args)=>{
      scope.key(key);need(key===previousRoot+'/complete.json'
       ||RETAINED_GALLERY_READ_FILES.some(name=>key.startsWith(previousRoot+'/files/'+name+'/')),'presentation_previous_read_scope');
