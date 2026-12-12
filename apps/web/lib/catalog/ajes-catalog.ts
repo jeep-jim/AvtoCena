@@ -256,15 +256,15 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // Only the normal 48-row LIST participates, never power partitions,
  // incomplete aliases, a different local filter or unpriced budgets.
  const trackAwd=(query.drive==='awd'||shareDriveWindow)&&!filter.powerFilter&&!filter.priceFilter
-  &&!selectionIncomplete&&!sourceScopeUnproven&&sourcePageSize===48;
+  &&!selectionIncomplete&&!sourceScopeUnproven&&sourcePageSize===48&&!query.frameNumber&&!query.lotNumber;
  let localAwd:AjesExactCountSummary|null=null;
  const read=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
   await checkEvidence();
   pipelineStage='source_read';
-  let listIds:string[]|undefined;
+  let listIds:string[]|undefined,stillCurrent:()=>boolean=()=>false;
   const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),
    ...(sourceQuery.sourceBodyPartition&&lane?{sourceBodyPartitionLane:lane}:{}),page:sourcePage},{measure,evidenceSnapshot,
-    onListIds:trackAwd?ids=>{listIds=ids;}:undefined,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
+    onListIds:trackAwd?(ids,current)=>{listIds=ids;stillCurrent=current;}:undefined,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
    if(error?.sourceReceipt)sourceReceipts.push(error.sourceReceipt);
    throw error;
   });
@@ -301,6 +301,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    throw new AjesCursorRefreshRequired();
   measure?.('pricing',performance.now()-pricingStarted);
   const admitted=priced.filter(v=>v&&filter.matches(v));
+  localAwd=null;
   if(trackAwd&&listIds&&received.page===sourcePage&&received.pageSize===48&&received.sourceReceipt?.outcome==='fresh'){
    // Re-reading a partially consumed batch must not double-count its tail.
    // Use the complete filtered batch before cursor slicing and card limits.
@@ -310,7 +311,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    const matches=admitted.filter(offer=>offer.drive==='awd').map(offer=>({
     id:offer.sourceOfferId,unknownPower:japanUnknownPower(offer),
    }));
-   ajesClient.localAwd.observe(key,evidenceEpoch,source,order,{page:sourcePage,ids:listIds,matches,
+   ajesClient.localAwd.observe(key,evidenceEpoch,source,order,{page:sourcePage,ids:listIds,matches,current:stillCurrent,
     received:received.received,observedAt:received.observedAt,partial:received.partial,stale:received.stale});
    if(query.drive==='awd')localAwd=ajesClient.localAwd.get(key,evidenceEpoch,ajesRequestedCountQueryHash(params));
   }

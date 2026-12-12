@@ -6,9 +6,9 @@ const ttl=30*60_000;
 const fresh=(at:number,now:number)=>Number.isFinite(at)&&at<=now&&now-at<ttl;
 const validHash=(s:string)=>/^[a-f0-9]{64}$/.test(s);
 type Scalar={observedAt:string;total:number;stale?:boolean;partial?:boolean;upperBound?:boolean};
-type Window={page:number;received:number;observedAt:string;ids:readonly string[];
+type Window={current:()=>boolean;page:number;received:number;observedAt:string;ids:readonly string[];
  matches:readonly {id:string;unknownPower:boolean}[];partial?:boolean;stale?:boolean};
-type Page={at:number;size:number;matched:number;unknown:number;ids:Buffer;digest:string};
+type Page={current:()=>boolean;at:number;size:number;matched:number;unknown:number;ids:Buffer;digest:string};
 type Series={source:string;order:string;epoch:string;first:number;pages:Map<number,Page>;
  ready?:AjesExactCountSummary};
 const width=48;
@@ -16,7 +16,7 @@ const width=48;
 /** Only observations the ordinary site reader has already made. The caller
  * supplies a cache peek, never a loader. No lot, URL, make or plain ID is
  * retained. A scalar is a coverage check, never the number shown for AWD. */
-export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,now=Date.now){
+export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,now=()=>Date.now()){
  const series=new Map<string,Series>();
  let slots=0;
  // Bound auxiliary memory, not catalogue size. Dropping a series drops its
@@ -45,7 +45,8 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   }
   const old=state?.pages.get(page);
   if(old){
-   if(at<old.at||old.digest===digest&&at===old.at)return;
+   if(at<old.at)return;
+   if(old.digest===digest&&at===old.at){old.current=input.current;return;}
    // Never splice a refreshed position into a previous sequence.
    drop(key);state=undefined;
   }
@@ -55,7 +56,7 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   // Compact fingerprints allow cross-page uniqueness checks without
   // retaining the underlying records or reconstructing their attributes.
   const fingerprints=Buffer.concat(ids.map(id=>createHash('sha256').update(id).digest().subarray(0,16)));
-  state.pages.set(page,{at,size:received,ids:fingerprints,matched:matches.length,
+  state.pages.set(page,{current:input.current,at,size:received,ids:fingerprints,matched:matches.length,
    unknown:matches.filter(m=>m.unknownPower).length,digest});
   slots++;
   series.delete(key);series.set(key,state);
@@ -74,6 +75,10 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   const last=Math.floor(n/width)+1;
   if(state.pages.size!==last)return null;
   const at=new Date(Math.min(state.first,Date.parse(scalar.observedAt))).toISOString();
+  // Count the pages the site would actually serve together now. Retired,
+  // replaced or evicted batches no longer describe the live selection, even
+  // if the raw size and the editorial epoch have not changed.
+  for(const part of state.pages.values())if(!part.current())return null;
   const prior=state.ready;
   if(prior&&prior.countProof.sourceTotal===n&&prior.observedAt===at){
    return {...prior,countProof:{...prior.countProof,requestedQueryHash:requestHash}};

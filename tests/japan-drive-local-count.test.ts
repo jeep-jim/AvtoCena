@@ -11,7 +11,7 @@ function fixture(total:number){
  const get=()=>cache.get(key,epoch,request);
  const page=(number:number,length:number,selected:number)=>{
   const ids=Array.from({length},(_,i)=>'id-'+number+'-'+i);
-  return {ids,received:length,page:number,observedAt:stamp,matches:ids.slice(0,selected).map((id,i)=>({id,unknownPower:i%2===0}))};
+  return {current:()=>true,ids,received:length,page:number,observedAt:stamp,matches:ids.slice(0,selected).map((id,i)=>({id,unknownPower:i%2===0}))};
  };
  const add=(p:ReturnType<typeof page>,order='order')=>cache.observe(key,epoch,'saved',order,p);
  return {get,page,add,scalar,cache,advance:(ms:number)=>{time+=ms;}};
@@ -77,4 +77,13 @@ test('a large Japan-sized input uses page metadata only and never returns a part
  }
  assert.equal(get()?.total,Math.ceil(count/3));
  assert.equal(get()?.countProof.pages,Math.ceil(count/48));
+});
+
+test('same scalar and fresh timestamps cannot revive retired website pages',()=>{
+ const {add,get,page}=fixture(49);
+ let current=true;
+ add({...page(1,48,48),current:()=>current});add(page(2,1,0));
+ assert.equal(get()?.total,48);
+ current=false;assert.equal(get(),null);
+ add(page(2,1,1));assert.equal(get(),null);
 });

@@ -94,6 +94,10 @@ export function createAjesClient(deps:Dependencies) {
   // A queued detail may wait for the preceding 45-second read instead of failing
   // at the ordinary five-second queue deadline solely due to serialization.
   const sourceExpiry=(value:any)=>Math.min(Date.parse(value?.observedAt||'')+sourceTtlMs,value?.emptyPageEvidence?Date.parse(value.emptyPageEvidence.countObservedAt||'')+sourceTtlMs:Infinity);
+  // A rejected vehicle still occupies a slot in the source LIST. Remember
+  // its identity only while that very response is resident; never add IDs to
+  // the saved result, request receipt, public DTO or diagnostic.
+  const rawListIds=new WeakMap<object,string[]>();
   const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
   // Stored recovery has its own bounded queue. It must neither occupy supplier
   // admission nor promote a visitor's stale result into the shared fresh cache.
@@ -506,6 +510,7 @@ export function createAjesClient(deps:Dependencies) {
             if(deps.saveEvidence&&Buffer.byteLength(JSON.stringify(evidence))<=64*1024)persist(()=>deps.saveEvidence!(query.table,evidence));
           }
           if(query.kind==='list'){
+            if(result.rejected&&query.pageSize===48)rawListIds.set(items,rows.map(row=>ajesText(row.ID)));
             observeRows(result);
             const accepted=new Set(items.map((lot:any)=>lot.id));
             const sourceEvidenceById=Object.fromEntries(rows.filter(row=>accepted.has(row.ID)).map(row=>[row.ID,{id:row.ID,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))}]));
@@ -660,6 +665,13 @@ export function createAjesClient(deps:Dependencies) {
       const age=Date.now()-Date.parse(value?.observedAt||'');
       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
       const sourceReceipt=finishAjesReadReceipt(trace,value);
+      if(onWindow&&sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'&&value.pageSize===48){
+        const compiled=ajesQuery(input,deps.calculationIndex?.()||null);
+        if(sqlHash(compiled.sql)===sourceReceipt.queryHash){
+          const ids=rawListIds.get(value.items)??value.items.map((lot:{id:string})=>lot.id);
+          onWindow(ids,bindWindow(ajesSourceCacheSql(compiled.sql),value.items));
+        }
+      }
       return {...value,...(sourceReceipt?{sourceReceipt}:{})};
     }catch(error){
       if(!(error instanceof AjesUnavailable))throw error;

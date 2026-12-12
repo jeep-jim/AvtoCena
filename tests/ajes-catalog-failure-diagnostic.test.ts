@@ -50,7 +50,11 @@ function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
  const snapshot=async()=>{calls.snapshot++;return {editorial:await hooks.snapshot(),calculationIndex:null};};
  const readPublic=loadFunction('apps/web/lib/catalog/ajes-public.ts','export async function readAjesPublic(', 'export async function getAjesOffer(',{
   ...errors,AjesUnavailable,cappedAjesQuery:async(q:any)=>q,headers:async()=>new Map([['x-real-ip','203.0.113.10']]),
-  ajesClient:{read:async(q:any)=>{calls.source++;return hooks.source(q);}},
+  ajesClient:{read:async(q:any,_ip:string,onList?:(ids:string[],current:()=>boolean)=>void)=>{
+   calls.source++;const result=await hooks.source(q);
+   if(result.pageSize===48)onList?.(result.items.map((lot:any)=>lot.id),()=>true);
+   return result;
+  }},
   convertToRub:async()=>{calls.conversion++;return hooks.conversion();},
   readCatalogEditorial:async()=>editorial,readCalculationIndex:()=>null,
   applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
