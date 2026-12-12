@@ -53,7 +53,11 @@ export class EuropeDataSshSession {
     const id = ++this.sequence;
     const result = new Promise((resolve,reject) => {
       // Resuming can require rehashing several GiB of already-staged SQLite.
-      const minutes = method === 'finish' ? 30 : ['init','resume'].includes(method) ? 10 : method === 'upload' ? 5 : 2;
+      // Verification can perform two health checks and two Docker lookups
+      // per check around a cold catalog GET. Keep the outer SSH deadline
+      // above their combined response windows. Never replay a write.
+      const minutes = method === 'finish' ? 30 : ['init','resume'].includes(method) ? 10 : method === 'upload' ? 5
+        : ['verify','verify_reference'].includes(method) ? 9 : ['observe','publish'].includes(method) ? 6 : 2;
       const timer = setTimeout(() => this.abort(Error('europe_ssh_timeout')),minutes * 60000);
       this.pending = {id,resolve,reject,timer};
     });
@@ -62,7 +66,7 @@ export class EuropeDataSshSession {
       await this.write(Buffer.from(JSON.stringify({id,method,params}) + '\n'));
       if (bytes) await this.write(bytes);
       return await result;
-    } catch (error) { this.abort(error); throw error; }
+    } catch (error) { error.hostMethod = method; this.abort(error); throw error; }
   }
   async upload(name,filename,descriptor,{assertAuthority = async () => {},onProgress = () => {}} = {}) {
     const before = await fs.lstat(filename);

@@ -167,14 +167,27 @@ def backend():
     need(len(set(matches)) == 1 and 3000 <= int(matches[0]) <= 3010, 'backend')
     return int(matches[0])
 
+GENERATION_SEARCH = '/api/catalog/search?market=uae&page=1&pageSize=1'
+
+
 def http_json(port, target):
-    connection = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
+    # The recovery path can be first to open and verify a cold generation.
+    # The independent SSH request deadline remains 120 seconds.
+    generation = target == GENERATION_SEARCH
+    phase = 'generation' if generation else 'health'
+    connection = http.client.HTTPConnection('127.0.0.1',port,timeout=90 if generation else 60)
     try:
         connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
         response = connection.getresponse()
         raw = response.read(4 * 1024 ** 2 + 1)
         need(response.status == 200 and len(raw) <= 4 * 1024 ** 2, 'http')
         return json.loads(raw), dict((key.lower(),value) for key,value in response.getheaders())
+    except TimeoutError:
+        need(False,phase + '_timeout')
+    except (OSError,http.client.HTTPException):
+        need(False,phase + '_transport')
+    except (json.JSONDecodeError,UnicodeError):
+        need(False,phase + '_json')
     finally:
         connection.close()
 
@@ -369,7 +382,7 @@ class Session:
         need(value is not None and value['current'] == expected,'verify_pointer')
         runtime = running_runtime()
         need(runtime['release'] == params['runtimeSha'],'runtime_changed')
-        result,headers = http_json(runtime['port'],'/api/catalog/search?market=uae&page=1&pageSize=1')
+        result,headers = http_json(runtime['port'],GENERATION_SEARCH)
         prepared = result.get('preparedUae') or {}
         need(result.get('ok') is True and type(result.get('total')) is int and result['total'] > 0
              and prepared.get('generationId') == expected['generationId'] and prepared.get('manifestSha256') == expected['manifestSha256']
@@ -443,6 +456,30 @@ class Session:
         self.destination = ROOT / 'generations' / plan['generation']['generationId']
         need(not self.destination.is_symlink(),'generation_symlink')
         self.staging = ROOT / 'generations' / ('.stage-' + plan['nonce'])
+        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
+        if self.journal.exists():
+            regular(self.journal,1024 ** 2)
+            prior = json.loads(self.journal.read_bytes())
+            journal_plan = prior.get('plan')
+            same_plan = journal_plan == plan
+            # A transfer interrupted on the identity release may finish on
+            # its reviewed national successor. The live runtime was checked
+            # under lock. All other fields, including nonce and file hashes,
+            # must still describe the original unpublished generation.
+            if (not same_plan and not plan['bootstrap'] and previous is not None
+                    and prior.get('status') in ('staging','prepared')
+                    and plan['runtimeSha'] == JAPAN_NATIONAL_RUNTIME):
+                expected = dict(plan,runtimeSha=CATALOG_IDENTITY_RUNTIME)
+                same_plan = validate_plan(journal_plan) == expected
+            same_previous = (prior.get('version') == 1 and prior.get('kind') == 'uae-host-operation-v1'
+                and same_plan and prior.get('previous') == previous and prior.get('previousPointerSha256') == previous_sha)
+            # A rollback can restore the exact previous pointer and then lose
+            # its journal acknowledgement. Only that same pointer/plan and the
+            # fully verified immutable candidate can resume. An unknown or
+            # third pointer was already refused before any staging operation.
+            restored_before_journal = self.destination.exists() and prior.get('status') in ('dormant','published_unconfirmed','verified')
+            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
+                 or restored_before_journal),'journal_changed')
         if self.destination.exists():
             directory(self.destination)
             need({file.name for file in self.destination.iterdir()} == {row['name'] for row in plan['files']},'generation_file_set')
@@ -475,19 +512,6 @@ class Session:
         # uploaded from zero; retain the same fixed reserve in either case.
         remaining = sum(row['bytes'] - self.offsets.get(row['name'],0) for row in plan['files'])
         need(usage.f_bavail * usage.f_frsize >= remaining + RESERVE,'disk_space')
-        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
-        if self.journal.exists():
-            regular(self.journal,1024 ** 2)
-            prior = json.loads(self.journal.read_bytes())
-            same_previous = prior.get('plan') == plan and prior.get('previous') == previous and \
-                prior.get('previousPointerSha256') == previous_sha
-            # A rollback can restore the exact previous pointer and then lose
-            # its journal acknowledgement. Only that same pointer/plan and the
-            # fully verified immutable candidate can resume. An unknown or
-            # third pointer was already refused before any staging operation.
-            restored_before_journal = self.ready and prior.get('status') in ('dormant','published_unconfirmed','verified')
-            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
-                 or restored_before_journal),'journal_changed')
         self.save('staging')
         return {'version':1,'kind':'uae-data-stage-ready-v1','nonce':plan['nonce'],
                 'generation':plan['generation'],'bytes':total,'remainingUploadBytes':remaining,
@@ -566,7 +590,7 @@ class Session:
     def verify(self):
         need(self.published and not self.plan['bootstrap'],'sequence')
         need(read_pointer()[1] == self.next_sha and running_runtime() == self.runtime,'verification_changed')
-        value,headers = http_json(self.runtime['port'],'/api/catalog/search?market=uae&page=1&pageSize=1')
+        value,headers = http_json(self.runtime['port'],GENERATION_SEARCH)
         prepared = value.get('preparedUae') or {}
         expected = self.plan['generation']
         need(value.get('ok') is True and type(value.get('total')) is int and value['total'] > 0

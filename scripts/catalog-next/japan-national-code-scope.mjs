@@ -83,12 +83,32 @@ export function japanNationalReceipt(receipt){
     &&receipt.retainedRuntimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
     &&receipt.retainedImageId===JAPAN_NATIONAL_RETAINED_IMAGE;
 }
+// The reviewed image's comparison starts at the historical pricing checkout.
+// An accepted generation prepared on its direct parent keeps that parent's
+// actual producer across the code-only move. The caller authenticates the
+// complete host receipt and requires identical generation and source bytes.
+export function japanNationalCodeProducerPassed(plan,current){
+  const retained=JAPAN_NATIONAL_RETAINED_SERVING_PLAN;
+  if(plan?.market!=='china'||!isJapanNationalProfile(plan)||!japanNationalReleaseBindingReady()
+    ||plan.pricingRuntimeSha!==retained.pricingRuntimeSha||plan.pricingRuntimeTree!==retained.pricingRuntimeTree
+    ||plan.pricingToServingDiffSha256!==JAPAN_NATIONAL_PRICING_DIFF
+    ||!same(plan.pricingToServingFiles,JAPAN_NATIONAL_PRICING_FILES)
+    ||current?.market!=='china'||current.proof?.kind!=='china-accepted-proof-v1')return false;
+  // An already accepted release can only take the no-op path. The caller
+  // checks its exact image and never constructs a new candidate in this case.
+  if(current.runtimeSha===JAPAN_NATIONAL_RUNTIME)
+    return [retained.pricingRuntimeSha,JAPAN_NATIONAL_RETAINED_RUNTIME,JAPAN_NATIONAL_RUNTIME].includes(current.pricingRuntimeSha);
+  return japanNationalAcceptedParent(current);
+}
+function japanNationalAcceptedParent(current){
+  return current?.runtimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
+    &&current.imageId===JAPAN_NATIONAL_RETAINED_IMAGE
+    &&[JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeSha,JAPAN_NATIONAL_RETAINED_RUNTIME].includes(current.pricingRuntimeSha)
+    &&current.proof?.kind==='china-accepted-proof-v1';
+}
 export function checkedJapanNationalAcceptedPredecessor(current){
   need(japanNationalReleaseBindingReady(),'accepted_parent_unbound');
-  need(current?.runtimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
-    &&current.imageId===JAPAN_NATIONAL_RETAINED_IMAGE
-    &&current.pricingRuntimeSha===JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeSha
-    &&current.proof?.kind==='china-accepted-proof-v1','accepted_parent');
+  need(japanNationalAcceptedParent(current),'accepted_parent');
   return current;
 }
 export function japanNationalSourceProofPassed(proof,plan){

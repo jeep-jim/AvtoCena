@@ -1,4 +1,4 @@
-import {isJapanNationalProfile,japanNationalReleaseBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
+import {isJapanNationalProfile,japanNationalReleaseBindingReady,japanNationalCodeProducerPassed,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityReleaseBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
 import {isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedReleaseBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
@@ -321,7 +321,8 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     const recovered = await reconcile();
     need(recovered.kind !== 'unresolved', 'pending_host_outcome');
     const current = validateChinaGenerationReference(expected.accepted.value?.current, {requireAccepted: true});
-    need(current.pricingRuntimeSha === plan.pricingRuntimeSha, 'pricing_changed');
+    need(plan.runtimeSha === JAPAN_NATIONAL_RUNTIME ? japanNationalCodeProducerPassed(plan, current)
+      : current.pricingRuntimeSha === plan.pricingRuntimeSha, 'pricing_changed');
     if (current.runtimeSha === plan.runtimeSha) {
       need(current.imageId === imageId, 'accepted_image_changed');
       return complete('already_accepted', false);
