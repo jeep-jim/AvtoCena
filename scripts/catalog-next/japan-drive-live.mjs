@@ -91,22 +91,66 @@ export function japanDriveVisitorRestricted(value){
   ||['reason','error'].some(key=>value?.[key]==='visitor_restricted');
 }
 
-// The first ordinary LIST starts the work on the application's real request
-// path. Subsequent probes read the redacted cache only. They cannot schedule
-// another collection or trigger a retry after a refusal.
-async function waitForNationalCount(read){
- for(let probes=1;probes<=12;probes++){
-  if(probes>1)await new Promise(resolve=>setTimeout(resolve,40000));
-  const result=await read(japanDriveScalarCountApiUrl(),(value,transport)=>{
-   need(value?.ok===true&&Array.isArray(value.items)&&value.items.length===0,'national_api');
-   if(value.total===null&&value.countSummary===null&&value.countIncomplete===true)return null;
-   const count={url:japanDriveScalarCountApiUrl(),...transport,total:value.total,countSummary:value.countSummary,
-    itemRows:value.items.length,countIncomplete:value.countIncomplete,checkedAt:new Date().toISOString(),probes};
-   need(nationalCountPassed(count),'national_api');return count;
-  });
-  if(result)return result;
+// The browser owns the status ticket. Never synthesize a poll, expose its
+// capability in a report, or fulfill a request on behalf of the site.
+export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
+ need(japanNationalLive(runtimeSha),'national_runtime');
+ const stats={polls:0,pending:0,heldMs:0,ready:false};
+ let ticket,previous,update,closed=false,inFlight=false,failed=false;
+ async function forward(request,{page,phase,send,hold}){
+  try{
+   const match=/^https:\/\/avtocena\.com\/api\/catalog\/japan-drive-status\?ticket=([a-f0-9]{32})$/.exec(request.url());
+   need(!failed&&!closed&&!inFlight&&!update&&stats.polls<12&&match&&(!ticket||ticket===match[1])
+    &&request.method()==='GET'&&request.resourceType()==='fetch'&&!request.redirectedFrom()
+    &&['owner_awd_filter','national_delivery'].includes(phase)&&request.frame()===page.mainFrame()
+    &&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&!new URL(page.url()).searchParams.has('after'),'national_ticket');
+   ticket=match[1];inFlight=true;stats.polls++;
+   // Leave the initial card interaction and the first four polls untouched.
+   // Pace only later pending GETs within the original network budgets.
+   const start=now(),delay=stats.polls<=4?0:Math.max(0,previous+45000-start);
+   if(delay>0){await hold(delay);stats.heldMs+=Math.max(0,now()-start);}
+   need(!failed&&!closed&&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha}),'national_ticket');
+   previous=now();
+   const response=await send();
+   need(response&&response.request()===request&&response.url()===request.url()&&!request.redirectedTo(),'national_status');
+   if(response.status()===202){
+    need((await response.body()).length===0,'national_pending');
+    stats.pending++;inFlight=false;return;
+   }
+   need(response.status()===200&&/^application\/json(?:;|$)/i.test(response.headers()['content-type']||''),'national_status');
+   const raw=await response.body();
+   need(raw.length>0&&raw.length<=MAX_BYTES,'national_status_size');
+   const value=JSON.parse(raw);
+   need(value?.ticket===ticket&&value.update?.summary&&value.update.navigation,'national_delivery');
+   update=value.update;stats.ready=true;inFlight=false;
+  }catch(error){failed=true;throw error;}
  }
- need(false,'national_unavailable');
+ function finish(){
+  closed=true;
+  need(!failed&&!inFlight&&(!stats.polls||stats.ready&&stats.polls===stats.pending+1),'national_delivery');
+ }
+ function reconcile(count,first){
+  need(closed&&!failed&&nationalCountPassed(count)&&count.probes===1,'national_delivery');
+  if(update)need(nationalSummaryMatches(update.summary,count)
+   &&nationalLastCursor({...first,countSummary:update.summary,japanNavigation:update.navigation},count)===nationalLastCursor(first,count),
+   'national_update');
+ }
+ return {forward,finish,reconcile,stats};
+}
+// The heading is a readiness signal only. An independent public COUNT must
+// confirm the exact same total and source timestamp, once, without retrying.
+export async function checkJapanNationalCount(read,heading){
+ return read(japanDriveScalarCountApiUrl(),(value,transport)=>{
+  need(value?.ok===true&&Array.isArray(value.items)&&value.items.length===0,'national_api');
+  const count={url:japanDriveScalarCountApiUrl(),...transport,total:value.total,countSummary:value.countSummary,
+   itemRows:value.items.length,countIncomplete:value.countIncomplete,checkedAt:new Date().toISOString(),probes:1};
+  need(nationalCountPassed(count)&&heading.total===String(count.total)&&heading.observedAt===count.countSummary.observedAt,'national_api');
+  return count;
+ });
+}
+export function checkJapanNationalFirstPage(warm,first,count){
+ need(same(ids(warm),ids(first))&&warm.nextCursor===first.nextCursor,'national_membership');
+ if(warm.total!==null)need(nationalLastCursor(warm,count)===nationalLastCursor(first,count),'national_tail_changed');
 }
 function nationalLastCursor(value,count){
  const last=Math.ceil(count.total/24),nav=value.japanNavigation,token=nav?.cursors?.[last];
@@ -236,7 +280,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
   ...(scalarCount?{driveScalarCountPassed:false,scalarCount:null}:{}),
   ...(pageFill?{ownerScenarioPassed:false,imagesBlocked:true,interactionTimings:[],phaseTimings:{unit:'ms',samples:[]},bottomRowGeometry:[]}:{}),
   queries:[],browserObservations:[],productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,elapsedMs:0,checkedAt:new Date().toISOString()};
- let browser,budgetExceeded=false,sourceRefused=false,phase='initial',viewport=null;
+ let browser,deliveryError,budgetExceeded=false,sourceRefused=false,phase='initial',viewport=null;
  const timer=setTimeout(()=>{budgetExceeded=true;void browser?.close().catch(()=>{});},budget);timer.unref();
  const admit=()=>{need(!sourceRefused,'visitor_restricted');need(!budgetExceeded&&Date.now()<deadline&&report.apiRequests<20&&report.siteRequests<240,'budget');};
  async function json(relative,check){admit();
@@ -249,14 +293,24 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
   &&value.calculationVersion==='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','health');};
  try{
   phase='health';await health();const selections={};
+  const delivery=national?createJapanNationalDelivery({runtimeSha}):null;
+  let statusRead,warm;
   if(national){
    phase='national_warm';
-   const warm=await json(japanDriveApiUrl('awd',runtimeSha),value=>checkedJapanDriveSearch(value,'awd',{runtimeSha,warm:true}));
-   phase='national_count';
-   report.nationalCount=await waitForNationalCount(json);
-   if(warm.total!==null)nationalLastCursor(warm,report.nationalCount);
+   const start=performance.now();
+   report.nationalDelivery=delivery.stats;
+   warm=await json(japanDriveApiUrl('awd',runtimeSha),value=>checkedJapanDriveSearch(value,'awd',{runtimeSha,warm:true}));
+   delivery.stats.warmListMs=Math.round(performance.now()-start);
+   delivery.stats.warmExact=warm.total!==null;
+   selections.awd=warm;
   }
-  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=await json(japanDriveApiUrl(drive,runtimeSha),value=>checkedJapanDriveSearch(value,drive,{runtimeSha,nationalCount:report.nationalCount}));selections[drive]=value;
+  async function readSelections(){
+  for(const drive of ['awd','fwd']){phase=drive+'_api';const value=await json(japanDriveApiUrl(drive,runtimeSha),value=>checkedJapanDriveSearch(value,drive,{runtimeSha,nationalCount:report.nationalCount}));
+   if(national&&drive==='awd'){
+    checkJapanNationalFirstPage(warm,value,report.nationalCount);
+    delivery.reconcile(report.nationalCount,value);
+   }
+   selections[drive]=value;
    report.queries.push({drive,url:japanDriveCatalogUrl(drive,runtimeSha),passed:true,rows:value.items.length,idsSha256:hash(JSON.stringify(ids(value))),total:value.total,
     hasMore:value.hasMore,...(countFix?{sourceState:'local_drive_selection',sourceScopeComplete:true,countSummary:value.countSummary,
       ...(national&&drive==='awd'?{lastCursorSha256:hash(nationalLastCursor(value,report.nationalCount))}:{})}:{sourceState:'source_incomplete',sourceScopeComplete:false}),
@@ -264,13 +318,34 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
   }
   if(scalarCount){phase='awd_count_api';report.scalarCount=await json(japanDriveScalarCountApiUrl(),checkedJapanDriveScalarCount);}
   need(ids(selections.awd).every(id=>!ids(selections.fwd).includes(id)),'disjoint_drive');report.classificationPassed=true;
+  }
+  if(!national)await readSelections();
   phase='browser';const playwright=await import(environment.PLAYWRIGHT_MODULE||'playwright'),{chromium}=playwright.chromium?playwright:playwright.default;
   browser=await chromium.launch({headless:true,executablePath:environment.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
   const context=await browser.newContext({viewport:{width:pageFill?1280:390,height:1000},serviceWorkers:'block',colorScheme:'light'});await context.addInitScript(initializeJapanSharedLinksTheme);
   await context.route('**/*',async route=>{const request=route.request(),url=new URL(request.url()),api=url.pathname.startsWith('/api/');
-   const permittedApi=['/api/catalog/search','/api/catalog/brand-counts','/api/catalog/models','/api/catalog/colors','/api/catalog/source-models','/api/catalog/source-chassis'].includes(url.pathname)&&url.searchParams.get('market')==='japan';
+   const status=national&&url.pathname==='/api/catalog/japan-drive-status';
+   const permittedApi=status||['/api/catalog/search','/api/catalog/brand-counts','/api/catalog/models','/api/catalog/colors','/api/catalog/source-models','/api/catalog/source-chassis'].includes(url.pathname)&&url.searchParams.get('market')==='japan';
    if(sourceRefused||url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!permittedApi){await route.abort('blockedbyclient');return;}
    if(Date.now()>=deadline||report.siteRequests>=240||api&&report.apiRequests>=20){budgetExceeded=true;await route.abort('blockedbyclient');return;}
+   if(status){
+    let sent=false,limit;
+    const work=delivery.forward(request,{page,phase,
+     hold:delay=>new Promise(resolve=>{const timer=setTimeout(resolve,delay);timer.unref();}),
+     send:async()=>{
+      admit();need(!deliveryError,'national_status');
+      report.siteRequests++;report.apiRequests++;sent=true;
+      await route.continue();return request.response();
+     }});
+    const timeout=new Promise((_,reject)=>{limit=setTimeout(()=>reject(Error('japan_drive_live_national_status_timeout')),
+     Math.max(1,Math.min(90000,deadline-Date.now())));limit.unref();});
+    statusRead=Promise.race([work,timeout]).catch(async error=>{
+     deliveryError??=error;
+     if(!sent)await route.abort('blockedbyclient').catch(()=>{});
+     await context.close().catch(()=>{});
+    }).finally(()=>clearTimeout(limit));
+    return;
+   }
    report.siteRequests++;if(api)report.apiRequests++;await route.continue();
   });
   const page=await context.newPage();page.setDefaultTimeout(20000);page.setDefaultNavigationTimeout(45000);let pageErrors=0;page.on('pageerror',()=>pageErrors++);
@@ -425,6 +500,24 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    await page.waitForURL(url=>japanDriveFilterUrlMatches(url,'awd',{runtimeSha}));
    const rows=await waitForCorrectCards('awd');
    timing('awd','filter-click-to-correct-visible-cards',1280,japanDriveCatalogUrl('awd',runtimeSha),filterStart,rows,ids(selections.awd));
+   if(national){
+    phase='national_delivery';
+    const signal=await page.waitForFunction(()=>{
+     const main=document.querySelector('main.ac-ajes-catalog');
+     const heading=main?.querySelector('[data-japan-count-status="exact"][data-japan-loaded-count="24"]');
+     const total=heading?.querySelector('[data-catalog-market-count]')?.getAttribute('data-catalog-market-count');
+     if(!total||main.querySelector('[data-catalog-loaded-count="24"]')?.getAttribute('data-catalog-total')!==total)return false;
+     return {total,observedAt:heading.getAttribute('data-japan-count-observed-at')};
+    },null,{timeout:Math.max(1,Math.min(450000,deadline-Date.now()))});
+    delivery.stats.filterToCountMs=Math.round(performance.now()-filterStart);
+    const heading=await signal.jsonValue();await signal.dispose();
+    await statusRead;if(deliveryError)throw deliveryError;
+    delivery.finish();
+    need(japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&pageErrors===0,'national_heading');
+    phase='national_count';
+    report.nationalCount=await checkJapanNationalCount(json,heading);
+    await readSelections();
+   }
   }else await page.goto(japanDriveCatalogUrl('awd'),{waitUntil:'domcontentloaded'});
   await both('awd','awd');const previous=page.url();
   viewport=1280;phase='fwd_navigation';await page.setViewportSize({width:1280,height:1000});
@@ -439,7 +532,8 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    const list=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count]').first(),more=page.locator('a.ac-catalog-more[href]').first();
    need(selections.awd.items.length===24&&selections.awd.hasMore===true,'continuation_initial');
    const moreUrl=new URL(await more.getAttribute('href'),ORIGIN),cursor=moreUrl.searchParams.get('after');
-   need(japanDriveFilterUrlMatches(moreUrl,'awd',{page:2,runtimeSha})&&Boolean(cursor),'continuation_query');
+   need(japanDriveFilterUrlMatches(moreUrl,'awd',{page:2,runtimeSha})&&Boolean(cursor)
+    &&(!national||cursor===selections.awd.nextCursor&&moreUrl.searchParams.getAll('after').length===1),'continuation_query');
    const responsePromise=page.waitForResponse(response=>{
     const url=new URL(response.url()),params=url.searchParams;
     return url.origin===ORIGIN&&url.pathname==='/api/catalog/search'&&params.get('market')==='japan'
@@ -497,10 +591,10 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    }
   }
   if(pageFill){await Promise.all([...sourceChecks]);need(!sourceRefused,'visitor_restricted');report.ownerScenarioPassed=true;}
-  await context.close();phase='final_health';await health();need(!budgetExceeded,'budget');
+  await context.close();if(deliveryError)throw deliveryError;phase='final_health';await health();need(!budgetExceeded,'budget');
   for(const key of JAPAN_DRIVE_LIVE_FLAGS)report[key]=true;report.passed=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   need(japanDriveLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report');return report;
- }catch(error){if(sourceRefused)error=Error('japan_drive_live_visitor_restricted');report.failureDiagnostic=japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
+ }catch(error){report.passed=false;if(deliveryError)error=deliveryError;if(sourceRefused)error=Error('japan_drive_live_visitor_restricted');report.failureDiagnostic=japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
  }finally{clearTimeout(timer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   if(environment.OUTPUT)await fs.writeFile(environment.OUTPUT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});}
 }

@@ -443,6 +443,30 @@ class Session:
         self.destination = ROOT / 'generations' / plan['generation']['generationId']
         need(not self.destination.is_symlink(),'generation_symlink')
         self.staging = ROOT / 'generations' / ('.stage-' + plan['nonce'])
+        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
+        if self.journal.exists():
+            regular(self.journal,1024 ** 2)
+            prior = json.loads(self.journal.read_bytes())
+            journal_plan = prior.get('plan')
+            same_plan = journal_plan == plan
+            # A transfer interrupted on the identity release may finish on
+            # its reviewed national successor. The live runtime was checked
+            # under lock. All other fields, including nonce and file hashes,
+            # must still describe the original unpublished generation.
+            if (not same_plan and not plan['bootstrap'] and previous is not None
+                    and prior.get('status') in ('staging','prepared')
+                    and plan['runtimeSha'] == JAPAN_NATIONAL_RUNTIME):
+                expected = dict(plan,runtimeSha=CATALOG_IDENTITY_RUNTIME)
+                same_plan = validate_plan(journal_plan) == expected
+            same_previous = (prior.get('version') == 1 and prior.get('kind') == 'uae-host-operation-v1'
+                and same_plan and prior.get('previous') == previous and prior.get('previousPointerSha256') == previous_sha)
+            # A rollback can restore the exact previous pointer and then lose
+            # its journal acknowledgement. Only that same pointer/plan and the
+            # fully verified immutable candidate can resume. An unknown or
+            # third pointer was already refused before any staging operation.
+            restored_before_journal = self.destination.exists() and prior.get('status') in ('dormant','published_unconfirmed','verified')
+            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
+                 or restored_before_journal),'journal_changed')
         if self.destination.exists():
             directory(self.destination)
             need({file.name for file in self.destination.iterdir()} == {row['name'] for row in plan['files']},'generation_file_set')
@@ -475,19 +499,6 @@ class Session:
         # uploaded from zero; retain the same fixed reserve in either case.
         remaining = sum(row['bytes'] - self.offsets.get(row['name'],0) for row in plan['files'])
         need(usage.f_bavail * usage.f_frsize >= remaining + RESERVE,'disk_space')
-        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
-        if self.journal.exists():
-            regular(self.journal,1024 ** 2)
-            prior = json.loads(self.journal.read_bytes())
-            same_previous = prior.get('plan') == plan and prior.get('previous') == previous and \
-                prior.get('previousPointerSha256') == previous_sha
-            # A rollback can restore the exact previous pointer and then lose
-            # its journal acknowledgement. Only that same pointer/plan and the
-            # fully verified immutable candidate can resume. An unknown or
-            # third pointer was already refused before any staging operation.
-            restored_before_journal = self.ready and prior.get('status') in ('dormant','published_unconfirmed','verified')
-            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
-                 or restored_before_journal),'journal_changed')
         self.save('staging')
         return {'version':1,'kind':'uae-data-stage-ready-v1','nonce':plan['nonce'],
                 'generation':plan['generation'],'bytes':total,'remainingUploadBytes':remaining,
