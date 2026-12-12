@@ -1,6 +1,56 @@
-// Read only the existing bounded query cache. No provider requests or writes.
+// Coverage-only mode uses the same storage reader as the saved chassis check.
+// No page loader, site HTTP requests, per-lot output or changes to stored data.
+import {readFileSync} from 'node:fs';
+const mode=JSON.parse(readFileSync(new URL('../../.github/market-runs/japan-drive-saved-check.json',import.meta.url),'utf8')).mode;
 const moduleValue=async path=>{const m=await import(path);return {...m.default,...m};};
 const {getJsonStorage}=await moduleValue('../../apps/web/lib/data.ts');
+if(mode==='coverage-only'){
+ const storage=getJsonStorage();
+ const root='catalog/partner-cache/ajes/queries/';
+ const scanAt=Date.now();
+ const fresh=v=>!v?.partial&&!v?.stale&&scanAt>=Date.parse(v?.observedAt)&&scanAt-Date.parse(v?.observedAt)<1800000;
+ const scalar=(await storage.readJson(root+'counts/overall.json',null))?.value;
+ const ids=new Set(),current=new Set();
+ const audit={asOf:new Date(scanAt).toISOString(),buckets:0,listEntries:0,freshListEntries:0,
+  censusEntries:0,freshCensusEntries:0,chassisEntries:0,freshChassisEntries:0,
+  overallSlotRawTotal:Number.isSafeInteger(scalar?.total)?scalar.total:null,
+  overallSlotObservedAt:Number.isFinite(Date.parse(scalar?.observedAt))?new Date(scalar.observedAt).toISOString():null,
+  overallSlotFresh:fresh(scalar)};
+ const files=[];
+ for(let i=0;i<128;i++){
+  files.push(i+'.json','counts/census-'+i+'.json');
+  if(i<16)files.push('directories/chassis-'+i+'.json');
+ }
+ for(let start=0;start<files.length;start+=8){
+  const names=files.slice(start,start+8);
+  const slots=await Promise.all(names.map(name=>storage.readJson(root+name,null)));
+  for(const [index,slot] of slots.entries()){
+   const file=names[index];
+   if(!file.includes('/'))audit.buckets++;
+   if(!slot)continue;
+   for(const e of [slot,...(Array.isArray(slot.previous)?slot.previous.slice(0,3):[])]){
+    const v=e?.value;
+    if(!v||!/^[a-f0-9]{64}$/.test(e.hash))continue;
+    if(file.startsWith('counts/')){
+     audit.censusEntries++;if(fresh(v))audit.freshCensusEntries++;continue;
+    }
+    if(file.startsWith('directories/')){
+     audit.chassisEntries++;if(fresh(v))audit.freshChassisEntries++;continue;
+    }
+    if(!Array.isArray(v.items)||!v.items.some(lot=>lot?.table==='stats'))continue;
+    audit.listEntries++;
+    if(fresh(v))audit.freshListEntries++;
+    for(const lot of v.items){
+     if(lot?.table!=='stats'||!lot.id)continue;
+     ids.add(lot.id);
+     if(fresh(v))current.add(lot.id);
+    }
+   }
+  }
+ }
+ console.log('JAPAN_SITE_CACHE_COVERAGE',JSON.stringify({...audit,distinctSavedListLots:ids.size,
+  distinctFreshListLots:current.size,allFiltersCombined:true}));
+}else{
 const {findSavedAjesSearch}=await moduleValue('../../apps/web/lib/catalog/ajes-saved-search.ts');
 const {enrichJapanDrive}=await moduleValue('../../apps/web/lib/catalog/japan-drive.ts');
 const storage=getJsonStorage();
@@ -34,4 +84,5 @@ for(const make of [undefined,'Porsche','Honda','Toyota','Subaru'])for(const driv
  const result=findSavedAjesSearch(query,snapshots,now,index);
  if(result&&(!result.partial||!result.stale||'total' in result))throw Error('partial_result_contract');
  console.log('SAVED_DRIVE_PAGE',JSON.stringify({make:make||'all',drive,returned:result?.items.length||0,partial:Boolean(result),fullInventoryCount:false}));
+}
 }

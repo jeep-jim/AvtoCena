@@ -1,1 +1,1 @@
-{"reason":"Verify local drive filtering on existing bounded saved Japan listings, including owner Porsche case; no provider calls."}
+{"mode":"coverage-only","reason":"Check saved Japan LIST and aggregate coverage for AWD pagination. Site storage only, no supplier requests or writes."}
