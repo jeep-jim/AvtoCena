@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4a3dab4f040883269d3fbcba48dcaf6a6ef9082a
+          ref: f32cfe4a53488887b33c0449a26d6118a9995d58
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -28,9 +28,9 @@ jobs:
       - name: Verify exact release parent, bytes and tree
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = '4a3dab4f040883269d3fbcba48dcaf6a6ef9082a'
-          test "$(git rev-parse HEAD^)" = '1dc397fab7e3901f9502bc3d50c107d87b619935'
-          test "$(git rev-parse HEAD^{tree})" = '7acdf078b583cbee4d3de590ba72d4c9ab0fd911'
+          test "$(git rev-parse HEAD)" = 'f32cfe4a53488887b33c0449a26d6118a9995d58'
+          test "$(git rev-parse HEAD^)" = '4a3dab4f040883269d3fbcba48dcaf6a6ef9082a'
+          test "$(git rev-parse HEAD^{tree})" = 'e8368dba17e829da1097b175848915c117e7ef8b'
           git diff --check HEAD^ HEAD
           git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
           git diff --no-renames --name-only -z HEAD^ HEAD | xargs -0 sha256sum
@@ -238,7 +238,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4a3dab4f040883269d3fbcba48dcaf6a6ef9082a
+          ref: f32cfe4a53488887b33c0449a26d6118a9995d58
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -267,7 +267,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4a3dab4f040883269d3fbcba48dcaf6a6ef9082a
+          ref: f32cfe4a53488887b33c0449a26d6118a9995d58
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
