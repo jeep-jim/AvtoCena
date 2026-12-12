@@ -1,0 +1,324 @@
+name: Offline release checks for shared chassis and Japan pagination
+on:
+  push:
+    branches: [ci/chassis-release-validation-20261212]
+permissions:
+  contents: read
+concurrency:
+  group: avtocena-chassis-build-20261212
+  cancel-in-progress: false
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  JSON_STORAGE_DRIVER: local
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8dcdd13e39c6b7ab745b26ae03519fd8e8a5f376
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify exact release parent, bytes and tree
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '8dcdd13e39c6b7ab745b26ae03519fd8e8a5f376'
+          test "$(git rev-parse HEAD^)" = 'acb8861739661b24cd4134d060091f9f2ee80191'
+          test "$(git rev-parse HEAD^{tree})" = '15f0c2ccd759bdd40eaa55833d805f1e78bce508'
+          git diff --check HEAD^ HEAD
+          git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
+          git diff --no-renames --name-only -z HEAD^ HEAD | xargs -0 sha256sum
+      - name: Run all 157 prior release test files plus Japan and encyclopedia coverage
+        run: |
+          set -euo pipefail
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 \
+            tests/ajes-admitted-pricing.test.ts \
+            tests/ajes-catalog-count-continuation.test.ts \
+            tests/ajes-catalog-failure-diagnostic.test.ts \
+            tests/ajes-catalog-progressive.test.ts \
+            tests/ajes-census.test.ts \
+            tests/ajes-count-display.test.ts \
+            tests/ajes-count-pricing-context.test.ts \
+            tests/ajes-count-progressive.test.ts \
+            tests/ajes-count-unavailable.test.ts \
+            tests/ajes-critical-read-recovery.test.ts \
+            tests/ajes-detail-queue-recovery.test.ts \
+            tests/ajes-disabled-response.test.ts \
+            tests/ajes-empty-detail-validation.test.ts \
+            tests/ajes-empty-page-validation.test.ts \
+            tests/ajes-filtered-page.test.ts \
+            tests/ajes-http-failure-diagnostic.test.ts \
+            tests/ajes-japan-feed.test.ts \
+            tests/ajes-japan-only.test.ts \
+            tests/ajes-list-admission.test.ts \
+            tests/ajes-market-preview.test.ts \
+            tests/ajes-model-cursor-continuity.test.ts \
+            tests/ajes-model-loader.test.ts \
+            tests/ajes-model-recovery.test.ts \
+            tests/ajes-page-cache-recovery.test.ts \
+            tests/ajes-page-failure-evidence.test.ts \
+            tests/ajes-persistence-isolation.test.ts \
+            tests/ajes-prepared-admission.test.ts \
+            tests/ajes-pricing-read-recovery.test.ts \
+            tests/ajes-query-stability.test.ts \
+            tests/ajes-queue-fallback.test.ts \
+            tests/ajes-queue-unavailable.test.ts \
+            tests/ajes-rail-late-count.test.ts \
+            tests/ajes-read-receipt.test.ts \
+            tests/ajes-ready-metadata.test.ts \
+            tests/ajes-recovery-isolation.test.ts \
+            tests/ajes-retired-tables.test.ts \
+            tests/ajes-saved-source-fields.test.ts \
+            tests/ajes-settings-rsc.test.ts \
+            tests/ajes-source-count-display.test.ts \
+            tests/ajes-source-count.test.ts \
+            tests/ajes-source-selection-page.test.ts \
+            tests/ajes-source-selection.test.ts \
+            tests/ajes-ssr-read-evidence.test.ts \
+            tests/catalog-brand-navigation.test.ts \
+            tests/catalog-brand-rail-interactions.test.ts \
+            tests/catalog-collection-controls.test.ts \
+            tests/catalog-current-read-model-empty-market-policy.test.ts \
+            tests/catalog-deferred-recommendations.test.ts \
+            tests/catalog-detail-read-cache.test.ts \
+            tests/catalog-editable-power-scenario.test.ts \
+            tests/catalog-filter-facets-wire.test.ts \
+            tests/catalog-filter-followup.test.ts \
+            tests/catalog-frozen-fx-batch.test.ts \
+            tests/catalog-japan-filter-rail.test.ts \
+            tests/catalog-japan-redirect.test.ts \
+            tests/catalog-market-page-boundary.test.ts \
+            tests/catalog-market-page-city.test.ts \
+            tests/catalog-model-text-selection.test.ts \
+            tests/catalog-model-year-quota.test.ts \
+            tests/catalog-multiselect.test.ts \
+            tests/catalog-next-home-isolation.test.ts \
+            tests/catalog-next-home-parallel.test.ts \
+            tests/catalog-next-home-phase-timing.test.ts \
+            tests/catalog-next-local-reader.test.ts \
+            tests/catalog-next-pricing-worker.test.mjs \
+            tests/catalog-next-query-index.test.ts \
+            tests/catalog-operations.test.ts \
+            tests/catalog-owner-open-inventory.test.ts \
+            tests/catalog-photo-retry.test.ts \
+            tests/catalog-pickup-markets.test.ts \
+            tests/catalog-reference-routes.test.ts \
+            tests/catalog-saved-preview-ui.test.ts \
+            tests/catalog-saved-previews.test.ts \
+            tests/china-catalog-status.test.ts \
+            tests/china-year-policy.test.ts \
+            tests/crm-new-section-access.test.ts \
+            tests/crm-private-access.test.ts \
+            tests/crm-staff-permissions-route.test.ts \
+            tests/dealer-access.test.ts \
+            tests/encyclopedia-ambiguous-body.test.ts \
+            tests/encyclopedia-astra-power30.test.ts \
+            tests/encyclopedia-calculation-index.test.ts \
+            tests/encyclopedia-compact.test.ts \
+            tests/encyclopedia-coverage.test.ts \
+            tests/encyclopedia-directory-aliases.test.ts \
+            tests/encyclopedia-directory-wire.test.ts \
+            tests/encyclopedia-hybrid-default.test.ts \
+            tests/encyclopedia-index-transport.test.ts \
+            tests/encyclopedia-observation-identity.test.ts \
+            tests/encyclopedia-owner-evidence.test.ts \
+            tests/encyclopedia-preparation-checkpoints.test.ts \
+            tests/encyclopedia-presentation.test.ts \
+            tests/encyclopedia-public-record.test.ts \
+            tests/encyclopedia-reference-publication.test.ts \
+            tests/encyclopedia-reference-reuse.test.ts \
+            tests/encyclopedia-release-index.test.ts \
+            tests/encyclopedia-research-batch.test.ts \
+            tests/encyclopedia-review-state.test.ts \
+            tests/encyclopedia-saved-observations.test.ts \
+            tests/encyclopedia-shared-chassis-startup.test.ts \
+            tests/encyclopedia-spec-consensus.test.ts \
+            tests/encyclopedia-technical-match.test.ts \
+            tests/encyclopedia-verified-corpus.test.ts \
+            tests/europe-local-reader.test.ts \
+            tests/europe-model-search.test.ts \
+            tests/europe-recommendation-fallback.test.ts \
+            tests/georgia-composite-reader.test.ts \
+            tests/georgia-local-reader.test.ts \
+            tests/georgia-offer-structured-data.test.ts \
+            tests/georgia-recommendations.test.ts \
+            tests/georgia-year-policy.test.ts \
+            tests/green-local-reader.test.ts \
+            tests/green-offer-structured-data.test.ts \
+            tests/home-editorial-empty.test.ts \
+            tests/home-initial-catalog.test.ts \
+            tests/home-japan-preview.test.ts \
+            tests/japan-auction-sort-label.test.ts \
+            tests/japan-auction-statistics-source.test.ts \
+            tests/japan-body-evidence.test.ts \
+            tests/japan-body-selection.test.ts \
+            tests/japan-carvector-jpauc-exact-scale.test.ts \
+            tests/japan-catalog-city.test.ts \
+            tests/japan-chassis-corpus.test.ts \
+            tests/japan-chassis-directory.test.ts \
+            tests/japan-chassis-drive.test.ts \
+            tests/japan-chassis-parser.test.ts \
+            tests/japan-chassis-route-integration.test.ts \
+            tests/japan-count-lifecycle.test.ts \
+            tests/japan-default-fuel.test.ts \
+            tests/japan-delivered-preview.test.ts \
+            tests/japan-drive-admission.test.ts \
+            tests/japan-drive-candidate-page.test.ts \
+            tests/japan-drive-instant-preview.test.ts \
+            tests/japan-drive-local-count.test.ts \
+            tests/japan-drive-pricing-regression.test.ts \
+            tests/japan-drive-saved-search.test.ts \
+            tests/japan-drive-shared-chassis.test.ts \
+            tests/japan-drive-sql-budget.test.ts \
+            tests/japan-drive-visible-pricing.test.ts \
+            tests/japan-drive.test.ts \
+            tests/japan-literal-source-selection.test.ts \
+            tests/japan-mini-presentation.test.ts \
+            tests/japan-model-directory-metadata.test.ts \
+            tests/japan-multi-chassis.test.ts \
+            tests/japan-observed-chassis.test.ts \
+            tests/japan-owner-exclusions.test.ts \
+            tests/japan-preview-consistency.test.ts \
+            tests/japan-rail-visibility.test.ts \
+            tests/japan-recommendations.test.ts \
+            tests/japan-sanctions-filter.test.ts \
+            tests/japan-sanctions-guide.test.ts \
+            tests/japan-shared-links-routing.test.ts \
+            tests/japan-shared-query.test.ts \
+            tests/japan-sheet-restriction-display.test.ts \
+            tests/japan-source-body.test.ts \
+            tests/japan-source-power.test.ts \
+            tests/japan-source-selection-completeness.test.ts \
+            tests/japan-source-selection.test.ts \
+            tests/japan-stepwgn-owner-power.test.ts \
+            tests/japan-ui-completion.test.ts \
+            tests/japan-vehicle-policy.test.ts \
+            tests/kcar-calendar-year.test.ts \
+            tests/korea-local-reader.test.ts \
+            tests/korea-year-policy.test.ts \
+            tests/management-knowledge.test.ts \
+            tests/management-prepared-context.test.ts \
+            tests/management-prepared-route.test.ts \
+            tests/management-save-route.test.ts \
+            tests/market-logistics-usd.test.ts \
+            tests/market-model-discovery.test.ts \
+            tests/model-directory-markets.test.ts \
+            tests/model-discovery-query.test.ts \
+            tests/offer-navigation-performance.test.ts \
+            tests/offer-share.test.ts \
+            tests/paid-korea-report-contract.test.ts \
+            tests/paid-korea-report-reader.test.ts \
+            tests/paid-korea-report-render.test.ts \
+            tests/partial-saved-calculation-input.test.ts \
+            tests/photo-proxy.test.ts \
+            tests/prepared-china-detail-city.test.ts \
+            tests/prepared-current-offer.test.ts \
+            tests/prepared-editorial-detail.test.ts \
+            tests/prepared-recommendations-route.test.ts \
+            tests/prepared-saved-calculation.test.ts \
+            tests/public-page-recovery.test.ts \
+            tests/related-offer-selection.test.ts \
+            tests/saved-month-market-reload.test.ts \
+            tests/saved-offer-route.test.ts \
+            tests/selection-city-persistence.test.ts \
+            tests/uae-local-reader.test.ts \
+            tests/vehicle-age-display.test.ts
+  production:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8dcdd13e39c6b7ab745b26ae03519fd8e8a5f376
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck both workspaces
+        run: |
+          npm run typecheck
+          git restore --source=HEAD --worktree -- apps/web/tsconfig.tsbuildinfo
+      - name: Compile production Next standalone without external network
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -ec '
+            ip link set dev lo up
+            exec runuser -u "$1" -- env "PATH=$2" JSON_STORAGE_DRIVER=local NEXT_TELEMETRY_DISABLED=1 npm run build
+          ' -- "$(id -un)" "$PATH"
+          test -s apps/web/.next/standalone/apps/web/server.js
+          test -z "$(find apps/web/.next/static apps/web/public apps/web/.next/standalone -name 'shared-chassis-*.json' ! -name 'shared-chassis-revision.json' -print -quit)"
+          test -z "$(find apps/web/.next/static apps/web/public -name 'calculation-v1.json' -print -quit)"
+          echo 'Production standalone built, private snapshots absent from browser assets.'
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8dcdd13e39c6b7ab745b26ae03519fd8e8a5f376
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the runner browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/japan-drive-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/japan-drive-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Check global drive selection, shared URL and browser Back
+        run: node tests/browser/japan-drive.mjs
+      - name: Check matching count semantics and the shared drive icon
+        run: node tests/browser/japan-drive-count.mjs
+      - name: Preserve Japan shared links, chassis multiselect and both filter themes
+        run: node tests/browser/japan-shared-links.mjs
+      - name: Prepare Next optional tracing peer for the offline page-fill fixture
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+      - name: Check verified Japan page links offline
+        run: node tests/browser/japan-local-pages.mjs
+      - name: Check actual Japan page filling and continuous card rows
+        run: JAPAN_PAGINATION24_REPORT=artifacts/ajes-pagination/browser-report.json node tests/browser/ajes-pagination.mjs
+      - name: Check Japan retry, retained cards and cursor navigation
+        run: CATALOG_NAVIGATION_RECOVERY_REPORT=artifacts/catalog-navigation-recovery/report.json node tests/browser/catalog-navigation-recovery.mjs
+      - name: Preserve neutral Japan recovery and neighboring market defaults
+        run: node tests/browser/catalog-resilience.mjs
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check only the deployed website version without opening any market
+        run: |
+          python3 -I -B - <<'PY'
+          import http.client, json, datetime, hashlib, re
+          c=http.client.HTTPSConnection("avtocena.com",timeout=30)
+          c.request("GET","/api/health",headers={"Accept":"application/json","Cache-Control":"no-cache"})
+          r=c.getresponse()
+          assert r.status==200, r.status
+          b=r.read(4096)
+          data=json.loads(b)
+          assert data.get("ok") is True and data.get("service")=="avtocena-web"
+          assert re.fullmatch("[a-f0-9]{40}",data["releaseSha"])
+          assert re.fullmatch("[a-f0-9]{64}",data["calculationVersion"])
+          print(json.dumps(dict(checkedAt=datetime.datetime.now(datetime.timezone.utc).isoformat(),release=data["releaseSha"],calculation=data["calculationVersion"],sha256=hashlib.sha256(b).hexdigest())))
+          assert data["releaseSha"]=="acb8861739661b24cd4134d060091f9f2ee80191", "deployed parent changed"
+          PY
