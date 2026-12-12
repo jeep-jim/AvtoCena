@@ -190,13 +190,12 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Test each character against a fixed set of single-byte HEX strings.
-// An empty suffix is valid for a short ID. NULL and empty IDs are checked separately.
-const idAlphabet=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(c=>"'"+hex(c)+"'").join(',');
+// AJ returns ASCII IDs. Check the byte width separately from case
+// folding, then remove each individual lowercase letter, digit and
+// allowed separator. A non-empty remainder vetoes the entire observation.
+const alphabet=[...'abcdefghijklmnopqrstuvwxyz0123456789_-'];
+const rest=alphabet.reduce((x,c)=>"replace("+x+",'"+c+"','')",'lower(id)');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
-const idGroup=(from:number,to:number)=>'length(id)>='+from+' and ('+
- Array.from({length:to-from+1},(_,i)=>
- "hex(substring(id,"+(from+i)+",1)) not in ('',"+idAlphabet+")").join(' or ')+')';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
@@ -272,14 +271,8 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  },false);
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
- // Only extend the byte checks beyond the documented width if necessary.
- const extra:string[]=[];
- add('width','length(id)>20',[],(_r,n)=>{if(!n)for(const k of extra)complete.add(k);return 0;});
- for(let from=1;from<=maxLength.ID;from+=5){
-  const k='invalid'+from;
-  if(from>20)extra.push(k);
-  add(k,idGroup(from,Math.min(from+4,maxLength.ID)),[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
- }
+ add('width','length(id)<>char_length(id)',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
   include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
  const annual=annualPredicate(snapshot,query);
