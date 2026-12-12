@@ -220,3 +220,11 @@ test('a missing or repeated remainder after a short page cannot become an exact 
   assert.throws(()=>p.finish(),/incomplete/);
  }
 });
+
+test('paired AJ text failures preserve the column but never include the actual value',()=>{
+ for (const [bad,code] of [[null,/null_kuzov/],[{},/type_kuzov/],['Z'.repeat(129),/long_kuzov/]]){
+  const p=pending(1);
+  assert.throws(()=>p.accept('chassis',[{...chassis(5),TAG4:bad}]),code);
+  assert.throws(()=>p.finish(),/incomplete/);
+ }
+});
