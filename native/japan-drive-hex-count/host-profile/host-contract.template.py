@@ -556,7 +556,7 @@ def checked_runtime_report(raw):
     o=value['observation']
     d=value.get('dictionary')
     if 'dictionary' in value:
-        need(report_exact(d,{'phase','lane','page','queryHash','encodedBytes','sourceTotal','exactTotal','pages','groups','coverageHash','error'})
+        need(report_exact(d,{'weights','phase','lane','page','queryHash','encodedBytes','sourceTotal','exactTotal','pages','groups','coverageHash','error'})
           and o is None and value['scopeStable'] is True and s is not None and schema is not None
           and not any(schema[k] for k in ['bodyTypePresent','vehicleCategoryPresent','fuelPresent'])
           and d['phase'] in {'prepare','accepted','read','done'}
@@ -564,6 +564,9 @@ def checked_runtime_report(raw):
           and report_integer(d['page'],96) and report_integer(d['encodedBytes'],262144)
           and (d['queryHash'] is None or report_hash(d['queryHash']))
           and (d['sourceTotal'] is None or report_integer(d['sourceTotal']))
+          and isinstance(d['weights'],dict) and set(d['weights']) <= {'invalid','width','invalid1','invalid6','invalid11','invalid16','textWeight','annualWeight','editedWeight'}
+          and all(d['sourceTotal'] is not None and report_integer(w,d['sourceTotal']) for w in d['weights'].values())
+          and all(not value['completed'] or k not in {'invalid','invalid1','invalid11'} or w==0 for k,w in d['weights'].items())
           and report_integer(d['pages'],96) and d['pages']<=c['providerRequests']<=d['pages']+1
           and report_integer(d['groups'],48000) and d['pages']<=d['groups']<=500*d['pages']
           and c['providerRequests']<=c['usageCasConfirmed']<=c['usageReservationCalls']<=c['providerRequests']+1
