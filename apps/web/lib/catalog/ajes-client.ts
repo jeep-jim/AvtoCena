@@ -657,7 +657,15 @@ export function createAjesClient(deps:Dependencies) {
       .sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
   };
   const localAwd=createJapanAwdCoverage(peekScalar);
-  return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+  function bindWindow(sql:string,items:object){
+    const ref=new WeakRef(items);
+    return ()=>{
+      const current=cache.peekFresh(sql)??preparedReads.peekFresh(sql);
+      return !!current&&current.items===ref.deref()&&!current.stale&&!current.partial;
+    };
+  }
+  return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string,
+    onWindow?:(ids:string[],current:()=>boolean)=>void)=>{
     const trace=startAjesReadTrace();
     try{
       const value=await read(input,clientIp,undefined,trace);

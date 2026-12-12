@@ -253,3 +253,25 @@ test('a scalar caller still rejects and an explicit unknown response does not re
  t.mock.method(Date,'now',()=>Date.parse(observedAt)+7*24*3_600_000);
  assert.equal(cachedJapanCountSummary(warmKey),null);assert.equal(ajesVisibleCount(null,24).total,undefined);
 });
+
+test('local AWD includes rejected positions for coverage without exposing rejected identities or reloading the scalar',async()=>{
+ const f=fixture(),ip=f.state.ip;
+ const query={table:'stats' as const,drive:'awd',page:1,pageSize:48};
+ const scalar={table:'stats' as const,aggregate:'count' as const};
+ f.state.body=[{TOTAL:'2'}];
+ await f.client.read(scalar,ip);
+ const source=ajesQuery(scalar).sql;
+ assert.equal(f.client.peekScalar(source)?.total,2);
+ const offer={ID:'one',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:2022,STATUS:'Sold',AUCTION_TYPE:2,FINISH:1000000,PRIV:'4WD'};
+ f.state.body=[offer,{...offer,ID:'excluded',YEAR:1990}];
+ const key='a'.repeat(64),epoch='b'.repeat(64);
+ let live=()=>false,ids:string[]=[];
+ const page=await f.client.read(query,ip,(raw,current)=>{ids=raw;live=current;});
+ assert.equal(page.items.length,1);
+ assert.deepEqual(ids,['one','excluded']);assert.equal(live(),true);
+ assert.equal(JSON.stringify(page).includes('excluded'),false);
+ f.client.localAwd.observe(key,epoch,source,ajesQuery(query).sql,{ids,current:live,page:1,received:page.received,
+  matches:[{id:'one',unknownPower:true}],observedAt:page.observedAt});
+ assert.equal(f.client.localAwd.get(key,epoch,key)?.total,1);
+ assert.equal(f.calls.supplier,2,'one fixture count and one fixture list only');
+});
