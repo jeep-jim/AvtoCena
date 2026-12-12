@@ -97,6 +97,7 @@ function nativePage(source:string,readSource?:(q:query.AjesQuery)=>Promise<any>)
  assert.ok(start>=0&&end>start);
  const body=stripTypeScriptTypes(source.slice(start,end).replace(/^export /,''),{mode:'transform'});
  const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
+  getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
   assertAjesJapanMarket:(market:string)=>assert.equal(market,'japan'),parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>state.changedEpoch?{...snapshot,editorial:{...editorial,revision:'changed'}}:snapshot,
   captureAjesCountPricingContext:()=>assert.fail('broad AWD has no price filter'),process:{env:{AVTOCENA_RELEASE_SHA:fixedRuntimeSha}},

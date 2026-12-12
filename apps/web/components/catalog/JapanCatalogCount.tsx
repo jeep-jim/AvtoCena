@@ -16,7 +16,16 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  const selection=request??queryKey;
  const initial=latestAjesCountSummary(ajesCountForSelection(summary,selection),ajesCountForSelection(streamed?.summary,selection));
  const cached=requestKey?cachedJapanCountSummary(requestKey):null;
- const current=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
+ const candidate=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
+ // A retained result may still have a numeric label on ordinary pages.
+ // An expired AWD number must disappear even if the tab stays open.
+ let current=candidate;
+ if(candidate?.stale){
+  try{
+   const q=typeof selection==='string'?JSON.parse(selection):selection;
+   if(q?.drive==='awd')current=null;
+  }catch{current=null;}
+ }
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);
  useEffect(()=>{
@@ -35,7 +44,8 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  const shown=loaded?.queryKey===queryKey?loaded.count:initialCount;
  const count=ajesVisibleCount(current,shown);
  return <span className="contents" data-japan-count-status={count.status} data-japan-loaded-count={count.loadedCount} data-japan-source-total={count.status==='bounded'||count.status==='source'?current?.total:undefined} data-japan-count-proof={count.total!==undefined?current?.countProof?.kind:current?.sourceCountProof?.kind} data-japan-count-query-hash={count.total!==undefined?current?.countProof?.requestedQueryHash:current?.sourceCountProof?.requestedQueryHash} data-japan-count-observed-at={current?.observedAt}>
-  {current&&<CatalogResultCountUpdate queryKey={queryKey} summary={current} text={count.text} total={count.total}/>}
+  {/* Notify pagination of expiry as well, so a stale last-page link disappears. */}
+  {candidate&&<CatalogResultCountUpdate queryKey={queryKey} summary={candidate} text={count.text} total={count.total}/>}
   <MarketResultCount total={count.total}><span aria-live="polite"><span data-japan-count-label>{ajesCountLabel(current,shown)}</span></span></MarketResultCount>
  </span>;
 }

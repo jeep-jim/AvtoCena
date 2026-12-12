@@ -1,4 +1,6 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
+import {createJapanAwdTail} from './japan-awd-tail';
+import {getJapanAwdSummary,scheduleJapanAwdSummary,type AjesDriveSummary} from './japan-awd-summary';
 import {readAjesScalarCount} from './ajes-count-unavailable';
 import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
@@ -55,7 +57,8 @@ const resolvedCatalogQuery=cache(async(key:string,scope:'search'|'chassis'='sear
  const {query,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));
  return {...await resolveAjesQueryModels(query,()=>readAjesDirectory({market:params.market,make:query.make}),undefined,scope),makeDirectoryUnavailable};
 });
-type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary;
+type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary
+ |Pick<AjesDriveSummary,'total'|'observedAt'|'stale'|'upperBound'>;
 const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries:128,maxBytes:512*1024,ttlMs:30*60000,expiresAt:value=>Date.parse(value.observedAt)+30*60000,concurrency:2,
  shouldCache:value=>!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
@@ -65,8 +68,8 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
  const resultFilter=ajesResultFilter(params);
- // Never start a scalar or a make/model directory request for an AWD
- // counter. Reuse only the site's complete, already classified selection.
+ // Prefer complete local LIST coverage. A broad AWD summary may refresh
+ // independently, without holding the visitor's response open for it.
  const requested=ajesRequestedCountQuery(params);
  if(requested.drive==='awd'){
   if(resultFilter.powerFilter||resultFilter.priceFilter)return null;
@@ -76,6 +79,12 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   const selectionKey=ajesRequestedCountQueryHash({...requested,city:undefined});
   const saved=ajesClient.localAwd.get(selectionKey,epoch,ajesRequestedCountQueryHash(params));
   if(saved||requested.make||requested.model)return saved;
+  if(Object.keys(requested).every(key=>['market','city','drive'].includes(key))){
+   // COUNT-only consumers may read a proven total but never launch AJ work.
+   const drive=getJapanAwdSummary(params,epoch);
+   // Keep the national evidence and internal digests in server memory.
+   if(drive)return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
+  }
   // A fresh, already observed empty superset still proves an empty selection.
   const query=ajesCatalogQuery({...params,drive:undefined});
   if(!ajesSourceScopeSupportsExactCount(query))return null;
@@ -178,7 +187,7 @@ export async function readAjesResolvedPublic(params:Record<string,unknown>,optio
  if(directoryUnavailable&&!result.items.length)throw Object.assign(new AjesUnavailable('directory_unavailable'),result.sourceReceipt?{sourceReceipt:result.sourceReceipt}:{});
  return {...result,...(directoryUnavailable?{partial:true}:{})};
 }
-export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
+export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;streamDriveSummary?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
  let pipelineStage:AjesPipelineStage='query_resolution';
  try{
  assertAjesJapanMarket(params.market);
@@ -251,15 +260,19 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const startedAt=Date.now();
  const countStarted=performance.now();
  const sourceReceipts:unknown[]=[];
- // Counts are independent observations. They neither bind a continuation nor
- // authorize extra source reads, skipped phases or an inferred LIST ending.
- // A real source refusal keeps useful cars available, without manufacturing 0.
+ // An ordinary scalar cannot authorize a LIST offset or an inferred ending.
  const readyCount=selectionIncomplete||options.includeCount===false?null:await readAjesCountSummary(JSON.stringify(params)).catch(()=>null);
  measure?.('count',performance.now()-countStarted);
  // Only the normal 48-row LIST participates, never power partitions,
  // incomplete aliases, a different local filter or unpriced budgets.
  const trackAwd=(query.drive==='awd'||shareDriveWindow)&&!filter.powerFilter&&!filter.priceFilter
   &&!selectionIncomplete&&!sourceScopeUnproven&&sourcePageSize===48&&!query.frameNumber&&!query.lotNumber;
+ const broadAwd=trackAwd&&query.drive==='awd'&&!filter.hideSanctioned
+  &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','sort','view'].includes(key));
+ const driveSummary=broadAwd?getJapanAwdSummary(params,evidenceEpoch):null;
+ const streamDrive=broadAwd&&options.streamDriveSummary===true&&options.includeCount===false;
+ const rawIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
+ let sourceMatches=true;
  let localAwd:AjesExactCountSummary|null=null;
  let localNavigation:((nextCursor:string|null,visible:number)=>ReturnType<typeof ajesClient.localAwd.navigation>)|undefined;
  const read=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
@@ -306,6 +319,19 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   measure?.('pricing',performance.now()-pricingStarted);
   const admitted=priced.filter(v=>v&&filter.matches(v));
   localAwd=null;localNavigation=undefined;
+  if(driveSummary||streamDrive){
+   // Check the raw width against this exact population, including the
+   // short final window. One changed window invalidates the summary here.
+   const receipt=received.sourceReceipt;
+   const expected=received.received;
+   if(!listIds||received.page!==sourcePage||received.pageSize!==48||!Number.isSafeInteger(expected)||expected<0||expected>48
+    ||receipt?.outcome!=='fresh'||receipt.kind!=='list'||receipt.page!==sourcePage||receipt.pageSize!==48
+    ||listIds.length!==expected||admitted.some(v=>!listIds!.includes(v.sourceOfferId)))sourceMatches=false;
+   else {
+    for(const id of listIds){if(!id||rawIds.has(id))sourceMatches=false;rawIds.add(id);}
+    versions.push(stillCurrent);windows.push([sourcePage,expected]);
+   }
+  }
   if(trackAwd&&listIds&&received.page===sourcePage&&received.pageSize===48&&received.sourceReceipt?.outcome==='fresh'){
    // Re-reading a partially consumed batch must not double-count its tail.
    // Use the complete filtered batch before cursor slicing and card limits.
@@ -343,6 +369,14 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   pricingContext:pricingContext?.digest??null,
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
+ const reverseRequest=typeof params.after==='string'&&params.after.startsWith('j5.');
+ if(reverseRequest&&!driveSummary)throw new AjesCursorRefreshRequired();
+ const makeTail=(summary:AjesDriveSummary)=>createJapanAwdTail({cursorKey:cursorQuery,page:query.page||1,pageSize:query.pageSize||24,
+  sourcePageSize,after:params.after,refresh:()=>new AjesCursorRefreshRequired(),proof:{
+   total:summary.total,observedAt:summary.observedAt,sourceTotal:summary.driveProof.sourceTotal,
+   coverageHash:summary.driveProof.coverageHash,
+  }});
+ const tail=driveSummary?makeTail(driveSummary):undefined;
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
  let firstSourcePage=initial?query.page||1:undefined;
  const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
@@ -353,13 +387,16 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   return value;
  };
  pipelineStage='projection';
- const page=powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
+ const reversePage=tail?.reverse?await tail.read<Awaited<ReturnType<typeof read>>['items'][number]>({
+  read:readPage,itemKey:offer=>offer.id,
+ }):undefined;
+ const page=reversePage??(powerOrdered?await readPowerOrderedAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({
   startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,after:params.after,evidenceEpoch,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,sourceBodyPartition:query.sourceBodyPartition,cursorKey:cursorQuery,itemKey:offer=>offer.id,known:offer=>!japanUnknownPower(offer),read:readPage,
  }):await readFilteredAjesPage<Awaited<ReturnType<typeof read>>['items'][number]>({startedAt,page:query.page||1,pageSize:query.pageSize||24,sourcePageSize,
   after:sharedCursor?String(params.after).replace(/^j4\./,'j1.'):params.after,
   minimumReads:2,fillRequestedPage:true,sourceSelection:query.sourceSelection,sourceSelectionMode:query.sourceSelectionMode,cursorKey:cursorQuery,itemKey:offer=>offer.id,
-  read:readPage});
+  read:readPage}));
  // All query, width, evidence and consumed-membership checks remain in
  // readFilteredAjesPage. Only the transport tag distinguishes the layout.
  if(shareDriveWindow&&page.nextCursor)page.nextCursor=page.nextCursor.replace(/^j1\./,'j4.');
@@ -393,12 +430,32 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // A later short batch alone proves nothing. A separate local proof requires
  // contiguous pages, distinct raw IDs and independently cached coverage.
  const verified=(value:AjesExactCountSummary|null)=>completePage&&value&&value.total>=page.items.length?value:null;
- const summary=verified(localAwd)??(trackAwd&&query.drive==='awd'?null:readyCount);
+ const local=verified(localAwd);
+ const navigation=reversePage?.japanNavigation??tail?.navigation(page);
+ const matchesList=(summary:AjesDriveSummary,links:typeof navigation)=>{
+  const age=Date.now()-Date.parse(observedAt);
+  return completePage&&sourceMatches&&age>=0&&age<30*60000&&windows.length===page.reads
+   &&versions.every(valid=>valid())&&windows.every(([pos,n])=>
+    n===Math.max(0,Math.min(48,summary.driveProof.sourceTotal-(pos-1)*48)))
+   &&Boolean(links||(query.page||1)===1&&summary.total===page.items.length&&!page.hasMore);
+ };
+ const current=driveSummary?getJapanAwdSummary(params,evidenceEpoch):null;
+ const confirmed=current&&driveSummary&&current.total===driveSummary.total&&current.observedAt===driveSummary.observedAt
+  &&current.driveProof.sourceTotal===driveSummary.driveProof.sourceTotal&&current.driveProof.coverageHash===driveSummary.driveProof.coverageHash
+  &&matchesList(current,navigation)?current:null;
+ if(reverseRequest&&(!confirmed||local&&local.total!==confirmed.total))throw new AjesCursorRefreshRequired();
+ // Only the public count travels with cards or the late RSC update.
+ // Never copy the private proof, including fields added in future versions.
+ const publicDrive=(value:AjesDriveSummary)=>({
+  total:value.total,observedAt:value.observedAt,stale:false,upperBound:false,
+ } as const);
+ const summary=local??(confirmed?publicDrive(confirmed):null)??(trackAwd&&query.drive==='awd'?null:readyCount);
  // A complete short source batch can contain more matches than one visible
  // page. Count all its admitted matches, including the cursor's unused tail.
  const exact=singleObservation?first!.items.length:summary&&!summary.upperBound&&!summary.stale
   &&summary.total>=page.items.length?summary.total:null;
- const japanNavigation=completePage&&exact!==null?localNavigation?.(page.nextCursor,page.items.length):undefined;
+ const japanNavigation=completePage&&exact!==null?(localNavigation?.(page.nextCursor,page.items.length)
+  ??(confirmed?.total===exact?navigation:undefined)):undefined;
  if(japanNavigation&&japanNavigation.pageCount===(query.page||1)){
   // A completely covered tail can contain only rejected rows.
   page.hasMore=false;page.nextCursor=null;
@@ -419,10 +476,29 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   return sourcePriceOrder&&Number.isFinite(auctionPrice)&&auctionPrice>0
    ?{...projected,japanAuctionPriceJpy:auctionPrice,japanCatalogPriceOrder:'auction' as const}:projected;
  }));
+ // The catalogue sends the cards immediately. Only the SSR caller opts
+ // into a second, streamed value. API JSON never carries a pending promise.
+ const onReady=async()=>{
+  await checkEvidence();
+  const summary=getJapanAwdSummary(params,evidenceEpoch);
+  if(!summary)return null;
+  const links=makeTail(summary)?.navigation(page);
+  return matchesList(summary,links)?{summary:publicDrive(summary),navigation:links}:null;
+ };
+ let pendingDrive:ReturnType<typeof onReady>|undefined;
+ // Refresh on real demand during the last five minutes, never from
+ // countOnly or a timer. Keep the current page and cursors available.
+ const renew=confirmed&&(query.page||1)===1&&!params.after&&Date.now()-Date.parse(confirmed.observedAt)>=25*60_000;
+ if(broadAwd&&options.includeCount===false&&(!driveSummary||renew)&&!local&&!singleObservation&&completePage){
+  const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'');
+  if(!driveSummary&&streamDrive&&sourceMatches&&versions.length){
+   pendingDrive=Promise.resolve(scheduled).then(onReady).catch(()=>null);
+  }
+ }
  // Count scope and transport completeness are separate facts. A completed
  // filtered source request is not an outage merely because enrichment can
  // change some local values; do not turn its ordinary empty state into an error.
- return {...first,...page,partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
+ return {...first,...page,...(pendingDrive?{pendingDrive}:{}),partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
   ...(selectedSource.diagnostic?{sourceSelectionDiagnostic:selectedSource.diagnostic}:{}),
   page:query.page||1,pageSize:query.pageSize||24,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(japanNavigation?{japanNavigation}:{}),...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
  }catch(error){
