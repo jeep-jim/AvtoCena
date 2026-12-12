@@ -234,15 +234,18 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const readers=new Map<string,(rows:readonly unknown[])=>number>();
  function add(key:string,selector:string|(()=>string),fields:string[],evaluate:(row:Group,weight:number,keys:string[])=>number,checkWeight=true){
   const scalar=!fields.length,projection=cols(fields),columns=projection.join(', ');
+  const offsets=[0];
 
   if(!scalar&&checkWeight)add(key+'Weight',selector,[],(_r,w)=>{expected.set(key,w);if(!w)complete.add(key);return 0;});
   const order=fields.map(n=>maxLength[n]?'hex('+n.toLowerCase()+')':n.toLowerCase()).join(', ');
   const sql=(page:number)=>{
    need(Number.isSafeInteger(page)&&page>=1&&page<=(scalar?1:1000),'page');
+   const offset=offsets[page-1];
+   need(offset!==undefined,'coverage_order');
    const condition=typeof selector==='string'?selector:selector();
    const sqlWhere=condition?'('+base+') and ('+condition+')':base;
    return 'select count(*)'+(scalar?'':', '+columns)+' from stats where '+sqlWhere+
-    (scalar?'':' group by '+columns+' order by '+order+' limit '+((page-1)*stride)+','+stride);
+    (scalar?'':' group by '+columns+' order by '+order+' limit '+offset+','+stride);
   };
   lanes.push(Object.freeze({key,fields:Object.freeze(fields.slice()),scalar,sql}));
   readers.set(key,rows=>{
@@ -262,7 +265,10 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
     delta=plus(delta,evaluate(item.row,item.weight,item.keys));
    }
    consumed.set(key,weight);
-   need(scalar||weight===bound||weight<bound!&&rows.length===stride,'partition_coverage');
+   // A short page can be a transport cut. Advance only by the distinct
+   // groups actually received. A missing tail can never complete a proof.
+   need(scalar||weight<=bound!,'partition_coverage');
+   if(!scalar)offsets.push(plus(offsets[offsets.length-1],rows.length));
    if(scalar||weight===bound)complete.add(key);
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){

@@ -114,7 +114,6 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
 
 test('incomplete, duplicated or overweight grouped pages fail closed',()=>{
  for(const [name,tail,reason] of [
-  ['omitted', [chassis(250)], /partition_coverage/],
   ['duplicate', [chassis(249),chassis(250)], /duplicate/],
   ['overweight', [chassis(250,3)], /partition_coverage/],
   ['missing HEX pair', [{TAG0:'2',TAG1:'484F4E4441',TAG2:'HONDA',TAG3:'524534'}], /length/],
@@ -198,4 +197,26 @@ test('unresolved code selectors tolerate case folding and match the source weigh
  assert.match(sql,/upper\('4D52'\)/);
  assert.throws(()=>p.accept('chassisWeight',[scalar(7)]),/partition_coverage/);
  assert.throws(()=>p.finish(),/incomplete/);
+});
+
+test('a short packet with outstanding weight advances by its actual unique group count',()=>{
+ const p=pending(301),q=p.lanes.find(l=>l.key==='chassis');
+ p.accept('chassis',Array.from({length:250},(_,i)=>chassis(i)));
+ assert.ok(q.sql(2).endsWith(' limit 250,250'));
+ p.accept('chassis',Array.from({length:50},(_,i)=>chassis(250+i)));
+ assert.equal(p.done('chassis'),false);
+ assert.ok(q.sql(3).endsWith(' limit 300,250'));
+ zeros(p);assert.throws(()=>p.finish(),/incomplete/);
+ p.accept('chassis',[chassis(300)]);
+ assert.equal(p.finish(),13);
+});
+test('a missing or repeated remainder after a short page cannot become an exact count',()=>{
+ for(const duplicate of [true,false]){
+  const p=pending(252);
+  p.accept('chassis',Array.from({length:250},(_,i)=>chassis(i)));
+  p.accept('chassis',[chassis(250)]);
+  zeros(p);assert.throws(()=>p.finish(),/incomplete/);
+  assert.throws(()=>p.accept('chassis',duplicate?[chassis(250)]:[]),/duplicate|page_size/);
+  assert.throws(()=>p.finish(),/incomplete/);
+ }
 });
