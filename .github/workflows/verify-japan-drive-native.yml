@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b850fc7b2112099fb376e5eeddb6286f5729b07c
+          ref: 329d47013d232707f720390163e49bc8e8a9bf1a
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -66,6 +66,8 @@ jobs:
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
+      - name: Check verified Japan page links offline
+        run: node tests/browser/japan-local-pages.mjs
       - name: Check actual Japan page filling and continuous card rows
         run: JAPAN_PAGINATION24_REPORT=artifacts/ajes-pagination/browser-report.json node tests/browser/ajes-pagination.mjs
       - name: Check Japan retry, retained cards and cursor navigation
