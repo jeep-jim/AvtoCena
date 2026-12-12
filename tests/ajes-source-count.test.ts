@@ -101,7 +101,8 @@ function fixture(){
   ajesPowerEvidenceEpoch:hash,AjesCursorRefreshRequired:RefreshRequired,
   ...helpers,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
   cappedAjesQuery:async(q:any)=>q,AjesUnavailable:SourceUnavailable,
-  ajesClient:{read:async(q:any,ip:string)=>{assert.equal(ip,'127.0.0.1');state.queries.push(q);state.onRead?.();if(state.source instanceof Error)throw state.source;return state.source;}},
+  ajesCatalogQuery:(params:any)=>({...params,table:'stats'}),
+  ajesClient:{localAwd:{get:()=>null},peekScalar:()=>state.source,read:async(q:any,ip:string)=>{assert.equal(ip,'127.0.0.1');state.queries.push(q);state.onRead?.();if(state.source instanceof Error)throw state.source;return state.source;}},
   readAjesCensusCount:async(options:any)=>{
    state.zeroCalls++;assert.equal(options.sourceCount.total,0);assert.equal(sourceScope(options.query),true);
    await options.assertCurrent();
@@ -133,7 +134,7 @@ test('local drive never publishes a positive or retained candidate total, but a 
   state.source={total:600000,stale:false,observedAt};
   assert.equal(await read({drive}),null);
   assert.equal(await read({drive,page:2,after:'next'}),null);
-  assert.equal(state.queries.length,1,'the same scalar is reused, without a market walk');
+  assert.equal(state.queries.length,drive==='awd'?0:1,'AWD uses only cached coverage, other drives reuse one scalar');
   assert.equal(state.zeroCalls,0);
  }
  const stale=fixture();stale.state.source={total:600000,stale:true,observedAt};
@@ -186,4 +187,3 @@ test('source errors, invalid counts and changed local evidence cannot manufactur
  const disabled=fixture();disabled.state.enabled=false;
  await assert.rejects(disabled.read({}),SourceUnavailable);assert.equal(disabled.state.queries.length,0);
 });
-

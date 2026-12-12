@@ -1,3 +1,4 @@
+import {restoreSharedChassis} from './restore-shared-chassis.mjs';
 import {prepareWithCheckpoints} from './preparation-checkpoints.mjs';
 import {calculationVersion} from '../catalog-calculation-version.mjs';
 import {compileAstraPower30Facts,astraPower30Key} from '../../apps/web/lib/encyclopedia/astra-power30.ts';
@@ -43,6 +44,7 @@ const manifestDigest=checksum(identity(manifest));
 if(checksum(identity(await storage.readJson(MANIFEST,null)))!==manifestDigest)throw Error('encyclopedia_changed_during_preparation');
 const ordered=Object.fromEntries(Object.keys(models).sort().map(k=>[k,models[k].sort((a,b)=>a.variantId.localeCompare(b.variantId))]));
 const index={version:1,createdAt:new Date().toISOString(),manifestDigest,digest:checksum(ordered),models:ordered};
+await restoreSharedChassis(storage,path.resolve(getDataRoot(),'..'));
 const target=path.join(getDataRoot(),CALCULATION_INDEX_PATH);
 await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,JSON.stringify(index));
 const key=`knowledge/encyclopedia/calculation-indexes/${index.digest}.json`;
