@@ -94,32 +94,40 @@ const hexSet=(field:string,values:string[])=>"ifnull(hex("+field+"),'') in ("+va
 // Each REPLACE is length non-increasing. The first match shortens
 // the string, so later replacements cannot undo its presence.
 const remove=(s:string,tokens:string[])=>tokens.reduce((x,k)=>"replace("+x+","+k+",'')",s);
-const has=(expression:string,fragments:string[])=>{
- need(fragments.length&&fragments.every(t=>/^[A-Z0-9]+$/.test(t)),'shape');
- return 'length('+remove(expression,fragments.map(t=>"upper('"+t+"')"))+')<length('+expression+')';
+const has=(expression:string,fragments:string[],embedded:string[]=[])=>{
+ need(fragments.length&&fragments.every(t=>/^[A-Z0-9 -]+$/.test(t)),'shape');
+ // Mask only fixed whole substrings which cannot be native tokens.
+ // Equal byte length matters because the comparison uses the original.
+ need(embedded.every(t=>/^[A-Z]+$/.test(t)),'shape');
+ const target=embedded.reduce((x,t)=>"replace("+x+",upper('"+t+"'),'"+'Z'.repeat(t.length)+"')",expression);
+ return 'length('+remove(target,fragments.map(t=>"upper('"+t+"')"))+')<length('+expression+')';
 };
-const riskModels=new WeakMap<CalculationIndex,Map<string,Set<number>>>();
-function annualRisks(index:CalculationIndex|null){
- if(!index)return new Map<string,Set<number>>();
+type AnnualRisks={direct:Map<string,Set<number>>;pickup:Set<string>};
+const riskModels=new WeakMap<CalculationIndex,AnnualRisks>();
+function annualRisks(index:CalculationIndex|null):AnnualRisks{
+ const direct=new Map<string,Set<number>>(),pickup=new Set<string>();
+ if(!index)return {direct,pickup};
  const saved=riskModels.get(index);if(saved)return saved;
- const risks=new Map<string,Set<number>>(),excluded=new Map<string,boolean>();
+ const add=(model:string,year:number)=>{
+  const set=direct.get(model)??new Set<number>();set.add(year);direct.set(model,set);
+ };
+ const profile=new Map<string,{excluded:boolean,rescues:boolean}>();
  for(const [key,rows] of Object.entries(index.models)){
   const model=key.slice(key.indexOf(':')+1).toUpperCase();
   for(const fact of rows){
    if(fact.year<2008)continue;
    const body=String(normalizeCalculationFactValue('bodyType',fact.values?.bodyType));
-   if(!excluded.has(body))excluded.set(body,catalogVehicleExcluded({market:'japan',bodyType:body}));
-   // Pickup evidence can matter only when a source says "truck"/"lorry".
-   // Such text is already included, as are non-ASCII and entity spellings.
-   if(!(Number(fact.values?.grossVehicleWeightKg)>3500||excluded.get(body)||body==='up'))continue;
-   const set=risks.get(model)??new Set<number>();set.add(fact.year);risks.set(model,set);
+   if(!profile.has(body))profile.set(body,{
+    excluded:catalogVehicleExcluded({market:'japan',bodyType:body}),
+    rescues:!catalogVehicleExcluded({market:'japan',model:'TRUCK',bodyType:body}),
+   });
+   const p=profile.get(body)!;
+   if(Number(fact.values?.grossVehicleWeightKg)>3500||p.excluded||body==='up')add(model,fact.year);
+   if(p.rescues)pickup.add(model);
   }
  }
- for(const fact of japanDriveGroups(index)){
-  const model=token(fact.model).toUpperCase();
-  const set=risks.get(model)??new Set<number>();set.add(fact.year);risks.set(model,set);
- }
- riskModels.set(index,risks);return risks;
+ for(const fact of japanDriveGroups(index))add(token(fact.model).toUpperCase(),fact.year);
+ const result={direct,pickup};riskModels.set(index,result);return result;
 }
 const queryKeys=new Set(['table','page','pageSize','sort','make','resolvedMakes','model','modelFamilies','resolvedModels','drive','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','auctionGrade','transmission','chassis','salePeriod','lotNumber','frameNumber']);
 // The only rate used by this non-price predicate is an unobservable unit
@@ -166,14 +174,12 @@ function codeSet(values:Set<string>){
 // fragments inside an individual field. Concatenating fields without spaces
 // permits extra candidates, never discards a matching field.
 const fields="concat(marka_name,model_name,ifnull(grade,''))";
-const title="upper(concat(marka_name,' ',model_name,' ',ifnull(grade,'')))";
-// The nonordinary lane alone evaluates controls, encoded entities,
- // non-ASCII and out-of-alphabet spellings at their native year.
-// A literal ampersand is safe. All decodable entities require a
-// semicolon, which remains outside this set with every control byte.
+const title="upper(concat(marka_name,' ',model_name,' ',trim(ifnull(grade,''))))";
+// Spelling and ordinary text both use the same reference year.
 const punctuation=" -_./()+:,&*?=!#%[]@~|";
-const ordinary=(keys:string[])=>[0,1,2].every(i=>keys[i]==='-'||Buffer.from(keys[i],'hex').every(
- c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c))));
+const ordinaryKey=(key:string)=>key==='-'||Buffer.from(key,'hex').every(
+ c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c)));
+
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
@@ -184,27 +190,55 @@ const textRisk=(unresolved:string,text:string)=>'('+[
  "hex(upper(marka_name))<>hex(marka_name)",
  "hex(upper(model_name))<>hex(model_name) and marka_name in ('TOYOTA','ISUZU','MITSUBISHI','MITSUBISHI FUSO','FUSO','UD','UD TRUCKS','NISSAN DIESEL','MAZDA','NISSAN')",
  "hex(model_name) like '%2020%'",
- has(title,['BUS','MOTOR','SCOOT','MOPED','QUAD','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY']),
+ // CANBUS has no standalone bus-class word. Keep BUS, MINIBUS, MICROBUS.
+ has(title,['BUS','MOTORCYCLE','MOTORBIKE','SCOOTER','MOPED','QUADBIKE','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY'],['CANBUS']),
  '('+unresolved+' and ('+[
   text,
-  has(title,['WD','4X','DRIVE','QUATTRO','4MATIC','FOUR','4ORCE','FF','FR'])
+  // The native evidence bound includes both the title and the trim.
+  // Ordinary grade bytes therefore enter the 4096 limit twice.
+  "length(ifnull(grade,''))>1900",
+  // FF/FR inside these names are never standalone codes. A real
+  // front-wheel-drive assertion still contains DRIVE.
+  has(title,['WD','4X4','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD'])
  ].join(' or ')+'))'
 ].join(' or ')+')';
-function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
- const models=[...annualRisks(s.calculationIndex)].filter(([,years])=>[...years].some(y=>y>=(query.yearFrom??2008)&&y<=(query.yearTo??2100)));
+// Drive and mass rules apply even when there are no text candidates. A
+// pickup body, however, only changes admission when it rescues a truck.
+// Every possible truck spelling occurs in the text or spelling partition.
+// Record its *model* only if a pickup donor or native year rule can matter.
+// Retain irregular raw model spellings for direct risk keys as well.
+function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
+ const {direct,pickup}=annualRisks(s.calculationIndex);
  const model=remove('upper(model_name)',[...punctuation].map(c=>"'"+c+"'"));
- const options=[has(title,['TRUCK','LORRY'])],keys=new Set<string>(),riskYears=new Set<number>();
- for(const [key,years] of models){
+ const rawModels=new Set<string>(),keys=new Set<string>(),riskYears=new Set<number>();
+ for(const [key,years] of direct){
   if(!/^[A-Z0-9]*$/.test(key))continue;
-  keys.add(key);for(const year of years){
-   need(Number.isSafeInteger(year),'year');riskYears.add(year);
+  for(const year of years)if(year>=(query.yearFrom??2008)&&year<=(query.yearTo??2100)){
+   need(Number.isSafeInteger(year),'year');keys.add(key);riskYears.add(year);
   }
  }
- // A key/year cross product may add candidates. Native admission
- // remains responsible for each model, year and actual chassis.
- if(keys.size)options.push('('+model+' in ('+[...keys].sort().map(t=>"upper('"+t+"')").join(',')+
-  ') and year in ('+[...riskYears].sort().join(',')+'))');
- return '('+options.join(' or ')+')';
+ function observe(row:Group,identity:string){
+  const decode=(v:unknown)=>ajesText(ajesText(v));
+  const make=decode(row.MARKA_NAME),name=decode(row.MODEL_NAME),trim=decode(row.GRADE);
+  if(!name)return;
+  const key=token(name).toUpperCase();
+  const vehicle={market:'japan',make,model:name,trim};
+  // The native pickup classifier has independent year thresholds for these names.
+  const mayRescue=pickup.has(key)||/^(MUSSO|MAVERICK)(\s|$)/i.test(name);
+  const rescued=mayRescue&&catalogVehicleExcluded(vehicle)&&!catalogVehicleExcluded({...vehicle,bodyType:'pickup'});
+  const irregular=!ordinaryKey(identity)&&(direct.has(key)||direct.has(token(name.toUpperCase()).toUpperCase()));
+  if(rescued||irregular){
+   need(/^(?:[A-F0-9]{2})+$/.test(identity),'binary_key');rawModels.add(identity);
+  }
+ }
+ function sql(){
+  const options:string[]=[];
+  if(keys.size)options.push('('+model+' in ('+[...keys].sort().map(t=>"upper('"+t+"')").join(',')+
+   ') and year in ('+[...riskYears].sort().join(',')+'))');
+  if(rawModels.size)options.push('hex(model_name) in ('+[...rawModels].sort().map(t=>"upper('"+t+"')").join(',')+')');
+  return options.length?'('+options.join(' or ')+')':'0';
+ }
+ return {observe,sql};
 }
 // Preserve the raw identifier. Derive both cases of each letter inside
 // the expression, so case handling of literals cannot change the alphabet.
@@ -300,22 +334,33 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  add('invalid11',"hex(upper('a'))<>'41' or hex(lower('A'))<>'61'",[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  const nonordinary='length('+remove(fields,[...allowedExpressions,...[...punctuation].map(c=>"'"+c+"'")])+')>0';
- add('spelling',()=>notNegative()+' and '+nonordinary,technical,(row,n,keys)=>{
-  need(!ordinary(keys),'identity');
-  return include(row)?n*(admitted(row,snapshot,false)-preliminary(row,keys[technical.indexOf('PRIV')])):0;
+ const annual=annualPlan(snapshot,query);
+ const unindexed=(row:Group,n:number,keys:string[])=>{
+  annual.observe(row,keys[common.indexOf('MODEL_NAME')]);
+  return include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0;
+ };
+ // Both predicates are supersets. They use the same six-column key,
+ // so an overlap contributes exactly once, at the same observed weight.
+ const spellings=new Map<string,number>();
+ add('spelling',()=>notNegative()+' and '+nonordinary,common,(row,n,keys)=>{
+  spellings.set(keys.join(':'),n);return unindexed(row,n,keys);
  });
- add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
-  include(row)&&ordinary(keys)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
- const annual=annualPredicate(snapshot,query);
- add('annual',()=>notNegative()+' and '+annual,technical,(row,n,keys)=>
-  include(row)&&ordinary(keys)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
+ add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>{
+  const overlap=spellings.get(keys.join(':'));
+  if(overlap===undefined)return unindexed(row,n,keys);
+  need(overlap===n,'partition_coverage');return 0;
+ });
+ add('annual',()=>{
+  need(complete.has('spelling')&&complete.has('text'),'coverage_order');
+  return notNegative()+' and '+annual.sql();
+ },technical,(row,n)=>include(row)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
  if(edits.length)add('edited',hexSet('id',edits.sort()),['ID',...technical],(row,n)=>{
   need(n===1&&edits.includes(String(row.ID)),'editor_identity');
   return include(row)?n*(admitted(row,snapshot,true)-admitted(row,snapshot,false)):0;
  });
- // Verify eligibility and partition weights first. Refuse unsupported
- // expressions before fetching any multi-page chassis dictionaries.
- const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?6:5;
+ // Build the annual selector only after both spelling and text are complete.
+ // Verify each independent aggregate weight before its own grouped pass.
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
