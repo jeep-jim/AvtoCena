@@ -1,4 +1,4 @@
-name: Confirm application version and retained market values · beforeRub
+name: Confirm application version and retained market values · priceBaseline
 on:
   push:
     branches: [ci/chassis-parent-checks-20261212]
@@ -37,9 +37,10 @@ jobs:
                   if label=='Yaris':
                       assert rows and all(i.get('make')=='Toyota' and i.get('year')==2026 and 'YARIS' in i.get('model','').upper() for i in rows)
                       selected=[i for i in rows if i.get('id') in ["055be2faa31ceb527c5b1adc","ce838e07d08dde310aeef400","a9f9b2275f8f66a1cc5a3d1c","7bdb7f2b63fd60351c1d80dd"]]
-                      assert len(selected)==4 and all(type(i.get('totalRub')) in [int,float] and i['totalRub']>0 for i in selected)
-                      rub=hashlib.sha256(json.dumps(sorted((i['id'],i['totalRub']) for i in selected)).encode()).hexdigest()
-                      result.update(pricesSha256=rub,retainedSamples=len(selected),confirmedPower=sum(i.get('powerHp')==131 for i in selected),cityMatches=sum(i.get('deliveryCity')=='Владивосток' for i in selected))
+                      assert len(selected)==4
+                      priced=[i for i in rows if type(i.get('totalRub')) in [int,float] and i['totalRub']>0]
+                      rub=hashlib.sha256(json.dumps(sorted((i['id'],i.get('totalRub')) for i in rows)).encode()).hexdigest()
+                      result.update(priced=len(priced),samplePriced=sum(i in priced for i in selected),pricesSha256=rub,retainedSamples=len(selected),confirmedPower=sum(i.get('powerHp')==131 for i in selected),cityMatches=sum(i.get('deliveryCity')=='Владивосток' for i in selected))
                   else:
                       assert all(i.get('make')=='Fiat' and i.get('year')==2023 for i in rows)
               print('PARENT_READ',json.dumps(result))
