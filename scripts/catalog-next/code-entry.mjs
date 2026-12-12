@@ -317,9 +317,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else {
       verifyFrozenSpeedBaselines(ROOT);
       const runnerTemp = await fs.realpath(process.env.RUNNER_TEMP), config = await configuration(ROOT, runnerTemp);
-      if (mode === '--verify') log({phase: 'photo_exact_source_verified', runtimeSha: config.servingPlan.runtimeSha,
-        retainedRuntime: config.servingPlan.retainedRuntime, hostContacted: false});
-      else await buildChinaReleaseImage({runtimeRoot: config.servingRoot, plan: config.servingPlan, pricingPlan: config.pricingPlan,
+      if (mode === '--verify') {
+        const {verifyChinaDailyCodeContinuity} = await import('./code-daily-continuity.mjs');
+        const continuity = verifyChinaDailyCodeContinuity({root: ROOT, runnerTemp, ...config});
+        log({phase: 'photo_exact_source_verified', runtimeSha: config.servingPlan.runtimeSha,
+          retainedRuntime: config.servingPlan.retainedRuntime, dailyProducerChecks: continuity.checkedProducers, hostContacted: false});
+      } else await buildChinaReleaseImage({runtimeRoot: config.servingRoot, plan: config.servingPlan, pricingPlan: config.pricingPlan,
         runnerTemp, dockerHost: process.env.CHINA_BUILD_DOCKER_HOST, onProgress: log});
     }
   } catch (error) { log({phase: 'photo_code_failed', errorCode: safeCode(error)}); process.exitCode = 1; }
