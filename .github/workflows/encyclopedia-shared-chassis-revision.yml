@@ -1,0 +1,40 @@
+name: Encyclopedia — prepare shared chassis revision from saved data
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/shared-chassis-revision.json']
+permissions:
+  contents: read
+concurrency:
+  group: permanent-encyclopedia-research
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a62df5c23bd70504001c77bba90f779629ddbe99
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check isolated matching before accessing site storage
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-shared-chassis.test.ts tests/japan-chassis-drive.test.ts
+      - name: Collect anonymous chassis facts and verify immutable revision
+        env:
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node --import tsx --import ./tests/helpers/server-only-hook.mjs scripts/encyclopedia/collect-shared-chassis.mjs --save-revision
