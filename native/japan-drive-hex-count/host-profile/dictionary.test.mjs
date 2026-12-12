@@ -172,7 +172,7 @@ test('the eligibility guard precedes the expensive group keys',()=>{
  assert.equal(p.finish(),5);
 });
 
-test('the spelling lane is disjoint from annual and unindexed corrections',()=>{
+test('spelling and ordinary corrections do not double count overlapping text',()=>{
  const p=makePlan();
  p.accept('total',[scalar(3)]);p.accept('codes',[group(3,null)]);
  p.accept('chassisWeight',[scalar(3)]);
@@ -181,7 +181,7 @@ test('the spelling lane is disjoint from annual and unindexed corrections',()=>{
  for(const key of ['spelling','text','annual']){
   p.accept(key+'Weight',[scalar(3)]);
   const row=group(3,'HONDA','CR-V','４ＷＤ','RE3',null,'Sold');
-  if(key!=='text')Object.assign(row,{TAG13:'2014',TAG14:'2000',TAG15:null,TAG16:null,TAG17:null,TAG18:null});
+  if(key==='annual')Object.assign(row,{TAG13:'2014',TAG14:'2000',TAG15:null,TAG16:null,TAG17:null,TAG18:null});
   p.accept(key,[row]);
  }
  assert.equal(p.finish(),3);
@@ -238,4 +238,72 @@ test('long AJ grades are evaluated intact up to the native drive-text limit',()=
  assert.equal(p.finish(),14);
  const invalid=pending(1);invalid.accept('textWeight',[scalar(1)]);
  assert.throws(()=>invalid.accept('text',[group(1,'HONDA','CR-V','X'.repeat(4097),'RE3',null,'Sold')]),/long_grade/);
+});
+
+test('pickup candidates need both a possible donor and a rescuable source, native pickup years still count',()=>{
+ const pool={
+  'toyota:smalltruck':[{year:2020,values:{bodyType:'pickup'},constraints:{},sources:{}}],
+  'toyota:heavy':[{year:2022,values:{grossVehicleWeightKg:4000},constraints:{},sources:{}}],
+ };
+ const p=compileAjesDriveDictionary(query,{...snapshot,calculationIndex:{models:pool}});
+ const annual=p.lanes.find(l=>l.key==='annualWeight');
+ p.accept('total',[scalar(6)]);p.accept('codes',[group(6,'AWD')]);
+ assert.throws(()=>annual.sql(1),/coverage_order/);
+ const row=(brand,model,grade)=>group(1,brand,model,grade,null,'AWD','Sold');
+ p.accept('spellingWeight',[scalar(2)]);
+ p.accept('spelling',[row('TOYOTA','ＨＥＡＶＹ','Base'),row('TOYOTA','OTHER','４ＷＤ')]);
+ p.accept('textWeight',[scalar(4)]);
+ p.accept('text',[row('TOYOTA','SMALL TRUCK','Base'),row('TOYOTA','BIG TRUCK','Base'),
+    row('FORD','MAVERICK','TRUCK'),row('SSANGYONG','MUSSO','TRUCK')]);
+ const sql=annual.sql(1);
+ assert.ok(sql.includes("upper('HEAVY')"));
+ for(const model of ['ＨＥＡＶＹ','SMALL TRUCK','MAVERICK','MUSSO'])assert.ok(sql.includes(Buffer.from(model).toString('hex').toUpperCase()),model);
+ for(const model of ['OTHER','BIG TRUCK'])assert.ok(!sql.includes(Buffer.from(model).toString('hex').toUpperCase()),model);
+ assert.deepEqual(p.lanes.find(l=>l.key==='spelling').fields,p.lanes.find(l=>l.key==='text').fields);
+ assert.ok(p.lanes.findIndex(l=>l.key==='annualWeight')>p.lanes.findIndex(l=>l.key==='text'));
+});
+test('annual corrections remain active for nonordinary spellings, including a full-width model',()=>{
+ const snapshotByYear={...snapshot,calculationIndex:{models:{
+  'honda:trial':[{year:2020,make:'HONDA',model:'TRIAL',chassisDriveComplete:true,
+   constraints:{chassisCode:'ZZTEST'},values:{drive:'awd'},sources:{drive:{markets:['japan']}},trims:[]}],
+ }}};
+ const p=compileAjesDriveDictionary(query,snapshotByYear);
+ p.accept('total',[scalar(9)]);p.accept('codes',[group(9,null)]);
+ p.accept('chassisWeight',[scalar(9)]);p.accept('chassis',[group(9,'HONDA','ZZTEST')]);
+ for(const key of ['invalid','width','invalid11','invalid1'])p.accept(key,[scalar(0)]);
+ p.accept('spellingWeight',[scalar(9)]);
+ const row=group(9,'HONDA','ＴＲＩＡＬ','ＢＡＳＥ','ZZTEST',null,'Sold');
+ assert.equal(p.accept('spelling',[row]),0);
+ p.accept('textWeight',[scalar(0)]);
+ const sql=p.lanes.find(l=>l.key==='annualWeight').sql(1);
+ assert.ok(sql.includes(Buffer.from('ＴＲＩＡＬ').toString('hex').toUpperCase()));
+ p.accept('annualWeight',[scalar(9)]);
+ const yearRow=(n,year)=>({...row,TAG0:String(n),TAG13:String(year),TAG14:'2000',TAG15:null,TAG16:null,TAG17:null,TAG18:null});
+ assert.equal(p.accept('annual',[yearRow(4,2019),yearRow(5,2020)]),5);
+ assert.equal(p.finish(),5);
+});
+
+test('a title and the same trim together can exceed the native drive evidence cap',()=>{
+ const p=pending(1);
+ p.accept('chassis',[group(1,'HONDA','RE4')]);
+ for(const k of ['invalid','width','invalid11','invalid1','spellingWeight'])p.accept(k,[scalar(0)]);
+ assert.match(p.lanes.find(l=>l.key==='textWeight').sql(1),/length\(ifnull\(grade,''\)\)>1900/);
+ p.accept('textWeight',[scalar(1)]);
+ p.accept('text',[group(1,'HONDA','CR-V','X'.repeat(2050),'RE4',null,'Sold')]);
+ p.accept('annualWeight',[scalar(0)]);
+ assert.equal(p.finish(),13);
+});
+
+test('conservative overlaps in spelling and text count one admission and require the same weight',()=>{
+ for(const mismatch of [false,true]){
+  const p=pending(7);
+  p.accept('chassis',[group(7,'HONDA','RE3')]);
+  for(const k of ['invalid','width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
+  const r=n=>group(n,'HONDA','CR-V','4WD','RE3',null,'Sold');
+  p.accept('spellingWeight',[scalar(7)]);p.accept('spelling',[r(7)]);
+  p.accept('textWeight',[scalar(mismatch?6:7)]);
+  if(mismatch){assert.throws(()=>p.accept('text',[r(6)]),/partition_coverage/);continue;}
+  p.accept('text',[r(7)]);p.accept('annualWeight',[scalar(0)]);
+  assert.equal(p.finish(),20);
+ }
 });
