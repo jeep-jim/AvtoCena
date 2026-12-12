@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 45ba982859165d542d6c3e4c3e9fde14bc97f74b
+          ref: a10b2aed9dc8f2c60e80c7004515a24b66ed441d
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -26,7 +26,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check isolated matching before accessing site storage
-        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-shared-chassis.test.ts tests/japan-chassis-drive.test.ts
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-shared-chassis.test.ts tests/japan-chassis-drive.test.ts tests/encyclopedia-shared-chassis-startup.test.ts tests/japan-chassis-route-integration.test.ts tests/ajes-source-count.test.ts tests/ajes-catalog-count-continuation.test.ts
       - name: Replay saved chassis on all seven sections with read-only storage
         env:
           JSON_STORAGE_DRIVER: object
@@ -37,4 +37,30 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
           NODE_OPTIONS: --max-old-space-size=6144
-        run: node --import tsx --import ./tests/helpers/server-only-hook.mjs scripts/encyclopedia/verify-shared-chassis.mjs
+        run: |
+          node --import tsx --import ./tests/helpers/server-only-hook.mjs --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const pin=JSON.parse(readFileSync('apps/web/lib/encyclopedia/shared-chassis-revision.json','utf8'));
+          const base='/'+process.env.YC_OBJECT_STORAGE_BUCKET+'/'+process.env.YC_OBJECT_STORAGE_PREFIX;
+          const allowed=new Set([
+            'knowledge/encyclopedia/calculation-indexes/bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b.json',
+            'knowledge/encyclopedia/calculation-releases/83ff17075e9188dcf227c8752dc064248d5f42e0.json',
+            'knowledge/encyclopedia/v1/shared-chassis-drive/revisions/'+pin.sha256+'.json',
+            'catalog/partner-cache/ajes/queries/counts/overall.json',
+            ...Array.from({length:128},(_,i)=>'catalog/partner-cache/ajes/queries/'+i+'.json'),
+          ].map(k=>base+k));
+          const original=globalThis.fetch;
+          let reads=0,blocked=0;
+          const seen=new Set();
+          globalThis.fetch=async(url,init)=>{
+            const target=new URL(String(url));
+            if(target.origin!=='https://s3.regru.cloud'||!allowed.has(target.pathname)||target.search||init?.method!=='GET'){
+              blocked++;throw Error('outside_saved_read_scope');
+            }
+            reads++;seen.add(target.pathname);
+            return original(url,{...init,redirect:'error'});
+          };
+          await import('./scripts/encyclopedia/verify-shared-chassis.mjs');
+          console.log('SITE_STORAGE_READS',JSON.stringify({reads,unique:seen.size,blocked}));
+          if(blocked||seen.size!==allowed.size)process.exitCode=1;
+          JS
