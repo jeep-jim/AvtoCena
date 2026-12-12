@@ -30,7 +30,7 @@ const group=(weight,...values)=>{
 };
 const chassis=(i,n=1)=>group(n,'HONDA','ZZ'+String(i).padStart(4,'0'));
 const zeros=plan=>{
- for(const key of ['invalid','width','invalid11','invalid1','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
+ for(const key of ['invalid','width','invalid11','invalid1','spellingWeight','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
 };
 function pending(weight){
  const plan=makePlan();
@@ -64,7 +64,7 @@ test('the native dictionary continues at 250 and ends on a full last page by sum
     assert.ok(part.sql.endsWith(' limit '+offset+',250'));
     driveGroups=pages.slice(offset,offset+250);
    }else{
-    assert.ok(['invalid','width','invalid11','invalid1','textWeight','annualWeight'].includes(key),key);
+    assert.ok(['invalid','width','invalid11','invalid1','spellingWeight','textWeight','annualWeight'].includes(key),key);
     driveGroups=[scalar(0)];
    }
    return {driveGroups,observedAt,stale:false,sourceReceipt:{
@@ -101,6 +101,7 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
  p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
  p.accept('invalid',[scalar(0)]);
  for(const k of ['width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
+ p.accept('spellingWeight',[scalar(0)]);
  p.accept('textWeight',[scalar(16)]);
  const grade=(n,trim,code)=>group(n,'HONDA','CR-V',trim,code,null,'Sold');
  p.accept('text',[grade(6,'FWD','RE4'),grade(3,'FWD 4WD','RE4'),grade(7,'AWD','RE3')]);
@@ -168,4 +169,19 @@ test('the eligibility guard precedes the expensive group keys',()=>{
  p.accept('codes',[group(5,'4WD'),group(11,'FF')]);
  zeros(p);
  assert.equal(p.finish(),5);
+});
+
+test('the spelling lane is disjoint from annual and unindexed corrections',()=>{
+ const p=makePlan();
+ p.accept('total',[scalar(3)]);p.accept('codes',[group(3,null)]);
+ p.accept('chassis',[group(3,'HONDA','RE3')]);
+ for(const key of ['invalid','width','invalid11','invalid1'])p.accept(key,[scalar(0)]);
+ for(const key of ['spelling','text','annual']){
+  p.accept(key+'Weight',[scalar(3)]);
+  const row=group(3,'HONDA','CR-V','４ＷＤ','RE3',null,'Sold');
+  if(key!=='text')Object.assign(row,{TAG13:'2014',TAG14:'2000',TAG15:null,TAG16:null,TAG17:null,TAG18:null});
+  p.accept(key,[row]);
+ }
+ assert.equal(p.finish(),3);
+ for(const lane of p.lanes)assert.doesNotMatch(lane.sql(1),/char_length|convert\(|instr\(/i);
 });

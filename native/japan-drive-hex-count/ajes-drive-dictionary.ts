@@ -88,10 +88,12 @@ const positive=['4WD','AWD','4W','FULLTIME4WD','4X4'];
 const negative=['FF','FWD','FR','RWD','2WD','4X2','TWO WHEEL DRIVE'];
 
 const hexSet=(field:string,values:string[])=>"ifnull(hex("+field+"),'') in ("+values.map(value=>"'"+hex(value)+"'").join(',')+')';
-const has=(expression:string,fragments:string[])=>'('+fragments.map(t=>expression+" like '%"+t+"%'").join(' or ')+')';
-const nonAscii=(s:string)=>{
- const cast='convert('+s+' using utf8mb4)';
- return 'length('+cast+')<>char_length('+cast+')';
+// Each REPLACE is length non-increasing. The first match shortens
+// the string, so later replacements cannot undo its presence.
+const remove=(s:string,tokens:string[])=>tokens.reduce((x,k)=>"replace("+x+","+k+",'')",s);
+const has=(expression:string,fragments:string[])=>{
+ need(fragments.length&&fragments.every(t=>/^[A-Z0-9]+$/.test(t)),'shape');
+ return 'length('+remove(expression,fragments.map(t=>"upper('"+t+"')"))+')<length('+expression+')';
 };
 const riskModels=new WeakMap<CalculationIndex,Map<string,Set<number>>>();
 function annualRisks(index:CalculationIndex|null){
@@ -157,20 +159,21 @@ function codeSet(values:Set<string>){
 // fragments inside an individual field. Concatenating fields without spaces
 // permits extra candidates, never discards a matching field.
 const fields="concat(marka_name,model_name,ifnull(grade,''))";
-const title="upper("+fields+")";
-const identifiers="concat(marka_name,model_name)";
-const controls=[9,10,11,12,13].map(n=>'instr('+identifiers+',char('+n+'))>0');
+const title="upper(concat(marka_name,' ',model_name,' ',ifnull(grade,'')))";
+// The nonordinary lane alone evaluates controls, encoded entities,
+ // non-ASCII and out-of-alphabet spellings at their native year.
+const punctuation=" -_./()+:,";
+const ordinary=(keys:string[])=>[0,1,2].every(i=>keys[i]==='-'||/^[a-z0-9 _./()+:,\-]*$/i.test(Buffer.from(keys[i],'hex').toString('latin1')));
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
- nonAscii(fields),has(fields,['&']),...['marka_name','model_name'].map(trimRisk),
- "hex(upper(status))<>'534F4C44'",
- ...controls,
+ ...['marka_name','model_name'].map(trimRisk),
+ "hex(upper(status))<>upper('534F4C44')",
  // Only changed case, spacing or encoding can evade the identical
  // make/family exclusions already in the source WHERE.
  "hex(upper(marka_name))<>hex(marka_name)",
  "hex(upper(model_name))<>hex(model_name) and marka_name in ('TOYOTA','ISUZU','MITSUBISHI','MITSUBISHI FUSO','FUSO','UD','UD TRUCKS','NISSAN DIESEL','MAZDA','NISSAN')",
- "model_name like '%  %'",
+ "hex(model_name) like '%2020%'",
  has(title,['BUS','MOTOR','SCOOT','MOPED','QUAD','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY']),
  '('+unresolved+' and ('+[
   text,
@@ -179,15 +182,18 @@ const textRisk=(unresolved:string,text:string)=>'('+[
 ].join(' or ')+')';
 function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  const models=[...annualRisks(s.calculationIndex)].filter(([,years])=>[...years].some(y=>y>=(query.yearFrom??2008)&&y<=(query.yearTo??2100)));
- const model='upper(model_name)';
- const options=[nonAscii(fields),has(fields,['&']),has(title,['TRUCK','LORRY'])];
+ const model=remove('upper(model_name)',[...punctuation].map(c=>"'"+c+"'"));
+ const options=[has(title,['TRUCK','LORRY'])],keys=new Set<string>(),riskYears=new Set<number>();
  for(const [key,years] of models){
   if(!/^[A-Z0-9]*$/.test(key))continue;
-  const pattern=key.split('').join('%');
-  // A token is a subsequence of every corresponding ordinary ASCII spelling.
-  // Additional matches are evaluated natively and cancel in the difference.
-  options.push('('+model+" like '%"+pattern+"%' and year in ("+[...years].sort().join(',')+'))');
+  keys.add(key);for(const year of years){
+   need(Number.isSafeInteger(year),'year');riskYears.add(year);
+  }
  }
+ // A key/year cross product may add candidates. Native admission
+ // remains responsible for each model, year and actual chassis.
+ if(keys.size)options.push('('+model+' in ('+[...keys].sort().map(t=>"upper('"+t+"')").join(',')+
+  ') and year in ('+[...riskYears].sort().join(',')+'))');
  return '('+options.join(' or ')+')';
 }
 // Preserve the raw identifier. Derive both cases of each letter inside
@@ -276,11 +282,16 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  add('width',"hex('a')='41' or hex('A')='61'",[],()=>0);
  add('invalid11',"hex(upper('a'))<>'41' or hex(lower('A'))<>'61'",[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ const nonordinary='length('+remove(fields,[...allowedExpressions,...[...punctuation].map(c=>"'"+c+"'")])+')>0';
+ add('spelling',()=>notNegative()+' and '+nonordinary,technical,(row,n,keys)=>{
+  need(!ordinary(keys),'identity');
+  return include(row)?n*(admitted(row,snapshot,false)-preliminary(row,keys[technical.indexOf('PRIV')])):0;
+ });
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
-  include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
+  include(row)&&ordinary(keys)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
  const annual=annualPredicate(snapshot,query);
- add('annual',()=>notNegative()+' and '+annual,technical,(row,n)=>
-  include(row)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
+ add('annual',()=>notNegative()+' and '+annual,technical,(row,n,keys)=>
+  include(row)&&ordinary(keys)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
  if(edits.length)add('edited',hexSet('id',edits.sort()),['ID',...technical],(row,n)=>{
   need(n===1&&edits.includes(String(row.ID)),'editor_identity');
   return include(row)?n*(admitted(row,snapshot,true)-admitted(row,snapshot,false)):0;
