@@ -28,6 +28,7 @@ const bundle=await build({
    import {CatalogLoadMore} from './apps/web/components/catalog/CatalogLoadMore';
    import {CatalogSelectionProvider} from './apps/web/components/catalog/CatalogSelectionContext';
    const p=window.fixture;
+   if(p.driveTicket)p.pendingDrive=Promise.resolve(null);else if(p.late)p.pendingDrive=new Promise(resolve=>{window.finishCount=()=>resolve(p.late);});
    createRoot(document.getElementById('root')).render(
      <CatalogSelectionProvider><CatalogLoadMore {...p} resultQueryKey={JSON.stringify(p.query)}
        initialCards={Array.from({length:p.initialCount},(_,i)=><article key={i}>{i+1}</article>)}/>
@@ -61,6 +62,9 @@ try{
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===origin&&req.method()==='GET'){
+    if(url.pathname==='/api/catalog/japan-drive-status'&&fixture.driveTicket&&url.searchParams.get('ticket')===fixture.driveTicket){
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({ticket:fixture.driveTicket,update:fixture.late})});
+    }
     if(url.pathname==='/bundle.js')return route.fulfill({contentType:'application/javascript',body:bundle.outputFiles[0].text});
     if(url.pathname==='/favicon.ico')return route.fulfill({status:204});
     if(req.isNavigationRequest()&&['/cars','/cars/japan'].includes(url.pathname)){
@@ -134,6 +138,41 @@ try{
    await checkLink(number(2),2);
    assert.equal(await number(last).count(),0,name+' must not expose the last page');
   }
+  // Hold the aggregate until after the first grid paint. Verify the
+  // bound link appears in the same document even if the visitor appends.
+  const delayedQuery={market:'japan',city:query.city,pageSize:'24',drive:'awd'};
+  const tailCursor='j5.17998.0.'+last+'.'+'a'.repeat(64)+'.-' +'.'+'d'.repeat(64);
+  for(const append of [false,true]){
+   fixture={...first,query:delayedQuery,initialTotal:null,initialJapanNavigation:undefined,
+    late:{summary:{total,observedAt:new Date().toISOString(),upperBound:false,stale:false},
+     navigation:{...navigation,cursors:{2:cursor(2),[last]:tailCursor}}},
+    append:{page:2,ids:Array.from({length:24},(_,i)=>String(i+24)),cards:'second page',
+      total:null,cursor:cursor(2),nextCursor:cursor(3),hasMore:true}};
+   await page.goto(origin+'/cars?'+new URLSearchParams(delayedQuery));
+   await page.locator('[data-catalog-loaded-count="24"]').waitFor();
+   assert.equal(await number(last).count(),0);
+   if(append){
+    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
+    await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+   }
+   await page.evaluate(()=>window.finishCount());
+   await number(last).waitFor({state:'visible'});
+   const lateTarget=new URL(await number(last).getAttribute('href'),origin);
+   assert.equal(lateTarget.searchParams.get('city'),query.city);
+   assert.equal(lateTarget.searchParams.get('after'),tailCursor);
+   assert.equal(lateTarget.searchParams.get('page'),String(last));
+   assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),String(total));
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-loaded-count'),append?'48':'24');
+  }
+  // The stream may close before the source replies. Reuse the same
+  // rendered page and update its heading context and last link in place.
+  fixture={...fixture,driveTicket:'a'.repeat(32)};
+  await page.goto(origin+'/cars?'+new URLSearchParams(delayedQuery));
+  await page.locator('[data-catalog-loaded-count="24"]').waitFor();
+  assert.equal(await number(last).count(),0);
+  await number(last).waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),String(total));
+  assert.equal(new URL(await number(last).getAttribute('href'),origin).searchParams.get('after'),tailCursor);
   const general={market:'japan',city:query.city,pageSize:'24'};
   const shared=n=>cursor(n).replace(/^j1\./,'j4.');
   fixture={...first,query:general,initialNextCursor:shared(2),

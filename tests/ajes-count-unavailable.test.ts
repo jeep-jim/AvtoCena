@@ -42,6 +42,7 @@ function fixture(){
   saveQuery:async(sql,value)=>{calls.writes.push({sql,value});},saveRequestFailure:async value=>{calls.diagnostics.push(value);},
   fetcher:async url=>{calls.supplier++;calls.supplierIps.push(new URL(String(url)).searchParams.get('ip')!);return typeof state.body==='string'?new Response(state.body,{status:state.status}):Response.json(state.body,{status:state.status});}});
  const read=sourceFunction('apps/web/lib/catalog/ajes-catalog.ts','type AjesAvailableCountSummary=','export const readAjesCount=',{
+  getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},
   ...census,...sourceCounts,normalizeJapanCatalogParams,assertAjesJapanMarket,assertCollectionEnabled:enabled,ajesResultFilter,
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
