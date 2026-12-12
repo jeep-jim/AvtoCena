@@ -190,11 +190,14 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Match the same ASCII alphabet and width as ajesLot. HEX is a
-// byte-by-byte test with no letter literals from the actual ID, so
-// provider case handling cannot change the allowed identifier set.
-const idHexAlphabet='^(3[0-9]|[46][1-9A-Fa-f]|[57][0-9Aa]|5[Ff]|2[Dd])+$';
-const identityAnomaly="(id is null or length(id)=0 or length(id)>"+maxLength.ID+" or hex(id) not regexp '"+idHexAlphabet+"')";
+// Limit the case fold to ASCII, which preserves membership in the exact
+// native identifier alphabet. Both operands are folded, even if the
+// provider treats the case of literal SQL text differently.
+const idText='convert(id using utf8mb4)';
+const idRest=[...'abcdefghijklmnopqrstuvwxyz0123456789_-'].reduce(
+ (value,c)=>"replace("+value+",lower('"+c+"'),'')",'lower('+idText+')');
+const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+
+ ' or '+nonAscii('id')+' or length('+idRest+')>0)';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
