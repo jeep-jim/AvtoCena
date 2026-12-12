@@ -1,3 +1,4 @@
+import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
 import {isJapanNationalProfile,japanNationalBindingReady,JAPAN_NATIONAL_EXACT_SOURCE_PROOF} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityBindingReady,CATALOG_IDENTITY_EXACT_SOURCE_PROOF} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout,isManagementPreparationPlan} from './management-preparation-runtime.mjs';
@@ -48,7 +49,7 @@ import {isGreenLocalProfile,GREEN_LOCAL_RETAINED_SERVING_PLAN,GREEN_LOCAL_EXACT_
 import {isGeorgiaLocalProfile,GEORGIA_LOCAL_RETAINED_SERVING_PLAN,GEORGIA_LOCAL_EXACT_SOURCE_PROOF,
   georgiaLocalBindingReady,verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 
-const execute = promisify(execFile), hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const execute = runtimeCheckoutExecutor('uae', promisify(execFile)), hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('uae_prepare_' + c); };
 const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? error.message : 'uae_prepare_failed';
 const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';

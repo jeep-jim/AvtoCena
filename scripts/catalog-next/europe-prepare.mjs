@@ -1,3 +1,4 @@
+import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,JAPAN_NATIONAL_EXACT_SOURCE_PROOF,japanNationalBindingReady,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,catalogIdentityBindingReady,verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
@@ -34,7 +35,7 @@ import {savePrivateEuropeGeneration} from './europe-private-generation.mjs';
 import {isEuropeLocalProfile,verifyEuropeLocalReviewedSource,verifyEuropeLocalPricingProjection} from './europe-local-code-scope.mjs';
 
 
-const execute = promisify(execFile), hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const execute = runtimeCheckoutExecutor('europe', promisify(execFile)), hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('europe_prepare_' + c); };
 const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? error.message : 'europe_prepare_failed';
 const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
