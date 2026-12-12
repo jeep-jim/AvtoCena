@@ -1,3 +1,4 @@
+import {japanChassisCode as annualCode} from '/__verified_japan_release__/apps/web/lib/encyclopedia/japan-chassis-drive';
 import {heavyVehicleFamilies} from '/__verified_japan_release__/apps/web/lib/catalog/heavy-vehicle-families';
 import {ajesLot,ajesQuery,ajesText,type AjesQuery} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-query';
 import {applyAjesLotAdmission,type AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
@@ -103,11 +104,12 @@ const has=(expression:string,fragments:string[],embedded:string[]=[])=>{
  const target=embedded.reduce((x,t)=>"replace("+x+",upper('"+t+"'),'"+'Z'.repeat(t.length)+"')",expression);
  return 'length('+remove(target,fragments.map(t=>"upper('"+t+"')"))+')<length('+expression+')';
 };
-type AnnualRisks={direct:Map<string,Set<number>>;pickup:Set<string>};
+type AnnualRisks={direct:Map<string,Set<number>>;pickup:Set<string>;drive:Map<string,Map<number,Set<string>>>};
 const riskModels=new WeakMap<CalculationIndex,AnnualRisks>();
 function annualRisks(index:CalculationIndex|null):AnnualRisks{
  const direct=new Map<string,Set<number>>(),pickup=new Set<string>();
- if(!index)return {direct,pickup};
+ const drive=new Map<string,Map<number,Set<string>>>();
+ if(!index)return {direct,pickup,drive};
  const saved=riskModels.get(index);if(saved)return saved;
  const add=(model:string,year:number)=>{
   const set=direct.get(model)??new Set<number>();set.add(year);direct.set(model,set);
@@ -127,8 +129,13 @@ function annualRisks(index:CalculationIndex|null):AnnualRisks{
    if(p.rescues)pickup.add(model);
   }
  }
- for(const fact of japanDriveGroups(index))add(token(fact.model).toUpperCase(),fact.year);
- const result={direct,pickup};riskModels.set(index,result);return result;
+ for(const fact of japanDriveGroups(index)){
+  const key=token(fact.model).toUpperCase();
+  const years=drive.get(key)??new Map<number,Set<string>>();
+  const codes=years.get(fact.year)??new Set<string>();
+  codes.add(fact.chassis);years.set(fact.year,codes);drive.set(key,years);
+ }
+ const result={direct,pickup,drive};riskModels.set(index,result);return result;
 }
 const queryKeys=new Set(['table','page','pageSize','sort','make','resolvedMakes','model','modelFamilies','resolvedModels','drive','yearFrom','yearTo','mileageFrom','mileageTo','engineFrom','engineTo','auctionGrade','transmission','chassis','salePeriod','lotNumber','frameNumber']);
 // The only rate used by this non-price predicate is an unobservable unit
@@ -265,14 +272,22 @@ const textRisk=(unresolved:string,text:string,fast=edgeMarker)=>'('+[
 // Record its *model* only if a pickup donor or native year rule can matter.
 // Retain irregular raw model spellings for direct risk keys as well.
 function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
- const {direct,pickup}=annualRisks(s.calculationIndex);
- const model=remove('upper(model_name)',[...punctuation].map(ordinarySymbol));
- const rawModels=new Set<string>(),keys=new Set<string>(),riskYears=new Set<number>();
- for(const [key,years] of direct){
-  if(!/^[A-Z0-9]*$/.test(key))continue;
-  for(const year of years)if(year>=(query.yearFrom??2008)&&year<=(query.yearTo??2100)){
-   need(Number.isSafeInteger(year),'year');keys.add(key);riskYears.add(year);
-  }
+ const {direct,pickup,drive}=annualRisks(s.calculationIndex);
+ // AJ can rewrite a quoted plus into a space. Strip 2B on the HEX
+ // form instead. On ordinary ASCII the high nibble can never be B,
+ // so this replacement cannot swallow half of a neighboring letter.
+ const normalized=remove('upper(model_name)',[...punctuation].filter(c=>c!=='+').map(ordinarySymbol));
+ const model="replace(hex("+normalized+"),upper('2B'),'')";
+ const rawModels=new Set<string>(),rawYears=new Set<string>();
+ const aliases=new Map<string,Set<string>>();
+ const active=(year:number)=>Number.isSafeInteger(year)&&year>=(query.yearFrom??2008)&&year<=(query.yearTo??2100);
+ function chassis(row:Group,identity:string){
+  // Use the same normalization as the native resolver, including prefixes,
+  // NFKC and entity decoding. Send only the verified HEX key back to SQL.
+  const code=annualCode(ajesText(row.KUZOV));
+  if(!code)return;
+  need(/^(?:[A-F0-9]{2})+$/.test(identity),'binary_key');
+  const set=aliases.get(code)??new Set<string>();set.add(identity);aliases.set(code,set);
  }
  function observe(row:Group,identity:string,spelling:boolean){
   const decode=(v:unknown)=>ajesText(ajesText(v));
@@ -280,22 +295,45 @@ function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
   if(!name)return;
   const key=token(name).toUpperCase();
   const vehicle={market:'japan',make,model:name,trim};
-  // The native pickup classifier has independent year thresholds for these names.
   const mayRescue=pickup.has(key)||/^(MUSSO|MAVERICK)(\s|$)/i.test(name);
   const rescued=mayRescue&&catalogVehicleExcluded(vehicle)&&!catalogVehicleExcluded({...vehicle,bodyType:'pickup'});
-  const irregular=spelling&&(direct.has(key)||direct.has(token(name.toUpperCase()).toUpperCase()));
-  if(rescued||irregular){
+  if(rescued){
    need(/^(?:[A-F0-9]{2})+$/.test(identity),'binary_key');rawModels.add(identity);
   }
+  // An unusual grade is not an unusual model. Only the model itself
+  // can cause the ordinary SQL normalization to miss an annual key.
+  if(spelling&&!ordinaryKey(identity)){
+   need(/^(?:[A-F0-9]{2})+$/.test(identity),'binary_key');
+   for(const k of [key,token(name.toUpperCase()).toUpperCase()]){
+    for(const y of direct.get(k)??[])if(active(y))rawYears.add(y+'-'+identity);
+    for(const y of drive.get(k)?.keys()??[])if(active(y))rawYears.add(y+'-'+identity);
+   }
+  }
  }
- function sql(){
-  const options:string[]=[];
-  if(keys.size)options.push('('+model+' in ('+[...keys].sort().map(t=>"upper('"+t+"')").join(',')+
-   ') and year in ('+[...riskYears].sort().join(',')+'))');
-  if(rawModels.size)options.push('hex(model_name) in ('+[...rawModels].sort().map(t=>"upper('"+t+"')").join(',')+')');
+ function sql(unresolved:string){
+  const options:string[]=[],annual=new Set<string>(),axles=new Set<string>();
+  const upper=(values:Set<string>)=>[...values].sort().map(t=>"upper('"+t+"')").join(',');
+  // Keep the actual model/year pairs. Body and weight can act even on
+  // a direct AWD code or on a vehicle without a usable chassis.
+  for(const [key,years] of direct)if(/^[A-Z0-9]*$/.test(key)){
+   for(const y of years)if(active(y))annual.add("concat("+y+",hex(upper('"+key+"')))");
+  }
+  if(annual.size)options.push('concat(year,'+model+') in ('+[...annual].sort().join(',')+')');
+  // A direct drive assertion always wins over a chassis. Every remaining
+  // fallback spelling of KUZOV is known from the fully covered chassis
+  // lane. A byte-exact 4WD grade edge resolves or vetoes a drive before
+  // the chassis lookup, even when the rest of the grade is contradictory.
+  for(const [key,years] of drive)if(/^[A-Z0-9]*$/.test(key)){
+   for(const [y,codes] of years)if(active(y)&&!direct.get(key)?.has(y)){
+    for(const code of codes)for(const raw of aliases.get(code)??[])axles.add(y+'-'+raw+'-'+hex(key));
+   }
+  }
+  if(axles.size)options.push('('+unresolved+" and concat(year,'-',hex(kuzov),'-',"+model+') in ('+upper(axles)+'))');
+  if(rawYears.size)options.push("concat(year,'-',hex(model_name)) in ("+upper(rawYears)+')');
+  if(rawModels.size)options.push('hex(model_name) in ('+upper(rawModels)+')');
   return options.length?'('+options.join(' or ')+')':'0';
  }
- return {observe,sql};
+ return {observe,chassis,sql};
 }
 // Preserve the raw identifier. Derive both cases of each letter inside
 // the expression, so case handling of literals cannot change the alphabet.
@@ -408,7 +446,11 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  const remaining=()=>codeSet(fallback)+' and not '+fast;
  add('chassisWeight',remaining,[],(_r,n)=>{need(complete.has('markedWeight')&&n+marked===unknown,'partition_coverage');return 0;});
- add('chassis',remaining,['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
+ const annual=annualPlan(snapshot,query);
+ add('chassis',remaining,['MARKA_NAME','KUZOV'],(row,n,keys)=>{
+  annual.chassis(row,keys[1]);
+  return include(row)?n*chassisOnly(row):0;
+ },false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  // Fixed comparison establishes whether string literals are case-stable.
  add('width',"hex('a')='41' or hex('A')='61'",[],()=>0);
@@ -418,7 +460,6 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const signs=[...punctuation].filter(c=>!' _-+&#'.includes(c)).map(ordinarySymbol);
  const restText=remove(fields,[...allowedExpressions,...signs]);
  const nonordinary=sensitiveSpelling(restText);
- const annual=annualPlan(snapshot,query);
  const spellingWeights=new Map<string,number>();
  const unindexed=(row:Group,n:number,keys:string[],spelling:boolean)=>{
   annual.observe(row,keys[common.indexOf('MODEL_NAME')],spelling);
@@ -437,8 +478,8 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   return unindexed(row,n,keys,false);
  });
  add('annual',()=>{
-  need(complete.has('spelling')&&complete.has('text'),'coverage_order');
-  return notNegative()+' and '+annual.sql();
+  need(complete.has('spelling')&&complete.has('text')&&complete.has('chassis'),'coverage_order');
+  return notNegative()+' and '+annual.sql(remaining());
  },technical,(row,n)=>include(row)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
  if(edits.length)add('edited',hexSet('id',edits.sort()),['ID',...technical],(row,n)=>{
   need(n===1&&edits.includes(String(row.ID)),'editor_identity');
@@ -446,7 +487,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Build the annual selector only after both spelling and text are complete.
  // Verify each independent aggregate weight before its own grouped pass.
- const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},

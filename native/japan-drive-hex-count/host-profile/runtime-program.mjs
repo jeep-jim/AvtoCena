@@ -8,7 +8,7 @@ const __realRequire=require,__out=process.stdout.write.bind(process.stdout);let 
 const __fatal=reason=>{if(__finished)return;__finished=true;__out(JSON.stringify({version:1,kind:'japan-drive-group-count-fatal-v1',reason,providerRequests:null,usageWritesMayHaveOccurred:true})+'\\n');process.exit(1);};
 process.on('uncaughtException',()=>__fatal('process_failed'));process.on('unhandledRejection',()=>__fatal('process_failed'));
 for(const name of ['log','info','warn','error','debug'])console[name]=()=>{};
-if(!Number.isInteger(__groupCountProcessBudgetMs)||__groupCountProcessBudgetMs<1000||__groupCountProcessBudgetMs>285000)__fatal('process_failed');
+if(!Number.isInteger(__groupCountProcessBudgetMs)||__groupCountProcessBudgetMs<1000||__groupCountProcessBudgetMs>465000)__fatal('process_failed');
 const __watchdog=setTimeout(()=>__fatal('process_deadline'),__groupCountProcessBudgetMs);
 const __guard=(${createCurrentSnapshotFs.toString()})(__realRequire('node:fs'),__realRequire('node:path'),__realRequire('node:crypto'),process.cwd());
 const __allowed=new Set(['node:crypto','node:net','node:zlib','node:util','node:path','node:timers/promises','node:async_hooks','node:assert/strict']);
