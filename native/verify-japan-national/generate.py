@@ -319,6 +319,12 @@ def generate(b,candidate,dest,live=None):
         f='tests/catalog-next-'+n+'.test.mjs'
         s=(src/f).read_text()
         files[f]=duplicate(s,r"^import \{isCatalogIdentityProfile\} from .*\n").replace('systemPath:process.env.PATH,isCatalogIdentityProfile','systemPath:process.env.PATH,isJapanNationalProfile,isCatalogIdentityProfile')
+    f='tests/catalog-next-japan-drive-live-city.test.mjs'
+    files[f]=change((src/f).read_text(),
+        " assert.equal(calls.filter(line=>line.includes('checkedJapanSharedLinksCardHref(')).length,3);",
+        """ const cards=calls.filter(line=>line.includes('checkedJapanSharedLinksCardHref('));
+ assert.equal(cards.filter(line=>!line.includes('national_tail_identity')).length,3);
+ assert.equal(cards.filter(line=>line.includes('national_tail_identity')).length,1);""")
     files['tests/catalog-next-national-release.test.mjs']=nationaltests(b)
     files['tests/catalog-next-national-preparation.test.mjs']=swap((src/'tests/catalog-next-identity-preparation.test.mjs').read_text()).replace('an identity controller retains the knowledge producer','the national controller retains the chassis producer').replace('on the same identity image','on the same national image').replace('China checks out independent producer','Japan national rollout checks out independent producer')
     for name,s in files.items():
