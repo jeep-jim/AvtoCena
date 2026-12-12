@@ -1,0 +1,84 @@
+name: Reproduce private-data-free release witness for the Japan national AWD counter
+on:
+  push:
+    branches: [ci/japan-national-witness-20261212-v3]
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/japan-national-witness-20261212-v3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      JSON_STORAGE_DRIVER: local
+      RUNTIME: 49a661c6f17428f8d897658f616abb84959ca942
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: review
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 49a661c6f17428f8d897658f616abb84959ca942
+          fetch-depth: 2
+          persist-credentials: false
+          path: runtime
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: runtime/package-lock.json
+      - name: Capture exact reviewed blobs and retained pricing fingerprint
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RUNTIME"
+          test "$(git rev-parse HEAD^)" = 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d'
+          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          test "$(git rev-parse 'HEAD^{tree}')" = 'ed2e2db7358a1e031d3cbdf7a11238585fb7cb52'
+          test "$(git rev-parse 'HEAD^^{tree}')" = '9cf30ea16dabd3170e4d19e8b1426d42cf8808a6'
+          git diff --check HEAD^ HEAD
+          mkdir ../evidence
+          python3 -I -B - <<'PY'
+          import subprocess, hashlib, json
+          from pathlib import Path
+          def git(*args): return subprocess.check_output(['git', *args])
+          def rev(ref): return git("rev-parse",ref).decode().strip()
+          def digest(raw): return hashlib.sha256(raw).hexdigest()
+          def diff(a,b): return digest(git("diff","--binary","--full-index","--no-ext-diff","--no-renames",a,b))
+          def files(a,b): return sorted(s.decode() for s in git("diff","--name-only","-z","--no-renames",a,b).split(b"\0") if s)
+          pricing="64c6338e0db23c8999096bceefbf113c0136fe15"
+          assert rev(pricing+"^{tree}")=="d2fc1f171316bfb0dc76f09e90409d4d7336f6b3"
+          assert diff(pricing,'HEAD^')=="0d341f28705a4d4a4c1a3a0424707faeb4edce5ffa04c38ee6085535b1690ea5"
+          changed=files('HEAD^','HEAD')
+          rows=[]
+          for name in changed:
+              row={'path':name}
+              for ref,prefix in [('HEAD^','before'),('HEAD','after')]:
+                  mode=git('ls-tree','-z',ref,'--',':(literal)'+name)[:6].decode()
+                  assert mode in ('','100644') and (mode or ref=='HEAD^')
+                  row[prefix+'Mode']=mode or None
+                  row[prefix+'Sha256']=digest(git('show',ref+':'+name)) if mode else None
+              rows.append(row)
+          doc=dict(retainedRuntime=rev('HEAD^'),runtimeSha=rev('HEAD'),runtimeTree=rev('HEAD^{tree}'),
+            runtimeDiffSha256=diff('HEAD^','HEAD'),runtimeFiles=changed,
+            pricingRuntimeSha=pricing,pricingRuntimeTree=rev(pricing+'^{tree}'),pricingToServingDiffSha256=diff(pricing,'HEAD'),
+            pricingToServingFiles=files(pricing,'HEAD'))
+          Path('../evidence/reviewed.json').write_text(json.dumps(rows,separators=(',',':'))+'\n')
+          Path('../evidence/plan-inputs.json').write_text(json.dumps(doc,separators=(',',':'))+'\n')
+          PY
+      - working-directory: runtime
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run native tests and bind exact report bytes
+        run: |
+          set -euo pipefail
+          node review/scripts/catalog-next/japan-national-runtime-evidence.mjs --runtime-sha "$RUNTIME" --runtime-root "$PWD/runtime" --reviewed-manifest "$PWD/evidence/reviewed.json" --output "$PWD/evidence/native-report.json" > evidence/witness.json
+          node -e "const w=require('./evidence/witness.json'); console.log(w.runtimeSha,w.runtimeTree,w.cases,w.reportSha256);"
+          sha256sum evidence/*.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-national-drive-evidence
+          path: evidence/*.json
+          if-no-files-found: error
+          retention-days: 30
