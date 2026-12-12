@@ -1,0 +1,33 @@
+name: Read published local market counts and identities
+on:
+  push:
+    branches: [ci/local-market-coverage-20261213-recovery]
+permissions: {}
+jobs:
+  availability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - name: Check the public site one market at a time without access to storage or suppliers
+        run: |
+          node --input-type=module <<'JS'
+          const ident=s=>typeof s==='string'&&/^[a-z0-9_-]{6,100}$/.test(s)?s:null;
+          for (const market of ['health','europe','china','georgia','green','korea','uae']) {
+            const path=market==='health'?'/api/health':['georgia','green'].includes(market)?'/api/catalog/'+market+'?page=1&pageSize=1':'/api/catalog/search?market='+market+'&page=1&pageSize=1';
+            const start=Date.now();
+            let status=null;
+            try {
+              const r=await fetch('https://avtocena.com'+path,{redirect:'error',signal:AbortSignal.timeout(115000),headers:{'accept':'application/json','cache-control':'no-cache'}});
+              status=r.status;
+              const j=await r.json();
+              const prep=j['prepared'+market.charAt(0).toUpperCase()+market.slice(1)];
+              const gen=ident(j.generationId??prep?.generationId),total=Number.isSafeInteger(j.total)?j.total:null,rows=j.items?.length;
+              const healthy=r.ok&&(market==='health'?j.ok===true:total>0&&rows>0);
+              if(!healthy)process.exitCode=1;
+              console.log('RESULT',JSON.stringify({market,status,healthy,ms:Date.now()-start,total,rows,gen,header:ident(r.headers.get('x-avtocena-'+market+'-generation')),release:ident(j.releaseSha)}));
+            } catch(e) {
+              console.log('RESULT',JSON.stringify({market,status,ms:Date.now()-start,error:e.name==='TimeoutError'?'timeout':'request_or_json'}));
+              process.exitCode=1;
+            }
+          }
+          JS
