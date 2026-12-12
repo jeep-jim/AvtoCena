@@ -36,6 +36,10 @@ const count=(value:unknown)=>{
  need((typeof value==='string'||typeof value==='number')&&/^\d+$/.test(String(value))&&Number.isSafeInteger(Number(value)),'count');
  return Number(value);
 };
+// The accepted endpoint returned 250 rows for LIMIT 500. Request a
+// matching stride. This is a transport size, never proof of exhaustion.
+// Only a sum equal to the independently observed weight closes a lane.
+const stride=250;
 const plus=(a:number,b:number)=>{const n=a+b;need(Number.isSafeInteger(n),'overflow');return n;};
 const hex=(s:string)=>Buffer.from(s,'utf8').toString('hex').toUpperCase();
 const upperName=(s:string)=>s.toUpperCase().replace(/\s+/g,'');
@@ -228,11 +232,11 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    const condition=typeof selector==='string'?selector:selector();
    const sqlWhere=condition?'('+base+') and ('+condition+')':base;
    return 'select count(*)'+(scalar?'':', '+columns)+' from stats where '+sqlWhere+
-    (scalar?'':' group by '+columns+' order by '+order+' limit '+((page-1)*500)+',500');
+    (scalar?'':' group by '+columns+' order by '+order+' limit '+((page-1)*stride)+','+stride);
   };
   lanes.push(Object.freeze({key,fields:Object.freeze(fields.slice()),scalar,sql}));
   readers.set(key,rows=>{
-   need(!complete.has(key)&&Array.isArray(rows)&&rows.length>=1&&rows.length<=(scalar?1:500),'page_size');
+   need(!complete.has(key)&&Array.isArray(rows)&&rows.length>=1&&rows.length<=(scalar?1:stride),'page_size');
    let delta=0,weight=consumed.get(key)??0;
    const bound=expected.get(key);
    need(scalar||bound!==undefined,'coverage_order');
@@ -248,7 +252,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
     delta=plus(delta,evaluate(item.row,item.weight,item.keys));
    }
    consumed.set(key,weight);
-   need(scalar||weight===bound||weight<bound!&&rows.length===500,'partition_coverage');
+   need(scalar||weight===bound||weight<bound!&&rows.length===stride,'partition_coverage');
    if(scalar||weight===bound)complete.add(key);
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){

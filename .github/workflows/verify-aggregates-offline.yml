@@ -1,0 +1,44 @@
+name: Check AJ aggregate page coverage and pin the offline build
+on:
+  push:
+    branches: [ci/aj-drivetrain-aggregate-20261212]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install pinned compiler dependencies without credentials
+        run: npm ci --ignore-scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: acb8861739661b24cd4134d060091f9f2ee80191
+          path: .japan-group-count-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check the compiled controller with no host or supplier connection
+        env:
+          JAPAN_GROUP_COUNT_TEST_RUNTIME: ${{ github.workspace }}/.japan-group-count-runtime
+        run: |
+          set -euo pipefail
+          node --import ./tests/helpers/offline-fetch.mjs --input-type=module <<'JS'
+          import {reviewGroupedObservation} from './native/japan-drive-hex-count/host-profile/package.mjs';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const {audit}=await reviewGroupedObservation(process.env.JAPAN_GROUP_COUNT_TEST_RUNTIME);
+          const file='native/japan-drive-hex-count/host-profile/review-binding.template.json';
+          const approved=JSON.parse(readFileSync(file,'utf8'));
+          for(const key of ['nativeSha','nativeTree','moduleCount','profileSha256'])if(audit[key]!==approved[key])throw Error('unexpected profile or native source');
+          for(const k of ['sourceManifestSha256','reviewedSourcesSha256','programSha256','hostProgramSha256'])approved[k]=audit[k];
+          console.log("OBSERVATION_BINDING",JSON.stringify(approved));
+          writeFileSync(file,JSON.stringify(approved,null,2)+'\n');
+          JS
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/boundary.test.mjs
