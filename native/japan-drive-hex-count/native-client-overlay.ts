@@ -305,7 +305,7 @@ export function createAjesClient(deps:Dependencies) {
         // otherwise valid responses and unnecessarily falls back to old rows.
         // A wide server-side aggregate may exceed the interactive 20 s budget.
         // This read-only job is still bounded by the outer host deadline.
-        const requestBudget=isJapanAwdPage(query)?45000:20000;
+        const requestBudget=isJapanAwdPage(query)?65000:20000;
         const deadlineAt=Date.now()+requestBudget;
         const timer=setTimeout(()=>controller.abort(),requestBudget);
         try {

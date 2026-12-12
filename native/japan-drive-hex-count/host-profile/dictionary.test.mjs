@@ -158,3 +158,13 @@ test('the short ID completeness check preserves every excluded byte',()=>{
    assert.equal(rest==='',/^[A-Za-z0-9_-]$/.test(c));
  }
 });
+
+test('the eligibility guard precedes the expensive group keys',()=>{
+ const p=makePlan();
+ assert.deepEqual(p.lanes.slice(0,3).map(x=>x.key),['total','invalid','codes']);
+ p.accept('total',[scalar(16)]);
+ p.accept('invalid',[scalar(0)]);
+ p.accept('codes',[group(5,'4WD'),group(11,'FF')]);
+ zeros(p);
+ assert.equal(p.finish(),5);
+});
