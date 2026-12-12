@@ -20,8 +20,8 @@ test('reviewed type codes fill all seven markets without moving the price or cha
   assert.ok(!Object.hasOwn(input,'drive'));
   assert.equal(resolve({...input,drive:'fwd'}).drive,'fwd');
   assert.equal(resolve({...input,chassisCode:'RE3'}).drive,'fwd');
-  assert.equal(resolve({...input,make:'Toyota',chassisCode:'MXPJ10'}).drive,'fwd');
-  assert.equal(resolve({...input,make:'Toyota',chassisCode:'MXPJ15'}).drive,'awd');
+  assert.equal(resolve({...input,make:'Toyota',model:'Yaris Cross',year:2022,chassisCode:'MXPJ10'}).drive,'fwd');
+  assert.equal(resolve({...input,make:'Toyota',model:'Yaris Cross',year:2022,chassisCode:'MXPJ15'}).drive,'awd');
   assert.equal(resolve({...input,make:'Audi',chassisCode:'FU20'}).drive,undefined);
   assert.equal(resolve({...input,make:'Mazda',chassisCode:'RE4'}).drive,undefined);
   assert.equal(resolve({...input,chassisCode:'ABC-RE4'}).drive,undefined);

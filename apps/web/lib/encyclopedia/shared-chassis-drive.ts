@@ -9,7 +9,7 @@ type Decision={drive?:Drive;blocked:boolean;reason?:'chassis_incomplete'|'chassi
  source?:'encyclopedia_chassis_drive_consensus'|'encyclopedia_official_chassis_drive'};
 const text=(v:unknown)=>typeof v==='string'?v.normalize('NFKC').trim().toUpperCase():'';
 const markets=new Set(['japan','china','korea','uae','europe','georgia']);
-const prefix=/^(?:E|GF|TA|LA|UA|GH|ZA|AB[A-C]|CB[A-C]|DB[A-C]|DAA|DLA|CBA|LDA|LDF|LAA|ZAA|[3-9](?:A[A-C]|B[A-C]|C[A-C]|LA|MA))-/;
+const prefix=/^(?:E|GF|TA|LA|UA|GH|ZA|ABA|CBA|DBA|DAA|DLA|LDA|LDF|LAA|ZAA|3AA|3BA|3DA|3CA|3LA|4AA|4BA|4DA|5AA|5BA|6AA|6BA|6LA|7AA|7BA|7DA|8AA|8BA)-/;
 export function sharedChassisCode(raw:unknown){
  const value=text(raw).replace(prefix,'');
  // No VINs, frame numbers, approximate/prefix matches or arbitrary dash removal.
