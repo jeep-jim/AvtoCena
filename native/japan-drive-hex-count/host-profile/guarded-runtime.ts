@@ -182,7 +182,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
     // Leave the host enough time for the current supplier deadline and
     // for rechecking the binding, even when coverage remains incomplete.
     const stopAfter=Date.now()+184000;
-    const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
+    const result=await collectAwdGroups({profileOnly:true,query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
      assertCurrent:async()=>{clean();},read:async part=>{
       if(Date.now()>stopAfter)throw Error('awd_limit');
       expectedQueryHash=part.proof.queryHash;
@@ -190,7 +190,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
       // Only the single numeric result of these fixed aggregate checks.
       // A nonzero rejection is diagnostic and never authorizes a total.
       const key=dictionary.lane;
-      if(["invalid","width","invalid1","invalid6","invalid11","invalid16","chassisWeight","spellingWeight","textWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
+      if(["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint","invalid","width","invalid1","invalid6","invalid11","invalid16","chassisWeight","spellingWeight","textWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
        const pairs=Object.entries(result.driveGroups[0]||{});
        if(pairs.length===1&&/^(count\(\*\)|count|tag0)$/i.test(pairs[0][0])){
         const value=pairs[0][1];

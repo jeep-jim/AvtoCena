@@ -247,7 +247,7 @@ const allowedExpressions=[...letters.flatMap(c=>["lower('"+c+"')","upper('"+c+"'
  ...[...'0123456789_-'].map(c=>"'"+c+"'")];
 const rest=allowedExpressions.reduce((x,c)=>"replace("+x+","+c+",'')",'id');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
-export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
+export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot,profileOnly=false):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
  const source=ajesQuery({...query,aggregate:'count'},snapshot.calculationIndex);
@@ -377,7 +377,29 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Build the annual selector only after both spelling and text are complete.
  // Verify each independent aggregate weight before its own grouped pass.
- const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
+
+ // Profile predicate costs with count-only statements. No listings, corrected
+ // totals or personal fields can be emitted in this mode.
+ if(profileOnly){
+  const signs=[...punctuation].filter(c=>c!==' '&&c!=='_'&&c!=='-').map(c=>"'"+c+"'");
+  const residue=(x:string)=>"replace(hex(trim("+remove(x,[...allowedExpressions,...signs])+")),upper('2B'),'')";
+  const grade="ifnull(grade,'')",letters="upper(ifnull(grade,''))";
+  const unusual=(x:string)=>'length('+residue(x)+')>0';
+  const risk=()=>textRisk(codeSet(fallback),codeSet(textCodes));
+  const addProfile=(name:string,predicate:string|(()=>string))=>add(name,()=>notNegative()+' and ('+(typeof predicate==='string'?predicate:predicate())+')',[],()=>0);
+  addProfile('safeMarks',unusual(fields));
+  addProfile('modelShape',unusual('concat(marka_name,model_name)'));
+  addProfile('gradeChars',unusual(grade));
+  addProfile('gradeEntities',"hex("+grade+") like '%26%23%'");
+  addProfile('gradeSemi',"hex("+grade+") like '%3B%'");
+  addProfile('gradeNonASCII',"length("+remove(residue(grade),["upper('3B')","upper('22')","upper('27')","upper('3C')","upper('3E')","upper('5C')","upper('24')","upper('0D')","upper('0A')","upper('09')"])+")>0");
+  addProfile('modelCase',"hex(upper(marka_name))<>hex(marka_name) or hex(upper(model_name))<>hex(model_name) or hex(model_name) like '%2020%'");
+  addProfile('truckTokens',has(title,['BUS','MOTORCYCLE','MOTORBIKE','SCOOTER','MOPED','QUADBIKE','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY'],['CANBUS']));
+  addProfile('driveText',()=>codeSet(fallback)+' and '+has(title,['WD','4X4','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD']));
+  addProfile('driveCode',()=>codeSet(textCodes));
+  addProfile('joint',()=>'('+unusual(fields)+') and '+risk());
+ }
+ const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"].includes(key)?2:key==='invalid'?3:4):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
@@ -391,7 +413,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    }catch(error){failed=true;throw error;}
   },
   finish:()=>{
-   need(!failed&&all!==undefined&&lanes.every(l=>complete.has(l.key))&&result>=0&&result<=all!,'incomplete');
+   need(!profileOnly&&!failed&&all!==undefined&&lanes.every(l=>complete.has(l.key))&&result>=0&&result<=all!,'incomplete');
    return result;
   },
  });
