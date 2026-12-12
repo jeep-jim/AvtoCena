@@ -108,3 +108,20 @@ test('a truncated middle page must not generate a false last link',()=>{
  assert.equal(cache.navigation(key,epoch,request,{page:1,tag:'j1',visible:24,after:undefined,
   pageSize:24,cursorKey:'query',nextCursor:'j1.2.0.2.'+key+'.-'}),undefined);
 });
+
+test('the complete ordinary LIST alone proves a total and a direct last link, never an isolated or empty tail',()=>{
+ const {page}=fixture(0);
+ const cache=createJapanAwdCoverage(()=>undefined,()=>at);
+ const add=(n:number,raw:number,accepted:number)=>{
+  const batch=page(n,raw,accepted);
+  cache.observe(key,epoch,'site','order',{...batch,matches:batch.matches.map(m=>({...m,offerId:'offer-'+m.id}))});
+ };
+ const get=()=>cache.get(key,epoch,request);
+ add(3,10,7);assert.equal(get(),null);
+ add(1,48,31);assert.equal(get(),null);
+ add(2,48,27);assert.equal(get()?.total,65);
+ const last=cache.navigation(key,epoch,request,{cursorKey:'same',tag:'j1',pageSize:24,page:1,
+  after:undefined,visible:24,nextCursor:'wrong-query'});
+ assert.equal(last,undefined);
+ add(3,0,0);add(1,48,31);add(2,48,27);assert.equal(get(),null);
+});

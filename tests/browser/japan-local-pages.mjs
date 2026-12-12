@@ -42,7 +42,7 @@ const bundle=await build({
    resolveDir:process.cwd(),contents:{
     link:"import React from 'react'; export default function Link({prefetch,...props}){return React.createElement('a',props);}",
     dealer:"export const useDealerBrowsing=()=>null;",
-    load:"export class JapanCatalogRefreshRequired extends Error{}; export const loadMoreCatalog=()=>{throw Error('unexpected append')};export const loadMoreGreenCorner=loadMoreCatalog;",
+    load:"export class JapanCatalogRefreshRequired extends Error{}; export const loadMoreCatalog=async(q,p,c)=>{const a=window.fixture.append;if(!a||c!==a.cursor||p!==a.page||q.drive!=='awd')throw Error('unexpected append');return a};export const loadMoreGreenCorner=loadMoreCatalog;",
    }[path],
   }));
  }}],
@@ -54,7 +54,9 @@ try{
   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
   page.setDefaultTimeout(5000);
   const unexpected=[],errors=[];
-  let fixture=first;
+  let fixture={...first,append:{page:2,ids:Array.from({length:24},(_,i)=>String(i+24)),cards:'second page',
+   total,cursor:cursor(2),nextCursor:cursor(3),hasMore:true,
+   japanNavigation:{...navigation,cursors:{...cursors,3:cursor(3)}}}};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
@@ -92,6 +94,14 @@ try{
   assert.ok(labels.length<=5,'only known cursor destinations may be linked');
   assert.ok(await page.locator('nav.ac-pagination').getByText('…',{exact:true}).count()>0);
   assert.equal(await link('Предыдущая страница').count(),0);
+
+  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
+  await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+  assert.equal(await number(2).getAttribute('aria-current'),'page');
+  assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),String(total));
+  await checkLink(number(3),3);
+  await checkLink(number(last),last);
+  await checkLink(link('Предыдущая страница'),1);
 
   // Follow the real anchor into a fresh render, without prior batches.
   fixture=tail;

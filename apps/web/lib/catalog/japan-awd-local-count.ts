@@ -84,14 +84,16 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   const state=series.get(key);
   if(!state||state.epoch!==epoch||!validHash(requestHash))return null;
   const scalar=peek(state.source);
-  if(!scalar||scalar.stale||scalar.partial||scalar.upperBound||!Number.isSafeInteger(scalar.total)||scalar.total<0
-    ||!fresh(Date.parse(scalar.observedAt),time))return null;
-  const n=scalar.total;
-  // A fully consumed last batch needs the ordinary, confirmed empty page.
-  // Neither a full first batch nor COUNT authorises an inferred LIST ending.
-  const last=Math.floor(n/width)+1;
-  if(state.pages.size!==last)return null;
-  const at=new Date(Math.min(state.first,Date.parse(scalar.observedAt))).toISOString();
+  // Use the LIST reader's own end condition, never the length of the
+  // visible cards. A nonempty short final source window is terminal only
+  // with all preceding full windows verified below. An empty response
+  // needs independent confirmation. Any conflicting saved count vetoes it.
+  const last=state.pages.size,tail=state.pages.get(last);
+  if(!tail||tail.size===width||(!scalar&&tail.size===0))return null;
+  const n=(last-1)*width+tail.size;
+  if(scalar&&(scalar.stale||scalar.partial||scalar.upperBound||scalar.total!==n||
+    !fresh(Date.parse(scalar.observedAt),time)))return null;
+  const at=new Date(scalar?Math.min(state.first,Date.parse(scalar.observedAt)):state.first).toISOString();
   // Only current observations qualify. Evicting actual car objects is
   // independent of retiring the compact page version used here.
   for(const part of state.pages.values())if(!part.current())return null;
@@ -115,7 +117,7 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   if(seen.size!==n||total>n||!fresh(Date.parse(at),now()))return null;
   const sourceQueryHash=createHash('sha256').update(state.source).digest('hex');
   state.ready={total,stale:false,observedAt:at,upperBound:false,countProof:{
-   version:1,kind:'japan-admitted-census',predicateVersion:'japan-local-awd-v1',
+   version:1,kind:'japan-admitted-census',predicateVersion:'japan-local-list-v2',
    requestedQueryHash:requestHash,queryHash:hash([key,state.order,sourceQueryHash]),evidenceEpoch:epoch,
    sourceQueryHash,coverageHash:digest.digest('hex'),complete:true,sourceObservedAt:at,
    sourceCompletedAt:new Date(time).toISOString(),sourceTotal:n,sourceDistinctTotal:seen.size,

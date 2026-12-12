@@ -171,7 +171,7 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
       if (!mounted.current || activeKey.current !== key) return;
       if(retry&&"incomplete" in result&&result.incomplete&&!result.ids.length)throw Error("incomplete_empty_retry");
       setBatches(current => [...(retry?current.slice(0,-1):current), {incomplete:"incomplete" in result&&Boolean(result.incomplete),cursor:retry?last.cursor:nextCursor??undefined, nextCursor:"nextCursor" in result && typeof result.nextCursor === "string" ? result.nextCursor : "nextCursor" in result && result.nextCursor === null ? null : undefined, page: result.page, cards: result.cards, count: result.ids.length,
-        japanNavigation:continuousJapanGrid&&"japanNavigation" in result?result.japanNavigation:undefined,
+        japanNavigation:continuousJapanGrid&&"japanNavigation" in result?result.japanNavigation as JapanNavigation|undefined:undefined,
         hasMore:"hasMore" in result && typeof result.hasMore === "boolean" ? result.hasMore : undefined}]);
       setTotal(result.total);
       if(query.market==='japan'&&'countSummary' in result)setCountSummary(current=>latestAjesCountSummary(current,result.countSummary as AjesCountSummary|null|undefined));

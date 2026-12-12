@@ -355,13 +355,13 @@ test('Japan AWD counts a fully covered local selection before slicing, preservin
 });
 
 test('Japan links jump straight to the real filtered tail and back without replaying earlier pages',async()=>{
- for(const awd of [true,false]){
+ for(const [awd,hasSavedCount] of [[true,true],[true,false],[false,true],[false,false]]){
   const f=fixture(),at=new Date().toISOString();
   const records=Array.from({length:245},(_,i)=>({id:'lot'+i,finalPriceJpy:100000,currency:'JPY',
    drive:i%3===0?'fwd':'awd'}));
   const expected=records.filter(row=>!awd||row.drive==='awd').map(row=>'ajes-stats-'+row.id);
   const reads:number[]=[];
-  f.hooks.scalar={total:records.length,observedAt:at};
+  if(hasSavedCount)f.hooks.scalar={total:records.length,observedAt:at};
   f.hooks.source=async q=>{
    const page=q.page||1,items=records.slice((page-1)*48,page*48);
    reads.push(page);
