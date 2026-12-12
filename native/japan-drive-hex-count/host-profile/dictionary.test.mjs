@@ -228,3 +228,14 @@ test('paired AJ text failures preserve the column but never include the actual v
   assert.throws(()=>p.finish(),/incomplete/);
  }
 });
+
+test('long AJ grades are evaluated intact up to the native drive-text limit',()=>{
+ const p=pending(1);
+ p.accept('chassis',[group(1,'HONDA','RE3')]);
+ for(const k of ['invalid','width','invalid11','invalid1','spellingWeight','annualWeight'])p.accept(k,[scalar(0)]);
+ p.accept('textWeight',[scalar(1)]);
+ p.accept('text',[group(1,'HONDA','CR-V','E'.repeat(180)+' X & Y 4WD','RE3',null,'Sold')]);
+ assert.equal(p.finish(),14);
+ const invalid=pending(1);invalid.accept('textWeight',[scalar(1)]);
+ assert.throws(()=>invalid.accept('text',[group(1,'HONDA','CR-V','X'.repeat(4097),'RE3',null,'Sold')]),/long_grade/);
+});

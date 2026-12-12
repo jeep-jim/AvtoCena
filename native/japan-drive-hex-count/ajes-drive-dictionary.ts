@@ -1,6 +1,6 @@
 import {ajesLot,ajesQuery,ajesText,type AjesQuery} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-query';
 import {applyAjesLotAdmission,type AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
-import {resolveJapanDrive,japanDriveGroups} from '/__verified_japan_release__/apps/web/lib/catalog/japan-drive';
+import {resolveJapanDrive,japanDriveGroups,JAPAN_DRIVE_TEXT_LIMIT} from '/__verified_japan_release__/apps/web/lib/catalog/japan-drive';
 import {catalogChassisSelections} from '/__verified_japan_release__/apps/web/lib/catalog/catalog-filter-query';
 import {catalogVehicleExcluded} from '/__verified_japan_release__/apps/web/lib/catalog/inventory-admission';
 import {token,normalizeCalculationFactValue,type CalculationIndex} from '/__verified_japan_release__/apps/web/lib/encyclopedia/calculation-index';
@@ -43,7 +43,7 @@ const stride=250;
 const plus=(a:number,b:number)=>{const n=a+b;need(Number.isSafeInteger(n),'overflow');return n;};
 const hex=(s:string)=>Buffer.from(s,'utf8').toString('hex').toUpperCase();
 const upperName=(s:string)=>s.toUpperCase().replace(/\s+/g,'');
-const maxLength:Record<string,number>={ID:64,MARKA_NAME:13,MODEL_NAME:29,GRADE:150,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80};
+const maxLength:Record<string,number>={ID:64,MARKA_NAME:13,MODEL_NAME:29,GRADE:JAPAN_DRIVE_TEXT_LIMIT,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80};
 type Group=Record<string,unknown>;
 const cols=(fields:readonly string[])=>fields.flatMap(field=>{
  const name=field.toLowerCase();return maxLength[field]?['hex('+name+')',name]:[name];
@@ -169,8 +169,11 @@ const fields="concat(marka_name,model_name,ifnull(grade,''))";
 const title="upper(concat(marka_name,' ',model_name,' ',ifnull(grade,'')))";
 // The nonordinary lane alone evaluates controls, encoded entities,
  // non-ASCII and out-of-alphabet spellings at their native year.
-const punctuation=" -_./()+:,";
-const ordinary=(keys:string[])=>[0,1,2].every(i=>keys[i]==='-'||/^[a-z0-9 _./()+:,\-]*$/i.test(Buffer.from(keys[i],'hex').toString('latin1')));
+// A literal ampersand is safe. All decodable entities require a
+// semicolon, which remains outside this set with every control byte.
+const punctuation=" -_./()+:,&*?=!#%[]@~|";
+const ordinary=(keys:string[])=>[0,1,2].every(i=>keys[i]==='-'||Buffer.from(keys[i],'hex').every(
+ c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c))));
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
