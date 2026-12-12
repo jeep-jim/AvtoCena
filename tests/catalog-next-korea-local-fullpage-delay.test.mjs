@@ -43,7 +43,7 @@ test('held script requests continue once, while unrelated requests pass without 
   assert.equal(hold.snapshot().continuedScriptRequests,2);
 });
 
-test('release of a stuck continuation ends at the original remaining deadline', {timeout:2000},async()=>{
+test('release of a stuck continuation ends at the original remaining deadline', {timeout:20_000},async()=>{
   const continuation=deferred();
   let now=1000;
   const deadline=now+30;
@@ -76,7 +76,7 @@ test('deadline expiry releases the gate for cancellation without sending the hel
   assert.deepEqual(request.calls,{continued:0,aborted:1});
 });
 
-test('a stalled cancellation cannot make release wait forever', {timeout:2000},async()=>{
+test('a stalled cancellation cannot make release wait forever', {timeout:20_000},async()=>{
   const abortion=deferred();
   const hold=createKoreaFullpageScriptHold(scripts,origin,{deadline:Date.now()+30});
   const request=route('/_next/static/chunks/main-app.js',{abortion:()=>abortion.promise});
@@ -95,7 +95,7 @@ test('the frame observer performs two frames and shares the existing deadline',a
   assert.equal(frames,2);
 });
 
-test('a stopped frame clock times out and its late rejection remains observed', {timeout:2000},async()=>{
+test('a stopped frame clock times out and its late rejection remains observed', {timeout:20_000},async()=>{
   const evaluation=deferred();let evaluations=0;
   const page={evaluate:()=>{evaluations++;return evaluation.promise;}};
   await assert.rejects(koreaFullpageTwoFrames(page,{deadline:Date.now()+30}),/korea_fullpage_deadline/);

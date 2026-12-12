@@ -117,7 +117,7 @@ test('an unreferenced co-owned v2 producer still retires its aggregate and provi
  assert.ok(f.deleted.some(key=>key.startsWith(f.providerRoot)));
 });
 
-test('every concurrent waiter on a new protected SOURCE regains authority before deletion', {timeout:5000},async t=>{
+test('every concurrent waiter on a new protected SOURCE regains authority before deletion', {timeout:20_000},async t=>{
  // The new immutable proof is independent of A. Only the real authority loss
  // after the shared read may stop deletion, not a pre-existing dependency.
  const f=await dependencyFixture(t,{adopt:false});

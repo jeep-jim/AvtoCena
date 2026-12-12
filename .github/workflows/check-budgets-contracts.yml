@@ -1,0 +1,50 @@
+name: Check twenty second minimum for short market test timeouts
+on:
+  push:
+    branches: [ci/market-test-budgets-20261213]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/market-test-budgets-20261213'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Inventory short node test limits, separated from application deadlines
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import ts from 'typescript';
+          let files=0,limits=0;
+          for (const file of fs.readdirSync('tests').filter(f=>/^catalog-.*\.test\.mjs$/.test(f))) {
+            const raw=fs.readFileSync('tests/'+file,'utf8');files++;
+            if(!raw.includes('timeout')) continue;
+            const source=ts.createSourceFile(file,raw,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
+            function visit(n){
+              if(ts.isPropertyAssignment(n)&&['timeout','timeoutMs'].includes(n.name.getText(source))&&ts.isNumericLiteral(n.initializer)){
+                const ms=Number(n.initializer.text);
+                if(ms>0 && ms<20000){
+                  const call=n.parent.parent;
+                  const kind=ts.isCallExpression(call)?call.expression.getText(source):'other';
+                  const label=/^[A-Za-z0-9_$.]+$/.test(kind)?kind:'other';
+                  console.log('BUDGET',file,source.getLineAndCharacterOfPosition(n.getStart(source)).line+1,ms,label);
+                  limits++;
+                }
+              }
+              ts.forEachChild(n,visit);
+            }
+            visit(source);
+          }
+          console.log('CHECKED',files,limits);
+          JS
+      - name: Exercise all adjusted test cases without modifying production request limits
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-source-dependency-gc.test.mjs tests/catalog-next-europe-generation-gc.test.mjs tests/catalog-next-uae-gc-work-pool.test.mjs tests/catalog-next-uae-generation-gc.test.mjs tests/catalog-next-georgia-parallel-source.test.mjs tests/catalog-next-korea-failed-source-gc.test.mjs tests/catalog-next-korea-local-fullpage-delay.test.mjs tests/catalog-next-korea-generation-gc.test.mjs tests/catalog-next-georgia-complete-source-entry.test.mjs tests/catalog-next-korea-gc-work-pool.test.mjs tests/catalog-next-korea-abandoned-generation-gc.test.mjs tests/catalog-next-europe-gc-work-pool.test.mjs tests/catalog-next-release-ssh.test.mjs tests/catalog-next-china-reg-retention-resume.test.mjs
