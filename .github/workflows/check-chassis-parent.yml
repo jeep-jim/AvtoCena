@@ -1,4 +1,4 @@
-name: Confirm prior application and prepared catalog before a Japan release
+name: Confirm application version and retained market values · verifyBeforeInstall
 on:
   push:
     branches: [ci/chassis-parent-checks-20261212]
