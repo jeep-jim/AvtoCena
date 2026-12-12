@@ -126,7 +126,8 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
   const hostPlan = () => ({...plan,runtimeSha:servingRuntimeSha});
   const checkFreight = async reference => {
     if (reference.runtimeSha !== UAE_FREIGHT_PRICING && !isManagementPreparationRuntime(reference.runtimeSha)) return;
-    const {verifyUaePublishedLogistics} = await import('./uae-local-live.mjs');
+    const {verifyUaePublishedLogistics} = await import('./uae-local-live.mjs')
+      .catch(() => { throw Error('uae_cycle_freight_import'); });
     report.publicLogistics = await verifyUaePublishedLogistics({...pair(reference),pricingRuntimeSha:reference.runtimeSha,
       pricingAsOf:reference.pricingAsOf,ledger:report.logistics});
     need(['verified','no_eligible_card'].includes(report.publicLogistics?.status),'public_freight');

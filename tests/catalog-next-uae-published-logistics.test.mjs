@@ -47,6 +47,7 @@ function fixture({override,redirect='http',zero=false}={}) {
       '<summary>'+row('car',1000000)+'</summary>'+row('logistics',freight)+row('rf-delivery',destination===city?delivery:0)+
       '</details></div></div></main>',destination));
   };
+  f.fetcher=fetcher;
   f.run=extra=>verifyUaePublishedLogistics({pricingRuntimeSha,generationId,manifestSha256,pricingAsOf,ledger,fetcher,...extra});
   return f;
 }
@@ -127,4 +128,54 @@ test('reject wrong city ledgers, altered visible amounts, duplicate freight and 
     (s,c)=>c===port?s.replace('data-offer-price-rub="','data-offer-price-rub="1'):s]){
     const f=fixture();f.changeMarkup=change;await assert.rejects(f.run(),/uae_local_live_/);
   }
+});
+
+const management='a10b2aed9dc8f2c60e80c7004515a24b66ed441d';
+test('only the first management search gets cold-read time, both city checks and the unpinned search remain mandatory',async t=>{
+  const delays=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{delays.push(ms);return new AbortController().signal;});
+  const f=fixture(),result=await f.run({pricingRuntimeSha:management,ledger:undefined});
+  assert.equal(result.status,'verified');assert.equal(result.checkedCities,2);
+  assert.equal(result.pricingRuntimeSha,management);
+  assert.equal(f.requested.length,5);
+  assert.deepEqual(delays,[150000,90000,30000,30000,30000,30000]);
+  f.headers['x-avtocena-uae-generation']='gen_uae_100_1';
+  await assert.rejects(f.run({pricingRuntimeSha:management}),/uae_local_live_generation_headers/);
+  assert.equal(f.requested.length,6);
+});
+
+test('freight probe reports only observed deadlines and the failing stage, with no second request',async t=>{
+  const timers=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const timer=new AbortController();timers.push(timer);return timer.signal;
+  });
+  for(const [step,phase] of [[1,'search'],[2,'city'],[3,'port']]){
+    for(const reason of ['fetch','timeout','deadline','body']){
+      const f=fixture({redirect:false});let calls=0; timers.length=0;
+      const fail=async(url,options)=>{
+        calls++;
+        if(calls!==step)return f.fetcher(url,options);
+        if(reason==='timeout')timers.at(-1).abort();
+        if(reason==='deadline')timers[0].abort();
+        if(reason==='body'){
+          const stream=new ReadableStream({start(controller){controller.error(Error('secret'));}});
+          return new Response(stream,{headers:{...f.headers,'content-type':step===1?'application/json':'text/html'}});
+        }
+        throw Error('uae_local_live_secret');
+      };
+      await assert.rejects(f.run({pricingRuntimeSha:management,fetcher:fail}),
+        {message:'uae_local_live_freight_'+phase+'_'+reason});
+      assert.equal(calls,step);
+    }
+  }
+});
+
+test('invalid search JSON and malformed public URLs cannot leak data through the diagnostic code',async()=>{
+  const f=fixture();
+  await assert.rejects(f.run({pricingRuntimeSha:management,fetcher:async()=>
+    new Response('secret',{headers:{...f.headers,'content-type':'application/json'}})}),
+    {message:'uae_local_live_freight_search_json'});
+  f.changeLocation=()=> 'https://[private';
+  await assert.rejects(f.run({pricingRuntimeSha:management}),{message:'uae_local_live_freight_city_failed'});
+  assert.equal(f.requested.length,2);
 });

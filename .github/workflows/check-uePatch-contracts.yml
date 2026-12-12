@@ -1,0 +1,25 @@
+name: Exercise restored and cold Emirates data publication
+on:
+  push:
+    branches: [ci/uae-publication-deadlines-20261213]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/uae-publication-deadlines-20261213'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify public freight, installation, resume and fail-closed data acceptance
+        run: |
+          python3 -I -B tests/catalog-next-uae-data-host.test.py
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-*.test.mjs

@@ -217,6 +217,50 @@ class UaeDataHostTests(unittest.TestCase):
         self.assertEqual((self.root/'accepted.json').read_bytes(),before)
         self.assertFalse((self.root/'generations'/plan['generation']['generationId']).exists())
 
+    def test_cold_search_deadline_and_redacted_failures_never_repeat_reads(self):
+        self.assertEqual(host.GENERATION_SEARCH,'/api/catalog/search?market=uae&page=1&pageSize=1')
+        for endpoint,phase,limit in [(host.GENERATION_SEARCH,'generation',90),('/api/health','health',60)]:
+            for failure,reason in [(TimeoutError('private'),'timeout'),(ConnectionError('private'),'transport'),
+                                   (host.http.client.IncompleteRead(b'private'),'transport'),(None,'json')]:
+                with patch.object(host.http.client,'HTTPConnection') as make:
+                    connection = make.return_value
+                    connection.getresponse.side_effect = failure
+                    response = connection.getresponse.return_value
+                    response.status = 200
+                    response.read.return_value = b'private'
+                    with self.assertRaisesRegex(RuntimeError,'^uae_host_'+phase+'_'+reason+'$'):
+                        host.http_json(3000,endpoint)
+                    make.assert_called_once_with('127.0.0.1',3000,timeout=limit)
+                    connection.request.assert_called_once()
+                    self.assertEqual(connection.request.call_args.args,('GET',endpoint))
+                    connection.close.assert_called_once()
+
+    def test_rolled_back_generation_reopens_only_the_exact_plan_and_runtime(self):
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        old={'generationId':'gen_uae_100_1','manifestSha256':'c'*64}
+        plan,payloads=self.plan(previous=self.accepted(old),bootstrap=False)
+        first=self.prepare(plan,payloads)
+        first.publish();first.rollback();first.close()
+        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        changed=self.session()
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):
+            changed.init(dict(plan,runtimeSha=self.runtime['release']))
+        changed.close()
+        self.assertEqual(host.read_pointer()[0]['current'],old)
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        resumed=self.session()
+        result=resumed.init(plan)
+        self.assertTrue(result['ready'])
+        self.assertEqual(result['remainingUploadBytes'],0)
+        resumed.publish()
+        target=plan['generation']
+        body={'ok':True,'total':1,'preparedUae':target}
+        headers={'x-avtocena-uae-generation':target['generationId'],'x-avtocena-uae-manifest':target['manifestSha256']}
+        with patch.object(host,'http_json',return_value=(body,headers)) as read:
+            params={'runtimeSha':plan['runtimeSha'],'generation':target,'nonce':plan['nonce']}
+            self.assertTrue(resumed.verify_reference(params)['verified'])
+            read.assert_called_once_with(self.runtime['port'],host.GENERATION_SEARCH)
+
     def test_atomic_publication_preserves_rollback_and_rejects_late_pointer_change(self):
         old={'generationId':'gen_uae_100_1','manifestSha256':'c'*64}
         previous=self.accepted(old)
@@ -240,6 +284,68 @@ class UaeDataHostTests(unittest.TestCase):
         self.assertEqual((self.root/'accepted.json').read_bytes(),before)
         malformed=copy.deepcopy(plan);malformed['generation']['generationId']='gen_china_101_1'
         with self.assertRaisesRegex(RuntimeError,'reference'):host.validate_plan(malformed)
+
+    def test_interrupted_stage_can_follow_only_the_reviewed_identity_to_national_transition(self):
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        previous,_=self.old_generation(100)
+        plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
+        session=self.session();session.init(plan)
+        self.upload(session,'FX_RECEIPT.json',payloads['FX_RECEIPT.json'])
+        self.upload(session,'details.sqlite',payloads['details.sqlite'][:64])
+        stage=session.staging;journal=session.journal;session.close()
+        before=journal.read_bytes();pointer=(self.root/'accepted.json').read_bytes()
+        next_plan=dict(plan,runtimeSha=host.JAPAN_NATIONAL_RUNTIME)
+        def refuse(value,reason='journal_changed'):
+            check=self.session()
+            try:
+                with self.assertRaisesRegex(RuntimeError,reason):check.init(value)
+            finally:check.close()
+            self.assertEqual(journal.read_bytes(),before)
+            self.assertEqual((self.root/'accepted.json').read_bytes(),pointer)
+            self.assertEqual((stage/'details.sqlite').read_bytes(),payloads['details.sqlite'][:64])
+        refuse(next_plan,'runtime_changed')
+        self.runtime['release']='c'*40
+        refuse(dict(next_plan,runtimeSha=self.runtime['release']))
+        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        altered=copy.deepcopy(next_plan)
+        next(file for file in altered['files'] if file['name']=='details.sqlite')['sha256']='a'*64
+        refuse(altered)
+        refuse(dict(next_plan,previousPointerSha256='b'*64),'pointer_changed')
+        original=json.loads(before)
+        for changed in [dict(original,status='rolled_back'),dict(original,kind='foreign'),
+                        dict(original,plan=dict(plan,runtimeSha='d'*40)),dict(original,plan=dict(plan,nonce='a'*32)),
+                        dict(original,previous=None)]:
+            before=host.encoded(changed);journal.write_bytes(before)
+            refuse(next_plan)
+        journal.write_bytes(host.encoded(original))
+        resumed=self.session();ready=resumed.init(next_plan)
+        self.assertEqual(ready['received'],{'FX_RECEIPT.json':len(payloads['FX_RECEIPT.json'])})
+        self.assertEqual(json.loads(journal.read_bytes())['plan'],next_plan)
+        self.assertFalse((stage/'details.sqlite').exists())
+        for name,raw in payloads.items():
+            if name!='FX_RECEIPT.json' and raw:self.upload(resumed,name,raw)
+        resumed.finish();resumed.publish()
+        self.assertEqual(host.read_pointer()[0]['current'],plan['generation'])
+        self.assertEqual(host.read_pointer()[0]['rollback'],previous)
+
+    def test_prepared_generation_follows_reviewed_release_but_bootstrap_and_reverse_are_refused(self):
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        bootstrap,raw=self.plan(99);initial=self.prepare(bootstrap,raw);initial.close()
+        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        check=self.session()
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):
+            check.init(dict(bootstrap,runtimeSha=self.runtime['release']))
+        check.close()
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        previous,_=self.old_generation(100)
+        plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
+        session=self.prepare(plan,payloads);session.close()
+        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        ready=self.session();self.assertTrue(ready.init(dict(plan,runtimeSha=self.runtime['release']))['ready'])
+        ready.close()
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):self.session().init(plan)
+        self.assertEqual(host.read_pointer()[0]['current'],previous)
 
     def test_interrupted_partial_upload_and_prepared_generation_resume_exact_saved_bytes(self):
         plan,payloads=self.plan();first=self.session();first.init(plan)
