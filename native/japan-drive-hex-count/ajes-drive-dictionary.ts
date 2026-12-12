@@ -283,7 +283,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Verify eligibility and partition weights first. Refuse unsupported
  // expressions before fetching any multi-page chassis dictionaries.
- const rank=(key:string)=>key==='total'?0:key==='codes'?1:key==='invalid'?2:key.endsWith('Weight')?3:4;
+ const rank=(key:string)=>key==='total'?0:key==='invalid'?1:key==='codes'?2:key.endsWith('Weight')?3:4;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   lanes:Object.freeze(lanes),get sourceTotal(){return all;},
