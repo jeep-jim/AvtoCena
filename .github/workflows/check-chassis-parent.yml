@@ -1,0 +1,44 @@
+name: Confirm prior application and prepared catalog before a Japan release
+on:
+  push:
+    branches: [ci/chassis-parent-checks-20261212]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Read the installed version and two recorded prepared-market checks
+        run: |
+          python3 -I -B - <<'PY'
+          import http.client, hashlib, datetime, json, re
+          paths={"health":"/api/health","Yaris":"/api/catalog/search?market=europe&make=Toyota&model=Yaris+Cross&yearFrom=2026&yearTo=2026&city=%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%B2%D0%BE%D1%81%D1%82%D0%BE%D0%BA&page=1&pageSize=48","Fiat":"/api/catalog/search?market=europe&make=Fiat&model=500X&yearFrom=2023&yearTo=2023&mileageFrom=99000&mileageTo=99000&page=1&pageSize=24"}
+          for label,path in paths.items():
+              c=http.client.HTTPSConnection('avtocena.com',timeout=40)
+              c.request('GET',path,headers={'Accept':'application/json','Cache-Control':'no-cache'})
+              r=c.getresponse()
+              assert r.status==200,r.status
+              b=r.read(4*1024*1024)
+              data=json.loads(b)
+              assert data['ok'] is True
+              result=dict(at=datetime.datetime.now(datetime.timezone.utc).isoformat(),case=label,status=r.status,sha256=hashlib.sha256(b).hexdigest())
+              if label=='health':
+                  assert data.get('releaseSha')=='acb8861739661b24cd4134d060091f9f2ee80191'
+                  assert data.get('calculationVersion')=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
+                  result.update(release=data['releaseSha'],calculation=data['calculationVersion'])
+              else:
+                  generation=r.getheader('x-avtocena-europe-generation')
+                  assert re.fullmatch('gen_europe_[a-zA-Z0-9_]+',generation or '')
+                  assert type(data.get('total')) is int and isinstance(data.get('items'),list)
+                  rows=data['items']
+                  assert len(rows)<=data['total']
+                  result.update(generation=generation,total=data['total'],pageLength=len(rows))
+                  if label=='Yaris':
+                      assert rows and all(i.get('make')=='Toyota' and i.get('year')==2026 and 'YARIS' in i.get('model','').upper() for i in rows)
+                      selected=[i for i in rows if i.get('id') in ["055be2faa31ceb527c5b1adc","ce838e07d08dde310aeef400","a9f9b2275f8f66a1cc5a3d1c","7bdb7f2b63fd60351c1d80dd"]]
+                      result.update(retainedSamples=len(selected),confirmedPower=sum(i.get('powerHp')==131 for i in selected),cityMatches=sum(i.get('deliveryCity')=='Владивосток' for i in selected))
+                  else:
+                      assert all(i.get('make')=='Fiat' and i.get('year')==2023 for i in rows)
+              print('PARENT_READ',json.dumps(result))
+          PY
