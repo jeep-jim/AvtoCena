@@ -131,16 +131,33 @@ def backend():
     need(len(set(matches)) == 1 and 3000 <= int(matches[0]) <= 3010, 'backend')
     return int(matches[0])
 
+# The first request against a new cut opens both SQLite files, verifies
+# their hashes and checks integrity. Only repeat the read, never publication.
 def http_json(port, target):
-    connection = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
-    try:
-        connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
-        response = connection.getresponse()
-        raw = response.read(4 * 1024 ** 2 + 1)
-        need(response.status == 200 and len(raw) <= 4 * 1024 ** 2, 'http')
-        return json.loads(raw), dict((key.lower(),value) for key,value in response.getheaders())
-    finally:
-        connection.close()
+    health = target == '/api/health'
+    area = 'health' if health else 'search'
+    for attempt,timeout in enumerate((60,30) if health else (120,60)):
+        connection = http.client.HTTPConnection('127.0.0.1',port,timeout=timeout)
+        try:
+            connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
+            response = connection.getresponse()
+            if response.status != 200:
+                if attempt == 0 and response.status in (502,503,504):
+                    continue
+                need(False,area + '_status_' + str(response.status))
+            raw = response.read(4 * 1024 ** 2 + 1)
+            need(len(raw) <= 4 * 1024 ** 2,area + '_size')
+            try:
+                value = json.loads(raw)
+            except (ValueError,UnicodeError):
+                need(False,area + '_json')
+            need(isinstance(value,dict),area + '_json')
+            return value, dict((key.lower(),value) for key,value in response.getheaders())
+        except (TimeoutError,ConnectionError,http.client.IncompleteRead) as error:
+            if attempt:
+                need(False,area + ('_timeout' if isinstance(error,TimeoutError) else '_transport'))
+        finally:
+            connection.close()
 
 class DockerConnection(http.client.HTTPConnection):
     def connect(self):
@@ -156,6 +173,10 @@ def docker_get(target):
         raw = response.read(8 * 1024 ** 2 + 1)
         need(response.status == 200 and len(raw) <= 8 * 1024 ** 2, 'docker_read')
         return json.loads(raw)
+    except TimeoutError:
+        need(False,'docker_timeout')
+    except (OSError,http.client.HTTPException):
+        need(False,'docker_transport')
     finally:
         connection.close()
 
@@ -598,12 +619,28 @@ class Session:
             self.runtime_lock = None
         return {'closed':True}
 
+def failure_code(error, method):
+    # Do not emit raw exceptions, host paths, response bodies or request data.
+    if type(error) is RuntimeError and re.fullmatch(r'europe_host_[a-z0-9_]+',str(error)):
+        return str(error)
+    if method not in ('init','resume','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'):
+        method = 'protocol'
+    if isinstance(error,TimeoutError): reason = 'timeout'
+    elif isinstance(error,sqlite3.Error): reason = 'sqlite'
+    elif isinstance(error,http.client.HTTPException): reason = 'http'
+    elif isinstance(error,(ValueError,UnicodeError)): reason = 'decode'
+    elif isinstance(error,OSError): reason = 'io'
+    else: reason = 'failed'
+    return 'europe_host_' + method + '_' + reason
+
 def main():
     session = Session()
     print(json.dumps({'version':1,'kind':'europe-host-ready-v1'}),flush=True)
     sequence = 0
+    method = None
     try:
         for raw in sys.stdin.buffer:
+            method = None
             need(len(raw) <= 1024 ** 2,'input_size')
             request = json.loads(raw)
             need(set(request) == {'id','method','params'} and request['id'] == sequence + 1,'protocol')
@@ -615,9 +652,7 @@ def main():
             if method == 'close':
                 return
     except BaseException as error:
-        code = str(error)
-        if not re.fullmatch(r'europe_host_[a-z0-9_]+',code):
-            code = 'europe_host_failed'
+        code = failure_code(error, method)
         print(json.dumps({'id':sequence,'ok':False,'error':code}),flush=True)
         raise SystemExit(1)
     finally:

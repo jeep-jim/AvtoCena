@@ -99,9 +99,11 @@ async function installGeneration({session,reference,paths,previous,plan,nonce,bo
     for (const descriptor of files) if (stage.received?.[descriptor.name] !== descriptor.bytes)
       await session.upload(descriptor.name,paths[descriptor.name],descriptor,{assertAuthority,onProgress});
     await assertAuthority();
+    onProgress({phase:'europe_host_finish',generationId:reference.generationId});
     const prepared = await session.call('finish'); need(prepared.verified === true && samePair(prepared.generation,reference),'host_prepared');
   }
   await assertAuthority();
+  onProgress({phase:'europe_host_publish',generationId:reference.generationId});
   const published = await session.call('publish'); need(samePair(published.generation,reference),'host_publication');
   return published;
 }
@@ -125,7 +127,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createEuropeRegStorage({environment});
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
-  let servingRuntimeSha = plan.runtimeSha;
+  let servingRuntimeSha = plan.runtimeSha,pendingActive = false;
   const hostPlan = () => ({...plan,runtimeSha:servingRuntimeSha});
   try {
     await storage.assertPrivateBucket();
@@ -166,6 +168,8 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       }
       session = await hostSession(root,temporary,environment);
       let observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
+      log({phase:'europe_host_recovery_observed',generationId:observed.pointer?.current?.generationId,
+        candidateGenerationId:intent.value.candidate.generationId});
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
         need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const recovery = europeStageRecovery({intent:intent.value,accepted,servingRuntimeShas,servingRuntimeSha});
@@ -178,9 +182,20 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
         pointerPublished = true;
         observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       }
+      pendingActive = samePair(observed.pointer?.current,intent.value.candidate);
+      need(pendingActive && samePair(observed.pointer.rollback,intent.value.previous.value?.current),'pending_host_state');
+      await assertAuthority();
+      log({phase:'europe_host_verify_reference',generationId:intent.value.candidate.generationId});
+      // Keep the heartbeat free during cold HTTP verification. No writes
+      // happen here. Reconcile rechecks lease, intent and predecessor under
+      // the serialized state manager before it can accept this exact proof.
+      const verification = await session.call('verify_reference',{runtimeSha:servingRuntimeSha,
+        generation:pair(intent.value.candidate),nonce:intent.value.nonce});
+      await assertAuthority();
+      need(verification.runtimeSha === servingRuntimeSha && verification.nonce === intent.value.nonce
+        && verification.pointerSha256 === observed.pointerSha256,'verification_binding');
       const resolved = await run(() => state.reconcile({lease,intent,readPublished:async () => observed.pointer,
-        verifyPublished:async ({reference}) => session.call('verify_reference',{
-          runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
+        verifyPublished:async () => verification}));
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
       report.reconciled = true;
@@ -223,6 +238,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       if (bootstrap) {
         report.completed = true; report.status = 'prepared_for_code_release'; return report;
       }
+      log({phase:'europe_host_verify',generationId:prepared.reference.generationId});
       const verification = await session.call('verify');
       const committed = await run(() => state.commit({lease,intent,verification}));
       accepted = committed.accepted; intent = committed.intent; remoteCommitted = true;
@@ -237,6 +253,8 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
     return report;
   } catch (error) {
     report.status = 'failed'; report.errorCode = safe(error);
+    if (['init','resume','upload','finish','publish','observe','verify','verify_reference','rollback','close'].includes(error.hostMethod))
+      report.hostMethod = error.hostMethod;
     const storageDiagnostic = safeEuropeStorageDiagnostic(error?.storageDiagnostic);
     const immutableDiagnostic = safeEuropeImmutableDiagnostic(error?.immutableDiagnostic);
     if (storageDiagnostic) report.storageDiagnostic = storageDiagnostic;
@@ -253,6 +271,11 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
         }
       } catch { report.reconciliationRequired = true; }
     }
+    // A remote exception closes the SSH session. The pointer might already
+    // be active when publication or verification loses its acknowledgement.
+    // Keep the original intent for guarded recovery by the next cycle.
+    if (!remoteCommitted && !report.rolledBack && (pointerPublished || pendingActive || error.hostMethod === 'publish'))
+      report.reconciliationRequired = true;
     error.report = report; throw error;
   } finally {
     if (session) try { await session.close(); } catch { report.hostSessionClosed = false; }

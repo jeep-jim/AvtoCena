@@ -9,7 +9,8 @@ import {uaeLocalLiveAcceptancePassed} from './uae-local-code-browser.mjs';
 
 const ORIGIN='https://avtocena.com',CITY='Новокузнецк',MAX_BYTES=4*1024**2;
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
-const need=(value,code)=>{if(!value)throw Error('uae_local_live_'+code);};
+class UaeLiveCheckError extends Error {}
+const need=(value,code)=>{if(!value)throw new UaeLiveCheckError('uae_local_live_'+code);};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const digits=value=>String(value).replace(/[^0-9]/g,'');
 const ERROR_CODES=new Set(['binding','oracle_size','oracle','search','items','generation_headers','budget','origin','http',
@@ -129,16 +130,39 @@ async function freightDetail(get,car,city,generationId,freight,domestic) {
 /** Bounded aggregate evidence only, no card identifiers or raw responses.
  * The first search deliberately omits preparedCut: a retained rollback can
  * also answer pinned queries. Bind the public rates to the active manifest. */
-export async function verifyUaePublishedLogistics({generationId,manifestSha256,pricingRuntimeSha,pricingAsOf,
-  ledger,fetcher=globalThis.fetch}) {
+export async function verifyUaePublishedLogistics(options) {
+  let phase='input';
+  try {return await checkPublishedLogistics(options,next=>{phase=next;});}
+  catch(error){
+    if(error instanceof UaeLiveCheckError)throw error;
+    // Do not forward parser errors, URL fragments, card identities or response data.
+    need(false,'freight_'+phase+'_failed');
+  }
+}
+async function checkPublishedLogistics({generationId,manifestSha256,pricingRuntimeSha,pricingAsOf,
+  ledger,fetcher=globalThis.fetch},mark) {
   if(pricingRuntimeSha!==FREIGHT_WORKER&&!isManagementPreparationRuntime(pricingRuntimeSha))return null;
   const target=checkedUaeLocalTarget({generationId,manifestSha256});
-  const signal=AbortSignal.timeout(90000);
+  // The first unpinned search opens the new immutable SQLite files and
+  // checks them. Give only this read another minute. Keep the same 13 GETs
+  // maximum, detail deadlines and a single deadline for the entire probe.
+  const signal=AbortSignal.timeout(150000);
   let requests=0;
   async function get(url,html=false) {
     need(++requests<=13&&url.origin===ORIGIN,'budget');
-    const response=await fetcher(url,{method:'GET',cache:'no-store',credentials:'omit',redirect:'manual',
-      signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])});
+    const phase=!html?'search':url.searchParams.get('city')===PORT?'port':'city';
+    mark(phase);
+    const deadline=AbortSignal.timeout(html?30000:90000);
+    const request=AbortSignal.any([signal,deadline]);
+    const read=async (operation,step)=>{
+      try {return await operation();}
+      catch(error){
+        if(error instanceof UaeLiveCheckError)throw error;
+        need(false,'freight_'+phase+'_'+(signal.aborted?'deadline':deadline.aborted?'timeout':step));
+      }
+    };
+    const response=await read(()=>fetcher(url,{method:'GET',cache:'no-store',credentials:'omit',redirect:'manual',
+      signal:request}),'fetch');
     need(!response.redirected&&(!response.url||response.url===url.href),'origin');
     if(html&&[307,308].includes(response.status)){
       const location=response.headers.get('location');await response.body?.cancel();
@@ -148,12 +172,16 @@ export async function verifyUaePublishedLogistics({generationId,manifestSha256,p
     if(!html)need(response.headers.get('x-avtocena-uae-generation')===generationId
       &&response.headers.get('x-avtocena-uae-manifest')===manifestSha256,'generation_headers');
     const chunks=[];let size=0;
-    for await(const chunk of response.body){size+=chunk.byteLength;need(size<=MAX_BYTES,'response_size');chunks.push(chunk);}
+    await read(async()=>{
+      for await(const chunk of response.body){size+=chunk.byteLength;need(size<=MAX_BYTES,'response_size');chunks.push(chunk);}
+    },'body');
     need(size>0,'response_size');return {body:Buffer.concat(chunks,size).toString('utf8')};
   }
   const query=new URLSearchParams({market:'uae',city:CITY,page:'1',pageSize:'24',hasPrice:'yes',includeRates:'1'});
   const response=await get(new URL('/api/catalog/search?'+query,ORIGIN));
-  const first=checkedUaeLiveSearch(JSON.parse(response.body),target,{allowEmpty:true,allowZeroPriced:true});
+  let data;
+  try {data=JSON.parse(response.body);} catch {need(false,'freight_search_json');}
+  const first=checkedUaeLiveSearch(data,target,{allowEmpty:true,allowZeroPriced:true});
   need(first.page===1&&first.items.length===Math.min(24,first.total)
     &&first.items.every(car=>Number.isSafeInteger(car.totalRub)&&car.totalRub>0),'priced_detail');
   const [usd,...duplicates]=first.rates?.filter(rate=>rate.currency==='USD')||[];
@@ -175,7 +203,9 @@ export async function verifyUaePublishedLogistics({generationId,manifestSha256,p
       &&quote?.status==='estimated'&&quote.city===CITY&&quote.origin===PORT
       &&Number.isSafeInteger(quote.amountRub)&&quote.amountRub>0,'city_index');
     const custom=customFreight(car),freight=custom?car.transportToBorderRub:logisticsRub;
+    mark('city');
     if(!await freightDetail(get,car,CITY,generationId,freight,quote.amountRub))continue;
+    mark('port');
     if(!await freightDetail(get,car,PORT,generationId,freight,0))continue;
     return {...result,status:'verified',checkedCities:2,tariffVerified:!custom,customTransport:custom,requests};
   }

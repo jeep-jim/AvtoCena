@@ -8595,6 +8595,22 @@ CHINA_PRODUCER_VERSIONS = {
 }
 
 
+def china_code_image_pricing_matches(plan, image, previous):
+    # accepted_predecessor already authenticated the host receipt and every
+    # retained data reference. The image still proves the original comparison.
+    if plan.get('runtimeSha') != JAPAN_NATIONAL_RUNTIME:
+        return image.get('pricingRuntimeSha') == plan['pricingRuntimeSha']
+    retained = JAPAN_NATIONAL_RETAINED_SERVING_PLAN
+    return (code_update(plan) and plan.get('market') == 'china' and japan_national_release_binding_ready()
+            and japan_national_identity(plan) and japan_national_plan(image)
+            and previous.get('runtimeSha') == JAPAN_NATIONAL_RETAINED_RUNTIME
+            and previous.get('imageId') == JAPAN_NATIONAL_RETAINED_IMAGE
+            and previous.get('pricingRuntimeSha') == plan.get('pricingRuntimeSha')
+            and plan.get('pricingRuntimeSha') in (retained['pricingRuntimeSha'], JAPAN_NATIONAL_RETAINED_RUNTIME)
+            and image.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
+            and image.get('pricingRuntimeTree') == retained['pricingRuntimeTree'])
+
+
 def china_generation_environment(plan, previous, mounted, candidate, retained):
     """Called only after authenticating the accepted host receipt and mounted files."""
     env = dict(retained)
@@ -8602,6 +8618,19 @@ def china_generation_environment(plan, previous, mounted, candidate, retained):
     if old == new:
         need(candidate['calculationVersion'] == mounted.get('calculationVersion') ==
              env.get('AVTOCENA_BUILD_CALCULATION_VERSION'), 'data_only_calculation_version')
+        if code_update(plan) and plan.get('runtimeSha') == JAPAN_NATIONAL_RUNTIME and old == JAPAN_NATIONAL_RETAINED_RUNTIME:
+            index = candidate.get('queryIndex')
+            binding = index.get('binding') if isinstance(index, dict) else None
+            need(candidate == mounted and isinstance(binding, dict) and
+                 candidate.get('runtimeSha') == env.get('CATALOG_CHINA_LOCAL_RUNTIME_SHA') == old and
+                 candidate.get('market') == binding.get('market') == 'china' and
+                 candidate.get('generationId') == binding.get('generationId') == plan['generationId'] and
+                 candidate['calculationVersion'] == binding.get('calculationVersion') == CHINA_PRODUCER_VERSIONS[old] and
+                 candidate.get('pricingReceiptSha256') == binding.get('pricingReceiptSha256') and
+                 isinstance(binding.get('pricingReceiptSha256'), str) and
+                 re.fullmatch(r'[a-f0-9]{64}', binding['pricingReceiptSha256']), 'data_only_calculation_version')
+            need(binding.get('encyclopediaSha256') ==
+                 '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c', 'data_only_encyclopedia')
         return env
     # An existing image can only adopt its own reviewed preparation checkout.
     need(generation_update(plan) and plan.get('market') == 'china' and
@@ -11568,7 +11597,8 @@ class Host:
             required_code_files = checked_japan_stability_image_files(image.get('runtimeFiles'), japan_observed_timing(self.plan),
                                                                       self.plan.get('retainedRuntime'), self.plan.get('countAcceptance'))
         need(image.get('version') == 1 and image.get('kind') == 'china-runtime-image-v1' and image.get('market') == 'china' and
-             all(image.get(key) == self.plan[key] for key in ('runtimeSha', 'pricingRuntimeSha', 'runtimeTree',
+             china_code_image_pricing_matches(self.plan, image, previous) and
+             all(image.get(key) == self.plan[key] for key in ('runtimeSha', 'runtimeTree',
                                                             'runtimeDiffSha256', 'retainedRuntime', 'imageId')) and
              image.get('bytes') == new_files['image.tar']['bytes'] and image.get('sha256') == new_files['image.tar']['sha256'] and
              image.get('platform') == 'linux/amd64' and image.get('archiveRoundTripVerified') is True and

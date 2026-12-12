@@ -391,6 +391,60 @@ class EuropeDataHostTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'retire_pointer_changed'):session.retire({'generation':old,'pointerSha256':'a'*64})
         self.assertEqual({file.name:file.read_bytes() for file in folder.iterdir()},before)
 
+    def test_interrupted_verification_retries_only_the_get_and_never_republishes(self):
+        current,_=self.old_generation(100)
+        plan,files=self.plan(101,previous=self.accepted(current),bootstrap=False)
+        install=self.prepare(plan,files);install.publish();install.close()
+        before=(self.root/'accepted.json').read_bytes()
+        target=plan['generation'];params={key:plan[key] for key in ('generation','nonce','runtimeSha')}
+        headers=[('x-avtocena-europe-generation',target['generationId']),('x-avtocena-europe-manifest',target['manifestSha256'])]
+        response=types.SimpleNamespace(status=200,getheaders=lambda:headers,
+            read=lambda limit:host.encoded({'ok':True,'total':108985,'preparedEurope':target}))
+        with patch.object(host.http.client,'HTTPConnection') as connect, patch.object(host,'atomic_json') as save:
+            call=connect.return_value;call.getresponse.side_effect=[TimeoutError('private'),response]
+            verified=self.session().verify_reference(params)
+            self.assertTrue(verified['verified']);self.assertEqual(verified['generationId'],target['generationId'])
+            self.assertEqual([item.kwargs['timeout'] for item in connect.call_args_list],[120,60])
+            self.assertEqual([item.args for item in call.request.call_args_list],
+                [('GET','/api/catalog/search?market=europe&page=1&pageSize=1')]*2)
+            self.assertEqual(call.close.call_count,2);save.assert_not_called()
+        self.assertEqual((self.root/'accepted.json').read_bytes(),before)
+        with patch.object(host.http.client,'HTTPConnection') as connect:
+            def switched():
+                self.accepted(current)
+                return response
+            replies=iter([None,True])
+            def cold():
+                if next(replies) is None:raise ConnectionResetError()
+                return switched()
+            connect.return_value.getresponse.side_effect=cold
+            with self.assertRaisesRegex(RuntimeError,'verification_changed'):self.session().verify_reference(params)
+            self.assertEqual(connect.call_count,2)
+
+    def test_host_surfaces_bounded_timeout_without_exception_text_or_unknown_target(self):
+        target={'generationId':'gen_europe_100_1','manifestSha256':'c'*64}
+        previous=self.accepted(target)
+        params={'runtimeSha':self.runtime['release'],'generation':target,'nonce':'e'*32}
+        request=host.encoded({'id':1,'method':'verify_reference','params':params})
+        output=io.StringIO()
+        with patch.object(host.http.client,'HTTPConnection') as connect, patch.object(host.sys,'stdout',output), \
+                patch.object(host.sys,'stdin',types.SimpleNamespace(buffer=io.BytesIO(request))):
+            connect.return_value.getresponse.side_effect=TimeoutError('/private/do-not-log')
+            with self.assertRaises(SystemExit):host.main()
+        failure=json.loads(output.getvalue().splitlines()[-1])
+        self.assertEqual(failure,{'id':1,'ok':False,'error':'europe_host_search_timeout'})
+        self.assertEqual(connect.call_count,2);self.assertEqual(host.read_pointer()[1],previous)
+        self.assertEqual(host.failure_code(sqlite3.OperationalError('private'),'finish'),'europe_host_finish_sqlite')
+        self.assertEqual(host.failure_code(OSError('private'),'publish'),'europe_host_publish_io')
+        self.assertEqual(host.failure_code(ValueError('private'),'private'),'europe_host_protocol_decode')
+
+    def test_permanent_or_invalid_response_is_not_retried(self):
+        for status,body,code in [(404,b'private','status_404'),(200,b'private','json'),(200,b'[]','json')]:
+            with patch.object(host.http.client,'HTTPConnection') as connect:
+                connect.return_value.getresponse.return_value=types.SimpleNamespace(status=status,read=lambda limit:body)
+                with self.assertRaisesRegex(RuntimeError,'europe_host_health_'+code):host.http_json(3000,'/api/health')
+                self.assertEqual(connect.call_count,1)
+
     def test_verification_requires_runtime_and_response_generation_headers_and_never_writes_pointer(self):
         target={'generationId':'gen_europe_100_1','manifestSha256':'c'*64};pointer_sha=self.accepted(target)
         body={'ok':True,'total':1,'preparedEurope':target}
