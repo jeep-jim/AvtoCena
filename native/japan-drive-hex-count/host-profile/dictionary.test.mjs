@@ -144,21 +144,21 @@ test('source mismatch, invalid membership and genuine zero remain distinct',()=>
  assert.equal(empty.finish(),0);
 });
 
-test('the short ID completeness check preserves every excluded byte',()=>{
+test('the byte guard agrees with native IDs for all bytes and the full width',()=>{
  const sql=makePlan().lanes.find(l=>l.key==='invalid').sql(1);
- assert.match(sql,/id is null or length\(id\)=0 or length\(id\)>20 or length\(/);
- const part=sql.split('length(id)>20 or length(')[1].split(')>0')[0];
- const chars=Array.from(part.matchAll(/,'(.)',''\)/g),m=>m[1]);
- assert.equal(chars.length,64);
- assert.equal(chars.reduce((s,c)=>"replace("+s+",'"+c+"','')",'id'),part);
- assert.ok(part.length<1500);
+ const pattern=sql.match(/length\(id\)>64 or hex\(id\) not regexp '([^']+)'/)[1];
+ assert.ok(pattern.length<100);
+ const check=new RegExp(pattern);
  for(let i=0;i<256;i++){
-   const c=String.fromCharCode(i);
-   const rest=chars.reduce((s,x)=>s.split(x).join(''),'X'+c+'_');
-   assert.equal(rest==='',/^[A-Za-z0-9_-]$/.test(c));
+  const expected=/^[A-Za-z0-9_-]$/.test(String.fromCharCode(i));
+  const bytes=Buffer.from([0x52,i,0x32]).toString('hex');
+  assert.equal(check.test(bytes.toUpperCase()),expected);
+  assert.equal(check.test(bytes),expected);
  }
+ assert.equal(check.test(''),false);
+ assert.equal(check.test('41'.repeat(64)),true);
+ assert.equal(check.test('41'.repeat(20)+'D0AF'),false);
 });
-
 test('the eligibility guard precedes the expensive group keys',()=>{
  const p=makePlan();
  assert.deepEqual(p.lanes.slice(0,3).map(x=>x.key),['total','invalid','codes']);

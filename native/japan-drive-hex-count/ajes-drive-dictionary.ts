@@ -18,8 +18,8 @@ import type {CurrencyRateSnapshot} from '/__verified_japan_release__/apps/web/li
  *   R = actual year/index minus T's reference year without the index
  *   E = final edited admission minus unedited admission
  * Therefore even an edited, overweight text match contributes exactly once.
- * No regular expressions, aliases, packed data, session variables or user SQL
- * are submitted to the source. All matching expressions run locally.
+ * No aliases, packed data, session variables or user SQL
+ * are submitted to the source. Drive and admission decisions run locally.
  */
 export const AJES_DRIVE_DICTIONARY_VERSION='japan-awd-dictionaries-v1';
 export type AjesDriveDictionaryLane={
@@ -43,7 +43,7 @@ const stride=250;
 const plus=(a:number,b:number)=>{const n=a+b;need(Number.isSafeInteger(n),'overflow');return n;};
 const hex=(s:string)=>Buffer.from(s,'utf8').toString('hex').toUpperCase();
 const upperName=(s:string)=>s.toUpperCase().replace(/\s+/g,'');
-const maxLength:Record<string,number>={ID:20,MARKA_NAME:13,MODEL_NAME:29,GRADE:150,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80};
+const maxLength:Record<string,number>={ID:64,MARKA_NAME:13,MODEL_NAME:29,GRADE:150,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80};
 type Group=Record<string,unknown>;
 const cols=(fields:readonly string[])=>fields.flatMap(field=>{
  const name=field.toLowerCase();return maxLength[field]?['hex('+name+')',name]:[name];
@@ -190,13 +190,11 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Stats IDs are 1..20 ASCII letters, digits, '_' or '-'. MySQL REPLACE
-// is byte-sensitive even for a case-insensitive collation. Removing only
-// individual allowed characters leaves every noncanonical byte intact.
-// Keep this independent completeness check small enough for the AJ gateway.
-const idRemainder=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-']
- .reduce((value,ch)=>"replace("+value+",'"+ch+"','')",'id');
-const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+' or length('+idRemainder+')>0)';
+// Match the same ASCII alphabet and width as ajesLot. HEX is a
+// byte-by-byte test with no letter literals from the actual ID, so
+// provider case handling cannot change the allowed identifier set.
+const idHexAlphabet='^(3[0-9]|[46][1-9A-Fa-f]|[57][0-9Aa]|5[Ff]|2[Dd])+$';
+const identityAnomaly="(id is null or length(id)=0 or length(id)>"+maxLength.ID+" or hex(id) not regexp '"+idHexAlphabet+"')";
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
