@@ -21,13 +21,13 @@ export type AjesPublicEvidenceSnapshot=Readonly<{editorial:CatalogEditorialIndex
 export async function readAjesPublicEvidenceSnapshot():Promise<AjesPublicEvidenceSnapshot>{
  return Object.freeze({editorial:await readCatalogEditorial(),calculationIndex:readCalculationIndex()});
 }
-export async function readAjesPublic(query:AjesQuery,options:{editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void;onStage?:(stage:AjesPipelineStage)=>unknown}={}){
+export async function readAjesPublic(query:AjesQuery,options:{onListIds?:(ids:string[],current:()=>boolean)=>void;editorial?:boolean;evidenceSnapshot?:AjesPublicEvidenceSnapshot;measure?:(stage:string,ms:number)=>void;onStage?:(stage:AjesPipelineStage)=>unknown}={}){
  const mark=(stage:AjesPipelineStage)=>{try{observeAjesPipeline(options.onStage,stage);}catch{}};
  mark('source_read');
  query=await cappedAjesQuery(query);
  const ip=(await headers()).get('x-real-ip')||'';
  const sourceStart=performance.now();
- const result=await ajesClient.read(query,ip).catch(error=>{
+ const result=await ajesClient.read(query,ip,options.onListIds).catch(error=>{
   // Fixed local error codes only: never log visitor IPs, SQL, URLs or supplier bodies.
   const allowed=new Set(['client_ip_missing','not_configured','invalid_response','visitor_restricted','request_failed','request_timeout','connect_timeout','response_too_large','empty_response','identity_mismatch','quota_invalid','quota_exhausted','quota_busy','local_busy','query_too_large']);
   const reason=error instanceof AjesUnavailable&&allowed.has(error.reason)?error.reason:'operation_failed';

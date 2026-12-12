@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {stripTypeScriptTypes} from 'node:module';
 import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {readAjesScalarCount} from '../apps/web/lib/catalog/ajes-count-unavailable';
+import {createJapanAwdCoverage} from '../apps/web/lib/catalog/japan-awd-local-count';
 import {createAjesSourceCountSummary,isAjesSourceCountSummary,AJES_SOURCE_COUNT_FRESH_MS,AJES_SOURCE_COUNT_RETAINED_MS,AJES_SOURCE_COUNT_PREDICATE_VERSION} from '../apps/web/lib/catalog/ajes-source-count';
 
 const observedAt='2026-11-28T08:00:00Z',observed=Date.parse(observedAt),now=observed+15*60_000;
@@ -81,6 +82,7 @@ function fixture(){
  const state={queries:[] as any[],zeroCalls:0,enabled:true,revision:'initial',makeDirectoryUnavailable:false,modelDirectoryUnavailable:false,
   source:{total:84,stale:false,observedAt} as any,onRead:null as null|(()=>void)};
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
+ const localAwd=createJapanAwdCoverage(()=>state.source);
  const dependencies={
   normalizeJapanCatalogParams,readAjesScalarCount,
   DetailReadCache:Cache,createHash,cache:(fn:any)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
@@ -101,7 +103,8 @@ function fixture(){
   ajesPowerEvidenceEpoch:hash,AjesCursorRefreshRequired:RefreshRequired,
   ...helpers,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
   cappedAjesQuery:async(q:any)=>q,AjesUnavailable:SourceUnavailable,
-  ajesClient:{read:async(q:any,ip:string)=>{assert.equal(ip,'127.0.0.1');state.queries.push(q);state.onRead?.();if(state.source instanceof Error)throw state.source;return state.source;}},
+  ajesCatalogQuery:(params:any)=>({...params,table:'stats'}),
+  ajesClient:{localAwd,peekScalar:()=>state.source,read:async(q:any,ip:string)=>{assert.equal(ip,'127.0.0.1');state.queries.push(q);state.onRead?.();if(state.source instanceof Error)throw state.source;return state.source;}},
   readAjesCensusCount:async(options:any)=>{
    state.zeroCalls++;assert.equal(options.sourceCount.total,0);assert.equal(sourceScope(options.query),true);
    await options.assertCurrent();
@@ -109,7 +112,7 @@ function fixture(){
   },
  };
  const read=new Function(...Object.keys(dependencies),stripped(upper)+'\nreturn readAjesCountSummary;')(...Object.values(dependencies));
- return {state,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
+ return {state,localAwd,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
 }
 
 test('actual count reader preserves other filter candidate counts using scalar COUNT only',async t=>{
@@ -133,7 +136,7 @@ test('local drive never publishes a positive or retained candidate total, but a 
   state.source={total:600000,stale:false,observedAt};
   assert.equal(await read({drive}),null);
   assert.equal(await read({drive,page:2,after:'next'}),null);
-  assert.equal(state.queries.length,1,'the same scalar is reused, without a market walk');
+  assert.equal(state.queries.length,drive==='awd'?0:1,'AWD uses only cached coverage, other drives reuse one scalar');
   assert.equal(state.zeroCalls,0);
  }
  const stale=fixture();stale.state.source={total:600000,stale:true,observedAt};
@@ -144,6 +147,22 @@ test('local drive never publishes a positive or retained candidate total, but a 
  assert.equal(await zero.read({drive:'awd',fuel:'petrol'}),null,'other source restrictions remain unproven');
  assert.equal(zero.state.zeroCalls,1);
 });
+test('countOnly does not resurrect a rejected AWD zero while a nonempty raw site page is current',async t=>{
+ t.mock.method(Date,'now',()=>now);
+ const {read,state,localAwd}=fixture();
+ const key=helpers.ajesRequestedCountQueryHash({market:'japan',drive:'awd'});
+ const epoch=hash({runtimeSha:'a'.repeat(40),editorialRevision:state.revision,calculationDigest:null});
+ state.source={total:0,stale:false,observedAt};
+ let current=true;
+ localAwd.observe(key,epoch,'saved','list',{page:1,received:1,observedAt,ids:['one'],matches:[],current:()=>current});
+ assert.equal(await read({drive:'awd',city:'Новокузнецк',page:2}),null);
+ assert.equal(state.zeroCalls,0);assert.equal(state.queries.length,0);
+ assert.equal((await read({drive:'awd',yearFrom:2018})).total,0,'another selection has independent evidence');
+ current=false;
+ assert.equal((await read({drive:'awd'})).total,0,'a retired page does not veto a confirmed zero');
+ assert.equal(state.queries.length,0);
+});
+
 test('actual count reader caches fresh scalars across pagination and sort without extending their source date',async t=>{
  let current=now;t.mock.method(Date,'now',()=>current);
  const {state,read}=fixture();
@@ -186,4 +205,3 @@ test('source errors, invalid counts and changed local evidence cannot manufactur
  const disabled=fixture();disabled.state.enabled=false;
  await assert.rejects(disabled.read({}),SourceUnavailable);assert.equal(disabled.state.queries.length,0);
 });
-

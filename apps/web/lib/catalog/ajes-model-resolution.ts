@@ -1,6 +1,6 @@
 import {AjesUnavailable} from './ajes-client';
 import {matchesCatalogModel} from './model-filter';
-import {matchesCatalogDiscoveryModel} from './model-discovery-query';
+import {matchesCatalogDiscoveryFamily,matchesCatalogDiscoveryModel} from './model-discovery-query';
 import {canonicalCatalogBrand} from './brands';
 import type {EncyclopediaIdentityResolver} from './encyclopedia-identity';
 import type {AjesResolvedModels} from './ajes-query';
@@ -90,7 +90,7 @@ async function legacyMazdaSelection(selected:string,models:Array<{model:string}>
 
 /** A names directory is optional for an exact typed list request. Never hide
  * programming errors or source-switch failures, and never infer a zero count. */
-export async function resolveAjesQueryModels<T extends {table?:string;model?:string;make?:string;modelFamilies?:string;resolvedModels?:AjesResolvedModels}>(query:T,read:()=>Promise<{models:Array<{model:string}>;stale?:boolean}>,readIdentity:IdentityReader=readModelIdentity){
+export async function resolveAjesQueryModels<T extends {table?:string;model?:string;make?:string;modelFamilies?:string;resolvedModels?:AjesResolvedModels}>(query:T,read:()=>Promise<{models:Array<{model:string}>;stale?:boolean}>,readIdentity:IdentityReader=readModelIdentity,scope:'search'|'chassis'='search'){
  if(!query.model)return {query,modelDirectoryUnavailable:false};
  try{
   // The existing cached source-directory reader also serves make-free model
@@ -99,7 +99,13 @@ export async function resolveAjesQueryModels<T extends {table?:string;model?:str
   const directory=await read();
   const legacy=await legacyMazdaSelection(query.model,directory.models,query.make||'',readIdentity,directory.stale===true);
   const incomplete=Boolean(directory.stale||legacy.unavailable);
-  const selection=resolveAjesModelSelection(legacy.selected,directory.models,query.make,incomplete);
+  // The chassis picker belongs to a chosen family. A substring match can
+  // legitimately discover FITNESS for FIT in search, but its codes must
+  // never be imported into the FIT picker. Resolve legacy names first.
+  const families=legacy.selected.split('|');
+  const names=scope==='chassis'?directory.models.filter(row=>families.some(name=>
+   matchesCatalogDiscoveryFamily(row.model,name,query.make))):directory.models;
+  const selection=resolveAjesModelSelection(legacy.selected,names,query.make,incomplete);
   const next={...query};delete next.model;delete next.modelFamilies;delete next.resolvedModels;Object.assign(next,selection);
   return {query:next,modelDirectoryUnavailable:incomplete};
  }catch(error){

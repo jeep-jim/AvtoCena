@@ -5,6 +5,20 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {ajesSourceCacheSql} from '../apps/web/lib/catalog/ajes-query';
 
+import {resolveAjesQueryModels} from '../apps/web/lib/catalog/ajes-model-resolution';
+
+test('chassis choices stay within the selected family while general discovery still matches fragments',async()=>{
+ const rows=async()=>({models:['FIT','FIT SHUTTLE','FITNESS','N BOX'].map(model=>({model}))});
+ const input={make:'HONDA',model:'FIT'};
+ const discover=async()=>resolveAjesQueryModels(input,rows);
+ const before=await discover();
+ assert.ok(before.query.model?.split('|').includes('FITNESS'));
+ const picked=await resolveAjesQueryModels(input,rows,undefined,'chassis');
+ assert.equal(picked.query.model,'FIT');
+ assert.equal((picked.query as any).modelFamilies,'FIT');
+ assert.deepEqual(await discover(),before);
+});
+
 const require=createRequire(import.meta.url);
 const fixtureIp='203.0.113.21';
 const fixturePassword='route-only-fixture-password';

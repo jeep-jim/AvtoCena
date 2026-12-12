@@ -1,3 +1,4 @@
+import {createJapanAwdCoverage} from './japan-awd-local-count';
 import {checkedAjesChassisCodes} from './ajes-chassis-protocol';
 import {AjesChassisParseError,parseAjesChassisCodes} from './ajes-chassis-parser';
 import {ajesFailureSlot,inspectAjesHttpFailureResponse,sanitizeAjesResponseValidation,type AjesRequestDiagnostic,type AjesResponseValidation} from './ajes-request-diagnostic';
@@ -93,6 +94,10 @@ export function createAjesClient(deps:Dependencies) {
   // A queued detail may wait for the preceding 45-second read instead of failing
   // at the ordinary five-second queue deadline solely due to serialization.
   const sourceExpiry=(value:any)=>Math.min(Date.parse(value?.observedAt||'')+sourceTtlMs,value?.emptyPageEvidence?Date.parse(value.emptyPageEvidence.countObservedAt||'')+sourceTtlMs:Infinity);
+  // A rejected vehicle still occupies a slot in the source LIST. Remember
+  // its identity only while that very response is resident; never add IDs to
+  // the saved result, request receipt, public DTO or diagnostic.
+  const rawListIds=new WeakMap<object,string[]>();
   const cache=new DetailReadCache<any>({maxEntries:300,maxBytes:8*1024*1024,ttlMs:30*60*1000,expiresAt:sourceExpiry,concurrency:2,groupConcurrency:{detail:1},groupQueueTimeoutMs:{detail:50_000},shouldCache:value=>!value.stale&&!value.partial&&currentDirectory(value)&&(!emptyDirectoryKind(value)||verifiedEmptyDirectory(value))});
   // Stored recovery has its own bounded queue. It must neither occupy supplier
   // admission nor promote a visitor's stale result into the shared fresh cache.
@@ -505,6 +510,7 @@ export function createAjesClient(deps:Dependencies) {
             if(deps.saveEvidence&&Buffer.byteLength(JSON.stringify(evidence))<=64*1024)persist(()=>deps.saveEvidence!(query.table,evidence));
           }
           if(query.kind==='list'){
+            if(result.rejected&&query.pageSize===48)rawListIds.set(items,rows.map(row=>ajesText(row.ID)));
             observeRows(result);
             const accepted=new Set(items.map((lot:any)=>lot.id));
             const sourceEvidenceById=Object.fromEntries(rows.filter(row=>accepted.has(row.ID)).map(row=>[row.ID,{id:row.ID,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))}]));
@@ -643,7 +649,16 @@ export function createAjesClient(deps:Dependencies) {
     await assertEnabled(query.table);
     return fields(saved);
   }
-  return {readSavedSourceFields,read:async(input:unknown,clientIp:string)=>{
+  // The AWD counter can see only fresh scalars already in this reader.
+  // A miss cannot open the network, read storage or reserve provider quota.
+  const peekScalar=(sql:string)=>{
+    const key=ajesSourceCacheSql(sql);
+    return [cache.peekFresh(key),preparedReads.peekFresh(key)].filter(Boolean)
+      .sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
+  };
+  const localAwd=createJapanAwdCoverage(peekScalar);
+  return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string,
+    onWindow?:(ids:string[],current:()=>boolean)=>void)=>{
     const trace=startAjesReadTrace();
     try{
       const value=await read(input,clientIp,undefined,trace);
@@ -651,6 +666,13 @@ export function createAjesClient(deps:Dependencies) {
       const age=Date.now()-Date.parse(value?.observedAt||'');
       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
       const sourceReceipt=finishAjesReadReceipt(trace,value);
+      if(sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'&&value.pageSize===48){
+        // An ordinary read can supersede an older filtered selection even
+        // when this reader did not request a counter. Retain hashes only.
+        const ids=rawListIds.get(value.items)??value.items.map((lot:{id:string})=>lot.id);
+        const current=localAwd.recordVersion(sourceReceipt.queryHash,value.observedAt,sqlHash(JSON.stringify(ids)));
+        if(onWindow&&current())onWindow(ids,current);
+      }
       return {...value,...(sourceReceipt?{sourceReceipt}:{})};
     }catch(error){
       if(!(error instanceof AjesUnavailable))throw error;

@@ -6,14 +6,15 @@ import {stripTypeScriptTypes} from 'node:module';
 import * as errors from '../apps/web/lib/catalog/ajes-error-response';
 import {unavailableAjesCountResult} from '../apps/web/lib/catalog/ajes-count-unavailable';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
-import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery} from '../apps/web/lib/catalog/ajes-query';
+import {AjesInputError,AjesFilterUnavailable,AjesCursorRefreshRequired,ajesCatalogQuery,ajesQuery} from '../apps/web/lib/catalog/ajes-query';
 import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,assertAjesPowerCursorEpoch} from '../apps/web/lib/catalog/ajes-filtered-page';
 import {finishAjesReadReceipt,startAjesReadTrace} from '../apps/web/lib/catalog/ajes-read-receipt';
 import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
 import {normalizeJapanCatalogParams,japanCatalogSearchParams} from '../apps/web/lib/catalog/catalog-filter-query';
 import {japanLocalPowerHp,japanSupplierPower,japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
 import {enrichJapanDrive} from '../apps/web/lib/catalog/japan-drive';
-import {ajesSourceScopeSupportsExactCount} from '../apps/web/lib/catalog/ajes-census';
+import {createJapanAwdCoverage} from '../apps/web/lib/catalog/japan-awd-local-count';
+import {ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount} from '../apps/web/lib/catalog/ajes-census';
 
 const params={market:'japan',page:'1',pageSize:'24',city:'Новокузнецк'};
 const diagnostic=(stage:string,category='unexpected')=>({version:1,kind:'japan-pipeline-failure-v1',stage,category});
@@ -29,10 +30,12 @@ function loadFunction(file:string,start:string,end:string|undefined,bindings:Rec
 // Execute the real catalog, public enrichment and route functions with bounded
 // local adapters. Their control flow is not copied; no supplier or storage IO.
 function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
+ const localAwd=createJapanAwdCoverage(()=>hooks.scalar);
  const calls={snapshot:0,source:0,conversion:0,admission:0,pricing:0,projection:0,count:0};
  const editorial={revision:'fixture',entries:{}};
  const offer={id:'ajes-stats-fixture',market:'japan',powerHp:150};
  const hooks={
+  scalar:undefined as {total:number;observedAt:string}|undefined,
   snapshot:async():Promise<any>=>editorial,
   query:async(key:string)=>({query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),
   selection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
@@ -47,13 +50,17 @@ function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
  const snapshot=async()=>{calls.snapshot++;return {editorial:await hooks.snapshot(),calculationIndex:null};};
  const readPublic=loadFunction('apps/web/lib/catalog/ajes-public.ts','export async function readAjesPublic(', 'export async function getAjesOffer(',{
   ...errors,AjesUnavailable,cappedAjesQuery:async(q:any)=>q,headers:async()=>new Map([['x-real-ip','203.0.113.10']]),
-  ajesClient:{read:async(q:any)=>{calls.source++;return hooks.source(q);}},
+  ajesClient:{read:async(q:any,_ip:string,onList?:(ids:string[],current:()=>boolean)=>void)=>{
+   calls.source++;const result=await hooks.source(q);
+   if(result.pageSize===48)onList?.(result.items.map((lot:any)=>lot.id),()=>true);
+   return result;
+  }},
   convertToRub:async()=>{calls.conversion++;return hooks.conversion();},
   readCatalogEditorial:async()=>editorial,readCalculationIndex:()=>null,
   applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
-  normalizeJapanCatalogParams,
+  normalizeJapanCatalogParams,ajesRequestedCountQueryHash,ajesQuery,ajesClient:{localAwd},
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
   ajesResultFilter,
   parseCatalogSort:()=>[],readAjesPublicEvidenceSnapshot:snapshot,
@@ -321,4 +328,73 @@ test('one complete ordinary Japan response is locally classified before pricing 
  assert.equal(result.reads,1);assert.equal(result.hasMore,false);
  assert.equal(result.sourceScopeComplete,true);assert.equal(result.total,expected.length);
  assert.equal(result.countSummary.total,expected.length);assert.equal(result.countSummary.upperBound,false);
+});
+
+test('Japan AWD counts a fully covered local selection before slicing, preserving the cursor and the same cached result',async()=>{
+ const f=fixture(),at=new Date().toISOString();
+ const records=Array.from({length:64},(_,i)=>({id:'r'+i,finalPriceJpy:100000,currency:'JPY',
+  drive:i%2===0?'awd':'fwd'}));
+ f.hooks.scalar={total:64,observedAt:at};
+ f.hooks.source=async q=>{
+  const page=q.page||1,items=records.slice((page-1)*48,page*48);
+  return {items,received:items.length,page,pageSize:48,stale:false,observedAt:at,sourceReceipt:{outcome:'fresh'}};
+ };
+ f.hooks.admission=row=>({id:'ajes-stats-'+row.id,sourceOfferId:row.id,drive:row.drive,market:'japan',powerHp:150});
+ const selected={...params,drive:'awd'};
+ const get=(q:Record<string,string>)=>f.readPage(q,undefined,{includeCount:false});
+ const first=await get(selected);
+ assert.equal(first.items.length,24);assert.equal(first.total,null);assert.equal(f.calls.source,1);
+ const second=await get({...selected,page:'2',after:first.nextCursor});
+ assert.equal(second.items.length,8);assert.equal(second.total,32);
+ assert.equal(second.countSummary.countProof.sourceDistinctTotal,64);
+ const warm=await get(selected);
+ assert.equal(warm.total,32);assert.equal(warm.countSummary.upperBound,false);
+ assert.equal(warm.nextCursor,first.nextCursor);assert.equal(f.calls.count,0);
+ assert.equal(f.calls.source,3,'each page consumed only the ordinary list batch');
+ assert.equal((await get({...selected,yearFrom:'2021'})).total,null);
+});
+
+test('Japan links jump straight to the real filtered tail and back without replaying earlier pages',async()=>{
+ for(const [awd,hasSavedCount] of [[true,true],[true,false],[false,true],[false,false]]){
+  const f=fixture(),at=new Date().toISOString();
+  const records=Array.from({length:245},(_,i)=>({id:'lot'+i,finalPriceJpy:100000,currency:'JPY',
+   drive:i%3===0?'fwd':'awd'}));
+  const expected=records.filter(row=>!awd||row.drive==='awd').map(row=>'ajes-stats-'+row.id);
+  const reads:number[]=[];
+  if(hasSavedCount)f.hooks.scalar={total:records.length,observedAt:at};
+  f.hooks.source=async q=>{
+   const page=q.page||1,items=records.slice((page-1)*48,page*48);
+   reads.push(page);
+   return {items,received:items.length,page,pageSize:48,stale:false,observedAt:at,sourceReceipt:{outcome:'fresh'}};
+  };
+  f.hooks.admission=row=>({id:'ajes-stats-'+row.id,sourceOfferId:row.id,drive:row.drive,market:'japan',powerHp:150});
+  const selected=awd?{...params,drive:'awd'}:params;
+  const open=(page=1,after?:string)=>f.readPage({...selected,page:String(page),...(after?{after}:{})},undefined,
+   {includeCount:false,shareDriveWindow:!awd});
+  const first=await open();
+  assert.equal(first.total,null);assert.equal(first.japanNavigation,undefined);
+  const all=[...first.items];
+  let active=first;
+  const pages=Math.ceil(expected.length/24);
+  for(let i=2;i<=pages;i++){
+   active=await open(i,active.nextCursor);all.push(...active.items);
+  }
+  assert.deepEqual(all.map(row=>row.id),expected);
+  assert.equal(active.hasMore,false);
+  const warm=await open();
+  assert.equal(warm.total,expected.length);
+  const nav=warm.japanNavigation;
+  assert.equal(nav.pageCount,pages);assert.equal(nav.cursors[2],warm.nextCursor);
+  assert.match(nav.cursors[pages],awd?/^j1\./:/^j4\./);
+  assert.deepEqual(Object.keys(nav.cursors),['2',String(pages)]);
+  reads.length=0;
+  const tail=await open(pages,nav.cursors[pages]);
+  assert.deepEqual(tail.items.map((row:any)=>row.id),expected.slice((pages-1)*24));
+  assert.equal(tail.total,expected.length);assert.equal(tail.hasMore,false);assert.equal(tail.nextCursor,null);
+  assert.ok(reads.length<=2&&reads.every(p=>p>=5),'jump must not read the skipped pages');
+  const previous=await open(pages-1,tail.japanNavigation.cursors[pages-1]);
+  assert.equal(previous.nextCursor,nav.cursors[pages]);
+  assert.deepEqual(previous.items.map((row:any)=>row.id),expected.slice((pages-2)*24,(pages-1)*24));
+  assert.equal(f.calls.count,0);
+ }
 });
