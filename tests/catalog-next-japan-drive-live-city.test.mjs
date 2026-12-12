@@ -1,3 +1,4 @@
+import {JAPAN_NATIONAL_RUNTIME} from '../scripts/catalog-next/japan-national-code-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -19,7 +20,8 @@ function browserState(states){
 test('the legacy default remains Vladivostok while the exact successor explicitly uses Novokuznetsk',()=>{
  assert.equal(japanDriveLiveCity(exact.runtimeSha),owner);
  assert.equal(japanDriveLiveCity(exact.retainedRuntime),legacy);
- for(const runtimeSha of [exact.runtimeSha,exact.retainedRuntime]){
+ assert.equal(japanDriveLiveCity(JAPAN_NATIONAL_RUNTIME),owner);
+ for(const runtimeSha of [JAPAN_NATIONAL_RUNTIME,exact.runtimeSha,exact.retainedRuntime]){
   const expectedCity=japanDriveLiveCity(runtimeSha);
   assert.equal(new URL(japanDriveCatalogUrl('awd',runtimeSha)).searchParams.get('city'),expectedCity);
   assert.equal(japanSharedLinksStoredCityMatches(state(expectedCity),{expectedCity}),true);
@@ -100,7 +102,9 @@ test('an invalid configured city cannot make empty persistence or href city coun
 test('all drive observer card and persistence boundaries receive the runtime-selected city',async()=>{
  const source=await fs.readFile(new URL('../scripts/catalog-next/japan-drive-live.mjs',import.meta.url),'utf8');
  const calls=source.split('\n').filter(line=>/checkedJapanSharedLinksCardHref\(|waitForJapanSharedLinksCityAdoption\(/.test(line));
- assert.equal(calls.filter(line=>line.includes('checkedJapanSharedLinksCardHref(')).length,3);
+ const cards=calls.filter(line=>line.includes('checkedJapanSharedLinksCardHref('));
+ assert.equal(cards.filter(line=>!line.includes('national_tail_identity')).length,3);
+ assert.equal(cards.filter(line=>line.includes('national_tail_identity')).length,1);
  assert.equal(calls.filter(line=>line.includes('waitForJapanSharedLinksCityAdoption(')).length,2);
  for(const line of calls)assert.match(line,/expectedCity:CITY/,line);
  assert.match(source,/CITY=japanDriveLiveCity\(runtimeSha\)/);

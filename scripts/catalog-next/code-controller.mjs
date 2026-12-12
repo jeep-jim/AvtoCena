@@ -1,3 +1,4 @@
+import {isJapanNationalProfile,japanNationalReleaseBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityReleaseBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
 import {isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedReleaseBindingReady,JAPAN_DRIVE_SPEED_RUNTIME} from './japan-drive-speed-code-scope.mjs';
@@ -104,6 +105,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   if(plan.runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha){
     need(isJapanDrivePageFillEuropeProfile(plan),'japan_page_fill_europe_profile');
     need(japanDrivePageFillEuropeReleaseBindingReady(),'japan_page_fill_europe_parent_acceptance_unbound');
+  }
+  if(plan.runtimeSha===JAPAN_NATIONAL_RUNTIME){
+    need(isJapanNationalProfile(plan),'japan_national_profile');
+    need(japanNationalReleaseBindingReady(),'japan_national_parent_acceptance_unbound');
   }
   if(plan.runtimeSha===CATALOG_IDENTITY_RUNTIME){
     need(isCatalogIdentityProfile(plan),'catalog_identity_profile');

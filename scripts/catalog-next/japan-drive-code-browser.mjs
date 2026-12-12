@@ -1,3 +1,4 @@
+import {japanNationalBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {catalogIdentityBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
 import {JAPAN_DRIVE_COMPLETE_MODE} from './japan-drive-complete-binding.mjs';
 import {japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
@@ -68,13 +69,51 @@ export function japanDriveScalarCountReportPassed(report){
   &&report.browserObservations.every((row,i)=>i===2||i===3||japanDriveScalarCountDomPassed(row,count,24))
   &&japanDriveScalarCountDomPassed(report.continuation,count,48);
 }
+
+// Only this pinned runtime emits a redacted national count. Reconcile the
+// count endpoint with both LIST responses, the heading and the real tail.
+// Previous scalar/census and unknown-count profiles keep their own predicates.
+export const japanNationalLive=sha=>sha===JAPAN_NATIONAL_RUNTIME&&japanNationalBindingReady();
+export function nationalSummaryMatches(summary,count){
+ return scalarKeys(summary,['total','observedAt','stale','upperBound'])&&summary.stale===false&&summary.upperBound===false
+  &&summary.total===count?.total&&summary.observedAt===count?.countSummary?.observedAt;
+}
+export function nationalCountPassed(count){
+ if(!scalarKeys(count,['url','httpStatus','mimeCategory','bodySha256','checkedAt','total','countIncomplete','itemRows','countSummary','probes'])
+  ||count.url!==japanDriveScalarCountApiUrl()||count.httpStatus!==200||count.mimeCategory!=='json'||!digest(count.bodySha256)
+  ||!scalarDate(count.checkedAt)||!Number.isSafeInteger(count.total)||count.total<=48||Math.ceil(count.total/24)>1000000
+  ||count.countIncomplete!==false||count.itemRows!==0||!Number.isInteger(count.probes)||count.probes<1||count.probes>12
+  ||!nationalSummaryMatches(count.countSummary,count)||!scalarDate(count.countSummary.observedAt))return false;
+ const age=Date.parse(count.checkedAt)-Date.parse(count.countSummary.observedAt);
+ return age>=0&&age<1800000;
+}
+export function nationalHeadingPassed(row,count,rows){
+ return object(row)&&nationalCountPassed(count)&&row.countStatus==='exact'
+  &&row.marketTotal===String(count.total)&&row.sourceTotal===null&&row.countObservedAt===count.countSummary.observedAt
+  &&row.countProof===null&&row.countQueryHash===null&&row.countLoadedRows===rows&&row.iconRows===rows
+  &&row.lastPage===Math.ceil(count.total/24)&&digest(row.lastCursorSha256)
+  &&typeof row.countLabel==='string'&&row.countLabel.replace(/\s+/gu,' ').trim()===String(count.total).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+}
+function nationalReportPassed(report,binding){
+ const count=report.nationalCount,last=report.lastPageCheck;
+ if(!nationalCountPassed(count)||!scalarDate(report.checkedAt)||Date.parse(report.checkedAt)<Date.parse(count.checkedAt)
+  ||Date.parse(report.checkedAt)-Date.parse(count.countSummary.observedAt)>=1800000
+  ||binding.startedAt&&Date.parse(count.checkedAt)<Date.parse(binding.startedAt)
+  ||report.apiRequests<6+count.probes||!object(last))return false;
+ const remainder=1+(count.total-1)%24;
+ return last.visited===true&&last.noMore===true&&last.rows===remainder&&last.uniqueRows===remainder
+  &&last.disjoint===true&&digest(last.idsSha256)&&nationalHeadingPassed(last,count,remainder)
+  &&last.lastPage===Math.ceil(count.total/24)&&last.lastCursorSha256===report.queries[0].lastCursorSha256
+  &&report.browserObservations.every(row=>row.drive!=='awd'||row.lastCursorSha256===last.lastCursorSha256)
+  &&report.continuation.lastCursorSha256===last.lastCursorSha256&&nationalSummaryMatches(report.continuation.countSummary,count);
+}
 export function japanDrivePageFillLiveRuntime(runtimeSha){
  return japanDrivePageFillBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha
   ||japanDrivePageFillEuropeBindingReady()&&runtimeSha===JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha
   ||europeModelSearchBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_RUNTIME
   ||europeModelSearchSpeedBindingReady()&&runtimeSha===EUROPE_MODEL_SEARCH_SPEED_RUNTIME
   ||catalogRecoveryBindingReady()&&runtimeSha===CATALOG_RECOVERY_RUNTIME
-  ||(catalogIdentityBindingReady()&&runtimeSha===CATALOG_IDENTITY_RUNTIME||japanDriveCompleteBindingReady()&&runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
+  ||(japanNationalBindingReady()&&runtimeSha===JAPAN_NATIONAL_RUNTIME||catalogIdentityBindingReady()&&runtimeSha===CATALOG_IDENTITY_RUNTIME||japanDriveCompleteBindingReady()&&runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&runtimeSha===CATALOG_RAIL_RUNTIME);
 }
 export const japanDriveLiveCity=runtimeSha=>japanDrivePageFillLiveRuntime(runtimeSha)?JAPAN_DRIVE_PAGE_FILL_CITY:JAPAN_DRIVE_CITY;
 export const JAPAN_DRIVE_FIXTURE_FLAGS=Object.freeze(['candidateClassification','sourcePriority','ambiguousUnknown','twoWheelExclusion','manualPriority','noChassis','filterRoundTrip','sharedUrl','city','back']);
@@ -176,13 +215,13 @@ export function japanDrivePageFillTimingsPassed(report,runtimeSha){
    &&(i===0||digest(value.idsSha256));
  });
 }
-export function japanDriveCountContinuationPassed(value,query,scalarCount=null){
+export function japanDriveCountContinuationPassed(value,query,scalarCount=null,national=null){
  return object(value)&&value.drive==='awd'&&value.width===1280&&value.clicked===true
   &&value.firstRows===24&&query?.rows===24&&query.hasMore===true&&value.rows===48&&value.uniqueIds===48
   &&value.firstIdsSha256===query.idsSha256&&digest(value.idsSha256)&&digest(value.apiIdsSha256)
   &&value.retainedPrefix===true&&value.apiPage===2&&value.apiRows===24&&value.nextPage===3
-  &&value.queryPreserved===true&&value.cursorMatched===true&&value.total===null&&value.sourceScopeComplete===true
-  &&(scalarCount?japanDriveScalarCountDomPassed(value,scalarCount,48):value.countLabel===''&&value.sourceTotal===null&&value.marketTotal===null)
+  &&value.queryPreserved===true&&value.cursorMatched===true&&value.total===(national?national.total:null)&&value.sourceScopeComplete===true
+  &&(national?nationalHeadingPassed(value,national,48):scalarCount?japanDriveScalarCountDomPassed(value,scalarCount,48):value.countLabel===''&&value.sourceTotal===null&&value.marketTotal===null)
   &&value.iconRows===48;
 }
 export function japanDriveCountLiveRuntime(runtimeSha){return japanDriveCountBindingReady()&&runtimeSha===JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha
@@ -190,33 +229,35 @@ export function japanDriveCountLiveRuntime(runtimeSha){return japanDriveCountBin
 export function japanDriveLiveAcceptancePassed(report,binding){
  const countFix=japanDriveCountLiveRuntime(binding?.runtimeSha);
  const pageFill=japanDrivePageFillLiveRuntime(binding?.runtimeSha);
- const scalarCount=japanDriveScalarCountLiveRuntime(binding?.runtimeSha);
+ const scalarCount=japanDriveScalarCountLiveRuntime(binding?.runtimeSha),national=japanNationalLive(binding?.runtimeSha);
  try{return object(report)&&report.version===1&&report.kind==='japan-drive-live-v1'&&report.passed===true
   &&report.release===binding.runtimeSha&&report.nonce===binding.nonce&&report.generationManifestSha256===binding.generationManifestSha256
   &&report.oracleSha256===binding.oracleSha256&&digest(report.oracleSha256)&&report.city===japanDriveLiveCity(binding.runtimeSha)&&same(report.viewports,[390,1280])
   &&JAPAN_DRIVE_LIVE_FLAGS.every(k=>report[k]===true)&&Array.isArray(report.queries)&&report.queries.length===2
   &&report.queries.every((row,i)=>row?.drive===['awd','fwd'][i]&&row.url===japanDriveCatalogUrl(row.drive,binding.runtimeSha)&&row.passed===true
    &&Number.isSafeInteger(row.rows)&&row.rows>0&&row.rows<=24&&digest(row.idsSha256)
-   &&(countFix?row.sourceState==='local_drive_selection'&&row.sourceScopeComplete===true&&row.countSummary===null
+   &&(countFix?row.sourceState==='local_drive_selection'&&row.sourceScopeComplete===true&&(national&&i===0?nationalSummaryMatches(row.countSummary,report.nationalCount):row.countSummary===null)
      :row.sourceState==='source_incomplete'&&row.sourceScopeComplete===false)
-   &&typeof row.hasMore==='boolean'&&row.total===null
+   &&typeof row.hasMore==='boolean'&&row.total===(national&&i===0?report.nationalCount.total:null)
    &&(!pageFill||row.rows===24&&row.hasMore===true&&row.sourcePageSize===48&&row.sourceFresh===true
     &&Number.isSafeInteger(row.sourceReads)&&row.sourceReads>=1&&row.sourceReads<=8))
   &&Array.isArray(report.browserObservations)&&report.browserObservations.length===6
   &&report.browserObservations.every((row,i)=>{const drive=i<2||i>=4?'awd':'fwd',query=report.queries[drive==='awd'?0:1];
    return object(row)&&row.label===(i<2?'awd':i<4?'fwd':'back')&&row.width===[390,1280][i%2]&&row.drive===drive
     &&row.rows===query.rows&&row.idsSha256===query.idsSha256
-    &&(scalarCount&&drive==='awd'?japanDriveScalarCountDomPassed(row,report.scalarCount,query.rows)
+    &&(national&&drive==='awd'?nationalHeadingPassed(row,report.nationalCount,query.rows)
+     :scalarCount&&drive==='awd'?japanDriveScalarCountDomPassed(row,report.scalarCount,query.rows)
      :['stale','bounded','source','partial','pending'].includes(row.countStatus)
       &&(!countFix||['partial','pending','stale'].includes(row.countStatus)&&row.countLabel===''&&row.sourceTotal===null&&row.marketTotal===null))
     &&(!countFix||row.iconRows===row.rows);})
-  &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0],scalarCount?report.scalarCount:null))
+  &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0],scalarCount?report.scalarCount:null,national?report.nationalCount:null))
+  &&(!national||nationalReportPassed(report,binding))
   &&(!scalarCount||japanDriveScalarCountReportPassed(report)&&(!binding.startedAt||Date.parse(report.scalarCount.checkedAt)>=Date.parse(binding.startedAt)))
   &&(!pageFill||japanDrivePageFillTimingsPassed(report,binding.runtimeSha))
   &&['productionMutations','directSupplierApiRequests','unexpectedRequests'].every(k=>report[k]===0)
   &&Number.isSafeInteger(report.apiRequests)&&report.apiRequests>=4&&report.apiRequests<=20
   &&Number.isSafeInteger(report.siteRequests)&&report.siteRequests>=report.apiRequests&&report.siteRequests<=240
-  &&Number.isFinite(report.elapsedMs)&&report.elapsedMs>=0&&report.elapsedMs<=180000&&Number.isFinite(Date.parse(report.checkedAt))
+  &&Number.isFinite(report.elapsedMs)&&report.elapsedMs>=0&&report.elapsedMs<=(national?580000:180000)&&Number.isFinite(Date.parse(report.checkedAt))
   &&(!binding.startedAt||Date.parse(report.checkedAt)>=Date.parse(binding.startedAt))
   &&(!binding.finishedAt||Date.parse(report.checkedAt)<=Date.parse(binding.finishedAt));}catch{return false;}
 }

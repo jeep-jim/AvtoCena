@@ -8,6 +8,11 @@ import {JAPAN_DRIVE_COMPLETE_MODE,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,
   isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,
   verifyJapanDriveCompletePricingProjection} from './japan-drive-complete-code-scope.mjs';
 
+import {JAPAN_NATIONAL_MODE,JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
+  JAPAN_NATIONAL_CODE_PATHS,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
+  JAPAN_NATIONAL_PRICING_DIFF,JAPAN_NATIONAL_PRICING_FILES,
+  isJapanNationalProfile,japanNationalReleaseBindingReady,
+  verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
 import {CATALOG_IDENTITY_MODE,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,
   CATALOG_IDENTITY_CODE_PATHS,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,
   CATALOG_IDENTITY_PRICING_DIFF,CATALOG_IDENTITY_PRICING_FILES,
@@ -48,7 +53,16 @@ const identity = {
   pricingDiff:CATALOG_IDENTITY_PRICING_DIFF,pricingFiles:CATALOG_IDENTITY_PRICING_FILES,
   verify:verifyCatalogIdentityPricingProjection,
 };
-const profile = sha => [identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const national = {
+  ready:() => identity.ready() && JAPAN_NATIONAL_MODE === 'japan-national-drive' && japanNationalReleaseBindingReady()
+    && JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime === identity.proof.runtimeSha
+    && identity.matches(JAPAN_NATIONAL_RETAINED_SERVING_PLAN),
+  matches:isJapanNationalProfile,proof:JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
+  files:JAPAN_NATIONAL_CODE_PATHS,retained:JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
+  pricingDiff:JAPAN_NATIONAL_PRICING_DIFF,pricingFiles:JAPAN_NATIONAL_PRICING_FILES,
+  verify:verifyJapanNationalPricingProjection,
+};
+const profile = sha => [national,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -89,6 +103,8 @@ export function selectManagementPreparationPlan(plan,servingPlan,observedRuntime
   const candidate = managementPreparationPlan(plan,servingPlan);
   if (candidate === plan) return plan;
   if (candidate.runtimeSha === observedRuntimeSha) return candidate;
+  if (profile(candidate.runtimeSha) === national && observedRuntimeSha === identity.proof.runtimeSha)
+    return managementPreparationPlan(plan,national.retained);
   if (profile(candidate.runtimeSha) === identity && observedRuntimeSha === knowledge.proof.runtimeSha)
     return managementPreparationPlan(plan,identity.retained);
   return plan;
@@ -114,6 +130,7 @@ export async function checkoutManagementPreparation({git,runnerTemp,plan,serving
   const preparationPlan = managementPreparationPlan(plan,servingPlan);
   if (preparationPlan === plan) return null;
   const plans = [preparationPlan];
+  if (profile(preparationPlan.runtimeSha) === national) plans.push(managementPreparationPlan(plan,national.retained));
   if (profile(preparationPlan.runtimeSha) === identity) plans.push(managementPreparationPlan(plan,identity.retained));
   const directories = [];
   for (const candidate of plans) {
@@ -132,6 +149,7 @@ const acceptedProducer = (reference,historicalSha) => {
   const entry = profile(reference?.runtimeSha);
   return Boolean(entry) && (reference.pricingRuntimeSha === historicalSha
     || reference.pricingRuntimeSha === entry.proof.runtimeSha
+    || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
     || entry === identity && reference.pricingRuntimeSha === knowledge.proof.runtimeSha);
 };
 

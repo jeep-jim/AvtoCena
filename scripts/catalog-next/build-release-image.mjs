@@ -1,3 +1,4 @@
+import {isJapanNationalProfile,JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_PROJECTED_PRICING_PATHS,verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
 import {isCatalogBrandModelProfile} from './catalog-brand-model-code-scope.mjs';
 import {readCatalogBrandModelFixtures} from './catalog-brand-model-code-browser.mjs';
@@ -160,9 +161,11 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // removal checks every before/after blob before admitting explicit exceptions.
   if (georgiaLocalReviewedSource) await verifyGeorgiaLocalPricingProjection({git,plan});
   if (greenLocalReviewedSource) await verifyGreenLocalPricingProjection({git,plan});
+  const nationalReview = europeLocalReviewedSource && isJapanNationalProfile(plan);
+  if(nationalReview) await verifyJapanNationalPricingProjection({git,plan});
   const chassisReview = europeLocalReviewedSource && isCatalogIdentityProfile(plan);
   if(chassisReview) await verifyCatalogIdentityPricingProjection({git,plan});
-  const exceptions = chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
+  const exceptions = nationalReview ? JAPAN_NATIONAL_PROJECTED_PRICING_PATHS : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
@@ -186,7 +189,8 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(chassisReview ? {protectedPathExceptions: [...CATALOG_IDENTITY_PROJECTED_PRICING_PATHS]}
+    ...(nationalReview ? {protectedPathExceptions: [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS]}
+      : chassisReview ? {protectedPathExceptions: [...CATALOG_IDENTITY_PROJECTED_PRICING_PATHS]}
       : georgiaLocalReviewedSource ? {protectedPathExceptions: [...georgiaLocalProtectedExceptions(plan)]}
       : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}
       : privacy ? {protectedPathExceptions: [...PRIVACY_UI_PROTECTED_EXCEPTIONS], privacyUiReviewedSource}
