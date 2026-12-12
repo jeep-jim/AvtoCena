@@ -8585,6 +8585,55 @@ def management_preparation_transition(plan, reference):
         and reference.get('pricingRuntimeSha') in (JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN['pricingRuntimeSha'], JAPAN_DRIVE_COMPLETE_RUNTIME)
 
 
+# CalculationVersion covers git ls-tree -rz --full-tree HEAD, including
+# scripts and committed data (scripts/catalog-calculation-version.mjs).
+# Even a reviewed producer change needs BOTH independently derived digests.
+CHINA_PRODUCER_VERSIONS = {
+    '64c6338e0db23c8999096bceefbf113c0136fe15': 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
+    'a10b2aed9dc8f2c60e80c7004515a24b66ed441d': '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
+    '099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607': '158d5456a30fc2ec77354675999f4db9f877d3ebd4825e25c87c18b3fb30de35',
+}
+
+
+def china_generation_environment(plan, previous, mounted, candidate, retained):
+    """Called only after authenticating the accepted host receipt and mounted files."""
+    env = dict(retained)
+    old, new = previous['pricingRuntimeSha'], plan['pricingRuntimeSha']
+    if old == new:
+        need(candidate['calculationVersion'] == mounted.get('calculationVersion') ==
+             env.get('AVTOCENA_BUILD_CALCULATION_VERSION'), 'data_only_calculation_version')
+        return env
+    # An existing image can only adopt its own reviewed preparation checkout.
+    need(generation_update(plan) and plan.get('market') == 'china' and
+         old in CHINA_PRODUCER_VERSIONS and new in CHINA_PRODUCER_VERSIONS and
+         plan.get('retainedRuntime') == previous['runtimeSha'] == plan['runtimeSha'] == new ==
+         env.get('AVTOCENA_RELEASE_SHA') and plan.get('imageId') == previous['imageId'] and
+         plan['generationId'] != previous['generationId'] and management_preparation_transition(plan, previous),
+         'data_only_producer_transition')
+    need(env.get('AVTOCENA_CALCULATION_VERSION') == CALCULATION and
+         env.get('CATALOG_CHINA_LOCAL_RUNTIME_SHA') == old and
+         env.get('AVTOCENA_BUILD_CALCULATION_VERSION') == CHINA_PRODUCER_VERSIONS[old],
+         'data_only_retained_calculation_version')
+    for manifest, reference, producer in ((mounted, previous, old), (candidate, plan, new)):
+        index = manifest.get('queryIndex')
+        binding = index.get('binding') if isinstance(index, dict) else None
+        need(isinstance(binding, dict) and manifest.get('market') == binding.get('market') == 'china' and
+             manifest.get('runtimeSha') == producer and manifest.get('prepared') is True and
+             manifest.get('generationId') == binding.get('generationId') == reference['generationId'] and
+             manifest.get('calculationVersion') == binding.get('calculationVersion') == CHINA_PRODUCER_VERSIONS[producer] and
+             manifest.get('pricingReceiptSha256') == binding.get('pricingReceiptSha256') and
+             isinstance(binding.get('pricingReceiptSha256'), str) and
+             re.fullmatch(r'[a-f0-9]{64}', binding['pricingReceiptSha256']), 'data_only_calculation_version')
+    index_sha = candidate['queryIndex']['binding'].get('encyclopediaSha256')
+    need(isinstance(index_sha, str) and re.fullmatch(r'[a-f0-9]{64}', index_sha) and
+         index_sha == mounted['queryIndex']['binding'].get('encyclopediaSha256'), 'data_only_encyclopedia')
+    # Only the new container receives these pins. Keep the shared calculation
+    # version, retained container, image, other markets and rollback untouched.
+    env['AVTOCENA_BUILD_CALCULATION_VERSION'] = CHINA_PRODUCER_VERSIONS[new]
+    env['CATALOG_CHINA_LOCAL_RUNTIME_SHA'] = new
+    return env
+
+
 def accepted_predecessor(plan):
     """Authenticate the exact supplied state observation against its retained
     host receipt. Local receipt and mounted-generation checks happen at start."""
@@ -11926,8 +11975,7 @@ class Host:
         need(generation.get('generationId') == self.plan['generationId'] and generation.get('runtimeSha') == self.plan['pricingRuntimeSha'] and
              generation.get('prepared') is True and generation.get('source', {}).get('supplierLatestVerified') is True, 'generation_identity')
         if accepted_update(self.plan):
-            need(generation['calculationVersion'] == previous_generation.get('calculationVersion') ==
-                 env.get('AVTOCENA_BUILD_CALCULATION_VERSION'), 'data_only_calculation_version')
+            env = china_generation_environment(self.plan, previous, previous_generation, generation, env)
             env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256'] = self.plan['generationManifestSha256']
             if code_update(self.plan):
                 # All other environment entries retain their values and order.

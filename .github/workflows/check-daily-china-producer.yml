@@ -1,0 +1,35 @@
+name: Verify China daily producer migration against all three Git trees
+on:
+  push:
+    branches: [ci/verify-china-producer-20261213]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/verify-china-producer-20261213'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify migration, publication and retained data contracts
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-producer-version.test.mjs tests/catalog-next-{management,identity,national}-preparation.test.mjs tests/catalog-next-{daily-entry,daily-controller,daily-release,generation-update-host,release-host,code-release-host}.test.mjs
+      - name: Recompute producer versions from exact revisions
+        run: |
+          set -euo pipefail
+          for revision in 64c6338e0db23c8999096bceefbf113c0136fe15 a10b2aed9dc8f2c60e80c7004515a24b66ed441d 099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607; do
+            GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git "$revision"
+            git worktree add --no-checkout --detach "$RUNNER_TEMP/$revision" "$revision"
+            git show "$revision:scripts/catalog-calculation-version.mjs" > "$RUNNER_TEMP/derive.mjs"
+            digest=$(node "$RUNNER_TEMP/derive.mjs" "$RUNNER_TEMP/$revision")
+            echo "$revision $digest"
+            grep -Fq "'$revision': '$digest'" scripts/catalog-next/release-host.py
+          done
