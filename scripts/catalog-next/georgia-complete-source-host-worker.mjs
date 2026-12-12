@@ -9,14 +9,14 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {createParserSourceStorage,parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {collectCompleteGeorgiaQueueSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
-import {collectAutoPapaQueueProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
+import {collectAutoPapaQueueProviderSource,collectAutoPapaCycleProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
 import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
 import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
 import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia-myauto-source-ssh.mjs';
 import {GEORGIA_HOST_SOURCE_IDS as IDS,GEORGIA_HOST_CAPTURE_MS,validateGeorgiaHostBinding,validateGeorgiaHostComplete,validateGeorgiaHostAutoPapa,
- georgiaHostIsAutoPapa,georgiaHostSourceIds,
+ georgiaHostIsAutoPapa,georgiaHostIsAutoPapaCycle,georgiaHostSourceIds,
  georgiaHostNeed as need,georgiaHostExact as exact,georgiaHostSame as same,georgiaHostHash as hash,georgiaHostDigest as digest,
  georgiaHostProgress,georgiaHostSafeError} from './georgia-complete-source-host-contract.mjs';
 import {GEORGIA_HOST_LEASE_KEY,validateGeorgiaHostCycleLease,createGeorgiaHostCycleLeaseGuard,georgiaHostIso}
@@ -131,7 +131,7 @@ async function replayAutoPapa({identity,source,storage,open}){
 export async function runGeorgiaHostCapture({binding,packageSha256,credentials,cycleLease,nativeAuthority,signal,
  fetcher=globalThis.fetch,openProvider=openGeorgiaLocalProvider,createStorage=createParserSourceStorage,createControls=createParserMarketRegStorage,
  collect=collectCompleteGeorgiaQueueSavedSource,enumerate=enumerateCompleteGeorgiaSourceObjects,
- collectAutoPapa=collectAutoPapaQueueProviderSource,openAutoPapa=openAutoPapaProviderSource,now=()=>new Date().toISOString(),
+ collectAutoPapa=georgiaHostIsAutoPapaCycle(binding)?collectAutoPapaCycleProviderSource:collectAutoPapaQueueProviderSource,openAutoPapa=openAutoPapaProviderSource,now=()=>new Date().toISOString(),
  monotonic=()=>performance.now(),pause=pauseDefault,onProgress=async()=>{}}){
  validateGeorgiaHostBinding(binding);need(digest(packageSha256)&&typeof nativeAuthority==='function','capability');
  const privateLease=validateGeorgiaHostCycleLease(binding,cycleLease);
@@ -236,7 +236,7 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
    :await enumerate({identity,storage,expectedCollectionSha256:source.collection.sha256,openProviderStorage:async reference=>{
    need(same(reference,source.providerReferences.find(row=>row.sourceId===reference.sourceId)),'inventory_reference');const child=children.get(reference.sourceId);
    need(child?.root===reference.sourceRoot,'inventory_storage');return {root:child.root,read:(...args)=>child.read(...args),assertPrivateBucket:(...args)=>child.assertPrivateBucket(...args)};}});
-  const complete=autopapa?validateGeorgiaHostAutoPapa(source,inventory,identity):validateGeorgiaHostComplete(source,inventory,identity);
+  const complete=autopapa?validateGeorgiaHostAutoPapa(source,inventory,identity,binding):validateGeorgiaHostComplete(source,inventory,identity);
   need(report.providerSessions===selectedIds.length&&report.providerResponses===report.sourceRequests&&report.sourceRequests>=complete.pageCount
    &&(!autopapa||report.sourceRequests===complete.requestCount&&metrics.source[IDS[1]].count===0),'transport_result');
   await guard();

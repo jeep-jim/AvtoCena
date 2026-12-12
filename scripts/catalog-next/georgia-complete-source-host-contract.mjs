@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
-import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256} from './georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256} from './georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from './georgia-provider-capture.mjs';
 
 export const GEORGIA_HOST_SOURCE_IDS=Object.freeze(['autopapa_georgia_open','myauto_georgia_list']);
@@ -68,7 +68,9 @@ export function validateGeorgiaHostBinding(value){
 /** A provider-only proof is deliberately incompatible with the complete-market
  * result. Its real owner/root/hash may be reviewed later; this grants no
  * automatic adoption, publication, withdrawal, state or deletion authority. */
-export function validateGeorgiaHostAutoPapa(source,inventory,identity){
+export function validateGeorgiaHostAutoPapa(source,inventory,identity,binding){
+ const scopes=binding===undefined?[AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256]
+  :[georgiaHostIsAutoPapaCycle(binding)?AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256:AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256];
  const id=GEORGIA_HOST_SOURCE_IDS[0],root=parserProviderSourceRoot('georgia',identity,id);
  need(source?.version===2&&source.kind==='georgia-saved-provider-source-v2'&&source.market==='georgia'
   &&same(source.identity,identity)&&source.sourceRoot===root&&source.captureComplete===true
@@ -83,7 +85,7 @@ export function validateGeorgiaHostAutoPapa(source,inventory,identity){
  need(provider?.sourceId===id&&provider.status==='captured_complete'&&provider.sourceCount===source.sourceCount
   &&Number.isSafeInteger(provider.pageCount)&&provider.pageCount>0&&natural(provider.rawRows)&&provider.rawRows>=provider.sourceCount
   &&same(missing,{sourceId:GEORGIA_HOST_SOURCE_IDS[1],status:'not_collected',sourceCount:null,pageCount:null,rawRows:null,paginationProof:null})
-  &&proof?.version===1&&proof.kind==='autopapa-observed-next-chain-proof-v2'&&proof.scopeSha256===AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256
+  &&proof?.version===1&&proof.kind==='autopapa-observed-next-chain-proof-v2'&&scopes.includes(proof.scopeSha256)
   &&same(proof.retryPolicy,AUTOPAPA_QUEUE_FULL_RETRY_POLICY)&&source.paginationProof?.scopeSha256===proof.scopeSha256
   &&proof.pageCount===provider.pageCount&&Number.isSafeInteger(proof.requestCount)&&proof.requestCount>=proof.pageCount
   &&proof.rawRows===provider.rawRows&&proof.uniqueSourceIds===provider.sourceCount&&proof.firstPage===1&&proof.terminalPage===provider.pageCount

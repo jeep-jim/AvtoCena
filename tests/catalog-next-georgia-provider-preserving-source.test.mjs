@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
+import {autoPapaHtml,pageUrl} from './helpers/georgia-saved-source-fixtures.mjs';
+import {parseAutoPapaSavedPage,autoPapaSourceUrl} from '../scripts/catalog-next/georgia-autopapa-html.mjs';
+import {collectAutoPapaCycleProviderSource,collectAutoPapaQueueProviderSource,openAutoPapaProviderSource,
+ AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {validateGeorgiaHostAutoPapa,GEORGIA_HOST_CYCLE_PROFILE,GEORGIA_HOST_AUTOPAPA_CYCLE_MODE}
+ from '../scripts/catalog-next/georgia-complete-source-host-contract.mjs';
+import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
 import {georgiaProviderPreservingDescriptor} from '../scripts/catalog-next/georgia-provider-preserving-schema.mjs';
 import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingPreparationSource,
  openGeorgiaProviderPreservingBaseline,enumerateGeorgiaProviderPreservingObjects} from '../scripts/catalog-next/georgia-provider-preserving-source.mjs';
@@ -72,5 +78,95 @@ test('a false or missing private bucket proof cannot be converted into a verifie
  for(const proof of [false,undefined,{verified:false}]){
   const f=await setup();f.storage.assertPrivateBucket=async()=>proof;
   await assert.rejects(assembleGeorgiaProviderPreservingSource(f.args),/private_bucket/);assert.equal(f.storage.objects.size,0);
+ }
+});
+
+const script='<script src="https://example.invalid/local/recaptcha/api.js"></script>';
+const listing=(page,last)=>autoPapaHtml({page,last})+' '.repeat(8100)+script;
+function empty(page,last){
+ const previous='<a href="'+pageUrl(page-1)+'">Back</a>';
+ return '<head><title>Search</title>'+script+'</head>'+autoPapaHtml({page,last,rows:[]})
+  .replace('<div class="pager">','<div class="pager">'+previous)
+  .replace('<body>','<body>No results found');
+}
+function cycleFixture(pages){
+ const identity={runId:'103',attempt:'1',revision:'e'.repeat(40)},storage=memory(parserProviderSourceRoot('georgia',identity,AUTO));
+ const calls=[];
+ const args={identity,storage,assertAuthority:async()=>true,now:()=>at,pause:async()=>{},request:async(url,options)=>{
+  assert.equal(options.redirect,'manual');assert.equal(options.credentials,'omit');
+  const n=calls.length+1;assert.equal(url,autoPapaSourceUrl(n));calls.push(n);
+  assert(pages[n-1]);return new Response(pages[n-1],{headers:{'content-type':'text/html'}});
+ }};
+ return {args,storage,identity,calls};
+}
+test('a cycle walks verified empty pages through the advertised final page and replays the exact retained bytes',async()=>{
+ const f=cycleFixture([listing(1,4),empty(2,4),empty(3,4),empty(4,4)]);
+ const saved=await collectAutoPapaCycleProviderSource(f.args),proof=saved.providers[0].paginationProof;
+ assert.deepEqual(f.calls,[1,2,3,4]);assert.equal(saved.sourceCount,1);
+ assert.equal(proof.scopeSha256,AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256);
+ assert.notEqual(proof.scopeSha256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256);
+ assert.equal(proof.pageCount,4);assert.equal(proof.terminalPage,4);assert.equal(proof.highestAdvertisedPage,4);
+ const inventory={version:1,kind:'georgia-autopapa-verified-provider-inventory-v1',identity:f.identity,sourceId:AUTO,
+  sourceRoot:f.storage.root,collectionSha256:saved.collection.sha256,sourceCount:1,sourceObservedAt:at,
+  pageCount:4,requestCount:4,objectCount:f.storage.objects.size,captureComplete:true,marketCoverageComplete:false,deletionAuthority:false};
+ const binding={version:2,workflow:GEORGIA_HOST_CYCLE_PROFILE.workflow,captureMode:GEORGIA_HOST_AUTOPAPA_CYCLE_MODE};
+ assert.equal(validateGeorgiaHostAutoPapa(saved,inventory,f.identity,binding).pageCount,4);
+ assert.throws(()=>validateGeorgiaHostAutoPapa(saved,inventory,f.identity,{version:1}),/autopapa_proof/);
+ const reopen=()=>openAutoPapaProviderSource({...f.args,expectedCollectionSha256:saved.collection.sha256});
+ const {pages,...header}=await reopen(),sizes=[];assert.deepEqual(header,saved);
+ for await(const page of pages)sizes.push(page.items.length);
+ assert.deepEqual(sizes,[1,0,0,0]);assert.deepEqual(f.calls,[1,2,3,4]);
+ const receipt=JSON.parse(f.storage.objects.get(f.storage.root+'response-receipts/autopapa-list/4.json'));
+ assert.equal(receipt.analysis.pagination.terminal,true);assert.equal(receipt.analysis.pagination.emptyEvidence.lastNonemptyPage,1);
+ const retained=await setup(),reference={sourceId:AUTO,identity:f.identity,sourceRoot:f.storage.root,collectionSha256:saved.collection.sha256};
+ const openProviderStorage=async ref=>{assert.deepEqual(ref,reference);return f.storage;};
+ const source=await assembleGeorgiaProviderPreservingSource({...retained.args,autoPapaReference:reference,openProviderStorage});
+ assert.equal(source.sourceCount,2);assert.equal(source.totalPageCount,4);
+ assert.equal(source.providers[1].status,'retained_previous');assert.equal(source.providers[1].sourceObservedAt,old);
+ assert.equal(source.marketCoverageComplete,false);assert.equal(source.withdrawalAuthority,false);
+ const opened=await openGeorgiaProviderPreservingPreparationSource({...openArgs(retained,source),openProviderStorage});
+ const normalized=await opened.normalize(null),rows=[];
+ for await(const row of normalized.rows)rows.push(row);
+ assert.equal(rows.length,2);assert.equal(normalized.getCompletion().rows,2);
+ f.storage.objects.set(f.storage.root+'raw/autopapa-list/3.bin',Buffer.from(empty(3,3)));
+ await assert.rejects(reopen(),/raw_changed/);
+});
+test('offers reappearing after an empty page are counted and normalized independently of page count',async()=>{
+ const f=cycleFixture([listing(1,3),empty(2,3),listing(3,3)]);
+ const saved=await collectAutoPapaCycleProviderSource(f.args);
+ assert.equal(saved.sourceCount,2);assert.deepEqual(f.calls,[1,2,3]);
+ const archive=await openAutoPapaProviderSource({...f.args,expectedCollectionSha256:saved.collection.sha256});
+ assert.deepEqual(archive.canonicalSourceIds,['70001','70003']);
+});
+test('historical parsing and replay profiles still reject the original response shape',async()=>{
+ assert.equal(AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,'d8ec653a19d6df9eaadf76736d1de0c2a588dee8c2ca49653c14772e74526c1e');
+ assert.throws(()=>parseAutoPapaSavedPage(Buffer.from(empty(2,2)),autoPapaSourceUrl(2)),/challenge/);
+ const f=cycleFixture([listing(1,2),empty(2,2)]);
+ await assert.rejects(collectAutoPapaQueueProviderSource(f.args),/challenge/);assert.deepEqual(f.calls,[1,2]);
+});
+test('no early termination, activity after a refusal, or sealing an unproven empty page',async()=>{
+ const first=listing(1,3),second=empty(2,3);
+ const denied=[
+  [autoPapaHtml({last:1,rows:[]})],
+  [first,empty(2,2)],
+  [first,second.replace(pageUrl(3),pageUrl(4))],
+  [first,second.replace('rel="next"','rel="alternate"')],
+  [first,second.replace('class="active">2','class="active">1')],
+  [first,second.replaceAll(pageUrl(1),pageUrl(2))],
+  [first,second.replace('No results found','Unrecognized content')],
+  [first,second.replace('example.invalid','other.invalid')],
+  [first,second.replace(script,'<script src="https://example.invalid/captcha"></script>')],
+  [first,second.replace('Search','Access denied')],
+  [first,second+'<iframe src="https://example.invalid/"></iframe>'],
+  [first,second+'<form><input name="captcha"></form>'],
+  [first,second+'<article>unknown result shape</article>'],
+  [first,second+'<div>Verify you are human</div>'],
+  [first,second+' '.repeat(9000)+'<p>Request blocked</p>'],
+  [first,second.replace('No results found','No results found captcha')],
+  [first,second.replace('Search','Just a moment')],
+ ];
+ for(const input of denied){
+  const f=cycleFixture(input);await assert.rejects(collectAutoPapaCycleProviderSource(f.args),/georgia_autopapa_html_/);
+  assert.equal(f.calls.length,input.length);assert(!f.storage.objects.has(f.storage.root+'collection.json'));
  }
 });

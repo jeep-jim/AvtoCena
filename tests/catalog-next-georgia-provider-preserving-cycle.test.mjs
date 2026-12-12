@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {beginGeorgiaRuntimeContext} from '../scripts/catalog-next/georgia-runtime-context.mjs';
+import {georgiaInputFixture} from './helpers/georgia-pricing-input-fixture.mjs';
 import {georgiaEntryFixture,git} from './helpers/georgia-entry-fixture.mjs';
 import {preservingFixture,retainedFixtureDate} from './helpers/georgia-preserving-source-fixture.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
@@ -141,4 +143,35 @@ test('a current or rollback reference protects all copied retained objects durin
  assert.equal(report.completed,true);assert.equal(report.protectedSourceObjectsSkipped,before.size);
  for(const [key,value]of before)assert.deepEqual(f.objects.get(key),value);
  assert.equal(f.deleted.some(key=>key.startsWith(f.source.sourceRoot)),false);
+});
+
+test('renewal waits for private bucket verification before pricing inputs without losing the lease',async t=>{
+ const f=await fixture(t),inputs=await georgiaInputFixture(t);t.mock.timers.enable({apis:['setInterval']});
+ let armed=false,checking=false,pulses=0,readsDuringCheck=0;
+ const storage={...f.storage,async assertPrivateBucket(){
+  if(armed){
+   armed=false;checking=true;
+   // REG closes access until both bucket ACL and policy have been verified.
+   t.mock.timers.tick(60000);pulses++;
+   await new Promise(resolve=>setImmediate(resolve));checking=false;
+  }
+  return f.storage.assertPrivateBucket();
+ },async read(key,...rest){
+  if(checking){readsDuringCheck++;throw Error('parser_storage_privacy_not_checked');}
+  return f.storage.read(key,...rest);
+ }};
+ const report=await f.run({createStorage:()=>storage,createInputReader:()=>inputs.readObject,prepare:async args=>{
+  await args.assertAuthority();armed=true;
+  await args.storage.assertPrivateBucket();
+  await args.onProgress({phase:'georgia_inputs_capture',sourceRows:args.sourceReference.sourceCount});
+  await beginGeorgiaRuntimeContext({...inputs.start,readObject:async input=>{
+   await args.assertAuthority();return args.readObject(input);
+  }});
+  throw Error('georgia_prepare_test_boundary');
+ }});
+ assert.equal(pulses,1);
+ assert.equal(readsDuringCheck,0);
+ assert.ok(report.pricingInputReads>0);assert.equal(report.pricingInputReads,inputs.calls.length);
+ assert.equal(report.errorCode,'georgia_prepare_test_boundary');
+ assert.equal(report.leaseReleased,true);assert.equal(report.published,false);
 });

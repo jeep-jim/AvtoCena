@@ -326,3 +326,27 @@ test('Green recovery reuses its saved 1d archive when the serving process return
  assert.equal((await f.state.read('accepted')).value.current.runtimeSha,f.preparationPlan.runtimeSha);
 });
 }
+
+test('green heartbeat waits for the private bucket ACL check and the due cycle completes',async t=>{
+ const f=await fixture(t,{ageHours:73});await f.seed();t.mock.timers.enable({apis:['setInterval']});
+ let checking=false,armed=false,pulses=0,readsDuringCheck=0;
+ const storage={...f.storage,async assertPrivateBucket(){
+  if(armed){
+   armed=false;checking=true;
+   t.mock.timers.tick(60000);pulses++;
+   await new Promise(resolve=>setImmediate(resolve));checking=false;
+  }
+  return f.storage.assertPrivateBucket();
+ },async read(key,...rest){
+  if(checking){readsDuringCheck++;throw Error('parser_storage_privacy_not_checked');}
+  return f.storage.read(key,...rest);
+ }};
+ const report=await runGreenNativeCycle({root:f.root,environment:{...f.environment,GITHUB_EVENT_NAME:'schedule'},
+  ...f.deps,createStorage:()=>storage,prepare:async args=>{
+   armed=true;await args.storage.assertPrivateBucket();return f.deps.prepare(args);
+  }});
+ assert.equal(pulses,1);assert.equal(readsDuringCheck,0);
+ assert.equal(report.status,'accepted',report.errorCode);
+ assert.equal(report.leaseReleased,true);assert.equal(report.published,true);
+ assert.equal(report.sourceRequests,3);assert.equal(report.officialFxRequests,1);
+});

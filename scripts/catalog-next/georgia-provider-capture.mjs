@@ -71,7 +71,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
   }
   const analysisOf=page=>({sourcePageNumber:page.pageNumber,pagination:page.pagination,diagnostics:page.diagnostics,
     rows:page.items.map(row=>({sourceOfferId:row.sourceOfferId,rawRowSha256:hash(JSON.stringify(row))}))});
-  function analyze(bytes,response,number,attempt,url,transportFailure=null){
+  function analyze(bytes,response,number,attempt,url,transportFailure=null,continuation=null){
     if(transportFailure)return {page:null,analysis:null,failure:transportFailure,retry:{allowed:false,delayMs:null,reason:'transport_unverified'}};
     if(response.redirected)return {page:null,analysis:null,failure:'georgia_provider_capture_redirected',retry:{allowed:false,delayMs:null,reason:'redirect_not_followed'}};
     if(response.httpStatus!==200){
@@ -86,7 +86,8 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
       return {page:null,analysis:null,failure:'georgia_provider_capture_http_status',retry:{allowed,delayMs:allowed?policy.delaysMs[attempt-1]:null,
         reason:!transient?'http_not_retryable':!safeBody?'challenge_or_unrecognized_encoding':allowed?(queue?'bounded_exact_queue_full_retry':'bounded_transient_retry'):'attempts_exhausted'}};
     }
-    try{need(fixedContentTypes.includes(response.contentType),'content_type');const page=validatePage(parsePage(bytes,url),number,url);
+    try{need(fixedContentTypes.includes(response.contentType),'content_type');const page=validatePage(
+      parserKind==='observed-autopapa-sparse-pager-v3'?parsePage(bytes,url,continuation):parsePage(bytes,url),number,url);
       return {page,analysis:analysisOf(page),failure:null,retry:{allowed:false,delayMs:null,reason:'page_complete'}};
     }catch(error){return {page:null,analysis:null,failure:safe(error),retry:{allowed:false,delayMs:null,reason:'unrecognized_success_body'}};}
   }
@@ -107,6 +108,8 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     state.responses.push({sequence:receipt.sequence,receipt:pin});
     if(result.retry.allowed){state.attemptNumber++;state.nextAllowedAt=Date.parse(receipt.parsedAt)+result.retry.delayMs;return;}
     need(result.failure===null&&result.page,'response_incomplete');const page=result.page;
+    // Derived from decoded page bytes only. Never initialize from a receipt.
+    if(parserKind==='observed-autopapa-sparse-pager-v3')state.continuation=page.continuation;
     state.completedPages++;for(const number of page.pagination.linkedPages)state.highestAdvertisedPage=Math.max(state.highestAdvertisedPage,number);
     for(const row of page.items){state.rawRows++;state.seen.set(row.sourceOfferId,receipt.sequence);}
     if(page.pagination.terminal)need(state.completedPages>=state.highestAdvertisedPage,'terminal_before_advertised_page');
@@ -141,7 +144,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
         body=Buffer.from(await result.arrayBuffer());need(body.length<=32*1024*1024,'response_size');receivedAt=clock();
       }catch{transportFailure='georgia_provider_capture_request_failed';}
       active(ctx);let saved=null;if(body&&receivedAt){const retained=await immutable(ctx,key(ctx,'raw',sequence),body);raw=retained.pin;saved=retained.retained;}
-      const result=analyze(saved,response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,transportFailure),parsedAt=clock();
+      const result=analyze(saved,response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,transportFailure,state.continuation),parsedAt=clock();
       const receipt={...meta(ctx,'georgia-provider-source-response-v2'),sequence,sourcePageNumber:state.sourcePageNumber,attemptNumber:state.attemptNumber,
         invocationSha256:invocationPin.sha256,previousReceiptSha256:state.responses.at(-1)?.receipt.sha256??null,
         request:{method:'GET',url:state.currentUrl,headersSha256:hash(json(fixedHeaders))},requestedAt,receivedAt,parsedAt,response,raw,
@@ -179,7 +182,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
       &&['text/html','application/xhtml+xml','application/json','text/plain','application/octet-stream','other','missing'].includes(r.response.contentType),'response_metadata');
     need(exact(r.raw,['key','bytes','sha256'])&&r.raw.key===key(ctx,'raw',pin.sequence)&&natural(r.raw.bytes)&&r.raw.bytes<=32*1024*1024&&SHA.test(r.raw.sha256??''),'raw_pin');
     const bytes=await read(ctx,r.raw.key);need(bytes!==null&&bytes.length===r.raw.bytes&&hash(bytes)===r.raw.sha256,'raw_changed');
-    const result=analyze(bytes,r.response,state.sourcePageNumber,state.attemptNumber,state.currentUrl);
+    const result=analyze(bytes,r.response,state.sourcePageNumber,state.attemptNumber,state.currentUrl,null,state.continuation);
     need(same(result.analysis,r.analysis)&&result.failure===r.failure&&same(result.retry,r.retry),'analysis_changed');
     need(result.failure===null||result.retry.allowed,'incomplete_receipt');return {receipt:r,result};
   }

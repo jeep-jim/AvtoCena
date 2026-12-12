@@ -210,7 +210,10 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
   runtimeSha:plan.runtimeSha,pricingRuntimeSha:preparationPlan.runtimeSha,completed:false,published:false,status:'starting',
   sourceRequests:0,officialFxRequests:0,pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
   runtimeChanged:false,leaseReleased:false};
- const temporaryDirectories=[];let ownerFailure;
+ const temporaryDirectories=[];let ownerFailure,leaseManager;
+ // Wait for the ongoing lease read before suspending REG access for an ACL
+ // check, and keep heartbeats queued until private access is verified again.
+ const verifyPrivateBucket=(...args)=>leaseManager.run(()=>storage.assertPrivateBucket(...args));
  const unchanged=async()=>{
   need(same(invocation,verifyGreenCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGreenCyclePlans(root)),'plan_changed');
@@ -220,13 +223,14 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
   try{await assertEnabled(storage);return true;}catch(error){ownerFailure=error;throw error;}
  };
  const restoreSaved=async({reference,assertAuthority=ownerGuard})=>{
-  const result=await restoreGreenCycleGeneration({reference,storage,runnerTemp,preparationPlan,assertAuthority,restore});
+  const result=await restoreGreenCycleGeneration({reference,storage:{...storage,assertPrivateBucket:verifyPrivateBucket},
+   runnerTemp,preparationPlan,assertAuthority,restore});
   temporaryDirectories.push(path.dirname(result.paths['GENERATION.json']));report.restoredGenerations++;return result;
  };
  try{
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');await ownerGuard();
   const guardedManager=async input=>{
-   const manager=await createManager(input),state={...manager.state};
+   const manager=await createManager(input),state={...manager.state};leaseManager=manager;
    for(const method of ['reserve','commit','reconcile'])state[method]=async(...args)=>{
     await unchanged();await ownerGuard();return manager.state[method](...args);
    };
@@ -254,7 +258,7 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
     need(result.sourceRows===preparationPlan.bootstrapSource.sourceCount,'bootstrap_source_count');return result;
    }
    const sourceRoot=greenSavedSourceRoot(owner),generationRoot=scope.generationRoot(owner)+'/';
-   const sourceStorage={root:sourceRoot,assertPrivateBucket:()=>storage.assertPrivateBucket(),
+   const sourceStorage={root:sourceRoot,assertPrivateBucket:verifyPrivateBucket,
     async read(key){need(key.startsWith(sourceRoot),'source_read_scope');await assertAuthority();return (await storage.read(key)).data;},
     async create(key,bytes,condition){need(key.startsWith(sourceRoot)&&condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'source_write_scope');
      await assertAuthority();return storage.write(key,bytes,condition);}};
@@ -269,7 +273,7 @@ export async function runGreenNativeCycle({root=ROOT,environment=process.env,clo
    need(verified?.captureComplete===true&&['sourceCount','pageCount','sourceObservedAt','sourceStartedAt','sourceFinishedAt'].every(key=>saved[key]===verified[key]),'source_readback');
    const sourceReference={identity:owner,collectionSha256:saved.collection.sha256,sourceObservedAt:verified.sourceObservedAt,
     sourceCount:verified.sourceCount,pageCount:verified.pageCount};validateGreenSourceReference(sourceReference);
-   const generationStorage={market:'green',root:scope.root,assertPrivateBucket:()=>storage.assertPrivateBucket(),
+   const generationStorage={market:'green',root:scope.root,assertPrivateBucket:verifyPrivateBucket,
     async read(key,...args){scope.key(key);need(key.startsWith(sourceRoot)||key.startsWith(generationRoot),'preparation_read_scope');
      await assertAuthority();return storage.read(key,...args);},
     async write(key,bytes,condition,...args){scope.immutable(key);need(key.startsWith(generationRoot)&&condition?.ifNoneMatch==='*'
