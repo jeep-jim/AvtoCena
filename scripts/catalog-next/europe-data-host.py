@@ -390,7 +390,20 @@ class Session:
         need(not folder.exists(),'retire_not_confirmed')
         return {'removed':True,'alreadyAbsent':False,'generation':target,'removedBytes':removed}
 
-    def init(self, value):
+    def resume(self, params):
+        need(isinstance(params,dict) and set(params) == {'plan','runtimeShas','preparedRuntimeSha'},'resume_input')
+        plan = validate_plan(params['plan'])
+        history,original = params['runtimeShas'],params['preparedRuntimeSha']
+        need(not plan['bootstrap'] and plan['previousPointerSha256'] is not None and isinstance(history,list)
+             and original in history and plan['runtimeSha'] in history,'resume_binding')
+        # observe admits only the complete reviewed chain and requires the
+        # running process to match it. init independently rechecks under lock.
+        observed = self.observe({'runtimeShas':history})
+        need(observed['runtimeSha'] == plan['runtimeSha'] and history.index(original) <= history.index(plan['runtimeSha']),
+             'resume_runtime')
+        return self.init(plan,reviewed=history[history.index(original):history.index(plan['runtimeSha'])+1])
+
+    def init(self, value, *, reviewed=()):
         need(self.plan is None,'sequence')
         plan = validate_plan(value)
         if 'supersededBootstrap' in plan:
@@ -415,6 +428,27 @@ class Session:
         self.destination = ROOT / 'generations' / plan['generation']['generationId']
         need(not self.destination.is_symlink(),'generation_symlink')
         self.staging = ROOT / 'generations' / ('.stage-' + plan['nonce'])
+        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
+        if self.journal.exists():
+            regular(self.journal,1024 ** 2)
+            prior = json.loads(self.journal.read_bytes())
+            journal_plan = prior.get('plan')
+            # Only the serving process may advance while the same unfinished
+            # publication is retried. Never change its generation, hashes,
+            # nonce, previous pointer, bootstrap mode or file descriptors.
+            same_plan = journal_plan == plan
+            if not same_plan and reviewed and prior.get('status') in ('staging','prepared'):
+                old_runtime = validate_plan(journal_plan)['runtimeSha']
+                same_plan = old_runtime in reviewed[:-1] and journal_plan == dict(plan,runtimeSha=old_runtime)
+            same_previous = prior.get('version') == 1 and prior.get('kind') == 'europe-host-operation-v1' and \
+                same_plan and prior.get('previous') == previous and prior.get('previousPointerSha256') == previous_sha
+            # A rollback can restore the exact previous pointer and then lose
+            # its journal acknowledgement. Only that same pointer/plan and the
+            # fully verified immutable candidate can resume. An unknown or
+            # third pointer was already refused before any staging operation.
+            restored_before_journal = self.destination.exists() and prior.get('status') in ('dormant','published_unconfirmed','verified')
+            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
+                 or restored_before_journal),'journal_changed')
         if self.destination.exists():
             directory(self.destination)
             need({file.name for file in self.destination.iterdir()} == {row['name'] for row in plan['files']},'generation_file_set')
@@ -447,19 +481,6 @@ class Session:
         # uploaded from zero; retain the same fixed reserve in either case.
         remaining = sum(row['bytes'] - self.offsets.get(row['name'],0) for row in plan['files'])
         need(usage.f_bavail * usage.f_frsize >= remaining + RESERVE,'disk_space')
-        self.journal = ROOT / 'operations' / (plan['nonce'] + '.json')
-        if self.journal.exists():
-            regular(self.journal,1024 ** 2)
-            prior = json.loads(self.journal.read_bytes())
-            same_previous = prior.get('plan') == plan and prior.get('previous') == previous and \
-                prior.get('previousPointerSha256') == previous_sha
-            # A rollback can restore the exact previous pointer and then lose
-            # its journal acknowledgement. Only that same pointer/plan and the
-            # fully verified immutable candidate can resume. An unknown or
-            # third pointer was already refused before any staging operation.
-            restored_before_journal = self.ready and prior.get('status') in ('dormant','published_unconfirmed','verified')
-            need(same_previous and (prior.get('status') in ('staging','prepared','rolled_back')
-                 or restored_before_journal),'journal_changed')
         self.save('staging')
         return {'version':1,'kind':'europe-data-stage-ready-v1','nonce':plan['nonce'],
                 'generation':plan['generation'],'bytes':total,'remainingUploadBytes':remaining,
@@ -588,8 +609,8 @@ def main():
             need(set(request) == {'id','method','params'} and request['id'] == sequence + 1,'protocol')
             sequence += 1
             method,params = request['method'],request['params']
-            need(method in {'init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'},'method')
-            result = getattr(session,method)(params) if method in {'init','upload','observe','verify_reference','retire'} else getattr(session,method)()
+            need(method in {'init','resume','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'},'method')
+            result = getattr(session,method)(params) if method in {'init','resume','upload','observe','verify_reference','retire'} else getattr(session,method)()
             print(json.dumps({'id':sequence,'ok':True,'result':result},separators=(',',':')),flush=True)
             if method == 'close':
                 return

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import {constants, createReadStream} from 'node:fs';
 import path from 'node:path';
 import {gzip, gunzipSync} from 'node:zlib';
-import {promisify} from 'node:util';
+import {isDeepStrictEqual, promisify} from 'node:util';
 import {EUROPE_REG_GENERATION_FILES as EUROPE_GENERATION_FILES} from './europe-reg-keys.mjs';
 import {europeGenerationRoot} from './europe-private-storage.mjs';
 import {createAndVerifyEuropeImmutable} from './europe-immutable-write.mjs';
@@ -117,7 +117,8 @@ export async function restorePrivateEuropeGeneration({storage, owner, expectedRe
   need(Buffer.isBuffer(complete?.data) && hash(complete.data) === expectedReceiptSha256, 'receipt_checksum');
   const receipt = JSON.parse(complete.data);
   need(receipt?.version === 1 && receipt.kind === 'europe-private-generation-v1' && receipt.market === 'europe' && receipt.root === root &&
-    JSON.stringify(receipt.owner) === JSON.stringify(owner) && receipt.published === false && receipt.liveCatalogWrites === 0 && receipt.deletions === 0 &&
+    // State sorts object keys. Keep all keys, types and values bound to the original receipt.
+    isDeepStrictEqual(receipt.owner, owner) && receipt.published === false && receipt.liveCatalogWrites === 0 && receipt.deletions === 0 &&
     Array.isArray(receipt.files) && new Set(receipt.files.map(f => f.name)).size === receipt.files.length &&
     receipt.files.every(f => EUROPE_GENERATION_FILES.includes(f.name)) && required.every(name => receipt.files.some(f => f.name === name)), 'receipt_identity');
   need(receipt.binding?.market === 'europe' && receipt.binding.generationId === `gen_europe_${owner.runId}_${owner.attempt}`
