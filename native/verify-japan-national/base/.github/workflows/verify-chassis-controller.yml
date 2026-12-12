@@ -1,0 +1,105 @@
+name: Review chassis and drive controller with immutable native evidence
+on:
+  push:
+    branches: [ci/chassis-controller-20261212]
+permissions:
+  contents: read
+jobs:
+  controller:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/chassis-controller-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check the focused controller and host tests
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-identity-*.test.mjs tests/catalog-next-europe-continuity.test.mjs tests/catalog-next-europe-model-search-continuity.test.mjs
+      - name: Check publication, daily continuity, rollback and unchanged baselines
+        run: |
+          node scripts/verify-frozen-speed-baselines.mjs
+          # The unchanged Acty reader test reconstructs this exact historical tree.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
+          git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}
+          # Completed cleanup tests replay only these immutable reviewed dependencies.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+          python3 -I -B tests/catalog-next-green-release-host.test.py
+          python3 -I -B tests/catalog-next-georgia-release-host.test.py
+          python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
+          python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py
+          python3 -I -B tests/catalog-next-europe-release-host.test.py
+          python3 -I -B tests/catalog-next-europe-model-search-release-host.test.py
+          python3 -I -B tests/catalog-next-catalog-brand-model-host.test.py
+  source:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/chassis-controller-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Checkout and verify the exact isolated code candidate
+        run: |
+          node --import tsx scripts/catalog-next/code-entry.mjs --checkout
+          node --import tsx scripts/catalog-next/code-entry.mjs --verify
+      - name: Cross-check exact pricing compatibility between JS and Python
+        run: |
+          node --import tsx --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {verifyServingCompatibility} from './scripts/catalog-next/serving-compatibility.mjs';
+          import {catalogIdentityPricingProofPassed} from './scripts/catalog-next/catalog-identity-code-scope.mjs';
+          const read=name=>JSON.parse(fs.readFileSync('.github/operations/catalog-next/'+name+'.json'));
+          const servingPlan=read('china-code-serving-plan'),pricingPlan=read('china-plan');
+          const runtimeRoot=process.env.RUNNER_TEMP+'/china-serving-runtime-'+servingPlan.runtimeSha;
+          const proof=await verifyServingCompatibility({runtimeRoot,servingPlan,pricingPlan});
+          assert.ok(catalogIdentityPricingProofPassed(proof,servingPlan));
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/catalog-pricing-proof.json',JSON.stringify(proof)+'\n',{flag:'wx'});
+          const tampered=structuredClone(proof);
+          tampered.europeLocalPricingProjection.chassisReaderProjection[0].afterSha256='0'.repeat(64);
+          assert.equal(catalogIdentityPricingProofPassed(tampered,servingPlan),false);
+          JS
+          python3 -I -B - <<'PY'
+          import os,json,runpy
+          host=runpy.run_path('scripts/catalog-next/release-host.py')
+          plan=json.load(open('.github/operations/catalog-next/china-code-serving-plan.json'))
+          proof=json.load(open(os.environ['RUNNER_TEMP']+'/catalog-pricing-proof.json'))
+          assert host['catalog_identity_release_binding_ready']()
+          assert host['catalog_identity_pricing_passed'](proof,plan)
+          proof['europeLocalPricingProjection']['chassisReaderProjection'][0]['afterSha256']='0'*64
+          assert not host['catalog_identity_pricing_passed'](proof,plan)
+          PY
+      - name: Preserve actual reviewed compatibility proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-pricing-proof
+          path: ${{ runner.temp }}/catalog-pricing-proof.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay the reviewed native chassis, knowledge and Japan drive evidence
+        timeout-minutes: 25
+        run: |
+          IDENTITY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node scripts/catalog-next/catalog-identity-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$IDENTITY_RUNTIME_SHA" --output "$RUNNER_TEMP/catalog-identity-fixture-report.json"
+      - name: Preserve the real native chassis, knowledge and Japan drive report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-identity-fixture-report
+          path: ${{ runner.temp }}/catalog-identity-fixture-report.json
+          if-no-files-found: error
+          retention-days: 14
