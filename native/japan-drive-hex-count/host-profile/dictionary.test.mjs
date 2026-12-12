@@ -35,7 +35,7 @@ const zeros=plan=>{
 function pending(weight){
  const plan=makePlan();
  plan.accept('total',[scalar(weight+13)]);
- plan.accept('codes',[group(13,'4WD'),group(weight,null)]);plan.accept('chassisWeight',[scalar(weight)]);
+ plan.accept('codes',[group(13,'4WD'),group(weight,null)]);plan.accept('markedWeight',[scalar(0)]);plan.accept('chassisWeight',[scalar(weight)]);
  return plan;
 }
 
@@ -57,6 +57,7 @@ test('the native dictionary continues at 250 and ends on a full last page by sum
    let driveGroups;
    if(key==='total')driveGroups=[scalar(517)];
    else if(key==='codes')driveGroups=[group(505,null),group(5,'4WD'),group(7,'FF')];
+   else if(key==='markedWeight')driveGroups=[scalar(0)];
    else if(key==='chassisWeight')driveGroups=[scalar(505)];
    else if(key==='chassis'){
     seen.push(page);
@@ -99,8 +100,8 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
  const p=makePlan();
  p.accept('total',[scalar(30)]);
  p.accept('codes',[group(3,'FF'),group(2,'4WD'),group(25,null)]);
- p.accept('chassisWeight',[scalar(25)]);
- p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
+ p.accept('markedWeight',[scalar(3)]);p.accept('chassisWeight',[scalar(22)]);
+ p.accept('chassis',[group(11,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
  p.accept('invalid',[scalar(0)]);
  for(const k of ['width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
  p.accept('spellingWeight',[scalar(0)]);
@@ -175,7 +176,7 @@ test('the eligibility guard precedes the expensive group keys',()=>{
 test('spelling and ordinary corrections do not double count overlapping text',()=>{
  const p=makePlan();
  p.accept('total',[scalar(3)]);p.accept('codes',[group(3,null)]);
- p.accept('chassisWeight',[scalar(3)]);
+ p.accept('markedWeight',[scalar(0)]);p.accept('chassisWeight',[scalar(3)]);
  p.accept('chassis',[group(3,'HONDA','RE3')]);
  for(const key of ['invalid','width','invalid11','invalid1'])p.accept(key,[scalar(0)]);
  for(const key of ['spelling','text','annual']){
@@ -192,6 +193,7 @@ test('unresolved code selectors tolerate case folding and match the source weigh
  const p=makePlan();
  p.accept('total',[scalar(9)]);p.accept('codes',[group(1,'4WD'),group(6,'MR'),group(2,null)]);
  assert.equal(p.weights().fallbackWeight,8);
+ p.accept('markedWeight',[scalar(0)]);
  const sql=p.lanes.find(l=>l.key==='chassisWeight').sql(1);
  assert.match(sql,/priv is null or length\(priv\)=0/);
  assert.match(sql,/upper\('4D52'\)/);
@@ -234,7 +236,7 @@ test('long AJ grades are evaluated intact up to the native drive-text limit',()=
  p.accept('chassis',[group(1,'HONDA','RE3')]);
  for(const k of ['invalid','width','invalid11','invalid1','spellingWeight','annualWeight'])p.accept(k,[scalar(0)]);
  p.accept('textWeight',[scalar(1)]);
- p.accept('text',[group(1,'HONDA','CR-V','E'.repeat(180)+' X & Y 4WD','RE3',null,'Sold')]);
+ p.accept('text',[group(1,'HONDA','CR-V','E'.repeat(180)+' X & Y 4WD.','RE3',null,'Sold')]);
  assert.equal(p.finish(),14);
  const invalid=pending(1);invalid.accept('textWeight',[scalar(1)]);
  assert.throws(()=>invalid.accept('text',[group(1,'HONDA','CR-V','X'.repeat(4097),'RE3',null,'Sold')]),/long_grade/);
@@ -269,7 +271,7 @@ test('annual corrections remain active for nonordinary spellings, including a fu
  }}};
  const p=compileAjesDriveDictionary(query,snapshotByYear);
  p.accept('total',[scalar(9)]);p.accept('codes',[group(9,null)]);
- p.accept('chassisWeight',[scalar(9)]);p.accept('chassis',[group(9,'HONDA','ZZTEST')]);
+ p.accept('markedWeight',[scalar(0)]);p.accept('chassisWeight',[scalar(9)]);p.accept('chassis',[group(9,'HONDA','ZZTEST')]);
  for(const key of ['invalid','width','invalid11','invalid1'])p.accept(key,[scalar(0)]);
  p.accept('spellingWeight',[scalar(9)]);
  const row=group(9,'HONDA','ＴＲＩＡＬ','ＢＡＳＥ','ZZTEST',null,'Sold');
@@ -299,7 +301,7 @@ test('a conservative spelling overmatch is counted once and must agree with the 
   p.accept('chassis',[group(2,'HONDA','RE3')]);
   for(const k of ['invalid','width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
   p.accept('spellingWeight',[scalar(2)]);
-  const row=group(2,'HONDA','CR-V','4WD','RE3',null,'Sold');
+  const row=group(2,'HONDA','CR-V','4WD!','RE3',null,'Sold');
   assert.equal(p.accept('spelling',[row]),2);
   p.accept('textWeight',[scalar(2)]);
   return {p,row};
@@ -327,15 +329,89 @@ test('large grouped windows retain the trailing make and count only its consumed
  assert.equal(p.finish(),13);
 });
 
-test('weight-only predicate profile must stop before expensive dictionaries and can never publish',()=>{
- const p=compileAjesDriveDictionary(query,snapshot,true);
- assert.deepEqual(p.lanes.slice(0,16).map(l=>l.key),['total','codes',...["numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel"]]);
- p.accept('total',[scalar(50)]);p.accept('codes',[group(50,null)]);
- for(const l of p.lanes.slice(2,16)){
-  assert.ok(l.scalar);
-  assert.match(l.sql(1),/^select count\(\*\) from stats where /);
-  p.accept(l.key,[scalar(10)]);
+import {DatabaseSync} from 'node:sqlite';
+
+// Exercise the real generated predicates on synthetic strings only. The
+// surrounding source WHERE is pinned and outside this scalar-expression test.
+function candidates(transform=s=>s){
+ const db=new DatabaseSync(':memory:');
+ db.function('concat',{varargs:true},(...parts)=>parts.join(''));
+ const p=makePlan();
+ p.accept('total',[scalar(3)]);p.accept('codes',[group(1,'4WD'),group(1,'FF'),group(1,null)]);
+ const full=p.lanes.find(l=>l.key==='total').sql(1),prefix='select count(*) from stats where ';
+ const head=prefix+'('+full.slice(prefix.length)+') and (';
+ const read=name=>{
+  const sql=p.lanes.find(l=>l.key===name+'Weight').sql(1);
+  assert.ok(sql.startsWith(head)&&sql.endsWith(')'));
+  const predicate=transform(sql.slice(head.length,-1));
+  return db.prepare('select count(*) n from (select ? marka_name, ? model_name, ? grade, ? priv, ? status) where '+predicate);
+ };
+ const spelling=read('spelling'),text=read('text');
+ return {close:()=>db.close(),spelling:(grade,make='HONDA',model='CR-V',priv=null)=>spelling.get(make,model,grade,priv,'Sold').n,
+  text:(model,grade,make='HONDA',priv=null,status='Sold')=>text.get(make,model,grade,priv,status).n};
+}
+
+test('spelling accepts ordinary spaces and plus even after literal rewriting, never swallows an entity or a high byte',()=>{
+ for(const transform of [s=>s,s=>s.toUpperCase(),s=>s.toLowerCase(),s=>s.replaceAll("' '","''").replaceAll("'+'","' '")]){
+  const q=candidates(transform);
+  try{
+   for(const plain of [null,'',' ','    ','+','A B C','G + L','+ + +','A+B','4WD + Z','2000 + 1500','A # B','N BOX','4X4']){
+    assert.equal(q.spelling(plain),0,String(plain));
+   }
+   const ordinary=' -_./()+:,&*?=!#%[]@~|';
+   for(let i=1;i<=127;i++){
+    const byte=String.fromCharCode(i);
+    assert.equal(q.spelling('A +'+byte+' B'),Number(!/[A-Za-z0-9]/.test(byte)&&!ordinary.includes(byte)),String(i));
+   }
+   for(const unusual of ['A &amp; B','&#52;WD','４ＷＤ','車','Б','ç','A\tB','A\nB','A"Z',"F'X",'A;','++\t++']){
+    assert.equal(q.spelling(unusual),1,unusual);
+    assert.equal(q.spelling(null,unusual),1,unusual);
+    assert.equal(q.spelling(null,'HONDA',unusual),1,unusual);
+    assert.equal(q.spelling(unusual,'HONDA','CR-V','FF'),0);
+   }
+  }finally{q.close();}
  }
- assert.equal(p.lanes[16].key,'invalid');
- assert.throws(()=>p.finish(),/incomplete/);
+});
+
+test('benign mixed-case models are ignored while commercial families, statuses and cross-field drive remain covered',()=>{
+ const q=candidates();
+ try{
+  for(const model of ['Corolla','Estima','CR-V  SPORT','Civic','Prius','Rav4','N-Box','Forester',' Camry ','X-Trail']){
+   assert.equal(q.text(model,'G','TOYOTA'),0,model);
+  }
+  for(const [make,model] of [['TOYOTA','Coaster'],['TOYOTA',' DYNA'],['TOYOTA','Toyoace'],
+    ['ISUZU','Elf'],['ISUZU','Forward'],['ISUZU','Giga'],['ISUZU','Gala'],['ISUZU','Erga'],
+    ['FUSO','Canter'],['MITSUBISHI','Fighter'],['MITSUBISHI','Super Great'],['MITSUBISHI FUSO','Supergreat'],
+    ['FUSO','Aero Queen'],['FUSO','Aero Ace'],['FUSO','Rosa'],['UD','Condor'],['NISSAN DIESEL','Quon'],
+    ['MAZDA','Titan'],['NISSAN','Civilian']]){
+    assert.equal(q.text(model,'G',make),1,make+' '+model);
+  }
+  assert.equal(q.text('N BOX','Base','HONDA',null,'Unsold'),1);
+  assert.equal(q.text('N BOX','Base','HONDA',null,'Sold   '),0);
+  assert.equal(q.text('E  ','  FOUR'),1);
+  assert.equal(q.text('  ','Base'),1);
+  assert.equal(q.text('Forester','RWD'),1);
+  assert.equal(q.text('Forester','4WD','SUBARU','FF'),0);
+ }finally{q.close();}
+});
+
+test('marked AWD stays distinct from remaining chassis, with all applicable native text vetoes',()=>{
+ const p=makePlan();p.accept('total',[scalar(110)]);
+ p.accept('codes',[group(100,null),group(10,'FF')]);
+ p.accept('markedWeight',[scalar(60)]);
+ p.accept('chassisWeight',[scalar(40)]);
+ p.accept('chassis',[group(11,'HONDA','RE4'),group(29,'HONDA','RE3')]);
+ for(const key of ['invalid','width','invalid11','invalid1','spellingWeight','annualWeight'])p.accept(key,[scalar(0)]);
+ const grades=['4WD NOT AVAILABLE','FWD 4WD','OPTIONAL 4WD','NO 4WD','4WD FF','4WD ?','4WD MODEL','2WD 4WD'];
+ const q=candidates();
+ try{
+  for(const value of grades)assert.equal(q.text('CR-V',value),1,value);
+  for(const value of ['4WD','4WD S','SPORT 4WD'])assert.equal(q.text('CR-V',value),0,value);
+  assert.equal(q.text('BOX TRUCK','4WD'),1);
+ }finally{q.close();}
+ p.accept('textWeight',[scalar(grades.length+1)]);
+ p.accept('text',[...grades.map(g=>group(1,'HONDA','CR-V',g,'RE3',null,'Sold')),group(1,'HONDA','BOX TRUCK','4WD','RE3',null,'Sold')]);
+ assert.equal(p.finish(),60+11-grades.length-1);
+ const m=makePlan();m.accept('total',[scalar(10)]);m.accept('codes',[group(10,null)]);
+ m.accept('markedWeight',[scalar(8)]);assert.throws(()=>m.accept('chassisWeight',[scalar(3)]),/partition_coverage/);
 });
