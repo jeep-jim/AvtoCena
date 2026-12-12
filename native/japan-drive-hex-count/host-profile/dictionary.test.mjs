@@ -329,13 +329,13 @@ test('large grouped windows retain the trailing make and count only its consumed
 
 test('weight-only predicate profile must stop before expensive dictionaries and can never publish',()=>{
  const p=compileAjesDriveDictionary(query,snapshot,true);
- assert.deepEqual(p.lanes.slice(0,13).map(l=>l.key),['total','codes',...["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"]]);
+ assert.deepEqual(p.lanes.slice(0,16).map(l=>l.key),['total','codes',...["numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel"]]);
  p.accept('total',[scalar(50)]);p.accept('codes',[group(50,null)]);
- for(const l of p.lanes.slice(2,13)){
+ for(const l of p.lanes.slice(2,16)){
   assert.ok(l.scalar);
   assert.match(l.sql(1),/^select count\(\*\) from stats where /);
   p.accept(l.key,[scalar(10)]);
  }
- assert.equal(p.lanes[13].key,'invalid');
+ assert.equal(p.lanes[16].key,'invalid');
  assert.throws(()=>p.finish(),/incomplete/);
 });

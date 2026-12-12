@@ -387,19 +387,24 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   const unusual=(x:string)=>'length('+residue(x)+')>0';
   const risk=()=>textRisk(codeSet(fallback),codeSet(textCodes));
   const addProfile=(name:string,predicate:string|(()=>string))=>add(name,()=>notNegative()+' and ('+(typeof predicate==='string'?predicate:predicate())+')',[],()=>0);
-  addProfile('safeMarks',unusual(fields));
-  addProfile('modelShape',unusual('concat(marka_name,model_name)'));
-  addProfile('gradeChars',unusual(grade));
-  addProfile('gradeEntities',"hex("+grade+") like '%26%23%'");
-  addProfile('gradeSemi',"hex("+grade+") like '%3B%'");
-  addProfile('gradeNonASCII',"length("+remove(residue(grade),["upper('3B')","upper('22')","upper('27')","upper('3C')","upper('3E')","upper('5C')","upper('24')","upper('0D')","upper('0A')","upper('09')"])+")>0");
-  addProfile('modelCase',"hex(upper(marka_name))<>hex(marka_name) or hex(upper(model_name))<>hex(model_name) or hex(model_name) like '%2020%'");
-  addProfile('truckTokens',has(title,['BUS','MOTORCYCLE','MOTORBIKE','SCOOTER','MOPED','QUADBIKE','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY'],['CANBUS']));
-  addProfile('driveText',()=>codeSet(fallback)+' and '+has(title,['WD','4X4','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD']));
-  addProfile('driveCode',()=>codeSet(textCodes));
-  addProfile('joint',()=>'('+unusual(fields)+') and '+risk());
+  const h=(t:string)=>"hex(upper(ifnull(grade,''))) like upper('%"+hex(t.toUpperCase())+"%')";
+  const any=(...v:string[])=>v.map(h).join(' or ');
+  addProfile('numeric',h('&#'));
+  addProfile('japan',any('&#12','&#2','&#3'));
+  addProfile('fullWidth',h('&#65'));
+  addProfile('semiQuotes',any('&#39;','&#039;','&#34;','&#160;','&#32;'));
+  addProfile('spaceMarks',any('&#12288;','&#12539;','&#65381;'));
+  addProfile('named',any('&AMP;','&QUOT;','&NBSP;','&#X'));
+  addProfile('truckModel',has("upper(model_name)",['TRUCK','LORRY']));
+  addProfile('truckGrade',has(letters,['TRUCK','LORRY']));
+  addProfile('driveGrade',()=>codeSet(fallback)+' and '+has(letters,['4WD','AWD','4X4']));
+  addProfile('driveEnd',()=>codeSet(fallback)+" and "+letters+" like '% 4WD'");
+  addProfile('driveStart',()=>codeSet(fallback)+" and "+letters+" like '4WD%'");
+  addProfile('driveOther',()=>codeSet(fallback)+' and '+has(title,['2WD','RWD','FWD','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD']));
+  addProfile('driveEntities',()=>codeSet(fallback)+' and '+has(title,['4WD','AWD','4X4'])+' and '+h('&#'));
+  addProfile('driveModel',()=>codeSet(fallback)+" and "+has("upper(model_name)",['4WD','AWD','4X4']));
  }
- const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"].includes(key)?2:key==='invalid'?3:4):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
+ const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel"].includes(key)?2:key==='invalid'?3:4):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
