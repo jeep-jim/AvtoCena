@@ -399,7 +399,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   addProfile('driveCode',()=>codeSet(textCodes));
   addProfile('joint',()=>'('+unusual(fields)+') and '+risk());
  }
- const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"].includes(key)?2:3):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
+ const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"].includes(key)?2:key==='invalid'?3:4):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
