@@ -27,7 +27,7 @@ export type AjesDriveDictionaryLane={
  sql(page:number):string;
 };
 export type AjesDriveDictionary={
- readonly lanes:readonly AjesDriveDictionaryLane[]; readonly sourceTotal:number|undefined;
+ weights():Record<string,number>; readonly lanes:readonly AjesDriveDictionaryLane[]; readonly sourceTotal:number|undefined;
  accept(key:string,rows:readonly unknown[]):number; done(key:string):boolean; finish():number;
 };
 const fail=(name:string):never=>{throw Error('ajes_drive_dictionary_'+name);};
@@ -151,9 +151,13 @@ function classifyCode(raw:unknown){
  return d.drive==='awd'||/2WD|4X2|WHEEL/i.test(value)?'text':'neutral';
 }
 function codeSet(values:Set<string>){
- return values.size?"ifnull(hex(priv),'') in ("+[...values].sort().map(v=>{
-  need(/^(?:[A-F0-9]{2})*$/.test(v),'code_literal');return "'"+v+"'";
- }).join(',')+')':'0';
+ const keys=[...values].filter(Boolean).sort().map(v=>{
+  need(/^(?:[A-F0-9]{2})+$/.test(v),'code_literal');return "upper('"+v+"')";
+ });
+ const selectors:string[]=[];
+ if(values.has(''))selectors.push('priv is null','length(priv)=0');
+ if(keys.length)selectors.push('(priv is not null and hex(priv) in ('+keys.join(',')+'))');
+ return selectors.length?'('+selectors.join(' or ')+')':'0';
 }
 // Admission and drive tokens all contain at least one of these contiguous
 // fragments inside an individual field. Concatenating fields without spaces
@@ -263,7 +267,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){
     expected.set('chassis',unknown);
-    if(!unknown)complete.add('chassis');
+    if(!unknown){complete.add('chassis');complete.add('chassisWeight');}
    }
    return delta;
   });
@@ -276,6 +280,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   else{fallback.add(key);unknown=plus(unknown,n);if(kind==='text')textCodes.add(key);}
   return include(row)?n*hits(key):0;
  },false);
+ add('chassisWeight',()=>codeSet(fallback),[],(_r,n)=>{need(n===unknown,'partition_coverage');return 0;});
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  // Fixed comparison establishes whether string literals are case-stable.
@@ -301,6 +306,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key.endsWith('Weight')?3:4;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
+  weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
   lanes:Object.freeze(lanes),get sourceTotal(){return all;},
   done:(key:string)=>complete.has(key),
   accept:(key:string,rows:readonly unknown[])=>{

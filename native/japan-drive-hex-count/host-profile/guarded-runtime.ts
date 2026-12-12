@@ -186,7 +186,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
       // Only the single numeric result of these fixed aggregate checks.
       // A nonzero rejection is diagnostic and never authorizes a total.
       const key=dictionary.lane;
-      if(["invalid","width","invalid1","invalid6","invalid11","invalid16","spellingWeight","textWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
+      if(["invalid","width","invalid1","invalid6","invalid11","invalid16","chassisWeight","spellingWeight","textWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
        const pairs=Object.entries(result.driveGroups[0]||{});
        if(pairs.length===1&&/^(count\(\*\)|count|tag0)$/i.test(pairs[0][0])){
         const value=pairs[0][1];
@@ -196,6 +196,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
       }
       return result;
      },
+     onWeights:value=>{Object.assign(dictionary.weights,value);},
      onPart:part=>{Object.assign(dictionary,{lane:part.key,page:part.page,queryHash:part.queryHash,encodedBytes:part.encodedBytes,phase:'read'});},
      onAccepted:(key,rows,_delta,source)=>{dictionary.pages++;dictionary.groups+=rows;dictionary.sourceTotal=source;dictionary.phase='accepted';}
     });
