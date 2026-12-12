@@ -9,8 +9,8 @@ assert os.getenv('GITHUB_EVENT_NAME') == 'push'
 assert os.getenv('GITHUB_JOB') in ('source','controller')
 g.src = Path.cwd()
 prior=g.load(g.src/g.planfile)
-candidate,rows,wit=g.evidence(g.here/'evidence-v2',prior)
-assert candidate['runtimeSha']=='4fb48f538c58ecdff7d749635331248bdebef480'
+candidate,rows,wit=g.evidence(g.here/'evidence-v5',prior)
+assert candidate['runtimeSha']=='099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607'
 receipt={**g.parentdata()['PARENT_ACCEPTANCE'],'runtimeSha':g.parent,'reportSha256':'1'*64}
 b=g.bind(prior,candidate,rows,wit,receipt)
 print('OFFLINE SIMULATION ONLY. Parent receipt is simulated. No permission for release.')

@@ -35,13 +35,47 @@ def accepted(p,prior):
     need(row['status']=='accepted' and all(row[k] is True for k in ['completed','published','leaseReleased','retentionPreserved']),'parent_not_accepted')
     need(row.get('acceptedRuntimeSha')==row['runtimeSha']==parent and row['retainedRuntime']==prior['retainedRuntime'],'runtime_mismatch')
     need(row.get('codeScope')==prior['codeScope'] and row['acceptancePolicy']==prior['acceptancePolicy'],'wrong_scope')
-    need(not row.get('hostCleanupPending') and not row.get('appImageCleanupPending'),'pending_cleanup')
-    need(all(row.get(k)==0 for k in ['sourceRequests','generationRestores','priceCalculations','generationWrites','encyclopediaWrites','otherMarketWrites','deletions']),'generation_mutation')
+    need(not row.get('hostCleanupPending') and not row.get('appImageCleanupPending') and
+         all(row[k]['completed'] is True for k in ['hostCleanupBeforeReserve','appImageCleanupBeforeReserve','hostCleanup','appImageCleanup']),'pending_cleanup')
+    timing=row['serverTiming']
+    need(row['timingObserved'] is True and timing['timingObserved'] is True and timing['release']==parent
+         and timing['timingPolicy']==prior['acceptancePolicy'] and timing['kind']=='europe-server-timing-observation-v1'
+         and timing['baselineSha256']=='32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59','timing_missing')
+    need(row['imageId']!=parentdata()['PARENT_ACCEPTANCE']['imageId'],'unchanged_image')
+    need(all(type(row.get(k)) is int and row[k]==0 for k in ['sourceRequests','generationRestores','priceCalculations','generationWrites','encyclopediaWrites','otherMarketWrites','deletions']),'generation_mutation')
     need(sha(row['generationManifestSha256']) and re.fullmatch(r'gen_china_\d+_\d+',row['acceptedGenerationId']),'invalid_generation')
     need(row['imageId'].startswith('sha256:') and sha(row['imageId'][7:]),'invalid_image')
     return {**{k:row[k] for k in ['runtimeSha','imageId','generationManifestSha256','acceptedGenerationId']},'reportSha256':hashbytes(raw)}
+VERIFIED_EVIDENCE={
+  "e77a48cdd042e7185588a9a064f9f1a7372edb1b": {
+    "native-report.json": "f70a8cf1039c8431ebe3660a10b6e509f7a617c2a298584a9dc05fa2bf73e5a0",
+    "plan-inputs.json": "e0770f3b59f2c027d83c294e47684872bf3ab4be118298f832e09f86b34a6e86",
+    "reviewed.json": "1800664c137a7b708714c2fe484483c8bccedbc23fa99d4496ea5f2e2725f11c",
+    "witness.json": "258c188c28a72cbd432b18859a397961f5e09affed105c77bda1a77c3d3e8226"
+  },
+  "4fb48f538c58ecdff7d749635331248bdebef480": {
+    "native-report.json": "8e872384cc9b03c3e25a19880c994bb7ecc984041e479ff6f79d4246e2246a0c",
+    "plan-inputs.json": "7e45f4baca4e89099967348fb3542811afd90bf9f57b40af5c23e1e16dc3aeb9",
+    "reviewed.json": "ff368092e5bf4de258a87d0cb7c41faa25a6aa9c211c2ca700137a00c7a69489",
+    "witness.json": "5df25d2369f0ea67053d18672d8f9de788aa2496b14792106164ec4397e77721"
+  },
+  "49a661c6f17428f8d897658f616abb84959ca942": {
+    "native-report.json": "bc5a9bcc595f4e6020a9e5f0826f8194f37c4a4249c7b4d011f8619f0df671d3",
+    "plan-inputs.json": "6126df472ae2ef5e22ca53f2a0511d5ea586afb7aa3f2c3cffeca4c9d396a464",
+    "reviewed.json": "e0538cd211fefb52340d33855921b107b92136d19217bb20511db06880a1c879",
+    "witness.json": "9d956f98d6f970d2ee56204f6eb3da6d5c08daebe548c2799da3721ff70c199a"
+  },
+  "099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607": {
+    "native-report.json": "be0db7c0ffadb21a2abd541fa13aef6a1a51dfe6faa72c4df53db990d75a9a61",
+    "plan-inputs.json": "ee8f1facfff676e4f1bba40068fef73db023bcd28eec9a019a0ef4807a663565",
+    "reviewed.json": "940a182a1be9faf46b17907c64dd422c6e5700f3098756d580fc352334378aa9",
+    "witness.json": "d35beac2861e052672c39eba4c39da484f24714b714f7783bde8cdee95d277f3"
+  }
+}
 def evidence(e,prior):
     inputs=load(e/'plan-inputs.json')
+    pins=VERIFIED_EVIDENCE.get(inputs['runtimeSha'])
+    need(pins and all(hashbytes((e/name).read_bytes())==digest for name,digest in pins.items()),'unreviewed_evidence')
     need(set(inputs)==set('retainedRuntime runtimeSha runtimeTree runtimeDiffSha256 runtimeFiles pricingRuntimeSha pricingRuntimeTree pricingToServingDiffSha256 pricingToServingFiles'.split()),'extra_fields')
     need(inputs['retainedRuntime']==prior['runtimeSha']==parent and all(inputs[k]==prior[k] for k in ['pricingRuntimeSha','pricingRuntimeTree']),'base_changed')
     need(sha(inputs['runtimeSha'],40) and sha(inputs['runtimeTree'],40) and sha(inputs['runtimeDiffSha256']) and sha(inputs['pricingToServingDiffSha256']),'invalid_hash')
@@ -52,10 +86,11 @@ def evidence(e,prior):
     need(inputs['runtimeFiles']==[row['path'] for row in rows]==sorted({row['path'] for row in rows}),'paths')
     reviewed=['apps/web/app/api/catalog/japan-drive-status/route.ts', 'apps/web/components/catalog/AjesCatalog.tsx', 'apps/web/components/catalog/CatalogLoadMore.tsx', 'apps/web/lib/catalog/ajes-catalog.ts', 'apps/web/lib/catalog/ajes-client.ts', 'apps/web/lib/catalog/ajes-drive-dictionary.ts', 'apps/web/lib/catalog/japan-awd-delivery.ts', 'apps/web/lib/catalog/japan-awd-engine.ts', 'apps/web/lib/catalog/japan-awd-observation.ts', 'apps/web/lib/catalog/japan-awd-summary.ts', 'apps/web/lib/catalog/japan-awd-tail.ts', 'apps/web/lib/encyclopedia/shared-chassis-drive.ts', 'tests/ajes-catalog-count-continuation.test.ts', 'tests/ajes-catalog-failure-diagnostic.test.ts', 'tests/ajes-count-progressive.test.ts', 'tests/ajes-count-unavailable.test.ts', 'tests/ajes-empty-page-validation.test.ts', 'tests/ajes-japan-only.test.ts', 'tests/ajes-source-count.test.ts', 'tests/browser/japan-local-pages.mjs', 'tests/japan-awd-dictionary-transport.test.ts', 'tests/japan-awd-observation.test.ts', 'tests/japan-awd-tail.test.ts', 'tests/japan-drive-visible-pricing.test.ts', 'tests/japan-source-power.test.ts']
     extended=sorted(reviewed+['tests/ajes-catalog-progressive.test.ts'])
-    need(inputs['runtimeFiles'] in (reviewed,extended),'unexpected_path_review_required')
+    expires=sorted(extended+['apps/web/components/catalog/JapanCatalogCount.tsx'])
+    need(inputs['runtimeFiles'] in (reviewed,extended,expires),'unexpected_path_review_required')
     need(inputs['pricingToServingFiles']==sorted(set(prior['pricingToServingFiles'])|set(inputs['runtimeFiles'])),'pricing_diff_paths')
     need(witness['reviewedManifestSha256']==digest(rows) and witness['reportSha256']==hashbytes((e/'native-report.json').read_bytes()),'report_hash')
-    need(witness['passed'] is True and witness['cases']>=(141 if inputs['runtimeFiles']==extended else 140) and witness['sourceHashes']=={r['path']:r['afterSha256'] for r in rows},'incomplete_witness')
+    need(witness['passed'] is True and witness['cases']>=(143 if inputs['runtimeFiles']==expires else 141 if inputs['runtimeFiles']==extended else 140) and witness['sourceHashes']=={r['path']:r['afterSha256'] for r in rows},'incomplete_witness')
     need(witness['runtimeSha']==candidate['runtimeSha'] and witness['runtimeTree']==candidate['runtimeTree'],'wrong_runtime')
     need(len(witness['testFiles'])==22 and len(witness['testInputHashes'])==27,'missing_tests')
     need(report['summary']==dict(tests=witness['cases'],passed=witness['cases'],failed=0,cancelled=0,skipped=0,todo=0),'invalid_summary')
@@ -302,13 +337,39 @@ def generate(b,candidate,dest,live=None):
     ci.write_text(controllerwf((here/'base'/name.replace('japan-national','chassis')).read_text()))
     print('Generated',len(files),'controller files under',dest)
 def main():
-    if len(sys.argv)<3:sys.exit('usage: python3 generate.py EVIDENCE_DIR PARENT_RELEASE_JSON [BROWSER_ADAPTER]')
-    e=Path(sys.argv[1]); prior=load(src/planfile)
-    candidate,rows,witness=evidence(e,prior)
-    receipt=accepted(Path(sys.argv[2]),prior)
+    import argparse
+    cmd=argparse.ArgumentParser(description=__doc__)
+    cmd.add_argument('evidence',type=Path)
+    cmd.add_argument('report',type=Path)
+    cmd.add_argument('adapter',nargs='?',default='/tmp/avbrowser/bindings.py')
+    cmd.add_argument('--daily',type=Path,help='Accepted China daily artifact, required for the new producer')
+    args=cmd.parse_args()
+    prior=load(src/planfile)
+    candidate,rows,witness=evidence(args.evidence,prior)
+    receipt=accepted(args.report,prior)
+    old=parentdata()['PARENT_ACCEPTANCE']
+    origin=None
+    if args.daily:
+        import producer
+        origin=producer.receipt(args.daily)
+        ref=origin['reference']
+        report=load(args.report)
+        need(receipt['acceptedGenerationId']==ref['generationId'] and all(report[k]==ref[k]
+                for k in ['generationManifestSha256','sourceCursor','sourceObservedAt']),'daily_and_parent_mismatch')
+    else:
+        need(all(receipt[k]==old[k] for k in ['generationManifestSha256','acceptedGenerationId']),
+            'changed_generation_requires_daily_artifact')
     b=bind(prior,candidate,rows,witness,receipt)
-    spec=importlib.util.spec_from_file_location('browser',sys.argv[3] if len(sys.argv)>3 else '/tmp/avbrowser/bindings.py')
+    spec=importlib.util.spec_from_file_location('browser',args.adapter)
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
-    generate(b,candidate,here/'out',mod.transform)
+    out=here/'out'
+    need(not out.exists(),'existing_output_requires_review')
+    with tempfile.TemporaryDirectory(prefix='pending-',dir=here) as tmp:
+        staged=Path(tmp)/'controller'
+        generate(b,candidate,staged,mod.transform)
+        if origin:
+            producer.patch(origin,staged,staged)
+            subprocess.run(['node','--test','tests/catalog-next-reviewed-generation.test.mjs'],cwd=staged,check=True)
+        staged.rename(out)
+    print('Final offline controller files:',sum(1 for p in out.rglob('*') if p.is_file()),'at',out)
 if __name__=='__main__':main()
-
