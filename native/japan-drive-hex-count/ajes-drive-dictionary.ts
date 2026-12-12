@@ -190,13 +190,13 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// AJ stats.id is varchar(20). HEX + separators make membership exact
-// across collations, without relying on an extended SQL operator. INSTR
-// returns 1 for an empty substring, so short valid identifiers are accepted.
-const idBytes=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(hex).join('/');
-const invalidIdBytes=Array.from({length:maxLength.ID},(_,i)=>
- "instr('"+idBytes+"',hex(substr(id,"+(i+1)+",1)))=0");
-const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+' or '+invalidIdBytes.join(' or ')+')';
+// Stats IDs are 1..20 ASCII letters, digits, '_' or '-'. MySQL REPLACE
+// is byte-sensitive even for a case-insensitive collation. Removing only
+// individual allowed characters leaves every noncanonical byte intact.
+// Keep this independent completeness check small enough for the AJ gateway.
+const idRemainder=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-']
+ .reduce((value,ch)=>"replace("+value+",'"+ch+"','')",'id');
+const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+' or length('+idRemainder+')>0)';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
