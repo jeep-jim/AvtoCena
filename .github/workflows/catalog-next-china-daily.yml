@@ -50,7 +50,25 @@ jobs:
           # Completed cleanup tests replay only these immutable reviewed dependencies.
           GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
           git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+          # A data-only Che168 refresh uses the retained application. Check all
+          # shared and China contracts, including cross-release continuity.
+          # Other markets' own suites run in their pipelines and in both full
+          # pre-publication suites before any new app can be activated.
+          set -euo pipefail
+          selected=()
+          for suite in tests/catalog-next-*.test.mjs; do
+            case "$suite" in
+              *-continuity.test.mjs|*-china-*.test.mjs|*-daily-*.test.mjs) ;;
+              tests/catalog-next-georgia-*|tests/catalog-next-green-*|tests/catalog-next-parser-market-*) continue ;;
+              tests/catalog-next-europe-*|tests/catalog-next-korea-*|tests/catalog-next-uae-*|tests/catalog-next-japan-*) continue ;;
+            esac
+            selected+=("$suite")
+          done
+          for required in daily-controller daily-release daily-entry generation-update-host china-producer-version release-host; do
+            [[ " ${selected[*]} " == *" tests/catalog-next-$required.test.mjs "* ]] || exit 1
+          done
+          printf 'Checking %s China and shared contract files\n' "${#selected[@]}"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test "${selected[@]}" tests/release-speed-guard-contract.test.mjs
       - name: Checkout distinct pricing and serving revisions
         run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
       - name: Prepare Chromium for real mobile and desktop acceptance
