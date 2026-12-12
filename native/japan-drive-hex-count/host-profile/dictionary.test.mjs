@@ -346,8 +346,8 @@ function candidates(transform=s=>s){
   const predicate=transform(sql.slice(head.length,-1));
   return db.prepare('select count(*) n from (select ? marka_name, ? model_name, ? grade, ? priv, ? status) where '+predicate);
  };
- const spelling=read('spelling'),text=read('text');
- return {close:()=>db.close(),spelling:(grade,make='HONDA',model='CR-V',priv=null)=>spelling.get(make,model,grade,priv,'Sold').n,
+ const spelling=read('spelling'),text=read('text'),marked=read('marked');
+ return {close:()=>db.close(),marked:(grade,priv=null)=>marked.get('HONDA','CR-V',grade,priv,'Sold').n,spelling:(grade,make='HONDA',model='CR-V',priv=null)=>spelling.get(make,model,grade,priv,'Sold').n,
   text:(model,grade,make='HONDA',priv=null,status='Sold')=>text.get(make,model,grade,priv,status).n};
 }
 
@@ -439,7 +439,10 @@ test('mixed numeric encodings, named escapes, entities at both decode depths and
    }
    assert.equal(q.spelling(kana+' + '+kana+' BASE'),0);
    assert.equal(q.spelling(kana+' 4WD'),0);
-   assert.equal(q.text('CR-V',kana+' 4WD'),1);
+   assert.equal(q.marked(kana+' 4WD'),1,'edge marker contributes directly');
+   assert.equal(q.text('CR-V',kana+' 4WD'),0,'no second correction for the same token');
+   assert.equal(q.marked(kana+' 4WD','FF'),0);
+   assert.equal(q.text('CR-V',kana+' 4WD FF'),1,'conflict still requires admission');
    assert.equal(q.text('CR-V',kana+' TRUCK'),1);
    assert.equal(q.text('CR-V',kana+' FF'),1);
   }finally{q.close();}
@@ -451,6 +454,7 @@ test('compact spelling leaves all final drive and admission changes with native 
  const p=makePlan();
  p.accept('total',[scalar(22)]);
  p.accept('codes',[group(22,null)]);
+ p.accept('markedWeight',[scalar(0)]);
  p.accept('chassisWeight',[scalar(22)]);
  p.accept('chassis',[group(7,'HONDA','RE3'),group(15,'HONDA','RE4')]);
  for(const k of ['invalid','width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
