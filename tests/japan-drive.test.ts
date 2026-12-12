@@ -44,8 +44,9 @@ test('drive selection is validated locally while LIST and COUNT retain ordinary 
  assert.deepEqual(validateJapanDriveSelection(Array(20).fill('awd').join('|')),['awd'],'the existing twenty-choice bound and deduplication remain');
 });
 
-test('annual facts need explicit Japan field provenance, never an inferred country from the URL or a China observation',()=>{
- for(const markets of [null,['china'],['europe']])assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],markets)).drive,undefined);
+test('reviewed annual facts apply across markets, never an inferred country or an unverified observation',()=>{
+ assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],null)).drive,undefined);
+ for(const market of ['china','korea','europe','uae','georgia'])assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],[market])).drive,'fwd');
  assert.equal(enrichJapanDrive(offer,index([{drive:'fwd'}],['japan'])).drive,'fwd');
  const models={x:compileModelFacts({id:'m',make:'Suzuki',model:'Alto',revision:'r',variants:[{
   id:'v',year:2023,trim:'L',status:'observed',markets:['china'],chassisCode:'HA37S',drive:'fwd',

@@ -28,7 +28,12 @@ test('rounded Japanese auction displacement only qualifies with an exact chassis
  const raw={...offer,engineCc:1500};const result=applyEncyclopediaCalculation(raw,idx([donor]),{technicalIdentity:true});
  assert.equal(result.powerHp,91);assert.equal(result.engineCc,1500);
  assert.equal(result.operational.encyclopediaCalculation.values.engineCc,undefined);
- for(const patch of [{engineCc:1600},{engineCc:1501},{market:'korea'},{operational:{}}]){const bad={...raw,...patch};assert.equal(applyEncyclopediaCalculation(bad,idx([donor]),{technicalIdentity:true}),bad);}
+ const korea={...raw,market:'korea'};
+ const other=applyEncyclopediaCalculation(korea,idx([donor]),{technicalIdentity:true});
+ assert.equal(other.drive,'fwd','an independently reviewed type supplies only the drivetrain');
+ assert.equal(other.powerHp,undefined);assert.equal(other.engineCc,1500);
+ assert.deepEqual({...other,drive:undefined,operational:korea.operational},{...korea,drive:undefined});
+ for(const patch of [{engineCc:1600},{engineCc:1501},{operational:{}}]){const bad={...raw,...patch};assert.equal(applyEncyclopediaCalculation(bad,idx([donor]),{technicalIdentity:true}),bad);}
 });
 
 test('shared equipment name cannot veto a different mechanically matching chassis',()=>{

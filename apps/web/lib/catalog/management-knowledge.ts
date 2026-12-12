@@ -4,6 +4,8 @@ import {applyUaeManualSpecifications} from './uae-manual-specifications';
 import {createHash} from 'node:crypto';
 import {mutateDataJson,readDataJson} from '../data';
 import {modelKey as baseModelKey,normalizeCalculationFactValue as normalizeCalculationFact} from '../encyclopedia/calculation-index';
+import {sharedDriveBlocked,sharedOfferChassis} from '../encyclopedia/shared-chassis-drive';
+import {withoutManagementCalculation} from './management-calculation-view';
 import {isCatalogBrandPlaceholder} from './brands';
 export const managementModelKey=(make:any,model:any)=>baseModelKey(make,model)+(/\+\s*$/.test(String(model))?'plus':'');
 const modelKey=managementModelKey;
@@ -63,6 +65,31 @@ function compatibleRevisionValues(offer:any,before:Record<string,any>,after:Reco
 }
 export const managementFactValues=(value:any)=>Object.fromEntries(fields.filter(f=>known(value?.[f])).map(f=>[f,value[f]]));
 const factsOf=managementFactValues;
+// A calculated card may already display a learned drive. Saving an unrelated
+// edit must not turn that display value into new independent evidence.
+function savedOfferFacts(offer:any){
+ const values=factsOf(offer),source=withoutManagementCalculation(offer);
+ const op=source.operational,manual=source.editorialSpecifications?.drive;
+ const chassis=known(source.chassisCode)?source.chassisCode:sharedOfferChassis(source);
+ if(chassis)values.chassisCode=chassis;else delete values.chassisCode;
+ const learned=op?.managementKnowledge;
+ const inherited=['encyclopedia_chassis_drive_consensus','encyclopedia_official_chassis_drive'].includes(op?.driveEvidence?.source)
+  ||op?.encyclopediaCalculation?.filledFields?.includes('drive')||source.encyclopediaCalculation?.filledFields?.includes('drive')
+  ||known(learned?.parameters?.drive)&&learned.parameters.drive===source.drive&&learned.sourceValues?.drive!==source.drive;
+ if(known(manual))values.drive=manual;
+ else if(inherited||!known(source.drive))delete values.drive;
+ else values.drive=source.drive;
+ return values;
+}
+// Restrict only the two chassis-bound facts. A model/year match with other
+// matching specifications cannot supply the recipient's own chassis code.
+function chassisTransferAllowed(offer:any,row:ManagementFact,before?:Record<string,any>){
+ if(row.targetOfferId&&row.targetOfferId===offer.id)return true;
+ const code=known(row.values.chassisCode)?row.values.chassisCode:before?.chassisCode;
+ if(!known(code))return true;
+ const target=sharedOfferChassis(offer);
+ return Boolean(target&&target===sharedOfferChassis({chassisCode:code})&&(known(offer.drive)||!sharedDriveBlocked(offer)));
+}
 function priorValues(...groups:(Record<string,any>[]|undefined)[]){
  const unique=new Map<string,Record<string,any>>();
  for(const value of groups.flatMap(g=>g||[])){const clean=factsOf(value);if(Object.keys(clean).length)unique.set(JSON.stringify(clean),clean);}
@@ -102,7 +129,8 @@ export function managementCorrections(offer:any,index:ManagementKnowledge,after=
  for(const field of fields){
   if(known(offer.editorialSpecifications?.[field]))continue;
   if(field==='power30MinKw'&&offer.power30MinKwByMotor?.some((v:any)=>Number(v)>0))continue;
-  const changed=candidates.filter(({row,before})=>(known(before[field])?(!known(row.values[field])||!same(field,before[field],row.values[field])):!known(offer[field])&&known(row.values[field]))
+  const changed=candidates.filter(({row,before})=>((field!=='drive'&&field!=='chassisCode')||chassisTransferAllowed(offer,row,before))
+   &&(known(before[field])?(!known(row.values[field])||!same(field,before[field],row.values[field])):!known(offer[field])&&known(row.values[field]))
    &&(!known(offer[field])||same(field,offer[field],before[field])));
   // Encyclopedia changes are canonical for cards. In an encyclopedia view its
   // own contribution is already excluded, and newer card edits can return.
@@ -129,7 +157,8 @@ export function managementParameters(input:any,index:ManagementKnowledge):Record
  const parameters:Record<string,any>={};
  for(const field of fields){
   if(known(offer[field])||field==='power30MinKw'&&offer.power30MinKwByMotor?.some((v:any)=>Number(v)>0))continue;
-  const available=matches.filter(r=>known(r.values[field])&&(!['grossVehicleWeightKg','n1IceFuel'].includes(field)||r.values.vehicleCategory==='N1'));
+  const available=matches.filter(r=>known(r.values[field])&&(!['grossVehicleWeightKg','n1IceFuel'].includes(field)||r.values.vehicleCategory==='N1')
+   &&((field!=='drive'&&field!=='chassisCode')||chassisTransferAllowed(offer,r)));
   // Explicit encyclopedia edits are the canonical default for a compatible
   // model. Older card contributions must not veto its corrected missing facts.
   // Filled recipient/manual values and conflicting mechanical identities above
@@ -146,8 +175,9 @@ export function managementParameters(input:any,index:ManagementKnowledge):Record
 /** Explicitly confirmed staff inputs, separate from source/certification evidence. */
 export async function rememberManagementCalculation(offer:VehicleOffer,record:{version:string;savedAt:string;savedBy:string;draft:Record<string,string>},previousDraft?:Record<string,string>){
  const p=validateCustomerParameters(record.draft);
- const values=Object.fromEntries(fields.filter(f=>known((p as any)[f])||known((offer as any)[f])).map(f=>[f,known((p as any)[f])?(p as any)[f]:(offer as any)[f]]));
- const fact:ManagementFact={calculationFieldsVersion:2,offerId:offer.id,version:record.version,savedAt:record.savedAt,savedBy:record.savedBy,key:modelKey(offer.make,offer.model),year:Number(p.year),values,previousValues:priorValues(Number(p.year)===offer.year?[factsOf(offer)]:[],previousDraft&&Number(previousDraft.year)===Number(p.year)?[{...factsOf(offer),...factsOf(validateCustomerParameters(previousDraft))}]:[])};
+ const source=savedOfferFacts(offer);
+ const values=Object.fromEntries(fields.filter(f=>known((p as any)[f])||known(source[f])).map(f=>[f,known((p as any)[f])?(p as any)[f]:source[f]]));
+ const fact:ManagementFact={calculationFieldsVersion:2,offerId:offer.id,version:record.version,savedAt:record.savedAt,savedBy:record.savedBy,key:modelKey(offer.make,offer.model),year:Number(p.year),values,previousValues:priorValues(Number(p.year)===offer.year?[source]:[],previousDraft&&Number(previousDraft.year)===Number(p.year)?[{...source,...factsOf(validateCustomerParameters(previousDraft))}]:[])};
  return persistManagementFact(fact);
 }
 export async function rememberManagementEditorial(offer:VehicleOffer,entry:{version:string;updatedAt:string;updatedBy:string;specifications?:Record<string,string>}){
@@ -155,7 +185,7 @@ export async function rememberManagementEditorial(offer:VehicleOffer,entry:{vers
  const current=await readManagementKnowledge();
  const previous=current.models[modelKey(offer.make,offer.model)]?.[offer.id];
  offer=applyUaeManualSpecifications(offer);
- const values={...Object.fromEntries(fields.filter(f=>known((offer as any)[f])).map(f=>[f,(offer as any)[f]])),...previous?.values,...entry.specifications};
+ const values={...savedOfferFacts(offer),...previous?.values,...entry.specifications};
  await persistManagementFact({offerId:offer.id,key:modelKey(offer.make,offer.model),year:offer.year,version:entry.version,savedAt:entry.updatedAt,savedBy:entry.updatedBy,values});
 }
 async function persistManagementFact(fact:ManagementFact){
