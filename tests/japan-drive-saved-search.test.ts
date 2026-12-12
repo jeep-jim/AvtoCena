@@ -33,7 +33,7 @@ test('saved model family selection and verified annual index use the same drivet
  assert.deepEqual(findSavedAjesSearch(q,snapshots,now,index)!.items.map(l=>l.id),['01']);
  assert.equal(findSavedAjesSearch(q,snapshots,now),null);
  const foreign=structuredClone(index);foreign.models.x[0].sources.drive!.markets=['china'];
- assert.equal(findSavedAjesSearch(q,snapshots,now,foreign),null,'foreign-only drive evidence does not select a Japanese chassis');
+ assert.deepEqual(findSavedAjesSearch(q,snapshots,now,foreign)!.items.map(l=>l.id),['01'],'reviewed exact chassis facts follow the model across markets');
 });
 
 test('saved explicit descriptions and source 2WD constraints use the same final decision before slicing',()=>{

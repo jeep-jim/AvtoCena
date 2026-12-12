@@ -46,10 +46,10 @@ function fixture(){
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
   readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},
-  ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
+  ajesQuery,ajesCatalogQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
   headers:async()=>new Map([['x-real-ip',state.ip]]),
   cappedAjesQuery:async(q:unknown)=>{if(state.cappedError)throw state.cappedError;return q;},
-  ajesClient:{read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
+  ajesClient:{localAwd:client.localAwd,peekScalar:client.peekScalar,read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
  },'readAjesCountSummary');
  const route=sourceFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
   ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,
@@ -96,14 +96,14 @@ test('legacy and canonical shared links keep HTTP 200 empty scalar rejected but 
  assert.deepEqual(warm.countSummary,recovered.countSummary);assert.equal(f.calls.scalar,3);assert.equal(f.calls.supplier,2);
 });
 
-test('a successful drive scalar responds with unknown matching total without leaking the whole source inventory',async()=>{
+test('AWD count misses stay local without a scalar, a directory request or a LIST',async()=>{
  const f=fixture();f.state.body=[{TOTAL:'654060'}];
  const response=await f.response({...selection,drive:'awd'}),result=await response.json();
  assert.equal(response.status,200);
  assert.deepEqual({ok:result.ok,total:result.total,countSummary:result.countSummary,countIncomplete:result.countIncomplete,items:result.items},
   {ok:true,total:null,countSummary:null,countIncomplete:true,items:[]});
  assert.doesNotMatch(JSON.stringify(result),/654060/);
- assert.equal(f.calls.scalar,1);assert.equal(f.calls.supplier,1);assert.equal(f.calls.list,0);
+ assert.equal(f.calls.scalar,0);assert.equal(f.calls.supplier,0);assert.equal(f.calls.list,0);
 });
 
 test('a fresh proven zero and a retained source count preserve their own observation/proof instead of becoming unknown',async()=>{
@@ -252,4 +252,26 @@ test('a scalar caller still rejects and an explicit unknown response does not re
  await tick();await tick();assert.equal(reads,2,'unknown does not create recursive refreshes or list requests');
  t.mock.method(Date,'now',()=>Date.parse(observedAt)+7*24*3_600_000);
  assert.equal(cachedJapanCountSummary(warmKey),null);assert.equal(ajesVisibleCount(null,24).total,undefined);
+});
+
+test('local AWD includes rejected positions for coverage without exposing rejected identities or reloading the scalar',async()=>{
+ const f=fixture(),ip=f.state.ip;
+ const query={table:'stats' as const,drive:'awd',page:1,pageSize:48};
+ const scalar={table:'stats' as const,aggregate:'count' as const};
+ f.state.body=[{TOTAL:'2'}];
+ await f.client.read(scalar,ip);
+ const source=ajesQuery(scalar).sql;
+ assert.equal(f.client.peekScalar(source)?.total,2);
+ const offer={ID:'one',MARKA_NAME:'HONDA',MODEL_NAME:'CR-V',YEAR:2022,STATUS:'Sold',AUCTION_TYPE:2,FINISH:1000000,PRIV:'4WD'};
+ f.state.body=[offer,{...offer,ID:'excluded',YEAR:1990}];
+ const key='a'.repeat(64),epoch='b'.repeat(64);
+ let live=()=>false,ids:string[]=[];
+ const page=await f.client.read(query,ip,(raw,current)=>{ids=raw;live=current;});
+ assert.equal(page.items.length,1);
+ assert.deepEqual(ids,['one','excluded']);assert.equal(live(),true);
+ assert.equal(JSON.stringify(page).includes('excluded'),false);
+ f.client.localAwd.observe(key,epoch,source,ajesQuery(query).sql,{ids,current:live,page:1,received:page.received,
+  matches:[{id:'one',unknownPower:true}],observedAt:page.observedAt});
+ assert.equal(f.client.localAwd.get(key,epoch,key)?.total,1);
+ assert.equal(f.calls.supplier,2,'one fixture count and one fixture list only');
 });

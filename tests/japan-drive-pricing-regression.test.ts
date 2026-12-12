@@ -94,7 +94,7 @@ test('drive field provenance changes Japan classification while other annual fac
  for(const scope of [undefined,['china'],['japan']]){
   const index=annual(scope);digests.add(index.digest);
   const offer=admitted({MARKA_NAME:'Fixture',MODEL_NAME:'Drive Economy',KUZOV:'FIXTURE7',GRADE:'1.5 Standard',PRIV:''},index);
-  assert.equal(offer.drive,scope?.includes('japan')?'awd':undefined);
+  assert.equal(offer.drive,scope?.length?'awd':undefined);
   assert.equal(offer.engineCc,2000);assert.equal(offer.powerHp,150);
   const replay=applyEncyclopediaCalculation(offer,index);
   assert.equal(replay.drive,offer.drive,'later generic enrichment preserves the specialized decision');

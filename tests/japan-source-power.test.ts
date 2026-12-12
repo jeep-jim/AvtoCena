@@ -44,7 +44,7 @@ function sourceOrderedFixture(rows:any[]){
  return {read:(query:any)=>{const selected=db.prepare(ajesQuery(query).sql).all();return sourcePage(query,selected.map(item=>byId.get(String(item.id))),selected.length);},close:()=>db.close()};
 }
 async function catalogPowerFixture(read:(query:any,options?:any)=>unknown|Promise<unknown>){
- const state={queries:[] as any[],counts:0,priced:[] as string[][],snapshots:[] as any[],editorialRevision:'fixture-1',calculationDigest:null as string|null,runtimeSha:'1'.repeat(40),
+ const state={cachedScalar:undefined as {total:number;observedAt:string;stale:boolean}|undefined,queries:[] as any[],counts:0,priced:[] as string[][],snapshots:[] as any[],editorialRevision:'fixture-1',calculationDigest:null as string|null,runtimeSha:'1'.repeat(40),
   evidenceReader:undefined as undefined|(()=>Promise<any>),price:undefined as undefined|((rows:any[])=>Promise<any[]>),rawRead:undefined as undefined|((query:any)=>Promise<any>),censusRate:undefined as undefined|((amount:number)=>any),
   controlledCount:undefined as undefined|((options:any)=>Promise<any>),savedCount:undefined as undefined|((path:string)=>Promise<any>),countWrites:[] as any[],Unavailable:AjesUnavailable,Input:AjesInputError,Refresh:AjesCursorRefreshRequired,
   census,compileQuery:ajesQuery,query:ajesCatalogQuery,filter:ajesResultFilter,project:publicOffer,sort:sortCatalogRows,read:async(query:any,options:any)=>{state.queries.push(query);state.snapshots.push(options?.evidenceSnapshot);return read(query,options);}};
@@ -56,7 +56,7 @@ async function catalogPowerFixture(read:(query:any,options?:any)=>unknown|Promis
   './rates':"export const convertToRub=async amount=>globalThis.__japanPowerPageFixture.censusRate?.(amount)??null;",
   './ajes-count-pricing-context':`export const captureAjesCountPricingContext=async()=>({run:async work=>work(),price:async rows=>{const s=globalThis.__japanPowerPageFixture;s.priced.push(rows.map(row=>row.id));return s.price?s.price(rows):rows;}});`,
   './ajes-source-selection':'export const readAjesSourceSelection=async query=>({query,selectionIncomplete:false,sourceScopeComplete:true});',
-  './ajes-runtime':"export const ajesClient={read:async query=>{const s=globalThis.__japanPowerPageFixture;s.counts++;if(s.rawRead)return s.rawRead(query);throw Error('unexpected source aggregate');}};",
+  './ajes-runtime':"export const ajesClient={localAwd:{get:()=>null},peekScalar:()=>globalThis.__japanPowerPageFixture.cachedScalar,read:async query=>{const s=globalThis.__japanPowerPageFixture;s.counts++;if(s.rawRead)return s.rawRead(query);throw Error('unexpected source aggregate');}};",
   './ajes-public':`export const cappedAjesQuery=async q=>q;export const readAjesPublic=(q,o)=>globalThis.__japanPowerPageFixture.read(q,o);
    export const readAjesPublicEvidenceSnapshot=async()=>{const s=globalThis.__japanPowerPageFixture;return s.evidenceReader?s.evidenceReader():Object.freeze({editorial:{revision:s.editorialRevision,entries:{}},calculationIndex:s.calculationDigest?{digest:s.calculationDigest}:null});};`,
   './ajes-query':'export const ajesQuery=(...args)=>globalThis.__japanPowerPageFixture.compileQuery(...args);export const ajesCatalogQuery=p=>globalThis.__japanPowerPageFixture.query(p);export class AjesFilterUnavailable extends Error{};export const AjesInputError=globalThis.__japanPowerPageFixture.Input;export const AjesCursorRefreshRequired=globalThis.__japanPowerPageFixture.Refresh;',
@@ -253,13 +253,14 @@ test('a fresh complete source zero proves each local drive selection without a L
  for(const drive of ['awd','fwd','rwd']){
   const fixture=await catalogPowerFixture(()=>{throw Error('unexpected public LIST');});let savedReads=0;
   fixture.state.savedCount=async()=>{savedReads++;return null;};
+  fixture.state.cachedScalar={total:0,observedAt:new Date().toISOString(),stale:false};
   fixture.state.rawRead=async()=>({items:[],total:0,observedAt:new Date().toISOString(),stale:false});
   try{
    const count=await fixture.count({market:'japan',drive});
    assert.equal(count.total,0);assert.equal(count.upperBound,false);assert.equal(count.countProof.complete,true);
    assert.equal(count.countProof.sourceTotal,0);assert.equal(count.countProof.sourceDistinctTotal,0);
    assert.equal(count.countProof.requestedQueryHash,census.ajesRequestedCountQueryHash({market:'japan',drive}));
-   assert.equal(savedReads,0);assert.equal(fixture.state.counts,1);assert.equal(fixture.state.countWrites.length,0);assert.equal(fixture.state.queries.length,0);
+   assert.equal(savedReads,0);assert.equal(fixture.state.counts,drive==='awd'?0:1);assert.equal(fixture.state.countWrites.length,0);assert.equal(fixture.state.queries.length,0);
   }finally{fixture.close();}
  }
 });

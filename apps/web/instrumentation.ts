@@ -1,4 +1,10 @@
 export async function register() {
+  // The release image contains the digest only. Restore before any reader
+  // can memoize a calculation index without its private chassis directory.
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV === 'production' && process.env.AVTOCENA_RELEASE_SHA) {
+    const {ensureSharedChassis} = await import('./lib/encyclopedia/shared-chassis-startup');
+    await ensureSharedChassis();
+  }
   if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.CATALOG_GEORGIA_LOCAL_ROOT) {
     const {initializeLocalGeorgiaReader} = await import('./lib/catalog/georgia-local-reader');
     try { await initializeLocalGeorgiaReader(); }

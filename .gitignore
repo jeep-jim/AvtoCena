@@ -20,3 +20,4 @@ apps/web/public/pdfjs/
 
 # Private encyclopedia projection is prepared into the release image, never public git.
 /data/knowledge/encyclopedia/calculation-v1.json
+/data/knowledge/encyclopedia/shared-chassis-*

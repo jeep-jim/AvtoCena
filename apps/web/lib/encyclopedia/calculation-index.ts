@@ -1,3 +1,5 @@
+import chassisRevision from './shared-chassis-revision.json';
+import {bindSharedChassis,enrichSharedChassisDrive,sharedChassisCode,sharedChassisDecision,sharedOfferChassis,sharedDriveBlocked,isAjesDrive} from './shared-chassis-drive';
 import {georgiaPreparedOfferGuard} from '../catalog/georgia-prepared-guard';
 import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
@@ -102,7 +104,7 @@ export function compileModelFacts(record:any,ancestors:any[]=[]):CalculationFact
    constraints:Object.fromEntries([...factFields,'generation','chassisCode'].filter(f=>exists(v[f])).map(f=>[f,v[f]])),values,sources});
  }
  // A code shared by an undocumented sibling must not become a drive proof.
- const code=(v:any)=>token(String(v||'').replace(/^(?:E|GF|TA|ABA|CBA|DBA|DAA|DLA|3BA|4BA|5BA|5AA|6AA|6LA|7BA|ZAA)-/i,''));
+ const code=(v:any)=>sharedChassisCode(v)||token(v);
  const byId=new Map(out.map(f=>[f.variantId,f]));
  const groups=new Map<string,boolean>();
  for(const v of record.variants||[]){
@@ -119,6 +121,14 @@ export function readCalculationIndex(){
  try{
   const raw=JSON.parse(fs.readFileSync(path.join(getDataRoot(),CALCULATION_INDEX_PATH),'utf8'));
   if(raw.version!==1||raw.digest!==checksum(raw.models))throw Error('encyclopedia_calculation_index_invalid');
+  // Keep private data server-side. This read happens at most once for a
+  // release, alongside its immutable calculation index, never per offer.
+  const chassisFile=path.join(getDataRoot(),'knowledge/encyclopedia/shared-chassis-'+chassisRevision.sha256+'.json');
+  if(fs.existsSync(chassisFile)){
+   const snapshot=JSON.parse(fs.readFileSync(chassisFile,'utf8'));
+   if(checksum(snapshot)!==chassisRevision.sha256)throw Error('shared_chassis_digest_invalid');
+   bindSharedChassis(raw,snapshot);
+  }
   bundled=raw;
  }catch(e:any){if(e.code!=='ENOENT')throw e;bundled=null;}
  return bundled;
@@ -238,10 +248,25 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  if(!candidates.length)return refinementBase;
  const next:any={...offer},applied:any={},provenance:any={},filledFields:string[]=[],semantic={...offer.operational?.semanticEvidence};
  for(const field of factFields){
-  // AJ drive is resolved from the listing and Japan-scoped chassis evidence.
-  // A later generic enrichment (including public/pricing replay) must not
-  // bypass that resolver with a foreign or ambiguous annual specification.
-  if(field==='drive'&&offer.market==='japan'&&offer.sourceId==='ajes_japan_feed')continue;
+  if(field==='drive'){
+   // AJ has already checked private source fields and negative assertions.
+   if(isAjesDrive(offer))continue;
+   if(!exists(offer.drive)){
+    if(offer.editorialSpecifications?.drive||sharedDriveBlocked(offer))continue;
+    const chassis=sharedOfferChassis(offer);
+    if(chassis){
+     const decision=sharedChassisDecision(offer,index,chassis);
+     if(decision.blocked)continue;
+     // A plain chassis match has one policy in every market. The generic
+     // technical bridge may use independently matching specifications but
+     // must not elevate an unverified observation on the code alone.
+     const corroborated=['engineCode','fuel','engineCc','powerHp','powerKw','transmission'].some(f=>
+      exists(identity[f])&&candidates.every(v=>exists(v.constraints[f])&&same(f,identity[f],v.constraints[f])));
+     if(technicalMatch&&!corroborated)continue;
+     if(decision.drive&&candidates.some(v=>!same(field,v.values.drive,decision.drive)))continue;
+    }
+   }
+  }
   // Certification belongs to an exact modification; a code-only bridge is not sufficient.
   if((technicalMatch||ordinarySpecificationMatch)&&field==='power30MinKw')continue;
   if(specificationMatch&&field==='power30MinKw'&&candidates.some(v=>!compatible(v)))continue;
@@ -296,5 +321,6 @@ export function applyEncyclopediaCalculation<T extends Record<string,any>>(offer
  const prepared=(greenPreparedOfferGuard(offer)||georgiaPreparedOfferGuard(offer));if(prepared){prepared();return offer;}
  if(index===undefined)index=readCalculationIndex();
  const annual=applyAnnualEncyclopediaCalculation(offer,index,options);
- return index?applyAstraPower30(annual,astraPower30FactsForKey(index.models,modelKey(offer.make,offer.model)),index.digest):annual;
+ const calculated=index?applyAstraPower30(annual,astraPower30FactsForKey(index.models,modelKey(offer.make,offer.model)),index.digest):annual;
+ return enrichSharedChassisDrive(calculated,index);
 }

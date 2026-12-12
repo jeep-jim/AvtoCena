@@ -6,6 +6,7 @@ import {readFilteredAjesPage,readPowerOrderedAjesPage,ajesPowerEvidenceEpoch,ass
 import {AjesCursorRefreshRequired} from '../apps/web/lib/catalog/ajes-query';
 import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-client';
 import {normalizeJapanCatalogParams} from '../apps/web/lib/catalog/catalog-filter-query';
+import {createJapanAwdCoverage} from '../apps/web/lib/catalog/japan-awd-local-count';
 
 type Row={id:string;known:boolean;drive?:string;totalRub?:number;operational?:{raw:{finalPriceJpy:number}}};
 type Page={items:Row[];received:number;observedAt:string;partial?:boolean;stale?:boolean};
@@ -15,13 +16,16 @@ const summary=(total:number,upperBound=true,tag='a')=>({total,upperBound,stale:f
 
 // Exercise the actual catalog-page function with controlled source/count
 // adapters. No application bootstrap, supplier request or copied reader logic.
-function fixture(){
+function fixture(tracked?:{scalar:{total:number;observedAt:string};omitId?:boolean}){
  const state={count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
   pricingDigest:'price-1',source:async(page:number,_size=24):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{}),...(params.drive?{drive:String(params.drive)}:{})});
  const bindings={
   normalizeJapanCatalogParams,
+  ajesClient:{localAwd:createJapanAwdCoverage(source=>source==='saved'?tracked?.scalar:undefined)},
+  ajesQuery:(q:{aggregate?:string})=>({sql:q.aggregate==='count'?'saved':'list'}),
+  ajesRequestedCountQueryHash:()=> 'e'.repeat(64),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   assertAjesJapanMarket:(market:unknown)=>assert.equal(market,'japan'),
   ajesResultFilter:(params:Record<string,unknown>)=>({active:Boolean(params.powerTo||params.budgetTo),powerFilter:Boolean(params.powerTo),priceFilter:Boolean(params.budgetTo),hideSanctioned:false,matchesSanctions:()=>true,matchesPower:()=>true,matches:()=>true}),
@@ -33,7 +37,15 @@ function fixture(){
   resolvedCatalogQuery:async(key:string)=>({query:query(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false}),
   ajesSourceScopeSupportsExactCount:(q:any)=>state.scopeComplete&&!q.drive,parseCatalogSort:(value?:string)=>value?value.split(','):[],
   readAjesCountSummary:async()=>{state.countReads++;if(state.count===null)throw new AjesUnavailable('count_unavailable');return state.count;},
-  readAjesPublic:async(q:{page:number;pageSize:number;sort?:string})=>{state.reads.push(q.page);state.sourceWidths.push(q.pageSize);state.sourceSorts.push(q.sort);return state.source(q.page,q.pageSize);},
+  readAjesPublic:async(q:{page:number;pageSize:number;sort?:string},opts:any)=>{
+   state.reads.push(q.page);state.sourceWidths.push(q.pageSize);state.sourceSorts.push(q.sort);
+   const result=await state.source(q.page,q.pageSize);
+   if(!tracked)return result;
+   const ids=result.items.map(row=>row.id);
+   opts.onListIds(tracked.omitId?ids.slice(1):ids,()=>true);
+   return {...result,page:q.page,pageSize:q.pageSize,sourceReceipt:{kind:'list',outcome:'fresh'},
+    items:result.items.map(row=>({...row,sourceOfferId:row.id}))};
+  },
   safePublicPricing:(row:Row)=>row,hasEncyclopediaCalculationEvidence:()=>false,japanPreviewParameters:()=>({}),
   applyAjesAdmittedPricingBatch:async(items:Row[])=>items,readFilteredAjesPage,readPowerOrderedAjesPage,
   sortCatalogRows:(items:Row[],sort:string)=>[...items].sort((a,b)=>(sort==='totalRubDesc'?-1:1)*(Number(a.totalRub)-Number(b.totalRub))),withCatalogEditorialSnapshot:async(_index:unknown,work:()=>Promise<any>)=>work(),
@@ -58,6 +70,36 @@ test('one complete source response proves its locally selected drive count witho
  state.scopeComplete=false;
  const restricted=await readPage({market:'japan',drive:'awd'},undefined,{includeCount:false});
  assert.equal(restricted.total,null);assert.equal(restricted.countSummary,null,'unproven neighboring restrictions still block an exact count');
+});
+
+test('a short LIST cannot bypass the coverage veto or lose its cards on a conflicting saved count',async()=>{
+ const observedAt=new Date().toISOString();
+ for(const [total,omitId,expected] of [[47,false,null],[0,false,null],[7,true,null],[7,false,3]] as const){
+  const {state,readPage}=fixture({scalar:{total,observedAt},omitId});
+  const items=rows(1,7).map((row,i)=>({...row,drive:i<3?'awd':'fwd'}));
+  state.source=async()=>({items,received:7,observedAt});
+  const page=await readPage({market:'japan',drive:'awd'},undefined,{includeCount:false});
+  assert.equal(page.items.length,3);assert.equal(page.total,expected);
+  assert.equal(page.countSummary?.total??null,expected);
+  if(expected===null)assert.equal(page.japanNavigation,undefined);
+  assert.equal(state.countReads,0);assert.deepEqual(state.reads,[1]);
+ }
+});
+
+test('a full terminal LIST and a later saved scalar yield local AWD page links without probing the next batch',async()=>{
+ const now=Date.now(),observedAt=new Date(now-1000).toISOString();
+ const {state,readPage}=fixture({scalar:{total:48,observedAt:new Date(now).toISOString()}});
+ const items=rows(1,48).map(row=>({...row,drive:'awd'}));
+ state.source=async page=>{assert.equal(page,1);return {items,received:48,observedAt};};
+ const params={market:'japan',drive:'awd'};
+ const first=await readPage(params,undefined,{includeCount:false});
+ assert.equal(first.items.length,24);assert.equal(first.total,48);
+ assert.equal(first.japanNavigation.pageCount,2);
+ assert.equal(first.japanNavigation.cursors[2],first.nextCursor);
+ const last=await readPage({...params,page:'2',after:first.nextCursor},undefined,{includeCount:false});
+ assert.equal(last.items.length,24);assert.equal(last.total,48);
+ assert.equal(last.hasMore,false);assert.equal(last.nextCursor,null);
+ assert.equal(state.countReads,0);assert.deepEqual(state.reads,[1,1]);
 });
 
 test('multi-response drive filtering and retained pages never turn loaded matches into a full total',async()=>{

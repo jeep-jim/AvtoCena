@@ -3,3 +3,4 @@
 **/.next
 artifacts
 **/*.tsbuildinfo
+data/knowledge/encyclopedia/shared-chassis-*

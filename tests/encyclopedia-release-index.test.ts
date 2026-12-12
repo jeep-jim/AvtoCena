@@ -19,3 +19,21 @@ test('off-server preparation restores only the immutable index bound to the live
   binding=null;await assert.rejects(restoreReleaseEncyclopedia(storage,root,release),/binding_missing/);
  }finally{await fs.rm(root,{recursive:true,force:true});}
 });
+
+test('shared chassis warmup rejects changed data before touching the previous private file',async()=>{
+ const {restoreSharedChassis}=await import('../scripts/encyclopedia/restore-shared-chassis.mjs');
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'private-chassis-'));
+ try{
+  const dir=path.join(root,'apps/web/lib/encyclopedia');
+  await fs.mkdir(dir,{recursive:true});
+  const v={kind:'shared-chassis-drive',version:1,rows:[]};
+  const sha256=createHash('sha256').update(JSON.stringify(v)).digest('hex');
+  await fs.writeFile(path.join(dir,'shared-chassis-revision.json'),JSON.stringify({version:1,sha256}));
+  const storage={readJson:async(key:string)=>{assert.equal(key,'knowledge/encyclopedia/v1/shared-chassis-drive/revisions/'+sha256+'.json');return v;}};
+  assert.equal(await restoreSharedChassis(storage,root),sha256);
+  const target=path.join(root,'data/knowledge/encyclopedia/shared-chassis-'+sha256+'.json');
+  const before=await fs.readFile(target,'utf8');v.version=2;
+  await assert.rejects(restoreSharedChassis(storage,root),/revision_invalid/);
+  assert.equal(await fs.readFile(target,'utf8'),before);
+ }finally{await fs.rm(root,{recursive:true,force:true});}
+});
