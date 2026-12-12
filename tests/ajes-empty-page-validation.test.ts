@@ -402,6 +402,7 @@ test('public empty responses omit internal verification and source evidence',asy
   './ajes-runtime':'export const ajesClient={read:async()=>globalThis.__emptyPageFixture};',
   './editorial':'export const readCatalogEditorial=async()=>({});export const editorialHidden=()=>false;export const applyCatalogEditorial=x=>x;',
   './japan-owner-specifications':'export const applyJapanOwnerSpecifications=x=>x;',
+  './japan-awd-engine':'export const isJapanAwdPage=()=>false;',
   './japan-drive':'export const enrichJapanDrive=x=>x;export const validateJapanDriveSelection=()=>[];',
   '../encyclopedia/japan-fuel-reference':'export const applyJapanFactoryFuel=x=>x;',
   '../encyclopedia/calculation-index':'export const applyEncyclopediaCalculation=x=>x;export const readCalculationIndex=()=>null;',
