@@ -10,6 +10,60 @@ import {resetCatalogRateCache} from '../apps/web/lib/catalog/rates';
 const donor:any={id:'donor',make:'Honda',model:'Vezel',year:2025,fuel:'petrol',engineCc:1600,powerHp:150,drive:'fwd',powertrainKind:'combustion'};
 const fact:any={offerId:donor.id,version:'one',savedAt:'2026-10-26',savedBy:'staff',key:modelKey(donor.make,donor.model),year:2025,values:donor};
 const index:any={version:1,revision:'one',models:{[fact.key]:{donor:fact}}};
+test('manual saves retain a verified source chassis without teaching an inherited drive back to the encyclopedia',async()=>{
+ const {rememberManagementEditorial}=await import('../apps/web/lib/catalog/management-knowledge');
+ const map=new Map<string,any>();
+ const read=mock.method(LocalJsonStorage.prototype,'readJsonWithMeta',async(key:string,fallback:any)=>({found:map.has(key),etag:map.has(key)?'etag':undefined,value:structuredClone(map.get(key)??fallback)}));
+ const write=mock.method(LocalJsonStorage.prototype,'writeJson',async(key:string,value:any)=>{assert.ok(key.startsWith('knowledge/management-vehicle-parameters/'));map.set(key,structuredClone(value));});
+ const record={version:'chassis-draft',savedAt:'2026-12-11T11:00:00Z',savedBy:'staff',draft:{year:'2024',fuel:'petrol',engineCc:'1500',powerHp:'150'}};
+ const base:any={id:'source',make:'Honda',model:'Vezel',year:2024,fuel:'petrol',engineCc:1500,drive:'awd',market:'japan',sourceId:'ajes_japan_feed',
+  operational:{chassisCode:'DBA-RU2',driveEvidence:{source:'source_priv_explicit_drive'}}};
+ const key=managementModelKey(base.make,base.model);
+ const saved=async(id:string)=>(await readManagementKnowledge(true)).models[key][id];
+ try{
+  await rememberManagementCalculation(base,record);
+  const original=await saved(base.id);
+  assert.equal(original.values.chassisCode,'RU2');assert.equal(original.values.drive,'awd');
+  assert.equal(original.previousValues?.[0].chassisCode,'RU2');
+  assert.equal(base.operational.chassisCode,'DBA-RU2');assert.equal(base.chassisCode,undefined);
+  for(const source of ['encyclopedia_chassis_drive_consensus','encyclopedia_official_chassis_drive']){
+   const vehicle={...base,id:source,operational:{chassisCode:'RU2',driveEvidence:{source}}};
+   await rememberManagementCalculation(vehicle,{...record,version:source},record.draft);
+   const result=await saved(vehicle.id);
+   assert.equal(result.values.chassisCode,'RU2');assert.equal(result.values.powerHp,150);
+   assert.ok(!Object.hasOwn(result.values,'drive'));assert.ok(result.previousValues?.every(v=>!Object.hasOwn(v,'drive')));
+   const entry={version:source+'-editor',updatedAt:'2026-12-11T12:00:00Z',updatedBy:'staff'};
+   await rememberManagementEditorial(vehicle,{...entry,specifications:{transmission:'cvt'}});
+   const updated=await saved(vehicle.id);
+   assert.equal(updated.values.drive,undefined);assert.equal(updated.values.chassisCode,'RU2');
+   assert.equal(updated.values.transmission,'cvt');assert.equal(updated.values.powerHp,150);
+   await rememberManagementEditorial(vehicle,{...entry,version:source+'-manual',updatedAt:'2026-12-11T13:00:00Z',specifications:{drive:'fwd'}});
+   assert.equal((await saved(vehicle.id)).values.drive,'fwd');
+   await rememberManagementCalculation({...vehicle,editorialSpecifications:{drive:'fwd'}},{...record,version:source+'-again',savedAt:'2026-12-11T14:00:00Z'});
+   assert.equal((await saved(vehicle.id)).values.drive,'fwd');
+  }
+  const ambiguous={...base,id:'ambiguous',operational:{chassisCode:'RU2',raw:{chassisCode:'RU1'}}};
+  await rememberManagementCalculation(ambiguous,{...record,version:'mismatch'});
+  assert.equal((await saved(ambiguous.id)).values.chassisCode,undefined);
+  const green={...base,id:'green',sourceId:'akebono_green_japan_open',operational:{sourceSpecifications:{groups:[{items:[{name:'Код кузова',value:'RU2'}]}]}}};
+  await rememberManagementEditorial(green,{version:'green-edit',updatedAt:'2026-12-11T14:00:00Z',updatedBy:'staff',specifications:{bodyType:'suv'}});
+  assert.equal((await saved('green')).values.chassisCode,'RU2');
+ }finally{read.mock.restore();write.mock.restore();}
+});
+test('chassis-bound staff facts cannot infer a code or drive from common engine parameters',()=>{
+ const row={...fact,values:{fuel:'petrol',engineCc:1600,chassisCode:'RU2',drive:'awd',powerHp:150},
+  previousValues:[{fuel:'petrol',engineCc:1600}]};
+ const knowledge:any={...index,models:{[fact.key]:{donor:row}}};
+ const target={id:'other',market:'korea',make:donor.make,model:donor.model,year:donor.year,fuel:'petrol',engineCc:1600};
+ for(const operational of [{},{chassisCode:'RU1'},{chassisCode:'RU2',sourceDriveEvidence:{status:'ambiguous',rawValue:'2WD'}}]){
+  for(const select of [managementParameters,managementCorrections]){
+   const values=select({...target,operational},knowledge);
+   assert.equal(values.drive,undefined);assert.equal(values.chassisCode,undefined);
+   assert.equal(values.powerHp,150,'unrelated compatible staff corrections remain available');
+  }
+ }
+ assert.equal(managementParameters({...target,operational:{chassisCode:'DBA-RU2'}},knowledge).drive,'awd');
+});
 test('one management save fills both owner examples across every market and future IDs',()=>{
  for(const market of ['china','japan','korea','uae','europe','georgia']){
   const one=managementParameters({...donor,id:'future-'+market,market,powerHp:undefined},index);
