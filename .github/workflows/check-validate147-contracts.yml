@@ -1,0 +1,64 @@
+name: Verify Japan ticket delivery and first China data refresh across an application upgrade
+on:
+  push:
+    branches: [ci/validate-japan-count-china-daily-20261213]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/validate-japan-count-china-daily-20261213'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify unchanged baselines and independent China contracts
+        run: |
+          node scripts/verify-frozen-speed-baselines.mjs
+          # The unchanged Acty reader test reconstructs this exact historical tree.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
+          git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}
+          # Completed cleanup tests replay only these immutable reviewed dependencies.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+      - name: Verify journal recovery before opening data files
+        run: |
+          python3 -I -B tests/catalog-next-uae-data-host.test.py
+          python3 -I -B tests/catalog-next-parser-market-data-host.test.py georgia
+          python3 -I -B tests/catalog-next-parser-market-data-host.test.py green
+      - name: Check out approved immutable pricing and app trees, including the retained image
+        run: node --import tsx scripts/catalog-next/code-entry.mjs --checkout
+      - name: Execute the actual pre-publication gate without application or supplier access
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs scripts/catalog-next/code-entry.mjs --verify
+      - name: Reproduce a missing producer pin and a mismatched digest outside the checkout
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {verifyChinaDailyCodeContinuity as check} from './scripts/catalog-next/code-daily-continuity.mjs';
+          const dir = '.github/operations/catalog-next/';
+          const pricingPlan = JSON.parse(fs.readFileSync(dir+'china-plan.json'));
+          const servingPlan = JSON.parse(fs.readFileSync(dir+'china-code-serving-plan.json'));
+          const runnerTemp = process.env.RUNNER_TEMP, config = {runnerTemp,pricingPlan,servingPlan};
+          assert.equal(check({...config,root:process.cwd()}).checkedProducers,3);
+          const root = fs.mkdtempSync(path.join(runnerTemp,'offline-cn-rehearsal-'));
+          fs.mkdirSync(path.join(root,'scripts/catalog-next'),{recursive:true});
+          const host = 'scripts/catalog-next/release-host.py';
+          const original = fs.readFileSync(host,'utf8');
+          const digest = '158d5456a30fc2ec77354675999f4db9f877d3ebd4825e25c87c18b3fb30de35';
+          for (const line of ['',"'"+servingPlan.runtimeSha+"': '" + '0'.repeat(64) + "',"]) {
+            fs.writeFileSync(path.join(root,host),original.replace("'"+servingPlan.runtimeSha+"': '"+digest+"',",line));
+            assert.throws(()=>check({...config,root}),/china_code_daily_calculation_version/);
+          }
+          assert.throws(()=>check({...config,root,servingPlan:{...servingPlan,runtimeSha:'0'.repeat(40)}}),/china_code_daily_producer_missing/);
+          JS
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-china-producer-version.test.mjs tests/catalog-next-national-preparation.test.mjs

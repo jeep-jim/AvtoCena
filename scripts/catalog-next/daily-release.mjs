@@ -1,3 +1,4 @@
+import {JAPAN_NATIONAL_RUNTIME,japanNationalCodeProducerPassed} from './japan-national-code-scope.mjs';
 import {chinaPreparationTransitionPassed} from './management-preparation-runtime.mjs';
 import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';
 import {readCatalogBrandModelFixtures,catalogBrandModelFixtureProofPassed} from './catalog-brand-model-code-browser.mjs';
@@ -317,6 +318,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
 
   async function stage(mode, {candidate, previous, nonce, assertAuthority}) {
     const codeUpdate = mode === 'code-update';
+    const national = codeUpdate && servingPlan.runtimeSha === JAPAN_NATIONAL_RUNTIME;
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
     const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
@@ -340,7 +342,9 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
     if (codeUpdate) {
       validateChinaCodeTransition(candidate, prior.current);
       need(candidate.runtimeSha === servingPlan.runtimeSha && prior.current.runtimeSha === servingPlan.retainedRuntime
-        && candidate.pricingRuntimeSha === pricingPlan.runtimeSha, 'code_plan');
+        && (national ? japanNationalCodeProducerPassed(servingPlan, prior.current)
+          && pricingPlan.runtimeSha === servingPlan.pricingRuntimeSha && pricingPlan.runtimeTree === servingPlan.pricingRuntimeTree
+          : candidate.pricingRuntimeSha === pricingPlan.runtimeSha), 'code_plan');
       const checked = await use.verifyCodeCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
       need(checked.frozenHttpOracleReusable === true && checked.retainedRuntime === prior.current.runtimeSha, 'code_scope');
     } else need(candidate.runtimeSha === servingPlan.runtimeSha
@@ -409,7 +413,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           && (imageReceipt.codeScope ?? 'catalog-photo-recovery-v1') === (servingPlan.codeScope ?? 'catalog-photo-recovery-v1')
           && imageReceipt.runtimeSha === candidate.runtimeSha && imageReceipt.runtimeTree === servingPlan.runtimeTree
           && imageReceipt.retainedRuntime === prior.current.runtimeSha && imageReceipt.runtimeDiffSha256 === servingPlan.runtimeDiffSha256
-          && imageReceipt.pricingRuntimeSha === candidate.pricingRuntimeSha && imageReceipt.imageId === candidate.imageId
+          && imageReceipt.pricingRuntimeSha === pricingPlan.runtimeSha && imageReceipt.imageId === candidate.imageId
+          && (!national || imageReceipt.pricingRuntimeTree === pricingPlan.runtimeTree)
           && imageReceipt.acceptancePolicy === servingPlan.acceptancePolicy
           && imageReceipt.countAcceptance === servingPlan.countAcceptance
           && imageReceipt.sha256 === image.sha256 && imageReceipt.bytes === image.bytes
