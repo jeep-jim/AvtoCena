@@ -143,3 +143,18 @@ test('source mismatch, invalid membership and genuine zero remain distinct',()=>
  empty.accept('total',[scalar(0)]);
  assert.equal(empty.finish(),0);
 });
+
+test('the short ID completeness check preserves every excluded byte',()=>{
+ const sql=makePlan().lanes.find(l=>l.key==='invalid').sql(1);
+ assert.match(sql,/id is null or length\(id\)=0 or length\(id\)>20 or length\(/);
+ const part=sql.split('length(id)>20 or length(')[1].split(')>0')[0];
+ const chars=Array.from(part.matchAll(/,'(.)',''\)/g),m=>m[1]);
+ assert.equal(chars.length,64);
+ assert.equal(chars.reduce((s,c)=>"replace("+s+",'"+c+"','')",'id'),part);
+ assert.ok(part.length<1500);
+ for(let i=0;i<256;i++){
+   const c=String.fromCharCode(i);
+   const rest=chars.reduce((s,x)=>s.split(x).join(''),'X'+c+'_');
+   assert.equal(rest==='',/^[A-Za-z0-9_-]$/.test(c));
+ }
+});
