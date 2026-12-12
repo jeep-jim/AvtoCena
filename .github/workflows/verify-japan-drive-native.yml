@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 127470b467be844b27eb2b48a3a66e6f77140dcb
+          ref: 5cc5f47c09408939e4801ff5af96f0bda0e81c62
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -25,6 +25,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Count a complete series of already observed site pages offline
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive-local-count.test.ts tests/ajes-source-count.test.ts tests/ajes-count-unavailable.test.ts tests/ajes-catalog-failure-diagnostic.test.ts
+      - name: Check shared chassis and manual evidence across all markets
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/management-knowledge.test.ts tests/encyclopedia-calculation-index.test.ts tests/encyclopedia-spec-consensus.test.ts tests/encyclopedia-technical-match.test.ts tests/encyclopedia-index-transport.test.ts tests/encyclopedia-release-index.test.ts tests/permanent-encyclopedia.test.ts
       - name: Check Japan classification, admission, pagination and pricing
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-drive*.test.ts tests/japan-chassis-drive.test.ts tests/ajes-admitted-pricing.test.ts tests/ajes-empty-page-validation.test.ts tests/ajes-query-stability.test.ts tests/ajes-saved-source-fields.test.ts tests/japan-default-fuel.test.ts tests/japan-source-selection.test.ts tests/catalog-multiselect.test.ts
       - name: Keep source count failures separate from available Japan cards
