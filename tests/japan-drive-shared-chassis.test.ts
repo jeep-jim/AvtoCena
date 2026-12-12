@@ -78,3 +78,12 @@ test('private review conflicts override an otherwise known registry code in all 
   assert.equal(resolve({...base,...target,drive:'rwd'},index).drive,'rwd');
  }
 });
+
+test('a lone saved observation cannot turn an ambiguous type into a drivetrain via the ordinary pricing bridge',async()=>{
+ const {modelKey}=await import('../apps/web/lib/encyclopedia/calculation-index');
+ const make='Suzuki',model='Alto',year=2023,chassisCode='HA37S';
+ const models={[modelKey(make,model)]:compileModelFacts({id:'model',revision:'r',make,model,
+  variants:[{id:'single',year,trim:'S',chassisCode,drive:'fwd',markets:['europe'],status:'observed'}]})};
+ const index={version:1 as const,models,digest:checksum(models),createdAt:'now',manifestDigest:'a'};
+ for(const target of targets)assert.equal(resolve({...target,make,model,year,operational:{chassisCode}},index).drive,undefined);
+});

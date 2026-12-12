@@ -50,7 +50,7 @@ try{
   results.push({market:target.sourceId===GREEN_CORNER_SOURCE?'green':target.market,matched,awd,blocked,unknown,extra,mismatches});
  }
  console.log('SHARED_CHASSIS_REPLAY',JSON.stringify({sha:pin.sha256,groups:snapshot.rows.length,results}));
- check(results.every(v=>!v.mismatches),'inconsistent_results');
+ check(results.every(v=>!v.mismatches&&!v.extra),'inconsistent_results');
 } catch(error){
  console.error(/^(?:chassis|live_encyclopedia|shared_chassis)_[a-z_]+$/.test(error?.message)?error.message:'chassis_restore_or_input_error');
  process.exitCode=1;

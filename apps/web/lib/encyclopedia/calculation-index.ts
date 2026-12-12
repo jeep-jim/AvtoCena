@@ -248,11 +248,25 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  if(!candidates.length)return refinementBase;
  const next:any={...offer},applied:any={},provenance:any={},filledFields:string[]=[],semantic={...offer.operational?.semanticEvidence};
  for(const field of factFields){
-  // AJ has a dedicated early resolver. Chassis evidence in other markets
-  // is applied after calculation, without influencing unrelated fields.
-  if(field==='drive'&&(isAjesDrive(offer)||(!exists(offer.drive)&&
-    (offer.editorialSpecifications?.drive||sharedDriveBlocked(offer)||
-     (sharedOfferChassis(offer)&&sharedChassisDecision(offer,index).blocked)))))continue;
+  if(field==='drive'){
+   // AJ has already checked private source fields and negative assertions.
+   if(isAjesDrive(offer))continue;
+   if(!exists(offer.drive)){
+    if(offer.editorialSpecifications?.drive||sharedDriveBlocked(offer))continue;
+    const chassis=sharedOfferChassis(offer);
+    if(chassis){
+     const decision=sharedChassisDecision(offer,index,chassis);
+     if(decision.blocked)continue;
+     // A plain chassis match has one policy in every market. The generic
+     // technical bridge may use independently matching specifications but
+     // must not elevate an unverified observation on the code alone.
+     const corroborated=['engineCode','fuel','engineCc','powerHp','powerKw','transmission'].some(f=>
+      exists(identity[f])&&candidates.every(v=>exists(v.constraints[f])&&same(f,identity[f],v.constraints[f])));
+     if(technicalMatch&&!corroborated)continue;
+     if(decision.drive&&candidates.some(v=>!same(field,v.values.drive,decision.drive)))continue;
+    }
+   }
+  }
   // Certification belongs to an exact modification; a code-only bridge is not sufficient.
   if((technicalMatch||ordinarySpecificationMatch)&&field==='power30MinKw')continue;
   if(specificationMatch&&field==='power30MinKw'&&candidates.some(v=>!compatible(v)))continue;
