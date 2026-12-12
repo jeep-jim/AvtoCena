@@ -179,7 +179,7 @@ const title="upper(concat(marka_name,' ',model_name,' ',trim(ifnull(grade,''))))
 const punctuation=" -_./()+:,&*?=!#%[]@~|";
 const ordinaryKey=(key:string)=>key==='-'||Buffer.from(key,'hex').every(
  c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c)));
-
+const ordinary=(keys:string[])=>[0,1,2].every(i=>ordinaryKey(keys[i]));
 const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
 const textRisk=(unresolved:string,text:string)=>'('+[
  // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
@@ -217,7 +217,7 @@ function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
    need(Number.isSafeInteger(year),'year');keys.add(key);riskYears.add(year);
   }
  }
- function observe(row:Group,identity:string){
+ function observe(row:Group,identity:string,spelling:boolean){
   const decode=(v:unknown)=>ajesText(ajesText(v));
   const make=decode(row.MARKA_NAME),name=decode(row.MODEL_NAME),trim=decode(row.GRADE);
   if(!name)return;
@@ -226,7 +226,7 @@ function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
   // The native pickup classifier has independent year thresholds for these names.
   const mayRescue=pickup.has(key)||/^(MUSSO|MAVERICK)(\s|$)/i.test(name);
   const rescued=mayRescue&&catalogVehicleExcluded(vehicle)&&!catalogVehicleExcluded({...vehicle,bodyType:'pickup'});
-  const irregular=!ordinaryKey(identity)&&(direct.has(key)||direct.has(token(name.toUpperCase()).toUpperCase()));
+  const irregular=spelling&&(direct.has(key)||direct.has(token(name.toUpperCase()).toUpperCase()));
   if(rescued||irregular){
    need(/^(?:[A-F0-9]{2})+$/.test(identity),'binary_key');rawModels.add(identity);
   }
@@ -274,7 +274,8 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const readers=new Map<string,(rows:readonly unknown[])=>number>();
  function add(key:string,selector:string|(()=>string),fields:string[],evaluate:(row:Group,weight:number,keys:string[])=>number,checkWeight=true){
   const scalar=!fields.length,projection=cols(fields),columns=projection.join(', ');
-  const offsets=[0];
+  const offsets=[0],makeBounds=[''];
+  let trailingMake='',trailingGroups=0;
 
   if(!scalar&&checkWeight)add(key+'Weight',selector,[],(_r,w)=>{expected.set(key,w);if(!w)complete.add(key);return 0;});
   const order=fields.map(n=>maxLength[n]?'hex('+n.toLowerCase()+')':n.toLowerCase()).join(', ');
@@ -282,7 +283,11 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    need(Number.isSafeInteger(page)&&page>=1&&page<=(scalar?1:1000),'page');
    const offset=offsets[page-1];
    need(offset!==undefined,'coverage_order');
-   const condition=typeof selector==='string'?selector:selector();
+   const selection=typeof selector==='string'?selector:selector();
+   const bound=makeBounds[page-1];
+   // A new search window starts at a make already observed. Use an
+   // inclusive bound, skipping only its own previously consumed groups.
+   const condition=bound?"hex(marka_name)>=upper('"+bound+"') and ("+selection+")":selection;
    const sqlWhere=condition?'('+base+') and ('+condition+')':base;
    return 'select count(*)'+(scalar?'':', '+columns)+' from stats where '+sqlWhere+
     (scalar?'':' group by '+columns+' order by '+order+' limit '+offset+','+stride);
@@ -299,6 +304,11 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
      need(item.weight>0,'weight');
      const id=key+'|'+item.groupKey;
      need(!seen.has(id),'duplicate');seen.add(id);
+     if(fields[0]==='MARKA_NAME'){
+      const key=item.keys[0];
+      trailingGroups=key===trailingMake?trailingGroups+1:1;
+      trailingMake=key;
+     }
     }
     weight=plus(weight,item.weight);
     if(key!=='total')need(all!==undefined&&weight<=all,'source_coverage');
@@ -308,7 +318,12 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    // A short page can be a transport cut. Advance only by the distinct
    // groups actually received. A missing tail can never complete a proof.
    need(scalar||weight<=bound!,'partition_coverage');
-   if(!scalar)offsets.push(plus(offsets[offsets.length-1],rows.length));
+   if(!scalar){
+    const next=plus(offsets[offsets.length-1],rows.length),bound=makeBounds[makeBounds.length-1];
+    const advance=next>=2000&&trailingGroups<next&&trailingMake!==bound&&/^(?:[0-9A-F]{2})+$/.test(trailingMake);
+    offsets.push(advance?trailingGroups:next);
+    makeBounds.push(advance?trailingMake:bound);
+   }
    if(scalar||weight===bound)complete.add(key);
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){
@@ -335,20 +350,22 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  const nonordinary='length('+remove(fields,[...allowedExpressions,...[...punctuation].map(c=>"'"+c+"'")])+')>0';
  const annual=annualPlan(snapshot,query);
- const unindexed=(row:Group,n:number,keys:string[])=>{
-  annual.observe(row,keys[common.indexOf('MODEL_NAME')]);
+ const spellingWeights=new Map<string,number>();
+ const unindexed=(row:Group,n:number,keys:string[],spelling:boolean)=>{
+  annual.observe(row,keys[common.indexOf('MODEL_NAME')],spelling);
   return include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0;
  };
- // Both predicates are supersets. They use the same six-column key,
- // so an overlap contributes exactly once, at the same observed weight.
- const spellings=new Map<string,number>();
  add('spelling',()=>notNegative()+' and '+nonordinary,common,(row,n,keys)=>{
-  spellings.set(keys.join(':'),n);return unindexed(row,n,keys);
+  spellingWeights.set(keys.join(':'),n);
+  return unindexed(row,n,keys,true);
  });
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>{
-  const overlap=spellings.get(keys.join(':'));
-  if(overlap===undefined)return unindexed(row,n,keys);
-  need(overlap===n,'partition_coverage');return 0;
+  // Identical projections make the intersection exact. Accept extra safe
+  // spelling candidates, but never silently accept a conflicting weight.
+  const covered=spellingWeights.get(keys.join(':'));
+  if(covered!==undefined){need(covered===n,'partition_coverage');return 0;}
+  need(complete.has('spelling')&&ordinary(keys),'identity');
+  return unindexed(row,n,keys,false);
  });
  add('annual',()=>{
   need(complete.has('spelling')&&complete.has('text'),'coverage_order');

@@ -293,17 +293,36 @@ test('a title and the same trim together can exceed the native drive evidence ca
  p.accept('annualWeight',[scalar(0)]);
  assert.equal(p.finish(),13);
 });
-
-test('conservative overlaps in spelling and text count one admission and require the same weight',()=>{
- for(const mismatch of [false,true]){
-  const p=pending(7);
-  p.accept('chassis',[group(7,'HONDA','RE3')]);
+test('a conservative spelling overmatch is counted once and must agree with the text weight',()=>{
+ const make=()=>{
+  const p=pending(2);
+  p.accept('chassis',[group(2,'HONDA','RE3')]);
   for(const k of ['invalid','width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
-  const r=n=>group(n,'HONDA','CR-V','4WD','RE3',null,'Sold');
-  p.accept('spellingWeight',[scalar(7)]);p.accept('spelling',[r(7)]);
-  p.accept('textWeight',[scalar(mismatch?6:7)]);
-  if(mismatch){assert.throws(()=>p.accept('text',[r(6)]),/partition_coverage/);continue;}
-  p.accept('text',[r(7)]);p.accept('annualWeight',[scalar(0)]);
-  assert.equal(p.finish(),20);
+  p.accept('spellingWeight',[scalar(2)]);
+  const row=group(2,'HONDA','CR-V','4WD','RE3',null,'Sold');
+  assert.equal(p.accept('spelling',[row]),2);
+  p.accept('textWeight',[scalar(2)]);
+  return {p,row};
+ };
+ const {p,row}=make();
+ assert.equal(p.accept('text',[row]),0);
+ p.accept('annualWeight',[scalar(0)]);
+ assert.equal(p.finish(),15);
+ const other=make();
+ assert.throws(()=>other.p.accept('text',[{...row,TAG0:'1'}]),/partition_coverage/);
+ assert.throws(()=>other.p.finish(),/incomplete/);
+});
+test('large grouped windows retain the trailing make and count only its consumed keys',()=>{
+ const p=pending(2002);
+ const lane=p.lanes.find(l=>l.key==='chassis');
+ for(let page=1;page<=8;page++){
+  assert.ok(lane.sql(page).endsWith(' limit '+(page-1)*250+',250'));
+  p.accept('chassis',Array.from({length:250},(_,i)=>group(1,page===8&&i>=230?'TOYOTA':'HONDA','ZZ'+page+'Q'+i)));
  }
+ const next=lane.sql(9);
+ assert.ok(next.includes("hex(marka_name)>=upper('544F594F5441')"));
+ assert.ok(next.endsWith(' limit 20,250'));
+ assert.ok(lane.sql(1).endsWith(' limit 0,250'));
+ p.accept('chassis',[group(2,'TOYOTA','ZZ9Q0')]);zeros(p);
+ assert.equal(p.finish(),13);
 });
