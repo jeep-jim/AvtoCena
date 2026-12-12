@@ -190,14 +190,13 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// Limit the case fold to ASCII, which preserves membership in the exact
-// native identifier alphabet. Both operands are folded, even if the
-// provider treats the case of literal SQL text differently.
-const idText='convert(id using utf8mb4)';
-const idRest=[...'abcdefghijklmnopqrstuvwxyz0123456789_-'].reduce(
- (value,c)=>"replace("+value+",lower('"+c+"'),'')",'lower('+idText+')');
-const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+
- ' or '+nonAscii('id')+' or length('+idRest+')>0)';
+// Character membership is measured on byte pairs. Delimiters between
+// tokens prevent accidental cross-code matches. Short IDs have no suffix.
+const idAlphabet=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'].map(hex).join('/');
+const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
+const idGroup=(from:number,to:number)=>'length(id)>='+from+' and ('+
+ Array.from({length:to-from+1},(_,i)=>
+ "instr('"+idAlphabet+"',hex(substr(id,"+(from+i)+",1)))=0").join(' or ')+')';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
@@ -273,6 +272,14 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  },false);
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ // Only extend the byte checks beyond the documented width if necessary.
+ const extra:string[]=[];
+ add('width','length(id)>20',[],(_r,n)=>{if(!n)for(const k of extra)complete.add(k);return 0;});
+ for(let from=1;from<=maxLength.ID;from+=5){
+  const k='invalid'+from;
+  if(from>20)extra.push(k);
+  add(k,idGroup(from,Math.min(from+4,maxLength.ID)),[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ }
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
   include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
  const annual=annualPredicate(snapshot,query);
@@ -284,7 +291,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Verify eligibility and partition weights first. Refuse unsupported
  // expressions before fetching any multi-page chassis dictionaries.
- const rank=(key:string)=>key==='total'?0:key==='invalid'?1:key==='codes'?2:key.endsWith('Weight')?3:4;
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key.endsWith('Weight')?3:4;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   lanes:Object.freeze(lanes),get sourceTotal(){return all;},
