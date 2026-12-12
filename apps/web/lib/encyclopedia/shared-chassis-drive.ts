@@ -65,6 +65,11 @@ export function bindSharedChassis(index:CalculationIndex,snapshot:Prepared){
  }
  prepared.set(index,table);
 }
+// Only include supplemental entries that can change a chassis-only answer.
+export function additionalChassisRisks(index:CalculationIndex){
+ const rows=prepared.get(index);
+ return rows?[...rows.values()].filter(row=>!row.drive||row.drive!==sharedDriveValue(lookupJapanChassisDrive(row.make,row.chassis))):[];
+}
 export function sharedChassisGroups(index:CalculationIndex){
  const prior=groups.get(index);
  if(prior)return prior;

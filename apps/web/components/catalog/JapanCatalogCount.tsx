@@ -16,7 +16,16 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  const selection=request??queryKey;
  const initial=latestAjesCountSummary(ajesCountForSelection(summary,selection),ajesCountForSelection(streamed?.summary,selection));
  const cached=requestKey?cachedJapanCountSummary(requestKey):null;
- const current=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
+ const candidate=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
+ // A retained result may still have a numeric label on ordinary pages.
+ // An expired AWD number must disappear even if the tab stays open.
+ let current=candidate;
+ if(candidate?.stale){
+  try{
+   const q=typeof selection==='string'?JSON.parse(selection):selection;
+   if(q?.drive==='awd')current=null;
+  }catch{current=null;}
+ }
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);
  useEffect(()=>{

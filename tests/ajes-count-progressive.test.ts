@@ -7,6 +7,8 @@ import * as census from '../apps/web/lib/catalog/ajes-census';
 import * as query from '../apps/web/lib/catalog/ajes-query';
 const require=createRequire(import.meta.url);
 const counterStubs:Record<string,string>={
+ './japan-awd-engine':'export const isJapanAwdPage=()=>false;',
+ './japan-awd-summary':'const fail=()=>{throw Error("unexpected national AWD count")};export const getJapanAwdSummary=fail,scheduleJapanAwdSummary=fail;',
  './ajes-query':'export const {ajesCatalogQuery,ajesQuery,AjesFilterUnavailable,AjesInputError,AjesCursorRefreshRequired}=globalThis.__countFixture.query;',
  './ajes-census':'export const {readAjesCensusCount,ajesRequestedCountQuery,ajesRequestedCountQueryHash,ajesSourceScopeSupportsExactCount,AJES_CENSUS_PREDICATE_VERSION}=globalThis.__countFixture.census;',
  './ajes-count-pricing-context':'export const captureAjesCountPricingContext=async()=>{throw Error("unexpected price-filter context");};',
@@ -92,4 +94,3 @@ for(const continuation of [false,true])test(`explicitly count-free ${continuatio
   assert.equal(state.counts,0);assert.equal(state.lists,2);
  }finally{release();delete (globalThis as any).__countFixture;}
 });
-

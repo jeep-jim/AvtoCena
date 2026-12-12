@@ -26,13 +26,23 @@ const bundle=await build({
  stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
    import {createRoot} from 'react-dom/client';
    import {CatalogLoadMore} from './apps/web/components/catalog/CatalogLoadMore';
+   import {JapanCatalogCount} from './apps/web/components/catalog/JapanCatalogCount';
    import {CatalogSelectionProvider} from './apps/web/components/catalog/CatalogSelectionContext';
    const p=window.fixture;
-   createRoot(document.getElementById('root')).render(
-     <CatalogSelectionProvider><CatalogLoadMore {...p} resultQueryKey={JSON.stringify(p.query)}
-       initialCards={Array.from({length:p.initialCount},(_,i)=><article key={i}>{i+1}</article>)}/>
-     </CatalogSelectionProvider>
-   );
+   if(p.driveTicket)p.pendingDrive=Promise.resolve(null);else if(p.late)p.pendingDrive=new Promise(resolve=>{window.finishCount=()=>resolve(p.late);});
+   const root=createRoot(document.getElementById('root'));
+   function render(selection){
+    const queryKey=JSON.stringify(selection.query);
+    root.render(<CatalogSelectionProvider>
+      {selection.withHeading&&<h2 data-drive={selection.query.drive}>Япония
+       <JapanCatalogCount queryKey={queryKey} initialCount={selection.initialCount}/>
+      </h2>}
+      <CatalogLoadMore {...selection} key={queryKey} resultQueryKey={queryKey}
+       initialCards={Array.from({length:selection.initialCount},(_,i)=><article key={i}>{i+1}</article>)}/>
+    </CatalogSelectionProvider>);
+   }
+   window.changeSelection=render;
+   render(p);
  `},
  plugins:[{name:'offline-boundaries',setup(b){
   b.onResolve({filter:/^next\/link$/},()=>({path:'link',namespace:'local'}));
@@ -53,7 +63,9 @@ try{
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
   page.setDefaultTimeout(5000);
-  const unexpected=[],errors=[];
+  const unexpected=[],errors=[],ticketResponses=[];
+  let finishTicket;
+  const ticketReady=new Promise(resolve=>{finishTicket=resolve;});
   let fixture={...first,append:{page:2,ids:Array.from({length:24},(_,i)=>String(i+24)),cards:'second page',
    total,cursor:cursor(2),nextCursor:cursor(3),hasMore:true,
    japanNavigation:{...navigation,cursors:{...cursors,3:cursor(3)}}}};
@@ -61,6 +73,17 @@ try{
   await page.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
    if(url.origin===origin&&req.method()==='GET'){
+    if(url.pathname==='/api/catalog/japan-drive-status'&&fixture.driveTicket&&url.search==='?ticket='+fixture.driveTicket){
+     if(!ticketResponses.length){
+      ticketResponses.push(202);
+      return route.fulfill({status:202,headers:{'Cache-Control':'private, no-store'}});
+     }
+     if(ticketResponses.length===1){
+      ticketResponses.push(200);
+      const body=JSON.stringify({ticket:fixture.driveTicket,update:fixture.late});
+      return ticketReady.then(()=>route.fulfill({status:200,contentType:'application/json',body}));
+     }
+    }
     if(url.pathname==='/bundle.js')return route.fulfill({contentType:'application/javascript',body:bundle.outputFiles[0].text});
     if(url.pathname==='/favicon.ico')return route.fulfill({status:204});
     if(req.isNavigationRequest()&&['/cars','/cars/japan'].includes(url.pathname)){
@@ -134,6 +157,91 @@ try{
    await checkLink(number(2),2);
    assert.equal(await number(last).count(),0,name+' must not expose the last page');
   }
+  // Hold the aggregate until after the first grid paint. Verify the
+  // bound link appears in the same document even if the visitor appends.
+  const delayedQuery={market:'japan',city:query.city,pageSize:'24',drive:'awd'};
+  const tailCursor='j5.17998.0.'+last+'.'+'a'.repeat(64)+'.-' +'.'+'d'.repeat(64);
+  for(const append of [false,true]){
+   fixture={...first,query:delayedQuery,initialTotal:null,initialJapanNavigation:undefined,
+    late:{summary:{total,observedAt:new Date().toISOString(),upperBound:false,stale:false},
+     navigation:{...navigation,cursors:{2:cursor(2),[last]:tailCursor}}},
+    append:{page:2,ids:Array.from({length:24},(_,i)=>String(i+24)),cards:'second page',
+      total:null,cursor:cursor(2),nextCursor:cursor(3),hasMore:true}};
+   await page.goto(origin+'/cars?'+new URLSearchParams(delayedQuery));
+   await page.locator('[data-catalog-loaded-count="24"]').waitFor();
+   assert.equal(await number(last).count(),0);
+   if(append){
+    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
+    await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+   }
+   await page.evaluate(()=>window.finishCount());
+   await number(last).waitFor({state:'visible'});
+   const lateTarget=new URL(await number(last).getAttribute('href'),origin);
+   assert.equal(lateTarget.searchParams.get('city'),query.city);
+   assert.equal(lateTarget.searchParams.get('after'),tailCursor);
+   assert.equal(lateTarget.searchParams.get('page'),String(last));
+   assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),String(total));
+   assert.equal(await page.locator('[data-catalog-loaded-count]').getAttribute('data-catalog-loaded-count'),append?'48':'24');
+  }
+  // The stream can close before the aggregate completes. Keep the cards
+  // usable through a 202, then reconcile the heading and link in this tab.
+  const delayedUrl=origin+'/cars?'+new URLSearchParams(delayedQuery);
+  const pending={...fixture,withHeading:true};
+  const heading=page.locator('h2 [data-japan-count-status]');
+  const label=heading.locator('[data-japan-count-label]');
+  const checkUnknown=async rows=>{
+   await page.locator('h2 [data-japan-count-status="partial"][data-japan-loaded-count="'+rows+'"]').waitFor({state:'attached'});
+   assert.equal(await label.textContent(),'');
+   assert.equal(await heading.locator('[data-catalog-market-count]').count(),0);
+   assert.equal(await page.locator('[data-catalog-total]').count(),0);
+   assert.equal(await number(last).count(),0);
+  };
+  fixture={...pending,driveTicket:'a'.repeat(32)};
+  const ticketUrl=origin+'/api/catalog/japan-drive-status?ticket='+fixture.driveTicket;
+  const waiting=page.waitForResponse(ticketUrl);
+  await page.goto(delayedUrl);
+  assert.equal((await waiting).status(),202);
+  await checkUnknown(24);
+  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
+  await page.locator('[data-catalog-loaded-count="48"]').waitFor();
+  await checkUnknown(48);
+  const ready=page.waitForResponse(ticketUrl);
+  finishTicket();
+  assert.equal((await ready).status(),200);
+  await page.locator('h2 [data-japan-count-status="exact"][data-japan-loaded-count="48"]').waitFor({state:'attached'});
+  await label.waitFor({state:'visible'});
+  const text=String(total).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
+  assert.equal(await label.textContent(),text);
+  assert.equal(await heading.textContent(),text);
+  assert.equal(await heading.getAttribute('data-japan-count-observed-at'),pending.late.summary.observedAt);
+  assert.equal(await heading.locator('[data-catalog-market-count]').getAttribute('data-catalog-market-count'),String(total));
+  assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),String(total));
+  await number(last).waitFor({state:'visible'});
+  assert.equal(new URL(await number(last).getAttribute('href'),origin).searchParams.get('after'),tailCursor);
+  assert.equal(await number(2).getAttribute('aria-current'),'page');
+  assert.equal(page.url(),delayedUrl);
+  assert.deepEqual(ticketResponses,[202,200]);
+
+  // Keep the same result-count provider, including its previous AWD summary.
+  // A different selection must neither inherit it nor accept a delayed reply.
+  const other={...first,withHeading:true,query:{...delayedQuery,drive:'fwd'},
+   initialTotal:null,initialJapanNavigation:undefined,initialNextCursor:cursor(2).replace('a'.repeat(64),'c'.repeat(64))};
+  const switchDrive=async()=>{
+   await page.evaluate(next=>window.changeSelection(next),other);
+   await page.locator('h2[data-drive="fwd"]').waitFor();
+   await checkUnknown(24);
+   assert.equal(new URL(await number(2).getAttribute('href'),origin).searchParams.get('drive'),'fwd');
+  };
+  await switchDrive();
+  fixture=pending;
+  await page.goto(delayedUrl);
+  await checkUnknown(24);
+  await switchDrive();
+  await page.evaluate(async()=>{
+   window.finishCount();
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  });
+  await checkUnknown(24);
   const general={market:'japan',city:query.city,pageSize:'24'};
   const shared=n=>cursor(n).replace(/^j1\./,'j4.');
   fixture={...first,query:general,initialNextCursor:shared(2),
