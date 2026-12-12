@@ -1,3 +1,5 @@
+import {isDeepStrictEqual} from 'node:util';
+import {europeRefreshDecision} from './europe-cadence.mjs';
 import {safeEuropeStorageDiagnostic} from './europe-immutable-write.mjs';
 
 const SOURCE_BUDGET_MS = 5 * 3600000, MAX_PASSES = 3, PAUSE_MS = 10000;
@@ -9,6 +11,20 @@ const readFailures = new Set(['europe_source_request_failed','europe_source_cont
   'europe_storage_transport','europe_storage_incomplete','europe_storage_http','europe_storage_deadline']);
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
 export const isEuropeSourceReadFailureCode = code => readFailures.has(code);
+
+// Only a prepared publication can be staged on a reviewed successor.
+// The caller has checked the exact serving history and observed the live
+// release. The host independently checks that history again under recovery.
+export function europeStageRecovery({intent,accepted,servingRuntimeShas,servingRuntimeSha}) {
+  const {candidate,previous,owner} = intent;
+  if (intent.status !== 'prepared' || intent.transition !== 'publish' || !previous?.found
+    || !isDeepStrictEqual(previous,accepted) || !owner || !isDeepStrictEqual(owner,candidate?.owner)
+    || candidate.generationId !== 'gen_europe_' + owner.runId + '_' + owner.attempt
+    || !Array.isArray(servingRuntimeShas) || !servingRuntimeShas.includes(candidate.runtimeSha)
+    || servingRuntimeShas.indexOf(servingRuntimeSha) < servingRuntimeShas.indexOf(candidate.runtimeSha))
+    throw Error('europe_cycle_recovery_binding');
+  return {preparedRuntimeSha:candidate.runtimeSha,runtimeShas:[...servingRuntimeShas]};
+}
 
 /** A new pass is permitted only after the failed reader has positively released
  * its lease. runCycle creates a fresh manager and guard, while the unchanged
@@ -43,7 +59,19 @@ export async function runEuropeCycleWithReadRecovery({runCycle,clock = Date.now,
   if (!Number.isSafeInteger(startedAt) || startedAt < 0) throw Error('europe_cycle_recovery_clock');
   const deadline = startedAt + SOURCE_BUDGET_MS,sourceDeadlineAt = new Date(deadline).toISOString();
   for (let pass = 1; pass <= MAX_PASSES; pass++) {
-    try { return await runCycle({sourceDeadlineAt}); }
+    try {
+      const result = await runCycle({sourceDeadlineAt});
+      // A recovered publication may already be due. Once its lease is
+      // released, let the ordinary cycle reread state and enforce cadence
+      // under a fresh lease. Never reset the original job deadline.
+      if (result?.reconciled === true && result.status === 'accepted' && result.published === true
+        && result.completed === true && result.leaseReleased === true && clock() < deadline
+        && europeRefreshDecision({accepted:{current:result},now:new Date(clock()).toISOString()}).due) {
+        await onProgress({phase:'europe_recovered_source_due',generationId:result.generationId,sourceDeadlineAt});
+        return await runCycle({sourceDeadlineAt});
+      }
+      return result;
+    }
     catch (error) {
       if (pass === MAX_PASSES || !canResumeEuropeSourceRead(error) || clock() + PAUSE_MS >= deadline) throw error;
       await onProgress({phase:'europe_source_read_recovery',completedPasses:pass,nextPass:pass + 1,

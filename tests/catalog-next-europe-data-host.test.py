@@ -256,6 +256,58 @@ class EuropeDataHostTests(unittest.TestCase):
         third.publish();self.assertEqual(host.read_pointer()[0]['current'],plan['generation'])
         self.assertTrue(all((destination/name).read_bytes()==raw for name,raw in payloads.items()))
 
+    def interrupted_live_stage(self):
+        self.runtime['release']=host.JAPAN_DRIVE_COMPLETE_RUNTIME
+        previous={'generationId':'gen_europe_100_1','manifestSha256':'e'*64}
+        plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
+        first=self.session();first.init(plan)
+        self.upload(first,'GENERATION.json',payloads['GENERATION.json'])
+        self.upload(first,'details.sqlite',payloads['details.sqlite'][:64]);first.close()
+        history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
+                 host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
+                 host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
+                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_RUNTIME]
+        self.runtime['release']=history[-1]
+        return dict(runtimeShas=history,preparedRuntimeSha=plan['runtimeSha'],
+                    plan=dict(plan,runtimeSha=history[-1])),payloads,previous,first
+
+    def test_reviewed_successor_recovers_original_stage_and_keeps_exact_rollback(self):
+        request,payloads,previous,_=self.interrupted_live_stage()
+        session=self.session();result=session.resume(request)
+        self.assertEqual(result['received'],{'GENERATION.json':len(payloads['GENERATION.json'])})
+        self.assertEqual(host.read_pointer()[0]['current'],previous)
+        for name,raw in payloads.items():
+            if name not in result['received']:self.upload(session,name,raw)
+        session.finish();session.publish()
+        pointer,_=host.read_pointer()
+        self.assertEqual(pointer['current'],request['plan']['generation'])
+        self.assertEqual(pointer['rollback'],previous)
+        self.assertTrue(all((session.destination/name).read_bytes()==raw for name,raw in payloads.items()))
+
+    def test_recovery_refuses_foreign_or_reversed_history_and_changed_journal_without_touching_staging(self):
+        request,payloads,previous,first=self.interrupted_live_stage()
+        plan=request['plan'];journal=first.journal.read_bytes()
+        def refused(bad,code):
+            session=self.session()
+            with self.assertRaisesRegex(RuntimeError,code):session.resume(bad)
+            session.close()
+            self.assertEqual(first.journal.read_bytes(),journal)
+            self.assertEqual((first.staging/'details.sqlite').read_bytes(),payloads['details.sqlite'][:64])
+            self.assertEqual(host.read_pointer()[0]['current'],previous)
+        refused(dict(request,runtimeShas=request['runtimeShas'][1:]),'observe_input')
+        refused(dict(request,preparedRuntimeSha='0'*40),'resume_binding')
+        refused(dict(request,plan=dict(plan,runtimeSha=host.CATALOG_IDENTITY_RUNTIME)),'resume_runtime')
+        refused(dict(request,plan=dict(plan,previousPointerSha256='0'*64)),'pointer_changed')
+        refused(dict(request,plan=dict(plan,bootstrap=True)),'resume_binding')
+        refused(dict(request,preparedRuntimeSha=host.CATALOG_IDENTITY_RUNTIME),'journal_changed')
+        changed=copy.deepcopy(request)
+        next(row for row in changed['plan']['files'] if row['name']=='query.sqlite')['sha256']='0'*64
+        refused(changed,'journal_changed')
+        changed=copy.deepcopy(request);changed['plan']['generation']['generationId']='gen_europe_102_1'
+        refused(changed,'journal_changed')
+        self.runtime['release']=host.JAPAN_DRIVE_SPEED_RUNTIME
+        refused(dict(request,plan=dict(plan,runtimeSha=self.runtime['release'])),'resume_runtime')
+
     def test_changed_complete_staging_file_is_not_treated_as_resumable(self):
         plan,payloads=self.plan();session=self.session();session.init(plan)
         name='FX_RECEIPT.json';self.upload(session,name,payloads[name]);staging=session.staging;session.close()

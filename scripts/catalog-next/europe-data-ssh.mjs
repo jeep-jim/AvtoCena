@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const need = (v,c) => { if (!v) throw Error('europe_ssh_' + c); };
 const quote = value => "'" + value.replaceAll("'","'\\''") + "'";
-const methods = new Set(['init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close']);
+const methods = new Set(['init','resume','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close']);
 const CHUNK = 4 * 1024 ** 2;
 
 export class EuropeDataSshSession {
@@ -52,7 +52,9 @@ export class EuropeDataSshSession {
     need(bytes === undefined || method === 'upload' && Buffer.isBuffer(bytes) && bytes.length <= CHUNK,'upload');
     const id = ++this.sequence;
     const result = new Promise((resolve,reject) => {
-      const timer = setTimeout(() => this.abort(Error('europe_ssh_timeout')),method === 'finish' ? 30 * 60000 : 120000);
+      // Resuming can require rehashing several GiB of already-staged SQLite.
+      const minutes = method === 'finish' ? 30 : ['init','resume'].includes(method) ? 10 : method === 'upload' ? 5 : 2;
+      const timer = setTimeout(() => this.abort(Error('europe_ssh_timeout')),minutes * 60000);
       this.pending = {id,resolve,reject,timer};
     });
     result.catch(() => {});
@@ -97,7 +99,9 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
   const program = await fs.readFile(path.join(root,'scripts/catalog-next/europe-data-host.py'));
   const bootstrap = `import hashlib,sys;raw=sys.stdin.buffer.read(${program.length});assert len(raw)==${program.length};assert hashlib.sha256(raw).hexdigest()=='${hash(program)}';exec(compile(raw,'<exact-europe-controller>','exec'))`;
   const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap);
-  const args = ['-F','/dev/null','-T','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',
+  // Compress the single authenticated file stream in transit. File and
+  // chunk hashes, offsets and acknowledgements still refer to original bytes.
+  const args = ['-F','/dev/null','-T','-C','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',
     '-o','ForwardAgent=no','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=' + known,
     '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10',
     '-o','ClearAllForwardings=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=3',

@@ -1,0 +1,32 @@
+name: Verify interrupted Europe and Korea data publication recovery offline
+on:
+  push:
+    branches: [ci/verify-europe-korea-recovery-20261213-v2]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ci/verify-europe-korea-recovery-20261213-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify Europe restore, interrupted uploads and all local publication contracts
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-*.test.mjs
+          python3 -I -B tests/catalog-next-europe-data-host.test.py
+      - name: Verify Korea recovery and independent publication contracts
+        run: |
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-*.test.mjs
+          python3 -I -B tests/catalog-next-korea-data-host.test.py
+
