@@ -1,4 +1,4 @@
-name: Encyclopedia — prepare shared chassis revision from saved data
+name: Encyclopedia — verify private chassis revision in seven catalog sections
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 6cd837922edfea39be9db1ed8dd4981cab2fe332
+          ref: 4d8cbe10e58a2c1d62c11faaf0f26ed69a92b4a8
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -27,7 +27,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check isolated matching before accessing site storage
         run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/japan-drive-shared-chassis.test.ts tests/japan-chassis-drive.test.ts
-      - name: Collect anonymous chassis facts and verify immutable revision
+      - name: Replay saved chassis on all seven sections with read-only storage
         env:
           JSON_STORAGE_DRIVER: object
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
@@ -37,4 +37,4 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
           NODE_OPTIONS: --max-old-space-size=6144
-        run: node --import tsx --import ./tests/helpers/server-only-hook.mjs scripts/encyclopedia/collect-shared-chassis.mjs --save-revision
+        run: node --import tsx --import ./tests/helpers/server-only-hook.mjs scripts/encyclopedia/verify-shared-chassis.mjs
