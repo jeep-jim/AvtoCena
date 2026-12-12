@@ -179,8 +179,12 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
    need(!schema.bodyTypePresent&&!schema.vehicleCategoryPresent&&!schema.fuelPresent,'schema_unavailable');
    dictionary={weights:{},phase:'prepare',lane:null,page:0,queryHash:null,encodedBytes:0,sourceTotal:null,exactTotal:null,pages:0,groups:0,coverageHash:null,error:null};
    try{
+    // Leave the host enough time for the current supplier deadline and
+    // for rechecking the binding, even when coverage remains incomplete.
+    const stopAfter=Date.now()+184000;
     const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
      assertCurrent:async()=>{clean();},read:async part=>{
+      if(Date.now()>stopAfter)throw Error('awd_limit');
       expectedQueryHash=part.proof.queryHash;
       const result=await client.readGroupedCount(part as any,peer);
       // Only the single numeric result of these fixed aggregate checks.
