@@ -160,11 +160,46 @@ function rowFrom(id,binding,card,anchors,structured,html) {
  * Highest linked page is never treated as a declared count. Every next request
  * must come from the previous saved page; terminal requires the same recognized
  * pager/current structure, no next relation, and no higher linked page. */
+// The legacy parser and every archived v1/v2 profile remain strict. A
+// scheduled capture can recognize a sparse page only from the immediately
+// preceding verified bytes, never from a caller-supplied receipt or the URL
+// alone. This also runs during both immutable replays.
 export function parseAutoPapaSavedPage(bytes,requestedUrl) {
+  return parseObservedPage(bytes,requestedUrl,false,null);
+}
+export function parseAutoPapaCyclePage(bytes,requestedUrl,previous=null) {
+  return parseObservedPage(bytes,requestedUrl,true,previous);
+}
+function sharedPageScripts(markup) {
+  const resources=[];
+  for(const match of markup.matchAll(/<script\b([^>]*)>/gi)){
+    const address=attrs(match[1]).src;
+    if(!address||!/[a-z0-9_]captcha|captcha[a-z0-9_]/i.test(address))continue;
+    const parsed=url(address);if(!parsed)continue;
+    const field=/\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s<>]+))/i.exec(match[0]);
+    if(!field)continue;
+    const original=field[1]??field[2]??field[3];
+    if(entities(original)!==address)continue;
+    const start=match.index+field.index+field[0].lastIndexOf(original);
+    resources.push({id:hash(parsed.origin+parsed.pathname),start,end:start+original.length});
+  }
+  return resources;
+}
+function parseObservedPage(bytes,requestedUrl,cycle,previous) {
   need(bytes instanceof Uint8Array&&bytes.length<=32*1024*1024,'bytes');const requested=pageLink(requestedUrl);
   need(requested&&requested.scopePreserved&&requested.url===requestedUrl,'request_scope');
   let markup;try{markup=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('georgia_autopapa_html_encoding');}
-  need(!/just a moment|cf-chl|captcha|access denied/i.test(markup.slice(0,8000)),'challenge');
+  const prefix=markup.slice(0,8000),markers=[...prefix.matchAll(/just a moment|cf-chl|captcha|access denied/gi)];
+  const resources=cycle?sharedPageScripts(markup):[];
+  const prior=cycle&&previous?.page===requested.page-1&&previous?.nextPage===requested.page
+    &&previous.lastListing>0&&previous.highest>=requested.page?previous:null;
+  // An embedded library name may move into the prefix when the result list is
+  // empty. No standalone marker, additional marker, new script or visible
+  // challenge can authorize collection. A normal listing still uses v2 rules.
+  const marker=markers[0],shared=prior&&resources.find(item=>prior.scripts.includes(item.id)
+    &&item.start<=marker?.index&&marker?.index+7<=item.end);
+  if(markers.length)need(markers.length===1&&shared&&/^captcha$/i.test(marker[0])
+    &&/[a-z0-9_]/i.test((prefix[marker.index-1]??'')+(prefix[marker.index+7]??'')),'challenge');
   markup=markup.replace(/<!--[\s\S]*?-->/g,'');const html=markup.replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)\s*>/gi,''),nodes=tree(html);
   const canonical=new Map(),anchors=new Map();
   for(const node of nodes)if(node.tag==='a'){const binding=detail(node.attrs.href);if(!binding)continue;
@@ -175,7 +210,17 @@ export function parseAutoPapaSavedPage(bytes,requestedUrl) {
     if(ids.length===1){need(!cards.has(ids[0]),'duplicate_article');cards.set(ids[0],article);}}
   const structured=structuredCars(markup,canonical);
   const items=[...canonical].map(([id,binding])=>rowFrom(id,binding,cards.get(id),anchors.get(id),structured.get(id)??[],html));
-  need(items.length>0,'empty_listing_unproven');
+  const sparse=items.length===0;
+  if(markers.length)need(sparse,'challenge');
+  if(sparse){
+    need(prior&&shared&&articles.length===0&&nodes.some(node=>node.tag==='body')
+      &&nodes.some(node=>node.tag==='title'),'empty_listing_unproven');
+    const body=plain(html);
+    need(!/just a moment|cf-chl|captcha|access denied|service unavailable|temporarily unavailable|too many requests|verify (?:you|that)|security check|not a robot|are you (?:a )?human|request blocked|forbidden/i.test(body)
+      &&!nodes.some(node=>node.tag==='iframe'||['input','form','textarea'].includes(node.tag)
+        &&Object.values(node.attrs).some(value=>/captcha|cf-chl|challenge-platform/i.test(value))),'challenge');
+    need(/\b(?:no (?:matching )?(?:results|cars|vehicles|listings|ads|offers|advertisements)(?: (?:were )?found)?|nothing (?:was )?found|no matches|no records|no items|could not find|no data)\b|ничего не найдено|нет (?:результатов|объявлений)|არ მოიძებნა|ვერ მოიძებნა/i.test(body),'empty_listing_unproven');
+  }
   const pagers=nodes.filter(node=>String(node.attrs.class??'').split(/\s+/).includes('pager'));need(pagers.length===1,'pager_unknown');
   const pager=pagers[0],inside=node=>node.start>=pager.content&&node.end<=pager.end;
   const current=[],next=[],linked=[];let disabledLinks=0;
@@ -203,9 +248,28 @@ export function parseAutoPapaSavedPage(bytes,requestedUrl) {
   need(unique(next).length<=1,'next_conflict');const nextPage=next.length?next[0]:null;
   if(nextPage!==null)need(nextPage===requested.page+1,'next_sequence');
   else need(linked.length>0&&linked.every(page=>page<=requested.page),'terminal_unproven');
+  if(sparse){
+    const wordsForRel=node=>String(node.attrs.rel??'').toLowerCase().split(/\s+/);
+    need(nodes.some(node=>inside(node)&&node.tag==='a'&&pageLink(node.attrs.href)?.page===requested.page-1),'empty_previous');
+    need(!nodes.some(node=>['a','link'].includes(node.tag)&&node.attrs.href&&
+      (wordsForRel(node).includes('last')&&!pageLink(node.attrs.href)?.scopePreserved
+       ||pageLink(node.attrs.href)?.scopePreserved&&pageLink(node.attrs.href).page>prior.highest)),'empty_scope');
+    need(unique(current).length===1&&linked.includes(requested.page-1)&&linked.every(n=>n<=prior.highest),'empty_pager');
+    if(nextPage===null)need(requested.page===prior.highest&&linked.every(n=>n<=requested.page),'empty_terminal');
+    else need(unique(next).length===1&&requested.page<prior.highest&&linked.includes(prior.highest),'empty_next');
+  }
   const pagination={version:1,kind:'autopapa-observed-pager-v1',requestedPage:requested.page,currentPage:current[0],
     nextPage,nextUrl:nextPage===null?null:autoPapaSourceUrl(nextPage),linkedPages:unique(linked).sort((a,b)=>a-b),
     fixedQueryScope:true,pagerCount:1,disabledPlaceholderLinks:disabledLinks,terminal:nextPage===null,declaredPageCount:null,declaredInventoryTotal:null};
-  return {sourceId:AUTOPAPA_SOURCE_ID,pageNumber:requested.page,items,pagination,
+  if(sparse)pagination.emptyEvidence={version:1,previousPage:prior.page,lastNonemptyPage:prior.lastListing,
+    highestAdvertisedPage:prior.highest,sharedScriptSha256:shared.id};
+  const result={sourceId:AUTOPAPA_SOURCE_ID,pageNumber:requested.page,items,pagination,
     diagnostics:{canonicalIds:canonical.size,articleBoundIds:cards.size,structuredBoundIds:structured.size,unknownCardBoundaries:canonical.size-cards.size}};
+  if(cycle){
+    const highest=linked.reduce((maximum,n)=>Math.max(maximum,n),previous?.highest??1);
+    const scripts=sparse?[shared.id]:unique(resources.map(item=>item.id));
+    Object.defineProperty(result,'continuation',{value:Object.freeze({page:requested.page,nextPage,highest,
+      lastListing:sparse?prior.lastListing:requested.page,scripts:Object.freeze(scripts)})});
+  }
+  return result;
 }
