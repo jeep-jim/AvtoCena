@@ -15,7 +15,7 @@ import {readEuropePlans,checkoutEuropeRuntime,prepareEuropeGeneration,sealEurope
 import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs';
 import {restorePrivateEuropeGeneration} from './europe-private-generation.mjs';
 import {openEuropeDataSsh} from './europe-data-ssh.mjs';
-import {runEuropeCycleWithReadRecovery} from './europe-cycle-recovery.mjs';
+import {europeStageRecovery,runEuropeCycleWithReadRecovery} from './europe-cycle-recovery.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('europe_cycle_' + c); };
@@ -84,13 +84,16 @@ async function hostSession(root,temporary,environment) {
   return openEuropeDataSsh({root,directory,privateKey:environment.SSH_PRIVATE_KEY});
 }
 
-async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress}) {
+async function installGeneration({session,reference,paths,previous,plan,nonce,bootstrap,assertAuthority,onProgress,recovery}) {
   const files = await Promise.all(INSTALL_FILES.map(name => sealEuropeFile(paths[name])));
   const observed = await session.call('observe',{runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha});
   need(samePair(observed.pointer?.current,previous?.current),'host_predecessor');
-  const stage = await session.call('init',{version:1,kind:'europe-data-install-v1',market:'europe',
+  if (recovery) need(samePair(observed.pointer?.rollback,previous?.rollback),'host_rollback');
+  await assertAuthority();
+  const request = {version:1,kind:'europe-data-install-v1',market:'europe',
     runtimeSha:bootstrap ? plan.retainedRuntime : plan.runtimeSha,nonce,generation:pair(reference),
-    previousPointerSha256:observed.pointerSha256,files,bootstrap});
+    previousPointerSha256:observed.pointerSha256,files,bootstrap};
+  const stage = recovery ? await session.call('resume',{...recovery,plan:request}) : await session.call('init',request);
   need(stage.kind === 'europe-data-stage-ready-v1' && samePair(stage.generation,reference),'host_stage');
   if (!stage.ready) {
     for (const descriptor of files) if (stage.received?.[descriptor.name] !== descriptor.bytes)
@@ -107,9 +110,10 @@ async function restoreCandidate({reference,storage,temporary}) {
   need(/^[a-f0-9]{64}$/.test(reference.receiptSha256 ?? '') && reference.owner,'saved_candidate');
   const outputDirectory = path.join(temporary,'europe-recover-' + randomBytes(8).toString('hex'));
   const restored = await restorePrivateEuropeGeneration({storage:createPrivateEuropeGenerationStorage({owner:reference.owner,storage}),
-    owner:reference.owner,expectedReceiptSha256:reference.receiptSha256,outputDirectory,names:INSTALL_FILES});
+    owner:reference.owner,expectedReceiptSha256:reference.receiptSha256,outputDirectory,names:INSTALL_FILES,onProgress:log});
   need(restored.receipt.binding.generationManifestSha256 === reference.manifestSha256
-    && restored.receipt.binding.generationId === reference.generationId,'restored_binding');
+    && restored.receipt.binding.generationId === reference.generationId
+    && restored.receipt.binding.runtimeSha === reference.runtimeSha,'restored_binding');
   return restored;
 }
 
@@ -164,8 +168,12 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       let observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
         need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
+        const recovery = europeStageRecovery({intent:intent.value,accepted,servingRuntimeShas,servingRuntimeSha});
+        await session.close(); session = null;
         const saved = await restoreCandidate({reference:intent.value.candidate,storage,temporary});
-        await installGeneration({session,reference:intent.value.candidate,paths:saved.paths,
+        await assertAuthority();
+        session = await hostSession(root,temporary,environment);
+        await installGeneration({session,reference:intent.value.candidate,paths:saved.paths,recovery,
           previous:intent.value.previous.value,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
         pointerPublished = true;
         observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
@@ -175,6 +183,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
           runtimeSha:servingRuntimeSha,generation:pair(reference),nonce:intent.value.nonce})}));
       need(resolved.completed === true && resolved.published === true,'reconciliation_pending');
       accepted = resolved.accepted; intent = resolved.intent; remoteCommitted = true;
+      report.reconciled = true;
       report.status = 'accepted'; report.published = true;
     } else if (finalize) {
       need(accepted.found,'finalize_missing');
