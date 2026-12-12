@@ -35,7 +35,7 @@ const zeros=plan=>{
 function pending(weight){
  const plan=makePlan();
  plan.accept('total',[scalar(weight+13)]);
- plan.accept('codes',[group(13,'4WD'),group(weight,null)]);
+ plan.accept('codes',[group(13,'4WD'),group(weight,null)]);plan.accept('chassisWeight',[scalar(weight)]);
  return plan;
 }
 
@@ -57,6 +57,7 @@ test('the native dictionary continues at 250 and ends on a full last page by sum
    let driveGroups;
    if(key==='total')driveGroups=[scalar(517)];
    else if(key==='codes')driveGroups=[group(505,null),group(5,'4WD'),group(7,'FF')];
+   else if(key==='chassisWeight')driveGroups=[scalar(505)];
    else if(key==='chassis'){
     seen.push(page);
     assert.ok(page<=2,'a verified full tail must not open a third request');
@@ -98,6 +99,7 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
  const p=makePlan();
  p.accept('total',[scalar(30)]);
  p.accept('codes',[group(3,'FF'),group(2,'4WD'),group(25,null)]);
+ p.accept('chassisWeight',[scalar(25)]);
  p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
  p.accept('invalid',[scalar(0)]);
  for(const k of ['width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
@@ -174,6 +176,7 @@ test('the eligibility guard precedes the expensive group keys',()=>{
 test('the spelling lane is disjoint from annual and unindexed corrections',()=>{
  const p=makePlan();
  p.accept('total',[scalar(3)]);p.accept('codes',[group(3,null)]);
+ p.accept('chassisWeight',[scalar(3)]);
  p.accept('chassis',[group(3,'HONDA','RE3')]);
  for(const key of ['invalid','width','invalid11','invalid1'])p.accept(key,[scalar(0)]);
  for(const key of ['spelling','text','annual']){
@@ -184,4 +187,15 @@ test('the spelling lane is disjoint from annual and unindexed corrections',()=>{
  }
  assert.equal(p.finish(),3);
  for(const lane of p.lanes)assert.doesNotMatch(lane.sql(1),/char_length|convert\(|instr\(/i);
+});
+
+test('unresolved code selectors tolerate case folding and match the source weight',()=>{
+ const p=makePlan();
+ p.accept('total',[scalar(9)]);p.accept('codes',[group(1,'4WD'),group(6,'MR'),group(2,null)]);
+ assert.equal(p.weights().fallbackWeight,8);
+ const sql=p.lanes.find(l=>l.key==='chassisWeight').sql(1);
+ assert.match(sql,/priv is null or length\(priv\)=0/);
+ assert.match(sql,/upper\('4D52'\)/);
+ assert.throws(()=>p.accept('chassisWeight',[scalar(7)]),/partition_coverage/);
+ assert.throws(()=>p.finish(),/incomplete/);
 });
