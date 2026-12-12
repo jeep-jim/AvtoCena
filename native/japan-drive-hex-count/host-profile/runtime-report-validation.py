@@ -149,11 +149,11 @@ def checked_runtime_report(raw):
           and o is None and value['scopeStable'] is True and s is not None and schema is not None
           and not any(schema[k] for k in ['bodyTypePresent','vehicleCategoryPresent','fuelPresent'])
           and d['phase'] in {'prepare','accepted','read','done'}
-          and d['lane'] in {None,'total',"numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel",'invalid','width','invalid1','invalid6','invalid11','invalid16','invalid21','invalid26','invalid31','invalid36','invalid41','invalid46','invalid51','invalid56','invalid61','codes','chassis','chassisWeight','spellingWeight','spelling','textWeight','text','annualWeight','annual','editedWeight','edited'}
+          and d['lane'] in {None,'total','invalid','width','invalid1','invalid6','invalid11','invalid16','invalid21','invalid26','invalid31','invalid36','invalid41','invalid46','invalid51','invalid56','invalid61','codes','chassis','markedWeight','chassisWeight','spellingWeight','spelling','textWeight','text','annualWeight','annual','editedWeight','edited'}
           and report_integer(d['page'],96) and report_integer(d['encodedBytes'],262144)
           and (d['queryHash'] is None or report_hash(d['queryHash']))
           and (d['sourceTotal'] is None or report_integer(d['sourceTotal']))
-          and isinstance(d['weights'],dict) and set(d['weights']) <= {"numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel",'invalid','width','invalid1','invalid6','invalid11','invalid16','fallbackWeight','chassisWeight','chassisGrouped','spellingGrouped','textGrouped','annualGrouped','spellingWeight','textWeight','annualWeight','editedWeight'}
+          and isinstance(d['weights'],dict) and set(d['weights']) <= {'invalid','width','invalid1','invalid6','invalid11','invalid16','fallbackWeight','markedWeight','chassisWeight','chassisGrouped','spellingGrouped','textGrouped','annualGrouped','spellingWeight','textWeight','annualWeight','editedWeight'}
           and all(d['sourceTotal'] is not None and report_integer(w,d['sourceTotal']) for w in d['weights'].values())
           and all(not value['completed'] or k not in {'invalid','invalid1','invalid11'} or w==0 for k,w in d['weights'].items())
           and report_integer(d['pages'],96) and d['pages']<=c['providerRequests']<=d['pages']+1

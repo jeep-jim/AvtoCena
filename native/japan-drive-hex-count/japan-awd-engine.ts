@@ -17,20 +17,19 @@ function check(ok:unknown,why:string):asserts ok {if(!ok)throw Error('awd_'+why)
 /** All statements are generated exclusively by the validated directory compiler.
  * The collector never visits the lots. Partial pages stay private to this run. */
 export async function collectAwdGroups(input:{
- profileOnly?:boolean;query:AjesQuery;snapshot:AjesAdmissionSnapshot;read:AwdTransport;assertCurrent:()=>Promise<void>;
+ query:AjesQuery;snapshot:AjesAdmissionSnapshot;read:AwdTransport;assertCurrent:()=>Promise<void>;
  onWeights?:(value:Record<string,number>)=>void;onPart?:(part:AwdPart)=>void;onAccepted?:(key:string,rows:number,step:number,source?:number)=>void;
  now?:()=>number;
 }) {
  const now=input.now??Date.now;
  const started=now();
- const plan=compileAjesDriveDictionary(input.query,input.snapshot,input.profileOnly);
+ const plan=compileAjesDriveDictionary(input.query,input.snapshot);
  if(!plan)return null;
  let pages=0,first=0,bytes=0,groupCount=0;
  const queries=createHash('sha256'),coverage=createHash('sha256');
  const seen=new Set<string>();
  await input.assertCurrent();
  for(const lane of plan.lanes){
-  if(input.profileOnly&&lane.key==='invalid')throw Error('ajes_drive_dictionary_incomplete');
   let page=0;
   while(!plan.done(lane.key)){
    check(pages<AWD_PAGE_BUDGET&&now()-started<AWD_SOURCE_WINDOW,'limit');

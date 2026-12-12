@@ -1,3 +1,4 @@
+import {heavyVehicleFamilies} from '/__verified_japan_release__/apps/web/lib/catalog/heavy-vehicle-families';
 import {ajesLot,ajesQuery,ajesText,type AjesQuery} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-query';
 import {applyAjesLotAdmission,type AjesAdmissionSnapshot} from '/__verified_japan_release__/apps/web/lib/catalog/ajes-admission';
 import {resolveJapanDrive,japanDriveGroups,JAPAN_DRIVE_TEXT_LIMIT} from '/__verified_japan_release__/apps/web/lib/catalog/japan-drive';
@@ -174,22 +175,76 @@ function codeSet(values:Set<string>){
 // fragments inside an individual field. Concatenating fields without spaces
 // permits extra candidates, never discards a matching field.
 const fields="concat(marka_name,model_name,ifnull(grade,''))";
-const title="upper(concat(marka_name,' ',model_name,' ',trim(ifnull(grade,''))))";
+// A hyphen separates raw fields without depending on a standalone SQL space.
+// Both E FOUR and E-FOUR are valid; only the native classifier decides.
+const title="upper(concat(marka_name,'-',trim(model_name),'-',trim(ifnull(grade,''))))";
 // Spelling and ordinary text both use the same reference year.
 const punctuation=" -_./()+:,&*?=!#%[]@~|";
 const ordinaryKey=(key:string)=>key==='-'||Buffer.from(key,'hex').every(
  c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c)));
-const ordinary=(keys:string[])=>[0,1,2].every(i=>ordinaryKey(keys[i]));
-const trimRisk=(x:string)=>'length('+x+')<>length(trim('+x+'))';
-const textRisk=(unresolved:string,text:string)=>'('+[
- // Only spacing/case/encoding anomalies can evade ordinary source exclusions.
- ...['marka_name','model_name'].map(trimRisk),
- "hex(upper(status))<>upper('534F4C44')",
- // Only changed case, spacing or encoding can evade the identical
- // make/family exclusions already in the source WHERE.
- "hex(upper(marka_name))<>hex(marka_name)",
- "hex(upper(model_name))<>hex(model_name) and marka_name in ('TOYOTA','ISUZU','MITSUBISHI','MITSUBISHI FUSO','FUSO','UD','UD TRUCKS','NISSAN DIESEL','MAZDA','NISSAN')",
- "hex(model_name) like '%2020%'",
+// In GRADE only, the exact decimal references 65377..65439 stand for
+// halfwidth kana and Japanese punctuation. They cannot encode a Latin
+// drive/admission token or a space. The native Japanese exclusions バス
+// and オートバイ both require バ (halfwidth HA + voiced mark). Check this
+// pair separately. All foreign/mixed numeric spellings, including hex,
+// have their own native pass. Do not modify the raw text used by admission.
+const halfwidthGrade=(key:string)=>{
+ if(ordinaryKey(key))return true;
+ const bytes=Buffer.from(key,'hex');
+ if(!bytes.every(c=>c===59||c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c))))return false;
+ const value=bytes.toString('latin1');
+ if(/&(?:amp|nbsp);|&#65418;&#65438;/i.test(value))return false;
+ for(const [match] of value.matchAll(/&#(?:x[0-9a-f]+|\d+);/gi)){
+  if(/^&#65(?:37[789]|3[89]\d|4[0-3]\d);$/.test(match))continue;
+  // Out-of-range references are inert in ajesText.
+  if(/^&#65\d{5,};$/.test(match))continue;
+  return false;
+ }
+ return true;
+};
+const ordinary=(keys:string[])=>ordinaryKey(keys[0])&&ordinaryKey(keys[1])&&halfwidthGrade(keys[2]);
+
+function sensitiveSpelling(restText:string){
+ const grade="hex(ifnull(grade,''))";
+ // The six ten-code ranges end in the high nibble of a digit. Ending
+ // each mask in '3' (not '2') prevents it from ever consuming the
+ // beginning of another numerical marker. Neither '3' nor 'B' can
+ // overlap the prefix of the marker 2623. Never join adjacent halves.
+ const patterns=[...[65377,65378,65379].map(n=>hex('&#'+n+';')),
+  ...[6538,6539,6540,6541,6542,6543].map(n=>hex('&#'+n)+'3')];
+ const other=patterns.reduce((s,p)=>"replace("+s+",upper('"+p+"'),'Z')",grade);
+ const like=(s:string,k:string)=>s+" like upper('%"+k+"%')";
+ const marked=['20','23','26','2B','3B'].reduce((s,p)=>"replace("+s+",upper('"+p+"'),'Z')",'hex(trim('+restText+'))');
+ return '('+[
+  "length(replace("+marked+",'Z',''))>0",
+  like('hex(concat(marka_name,model_name))','3B'),
+  like(other,'2623'),
+  // Four-digit references have ';' (3B) where the last digit should
+  // be. Six digits still fit in Unicode. Seven or more starting with
+  // 65 exceed U+10FFFF and are preserved literally by ajesText.
+  ...[4,6].map(n=>like(grade,'2623'+'_'.repeat(n*2)+'3B')),
+  // Capture every named escape independently of the SQL letter case.
+  ...[2,3,4].map(n=>like(grade,'26'+'_'.repeat(n*2)+'3B')),
+  like(grade,hex('&#65418;&#65438;')),
+ ].join(' or ')+')';
+}
+const familyTokens=[...new Set(['TITAN','CIVILIAN',...heavyVehicleFamilies.filter(g=>g.make!=='HINO').flatMap(g=>g.models.map(m=>m.split(' ')[0]))])];
+// Literal spaces may be stripped inside a standalone quoted token. Model
+// keys require removal of internal spaces, so obtain one from a padded word.
+const ordinarySymbol=(c:string)=>c===' '?"replace(upper('X X'),upper('X'),'')":"'"+c+"'";
+// A byte-exact 4WD token at a grade edge is cheap to count and does
+// not need a make/chassis expansion. For uncertain words, negative,
+// conditional, oversized, excluded, or irregular titles we still apply
+// admitted() minus the SAME preliminary decision, once per group.
+const edgeMarker="(hex(ifnull(grade,'')) like upper('34574420%') or hex(ifnull(grade,'')) like upper('%20345744') or hex(ifnull(grade,''))='345744')";
+const edgeMatch=(key:string)=>key.startsWith('34574420')||key.endsWith('20345744')||key==='345744';
+const textRisk=(unresolved:string,text:string,fast=edgeMarker)=>'('+[
+ // The source already excludes commercial families. On ordinary ASCII,
+ // changing model case or spacing only matters for the same family names.
+ "length(trim(model_name))=0",
+ "hex(upper(trim(status)))<>upper('534F4C44')",
+ "hex(upper(trim(marka_name)))<>hex(marka_name)",
+ "((hex(upper(trim(model_name)))<>hex(model_name) or hex(model_name) like '%2020%') and "+has('upper(model_name)',familyTokens)+')',
  // CANBUS has no standalone bus-class word. Keep BUS, MINIBUS, MICROBUS.
  has(title,['BUS','MOTORCYCLE','MOTORBIKE','SCOOTER','MOPED','QUADBIKE','ATV','FORKLIFT','EXCAVATOR','BULLDOZER','TRACTOR','MACHINERY','TRUCK','LORRY'],['CANBUS']),
  '('+unresolved+' and ('+[
@@ -199,7 +254,9 @@ const textRisk=(unresolved:string,text:string)=>'('+[
   "length(ifnull(grade,''))>1900",
   // FF/FR inside these names are never standalone codes. A real
   // front-wheel-drive assertion still contains DRIVE.
-  has(title,['WD','4X4','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD'])
+  "(not "+fast+" and "+has(title,['WD','4X4'])+")",
+  "("+fast+" and ("+has(title,['NO','WITHOUT','ABSENT','POSSIBLE','OPTION','AVAILABLE','MODEL','VEHICLE','2WD','FWD','RWD'])+" or hex("+title+") like upper('%3F%')))",
+  has(title,['4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD'])
  ].join(' or ')+'))'
 ].join(' or ')+')';
 // Drive and mass rules apply even when there are no text candidates. A
@@ -209,7 +266,7 @@ const textRisk=(unresolved:string,text:string)=>'('+[
 // Retain irregular raw model spellings for direct risk keys as well.
 function annualPlan(s:AjesAdmissionSnapshot,query:AjesQuery){
  const {direct,pickup}=annualRisks(s.calculationIndex);
- const model=remove('upper(model_name)',[...punctuation].map(c=>"'"+c+"'"));
+ const model=remove('upper(model_name)',[...punctuation].map(ordinarySymbol));
  const rawModels=new Set<string>(),keys=new Set<string>(),riskYears=new Set<number>();
  for(const [key,years] of direct){
   if(!/^[A-Z0-9]*$/.test(key))continue;
@@ -247,7 +304,7 @@ const allowedExpressions=[...letters.flatMap(c=>["lower('"+c+"')","upper('"+c+"'
  ...[...'0123456789_-'].map(c=>"'"+c+"'")];
 const rest=allowedExpressions.reduce((x,c)=>"replace("+x+","+c+",'')",'id');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
-export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot,profileOnly=false):AjesDriveDictionary|null{
+export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
  const source=ajesQuery({...query,aggregate:'count'},snapshot.calculationIndex);
@@ -266,7 +323,9 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const positives=new Set<string>(),negatives=new Set<string>(),fallback=new Set<string>(),textCodes=new Set<string>();
  const codeKey=(key:string)=>key==='-'?'':key;
  const hits=(key:string)=>Number(positives.has(codeKey(key)));
- const preliminary=(row:Group,key:string)=>fallback.has(codeKey(key))?chassisOnly(row):hits(key);
+ const fast=selected.length?'0':edgeMarker;
+ const preliminary=(row:Group,key:string,grade:string)=>fallback.has(codeKey(key))?(!selected.length&&edgeMatch(grade)?1:chassisOnly(row)):hits(key);
+ let marked=0;
  const notNegative=()=>'not ('+codeSet(negatives)+')';
  const lanes:AjesDriveDictionaryLane[]=[],complete=new Set<string>(),seen=new Set<string>();
  const expected=new Map<string,number>(),consumed=new Map<string,number>();
@@ -328,7 +387,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){
     expected.set('chassis',unknown);
-    if(!unknown){complete.add('chassis');complete.add('chassisWeight');}
+    if(!unknown){complete.add('chassis');complete.add('chassisWeight');complete.add('markedWeight');}
    }
    return delta;
   });
@@ -341,25 +400,35 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   else{fallback.add(key);unknown=plus(unknown,n);if(kind==='text')textCodes.add(key);}
   return include(row)?n*hits(key):0;
  },false);
- add('chassisWeight',()=>codeSet(fallback),[],(_r,n)=>{need(n===unknown,'partition_coverage');return 0;});
- add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
+ add('markedWeight',()=>codeSet(fallback)+' and '+fast,[],(_r,n)=>{
+  need(complete.has('codes')&&n<=unknown&&(!selected.length||n===0),'partition_coverage');
+  marked=n;expected.set('chassis',unknown-n);
+  if(n===unknown)complete.add('chassis');
+  return n;
+ });
+ const remaining=()=>codeSet(fallback)+' and not '+fast;
+ add('chassisWeight',remaining,[],(_r,n)=>{need(complete.has('markedWeight')&&n+marked===unknown,'partition_coverage');return 0;});
+ add('chassis',remaining,['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  // Fixed comparison establishes whether string literals are case-stable.
  add('width',"hex('a')='41' or hex('A')='61'",[],()=>0);
  add('invalid11',"hex(upper('a'))<>'41' or hex(lower('A'))<>'61'",[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
- const nonordinary='length('+remove(fields,[...allowedExpressions,...[...punctuation].map(c=>"'"+c+"'")])+')>0';
+ // Preserve double-decoding, text conflicts and Japanese exclusions.
+ const signs=[...punctuation].filter(c=>!' _-+&#'.includes(c)).map(ordinarySymbol);
+ const restText=remove(fields,[...allowedExpressions,...signs]);
+ const nonordinary=sensitiveSpelling(restText);
  const annual=annualPlan(snapshot,query);
  const spellingWeights=new Map<string,number>();
  const unindexed=(row:Group,n:number,keys:string[],spelling:boolean)=>{
   annual.observe(row,keys[common.indexOf('MODEL_NAME')],spelling);
-  return include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0;
+  return include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')],keys[common.indexOf('GRADE')])):0;
  };
  add('spelling',()=>notNegative()+' and '+nonordinary,common,(row,n,keys)=>{
   spellingWeights.set(keys.join(':'),n);
   return unindexed(row,n,keys,true);
  });
- add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>{
+ add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes),fast),common,(row,n,keys)=>{
   // Identical projections make the intersection exact. Accept extra safe
   // spelling candidates, but never silently accept a conflicting weight.
   const covered=spellingWeights.get(keys.join(':'));
@@ -377,34 +446,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Build the annual selector only after both spelling and text are complete.
  // Verify each independent aggregate weight before its own grouped pass.
-
- // Profile predicate costs with count-only statements. No listings, corrected
- // totals or personal fields can be emitted in this mode.
- if(profileOnly){
-  const signs=[...punctuation].filter(c=>c!==' '&&c!=='_'&&c!=='-').map(c=>"'"+c+"'");
-  const residue=(x:string)=>"replace(hex(trim("+remove(x,[...allowedExpressions,...signs])+")),upper('2B'),'')";
-  const grade="ifnull(grade,'')",letters="upper(ifnull(grade,''))";
-  const unusual=(x:string)=>'length('+residue(x)+')>0';
-  const risk=()=>textRisk(codeSet(fallback),codeSet(textCodes));
-  const addProfile=(name:string,predicate:string|(()=>string))=>add(name,()=>notNegative()+' and ('+(typeof predicate==='string'?predicate:predicate())+')',[],()=>0);
-  const h=(t:string)=>"hex(upper(ifnull(grade,''))) like upper('%"+hex(t.toUpperCase())+"%')";
-  const any=(...v:string[])=>v.map(h).join(' or ');
-  addProfile('numeric',h('&#'));
-  addProfile('japan',any('&#12','&#2','&#3'));
-  addProfile('fullWidth',h('&#65'));
-  addProfile('semiQuotes',any('&#39;','&#039;','&#34;','&#160;','&#32;'));
-  addProfile('spaceMarks',any('&#12288;','&#12539;','&#65381;'));
-  addProfile('named',any('&AMP;','&QUOT;','&NBSP;','&#X'));
-  addProfile('truckModel',has("upper(model_name)",['TRUCK','LORRY']));
-  addProfile('truckGrade',has(letters,['TRUCK','LORRY']));
-  addProfile('driveGrade',()=>codeSet(fallback)+' and '+has(letters,['4WD','AWD','4X4']));
-  addProfile('driveEnd',()=>codeSet(fallback)+" and "+letters+" like '% 4WD'");
-  addProfile('driveStart',()=>codeSet(fallback)+" and "+letters+" like '4WD%'");
-  addProfile('driveOther',()=>codeSet(fallback)+' and '+has(title,['2WD','RWD','FWD','4X2','DRIVE','QUATTRO','4MATIC','EFOUR','E FOUR','E-FOUR','E4ORCE','E 4ORCE','E-4ORCE','FF','FR'],['FREED','FRONT','OFFROAD']));
-  addProfile('driveEntities',()=>codeSet(fallback)+' and '+has(title,['4WD','AWD','4X4'])+' and '+h('&#'));
-  addProfile('driveModel',()=>codeSet(fallback)+" and "+has("upper(model_name)",['4WD','AWD','4X4']));
- }
- const rank=(key:string)=>profileOnly?(key==='total'?0:key==='codes'?1:["numeric","japan","fullWidth","semiQuotes","spaceMarks","named","truckModel","truckGrade","driveGrade","driveEnd","driveStart","driveOther","driveEntities","driveModel"].includes(key)?2:key==='invalid'?3:4):key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?8:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
@@ -418,7 +460,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    }catch(error){failed=true;throw error;}
   },
   finish:()=>{
-   need(!profileOnly&&!failed&&all!==undefined&&lanes.every(l=>complete.has(l.key))&&result>=0&&result<=all!,'incomplete');
+   need(!failed&&all!==undefined&&lanes.every(l=>complete.has(l.key))&&result>=0&&result<=all!,'incomplete');
    return result;
   },
  });
