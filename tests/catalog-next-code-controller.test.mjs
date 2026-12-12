@@ -1,4 +1,8 @@
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import * as national from '../scripts/catalog-next/japan-national-code-scope.mjs';
+import {createChinaDailyRelease} from '../scripts/catalog-next/daily-release.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createChinaState, inspectChinaPublicationState} from '../scripts/catalog-next/china-state.mjs';
@@ -79,11 +83,11 @@ async function absentTerminalImage({publication, readState, assertAuthority}) {
   return terminalImageReport(publication);
 }
 
-async function fixture() {
+async function fixture(seed = reference()) {
   const storage = memoryStorage(), state = createChinaState({storage, now: () => seedAt});
   const lease = await state.acquireLease({previous: empty(), owner: owner(1001), nonce: seedNonce, expiresAt: '2026-11-25T10:30:00Z'});
-  const first = await state.commit({lease, ...await state.reserve({lease, previous: empty(), previousIntent: empty(), candidate: reference()}),
-    evidence: acceptance(reference(), seedNonce, seedAt)});
+  const first = await state.commit({lease, ...await state.reserve({lease, previous: empty(), previousIntent: empty(), candidate: seed}),
+    evidence: acceptance(seed, seedNonce, seedAt)});
   await state.releaseLease({lease}); storage.writes.length = 0;
   const f = {storage, first, events: [], hostOutcome: null, activation: 'accept', afterStage: null, stopped: false};
   f.args = {plan, imageId, invocation: {version: 1, sourceSha: owner(2001).revision}, owner: owner(2001), storage, nonce: codeNonce,
@@ -961,4 +965,116 @@ test('already accepted, no displaced rollback and unresolved outcomes do not cal
     retireTerminalAppImage: async () => assert.fail('already_accepted preserves its terminal witness without a cleanup call')});
   assert.equal(result.status, 'already_accepted'); assert.equal(result.appImageCleanup, undefined);
   assert.deepEqual(f.events, []);
+});
+
+// Synthetic state and host inputs remain local to the tests. Neither image
+// loading nor a source, browser or activation request is available here.
+const exact = national.JAPAN_NATIONAL_EXACT_SOURCE_PROOF;
+const nationalPlan = {...national.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
+  ...Object.fromEntries(['retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'].map(k => [k, exact[k]])),
+  runtimeFiles: national.JAPAN_NATIONAL_CODE_PATHS,
+  pricingToServingFiles: national.JAPAN_NATIONAL_PRICING_FILES,
+  pricingToServingDiffSha256: national.JAPAN_NATIONAL_PRICING_DIFF};
+const retained = nationalPlan.retainedRuntime;
+const onParent = (overrides = {}) => ({...reference(), runtimeSha: retained, pricingRuntimeSha: retained,
+  imageId: national.JAPAN_NATIONAL_RETAINED_IMAGE, ...overrides});
+
+test('national code preserves the accepted parent producer, ordinary historical path and exact image baseline', async () => {
+  for (const producer of [retained, nationalPlan.pricingRuntimeSha]) {
+    const seed = onParent({pricingRuntimeSha: producer}), f = await fixture(seed);
+    let observed;
+    const release = createChinaDailyRelease({root: '/offline', servingRoot: '/offline/runtime', runnerTemp: '/offline/temp',
+      controllerSha: f.args.invocation.sourceSha, servingPlan: nationalPlan,
+      pricingPlan: {runtimeSha: nationalPlan.pricingRuntimeSha, runtimeTree: nationalPlan.pricingRuntimeTree},
+      capabilities: {verifyCodeCompatibility() { throw Error('china_test_stop_before_host'); }}});
+    await assert.rejects(runChinaCodeCycle({...f.args, plan: nationalPlan, stageCodeRelease(input) {
+      observed = input.candidate;
+      return release.stageCodeRelease(input);
+    }}), /china_test_stop_before_host/);
+    assert.deepEqual(observed, {...seed, runtimeSha: nationalPlan.runtimeSha, imageId});
+    assert.deepEqual(await f.storage.read('accepted'), f.first.accepted);
+    assert.deepEqual(await f.storage.read('intent'), f.first.intent);
+  }
+});
+
+test('national code rejects wrong producer, prior image and relabelled pricing base before staging', async () => {
+  for (const [seed, changes] of [
+    [onParent({pricingRuntimeSha: nationalPlan.runtimeSha}), {}],
+    [onParent({pricingRuntimeSha: 'e'.repeat(40)}), {}],
+    [onParent({imageId: 'sha256:' + 'f'.repeat(64)}), {}],
+    [onParent(), {pricingRuntimeSha: retained}],
+    [onParent(), {pricingRuntimeTree: 'e'.repeat(40)}],
+    [onParent(), {pricingToServingDiffSha256: 'e'.repeat(64)}],
+    [onParent(), {pricingToServingFiles: []}],
+  ]) {
+    const f = await fixture(seed);
+    await assert.rejects(runChinaCodeCycle({...f.args, plan: {...nationalPlan, ...changes}}), /china_code_pricing_changed/);
+    assert.deepEqual(f.events, []);
+    assert.deepEqual(await f.storage.read('accepted'), f.first.accepted);
+  }
+});
+
+test('same national image and accepted producer are idempotent before and after next daily refresh', async () => {
+  for (const pricingRuntimeSha of [retained, nationalPlan.runtimeSha]) {
+    const f = await fixture(onParent({runtimeSha: nationalPlan.runtimeSha, imageId, pricingRuntimeSha}));
+    const report = await runChinaCodeCycle({...f.args, plan: nationalPlan});
+    assert.equal(report.status, 'already_accepted');
+    assert.equal(report.published, false);
+    assert.deepEqual(f.events, []);
+    await assert.rejects(runChinaCodeCycle({...f.args, plan: nationalPlan, nonce: '3'.repeat(32),
+      imageId: 'sha256:' + 'c'.repeat(64)}), /china_code_accepted_image_changed/);
+  }
+});
+
+test('national host checks the actual accepted receipt, generation and parent version separately from the comparison checkout', async () => {
+  const f = await fixture(onParent());
+  const script = String.raw`
+import importlib.util,json,sys
+spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+def forbidden(*a,**k): raise AssertionError('external I/O')
+m.docker=m.health=m.subprocess.run=m.socket.create_connection=forbidden
+def refuses(fn):
+    try: fn()
+    except m.ReleaseError: return
+    raise AssertionError('missing rejection')
+data=json.load(sys.stdin)
+image=data['plan']
+accepted=data['previous']
+ref=accepted['value']['current']
+producer=image['retainedRuntime']
+plan={k:image[k] for k in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime','market','codeScope','acceptancePolicy')}
+plan.update(mode='code-update', imageId=data['imageId'], nonce=data['nonce'], previousAcceptedState=accepted['value'],
+            previousAcceptedStateSha256=accepted['sha256'],previousAcceptedETag=accepted['etag'],
+            privateGenerationReceiptSha256=ref['receiptSha256'])
+for key in ('pricingRuntimeSha','generationId','generationManifestSha256','sourceDescriptorSha256'): plan[key]=ref[key]
+previous, receipt, _ = m.accepted_predecessor(plan)
+assert previous == ref and receipt['pricingRuntimeSha'] == producer != image['pricingRuntimeSha']
+assert m.china_code_image_pricing_matches(plan,image,previous)
+for key in ('pricingRuntimeSha','generationId','privateGenerationReceiptSha256','generationManifestSha256','sourceDescriptorSha256'):
+    refuses(lambda: m.accepted_predecessor({**plan,key:'bad'}))
+for key in ('pricingRuntimeSha','pricingRuntimeTree','runtimeSha','runtimeTree','retainedRuntime','acceptancePolicy','runtimeDiffSha256'):
+    assert not m.china_code_image_pricing_matches(plan,{**image,key:producer if key=='pricingRuntimeSha' else 'bad'},previous)
+for key in ('mode','runtimeTree','market','pricingRuntimeSha','codeScope'):
+    assert not m.china_code_image_pricing_matches({**plan,key:'bad'},image,previous)
+for key in ('runtimeSha','pricingRuntimeSha','imageId'):
+    assert not m.china_code_image_pricing_matches(plan,image,{**previous,key:'bad'})
+version=m.CHINA_PRODUCER_VERSIONS[producer]
+binding=dict(market='china',generationId=ref['generationId'],calculationVersion=version,pricingReceiptSha256='b'*64,
+             encyclopediaSha256='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c')
+manifest=dict(market='china',prepared=True,generationId=ref['generationId'],runtimeSha=producer,calculationVersion=version,
+              pricingReceiptSha256=binding['pricingReceiptSha256'],queryIndex={'binding':binding})
+env=dict(AVTOCENA_BUILD_CALCULATION_VERSION=version,CATALOG_CHINA_LOCAL_RUNTIME_SHA=producer)
+assert m.china_generation_environment(plan,previous,manifest,manifest,dict(env))==env
+for key in binding:
+    bad={**manifest,'queryIndex':{'binding':{**binding,key:'0'*64}}}
+    refuses(lambda: m.china_generation_environment(plan,previous,bad,bad,env))
+for key in env:
+    refuses(lambda: m.china_generation_environment(plan,previous,manifest,manifest,{**env,key:'bad'}))
+wrong=m.CHINA_PRODUCER_VERSIONS[image['pricingRuntimeSha']]
+bad={**manifest,'calculationVersion':wrong,'queryIndex':{'binding':{**binding,'calculationVersion':wrong}}}
+refuses(lambda: m.china_generation_environment(plan,previous,bad,bad,{**env,'AVTOCENA_BUILD_CALCULATION_VERSION':wrong}))
+`;
+  const result = spawnSync('python3', ['-I', '-B', '-c', script, fileURLToPath(new URL('../scripts/catalog-next/release-host.py', import.meta.url))],
+    {encoding: 'utf8', input: JSON.stringify({plan: nationalPlan, previous: f.first.accepted, imageId, nonce: codeNonce}), timeout: 20000});
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });

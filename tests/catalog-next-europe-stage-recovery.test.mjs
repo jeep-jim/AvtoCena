@@ -89,3 +89,23 @@ test('after reconciling a stale source one ordinary cycle rechecks cadence with 
     if (count === 2) assert.deepEqual(calls[0],calls[1]);
   }
 });
+
+test('negative host acknowledgement keeps the exact method and excludes private text',async () => {
+  const {PassThrough} = await import('node:stream');
+  const {EventEmitter} = await import('node:events');
+  const {EuropeDataSshSession} = await import('../scripts/catalog-next/europe-data-ssh.mjs');
+  for(const method of ['finish','publish','verify_reference','verify']) {
+    const child=Object.assign(new EventEmitter(),{stdin:new PassThrough(),stdout:new PassThrough(),
+      stderr:new PassThrough(),kill(){this.emit('close',1);}});
+    const session=new EuropeDataSshSession(child);
+    child.stdout.write(JSON.stringify({version:1,kind:'europe-host-ready-v1'})+'\n');
+    await session.ready;
+    child.stdin.once('data',()=>{
+      child.stdout.write(JSON.stringify({id:1,ok:false,error:'europe_host_search_timeout',trace:'private'})+'\n');
+    });
+    await assert.rejects(session.call(method),error=>error.message==='europe_host_search_timeout'
+      && error.hostMethod===method && !JSON.stringify(error).includes('private'));
+    assert.equal(session.sequence,1);
+    assert.equal(await session.exited,1);
+  }
+});

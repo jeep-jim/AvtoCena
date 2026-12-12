@@ -127,7 +127,7 @@ async function bootstrapCycleFixture(){
   const {JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:bootstrapServingPlan}=
     await import(url('japan-drive-page-fill-europe-binding.mjs'));
   const modes=['bootstrap_pinned','bootstrap_unpinned','accepted_refresh','prepared_bootstrap','finalize_accepted',
-    'invalid_pin','missing_archive'];
+    'invalid_pin','missing_archive','active_confirm','active_timeout','active_changed'];
   for(const mode of modes)await test(mode,async t=>{
     const root=path.join(input.temporary,mode),directory=path.join(root,'.github/operations/catalog-next');
     await fs.mkdir(directory,{recursive:true});
@@ -142,16 +142,23 @@ async function bootstrapCycleFixture(){
     const old={generationId:'gen_europe_100_1',manifestSha256:'a'.repeat(64),
       sourceObservedAt:new Date(Date.now()-49*3600000).toISOString()};
     const candidate={generationId:'gen_europe_101_1',manifestSha256:'b'.repeat(64)};
-    const hasAccepted=['accepted_refresh','finalize_accepted'].includes(mode);
+    const active=mode.startsWith('active_');
+    const hasAccepted=active||['accepted_refresh','finalize_accepted'].includes(mode);
     const accepted={found:hasAccepted,value:hasAccepted?{current:old,publicationNonce:'e'.repeat(32)}:null};
-    const prepared=mode==='prepared_bootstrap';
+    const prepared=active||mode==='prepared_bootstrap';
     const intent={found:prepared,value:prepared?{status:'prepared',candidate,
-      previous:{found:false,value:null},nonce:'d'.repeat(32)}:null};
+      previous:active?accepted:{found:false,value:null},nonce:'d'.repeat(32)}:null};
     const calls={storage:0,acquire:0,release:0,authority:0,prepare:0,host:0,archive:0};
     const state={read:async name=>name==='accepted'?accepted:name==='intent'?intent:{value:null},
       acquireLease:async()=>{calls.acquire++;return {value:{expiresAt:new Date(Date.now()+3600000).toISOString()}};},
       assertLease:async()=>{calls.authority++;return true;},
       releaseLease:async()=>{calls.release++;return {value:{status:'released'}};},
+      reconcile:async({readPublished,verifyPublished})=>{
+        assert.equal(mode,'active_confirm');
+        assert.deepEqual((await readPublished()).current,candidate);
+        assert.equal((await verifyPublished({reference:candidate})).verified,true);
+        return {completed:true,published:true,accepted:{value:{current:candidate}},intent};
+      },
       reserve:async()=>assert.fail('the preparation boundary must not reserve a publication'),
       commit:async()=>assert.fail('the preparation boundary must not commit a publication')};
     const mock=async(name,exports)=>t.mock.module(url(name),{namedExports:{...await import(url(name)),...exports}});
@@ -184,7 +191,13 @@ async function bootstrapCycleFixture(){
         calls.host++;
         if(method==='observe'){
           assert.equal(params.runtimeSha,hasAccepted?plan.runtimeSha:plan.retainedRuntime);
-          return {pointer:prepared?{current:candidate}:hasAccepted?{current:old}:null,pointerSha256:'f'.repeat(64)};
+          return {pointer:active?{current:candidate,rollback:old}:prepared?{current:candidate}:hasAccepted?{current:old}:null,pointerSha256:'f'.repeat(64)};
+        }
+        if(active){
+          assert.equal(method,'verify_reference');assert.deepEqual(params.generation,candidate);
+          if(mode==='active_timeout')throw Object.assign(Error('europe_host_search_timeout'),{hostMethod:method});
+          return {...candidate,verified:true,nonce:params.nonce,runtimeSha:params.runtimeSha,
+            pointerSha256:(mode==='active_changed'?'b':'f').repeat(64)};
         }
         assert.equal(mode,'finalize_accepted');assert.equal(method,'verify_reference');
         assert.equal(params.runtimeSha,plan.runtimeSha);return {verified:true};
@@ -210,6 +223,17 @@ async function bootstrapCycleFixture(){
     if(mode==='invalid_pin'){
       await assert.rejects(operation,/europe_source_reuse_reference/);
       assert.deepEqual(calls,{storage:0,acquire:0,release:0,authority:0,prepare:0,host:0,archive:0});
+    }else if(active){
+      if(mode==='active_confirm'){
+        const result=await operation();
+        assert.ok(result.reconciled&&result.completed&&result.published&&result.leaseReleased);
+      }else{
+        await assert.rejects(operation,error=>error.report.reconciliationRequired===true
+          && error.report.leaseReleased===true && !error.report.published
+          && (mode==='active_timeout'?error.report.hostMethod==='verify_reference'
+             && error.report.errorCode==='europe_host_search_timeout':error.report.errorCode==='europe_cycle_verification_binding'));
+      }
+      assert.deepEqual([calls.prepare,calls.archive,calls.host],[0,0,2]);
     }else if(prepared||mode==='finalize_accepted'){
       const report=await operation();
       assert.equal(report.completed,true);assert.equal(report.leaseReleased,true);
@@ -239,5 +263,5 @@ test('actual Europe cycle reuses only an explicit initial pin and never recollec
     path.join(ROOT,'tests/helpers/offline-fetch.mjs'),'--test','--test-reporter=tap',filename],
   {env,encoding:'utf8',timeout:30000,maxBuffer:1024**2});
   assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
-  for(const line of ['# tests 7','# pass 7','# fail 0','# skipped 0'])assert.ok(result.stdout.split('\n').includes(line),line);
+  for(const line of ['# tests 10','# pass 10','# fail 0','# skipped 0'])assert.ok(result.stdout.split('\n').includes(line),line);
 });

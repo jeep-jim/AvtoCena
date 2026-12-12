@@ -16,8 +16,39 @@ const managementPreparationChanges=Object.freeze([
     "after": "    } else need(candidate.runtimeSha === servingPlan.runtimeSha\n      && chinaPreparationTransitionPassed(prior.current,candidate,preparationPlan),'retained_image');\n"
   }
 ].map(Object.freeze));
-export function projectManagementPreparationDailyRelease(value){
+// A code-only release now preserves the generation's accepted producer.
+// Restore the four reviewed edits before running all earlier projections.
+// Missing, duplicate and altered hunks must not be discarded by this step.
+const producerChanges=Object.freeze([
+  {
+    "before": "",
+    "after": "import {JAPAN_NATIONAL_RUNTIME,japanNationalCodeProducerPassed} from './japan-national-code-scope.mjs';\n"
+  },
+  {
+    "before": "",
+    "after": "    const national = codeUpdate && servingPlan.runtimeSha === JAPAN_NATIONAL_RUNTIME;\n"
+  },
+  {
+    "before": "        && candidate.pricingRuntimeSha === pricingPlan.runtimeSha, 'code_plan');\n",
+    "after": "        && (national ? japanNationalCodeProducerPassed(servingPlan, prior.current)\n          && pricingPlan.runtimeSha === servingPlan.pricingRuntimeSha && pricingPlan.runtimeTree === servingPlan.pricingRuntimeTree\n          : candidate.pricingRuntimeSha === pricingPlan.runtimeSha), 'code_plan');\n"
+  },
+  {
+    "before": "          && imageReceipt.pricingRuntimeSha === candidate.pricingRuntimeSha && imageReceipt.imageId === candidate.imageId\n",
+    "after": "          && imageReceipt.pricingRuntimeSha === pricingPlan.runtimeSha && imageReceipt.imageId === candidate.imageId\n          && (!national || imageReceipt.pricingRuntimeTree === pricingPlan.runtimeTree)\n"
+  }
+].map(Object.freeze));
+export function projectAcceptedChinaProducer(value){
  let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ if(!source.includes('japanNationalCodeProducerPassed'))return source;
+ for(const {before,after} of producerChanges){
+  assert.equal(source.split(after).length,2,'reviewed code-only producer change must match exactly');
+  source=source.replace(after,()=>before);
+ }
+ return source;
+}
+
+export function projectManagementPreparationDailyRelease(value){
+ let source=projectAcceptedChinaProducer(value);
  if(!source.includes("from './management-preparation-runtime.mjs'"))return source;
  for(const {before,after} of managementPreparationChanges){
   assert.equal(source.split(after).length,2,'management preparation installer delta must match its exact reviewed bytes');
