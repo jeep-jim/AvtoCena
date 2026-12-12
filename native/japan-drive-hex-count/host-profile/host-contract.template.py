@@ -34,7 +34,7 @@ SCOPE_SHA256 = None
 EXPECTED_PROGRAM_SHA256 = None
 MAX_FRAME_BYTES = 1024
 MAX_REPORT_BYTES = 16384
-HOST_SECONDS = 300
+HOST_SECONDS = 480
 CONFIG = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 DOCKER = '/usr/bin/docker'
@@ -399,7 +399,7 @@ class SystemHostIo:
         need(SHA64.fullmatch(identity) and isinstance(program, bytes) and len(program) <= 2 * 1024 * 1024,
              'runtime_binding')
         # Both values originate on this host. Neither is a protocol parameter.
-        budget = min(285000, int((deadline - time.monotonic()) * 1000) - 1500)
+        budget = min(465000, int((deadline - time.monotonic()) * 1000) - 1500)
         need(budget >= 1000, 'host_deadline')
         prefix = ('const __groupCountSshPeer=' + json.dumps(peer) + ';\n'
                   'const __groupCountProcessBudgetMs=' + str(budget) + ';\n').encode('ascii')
@@ -479,7 +479,7 @@ def checked_runtime_report(raw):
          and all(type(value[key]) is bool for key in ['completed','passed','scopeStable'])
          and value['reason'] in REASONS|{None},'node_output')
     started,finished=(report_time(value[key]) for key in ['startedAt','finishedAt'])
-    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 300,'node_output')
+    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 480,'node_output')
     need(all(report_integer(value[key]) and value[key]==0 for key in ['sourceRowsExported','sourceCacheWrites','applicationWrites','hostFileWrites'])
          and value['sharedPersistentUsage'] is True and value['sharedInstalledProcessCooldown'] is False
          and value['sharedInstalledProcessQueue'] is False and value['productionCapabilityActivated'] is False,'node_output')

@@ -160,7 +160,7 @@ class GroupedCountSshSession{
   const id=++this.sequence;NEED(id===1&&method==='japan_drive_group_count_v1'||id===2&&method==='close','ssh_sequence');
   if(id===1){this.attemptSent=true;this.lastProviderRequests=null;}
   const result=new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>this.abort(Error('group_runner_ssh_timeout')),id===1?305000:10000);
+   const timer=setTimeout(()=>this.abort(Error('group_runner_ssh_timeout')),id===1?485000:10000);
    this.pending={id,resolve,reject,timer};
   });result.catch(()=>{});
   await this.write(Buffer.from(JSON.stringify({version:1,id,method,params:{}})+'\n'));

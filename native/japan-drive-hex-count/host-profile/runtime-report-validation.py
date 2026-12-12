@@ -68,7 +68,7 @@ def checked_runtime_report(raw):
          and all(type(value[key]) is bool for key in ['completed','passed','scopeStable'])
          and value['reason'] in REASONS|{None},'node_output')
     started,finished=(report_time(value[key]) for key in ['startedAt','finishedAt'])
-    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 300,'node_output')
+    need(started is not None and finished is not None and 0 <= (finished-started).total_seconds() <= 480,'node_output')
     need(all(report_integer(value[key]) and value[key]==0 for key in ['sourceRowsExported','sourceCacheWrites','applicationWrites','hostFileWrites'])
          and value['sharedPersistentUsage'] is True and value['sharedInstalledProcessCooldown'] is False
          and value['sharedInstalledProcessQueue'] is False and value['productionCapabilityActivated'] is False,'node_output')

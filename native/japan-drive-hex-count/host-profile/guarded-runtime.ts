@@ -181,7 +181,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
    try{
     // Leave the host enough time for the current supplier deadline and
     // for rechecking the binding, even when coverage remains incomplete.
-    const stopAfter=Date.now()+203000;
+    const stopAfter=Date.now()+383000;
     const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
      assertCurrent:async()=>{clean();},read:async part=>{
       if(Date.now()>stopAfter)throw Error('awd_limit');
