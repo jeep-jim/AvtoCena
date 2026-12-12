@@ -291,7 +291,7 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  Object.assign(counted.counters,{providerRequests:6,providerPostRequests:6,usageReservationCalls:6,usageCasAttempts:6,usageCasConfirmed:6,editorialReads:2,storageWrites:6,providerRequestBodyBytes:3250,decodedBytes:11,providerBytes:11});
  assert.deepEqual(boundGroupedRuntimeReport(counted,p),counted);
  for(const mutate of [x=>x.dictionary.pages--,x=>x.dictionary.phase='accepted',x=>x.dictionary.exactTotal=13,x=>x.dictionary.exactTotal=null,
-  x=>x.dictionary.raw=[],x=>x.dictionary.lane='unknown',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
+  x=>x.dictionary.raw=[],x=>x.dictionary.lane='unknown',x=>x.dictionary.lane='invalid0',x=>x.dictionary.lane='invalid66',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
   x=>x.counters.usageCasConfirmed--,x=>x.counters.blockedIoAttempts++,x=>x.dictionary.coverageHash=null,x=>x.providerDiagnostic.httpStatus=500]){
   const bad=structuredClone(counted);mutate(bad);assert.throws(()=>boundGroupedRuntimeReport(bad,p));
  }

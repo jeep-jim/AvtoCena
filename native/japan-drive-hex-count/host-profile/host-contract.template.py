@@ -560,7 +560,7 @@ def checked_runtime_report(raw):
           and o is None and value['scopeStable'] is True and s is not None and schema is not None
           and not any(schema[k] for k in ['bodyTypePresent','vehicleCategoryPresent','fuelPresent'])
           and d['phase'] in {'prepare','accepted','read','done'}
-          and d['lane'] in {None,'total','invalid','codes','chassis','textWeight','text','annualWeight','annual','editedWeight','edited'}
+          and d['lane'] in {None,'total','invalid','width','invalid1','invalid6','invalid11','invalid16','invalid21','invalid26','invalid31','invalid36','invalid41','invalid46','invalid51','invalid56','invalid61','codes','chassis','textWeight','text','annualWeight','annual','editedWeight','edited'}
           and report_integer(d['page'],96) and report_integer(d['encodedBytes'],262144)
           and (d['queryHash'] is None or report_hash(d['queryHash']))
           and (d['sourceTotal'] is None or report_integer(d['sourceTotal']))
