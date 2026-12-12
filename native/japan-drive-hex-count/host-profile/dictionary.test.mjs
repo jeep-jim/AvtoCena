@@ -326,3 +326,16 @@ test('large grouped windows retain the trailing make and count only its consumed
  p.accept('chassis',[group(2,'TOYOTA','ZZ9Q0')]);zeros(p);
  assert.equal(p.finish(),13);
 });
+
+test('weight-only predicate profile must stop before expensive dictionaries and can never publish',()=>{
+ const p=compileAjesDriveDictionary(query,snapshot,true);
+ assert.deepEqual(p.lanes.slice(0,13).map(l=>l.key),['total','codes',...["safeMarks","modelShape","gradeChars","gradeEntities","gradeSemi","gradeNonASCII","modelCase","truckTokens","driveText","driveCode","joint"]]);
+ p.accept('total',[scalar(50)]);p.accept('codes',[group(50,null)]);
+ for(const l of p.lanes.slice(2,13)){
+  assert.ok(l.scalar);
+  assert.match(l.sql(1),/^select count\(\*\) from stats where /);
+  p.accept(l.key,[scalar(10)]);
+ }
+ assert.equal(p.lanes[13].key,'invalid');
+ assert.throws(()=>p.finish(),/incomplete/);
+});
