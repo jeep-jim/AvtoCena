@@ -7,8 +7,8 @@ const fresh=(at:number,now:number)=>Number.isFinite(at)&&at<=now&&now-at<ttl;
 const validHash=(s:string)=>/^[a-f0-9]{64}$/.test(s);
 type Scalar={observedAt:string;total:number;stale?:boolean;partial?:boolean;upperBound?:boolean};
 type Window={current:()=>boolean;page:number;received:number;observedAt:string;ids:readonly string[];
- matches:readonly {id:string;unknownPower:boolean}[];partial?:boolean;stale?:boolean};
-type Page={current:()=>boolean;at:number;size:number;matched:number;unknown:number;ids:Buffer;digest:string};
+ matches:readonly {id:string;offerId?:string;unknownPower:boolean}[];partial?:boolean;stale?:boolean};
+type Page={current:()=>boolean;at:number;size:number;matched:number;unknown:number;ids:Buffer;digest:string;membership?:string};
 type Series={source:string;order:string;epoch:string;first:number;pages:Map<number,Page>;
  ready?:AjesExactCountSummary};
 const width=48;
@@ -18,6 +18,21 @@ const width=48;
  * retained. A scalar is a coverage check, never the number shown for AWD. */
 export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,now=()=>Date.now()){
  const series=new Map<string,Series>();
+ // Keep observation versions, not the cars. Eviction of a large photo or
+ // listing from the regular read cache must not make a full count impossible.
+ const versions=new Map<string,{at:number;digest:string}>();
+ function recordVersion(queryHash:string,observedAt:string,digest:string){
+  const at=Date.parse(observedAt),old=versions.get(queryHash);
+  if(!validHash(queryHash)||!validHash(digest)||!fresh(at,now())||old&&old.at>at)return ()=>false;
+  if(old&&old.at===at&&old.digest!==digest){
+   // Conflicting observations at the same instant cannot prove membership.
+   versions.set(queryHash,{at,digest:''});return ()=>false;
+  }
+  const version=old&&old.at===at?old:{at,digest};
+  versions.delete(queryHash);versions.set(queryHash,version);
+  while(versions.size>32768)versions.delete(versions.keys().next().value!);
+  return ()=>versions.get(queryHash)===version;
+ }
  let slots=0;
  // Bound auxiliary memory, not catalogue size. Dropping a series drops its
  // proof too. There is no partial total and no attempt to fill holes by IO.
@@ -31,7 +46,7 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
  function observe(key:string,epoch:string,source:string,order:string,input:Window){
   const time=now(),at=Date.parse(input.observedAt);
   expire(time);
-  if(!validHash(key)||!validHash(epoch)||!source||!order||input.stale||input.partial||!fresh(at,time))return;
+  if(!validHash(key)||!validHash(epoch)||!source||!order||!input.current()||input.stale||input.partial||!fresh(at,time))return;
   const {page,ids,matches,received}=input;
   if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(received)||received<0||received>width
     ||ids.length!==received||new Set(ids).size!==received||ids.some(id=>!/^[A-Za-z0-9_-]{1,64}$/.test(id))
@@ -57,10 +72,12 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   // retaining the underlying records or reconstructing their attributes.
   const fingerprints=Buffer.concat(ids.map(id=>createHash('sha256').update(id).digest().subarray(0,16)));
   state.pages.set(page,{current:input.current,at,size:received,ids:fingerprints,matched:matches.length,
-   unknown:matches.filter(m=>m.unknownPower).length,digest});
+   unknown:matches.filter(m=>m.unknownPower).length,digest,
+   membership:matches.every(m=>typeof m.offerId==='string'&&m.offerId.length>0)
+    ?hash([received,matches.map(m=>m.offerId)]):undefined});
   slots++;
   series.delete(key);series.set(key,state);
-  while(series.size>128||slots*width*16>16*1024*1024)drop(series.keys().next().value!);
+  while(series.size>128||slots*width*16>32*1024*1024)drop(series.keys().next().value!);
  }
  function get(key:string,epoch:string,requestHash:string):AjesExactCountSummary|null{
   const time=now();expire(time);
@@ -75,9 +92,8 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   const last=Math.floor(n/width)+1;
   if(state.pages.size!==last)return null;
   const at=new Date(Math.min(state.first,Date.parse(scalar.observedAt))).toISOString();
-  // Count the pages the site would actually serve together now. Retired,
-  // replaced or evicted batches no longer describe the live selection, even
-  // if the raw size and the editorial epoch have not changed.
+  // Only current observations qualify. Evicting actual car objects is
+  // independent of retiring the compact page version used here.
   for(const part of state.pages.values())if(!part.current())return null;
   const prior=state.ready;
   if(prior&&prior.countProof.sourceTotal===n&&prior.observedAt===at){
@@ -108,5 +124,42 @@ export function createJapanAwdCoverage(peek:(source:string)=>Scalar|undefined,no
   }};
   return state.ready;
  }
- return {observe,get};
+ // Numerals are useful only with the exact continuation accepted by
+ // readFilteredAjesPage. Reconstruct boundaries from the per-batch counts,
+ // never by treating a filtered position as a raw offset. No row reads.
+ function navigation(key:string,epoch:string,requestHash:string,options:{
+  cursorKey:string;pageSize:number;page:number;tag:'j1'|'j4';after:unknown;
+  nextCursor:string|null;visible:number;
+ }){
+  const proof=get(key,epoch,requestHash),state=series.get(key);
+  if(!proof||!state||proof.total===0)return;
+  const {cursorKey,pageSize,page,tag,after,nextCursor,visible}=options;
+  if(pageSize!==24||!Number.isSafeInteger(page)||page<1||!cursorKey)return;
+  const total=proof.total,pageCount=Math.ceil(total/pageSize);
+  if(page>pageCount||visible!==Math.min(pageSize,total-(page-1)*pageSize))return;
+  const queryHash=hash([pageSize,cursorKey,width]);
+  const cursors:Record<string,string>={};
+  let pos=1,skip=0;
+  for(let number=1;number<=pageCount;number++){
+   if(number>1&&(Math.abs(number-page)<=1||number===pageCount)){
+    const membership=skip?state.pages.get(pos)?.membership:'-';
+    if(!membership)return;
+    cursors[number]=[tag,pos,skip,number,queryHash,membership].join('.');
+   }
+   let needed=Math.min(pageSize,total-(number-1)*pageSize);
+   for(let reads=0;needed>0;reads++){
+    // A sparse, truncated intermediate page changes the page numbering.
+    if(reads>=8)return;
+    const part=state.pages.get(pos);
+    if(!part||skip>part.matched)return;
+    const take=Math.min(needed,part.matched-skip);
+    skip+=take;needed-=take;
+    if(skip===part.matched){pos++;skip=0;}
+   }
+  }
+  if((page===1?Boolean(after):after!==cursors[page])||
+     (page<pageCount&&nextCursor!==cursors[page+1]))return;
+  return {total,pageCount,cursors};
+ }
+ return {observe,get,navigation,recordVersion};
 }

@@ -258,6 +258,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const trackAwd=(query.drive==='awd'||shareDriveWindow)&&!filter.powerFilter&&!filter.priceFilter
   &&!selectionIncomplete&&!sourceScopeUnproven&&sourcePageSize===48&&!query.frameNumber&&!query.lotNumber;
  let localAwd:AjesExactCountSummary|null=null;
+ let localNavigation:((nextCursor:string|null,visible:number)=>ReturnType<typeof ajesClient.localAwd.navigation>)|undefined;
  const read=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
   await checkEvidence();
   pipelineStage='source_read';
@@ -301,19 +302,28 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    throw new AjesCursorRefreshRequired();
   measure?.('pricing',performance.now()-pricingStarted);
   const admitted=priced.filter(v=>v&&filter.matches(v));
-  localAwd=null;
+  localAwd=null;localNavigation=undefined;
   if(trackAwd&&listIds&&received.page===sourcePage&&received.pageSize===48&&received.sourceReceipt?.outcome==='fresh'){
    // Re-reading a partially consumed batch must not double-count its tail.
    // Use the complete filtered batch before cursor slicing and card limits.
    const key=ajesRequestedCountQueryHash({...params,drive:'awd',city:undefined});
    const source=ajesQuery({...sourceQuery,aggregate:'count'},evidenceSnapshot.calculationIndex).sql;
    const order=ajesQuery({...sourceQuery,page:1},evidenceSnapshot.calculationIndex).sql;
-   const matches=admitted.filter(offer=>offer.drive==='awd').map(offer=>({
-    id:offer.sourceOfferId,unknownPower:japanUnknownPower(offer),
-   }));
-   ajesClient.localAwd.observe(key,evidenceEpoch,source,order,{page:sourcePage,ids:listIds,matches,current:stillCurrent,
-    received:received.received,observedAt:received.observedAt,partial:received.partial,stale:received.stale});
-   if(query.drive==='awd')localAwd=ajesClient.localAwd.get(key,evidenceEpoch,ajesRequestedCountQueryHash(params));
+   const window={page:sourcePage,ids:listIds,current:stillCurrent,received:received.received,
+    observedAt:received.observedAt,partial:received.partial,stale:received.stale};
+   const identity=(offer:typeof admitted[number])=>({
+    id:offer.sourceOfferId,offerId:offer.id,unknownPower:japanUnknownPower(offer),
+   });
+   const matches=admitted.filter(offer=>offer.drive==='awd').map(identity);
+   ajesClient.localAwd.observe(key,evidenceEpoch,source,order,{...window,matches});
+   const selectionKey=shareDriveWindow?ajesRequestedCountQueryHash({...params,city:undefined}):key;
+   if(shareDriveWindow)ajesClient.localAwd.observe(selectionKey,evidenceEpoch,source,order,{...window,matches:admitted.map(identity)});
+   const requestHash=ajesRequestedCountQueryHash(params);
+   localAwd=ajesClient.localAwd.get(selectionKey,evidenceEpoch,requestHash);
+   if(localAwd)localNavigation=(nextCursor,visible)=>ajesClient.localAwd.navigation(selectionKey,evidenceEpoch,requestHash,{
+    cursorKey:cursorQuery,pageSize:query.pageSize||24,page:query.page||1,tag:shareDriveWindow?'j4':'j1',
+    after:params.after,nextCursor,visible,
+   });
   }
   return {...page,items:admitted};
  };
@@ -382,6 +392,11 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // page. Count all its admitted matches, including the cursor's unused tail.
  const exact=singleObservation?first!.items.length:summary&&!summary.upperBound&&!summary.stale
   &&summary.total>=page.items.length?summary.total:null;
+ const japanNavigation=completePage&&exact!==null?localNavigation?.(page.nextCursor,page.items.length):undefined;
+ if(japanNavigation&&japanNavigation.pageCount===(query.page||1)){
+  // A completely covered tail can contain only rejected rows.
+  page.hasMore=false;page.nextCursor=null;
+ }
  const countSummary=singleObservation?{total:first!.items.length,upperBound:false,stale:false,observedAt}:summary;
  // A chosen source order belongs to the complete query, including subsequent
  // pages. Appending never moves earlier cars or starts a new price range.
@@ -403,7 +418,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // change some local values; do not turn its ordinary empty state into an error.
  return {...first,...page,partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
   ...(selectedSource.diagnostic?{sourceSelectionDiagnostic:selectedSource.diagnostic}:{}),
-  page:query.page||1,pageSize:query.pageSize||24,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
+  page:query.page||1,pageSize:query.pageSize||24,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(japanNavigation?{japanNavigation}:{}),...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
  }catch(error){
   try{if(options.onFailure)observeAjesPipeline(options.onFailure,createAjesPipelineFailureDiagnostic(pipelineStage,error));}catch{}
   throw error;

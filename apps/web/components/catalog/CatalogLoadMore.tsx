@@ -11,26 +11,56 @@ import {CatalogPagination} from "./CatalogPagination";
 
 import { loadMoreGreenCorner } from "./green-corner-load-more-action";
 import { loadMoreCatalog, JapanCatalogRefreshRequired } from "./catalog-load-more-action";
+import type { JapanNavigation } from "./catalog-load-more-action";
 import type { CatalogSearchParams } from "@/lib/catalog/types";
 
-type Batch = {incomplete?:boolean;cursor?:string; nextCursor?:string|null;hasMore?:boolean;page: number; cards: ReactNode; count: number};
+type Batch = {japanNavigation?:JapanNavigation;incomplete?:boolean;cursor?:string; nextCursor?:string|null;hasMore?:boolean;page: number; cards: ReactNode; count: number};
 type Saved = {batches: Batch[]; total: number|null; scrollY: number; savedAt: number};
+// Only LIST knows the position of a numbered page among locally admitted
+// rows. Never manufacture an offset from an aggregate or reuse another sort.
+function checkedJapanNavigation(batch:Batch, total:number|null, size:number) {
+  const {japanNavigation:nav,page,cursor,nextCursor,hasMore,count}=batch;
+  if(!nav||batch.incomplete||!Number.isSafeInteger(total)||total===null||total<=0||nav.total!==total
+    ||!Number.isSafeInteger(size)||size<1||size>48||nav.pageCount!==Math.ceil(total/size)
+    ||nav.pageCount<2||nav.pageCount>1_000_000||!Number.isSafeInteger(page)||page<1||page>nav.pageCount
+    ||count!==Math.min(size,total-(page-1)*size)||hasMore!==(page<nav.pageCount))return;
+  const {cursors,pageCount}=nav;
+  if(!cursors||typeof cursors!=='object'||Array.isArray(cursors))return;
+  // Each cursor binds target, source layout and query. Its server-side
+  // membership check still runs when the visitor follows the link.
+  let binding:string|undefined;
+  for(const target of [page-1,page,page+1,pageCount]){
+    if(target<2||target>pageCount)continue;
+    const token=cursors[target];
+    const parts=typeof token==='string'&&/^(j[14])\.([1-9]\d{0,6})\.(0|[1-9]\d?)\.([1-9]\d{0,6})\.([a-f0-9]{64})\.([a-f0-9]{64}|-)$/.exec(token);
+    if(!parts||Number(parts[2])>1_000_000||Number(parts[3])>=48||Number(parts[4])!==target
+      ||(parts[3]==='0')!==(parts[6]==='-'))return;
+    const current=parts[1]+'.'+parts[5];
+    if(binding&&binding!==current)return;
+    binding=current;
+  }
+  if(page===1?Boolean(cursor):cursor!==cursors[page])return;
+  if(hasMore?nextCursor!==cursors[page+1]:nextCursor!==null)return;
+  return nav;
+}
+
 // React nodes remain in this tab, never serialized into cookies or sent back to
 // the server. Returning from a detail page restores already fetched batches.
 const visits = new Map<string, Saved>();
 const TTL = 30 * 60_000;
 
-export function CatalogLoadMore({query, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, resultQueryKey, initialIncomplete=false, initialPageKey, sourceScopeComplete}: {
+export function CatalogLoadMore({query, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, initialJapanNavigation, resultQueryKey, initialIncomplete=false, initialPageKey, sourceScopeComplete}: {
   resultQueryKey?:string; resultCountLabel?:string; initialIncomplete?:boolean; initialPageKey?:string; sourceScopeComplete?:boolean;
-  initialNextCursor?:string|null; initialHasMore?:boolean; greenQuery?: Record<string,string|undefined>; query: CatalogSearchParams; initialPage: number; initialTotal: number|null; initialCount: number; initialCards: ReactNode;
+  initialJapanNavigation?:JapanNavigation; initialNextCursor?:string|null; initialHasMore?:boolean; greenQuery?: Record<string,string|undefined>; query: CatalogSearchParams; initialPage: number; initialTotal: number|null; initialCount: number; initialCards: ReactNode;
 }) {
   const dealer=useDealerBrowsing();
   const streamedCount=useCatalogResultCount(resultQueryKey);
   const green = greenQuery !== undefined;
   const continuousJapanGrid = query.market === 'japan' && !green;
   const basePath = green ? "/cars/green" : "/cars";
-  const key = JSON.stringify([dealer?.id,basePath, greenQuery, Object.entries(query).sort(([a],[b])=>a.localeCompare(b)), initialPage, initialPageKey]);
-  const [batches, setBatches] = useState<Batch[]>([{incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor}]);
+  const key = JSON.stringify([dealer?.id,basePath, greenQuery, Object.entries(query).sort(([a],[b])=>a.localeCompare(b)), initialPage, initialPageKey])
+    +(continuousJapanGrid?JSON.stringify([initialJapanNavigation,initialIncomplete,sourceScopeComplete]):"");
+  const [batches, setBatches] = useState<Batch[]>([{incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
   const [total, setTotal] = useState(initialTotal);
   const [countSummary,setCountSummary]=useState<AjesCountSummary|null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +89,7 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
     // A new server page must not restore cards from an older membership of
     // the same query. The Japanese caller binds this key to its actual rows.
     if(initialPageKey!==undefined){
-      setBatches([{incomplete:initialIncomplete,page:initialPage,cards:initialCards,count:initialCount,hasMore:initialHasMore,cursor:query.after,nextCursor:initialNextCursor}]);
+      setBatches([{incomplete:initialIncomplete,page:initialPage,cards:initialCards,count:initialCount,hasMore:initialHasMore,cursor:query.after,nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
       setTotal(initialTotal);setCountSummary(null);prepared.current=null;setError("");
     }
     return () => {mounted.current = false;};
@@ -94,15 +124,20 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
   const sharedTotal=resultQueryKey&&streamedCount?.queryKey===resultQueryKey?streamedCount.total:undefined;
   const candidateTotal=query.market==='japan'&&streamedCount?.summary?exactAjesCount(streamedCount.summary)??null:total??(typeof sharedTotal==='number'&&Number.isSafeInteger(sharedTotal)&&sharedTotal>=0?sharedTotal:null);
   const knownTotal=query.market==='japan'&&candidateTotal!==null&&candidateTotal<count?null:candidateTotal;
-  const pageCount = cursorPaging ? page+(nextCursor&&batches.at(-1)!.hasMore!==false?1:0) : knownTotal===null ? page+((batches.at(-1)!.hasMore??(batches.at(-1)!.count===24))?1:0) : Math.ceil(knownTotal / 24);
+  const navigation=continuousJapanGrid&&cursorPaging&&sourceScopeComplete!==false&&knownTotal===total
+    &&!batches.some(batch=>batch.incomplete)
+    ?checkedJapanNavigation(batches.at(-1)!,knownTotal,Number(query.pageSize??24)):undefined;
+  const pageCount = navigation ? navigation.pageCount : cursorPaging ? page+(nextCursor&&batches.at(-1)!.hasMore!==false?1:0) : knownTotal===null ? page+((batches.at(-1)!.hasMore??(batches.at(-1)!.count===24))?1:0) : Math.ceil(knownTotal / 24);
   const windowStart = Math.max(1, Math.min(page - 2, pageCount - 4));
-  const numberedPages = [...new Set(cursorPaging?[1,...batches.map(batch=>batch.page).filter(n=>Math.abs(n-page)<=2),...(nextCursor?[page+1]:[])]:[1, ...Array.from({length:5},(_,i)=>windowStart+i), pageCount])].filter(n => n >= 1 && n <= pageCount).sort((a,b)=>a-b);
+  const numberedPages = [...new Set(cursorPaging?[1,...batches.map(batch=>batch.page).filter(n=>Math.abs(n-page)<=2),...(nextCursor?[page+1]:[]),
+    ...(navigation?[page-1,pageCount]:[])]:[1, ...Array.from({length:5},(_,i)=>windowStart+i), pageCount])].filter(n => n >= 1 && n <= pageCount).sort((a,b)=>a-b);
   function pageHref(target: number) {
     const params = new URLSearchParams(fallbackQuery);
     params.set("page", String(target));
     if(cursorPaging){
       params.delete("after");
-      const cursor=target===page+1?nextCursor:batches.find(batch=>batch.page===target)?.cursor;
+      const cursor=target===page+1?nextCursor:batches.find(batch=>batch.page===target)?.cursor
+        ??(target>1?navigation?.cursors[target]:undefined);
       if(cursor)params.set("after",cursor);
     }
     return dealerBrowsingHref(`${basePath}?${params}`,dealer);
@@ -135,7 +170,9 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
       const result = retry ? await loadMoreCatalog(query,last.page,last.cursor) : await prepareNext();
       if (!mounted.current || activeKey.current !== key) return;
       if(retry&&"incomplete" in result&&result.incomplete&&!result.ids.length)throw Error("incomplete_empty_retry");
-      setBatches(current => [...(retry?current.slice(0,-1):current), {incomplete:"incomplete" in result&&Boolean(result.incomplete),cursor:retry?last.cursor:nextCursor??undefined, nextCursor:"nextCursor" in result && typeof result.nextCursor === "string" ? result.nextCursor : "nextCursor" in result && result.nextCursor === null ? null : undefined, page: result.page, cards: result.cards, count: result.ids.length, hasMore:"hasMore" in result && typeof result.hasMore === "boolean" ? result.hasMore : undefined}]);
+      setBatches(current => [...(retry?current.slice(0,-1):current), {incomplete:"incomplete" in result&&Boolean(result.incomplete),cursor:retry?last.cursor:nextCursor??undefined, nextCursor:"nextCursor" in result && typeof result.nextCursor === "string" ? result.nextCursor : "nextCursor" in result && result.nextCursor === null ? null : undefined, page: result.page, cards: result.cards, count: result.ids.length,
+        japanNavigation:continuousJapanGrid&&"japanNavigation" in result?result.japanNavigation:undefined,
+        hasMore:"hasMore" in result && typeof result.hasMore === "boolean" ? result.hasMore : undefined}]);
       setTotal(result.total);
       if(query.market==='japan'&&'countSummary' in result)setCountSummary(current=>latestAjesCountSummary(current,result.countSummary as AjesCountSummary|null|undefined));
     } catch (error) {
@@ -155,10 +192,9 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
     </div> : batches.map(batch => <div key={batch.page} data-catalog-batch={batch.page} className="mb-2.5 grid min-w-0 grid-cols-2 gap-2.5 sm:mb-3 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{batch.cards}</div>)}
     <div className="mx-auto mt-7 flex w-full flex-col items-center gap-3">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">Загружено автомобилей: {count.toLocaleString("ru-RU")}</p>
-      {!refreshRequired&&pageCount > 1 ? <CatalogPagination page={page} pageCount={pageCount} links={numberedPages.map(number=>({page:number,href:pageHref(number)}))} previousHref={page>1&&(!cursorPaging||page===2||batches.some(batch=>batch.page===page-1))?pageHref(page-1):undefined} nextHref={page<pageCount?pageHref(page+1):undefined}/> : null}
+      {!refreshRequired&&pageCount > 1 ? <CatalogPagination page={page} pageCount={pageCount} links={numberedPages.map(number=>({page:number,href:pageHref(number)}))} previousHref={page>1&&(!cursorPaging||page===2||navigation?.cursors[page-1]||batches.some(batch=>batch.page===page-1))?pageHref(page-1):undefined} nextHref={page<pageCount?pageHref(page+1):undefined}/> : null}
       {refreshRequired?null:more ? <a href={pageHref(page+1)} data-no-route-loader="true" role="button" aria-disabled={busy} aria-busy={busy} aria-label={busy ? "Загружаем варианты" : moreLabel} onClick={event => {if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void load();}} onKeyDown={event => {if (event.key === " ") {event.preventDefault(); void load();}}} className={`ac-catalog-more ${green ? "ac-green-button" : ""} min-h-12 w-full md:w-[calc((100%_-_24px)/3*2_+_12px)] xl:w-[calc((100%_-_12px)/2)] rounded-2xl bg-red-500 px-8 py-3 text-center text-sm font-black text-white transition hover:bg-red-600 ${busy ? "cursor-wait" : ""}`} style={{color:"#fff"}}>{busy ? <><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Загружаем варианты</span></> : moreLabel}</a> : incomplete ? <div className="max-w-md text-center text-sm text-[var(--ac-muted)]">{!continuousJapanGrid&&<p role="status">Показаны сохранённые автомобили. Полный список пока недоступен.</p>}<button type="button" data-no-route-loader="true" disabled={busy} aria-busy={busy} onClick={()=>void load(true)} className="ac-catalog-more relative mt-3 rounded-2xl bg-red-500 px-8 py-3 font-black text-white">{busy?<><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Обновляем список</span></>:continuousJapanGrid?"Повторить поиск":"Повторить"}</button></div> : count>0 ? <p className="text-sm text-[var(--ac-muted)]">{sourceScopeComplete===false?"Вы просмотрели эту подборку.":"Вы посмотрели все доступные предложения"}</p> : null}
       {error ? <div className="max-w-md text-center text-sm text-[var(--ac-text)]"><p role="alert" className={continuousJapanGrid?'sr-only':undefined}>{error}</p>{query.market==='japan'&&cursorPaging&&<Link href={pageHref(1)} prefetch={false} className="mt-2 inline-block font-bold underline">{continuousJapanGrid?'Обновить подборку':'Открыть первую страницу'}</Link>}</div> : null}
     </div>
   </div>;
 }
-

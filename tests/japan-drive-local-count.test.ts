@@ -87,3 +87,24 @@ test('same scalar and fresh timestamps cannot revive retired website pages',()=>
  current=false;assert.equal(get(),null);
  add(page(2,1,1));assert.equal(get(),null);
 });
+
+test('compact observation versions survive unrelated page churn but reject superseded or conflicting content',()=>{
+ const {cache,advance}=fixture(100);
+ const original=cache.recordVersion(key,stamp,request);
+ for(let i=0;i<14000;i++)cache.recordVersion(i.toString(16).padStart(64,'0'),stamp,epoch);
+ assert.ok(original());
+ assert.ok(cache.recordVersion(key,stamp,request)());
+ advance(1);
+ const newer=new Date(at+1).toISOString();
+ const replacement=cache.recordVersion(key,newer,request);
+ assert.ok(!original());assert.ok(replacement());assert.ok(!cache.recordVersion(key,stamp,request)());
+ assert.ok(!cache.recordVersion(key,newer,epoch)());assert.ok(!replacement());
+});
+
+test('a truncated middle page must not generate a false last link',()=>{
+ const {cache,add,page,get}=fixture(9*48+5);
+ for(let i=1;i<=10;i++)add(page(i,i===10?5:48,i===1?24:i===10?5:0));
+ assert.equal(get()?.total,29);
+ assert.equal(cache.navigation(key,epoch,request,{page:1,tag:'j1',visible:24,after:undefined,
+  pageSize:24,cursorKey:'query',nextCursor:'j1.2.0.2.'+key+'.-'}),undefined);
+});

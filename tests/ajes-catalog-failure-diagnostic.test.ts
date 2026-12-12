@@ -353,3 +353,48 @@ test('Japan AWD counts a fully covered local selection before slicing, preservin
  assert.equal(f.calls.source,3,'each page consumed only the ordinary list batch');
  assert.equal((await get({...selected,yearFrom:'2021'})).total,null);
 });
+
+test('Japan links jump straight to the real filtered tail and back without replaying earlier pages',async()=>{
+ for(const awd of [true,false]){
+  const f=fixture(),at=new Date().toISOString();
+  const records=Array.from({length:245},(_,i)=>({id:'lot'+i,finalPriceJpy:100000,currency:'JPY',
+   drive:i%3===0?'fwd':'awd'}));
+  const expected=records.filter(row=>!awd||row.drive==='awd').map(row=>'ajes-stats-'+row.id);
+  const reads:number[]=[];
+  f.hooks.scalar={total:records.length,observedAt:at};
+  f.hooks.source=async q=>{
+   const page=q.page||1,items=records.slice((page-1)*48,page*48);
+   reads.push(page);
+   return {items,received:items.length,page,pageSize:48,stale:false,observedAt:at,sourceReceipt:{outcome:'fresh'}};
+  };
+  f.hooks.admission=row=>({id:'ajes-stats-'+row.id,sourceOfferId:row.id,drive:row.drive,market:'japan',powerHp:150});
+  const selected=awd?{...params,drive:'awd'}:params;
+  const open=(page=1,after?:string)=>f.readPage({...selected,page:String(page),...(after?{after}:{})},undefined,
+   {includeCount:false,shareDriveWindow:!awd});
+  const first=await open();
+  assert.equal(first.total,null);assert.equal(first.japanNavigation,undefined);
+  const all=[...first.items];
+  let active=first;
+  const pages=Math.ceil(expected.length/24);
+  for(let i=2;i<=pages;i++){
+   active=await open(i,active.nextCursor);all.push(...active.items);
+  }
+  assert.deepEqual(all.map(row=>row.id),expected);
+  assert.equal(active.hasMore,false);
+  const warm=await open();
+  assert.equal(warm.total,expected.length);
+  const nav=warm.japanNavigation;
+  assert.equal(nav.pageCount,pages);assert.equal(nav.cursors[2],warm.nextCursor);
+  assert.match(nav.cursors[pages],awd?/^j1\./:/^j4\./);
+  assert.deepEqual(Object.keys(nav.cursors),['2',String(pages)]);
+  reads.length=0;
+  const tail=await open(pages,nav.cursors[pages]);
+  assert.deepEqual(tail.items.map((row:any)=>row.id),expected.slice((pages-1)*24));
+  assert.equal(tail.total,expected.length);assert.equal(tail.hasMore,false);assert.equal(tail.nextCursor,null);
+  assert.ok(reads.length<=2&&reads.every(p=>p>=5),'jump must not read the skipped pages');
+  const previous=await open(pages-1,tail.japanNavigation.cursors[pages-1]);
+  assert.equal(previous.nextCursor,nav.cursors[pages]);
+  assert.deepEqual(previous.items.map((row:any)=>row.id),expected.slice((pages-2)*24,(pages-1)*24));
+  assert.equal(f.calls.count,0);
+ }
+});

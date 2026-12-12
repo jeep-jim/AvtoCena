@@ -657,13 +657,6 @@ export function createAjesClient(deps:Dependencies) {
       .sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt))[0];
   };
   const localAwd=createJapanAwdCoverage(peekScalar);
-  function bindWindow(sql:string,items:object){
-    const ref=new WeakRef(items);
-    return ()=>{
-      const current=cache.peekFresh(sql)??preparedReads.peekFresh(sql);
-      return !!current&&current.items===ref.deref()&&!current.stale&&!current.partial;
-    };
-  }
   return {localAwd,peekScalar,readSavedSourceFields,read:async(input:unknown,clientIp:string,
     onWindow?:(ids:string[],current:()=>boolean)=>void)=>{
     const trace=startAjesReadTrace();
@@ -673,12 +666,12 @@ export function createAjesClient(deps:Dependencies) {
       const age=Date.now()-Date.parse(value?.observedAt||'');
       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
       const sourceReceipt=finishAjesReadReceipt(trace,value);
-      if(onWindow&&sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'&&value.pageSize===48){
-        const compiled=ajesQuery(input,deps.calculationIndex?.()||null);
-        if(sqlHash(compiled.sql)===sourceReceipt.queryHash){
-          const ids=rawListIds.get(value.items)??value.items.map((lot:{id:string})=>lot.id);
-          onWindow(ids,bindWindow(ajesSourceCacheSql(compiled.sql),value.items));
-        }
+      if(sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'&&value.pageSize===48){
+        // An ordinary read can supersede an older filtered selection even
+        // when this reader did not request a counter. Retain hashes only.
+        const ids=rawListIds.get(value.items)??value.items.map((lot:{id:string})=>lot.id);
+        const current=localAwd.recordVersion(sourceReceipt.queryHash,value.observedAt,sqlHash(JSON.stringify(ids)));
+        if(onWindow&&current())onWindow(ids,current);
       }
       return {...value,...(sourceReceipt?{sourceReceipt}:{})};
     }catch(error){
