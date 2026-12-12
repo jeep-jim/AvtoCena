@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
 import assert from 'node:assert/strict';
 import {createJapanAwdTail} from '../apps/web/lib/catalog/japan-awd-tail';
 import {readFilteredAjesPage} from '../apps/web/lib/catalog/ajes-filtered-page';
@@ -118,4 +120,27 @@ test('sparse tail requests at most eight real windows, never fabricates an offse
  f.pages.length=0;
  await assert.rejects(f.reverse(nav.pageCount,nav.cursors[nav.pageCount]),/refresh/);
  assert.deepEqual(f.pages,[15,14,13,12,11,10,9,8]);
+});
+
+test('catalog UI accepts bound j1 and j5 links together, rejecting another query or a missing tail seal',async()=>{
+ const source=readFileSync(new URL('../apps/web/components/catalog/CatalogLoadMore.tsx',import.meta.url),'utf8');
+ const start=source.indexOf('function checkedJapanNavigation('),end=source.indexOf('// React nodes',start);
+ assert.ok(start>0&&end>start);
+ const check=new Function(stripTypeScriptTypes(source.slice(start,end),{mode:'transform'})+'\nreturn checkedJapanNavigation;')();
+ const f=fixture(),{value,nav}=await f.normal(1);
+ const first={...value,count:value.items.length,page:1,japanNavigation:nav};
+ assert.equal(check(first,nav.total,24),nav);
+ const cursor=nav.cursors[nav.pageCount];
+ const tail=await f.reverse(nav.pageCount,cursor);
+ const last={...tail,count:tail.items.length,page:nav.pageCount,cursor};
+ assert.equal(check(last,nav.total,24),tail.japanNavigation);
+ const previousToken=tail.japanNavigation.cursors[nav.pageCount-1];
+ const prev=await f.reverse(nav.pageCount-1,previousToken);
+ const back={...prev,count:prev.items.length,page:nav.pageCount-1,cursor:previousToken};
+ assert.equal(check(back,nav.total,24),prev.japanNavigation);
+ const fields=cursor.split('.');
+ for(const invalid of [fields.slice(0,-1).join('.'),fields.map((v,i)=>i===4?'f'.repeat(64):v).join('.'),cursor.replace(/^j5\./,'j1.')]){
+  const links={...nav,cursors:{...nav.cursors,[nav.pageCount]:invalid}};
+  assert.equal(check({...first,japanNavigation:links},nav.total,24),undefined);
+ }
 });

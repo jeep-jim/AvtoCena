@@ -365,6 +365,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   ...(query.drive?{drivePolicy:'japan-drive-local-v3'}:{}),
   pricingContext:pricingContext?.digest??null,
  });
+ const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  const reverseRequest=typeof params.after==='string'&&params.after.startsWith('j5.');
  if(reverseRequest&&!driveSummary)throw new AjesCursorRefreshRequired();
  const tail=driveSummary?createJapanAwdTail({cursorKey:cursorQuery,page:query.page||1,pageSize:query.pageSize||24,
@@ -372,7 +373,6 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    total:driveSummary.total,observedAt:driveSummary.observedAt,sourceTotal:driveSummary.driveProof.sourceTotal,
    coverageHash:driveSummary.driveProof.coverageHash,
   }}):undefined;
- const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
  let firstSourcePage=initial?query.page||1:undefined;
  const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
