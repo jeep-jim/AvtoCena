@@ -1,0 +1,145 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {reviewGroupedObservation} from './package.mjs';
+
+// Reuse the host's exact Git pin, source allowlist, native import rewrites
+// and esbuild settings. Only this in-memory test bundle exposes internals.
+const root=path.resolve(process.env.JAPAN_GROUP_COUNT_TEST_RUNTIME||'.japan-group-count-runtime');
+const prepared=await reviewGroupedObservation(root);
+const nativeRequire=createRequire(path.join(root,'package.json'));
+const mod={exports:{}};
+new Function('require','module','exports',prepared.source+
+ '\nmodule.exports.fixture={compileAjesDriveDictionary,collectAwdGroups,resolveJapanDrive};')(
+ name=>name==='server-only'?{}:nativeRequire(name),mod,mod.exports);
+const {compileAjesDriveDictionary,collectAwdGroups,resolveJapanDrive}=mod.exports.fixture;
+const query={table:'stats',drive:'awd'};
+const snapshot={editorial:{revision:'0',entries:{}},calculationIndex:null};
+const makePlan=()=>compileAjesDriveDictionary(query,snapshot);
+const scalar=n=>({TAG0:String(n)});
+const group=(weight,...values)=>{
+ const out=scalar(weight);
+ let pos=1;
+ for(const x of values){
+  out['TAG'+pos++]=x===null?null:Buffer.from(x,'utf8').toString('hex').toUpperCase();
+  out['TAG'+pos++]=x;
+ }
+ return out;
+};
+const chassis=(i,n=1)=>group(n,'HONDA','ZZ'+String(i).padStart(4,'0'));
+const zeros=plan=>{
+ for(const key of ['invalid','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
+};
+function pending(weight){
+ const plan=makePlan();
+ plan.accept('total',[scalar(weight+13)]);
+ plan.accept('codes',[group(13,'4WD'),group(weight,null)]);
+ return plan;
+}
+
+test('the native dictionary continues at 250 and ends on a full last page by summed weight',async()=>{
+ const seen=[];
+ const at=Date.parse('2026-12-12T00:00:00Z'),observedAt=new Date(at).toISOString();
+ // 500 distinct groups represent 505 vehicles. Together with direct AWD
+ // and FWD groups, the input covers 517 vehicles and exactly 11 AWD.
+ const pages=Array.from({length:500},(_,i)=>i===0?group(6,'HONDA','RE4'):chassis(i));
+ let active;
+ const result=await collectAwdGroups({
+  query,snapshot,now:()=>at,assertCurrent:async()=>{},
+  onPart:part=>{active=part;},
+  read:async part=>{
+   const {key,page}=active;
+   assert.equal(part.page,page);
+   assert.equal(createHash('sha256').update(part.sql).digest('hex'),part.proof.queryHash);
+   assert.match(part.sql,/^select count\(\*\)/);
+   let driveGroups;
+   if(key==='total')driveGroups=[scalar(517)];
+   else if(key==='codes')driveGroups=[group(505,null),group(5,'4WD'),group(7,'FF')];
+   else if(key==='chassis'){
+    seen.push(page);
+    assert.ok(page<=2,'a verified full tail must not open a third request');
+    const offset=(page-1)*250;
+    assert.ok(part.sql.endsWith(' limit '+offset+',250'));
+    driveGroups=pages.slice(offset,offset+250);
+   }else{
+    assert.ok(['invalid','textWeight','annualWeight'].includes(key),key);
+    driveGroups=[scalar(0)];
+   }
+   return {driveGroups,observedAt,stale:false,sourceReceipt:{
+    queryHash:part.proof.queryHash,table:'stats',kind:'count',page,pageSize:part.pageSize,
+    outcome:'fresh',stage:'supplier',supplierAttempted:true,observedAt,
+   }};
+  },
+ });
+ assert.deepEqual(seen,[1,2]);
+ assert.equal(result.sourceTotal,517);
+ assert.equal(result.total,11);
+ assert.equal(result.groupCount,503);
+ assert.match(result.coverageHash,/^[a-f0-9]{64}$/);
+});
+
+test('a short final page closes only after the independent partition weight is reached',()=>{
+ const p=pending(257);
+ p.accept('chassis',Array.from({length:250},(_,i)=>chassis(i)));
+ assert.equal(p.done('chassis'),false);
+ assert.throws(()=>p.finish(),/incomplete/);
+ p.accept('chassis',[chassis(250,4),chassis(251,3)]);
+ assert.equal(p.done('chassis'),true);
+ zeros(p);
+ assert.equal(p.finish(),13);
+});
+
+test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inherit AWD',()=>{
+ const vehicle={market:'japan',make:'HONDA',model:'CR-V',year:2014,chassisCode:'RE4'};
+ assert.equal(resolveJapanDrive({...vehicle,sourceDrive:'FF',trim:'4WD'}).drive,'fwd');
+ assert.equal(resolveJapanDrive({...vehicle,trim:'FWD 4WD'}).drive,undefined);
+ const p=makePlan();
+ p.accept('total',[scalar(30)]);
+ p.accept('codes',[group(3,'FF'),group(2,'4WD'),group(25,null)]);
+ p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
+ p.accept('invalid',[scalar(0)]);
+ p.accept('textWeight',[scalar(16)]);
+ const grade=(n,trim,code)=>group(n,'HONDA','CR-V',trim,code,null,'Sold');
+ p.accept('text',[grade(6,'FWD','RE4'),grade(3,'FWD 4WD','RE4'),grade(7,'AWD','RE3')]);
+ p.accept('annualWeight',[scalar(0)]);
+ // 2 direct AWD + 14 RE4 - 6 FWD - 3 contradictory + 7 explicit AWD.
+ assert.equal(p.finish(),14);
+});
+
+test('incomplete, duplicated or overweight grouped pages fail closed',()=>{
+ for(const [name,tail,reason] of [
+  ['omitted', [chassis(250)], /partition_coverage/],
+  ['duplicate', [chassis(249),chassis(250)], /duplicate/],
+  ['overweight', [chassis(250,3)], /partition_coverage/],
+  ['missing HEX pair', [{TAG0:'2',TAG1:'484F4E4441',TAG2:'HONDA',TAG3:'524534'}], /length/],
+  ['mismatched HEX pair', [{...chassis(250,2),TAG3:'524534'}], /identity/],
+  ['null weight', [{...chassis(250,2),TAG0:null}], /count/],
+  ['invalid null pair', [{...chassis(250,2),TAG3:null}], /binary_key/],
+  ['empty response', [], /page_size/],
+ ]){
+  const p=pending(252);
+  p.accept('chassis',Array.from({length:250},(_,i)=>chassis(i)));
+  assert.throws(()=>p.accept('chassis',tail),reason,name);
+  assert.throws(()=>p.finish(),/incomplete/,name);
+ }
+ const p=pending(251);
+ assert.throws(()=>p.accept('chassis',Array.from({length:251},(_,i)=>chassis(i))),/page_size/);
+ assert.throws(()=>p.finish(),/incomplete/);
+});
+
+test('source mismatch, invalid membership and genuine zero remain distinct',()=>{
+ const mismatch=makePlan();
+ mismatch.accept('total',[scalar(18)]);
+ assert.throws(()=>mismatch.accept('codes',[group(19,'AWD')]),/source_coverage/);
+ assert.throws(()=>mismatch.finish(),/incomplete/);
+ const invalid=makePlan();
+ invalid.accept('total',[scalar(4)]);
+ invalid.accept('codes',[group(4,'AWD')]);
+ assert.throws(()=>invalid.accept('invalid',[scalar(1)]),/noncanonical_ids/);
+ assert.throws(()=>invalid.finish(),/incomplete/);
+ const empty=makePlan();
+ empty.accept('total',[scalar(0)]);
+ assert.equal(empty.finish(),0);
+});
