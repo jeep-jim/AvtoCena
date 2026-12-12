@@ -30,7 +30,7 @@ const group=(weight,...values)=>{
 };
 const chassis=(i,n=1)=>group(n,'HONDA','ZZ'+String(i).padStart(4,'0'));
 const zeros=plan=>{
- for(const key of ['invalid','width','invalid1','invalid6','invalid11','invalid16','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
+ for(const key of ['invalid','width','invalid1','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
 };
 function pending(weight){
  const plan=makePlan();
@@ -64,7 +64,7 @@ test('the native dictionary continues at 250 and ends on a full last page by sum
     assert.ok(part.sql.endsWith(' limit '+offset+',250'));
     driveGroups=pages.slice(offset,offset+250);
    }else{
-    assert.ok(['invalid','width','invalid1','invalid6','invalid11','invalid16','textWeight','annualWeight'].includes(key),key);
+    assert.ok(['invalid','width','invalid1','textWeight','annualWeight'].includes(key),key);
     driveGroups=[scalar(0)];
    }
    return {driveGroups,observedAt,stale:false,sourceReceipt:{
@@ -100,7 +100,7 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
  p.accept('codes',[group(3,'FF'),group(2,'4WD'),group(25,null)]);
  p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
  p.accept('invalid',[scalar(0)]);
- for(const k of ['width','invalid1','invalid6','invalid11','invalid16'])p.accept(k,[scalar(0)]);
+ for(const k of ['width','invalid1'])p.accept(k,[scalar(0)]);
  p.accept('textWeight',[scalar(16)]);
  const grade=(n,trim,code)=>group(n,'HONDA','CR-V',trim,code,null,'Sold');
  p.accept('text',[grade(6,'FWD','RE4'),grade(3,'FWD 4WD','RE4'),grade(7,'AWD','RE3')]);
@@ -145,26 +145,20 @@ test('source mismatch, invalid membership and genuine zero remain distinct',()=>
  assert.equal(empty.finish(),0);
 });
 
-test('HEX lists accept exactly the native ASCII set for each ID position',()=>{
+test('ASCII and case-folded IDs both require complete coverage',()=>{
  const p=makePlan();
- const queries=p.lanes.filter(l=>l.key.startsWith('invalid')&&l.key!=='invalid');
- const seen=[];
- for(const q of queries){
-  const sql=q.sql(1);
-  const matches=Array.from(sql.matchAll(/hex\(substring\(id,(\d+),1\)\) not in \('',([0-9A-F,']+)\)/g));
-  assert.ok(matches.length>=1&&matches.length<=5);
-  for(const m of matches){
-   seen.push(Number(m[1]));
-   for(let i=0;i<256;i++)
-    assert.equal(m[2].split(',').includes("'"+Buffer.from([i]).toString('hex').toUpperCase()+"'"),/^[A-Za-z0-9_-]$/.test(String.fromCharCode(i)));
-  }
+ const lane=k=>p.lanes.find(l=>l.key===k).sql(1);
+ assert.match(lane('width'),/length\(id\)<>char_length\(id\)/);
+ assert.match(lane('invalid1'),/lower\(id\)/);
+ const chars=Array.from(lane('invalid1').matchAll(/,'(.)',''\)/g),m=>m[1]);
+ assert.equal(chars.length,38);
+ for(let i=0;i<256;i++){
+   const c=String.fromCharCode(i);
+   assert.equal(chars.includes(c.toLowerCase()),/^[A-Za-z0-9_-]$/.test(c));
  }
- assert.deepEqual(seen,Array.from({length:64},(_,i)=>i+1));
- p.accept('total',[scalar(1)]);
- p.accept('invalid',[scalar(0)]);
- p.accept('width',[scalar(1)]);
- assert.equal(p.done('invalid61'),false);
- assert.throws(()=>p.accept('invalid61',[scalar(1)]),/noncanonical_ids/);
+ p.accept('total',[scalar(2)]);
+ assert.throws(()=>p.accept('invalid1',[scalar(1)]),/noncanonical_ids/);
+ assert.throws(()=>p.finish(),/incomplete/);
 });
 test('the eligibility guard precedes the expensive group keys',()=>{
  const p=makePlan();
