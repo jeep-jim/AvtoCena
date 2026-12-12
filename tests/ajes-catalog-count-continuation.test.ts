@@ -18,14 +18,14 @@ const summary=(total:number,upperBound=true,tag='a')=>({total,upperBound,stale:f
 // Exercise the actual catalog-page function with controlled source/count
 // adapters. No application bootstrap, supplier request or copied reader logic.
 function fixture(tracked?:{scalar:{total:number;observedAt:string};omitId?:boolean}){
- const state={driveSummary:null as any,schedules:0,count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
+ const state={pending:undefined as Promise<void>|undefined,driveSummary:null as any,schedules:0,count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
   pricingDigest:'price-1',source:async(page:number,_size=24):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{}),...(params.drive?{drive:String(params.drive)}:{})});
  const bindings={
   createJapanAwdTail,getJapanAwdSummary:()=>state.driveSummary,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
   scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
-   assert.equal(ip,'127.0.0.1');state.schedules++;
+   assert.equal(ip,'127.0.0.1');state.schedules++;return state.pending;
   },
   normalizeJapanCatalogParams,
   ajesClient:{localAwd:createJapanAwdCoverage(source=>source==='saved'?tracked?.scalar:undefined)},
@@ -286,16 +286,22 @@ test('broad AWD page, last, previous and forward continuation use one exact summ
  const cold=await open();
  assert.equal(cold.countSummary,null);assert.equal(cold.japanNavigation,undefined);
  assert.equal(state.schedules,1);
- const drive={total:selected.length,stale:false,upperBound:false,observedAt,driveProof:{sourceTotal:293,coverageHash:'d'.repeat(64)}};
+ const drive={total:selected.length,stale:false,upperBound:false,observedAt,
+  driveProof:{sourceTotal:293,coverageHash:'d'.repeat(64),digest:'server-only-digest'},privateField:'server-only'};
+ const publicCount={total:98,observedAt,upperBound:false,stale:false};
  state.driveSummary=drive;state.reads.length=0;
  const first=await open();
- assert.equal(first.total,98);assert.equal(first.countSummary,drive);
+ assert.equal(first.total,98);assert.deepEqual(first.countSummary,publicCount);
+ assert.doesNotMatch(JSON.stringify(first),/driveProof|coverageHash|server-only/);
+ assert.equal(drive.driveProof.digest,'server-only-digest');
  assert.deepEqual(state.reads,[1,2]);assert.equal(first.japanNavigation.pageCount,5);
  assert.equal(first.japanNavigation.cursors[2],first.nextCursor);
  const lastToken=first.japanNavigation.cursors[5];
  assert.match(lastToken,/^j5\./);
  const last=await open(5,lastToken);
  assert.equal(last.total,98);assert.equal(last.hasMore,false);assert.equal(last.nextCursor,null);
+ assert.deepEqual(last.countSummary,publicCount);
+ assert.doesNotMatch(JSON.stringify(last),/driveProof|coverageHash|server-only/);
  assert.deepEqual(last.items.map((o:Row)=>o.id),selected.slice(96).map(o=>o.id));
  assert.deepEqual(state.reads,[1,2,7]);
  const previous=await open(4,last.japanNavigation.cursors[4]);
@@ -326,5 +332,56 @@ test('broad proof never replaces complete local observations, missing identities
   assert.equal(page.total,mode==='local'?48:null);
   assert.equal(page.japanNavigation?.pageCount,mode==='local'?2:undefined);
   assert.equal(state.schedules,0);
+ }
+});
+
+test('SSR streams a late drive count and bound last link without repeating the LIST or losing the delivery city',async()=>{
+ const observedAt=new Date().toISOString(),city='Новокузнецк';
+ const {state,readPage}=fixture({scalar:{total:293,observedAt}});
+ const raw=rows(1,293).map((row,i)=>({...row,drive:i%3===0?'awd':'fwd'}));
+ state.source=async(page,size=48)=>{
+  const items=raw.slice((page-1)*size,page*size);
+  return {items,received:items.length,observedAt};
+ };
+ let release!:()=>void;
+ state.pending=new Promise<void>(done=>{release=done;});
+ const params={market:'japan',city,drive:'awd'};
+ const first=await readPage(params,undefined,{includeCount:false,streamDriveSummary:true});
+ assert.equal(first.total,null);assert.equal(first.items.length,24);
+ assert.equal(first.japanNavigation,undefined);assert.ok(first.pendingDrive);
+ assert.equal(state.schedules,1);assert.deepEqual(state.reads,[1,2]);
+ state.driveSummary={total:98,stale:false,upperBound:false,observedAt,
+  driveProof:{sourceTotal:293,coverageHash:'b'.repeat(64),digest:'server-only-digest'},privateField:'server-only'};
+ release();
+ const update=await first.pendingDrive;
+ const {summary,navigation}=update;
+ assert.deepEqual(summary,{total:98,observedAt,stale:false,upperBound:false});
+ assert.doesNotMatch(JSON.stringify(update),/driveProof|coverageHash|server-only/);
+ assert.equal(summary.total,98);assert.equal(navigation.pageCount,5);
+ assert.deepEqual(state.reads,[1,2]);assert.equal(state.countReads,0);
+ assert.equal(navigation.cursors[2],first.nextCursor);assert.match(navigation.cursors[5],/^j5\./);
+ const last=await readPage({...params,page:'5',after:navigation.cursors[5]},undefined,{includeCount:false});
+ assert.equal(last.total,98);assert.equal(last.items.length,2);
+ assert.equal(last.hasMore,false);assert.equal(last.nextCursor,null);
+ assert.ok(last.items.every((row:any)=>row.deliveryCity===city));
+ assert.deepEqual(state.reads,[1,2,7]);
+});
+
+test('no delayed update is published for a different source width, changed evidence, failure or API-only request',async()=>{
+ for(const mode of ['width','epoch','unavailable','api'] as const){
+  const observedAt=new Date().toISOString();
+  const {state,readPage}=fixture({scalar:{total:293,observedAt}});
+  state.source=async page=>({items:rows(page,48).map((row,i)=>({...row,drive:i%3===0?'awd':'fwd'})),received:48,observedAt});
+  let release!:()=>void;
+  state.pending=new Promise<void>(done=>{release=done;});
+  const first=await readPage({market:'japan',drive:'awd'},undefined,{includeCount:false,streamDriveSummary:mode!=='api'});
+  if(mode==='epoch')state.revision='editorial-2';
+  if(mode!=='unavailable')state.driveSummary={total:54,stale:false,upperBound:false,observedAt,
+   driveProof:{sourceTotal:mode==='width'?60:293,coverageHash:'a'.repeat(64)}};
+  release();
+  if(mode==='api')assert.equal(Object.hasOwn(first,'pendingDrive'),false);
+  else assert.equal(await first.pendingDrive,null);
+  assert.equal(first.total,null);assert.equal(first.items.length,24);
+  assert.deepEqual(state.reads,[1,2]);assert.equal(state.schedules,1);
  }
 });

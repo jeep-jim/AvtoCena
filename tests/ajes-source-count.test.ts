@@ -118,11 +118,13 @@ function fixture(){
  return {state,localAwd,read:(params:any)=>read(JSON.stringify({market:'japan',...params}))};
 }
 
-test('countOnly reads the broad AWD drive proof without a scalar or applying it to other filters',async()=>{
+test('countOnly publishes only the broad AWD count without a scalar or applying it to other filters',async()=>{
  const {state,read}=fixture();
  state.drive={total:101,observedAt:new Date().toISOString(),upperBound:false,stale:false,
-  driveProof:{sourceTotal:299,coverageHash:'a'.repeat(64)}};
- assert.equal(await read({drive:'awd',city:'Омск',page:'2',after:'token'}),state.drive);
+  driveProof:{sourceTotal:299,coverageHash:'a'.repeat(64),digest:'server-only-digest'},privateField:'server-only'};
+ const result=await read({drive:'awd',city:'Омск',page:'2',after:'token'});
+ assert.deepEqual(result,{total:101,observedAt:state.drive.observedAt,upperBound:false,stale:false});
+ assert.equal(state.drive.driveProof.digest,'server-only-digest','projection must preserve the original server proof');
  assert.equal(await read({drive:'awd',chassis:'RE4'}),null);
  assert.equal(await read({drive:'awd',make:'HONDA'}),null);
  assert.equal(state.schedules,1);assert.equal(state.queries.length,0);

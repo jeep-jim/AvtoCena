@@ -49,8 +49,22 @@ function checkedJapanNavigation(batch:Batch, total:number|null, size:number) {
 const visits = new Map<string, Saved>();
 const TTL = 30 * 60_000;
 
-export function CatalogLoadMore({query, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, initialJapanNavigation, resultQueryKey, initialIncomplete=false, initialPageKey, sourceScopeComplete}: {
-  resultQueryKey?:string; resultCountLabel?:string; initialIncomplete?:boolean; initialPageKey?:string; sourceScopeComplete?:boolean;
+type DriveUpdate={summary:AjesCountSummary;navigation?:JapanNavigation};
+function streamedNavigation(batches:Batch[],update:DriveUpdate|undefined,size:number){
+  const links=update?.navigation;
+  if(!links)return;
+  if(batches.length===1)return links;
+  // The user may already have appended cards. Keep their real j1 cursors
+  // and carry over only the verified last link from the original page.
+  const last=batches.at(-1)!;
+  const cursors:Record<string,string>={...links.cursors};
+  for(const batch of batches)if(batch.cursor)cursors[batch.page]=batch.cursor;
+  if(last.nextCursor)cursors[last.page+1]=last.nextCursor;
+  return checkedJapanNavigation({...last,japanNavigation:{...links,cursors}},links.total,size);
+}
+
+export function CatalogLoadMore({query, pendingDrive, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, initialJapanNavigation, resultQueryKey, initialIncomplete=false, initialPageKey, sourceScopeComplete}: {
+  pendingDrive?:Promise<DriveUpdate|null>;resultQueryKey?:string; resultCountLabel?:string; initialIncomplete?:boolean; initialPageKey?:string; sourceScopeComplete?:boolean;
   initialJapanNavigation?:JapanNavigation; initialNextCursor?:string|null; initialHasMore?:boolean; greenQuery?: Record<string,string|undefined>; query: CatalogSearchParams; initialPage: number; initialTotal: number|null; initialCount: number; initialCards: ReactNode;
 }) {
   const dealer=useDealerBrowsing();
@@ -63,6 +77,7 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
   const [batches, setBatches] = useState<Batch[]>([{incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
   const [total, setTotal] = useState(initialTotal);
   const [countSummary,setCountSummary]=useState<AjesCountSummary|null>(null);
+  const [late,setLate]=useState<{key:string;source:Promise<DriveUpdate|null>;update:DriveUpdate}>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refreshRequired,setRefreshRequired]=useState(false);
@@ -111,6 +126,17 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
     return () => {document.removeEventListener("click", click, true); window.removeEventListener("pagehide", save);};
   }, [key]);
 
+  useEffect(()=>{
+    if(!pendingDrive||!continuousJapanGrid||query.drive!=='awd'||initialIncomplete||sourceScopeComplete===false)return;
+    let active=true;
+    void Promise.resolve(pendingDrive).then(update=>{
+      if(active&&mounted.current&&activeKey.current===key&&update&&exactAjesCount(update.summary)!==undefined){
+        setLate({key,source:pendingDrive,update});
+      }
+    }).catch(()=>{});
+    return ()=>{active=false;};
+  },[key,pendingDrive,continuousJapanGrid,initialIncomplete,sourceScopeComplete,query.drive]);
+
   const fallbackQuery = new URLSearchParams(Object.entries(query).filter(([,value]) => value != null && value !== "").map(([key,value])=>[key,String(value)]));
   if (green) { fallbackQuery.delete("market"); for(const [key,value] of Object.entries(greenQuery)) if(value) fallbackQuery.set(key,value); }
   const count = batches.reduce((sum, batch) => sum + batch.count, 0);
@@ -121,12 +147,19 @@ export function CatalogLoadMore({query, initialPage, initialTotal, initialCount,
   if(cursorPaging&&nextCursor)fallbackQuery.set("after",nextCursor);
   fallbackQuery.set("page", String(page + 1));
   // The header's delayed aggregate belongs to this exact query, never a previous filter.
+  const receivedUpdate=late&&late.key===key&&late.source===pendingDrive&&total===null?late.update:undefined;
+  const update=receivedUpdate&&(!receivedUpdate.navigation||checkedJapanNavigation(
+    {...batches[0],japanNavigation:receivedUpdate.navigation},receivedUpdate.summary.total,Number(query.pageSize??24)
+  ))?receivedUpdate:undefined;
+  const pageTotal=total??exactAjesCount(update?.summary)??null;
   const sharedTotal=resultQueryKey&&streamedCount?.queryKey===resultQueryKey?streamedCount.total:undefined;
-  const candidateTotal=query.market==='japan'&&streamedCount?.summary?exactAjesCount(streamedCount.summary)??null:total??(typeof sharedTotal==='number'&&Number.isSafeInteger(sharedTotal)&&sharedTotal>=0?sharedTotal:null);
+  const candidateTotal=query.market==='japan'&&streamedCount?.summary?exactAjesCount(streamedCount.summary)??null:pageTotal??(typeof sharedTotal==='number'&&Number.isSafeInteger(sharedTotal)&&sharedTotal>=0?sharedTotal:null);
   const knownTotal=query.market==='japan'&&candidateTotal!==null&&candidateTotal<count?null:candidateTotal;
-  const navigation=continuousJapanGrid&&cursorPaging&&sourceScopeComplete!==false&&knownTotal===total
+  const navigation=continuousJapanGrid&&cursorPaging&&sourceScopeComplete!==false&&knownTotal===pageTotal
     &&!batches.some(batch=>batch.incomplete)
-    ?checkedJapanNavigation(batches.at(-1)!,knownTotal,Number(query.pageSize??24)):undefined;
+    ?checkedJapanNavigation(batches.at(-1)!,knownTotal,Number(query.pageSize??24))
+      ??(knownTotal===update?.summary.total?streamedNavigation(batches,update,Number(query.pageSize??24)):undefined)
+    :undefined;
   const pageCount = navigation ? navigation.pageCount : cursorPaging ? page+(nextCursor&&batches.at(-1)!.hasMore!==false?1:0) : knownTotal===null ? page+((batches.at(-1)!.hasMore??(batches.at(-1)!.count===24))?1:0) : Math.ceil(knownTotal / 24);
   const windowStart = Math.max(1, Math.min(page - 2, pageCount - 4));
   const numberedPages = [...new Set(cursorPaging?[1,...batches.map(batch=>batch.page).filter(n=>Math.abs(n-page)<=2),...(nextCursor?[page+1]:[]),

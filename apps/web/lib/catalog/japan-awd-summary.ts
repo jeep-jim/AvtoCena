@@ -38,4 +38,9 @@ const national=createNationalDriveObservation<AjesPublicEvidenceSnapshot>({
  },
 });
 export const getJapanAwdSummary=national.get;
-export const scheduleJapanAwdSummary=national.schedule;
+// The SSR stream may subscribe to the same operation already in flight.
+// A count-only caller still returns immediately without waiting for it.
+export function scheduleJapanAwdSummary(...args:Parameters<typeof national.schedule>){
+ national.schedule(...args);
+ return national.settled();
+}

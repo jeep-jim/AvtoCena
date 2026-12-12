@@ -57,7 +57,8 @@ const resolvedCatalogQuery=cache(async(key:string,scope:'search'|'chassis'='sear
  const {query,makeDirectoryUnavailable}=await resolveMake(ajesCatalogQuery(params));
  return {...await resolveAjesQueryModels(query,()=>readAjesDirectory({market:params.market,make:query.make}),undefined,scope),makeDirectoryUnavailable};
 });
-type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary|AjesDriveSummary;
+type AjesAvailableCountSummary=AjesExactCountSummary|AjesSourceCountSummary
+ |Pick<AjesDriveSummary,'total'|'observedAt'|'stale'|'upperBound'>;
 const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries:128,maxBytes:512*1024,ttlMs:30*60000,expiresAt:value=>Date.parse(value.observedAt)+30*60000,concurrency:2,
  shouldCache:value=>!value.stale&&(value.upperBound?isAjesSourceCountSummary(value)
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
@@ -81,7 +82,8 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   if(Object.keys(requested).every(key=>['market','city','drive'].includes(key))){
    scheduleJapanAwdSummary(params,epoch,snapshot,(await headers()).get('x-real-ip')||'');
    const drive=getJapanAwdSummary(params,epoch);
-   if(drive)return drive;
+   // Keep the national evidence and internal digests in server memory.
+   if(drive)return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
   }
   // A fresh, already observed empty superset still proves an empty selection.
   const query=ajesCatalogQuery({...params,drive:undefined});
@@ -185,7 +187,7 @@ export async function readAjesResolvedPublic(params:Record<string,unknown>,optio
  if(directoryUnavailable&&!result.items.length)throw Object.assign(new AjesUnavailable('directory_unavailable'),result.sourceReceipt?{sourceReceipt:result.sourceReceipt}:{});
  return {...result,...(directoryUnavailable?{partial:true}:{})};
 }
-export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
+export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;streamDriveSummary?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
  let pipelineStage:AjesPipelineStage='query_resolution';
  try{
  assertAjesJapanMarket(params.market);
@@ -268,7 +270,8 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const broadAwd=trackAwd&&query.drive==='awd'&&!filter.hideSanctioned
   &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','sort','view'].includes(key));
  const driveSummary=broadAwd?getJapanAwdSummary(params,evidenceEpoch):null;
- const rawIds=new Set<string>(),versions:Array<()=>boolean>=[];
+ const streamDrive=broadAwd&&options.streamDriveSummary===true&&options.includeCount===false;
+ const rawIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
  let sourceMatches=true;
  let localAwd:AjesExactCountSummary|null=null;
  let localNavigation:((nextCursor:string|null,visible:number)=>ReturnType<typeof ajesClient.localAwd.navigation>)|undefined;
@@ -316,17 +319,17 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   measure?.('pricing',performance.now()-pricingStarted);
   const admitted=priced.filter(v=>v&&filter.matches(v));
   localAwd=null;localNavigation=undefined;
-  if(driveSummary){
+  if(driveSummary||streamDrive){
    // Check the raw width against this exact population, including the
    // short final window. One changed window invalidates the summary here.
    const receipt=received.sourceReceipt;
-   const expected=Math.max(0,Math.min(48,driveSummary.driveProof.sourceTotal-(sourcePage-1)*48));
-   if(!listIds||received.page!==sourcePage||received.pageSize!==48||received.received!==expected
+   const expected=received.received;
+   if(!listIds||received.page!==sourcePage||received.pageSize!==48||!Number.isSafeInteger(expected)||expected<0||expected>48
     ||receipt?.outcome!=='fresh'||receipt.kind!=='list'||receipt.page!==sourcePage||receipt.pageSize!==48
     ||listIds.length!==expected||admitted.some(v=>!listIds!.includes(v.sourceOfferId)))sourceMatches=false;
    else {
     for(const id of listIds){if(!id||rawIds.has(id))sourceMatches=false;rawIds.add(id);}
-    versions.push(stillCurrent);
+    versions.push(stillCurrent);windows.push([sourcePage,expected]);
    }
   }
   if(trackAwd&&listIds&&received.page===sourcePage&&received.pageSize===48&&received.sourceReceipt?.outcome==='fresh'){
@@ -368,11 +371,12 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  const reverseRequest=typeof params.after==='string'&&params.after.startsWith('j5.');
  if(reverseRequest&&!driveSummary)throw new AjesCursorRefreshRequired();
- const tail=driveSummary?createJapanAwdTail({cursorKey:cursorQuery,page:query.page||1,pageSize:query.pageSize||24,
+ const makeTail=(summary:AjesDriveSummary)=>createJapanAwdTail({cursorKey:cursorQuery,page:query.page||1,pageSize:query.pageSize||24,
   sourcePageSize,after:params.after,refresh:()=>new AjesCursorRefreshRequired(),proof:{
-   total:driveSummary.total,observedAt:driveSummary.observedAt,sourceTotal:driveSummary.driveProof.sourceTotal,
-   coverageHash:driveSummary.driveProof.coverageHash,
-  }}):undefined;
+   total:summary.total,observedAt:summary.observedAt,sourceTotal:summary.driveProof.sourceTotal,
+   coverageHash:summary.driveProof.coverageHash,
+  }});
+ const tail=driveSummary?makeTail(driveSummary):undefined;
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
  let firstSourcePage=initial?query.page||1:undefined;
  const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
@@ -427,20 +431,25 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // contiguous pages, distinct raw IDs and independently cached coverage.
  const verified=(value:AjesExactCountSummary|null)=>completePage&&value&&value.total>=page.items.length?value:null;
  const local=verified(localAwd);
- // SSR suppresses the independent count reader on broad AWD pages. A miss
- // can start the same background refresh after the ordinary LIST succeeds.
- if(broadAwd&&options.includeCount===false&&!driveSummary&&!local&&!singleObservation&&completePage){
-  scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'');
- }
  const navigation=reversePage?.japanNavigation??tail?.navigation(page);
- const current=driveSummary&&sourceMatches&&versions.every(valid=>valid())&&completePage
-  &&observationAge>=0&&observationAge<30*60000?getJapanAwdSummary(params,evidenceEpoch):null;
- const number=query.page||1;
+ const matchesList=(summary:AjesDriveSummary,links:typeof navigation)=>{
+  const age=Date.now()-Date.parse(observedAt);
+  return completePage&&sourceMatches&&age>=0&&age<30*60000&&windows.length===page.reads
+   &&versions.every(valid=>valid())&&windows.every(([pos,n])=>
+    n===Math.max(0,Math.min(48,summary.driveProof.sourceTotal-(pos-1)*48)))
+   &&Boolean(links||(query.page||1)===1&&summary.total===page.items.length&&!page.hasMore);
+ };
+ const current=driveSummary?getJapanAwdSummary(params,evidenceEpoch):null;
  const confirmed=current&&driveSummary&&current.total===driveSummary.total&&current.observedAt===driveSummary.observedAt
   &&current.driveProof.sourceTotal===driveSummary.driveProof.sourceTotal&&current.driveProof.coverageHash===driveSummary.driveProof.coverageHash
-  &&(navigation||number===1&&current.total===page.items.length&&!page.hasMore)?current:null;
+  &&matchesList(current,navigation)?current:null;
  if(reverseRequest&&(!confirmed||local&&local.total!==confirmed.total))throw new AjesCursorRefreshRequired();
- const summary=local??confirmed??(trackAwd&&query.drive==='awd'?null:readyCount);
+ // Only the public count travels with cards or the late RSC update.
+ // Never copy the private proof, including fields added in future versions.
+ const publicDrive=(value:AjesDriveSummary)=>({
+  total:value.total,observedAt:value.observedAt,stale:false,upperBound:false,
+ } as const);
+ const summary=local??(confirmed?publicDrive(confirmed):null)??(trackAwd&&query.drive==='awd'?null:readyCount);
  // A complete short source batch can contain more matches than one visible
  // page. Count all its admitted matches, including the cursor's unused tail.
  const exact=singleObservation?first!.items.length:summary&&!summary.upperBound&&!summary.stale
@@ -467,10 +476,26 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   return sourcePriceOrder&&Number.isFinite(auctionPrice)&&auctionPrice>0
    ?{...projected,japanAuctionPriceJpy:auctionPrice,japanCatalogPriceOrder:'auction' as const}:projected;
  }));
+ // The catalogue sends the cards immediately. Only the SSR caller opts
+ // into a second, streamed value. API JSON never carries a pending promise.
+ const onReady=async()=>{
+  await checkEvidence();
+  const summary=getJapanAwdSummary(params,evidenceEpoch);
+  if(!summary)return null;
+  const links=makeTail(summary)?.navigation(page);
+  return matchesList(summary,links)?{summary:publicDrive(summary),navigation:links}:null;
+ };
+ let pendingDrive:ReturnType<typeof onReady>|undefined;
+ if(broadAwd&&options.includeCount===false&&!driveSummary&&!local&&!singleObservation&&completePage){
+  const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'');
+  if(streamDrive&&sourceMatches&&versions.length){
+   pendingDrive=Promise.resolve(scheduled).then(onReady).catch(()=>null);
+  }
+ }
  // Count scope and transport completeness are separate facts. A completed
  // filtered source request is not an outage merely because enrichment can
  // change some local values; do not turn its ordinary empty state into an error.
- return {...first,...page,partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
+ return {...first,...page,...(pendingDrive?{pendingDrive}:{}),partial:page.partial||selectionIncomplete,selectionIncomplete,sourceScopeComplete:!sourceScopeUnproven,
   ...(selectedSource.diagnostic?{sourceSelectionDiagnostic:selectedSource.diagnostic}:{}),
   page:query.page||1,pageSize:query.pageSize||24,observedAt,filteredByPage:filter.active,total:exact,countSummary,...(japanNavigation?{japanNavigation}:{}),...(filter.powerFilter?{powerFilterSummary:japanPowerFilterSummary(items)}:{}),items,generationId:observedAt,sourceReceipts};
  }catch(error){
