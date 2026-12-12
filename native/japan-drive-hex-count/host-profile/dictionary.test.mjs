@@ -30,7 +30,7 @@ const group=(weight,...values)=>{
 };
 const chassis=(i,n=1)=>group(n,'HONDA','ZZ'+String(i).padStart(4,'0'));
 const zeros=plan=>{
- for(const key of ['invalid','invalid1','invalid6','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
+ for(const key of ['invalid','width','invalid11','invalid16','invalid1','invalid6','textWeight','annualWeight'])if(!plan.done(key))plan.accept(key,[scalar(0)]);
 };
 function pending(weight){
  const plan=makePlan();
@@ -64,7 +64,7 @@ test('the native dictionary continues at 250 and ends on a full last page by sum
     assert.ok(part.sql.endsWith(' limit '+offset+',250'));
     driveGroups=pages.slice(offset,offset+250);
    }else{
-    assert.ok(['invalid','invalid1','invalid6','textWeight','annualWeight'].includes(key),key);
+    assert.ok(['invalid','width','invalid11','invalid16','invalid1','invalid6','textWeight','annualWeight'].includes(key),key);
     driveGroups=[scalar(0)];
    }
    return {driveGroups,observedAt,stale:false,sourceReceipt:{
@@ -100,7 +100,7 @@ test('direct FWD wins over an AWD grade and conflicting grade tokens cannot inhe
  p.accept('codes',[group(3,'FF'),group(2,'4WD'),group(25,null)]);
  p.accept('chassis',[group(14,'HONDA','RE4'),group(9,'HONDA','RE3'),group(2,'HONDA',null)]);
  p.accept('invalid',[scalar(0)]);
- for(const k of ['invalid1','invalid6'])p.accept(k,[scalar(0)]);
+ for(const k of ['width','invalid11','invalid16','invalid1','invalid6'])p.accept(k,[scalar(0)]);
  p.accept('textWeight',[scalar(16)]);
  const grade=(n,trim,code)=>group(n,'HONDA','CR-V',trim,code,null,'Sold');
  p.accept('text',[grade(6,'FWD','RE4'),grade(3,'FWD 4WD','RE4'),grade(7,'AWD','RE3')]);
@@ -163,7 +163,7 @@ test('ASCII and case-folded IDs both require complete coverage',()=>{
 });
 test('the eligibility guard precedes the expensive group keys',()=>{
  const p=makePlan();
- assert.deepEqual(p.lanes.slice(0,3).map(x=>x.key),['total','invalid','invalid1']);
+ assert.deepEqual(p.lanes.slice(0,3).map(x=>x.key),['total','invalid','width']);
  p.accept('total',[scalar(16)]);
  p.accept('invalid',[scalar(0)]);
  p.accept('codes',[group(5,'4WD'),group(11,'FF')]);

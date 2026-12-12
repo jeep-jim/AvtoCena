@@ -286,12 +286,13 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  assert.deepEqual(boundGroupedRuntimeReport(runtime,p),runtime);
  const counted=structuredClone(runtime);
  Object.assign(counted,{reason:null,observation:null,completed:true,passed:true,
-  dictionary:{lane:'annualWeight',phase:'done',page:1,pages:6,groups:8,queryHash:h,coverageHash:h,encodedBytes:3250,exactTotal:3,sourceTotal:12,error:null},
+  dictionary:{weights:{invalid:0,invalid1:0,annualWeight:3},lane:'annualWeight',phase:'done',page:1,pages:6,groups:8,queryHash:h,coverageHash:h,encodedBytes:3250,exactTotal:3,sourceTotal:12,error:null},
   providerDiagnostic:{wireSha256:h,httpStatus:200,classification:'array',rootKind:'array',rowCount:1,decodedBytes:11,decodedSha256:h,html:false,markers:null,objectError:null}});
  Object.assign(counted.counters,{providerRequests:6,providerPostRequests:6,usageReservationCalls:6,usageCasAttempts:6,usageCasConfirmed:6,editorialReads:2,storageWrites:6,providerRequestBodyBytes:3250,decodedBytes:11,providerBytes:11});
  assert.deepEqual(boundGroupedRuntimeReport(counted,p),counted);
  for(const mutate of [x=>x.dictionary.pages--,x=>x.dictionary.phase='accepted',x=>x.dictionary.exactTotal=13,x=>x.dictionary.exactTotal=null,
-  x=>x.dictionary.raw=[],x=>x.dictionary.lane='unknown',x=>x.dictionary.lane='invalid0',x=>x.dictionary.lane='invalid66',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
+  x=>x.dictionary.raw=[],x=>x.dictionary.weights.invalid1=1,x=>x.dictionary.weights.invalid=true,
+  x=>x.dictionary.weights.raw=1,x=>x.dictionary.weights.textWeight=13,x=>x.dictionary.weights.invalid='0',x=>x.dictionary.lane='unknown',x=>x.dictionary.lane='invalid0',x=>x.dictionary.lane='invalid66',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
   x=>x.counters.usageCasConfirmed--,x=>x.counters.blockedIoAttempts++,x=>x.dictionary.coverageHash=null,x=>x.providerDiagnostic.httpStatus=500]){
   const bad=structuredClone(counted);mutate(bad);assert.throws(()=>boundGroupedRuntimeReport(bad,p));
  }

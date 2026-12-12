@@ -271,6 +271,9 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  },false);
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ add('width','length(trim(id))<>length(id)',[],()=>0);
+ add('invalid11',"id like '%&%'",[],()=>0);
+ add('invalid16',"length("+[' ','.','+',':','-','='].reduce((x,c)=>"replace("+x+",'"+c+"','')",rest)+")>0",[],()=>0);
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid6','length('+capital+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
