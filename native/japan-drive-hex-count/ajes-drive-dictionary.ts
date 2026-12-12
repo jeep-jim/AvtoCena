@@ -74,12 +74,15 @@ function readGroup(raw:unknown,fields:readonly string[],projection:string[]){
   if(first===null&&second===null){row[field]=null;keys.push('-');continue;}
   need((typeof first==='string'||typeof first==='number'&&Number.isSafeInteger(first))&&
    /^(?:[0-9A-F]{2})*$/i.test(String(first))&&String(first).length<=maxLength[field]*8,'binary_key');
-  need((typeof second==='string'||typeof second==='number'&&Number.isSafeInteger(second))
-   &&[...String(second)].length<=maxLength[field],'text');
+  const label=field.toLowerCase();
+  need(second!==null,'null_'+label);
+  need(typeof second==='string'||typeof second==='number'&&Number.isSafeInteger(second),'type_'+label);
+  need([...String(second)].length<=maxLength[field]||[...ajesText(second)].length<=maxLength[field]&&
+    hex(ajesText(second))===String(first).toUpperCase(),'long_'+label);
   const identity=String(first).toUpperCase();
   // The paired raw column is the native AJ wire text. HEX is a stable group key,
   // not a demand that the provider store non-ASCII strings in UTF-8.
-  if(/^[\x00-\x7f]*$/.test(String(second)))need(hex(String(second))===identity,'identity');
+  if(/^[\x00-\x7f]*$/.test(String(second)))need(hex(String(second))===identity||hex(ajesText(second))===identity,'identity_'+label);
   row[field]=second;keys.push(identity);
  }
  return {row,weight,groupKey:keys.join(':'),keys};
@@ -309,7 +312,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  // Verify eligibility and partition weights first. Refuse unsupported
  // expressions before fetching any multi-page chassis dictionaries.
- const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key.endsWith('Weight')?3:4;
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key.endsWith('Weight')?3:key==='spelling'?4:key==='chassis'?6:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
