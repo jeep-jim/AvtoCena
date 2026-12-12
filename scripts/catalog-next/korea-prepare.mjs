@@ -1,3 +1,4 @@
+import {isCatalogIdentityProfile,catalogIdentityBindingReady,CATALOG_IDENTITY_EXACT_SOURCE_PROOF} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import {isJapanDriveCompleteProfile,japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF} from './japan-drive-complete-code-scope.mjs';
 import {isJapanDriveSpeedProfile,japanDriveSpeedBindingReady,JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF} from './japan-drive-speed-code-scope.mjs';
@@ -100,9 +101,14 @@ export async function readKoreaPlans(root) {
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 19
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 20
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.at(-1)===CATALOG_IDENTITY_EXACT_SOURCE_PROOF.runtimeSha){
+    need(catalogIdentityBindingReady()&&runtimeShas.length===20
+      &&runtimeShas.at(-2)===CATALOG_IDENTITY_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.at(-1)===JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha){
     need(japanDriveCompleteBindingReady()&&runtimeShas.length===19
       &&runtimeShas.at(-2)===JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
@@ -258,13 +264,13 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      isJapanDriveCompleteProfile(publishedServingCodePlan)?'--depth=12':isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      isCatalogIdentityProfile(publishedServingCodePlan)?'--depth=13':isJapanDriveCompleteProfile(publishedServingCodePlan)?'--depth=12':isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);
   }
   const preparation = await checkoutManagementPreparation({git,runnerTemp,plan,servingPlan:publishedServingCodePlan});
-  for (const cwd of [directory,...(preparation ? [preparation.directory] : [])])
+  for (const cwd of [directory,...(preparation?.directories ?? [])])
     if (install) await execute('npm',['ci','--no-audit','--no-fund'],{cwd,env:{PATH:systemPath},maxBuffer:2*1024**2,timeout:300000});
   return {directory,plan,codePlan,preparation};
 }

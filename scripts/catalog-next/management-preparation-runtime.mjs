@@ -8,6 +8,12 @@ import {JAPAN_DRIVE_COMPLETE_MODE,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,
   isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,
   verifyJapanDriveCompletePricingProjection} from './japan-drive-complete-code-scope.mjs';
 
+import {CATALOG_IDENTITY_MODE,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,
+  CATALOG_IDENTITY_CODE_PATHS,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,
+  CATALOG_IDENTITY_PRICING_DIFF,CATALOG_IDENTITY_PRICING_FILES,
+  isCatalogIdentityProfile,catalogIdentityReleaseBindingReady,
+  verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
+
 const execute = promisify(execFile);
 const need = (value,code) => { if (!value) throw Error('management_preparation_' + code); };
 const same = (left,right) => JSON.stringify(left) === JSON.stringify(right);
@@ -22,53 +28,76 @@ const historical = Object.freeze({
   uae: [['1d5bb7455c162a65bf06e1b20f392122badfad66','7cd6380a11f4daf812974b06b44cc3aa0cb81248'],
     ['782f8ad661f1f2ba383231acf6600a404f5340f8','70288738b33335f8b4bf94f39580b06f24aa116a']],
 });
-const ready = () => JAPAN_DRIVE_COMPLETE_MODE === 'knowledge-only' && japanDriveCompleteReleaseBindingReady();
-export const isManagementPreparationRuntime = runtimeSha => ready() && runtimeSha === JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha;
-const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
-const reviewedServingPlan = () => {
-  const proof = JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF;
-  return {...JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN,
-    ...Object.fromEntries(['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'].map(key => [key,proof[key]])),
-    runtimeFiles:[...JAPAN_DRIVE_COMPLETE_CODE_PATHS],pricingToServingDiffSha256:JAPAN_DRIVE_COMPLETE_PRICING_DIFF,
-    pricingToServingFiles:[...JAPAN_DRIVE_COMPLETE_PRICING_FILES]};
+// A producer must match an independently reviewed serving image. Retaining the
+// preceding worker is essential during the interval between controller and app
+// publication: the old app must neither revert to legacy pricing nor use a
+// not-yet-installed successor.
+const knowledge = {
+  ready:() => JAPAN_DRIVE_COMPLETE_MODE === 'knowledge-only' && japanDriveCompleteReleaseBindingReady(),
+  matches:isJapanDriveCompleteProfile,proof:JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,
+  files:JAPAN_DRIVE_COMPLETE_CODE_PATHS,retained:JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN,
+  pricingDiff:JAPAN_DRIVE_COMPLETE_PRICING_DIFF,pricingFiles:JAPAN_DRIVE_COMPLETE_PRICING_FILES,
+  verify:verifyJapanDriveCompletePricingProjection,
 };
+const identity = {
+  ready:() => knowledge.ready() && CATALOG_IDENTITY_MODE === 'chassis-and-japan-drive' && catalogIdentityReleaseBindingReady()
+    && CATALOG_IDENTITY_EXACT_SOURCE_PROOF.retainedRuntime === knowledge.proof.runtimeSha
+    && knowledge.matches(CATALOG_IDENTITY_RETAINED_SERVING_PLAN),
+  matches:isCatalogIdentityProfile,proof:CATALOG_IDENTITY_EXACT_SOURCE_PROOF,
+  files:CATALOG_IDENTITY_CODE_PATHS,retained:CATALOG_IDENTITY_RETAINED_SERVING_PLAN,
+  pricingDiff:CATALOG_IDENTITY_PRICING_DIFF,pricingFiles:CATALOG_IDENTITY_PRICING_FILES,
+  verify:verifyCatalogIdentityPricingProjection,
+};
+const profile = sha => [identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
+const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
+const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
+const reviewedRuntime = entry => ({
+  ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
+});
+const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
+  pricingToServingDiffSha256:entry.pricingDiff,pricingToServingFiles:[...entry.pricingFiles]});
 
 /** The historical serving plan still describes the accepted generation. This
  * additional plan describes only a future producer, and never rewrites a saved
  * generation, source reference, image receipt or code-only release lineage. */
 export function managementPreparationPlan(plan,servingPlan) {
-  if (!ready() || !isJapanDriveCompleteProfile(servingPlan)) return plan;
+  const entry = profile(servingPlan?.runtimeSha);
+  if (!entry?.matches(servingPlan)) return plan;
   need(prior(plan) && scope(plan),'historical_plan');
-  const proof = JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF;
-  return {...plan,
-    ...Object.fromEntries(['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'].map(key => [key,proof[key]])),
-    runtimeFiles:[...JAPAN_DRIVE_COMPLETE_CODE_PATHS],
+  const {proof} = entry;
+  return {...plan,...reviewedRuntime(entry),
     preparationBinding:{version:1,kind:'management-knowledge-preparation-v1',
       historicalRuntimeSha:plan.runtimeSha,historicalRuntimeTree:plan.runtimeTree,
       servingRuntimeSha:proof.runtimeSha,reviewedManifestSha256:proof.manifestSha256}};
 }
 
 export function isManagementPreparationPlan(plan) {
-  const proof = JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF, binding = plan?.preparationBinding;
-  return ready() && historical[plan?.market] !== undefined && scope(plan)
-    && ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'].every(key => plan[key] === proof[key])
-    && same(plan.runtimeFiles,JAPAN_DRIVE_COMPLETE_CODE_PATHS)
+  const entry = profile(plan?.runtimeSha), binding = plan?.preparationBinding;
+  return Boolean(entry) && historical[plan?.market] !== undefined && scope(plan)
+    && pins.every(key => plan[key] === entry.proof[key])
+    && same(plan.runtimeFiles,entry.files)
     && binding?.version === 1 && binding.kind === 'management-knowledge-preparation-v1'
     && same(Object.keys(binding).sort(),['historicalRuntimeSha','historicalRuntimeTree','kind','reviewedManifestSha256','servingRuntimeSha','version'])
     && prior({market:plan.market,runtimeSha:binding.historicalRuntimeSha,runtimeTree:binding.historicalRuntimeTree})
-    && binding.servingRuntimeSha === proof.runtimeSha && binding.reviewedManifestSha256 === proof.manifestSha256;
+    && binding.servingRuntimeSha === entry.proof.runtimeSha && binding.reviewedManifestSha256 === entry.proof.manifestSha256;
 }
 
 /** A checked, actually running successor enables the producer. Merely checking
  * out a candidate or changing a controller plan does not enable new batches. */
 export function selectManagementPreparationPlan(plan,servingPlan,observedRuntimeSha) {
   const candidate = managementPreparationPlan(plan,servingPlan);
-  return candidate !== plan && candidate.runtimeSha === observedRuntimeSha ? candidate : plan;
+  if (candidate === plan) return plan;
+  if (candidate.runtimeSha === observedRuntimeSha) return candidate;
+  if (profile(candidate.runtimeSha) === identity && observedRuntimeSha === knowledge.proof.runtimeSha)
+    return managementPreparationPlan(plan,identity.retained);
+  return plan;
 }
 
 export async function verifyManagementPreparationSource({git,plan}) {
   need(isManagementPreparationPlan(plan),'plan');
-  await verifyJapanDriveCompletePricingProjection({git,plan:reviewedServingPlan()});
+  const entry = profile(plan.runtimeSha);
+  await entry.verify({git,plan:reviewedServingPlan(entry)});
   return {runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,runtimeDiffSha256:plan.runtimeDiffSha256};
 }
 
@@ -84,21 +113,33 @@ export async function verifyManagementPreparationCheckout(runtimeRoot,plan) {
 export async function checkoutManagementPreparation({git,runnerTemp,plan,servingPlan}) {
   const preparationPlan = managementPreparationPlan(plan,servingPlan);
   if (preparationPlan === plan) return null;
-  // The normal reviewed serving checkout already fetched this exact revision.
-  await verifyManagementPreparationSource({git,plan:preparationPlan});
-  const directory = path.join(runnerTemp,plan.market + '-runtime-' + preparationPlan.runtimeSha);
-  need(await fs.lstat(directory).then(() => false,error => { if (error.code === 'ENOENT') return true; throw error; }),
-    'checkout_exists');
-  await git(['worktree','add','--quiet','--detach',directory,preparationPlan.runtimeSha]);
-  return {directory,plan:preparationPlan};
+  const plans = [preparationPlan];
+  if (profile(preparationPlan.runtimeSha) === identity) plans.push(managementPreparationPlan(plan,identity.retained));
+  const directories = [];
+  for (const candidate of plans) {
+    await verifyManagementPreparationSource({git,plan:candidate});
+    const directory = path.join(runnerTemp,plan.market + '-runtime-' + candidate.runtimeSha);
+    need(await fs.lstat(directory).then(() => false,error => { if (error.code === 'ENOENT') return true; throw error; }),
+      'checkout_exists');
+    directories.push(directory);
+  }
+  for (const [index,candidate] of plans.entries())
+    await git(['worktree','add','--quiet','--detach',directories[index],candidate.runtimeSha]);
+  return {directory:directories[0],plan:preparationPlan,directories};
 }
 
-/** Keep old accepted/rollback references valid. A new producer reference is
- * valid only under the exact reviewed serving successor that can read it. */
+const acceptedProducer = (reference,historicalSha) => {
+  const entry = profile(reference?.runtimeSha);
+  return Boolean(entry) && (reference.pricingRuntimeSha === historicalSha
+    || reference.pricingRuntimeSha === entry.proof.runtimeSha
+    || entry === identity && reference.pricingRuntimeSha === knowledge.proof.runtimeSha);
+};
+
+/** A data-only update on the new image may inherit an unchanged historical
+ * generation or one made by its direct parent. It never changes images. */
 export function chinaPreparationReferenceCompatible(reference,plan) {
-  if (!isManagementPreparationPlan(plan)) return reference?.pricingRuntimeSha === plan?.runtimeSha;
-  return reference?.runtimeSha === plan.runtimeSha
-    && [plan.preparationBinding.historicalRuntimeSha,plan.runtimeSha].includes(reference.pricingRuntimeSha);
+  if (!isManagementPreparationPlan(plan)) return !plan?.preparationBinding && reference?.pricingRuntimeSha === plan?.runtimeSha;
+  return reference?.runtimeSha === plan.runtimeSha && acceptedProducer(reference,plan.preparationBinding.historicalRuntimeSha);
 }
 
 export function chinaPreparationTransitionPassed(previous,candidate,plan) {
@@ -109,7 +150,5 @@ export function chinaPreparationTransitionPassed(previous,candidate,plan) {
 }
 
 export function chinaAcceptedPreparationReference(reference,historicalPlan) {
-  return reference?.pricingRuntimeSha === historicalPlan?.runtimeSha
-    || ready() && reference?.runtimeSha === JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha
-      && reference.pricingRuntimeSha === JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha;
+  return reference?.pricingRuntimeSha === historicalPlan?.runtimeSha || acceptedProducer(reference,historicalPlan?.runtimeSha);
 }
