@@ -182,7 +182,52 @@ const title="upper(concat(marka_name,'-',trim(model_name),'-',trim(ifnull(grade,
 const punctuation=" -_./()+:,&*?=!#%[]@~|";
 const ordinaryKey=(key:string)=>key==='-'||Buffer.from(key,'hex').every(
  c=>c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c)));
-const ordinary=(keys:string[])=>[0,1,2].every(i=>ordinaryKey(keys[i]));
+// In GRADE only, the exact decimal references 65377..65439 stand for
+// halfwidth kana and Japanese punctuation. They cannot encode a Latin
+// drive/admission token or a space. The native Japanese exclusions バス
+// and オートバイ both require バ (halfwidth HA + voiced mark). Check this
+// pair separately. All foreign/mixed numeric spellings, including hex,
+// have their own native pass. Do not modify the raw text used by admission.
+const halfwidthGrade=(key:string)=>{
+ if(ordinaryKey(key))return true;
+ const bytes=Buffer.from(key,'hex');
+ if(!bytes.every(c=>c===59||c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||punctuation.includes(String.fromCharCode(c))))return false;
+ const value=bytes.toString('latin1');
+ if(/&(?:amp|nbsp);|&#65418;&#65438;/i.test(value))return false;
+ for(const [match] of value.matchAll(/&#(?:x[0-9a-f]+|\d+);/gi)){
+  if(/^&#65(?:37[789]|3[89]\d|4[0-3]\d);$/.test(match))continue;
+  // Out-of-range references are inert in ajesText.
+  if(/^&#65\d{5,};$/.test(match))continue;
+  return false;
+ }
+ return true;
+};
+const ordinary=(keys:string[])=>ordinaryKey(keys[0])&&ordinaryKey(keys[1])&&halfwidthGrade(keys[2]);
+
+function sensitiveSpelling(restText:string){
+ const grade="hex(ifnull(grade,''))";
+ // The six ten-code ranges end in the high nibble of a digit. Ending
+ // each mask in '3' (not '2') prevents it from ever consuming the
+ // beginning of another numerical marker. Neither '3' nor 'B' can
+ // overlap the prefix of the marker 2623. Never join adjacent halves.
+ const patterns=[...[65377,65378,65379].map(n=>hex('&#'+n+';')),
+  ...[6538,6539,6540,6541,6542,6543].map(n=>hex('&#'+n)+'3')];
+ const other=patterns.reduce((s,p)=>"replace("+s+",upper('"+p+"'),'Z')",grade);
+ const like=(s:string,k:string)=>s+" like upper('%"+k+"%')";
+ const marked=['20','23','26','2B','3B'].reduce((s,p)=>"replace("+s+",upper('"+p+"'),'Z')",'hex(trim('+restText+'))');
+ return '('+[
+  "length(replace("+marked+",'Z',''))>0",
+  like('hex(concat(marka_name,model_name))','3B'),
+  like(other,'2623'),
+  // Four-digit references have ';' (3B) where the last digit should
+  // be. Six digits still fit in Unicode. Seven or more starting with
+  // 65 exceed U+10FFFF and are preserved literally by ajesText.
+  ...[4,6].map(n=>like(grade,'2623'+'_'.repeat(n*2)+'3B')),
+  // Capture every named escape independently of the SQL letter case.
+  ...[2,3,4].map(n=>like(grade,'26'+'_'.repeat(n*2)+'3B')),
+  like(grade,hex('&#65418;&#65438;')),
+ ].join(' or ')+')';
+}
 const familyTokens=[...new Set(['TITAN','CIVILIAN',...heavyVehicleFamilies.filter(g=>g.make!=='HINO').flatMap(g=>g.models.map(m=>m.split(' ')[0]))])];
 // Literal spaces may be stripped inside a standalone quoted token. Model
 // keys require removal of internal spaces, so obtain one from a padded word.
@@ -369,14 +414,10 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  add('width',"hex('a')='41' or hex('A')='61'",[],()=>0);
  add('invalid11',"hex(upper('a'))<>'41' or hex(lower('A'))<>'61'",[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
- // Once all other ordinary characters have been removed, TRIM can
- // discard *all* remaining ASCII spaces iff nothing else is left. A
- // single final pair replacement accepts plus-only residue even if a
- // transport converted a literal plus to a space. Do not chain more
- // replacements on HEX: multiple removals could create misaligned pairs.
- const signs=[...punctuation].filter(c=>c!==' '&&c!=='_'&&c!=='-').map(ordinarySymbol);
+ // Preserve double-decoding, text conflicts and Japanese exclusions.
+ const signs=[...punctuation].filter(c=>!' _-+&#'.includes(c)).map(ordinarySymbol);
  const restText=remove(fields,[...allowedExpressions,...signs]);
- const nonordinary="length(replace(hex(trim("+restText+")),upper('2B'),''))>0";
+ const nonordinary=sensitiveSpelling(restText);
  const annual=annualPlan(snapshot,query);
  const spellingWeights=new Map<string,number>();
  const unindexed=(row:Group,n:number,keys:string[],spelling:boolean)=>{

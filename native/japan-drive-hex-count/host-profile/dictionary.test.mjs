@@ -361,9 +361,9 @@ test('spelling accepts ordinary spaces and plus even after literal rewriting, ne
    const ordinary=' -_./()+:,&*?=!#%[]@~|';
    for(let i=1;i<=127;i++){
     const byte=String.fromCharCode(i);
-    assert.equal(q.spelling('A +'+byte+' B'),Number(!/[A-Za-z0-9]/.test(byte)&&!ordinary.includes(byte)),String(i));
+    assert.equal(q.spelling('A +'+byte+' B'),Number(!/[A-Za-z0-9;]/.test(byte)&&!ordinary.includes(byte)),String(i));
    }
-   for(const unusual of ['A &amp; B','&#52;WD','４ＷＤ','車','Б','ç','A\tB','A\nB','A"Z',"F'X",'A;','++\t++']){
+   for(const unusual of ['A &amp; B','&#52;WD','４ＷＤ','車','Б','ç','A\tB','A\nB','A"Z',"F'X",'++\t++']){
     assert.equal(q.spelling(unusual),1,unusual);
     assert.equal(q.spelling(null,unusual),1,unusual);
     assert.equal(q.spelling(null,'HONDA',unusual),1,unusual);
@@ -393,6 +393,75 @@ test('benign mixed-case models are ignored while commercial families, statuses a
   assert.equal(q.text('Forester','RWD'),1);
   assert.equal(q.text('Forester','4WD','SUBARU','FF'),0);
  }finally{q.close();}
+});
+
+const kanaCode=n=>'&#'+n+';';
+const kanaSeries=(...ns)=>ns.map(kanaCode).join('');
+
+test('only decimal references to U+FF61..U+FF9F are ordinary among the fullwidth block and its neighbours',()=>{
+ const q=candidates();
+ try{
+  for(let n=65000;n<=66000;n++){
+   const s=kanaCode(n);
+   assert.equal(q.spelling(s),Number(n<65377||n>65439),s);
+   if(n>=65377&&n<=65439){
+    const rendered=String.fromCodePoint(n).normalize('NFKC').toUpperCase();
+    assert.doesNotMatch(rendered,/[A-Z0-9\s&#;А-ЯЁ二輪摩托车車工程机械货卡轻微오토바이]/);
+    assert.equal(q.spelling(null,s),1);
+    assert.equal(q.spelling(null,'HONDA',s),1);
+   }
+  }
+ }finally{q.close();}
+});
+
+test('every pair of halfwidth characters preserves the native bus and motorcycle checks',()=>{
+ const q=candidates();
+ try{
+  for(let a=65377;a<=65439;a++)for(let b=65377;b<=65439;b++){
+   const s=kanaSeries(a,b),normalized=String.fromCodePoint(a,b).normalize('NFKC');
+   assert.equal(q.spelling(s),Number(normalized.includes('バ')),s);
+   assert.equal(q.spelling('G '+kanaCode(a)+' + '+kanaCode(b)+' BASE'),0);
+  }
+  assert.equal(q.spelling(kanaSeries(65418,65438,65405)),1);
+  assert.equal(q.spelling(kanaSeries(65397,65392,65412,65418,65438,65394)),1);
+ }finally{q.close();}
+});
+
+test('mixed numeric encodings, named escapes, entities at both decode depths and neighboring markers stay visible',()=>{
+ for(const transform of [s=>s,s=>s.toUpperCase(),s=>s.toLowerCase(),s=>s.replaceAll("' '","''").replaceAll("'+'","' '")]){
+  const q=candidates();
+  try{
+   const kana=kanaSeries(65378,65412,65415,65379);
+   for(const other of ['&#6538;','&#6543;','&#65438;Y&#653810;','&#654387;','&#065412;','&#xFF61;','&#XFF8A;',
+     '&#65319;','&#65316;','&#65299;','&#32;','&#39;','&#38;','&#12496;','&nbsp;','&aMp;#65418;','&lt;','&quot;','&apos;','&#24037;',
+     'バス','&#12495;&#65438;','&#65418;&#12441;','&#65418;&#65438;', 'Bb3cScC&#65;']){
+    assert.equal(q.spelling(kana+other+kana),1,other);
+   }
+   assert.equal(q.spelling(kana+' + '+kana+' BASE'),0);
+   assert.equal(q.spelling(kana+' 4WD'),0);
+   assert.equal(q.text('CR-V',kana+' 4WD'),1);
+   assert.equal(q.text('CR-V',kana+' TRUCK'),1);
+   assert.equal(q.text('CR-V',kana+' FF'),1);
+  }finally{q.close();}
+ }
+});
+
+test('compact spelling leaves all final drive and admission changes with native functions',()=>{
+ const plain=kanaSeries(65418,65394,65420),bus=kanaSeries(65418,65438,65405);
+ const p=makePlan();
+ p.accept('total',[scalar(22)]);
+ p.accept('codes',[group(22,null)]);
+ p.accept('chassisWeight',[scalar(22)]);
+ p.accept('chassis',[group(7,'HONDA','RE3'),group(15,'HONDA','RE4')]);
+ for(const k of ['invalid','width','invalid11','invalid1'])p.accept(k,[scalar(0)]);
+ const grade=(weight,t,c)=>group(weight,'HONDA','CR-V',t,c,null,'Sold');
+ p.accept('spellingWeight',[scalar(2)]);
+ assert.equal(p.accept('spelling',[grade(2,bus,'RE4')]),-2);
+ p.accept('textWeight',[scalar(16)]);
+ assert.equal(p.accept('text',[grade(7,plain+' AWD','RE3'),grade(4,plain+' FF','RE4'),
+  grade(3,plain+' TRUCK','RE4'),grade(2,plain+' 4WD FWD','RE4')]),-2);
+ p.accept('annualWeight',[scalar(0)]);
+ assert.equal(p.finish(),11);
 });
 
 test('marked AWD stays distinct from remaining chassis, with all applicable native text vetoes',()=>{
