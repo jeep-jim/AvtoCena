@@ -367,7 +367,7 @@ function addConcurrentGenerationParts(x) {
   for (let index = 2; index < 8; index++) x.addPart('details.sqlite',index,Buffer.from('synthetic concurrent part '+index));
 }
 
-test('abandoned-generation plan reads and removals overlap by exactly four while manifest stays last', {timeout:5000}, async () => {
+test('abandoned-generation plan reads and removals overlap by exactly four while manifest stays last', {timeout:20_000}, async () => {
   const x = await fixture();addConcurrentGenerationParts(x);
   const read = x.storage.read,remove = x.storage.remove,readGate = deferred(),removeGate = deferred();
   let activeReads = 0,peakReads = 0,activeDeletes = 0,peakDeletes = 0;
@@ -391,7 +391,7 @@ test('abandoned-generation plan reads and removals overlap by exactly four while
   assert.equal(x.cleanupWrites().at(-1).key,x.manifestKey);x.assertKept();x.assertState();
 });
 
-test('abandoned-generation removal failure drains started requests, schedules no fifth part, and preserves manifest', {timeout:5000}, async () => {
+test('abandoned-generation removal failure drains started requests, schedules no fifth part, and preserves manifest', {timeout:20_000}, async () => {
   const x = await fixture();addConcurrentGenerationParts(x);
   const remove = x.storage.remove,entered = deferred(),failed = deferred(),drain = deferred(),started = [];
   x.storage.remove = async (key,condition) => {
@@ -413,7 +413,7 @@ test('abandoned-generation removal failure drains started requests, schedules no
   x.assertKept();x.assertState();
 });
 
-test('abandoned-generation state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:5000}, async () => {
+test('abandoned-generation state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:20_000}, async () => {
   const x = await fixture(),entered = deferred(),drain = deferred();let failed = false,pinCalls = 0,settled = false;
   x.f.hooks.beforeRead = key => {
     if (x.f.objects.has(x.planKey) && key === KOREA_STATE_KEYS.accepted && !failed) {

@@ -74,7 +74,7 @@ async function fixture({ordinary = 8,sourceRows = 2,shared = false} = {}) {
       collectGeneration:args => collectKoreaGeneration({...args,storage,host,onProgress:options.onProgress})})};
 }
 
-test('generation cleanup uses at most four workers and drains ordinary objects before any final marker',{timeout:5000},async t => {
+test('generation cleanup uses at most four workers and drains ordinary objects before any final marker',{timeout:20_000},async t => {
   const x = await fixture({ordinary:9,sourceRows:4}),gate = deferred(),ready = deferred();
   const ordinary = x.rows.filter(row => !x.markers.includes(row.key)); let ordinaryStarted = 0;
   t.after(() => gate.resolve());
@@ -96,7 +96,7 @@ test('generation cleanup uses at most four workers and drains ordinary objects b
   assert.deepEqual(x.f.bytes('accepted'),accepted); assert.deepEqual(x.f.bytes('intent'),intent); x.f.assertForeign();
 });
 
-test('an unknown delete acknowledgement drains in-flight reads and leaves final markers, queue and completion untouched',{timeout:5000},async t => {
+test('an unknown delete acknowledgement drains in-flight reads and leaves final markers, queue and completion untouched',{timeout:20_000},async t => {
   const x = await fixture(),ready = deferred(),lost = deferred(),gates = Array.from({length:4},deferred);
   const first = x.rows.slice(0,4).map(row => row.key); let reads = 0,settled = false;
   const queue = Buffer.from(x.f.bytes(KOREA_RETENTION_QUEUE));

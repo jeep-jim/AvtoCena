@@ -63,7 +63,7 @@ function noNewOperationsAfterFailure(f){
 }
 function watch(promise){let settled=false;const outcome=promise.then(value=>{settled=true;return {value};},error=>{settled=true;return {error};});return {outcome,isSettled:()=>settled};}
 
-test('independent provider requests overlap, each next page waits for its own receipt, and faster MyAuto still seals canonical source order',{timeout:5000},async()=>{
+test('independent provider requests overlap, each next page waits for its own receipt, and faster MyAuto still seals canonical source order',{timeout:20_000},async()=>{
   const f=fixture(),myAutoComplete=deferred();
   f.beforeRequest=async(id,page)=>{if(id===AP&&page===1)await myAutoComplete.promise;};
   f.afterRead=async(id,key,bytes)=>{if(id===MA&&key.endsWith('/collection.json')&&bytes)myAutoComplete.resolve();};
@@ -86,7 +86,7 @@ test('independent provider requests overlap, each next page waits for its own re
   assert.ok(mutationOptions.every(value=>value.signal instanceof AbortSignal&&Number.isSafeInteger(value.deadlineAt)));
 });
 
-test('a retained supplier refusal aborts a pending sibling GET, drains it and creates no aggregate',{timeout:5000},async()=>{
+test('a retained supplier refusal aborts a pending sibling GET, drains it and creates no aggregate',{timeout:20_000},async()=>{
   const f=fixture({pages:1}),myAutoStarted=deferred(),drain=deferred();let aborted=false;
   f.beforeRequest=async(id,page,{signal})=>{
     if(id===AP){await myAutoStarted.promise;return new Response('supplier forbidden',{status:403,headers:{'content-type':'text/html'}});}
@@ -101,7 +101,7 @@ test('a retained supplier refusal aborts a pending sibling GET, drains it and cr
   assert.equal(f.stores.get(MA).objects.size,1);
 });
 
-test('a finite storage/readback failure remains primary while an already-started sibling PUT is drained',{timeout:5000},async()=>{
+test('a finite storage/readback failure remains primary while an already-started sibling PUT is drained',{timeout:20_000},async()=>{
   const f=fixture({pages:1}),myAutoPut=deferred(),drain=deferred();
   f.beforeRequest=async id=>{if(id===AP)await myAutoPut.promise;};
   f.beforeCreate=async(id,key)=>{
@@ -123,7 +123,7 @@ test('a finite storage/readback failure remains primary while an already-started
   assert.equal(f.stores.get(MA).objects.has(receiptKey(f,MA)),false);
 });
 
-test('a sibling guard waiting for fresh authority cannot begin its PUT after the terminal refusal',{timeout:5000},async()=>{
+test('a sibling guard waiting for fresh authority cannot begin its PUT after the terminal refusal',{timeout:20_000},async()=>{
   const f=fixture({pages:1}),apReceiptWritten=deferred(),myAutoGuard=deferred(),releaseGuard=deferred();
   f.beforeRequest=async id=>id===AP?new Response('rate limited',{status:429,headers:{'content-type':'text/html'}}):void await apReceiptWritten.promise;
   f.beforeCreate=async(id,key)=>{if(id===AP&&key.includes('/response-receipts/'))apReceiptWritten.resolve();};

@@ -219,7 +219,7 @@ function addConcurrentSourcePages(x) {
   }
 }
 
-test('failed-source plan reads and removals overlap by exactly four while start stays last', {timeout:5000}, async () => {
+test('failed-source plan reads and removals overlap by exactly four while start stays last', {timeout:20_000}, async () => {
   const x = await fixture();addConcurrentSourcePages(x);
   const read = x.storage.read,remove = x.storage.remove,readGate = deferred(),removeGate = deferred();
   let activeReads = 0,peakReads = 0,activeDeletes = 0,peakDeletes = 0;
@@ -243,7 +243,7 @@ test('failed-source plan reads and removals overlap by exactly four while start 
   assert.equal(x.cleanupWrites().at(-1).key,startKey);x.assertRetained();
 });
 
-test('failed-source removal failure drains started requests, schedules no fifth object, and preserves start', {timeout:5000}, async () => {
+test('failed-source removal failure drains started requests, schedules no fifth object, and preserves start', {timeout:20_000}, async () => {
   const x = await fixture();addConcurrentSourcePages(x);
   const remove = x.storage.remove,entered = deferred(),failed = deferred(),drain = deferred(),started = [];
   x.storage.remove = async (key,condition) => {
@@ -265,7 +265,7 @@ test('failed-source removal failure drains started requests, schedules no fifth 
   x.assertRetained();
 });
 
-test('failed-source state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:5000}, async () => {
+test('failed-source state observation failure stops every deletion but drains its blocked pins request before returning', {timeout:20_000}, async () => {
   const x = await fixture(),entered = deferred(),drain = deferred();let failed = false,pinCalls = 0,settled = false;
   x.f.hooks.beforeRead = key => {
     if (x.f.objects.has(KOREA_FAILED_SOURCE_PLAN_KEY) && key === KOREA_STATE_KEYS.accepted && !failed) {

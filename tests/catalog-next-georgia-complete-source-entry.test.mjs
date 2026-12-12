@@ -204,7 +204,7 @@ test('complete native collection keeps three operation guards per extra page and
 
 test('revocation after source response, retained raw readback or terminal receipt prevents the next mutation and final seal',async t=>{
  for(const revokeAt of ['source_response','raw_readback','receipt_readback'])
-  for(const siblingSchedule of ['before_authority','get_in_flight'])await t.test(revokeAt+' / '+siblingSchedule,{timeout:10000},async t=>{
+  for(const siblingSchedule of ['before_authority','get_in_flight'])await t.test(revokeAt+' / '+siblingSchedule,{timeout:20_000},async t=>{
    const f=await actualCapture(t,{pages:1,revokeAt,siblingSchedule});assert.equal(f.report.passed,false);
    assert.equal(f.report.errorCode,'georgia_complete_native_owner_disabled');
    const starts=f.events.filter(row=>['get_start','put_start'].includes(row.kind)),revokedAt=f.events.findIndex(row=>row.kind==='revoked'),

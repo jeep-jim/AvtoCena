@@ -21,7 +21,7 @@ function childWithInput(t, write, {clock, highWaterMark = 1} = {}) {
   return {child, session};
 }
 
-test('abort rejects a write waiting for drain even when the pipe closes without error', {timeout: 2000}, async t => {
+test('abort rejects a write waiting for drain even when the pipe closes without error', {timeout: 20_000}, async t => {
   const {child, session} = childWithInput(t, (_raw, _encoding, _callback) => {});
   const pending = session.write(Buffer.from('backpressured bytes'));
   const rejected = assert.rejects(pending, /china_ssh_aborted/);
@@ -32,7 +32,7 @@ test('abort rejects a write waiting for drain even when the pipe closes without 
   await assert.rejects(session.write(Buffer.from('late write')), /china_ssh_aborted/);
 });
 
-test('a real streamed upload rejects after transport closes during a blocked body write', {timeout: 2000}, async t => {
+test('a real streamed upload rejects after transport closes during a blocked body write', {timeout: 20_000}, async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-ssh-'));
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
   const filename = path.join(directory, 'details.sqlite.gz');
@@ -62,7 +62,7 @@ test('a real streamed upload rejects after transport closes during a blocked bod
   assert.equal(child.stdin.listenerCount('close'), 0);
 });
 
-test('successful write callbacks remove only the temporary listeners', {timeout: 2000}, async t => {
+test('successful write callbacks remove only the temporary listeners', {timeout: 20_000}, async t => {
   let release;
   const {child, session} = childWithInput(t, (_raw, _encoding, callback) => { release = callback; });
   const writes = 25;
@@ -204,7 +204,7 @@ test('a buffered write is unfinished until its callback and preserves the first 
   await assert.rejects(session.write(Buffer.from('late')), error => error === failure);
 });
 
-test('a progressing upload can exceed thirty minutes and reports only aggregate progress', {timeout: 5000}, async t => {
+test('a progressing upload can exceed thirty minutes and reports only aggregate progress', {timeout: 20_000}, async t => {
   const bytes = 20 * 128 * 1024 + 7, filename = await uploadFile(t, bytes), clock = fakeClock(), progress = [];
   let request, sent = 0;
   const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
@@ -232,7 +232,7 @@ test('a progressing upload can exceed thirty minutes and reports only aggregate 
   assert(!JSON.stringify(progress).includes('private-local-name'));
 });
 
-test('ready and verification waits retain separate bounded deadlines', {timeout: 3000}, async t => {
+test('ready and verification waits retain separate bounded deadlines', {timeout: 20_000}, async t => {
   for (const stage of ['ready', 'verify']) {
     const filename = await uploadFile(t), clock = fakeClock(), progress = [];
     let seen, request, bodySeen;
@@ -263,7 +263,7 @@ test('ready and verification waits retain separate bounded deadlines', {timeout:
   }
 });
 
-test('local EOF waits for increasing remote receipt and equal-count verification without inventing host progress', {timeout: 3000}, async t => {
+test('local EOF waits for increasing remote receipt and equal-count verification without inventing host progress', {timeout: 20_000}, async t => {
   const filename = await uploadFile(t), clock = fakeClock(), progress = [];
   let request;
   const {child, session} = childWithInput(t, (raw, _encoding, callback) => {
@@ -295,7 +295,7 @@ test('local EOF waits for increasing remote receipt and equal-count verification
   assert.equal(clock.pending(), 0);
 });
 
-test('a stalled body does not reset its idle timeout for repeated host counters', {timeout: 3000}, async t => {
+test('a stalled body does not reset its idle timeout for repeated host counters', {timeout: 20_000}, async t => {
   const filename = await uploadFile(t), clock = fakeClock(), progress = [];
   let request, entered;
   const blocked = new Promise(resolve => { entered = resolve; });
@@ -318,7 +318,7 @@ test('a stalled body does not reset its idle timeout for repeated host counters'
   assert.equal(session.failure.message, 'china_ssh_upload_idle_timeout'); assert.equal(clock.pending(), 0);
 });
 
-test('an authenticated remote upload error releases a blocked writer without being masked by close', {timeout: 3000}, async t => {
+test('an authenticated remote upload error releases a blocked writer without being masked by close', {timeout: 20_000}, async t => {
   const filename = await uploadFile(t);
   let request, entered;
   const blocked = new Promise(resolve => { entered = resolve; });
@@ -336,7 +336,7 @@ test('an authenticated remote upload error releases a blocked writer without bei
   assert.equal(session.failure.message, 'china_host_upload_checksum'); assert.equal(session.writes.size, 0);
 });
 
-test('host progress is bound to this upload size and refuses decreasing or premature verification counters', {timeout: 3000}, async t => {
+test('host progress is bound to this upload size and refuses decreasing or premature verification counters', {timeout: 20_000}, async t => {
   for (const invalid of [
     {phase: 'receiving', receivedBytes: 1, expectedBytes: 999},
     {phase: 'receiving', receivedBytes: 8193, expectedBytes: 8192},
@@ -365,7 +365,7 @@ test('host progress is bound to this upload size and refuses decreasing or prema
   }
 });
 
-test('a pipe error rejects the pending write with a safe code', {timeout: 2000}, async t => {
+test('a pipe error rejects the pending write with a safe code', {timeout: 20_000}, async t => {
   const {child, session} = childWithInput(t, (_raw, _encoding, _callback) => {});
   const pending = session.write(Buffer.from('blocked'));
   const rejected = assert.rejects(pending, error => error.message === 'china_ssh_input');

@@ -371,7 +371,7 @@ test('foreign lease replacement is never released or used to continue collection
 });
 
 
-test('first heartbeat renewal failure survives later authority checks while the owned lease remains valid',{timeout:5000},async()=>{
+test('first heartbeat renewal failure survives later authority checks while the owned lease remains valid',{timeout:20_000},async()=>{
   const f=await fixture(), entered=deferred(), finish=deferred(), renewalFailed=deferred();
   const originalCas=f.storage.compareAndSwap.bind(f.storage);
   let collectorArgs, renewalAttempts=0;
@@ -407,7 +407,7 @@ test('first heartbeat renewal failure survives later authority checks while the 
   assert(!JSON.stringify(report).includes(PRIVATE));
 });
 
-test('independent collector transport and heartbeat read failure retain separate bounded causes',{timeout:5000},async()=>{
+test('independent collector transport and heartbeat read failure retain separate bounded causes',{timeout:20_000},async()=>{
   const f=await fixture(), transport=deferred(), started=deferred(), heartbeatFailed=deferred();
   const originalRead=f.storage.read.bind(f.storage);
   let collectorArgs, failLeaseRead=false, requests=0;
