@@ -125,3 +125,35 @@ test('lease manager exposes the actual latched heartbeat failure without a fresh
   await assert.rejects(manager.assertAuthority(),error=>error===failure);assert.equal(reads,observed);
  }finally{f.storage.read=originalRead;await manager.close();}
 });
+
+test('a sealed source failure keeps the cycle lease result and a bounded diagnostic without publishing',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
+ const before=(await f.state.read('accepted')).sha256,progress=[];
+ const original=Error('georgia_autopapa_html_empty_listing_unproven');
+ const sealed=Object.freeze({sourceRequests:1450,sshSessions:1,providerSessions:1,cycleLeaseChecks:4355,
+  hostCleanupConfirmed:true,secret:'synthetic-private-do-not-print'});
+ Object.defineProperty(original,'report',{value:sealed,enumerable:true});
+ const capture=async({onProgress})=>{
+  await onProgress({phase:'georgia_source_progress',sourceId:'autopapa_georgia_open',pageNumber:1450,
+   sequence:1450,httpStatus:200,attemptNumber:1,retry:{allowed:false,delayMs:null,reason:'unrecognized_success_body'},
+   request:'synthetic-private-do-not-print',failure:original.message});
+  throw original;
+ };
+ const report=await run(f,{capture,onProgress:async row=>progress.push(row)});
+ assert.equal(report.completed,false);assert.equal(report.published,false);
+ assert.equal(report.errorCode,original.message);assert.equal(original.report,sealed);
+ assert.equal(report.leaseReleased,true);assert.equal((await f.state.read('lease')).value.status,'released');
+ assert.equal((await f.state.read('accepted')).sha256,before);
+ assert.equal(report.sourceRequests,1450);assert.equal(report.sourceLeaseChecks,4355);
+ assert.equal(report.officialFxRequests+report.preparedGenerations,0);
+ assert.deepEqual(progress.find(row=>row.sequence===1450),{phase:'georgia_source_progress',sourceId:'autopapa_georgia_open',
+  pageNumber:1450,sequence:1450,httpStatus:200,attemptNumber:1,retryReason:'unrecognized_success_body'});
+ assert.doesNotMatch(output(report,progress),/synthetic-private-do-not-print/);
+});
+
+test('an unrecognized source response cannot print provider text, non-HTTP integers or invented attempt counts',async()=>{
+ const {georgiaCycleProgress}=await import('../scripts/catalog-next/georgia-cycle-entry.mjs');
+ assert.deepEqual(georgiaCycleProgress({phase:'georgia_source_progress',sequence:3,attemptNumber:555,httpStatus:999,
+  failure:'georgia_private_untrusted',retry:{allowed:false,delayMs:null,reason:'leak_private_text'}}),
+  {phase:'georgia_source_progress',sequence:3});
+});
