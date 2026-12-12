@@ -243,7 +243,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   // is applied after calculation, without influencing unrelated fields.
   if(field==='drive'&&(isAjesDrive(offer)||(!exists(offer.drive)&&
     (offer.editorialSpecifications?.drive||sharedDriveBlocked(offer)||
-     (sharedOfferChassis(offer)&&(!exact.length||sharedChassisDecision(offer,index).reason!=='unresolved'))))))continue;
+     (sharedOfferChassis(offer)&&sharedChassisDecision(offer,index).blocked)))))continue;
   // Certification belongs to an exact modification; a code-only bridge is not sufficient.
   if((technicalMatch||ordinarySpecificationMatch)&&field==='power30MinKw')continue;
   if(specificationMatch&&field==='power30MinKw'&&candidates.some(v=>!compatible(v)))continue;

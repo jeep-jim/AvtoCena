@@ -80,7 +80,7 @@ export function sharedChassisDecision(offer:Record<string,any>,index:Calculation
 }
 
 export function isAjesDrive(offer:Record<string,any>){
- return offer.market==='japan'&&offer.sourceId!==GREEN_CORNER_SOURCE;
+ return offer.market==='japan'&&offer.sourceId==='ajes_japan_feed';
 }
 
 export function sharedDriveBlocked(offer:Record<string,any>){
@@ -98,7 +98,7 @@ export function sharedDriveBlocked(offer:Record<string,any>){
 // AJ has already resolved its own private listing fields. Never give a
 // rejected Japan classification a second path through general pricing.
 export function enrichSharedChassisDrive<T extends Record<string,any>>(offer:T,index:CalculationIndex|null):T{
- if(!markets.has(offer.market)||isAjesDrive(offer)||offer.drive||offer.editorialSpecifications?.drive
+ if(!markets.has(offer.market)||(offer.market==='japan'&&offer.sourceId!==GREEN_CORNER_SOURCE)||offer.drive||offer.editorialSpecifications?.drive
    ||offer.manualEditedAt||offer.calculationSnapshot?.modificationScenario||/manual|customer_input/i.test(offer.powerDataSource||''))return offer;
  const chassisCode=sharedOfferChassis(offer);
  if(!chassisCode||sharedDriveBlocked(offer))return offer;
