@@ -48,7 +48,7 @@ import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
 import {georgiaSavedSourceRoot} from './georgia-saved-source.mjs';
 import {parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {validateGeorgiaOwnedCompleteSource} from './georgia-complete-source-entry.mjs';
-import {validateGeorgiaHostAutoPapa} from './georgia-complete-source-host-contract.mjs';
+import {validateGeorgiaHostAutoPapa,georgiaHostProgress} from './georgia-complete-source-host-contract.mjs';
 import {isGeorgiaProviderPreservingSource,georgiaProviderPreservingDescriptor} from './georgia-provider-preserving-schema.mjs';
 import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingBaseline,enumerateGeorgiaProviderPreservingObjects}
  from './georgia-provider-preserving-source.mjs';
@@ -82,8 +82,22 @@ const same=(a,b)=>parserMarketStateModel('georgia').digest(a)===parserMarketStat
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+// A provider and runtime input can fail independently. Export only fixed
+// local codes. Neither the raw response nor text from the provider is a code.
+const captureCodes=new Set([
+ ...['encoding','challenge','canonical_identity_conflict','duplicate_article','empty_listing_unproven',
+  'pager_unknown','pager_link_scope','current_page_binding','next_conflict','next_sequence','terminal_unproven']
+  .map(code=>'georgia_autopapa_html_'+code),
+ ...['request_failed','redirected','http_status','content_type','parse_failed','response_incomplete',
+  'terminal_before_advertised_page','analysis_changed','incomplete_receipt'].map(code=>'georgia_provider_capture_'+code),
+ ...['source_ids','bundled_capability','bundled_inventory_scope','bundled_git_unavailable','bundled_blob',
+  'bundled_inventory_binding','bundled_runtime_changed','read_scope','read_failed','required_object_missing',
+  'object_metadata','transport_failed','fx_request_failed'].map(code=>'georgia_runtime_context_'+code),
+ 'georgia_context_bundled_receipt','georgia_context_bundled_files','georgia_context_bundled_file','georgia_context_bundled_digest',
+]);
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
+ if(captureCodes.has(message))return message;
  return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|field_install|gallery_install|gallery_derivative|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
@@ -262,7 +276,11 @@ const progressFields=['sourceRows','rows','processedRows','admittedRows','exclud
  'sourceRequests','galleryRequests','historicalFxRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
 export function georgiaCycleProgress(value){
  const phase=typeof value?.phase==='string'&&/^(?:georgia_|parser_host_|generation_)[a-z_]{1,80}$/.test(value.phase)?value.phase:'georgia_cycle_progress';
+ const source=phase==='georgia_source_progress'?georgiaHostProgress(value):{};
  return {phase,...Object.fromEntries(progressFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),
+  ...(source.httpStatus>=100&&source.httpStatus<=599?{httpStatus:source.httpStatus}:{}),
+  ...(source.attemptNumber>=1&&source.attemptNumber<=5?{attemptNumber:source.attemptNumber}:{}),
+  ...(source.retry?{retryReason:source.retry.reason}:{}),
   ...(GEORGIA_PREPARATION_SOURCE_IDS.includes(value?.sourceId)?{sourceId:value.sourceId}:{}),
   ...([...PARSER_INSTALL_FILES,'SOURCE.json'].includes(value?.file)?{file:value.file}:{})};
 }
@@ -408,7 +426,10 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
       ??safeGeorgiaSourceImmutableDiagnostic(error?.report?.immutableDiagnostic);
     if(storageDiagnostic)report.storageDiagnostic=storageDiagnostic;
     if(immutableDiagnostic)report.immutableDiagnostic=immutableDiagnostic;
-    throw error;
+    // The source controller owns a read-only error.report. The outer cycle
+    // attaches its own report, including the real lease close result in finally.
+    // Keep the two reports distinct and retain the original error as the cause.
+    throw Error(safe(error),{cause:error});
    }
    let saved;
    const providerSource=preserving?validateGeorgiaHostAutoPapa(captured?.source,captured?.inventory,owner):null;
