@@ -190,11 +190,11 @@ function annualPredicate(s:AjesAdmissionSnapshot,query:AjesQuery){
  }
  return '('+options.join(' or ')+')';
 }
-// AJ returns ASCII IDs. Check the byte width separately from case
-// folding, then remove each individual lowercase letter, digit and
-// allowed separator. A non-empty remainder vetoes the entire observation.
+// Independently strip both case projections of the ID. A nonempty
+// remainder on either projection vetoes the observation.
 const alphabet=[...'abcdefghijklmnopqrstuvwxyz0123456789_-'];
 const rest=alphabet.reduce((x,c)=>"replace("+x+",'"+c+"','')",'lower(id)');
+const capital=alphabet.reduce((x,c)=>"replace("+x+",'"+c.toUpperCase()+"','')",'upper(id)');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
 export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
  if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
@@ -271,8 +271,8 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  },false);
  add('chassis',()=>codeSet(fallback),['MARKA_NAME','KUZOV'],(row,n)=>include(row)?n*chassisOnly(row):0,false);
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
- add('width','length(id)<>char_length(id)',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ add('invalid6','length('+capital+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes)),common,(row,n,keys)=>
   include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')])):0);
  const annual=annualPredicate(snapshot,query);
