@@ -318,10 +318,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       verifyFrozenSpeedBaselines(ROOT);
       const runnerTemp = await fs.realpath(process.env.RUNNER_TEMP), config = await configuration(ROOT, runnerTemp);
       if (mode === '--verify') {
-        const {verifyChinaDailyCodeContinuity} = await import('./code-daily-continuity.mjs');
-        const continuity = verifyChinaDailyCodeContinuity({root: ROOT, runnerTemp, ...config});
+        // Archived release families predate the independently selected producer.
+        // Keep their fixed verification protocol. The active release family
+        // verifies the daily transition on the real detached checkouts.
+        if (isEuropeLocalProfile(config.servingPlan)) {
+          const {verifyChinaDailyCodeContinuity} = await import('./code-daily-continuity.mjs');
+          verifyChinaDailyCodeContinuity({root: ROOT, runnerTemp, ...config});
+        }
         log({phase: 'photo_exact_source_verified', runtimeSha: config.servingPlan.runtimeSha,
-          retainedRuntime: config.servingPlan.retainedRuntime, dailyProducerChecks: continuity.checkedProducers, hostContacted: false});
+          retainedRuntime: config.servingPlan.retainedRuntime, hostContacted: false});
       } else await buildChinaReleaseImage({runtimeRoot: config.servingRoot, plan: config.servingPlan, pricingPlan: config.pricingPlan,
         runnerTemp, dockerHost: process.env.CHINA_BUILD_DOCKER_HOST, onProgress: log});
     }
