@@ -976,11 +976,12 @@ const nationalPlan = {...national.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
   pricingToServingFiles: national.JAPAN_NATIONAL_PRICING_FILES,
   pricingToServingDiffSha256: national.JAPAN_NATIONAL_PRICING_DIFF};
 const retained = nationalPlan.retainedRuntime;
+const previousProducer = national.JAPAN_NATIONAL_RETAINED_SERVING_PLAN.retainedRuntime;
 const onParent = (overrides = {}) => ({...reference(), runtimeSha: retained, pricingRuntimeSha: retained,
   imageId: national.JAPAN_NATIONAL_RETAINED_IMAGE, ...overrides});
 
 test('national code preserves the accepted parent producer, ordinary historical path and exact image baseline', async () => {
-  for (const producer of [retained, nationalPlan.pricingRuntimeSha]) {
+  for (const producer of [previousProducer, retained, nationalPlan.pricingRuntimeSha]) {
     const seed = onParent({pricingRuntimeSha: producer}), f = await fixture(seed);
     let observed;
     const release = createChinaDailyRelease({root: '/offline', servingRoot: '/offline/runtime', runnerTemp: '/offline/temp',
@@ -1015,7 +1016,7 @@ test('national code rejects wrong producer, prior image and relabelled pricing b
 });
 
 test('same national image and accepted producer are idempotent before and after next daily refresh', async () => {
-  for (const pricingRuntimeSha of [retained, nationalPlan.runtimeSha]) {
+  for (const pricingRuntimeSha of [previousProducer, retained, nationalPlan.runtimeSha]) {
     const f = await fixture(onParent({runtimeSha: nationalPlan.runtimeSha, imageId, pricingRuntimeSha}));
     const report = await runChinaCodeCycle({...f.args, plan: nationalPlan});
     assert.equal(report.status, 'already_accepted');
@@ -1027,7 +1028,8 @@ test('same national image and accepted producer are idempotent before and after 
 });
 
 test('national host checks the actual accepted receipt, generation and parent version separately from the comparison checkout', async () => {
-  const f = await fixture(onParent());
+  for (const pricingRuntimeSha of [previousProducer, retained]) {
+  const f = await fixture(onParent({pricingRuntimeSha}));
   const script = String.raw`
 import importlib.util,json,sys
 spec=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -1041,7 +1043,7 @@ data=json.load(sys.stdin)
 image=data['plan']
 accepted=data['previous']
 ref=accepted['value']['current']
-producer=image['retainedRuntime']
+producer=ref['pricingRuntimeSha']
 plan={k:image[k] for k in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime','market','codeScope','acceptancePolicy')}
 plan.update(mode='code-update', imageId=data['imageId'], nonce=data['nonce'], previousAcceptedState=accepted['value'],
             previousAcceptedStateSha256=accepted['sha256'],previousAcceptedETag=accepted['etag'],
@@ -1077,4 +1079,5 @@ refuses(lambda: m.china_generation_environment(plan,previous,bad,bad,{**env,'AVT
   const result = spawnSync('python3', ['-I', '-B', '-c', script, fileURLToPath(new URL('../scripts/catalog-next/release-host.py', import.meta.url))],
     {encoding: 'utf8', input: JSON.stringify({plan: nationalPlan, previous: f.first.accepted, imageId, nonce: codeNonce}), timeout: 20000});
   assert.equal(result.status, 0, result.stderr || result.stdout);
+  }
 });

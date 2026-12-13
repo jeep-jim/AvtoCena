@@ -163,7 +163,7 @@ class ParserDataHostTests(unittest.TestCase):
         self.upload(session,'details.sqlite',payloads['details.sqlite'][:64])
         stage=session.staging;journal=session.journal;session.close()
         before=journal.read_bytes();pointer=(self.root/'accepted.json').read_bytes()
-        next_plan=dict(plan,runtimeSha=host.JAPAN_NATIONAL_RUNTIME)
+        next_plan=dict(plan,runtimeSha=host.JAPAN_NATIONAL_INITIAL_RUNTIME)
         def refuse(value,reason='journal_changed'):
             check=self.session()
             try:
@@ -175,7 +175,7 @@ class ParserDataHostTests(unittest.TestCase):
         refuse(next_plan,'runtime_changed')
         self.runtime['release']='c'*40
         refuse(dict(next_plan,runtimeSha=self.runtime['release']))
-        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        self.runtime['release']=host.JAPAN_NATIONAL_INITIAL_RUNTIME
         altered=copy.deepcopy(next_plan)
         next(file for file in altered['files'] if file['name']=='details.sqlite')['sha256']='a'*64
         refuse(altered)
@@ -200,7 +200,7 @@ class ParserDataHostTests(unittest.TestCase):
     def test_prepared_generation_follows_reviewed_release_but_bootstrap_and_reverse_are_refused(self):
         self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
         bootstrap,raw=self.plan(99);initial=self.prepare(bootstrap,raw);initial.close()
-        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        self.runtime['release']=host.JAPAN_NATIONAL_INITIAL_RUNTIME
         check=self.session()
         with self.assertRaisesRegex(RuntimeError,'journal_changed'):
             check.init(dict(bootstrap,runtimeSha=self.runtime['release']))
@@ -209,11 +209,33 @@ class ParserDataHostTests(unittest.TestCase):
         previous,_=self.old_generation(100)
         plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
         session=self.prepare(plan,payloads);session.close()
-        self.runtime['release']=host.JAPAN_NATIONAL_RUNTIME
+        self.runtime['release']=host.JAPAN_NATIONAL_INITIAL_RUNTIME
         ready=self.session();self.assertTrue(ready.init(dict(plan,runtimeSha=self.runtime['release']))['ready'])
         ready.close()
         self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
         with self.assertRaisesRegex(RuntimeError,'journal_changed'):self.session().init(plan)
+        self.assertEqual(host.read_pointer()[0]['current'],previous)
+
+    def test_unpublished_stage_only_follows_the_next_reviewed_image(self):
+        self.runtime['release']=host.CATALOG_IDENTITY_RUNTIME
+        previous,_=self.old_generation(100)
+        plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
+        first=self.session();first.init(plan)
+        self.upload(first,'FX_RECEIPT.json',payloads['FX_RECEIPT.json'])
+        first.close()
+        def resume(release,**changes):
+            self.runtime['release']=release
+            session=self.session()
+            try:
+                return session.init(dict(plan,runtimeSha=release,**changes))
+            finally:session.close()
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):resume(host.JAPAN_NATIONAL_RUNTIME)
+        retained={'FX_RECEIPT.json':len(payloads['FX_RECEIPT.json'])}
+        self.assertEqual(resume(host.JAPAN_NATIONAL_INITIAL_RUNTIME)['received'],retained)
+        altered=copy.deepcopy(plan['files']);altered[0]['sha256']='e'*64
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):resume(host.JAPAN_NATIONAL_RUNTIME,files=altered)
+        self.assertEqual(resume(host.JAPAN_NATIONAL_RUNTIME)['received'],retained)
+        with self.assertRaisesRegex(RuntimeError,'journal_changed'):resume(host.JAPAN_NATIONAL_INITIAL_RUNTIME)
         self.assertEqual(host.read_pointer()[0]['current'],previous)
 
     def test_interrupted_partial_upload_and_prepared_generation_resume_exact_saved_bytes(self):

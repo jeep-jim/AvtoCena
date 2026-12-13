@@ -266,7 +266,7 @@ class EuropeDataHostTests(unittest.TestCase):
         history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
                  host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
                  host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
-                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_RUNTIME]
+                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_INITIAL_RUNTIME,host.JAPAN_NATIONAL_RUNTIME]
         self.runtime['release']=history[-1]
         return dict(runtimeShas=history,preparedRuntimeSha=plan['runtimeSha'],
                     plan=dict(plan,runtimeSha=history[-1])),payloads,previous,first

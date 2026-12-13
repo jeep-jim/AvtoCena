@@ -1,3 +1,4 @@
+import * as initialNational from './japan-national-initial-scope.mjs';
 import {isJapanNationalProfile} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile} from './catalog-identity-code-scope.mjs';
 import {isJapanDriveCompleteProfile} from './japan-drive-complete-code-scope.mjs';
@@ -18,13 +19,14 @@ export function unwrapEuropeServingPlan(publishedPlan){
     ||JSON.stringify(publishedPlan.encyclopedia)!==JSON.stringify(predecessor.encyclopedia))
     throw Error('europe_continuity_serving_plan_binding');
   const history=europeLocalServingHistory(publishedPlan);
-  if(isJapanNationalProfile(publishedPlan)&&history.length===10
+  if(isJapanNationalProfile(publishedPlan)&&history.length===11
+    ||initialNational.isJapanNationalProfile(publishedPlan)&&history.length===10
     ||isCatalogIdentityProfile(publishedPlan)&&history.length===9
     ||isJapanDriveCompleteProfile(publishedPlan)&&history.length===8
     ||isJapanDriveSpeedProfile(publishedPlan)&&history.length===7
     ||isCatalogAwdProfile(publishedPlan)&&history.length===6
     ||history.length===2||history.length===3||isCatalogRailProfile(publishedPlan)&&history.length===4
-    ||!isJapanNationalProfile(publishedPlan)&&!isCatalogIdentityProfile(publishedPlan)&&!isJapanDriveCompleteProfile(publishedPlan)&&!isJapanDriveSpeedProfile(publishedPlan)&&!isCatalogAwdProfile(publishedPlan)&&isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
+    ||!isJapanNationalProfile(publishedPlan)&&!initialNational.isJapanNationalProfile(publishedPlan)&&!isCatalogIdentityProfile(publishedPlan)&&!isJapanDriveCompleteProfile(publishedPlan)&&!isJapanDriveSpeedProfile(publishedPlan)&&!isCatalogAwdProfile(publishedPlan)&&isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
     const inherited=unwrapEuropeServingPlan(predecessor);
     return {servingCodePlan:inherited.servingCodePlan,europeServingCodePlan:publishedPlan,europeServingPlans:history};
   }

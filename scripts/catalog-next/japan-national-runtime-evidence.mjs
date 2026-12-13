@@ -6,8 +6,10 @@ import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 
 const execute=promisify(execFile),here=path.dirname(fileURLToPath(import.meta.url));
-export const KNOWLEDGE_RETAINED_RUNTIME='a10b2aed9dc8f2c60e80c7004515a24b66ed441d';
+export const KNOWLEDGE_RETAINED_RUNTIME='42ba7db03c0c2be3e508faecc1fd1ede17d2d44e';
 export const KNOWLEDGE_TEST_FILES=Object.freeze([
+ 'tests/ajes-catalog-progressive.test.ts','tests/japan-awd-filtered.test.ts','tests/japan-sanctions-visible-pricing.test.ts',
+ 'tests/uae-local-reader.test.ts',
  'tests/japan-awd-dictionary-transport.test.ts','tests/japan-awd-observation.test.ts',
  'tests/japan-awd-tail.test.ts',
  'tests/catalog-next-pricing-worker.test.mjs','tests/catalog-saved-preview-ui.test.ts',
@@ -28,6 +30,11 @@ const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package
  'apps/web/package.json','apps/web/tsconfig.json'].sort();
 const PRODUCERS=['japan-national-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
 const REQUIRED_CASES=[
+ 'AWD + 160 hp + hidden sanctions streams an independent exact total after a scan-limited page without reverse cursors',
+ 'countOnly reads a completed AWD selection without exposing its proof or starting a new grouped query',
+ 'the actual dictionary SQL and signed corrections match card admission, power uncertainty and sanctions together',
+ 'AWD, 160 hp and sanctions price one visible batch per click with a bound cursor and no repeated prefix',
+ 'prepared UAE seller baselines fill the overview and related rails without attesting learned quotes',
  'national count is closed over the native client, with no listing or persistent source write',
  'coalesces a burst, never labels the first 24 as the countrywide total, expires from first receipt',
  'real 24/48 LIST and direct last, previous, next cover every admitted row once',

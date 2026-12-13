@@ -25,6 +25,20 @@ for (const market of ['uae','korea','europe']) {
     assert.deepEqual(calls, Array(3).fill([git,args,options]));
   });
 
+  test(market + ' permits the extra generation of history only on the reviewed successor', async () => {
+    const revision = 'e0f2adac391f7ef09c0fb468a051154cfaf75671';
+    const exact = args.with(7,'--depth=15').with(9,revision);
+    let calls = 0;
+    const run = runtimeCheckoutExecutor(market, async () => {
+      if (++calls !== 2) throw failure();
+      return 'ok';
+    }, async () => {});
+    assert.equal(await run(git,exact,options),'ok');
+    assert.equal(calls,2);
+    await assert.rejects(run(git,exact.with(7,'--depth=16'),options),/private command detail/);
+    assert.equal(calls,3);
+  });
+
   test(market + ' stops after two retries, returning one safe diagnostic', async () => {
     let count = 0;
     const run = runtimeCheckoutExecutor(market, async () => {

@@ -8,11 +8,8 @@ import {JAPAN_DRIVE_COMPLETE_MODE,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,
   isJapanDriveCompleteProfile,japanDriveCompleteReleaseBindingReady,
   verifyJapanDriveCompletePricingProjection} from './japan-drive-complete-code-scope.mjs';
 
-import {JAPAN_NATIONAL_MODE,JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
-  JAPAN_NATIONAL_CODE_PATHS,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
-  JAPAN_NATIONAL_PRICING_DIFF,JAPAN_NATIONAL_PRICING_FILES,
-  isJapanNationalProfile,japanNationalReleaseBindingReady,
-  verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
+import * as initialNational from './japan-national-initial-scope.mjs';
+import * as currentNational from './japan-national-code-scope.mjs';
 import {CATALOG_IDENTITY_MODE,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,
   CATALOG_IDENTITY_CODE_PATHS,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,
   CATALOG_IDENTITY_PRICING_DIFF,CATALOG_IDENTITY_PRICING_FILES,
@@ -53,16 +50,19 @@ const identity = {
   pricingDiff:CATALOG_IDENTITY_PRICING_DIFF,pricingFiles:CATALOG_IDENTITY_PRICING_FILES,
   verify:verifyCatalogIdentityPricingProjection,
 };
-const national = {
-  ready:() => identity.ready() && JAPAN_NATIONAL_MODE === 'japan-national-drive' && japanNationalReleaseBindingReady()
-    && JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime === identity.proof.runtimeSha
-    && identity.matches(JAPAN_NATIONAL_RETAINED_SERVING_PLAN),
-  matches:isJapanNationalProfile,proof:JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
-  files:JAPAN_NATIONAL_CODE_PATHS,retained:JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
-  pricingDiff:JAPAN_NATIONAL_PRICING_DIFF,pricingFiles:JAPAN_NATIONAL_PRICING_FILES,
-  verify:verifyJapanNationalPricingProjection,
-};
-const profile = sha => [national,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const nationalEntry = (source,parent) => ({
+  ready:() => parent.ready() && source.JAPAN_NATIONAL_MODE === 'japan-national-drive' && source.japanNationalReleaseBindingReady()
+    && source.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime === parent.proof.runtimeSha
+    && parent.matches(source.JAPAN_NATIONAL_RETAINED_SERVING_PLAN),
+  matches:source.isJapanNationalProfile,proof:source.JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
+  files:source.JAPAN_NATIONAL_CODE_PATHS,retained:source.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
+  pricingDiff:source.JAPAN_NATIONAL_PRICING_DIFF,pricingFiles:source.JAPAN_NATIONAL_PRICING_FILES,
+  verify:source.verifyJapanNationalPricingProjection,
+});
+const initial = nationalEntry(initialNational,identity);
+const national = nationalEntry(currentNational,initial);
+const profile = sha => [national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -103,10 +103,8 @@ export function selectManagementPreparationPlan(plan,servingPlan,observedRuntime
   const candidate = managementPreparationPlan(plan,servingPlan);
   if (candidate === plan) return plan;
   if (candidate.runtimeSha === observedRuntimeSha) return candidate;
-  if (profile(candidate.runtimeSha) === national && observedRuntimeSha === identity.proof.runtimeSha)
-    return managementPreparationPlan(plan,national.retained);
-  if (profile(candidate.runtimeSha) === identity && observedRuntimeSha === knowledge.proof.runtimeSha)
-    return managementPreparationPlan(plan,identity.retained);
+  const retained = retainedProducer(profile(candidate.runtimeSha));
+  if (retained && observedRuntimeSha === retained.runtimeSha) return managementPreparationPlan(plan,retained);
   return plan;
 }
 
@@ -130,8 +128,8 @@ export async function checkoutManagementPreparation({git,runnerTemp,plan,serving
   const preparationPlan = managementPreparationPlan(plan,servingPlan);
   if (preparationPlan === plan) return null;
   const plans = [preparationPlan];
-  if (profile(preparationPlan.runtimeSha) === national) plans.push(managementPreparationPlan(plan,national.retained));
-  if (profile(preparationPlan.runtimeSha) === identity) plans.push(managementPreparationPlan(plan,identity.retained));
+  const retained = retainedProducer(profile(preparationPlan.runtimeSha));
+  if (retained) plans.push(managementPreparationPlan(plan,retained));
   const directories = [];
   for (const candidate of plans) {
     await verifyManagementPreparationSource({git,plan:candidate});
@@ -146,15 +144,17 @@ export async function checkoutManagementPreparation({git,runnerTemp,plan,serving
 }
 
 const acceptedProducer = (reference,historicalSha) => {
-  const entry = profile(reference?.runtimeSha);
+  const entry = profile(reference?.runtimeSha), parent = retainedProducer(entry);
   return Boolean(entry) && (reference.pricingRuntimeSha === historicalSha
     || reference.pricingRuntimeSha === entry.proof.runtimeSha
-    || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
-    || entry === identity && reference.pricingRuntimeSha === knowledge.proof.runtimeSha);
+    || parent !== null && reference.pricingRuntimeSha === parent.runtimeSha
+    // The first national image may still carry its accepted chassis-priced
+    // generation at the time of the next code-only release.
+    || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha);
 };
 
 /** A data-only update on the new image may inherit an unchanged historical
- * generation or one made by its direct parent. It never changes images. */
+ * generation or its exact reviewed producer. It never changes images. */
 export function chinaPreparationReferenceCompatible(reference,plan) {
   if (!isManagementPreparationPlan(plan)) return !plan?.preparationBinding && reference?.pricingRuntimeSha === plan?.runtimeSha;
   return reference?.runtimeSha === plan.runtimeSha && acceptedProducer(reference,plan.preparationBinding.historicalRuntimeSha);

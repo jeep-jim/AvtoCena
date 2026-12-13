@@ -1,3 +1,4 @@
+import * as initialDrive from './japan-national-initial-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_CODE_PATHS} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_CODE_PATHS} from './catalog-identity-code-scope.mjs';
 import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_CODE_PATHS} from './japan-drive-complete-code-scope.mjs';
@@ -343,9 +344,10 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
         ...(isJapanNationalProfile(plan)?JAPAN_NATIONAL_CODE_PATHS:[]),
-        ...(isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)?CATALOG_IDENTITY_CODE_PATHS:[]),
-        ...(isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)?JAPAN_DRIVE_COMPLETE_CODE_PATHS:[]),
-        ...(isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)||isJapanDriveSpeedProfile(plan)?JAPAN_DRIVE_SPEED_CODE_PATHS:[]),
+        ...(isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)?initialDrive.JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)?CATALOG_IDENTITY_CODE_PATHS:[]),
+        ...(isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)?JAPAN_DRIVE_COMPLETE_CODE_PATHS:[]),
+        ...(isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)||isJapanDriveSpeedProfile(plan)?JAPAN_DRIVE_SPEED_CODE_PATHS:[]),
         ...(isJapanDriveSpeedProfile(plan)||isCatalogAwdProfile(plan)?CATALOG_AWD_CODE_PATHS:[]),
         ...(isCatalogBrandModelProfile(plan)?[...CATALOG_RAIL_CODE_PATHS,...CATALOG_BRAND_MODEL_CODE_PATHS]:[]),
         ...(isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS:[]),

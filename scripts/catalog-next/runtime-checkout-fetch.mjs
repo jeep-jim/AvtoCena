@@ -6,7 +6,9 @@ const delays = [1000, 3000];
 
 function pinnedFetch(file, args, options) {
   return file === '/usr/bin/git' && Array.isArray(args) && args.length === 10 && prefix.every((value, i) => args[i] === value)
-    && typeof args[7] === 'string' && /^--depth=(?:[2-9]|1[0-4])$/.test(args[7]) && args[8] === origin
+    && typeof args[7] === 'string' && (/^--depth=(?:[2-9]|1[0-4])$/.test(args[7])
+      || args[7] === '--depth=15' && args[9] === 'e0f2adac391f7ef09c0fb468a051154cfaf75671')
+    && args[8] === origin
     && typeof args[9] === 'string' && /^[a-f0-9]{40}$/.test(args[9]) && args[9] !== '0'.repeat(40)
     && typeof options?.cwd === 'string' && options.cwd.startsWith('/')
     && Object.keys(options).sort().join(',') === 'cwd,env,maxBuffer,timeout'

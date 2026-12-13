@@ -1,5 +1,6 @@
+import * as initialNational from './japan-national-initial-scope.mjs';
 import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
-import {isJapanNationalProfile,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,JAPAN_NATIONAL_EXACT_SOURCE_PROOF,japanNationalBindingReady,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
+import {isJapanNationalProfile,JAPAN_NATIONAL_EXACT_SOURCE_PROOF,japanNationalBindingReady,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,catalogIdentityBindingReady,verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation,verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN,JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF,japanDriveCompleteBindingReady,verifyJapanDriveCompletePricingProjection} from './japan-drive-complete-code-scope.mjs';
@@ -43,7 +44,7 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readEuropePlans(root) {
   const [plan,publishedServingCodePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const nationalDriveSuccessor=isJapanNationalProfile(publishedServingCodePlan);
+  const nationalDriveSuccessor=isJapanNationalProfile(publishedServingCodePlan)||initialNational.isJapanNationalProfile(publishedServingCodePlan);
   const identityTitleSuccessor=isCatalogIdentityProfile(publishedServingCodePlan);
   const driveCompleteSuccessor=isJapanDriveCompleteProfile(publishedServingCodePlan);
   const driveSpeedSuccessor=isJapanDriveSpeedProfile(publishedServingCodePlan);
@@ -54,7 +55,7 @@ export async function readEuropePlans(root) {
   const speedSuccessor=isEuropeModelSearchSpeedProfile(publishedServingCodePlan);
   const searchSuccessor=isEuropeModelSearchProfile(publishedServingCodePlan);
   const successor=nationalDriveSuccessor||identityTitleSuccessor||driveCompleteSuccessor||driveSpeedSuccessor||awdSuccessor||brandModelSuccessor||railSuccessor||recoverySuccessor||speedSuccessor||searchSuccessor||isJapanDrivePageFillEuropeProfile(publishedServingCodePlan);
-  if(successor)unwrapEuropeServingPlan(publishedServingCodePlan);
+  const continuity=successor?unwrapEuropeServingPlan(publishedServingCodePlan):null;
   const codePlan=nationalDriveSuccessor||identityTitleSuccessor||driveCompleteSuccessor||driveSpeedSuccessor||awdSuccessor||brandModelSuccessor||railSuccessor||recoverySuccessor?CATALOG_RECOVERY_EUROPE_SERVING_PLAN:speedSuccessor?EUROPE_MODEL_SEARCH_SPEED_EUROPE_SERVING_PLAN:searchSuccessor?EUROPE_MODEL_SEARCH_EUROPE_SERVING_PLAN:successor?JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_SERVING_PLAN:publishedServingCodePlan;
   need(plan?.version === 1 && plan.market === 'europe' && plan.minimumYear === null && plan.intervalHours === 48
     && isEuropeLocalProfile(codePlan) && plan.runtimeSha === codePlan.runtimeSha && plan.runtimeTree === codePlan.runtimeTree
@@ -64,7 +65,7 @@ export async function readEuropePlans(root) {
   // Europe starts with this exact reviewed runtime. Previous unrelated market
   // profiles are neither source authority nor compatible Europe readers.
   return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:nationalDriveSuccessor
-    ?[plan.runtimeSha,CATALOG_RECOVERY_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_RAIL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_AWD_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_SPEED_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_IDENTITY_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_NATIONAL_RETAINED_SERVING_PLAN.runtimeSha,publishedServingCodePlan.runtimeSha]
+    ?continuity.europeServingPlans.map(entry=>entry.runtimeSha)
     :identityTitleSuccessor
     ?[plan.runtimeSha,CATALOG_RECOVERY_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_RAIL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_AWD_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_SPEED_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_IDENTITY_RETAINED_SERVING_PLAN.runtimeSha,publishedServingCodePlan.runtimeSha]
     :driveCompleteSuccessor
@@ -87,8 +88,12 @@ export async function readEuropePlans(root) {
 }
 
 export function europeServingObservationParameters(runtimeShas) {
-  if(Array.isArray(runtimeShas)&&runtimeShas.length===10&&runtimeShas[9]===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
-    need(japanNationalBindingReady()&&runtimeShas[8]===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===11&&runtimeShas[10]===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
+    need(japanNationalBindingReady()&&runtimeShas[9]===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    europeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===10&&runtimeShas[9]===initialNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
+    need(initialNational.japanNationalBindingReady()&&runtimeShas[8]===initialNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
     europeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
   }
   if(Array.isArray(runtimeShas)&&runtimeShas.length===9&&runtimeShas[8]===CATALOG_IDENTITY_EXACT_SOURCE_PROOF.runtimeSha){
@@ -175,8 +180,12 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
   }
   if(isJapanNationalProfile(servingCodePlan)){
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      '--depth=14','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+      '--depth=15','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await verifyJapanNationalPricingProjection({git,plan:servingCodePlan});
+  } else if(initialNational.isJapanNationalProfile(servingCodePlan)){
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=14','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+    await initialNational.verifyJapanNationalPricingProjection({git,plan:servingCodePlan});
   } else if(isCatalogIdentityProfile(servingCodePlan)){
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
       '--depth=13','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);

@@ -1,3 +1,4 @@
+import * as initialNational from '../scripts/catalog-next/japan-national-initial-scope.mjs';
 import {isJapanNationalProfile} from '../scripts/catalog-next/japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile} from '../scripts/catalog-next/catalog-identity-code-scope.mjs';
 import {checkoutManagementPreparation} from '../scripts/catalog-next/management-preparation-runtime.mjs';
@@ -163,7 +164,7 @@ async function shallowCheckout(t,market,depthOverride){
     await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
   };
   const context={fs,path,execute,
-  checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,isJapanNationalProfile,isCatalogIdentityProfile,isJapanDriveCompleteProfile,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
+  checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,initialNational,isJapanNationalProfile,isCatalogIdentityProfile,isJapanDriveCompleteProfile,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
     isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
     verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,
     verifyEuropeModelSearchPricingProjection:verifyPublished,

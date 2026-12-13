@@ -1,6 +1,8 @@
 """Run the host's actual candidate environment checks with in-memory China manifests."""
+import base64
 import copy
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -11,17 +13,20 @@ host = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(host)
 HISTORICAL = '64c6338e0db23c8999096bceefbf113c0136fe15'
 IDENTITY = host.CATALOG_IDENTITY_RUNTIME
+INITIAL = host.JAPAN_NATIONAL_INITIAL_RUNTIME
 NATIONAL = host.JAPAN_NATIONAL_RUNTIME
 # Reproduce in detached checkouts with node scripts/catalog-calculation-version.mjs
 VERSIONS = {
     HISTORICAL: 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     IDENTITY: '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
-    NATIONAL: '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
+    INITIAL: '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
+    NATIONAL: '612e00c4d649f26813d23116886f294213192a4f919977a73d496a17a799745c',
 }
 
 
 def fixture(old=HISTORICAL, new=NATIONAL):
-    proof = host.JAPAN_NATIONAL_EXACT_SOURCE_PROOF if new == NATIONAL else host.CATALOG_IDENTITY_EXACT_SOURCE_PROOF
+    proof = {NATIONAL: host.JAPAN_NATIONAL_EXACT_SOURCE_PROOF, INITIAL: host.JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF,
+             IDENTITY: host.CATALOG_IDENTITY_EXACT_SOURCE_PROOF}[new]
     previous = {'runtimeSha': new, 'imageId': 'sha256:' + '4' * 64,
                 'pricingRuntimeSha': old, 'generationId': 'gen_china_1001_1'}
     plan = {**previous, 'mode': 'generation-update', 'market': 'china', 'retainedRuntime': new,
@@ -42,7 +47,8 @@ def fixture(old=HISTORICAL, new=NATIONAL):
 class ChinaProducerTests(unittest.TestCase):
     def test_verified_adoption_only_changes_candidate_producer_and_build(self):
         self.assertEqual(host.CHINA_PRODUCER_VERSIONS, VERSIONS)
-        for old, new in ((HISTORICAL, IDENTITY), (HISTORICAL, NATIONAL), (IDENTITY, NATIONAL)):
+        for old, new in ((HISTORICAL, IDENTITY), (HISTORICAL, INITIAL), (IDENTITY, INITIAL),
+                         (HISTORICAL, NATIONAL), (IDENTITY, NATIONAL), (INITIAL, NATIONAL)):
             with self.subTest(old=old, new=new):
                 args = fixture(old, new)
                 before = copy.deepcopy(args)
@@ -53,7 +59,7 @@ class ChinaProducerTests(unittest.TestCase):
                     'AVTOCENA_BUILD_CALCULATION_VERSION': VERSIONS[new]})
 
     def test_subsequent_daily_keeps_strict_equality(self):
-        for new in (IDENTITY, NATIONAL):
+        for new in (IDENTITY, INITIAL, NATIONAL):
             args = fixture(new, new)
             self.assertEqual(host.china_generation_environment(*args), args[-1])
             for index, field in ((2, 'calculationVersion'), (3, 'calculationVersion'), (4, 'AVTOCENA_BUILD_CALCULATION_VERSION')):
@@ -61,6 +67,70 @@ class ChinaProducerTests(unittest.TestCase):
                 broken[index][field] = 'f' * 64
                 with self.assertRaisesRegex(host.ReleaseError, 'data_only_calculation_version'):
                     host.china_generation_environment(*broken)
+
+    def test_code_only_successor_preserves_mounted_producer_and_original_image_comparison(self):
+        image = json.loads((Path(__file__).resolve().parents[1] /
+                            '.github/operations/catalog-next/china-code-serving-plan.json').read_text())
+        self.assertEqual(image['retainedRuntime'], INITIAL)
+        self.assertEqual(image['runtimeSha'], NATIONAL)
+        self.assertEqual(image['pricingRuntimeSha'], HISTORICAL)
+        for producer in (HISTORICAL, IDENTITY, INITIAL):
+            with self.subTest(producer=producer):
+                _, previous, mounted, _, env = fixture(producer, INITIAL)
+                previous['imageId'] = host.JAPAN_NATIONAL_RETAINED_IMAGE
+                mounted['queryIndex']['binding']['encyclopediaSha256'] = (
+                    '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c')
+                plan = {**image, 'mode': 'code-update', 'generationId': previous['generationId'],
+                        'pricingRuntimeSha': producer}
+                self.assertTrue(host.china_code_image_pricing_matches(plan, image, previous))
+                self.assertEqual(host.china_generation_environment(plan, previous, mounted, mounted, env), env)
+                for change in ({'runtimeSha': IDENTITY}, {'imageId': host.JAPAN_NATIONAL_INITIAL_RETAINED_IMAGE},
+                               {'pricingRuntimeSha': NATIONAL}):
+                    bad = {**previous, **change}
+                    self.assertFalse(host.china_code_image_pricing_matches(plan, image, bad))
+                    with self.assertRaises(host.ReleaseError):
+                        host.china_generation_environment(plan, bad, mounted, mounted, env)
+                for change in ({'runtimeTree': 'f' * 40}, {'pricingRuntimeSha': NATIONAL}, {'runtimeFiles': []}):
+                    self.assertFalse(host.china_code_image_pricing_matches(plan, {**image, **change}, previous))
+                for key in ('calculationVersion', 'encyclopediaSha256', 'pricingReceiptSha256'):
+                    forged = copy.deepcopy(mounted)
+                    forged['queryIndex']['binding'][key] = 'e' * 64
+                    with self.assertRaises(host.ReleaseError):
+                        host.china_generation_environment(plan, previous, forged, forged, env)
+
+    def test_initial_accepted_receipt_remains_valid_only_for_its_own_parent(self):
+        accepted = host.JAPAN_NATIONAL_PARENT_ACCEPTANCE
+        shared = {'pricingRuntimeSha': IDENTITY, 'imageId': accepted['imageId'],
+                  'generationId': accepted['acceptedGenerationId'],
+                  'generationManifestSha256': accepted['generationManifestSha256'],
+                  'sourceDescriptorSha256': 'b' * 64, 'sourceCursor': 123, 'sourceObservedAt': '2026-12-12T20:00:00Z'}
+        reference = {**shared, 'market': 'china', 'runtimeSha': INITIAL, 'receiptSha256': 'a' * 64}
+        receipt = {**shared, 'version': 1, 'kind': 'china-host-acceptance-v1', 'nonce': '1' * 32,
+                   'privateGenerationReceiptSha256': reference['receiptSha256'], 'acceptedAt': '2026-12-12T22:00:00Z',
+                   'release': INITIAL, 'transition': 'code-update', 'codeScope': host.EUROPE_LOCAL_CODE_SCOPE,
+                   'acceptancePolicy': host.EUROPE_LOCAL_TIMING_POLICY, 'retainedRuntimeSha': IDENTITY,
+                   'retainedImageId': host.JAPAN_NATIONAL_INITIAL_RETAINED_IMAGE}
+        for market in ('europe', 'georgia', 'green', 'uae', 'korea'):
+            key = 'europeTarget' if market == 'europe' else 'preserved' + market.title() + 'Target'
+            receipt[key] = {'generationId': 'gen_' + market + '_123_1', 'manifestSha256': 'c' * 64}
+        def attach(value):
+            raw = host.json_bytes(value)
+            reference['proof'] = {'kind': 'china-accepted-proof-v1', 'hostReceiptBase64': base64.b64encode(raw).decode(),
+                                  'hostReceiptSha256': host.sha(raw)}
+            return raw
+        raw = attach(receipt)
+        self.assertEqual(host.accepted_reference_receipt(reference), (receipt, raw))
+        state = {'version': 1, 'kind': 'china-accepted-state-v1', 'market': 'china', 'revision': 1,
+                 'pending': None, 'current': reference, 'commit': {k: receipt[k] for k in ('nonce', 'acceptedAt')}}
+        plan = {**shared, 'mode': 'code-update', 'runtimeSha': NATIONAL, 'retainedRuntime': INITIAL,
+                'nonce': '2' * 32, 'imageId': 'sha256:' + '9' * 64, 'previousAcceptedETag': '"etag"',
+                'previousAcceptedState': state, 'previousAcceptedStateSha256': host.canonical_sha(state),
+                'privateGenerationReceiptSha256': reference['receiptSha256']}
+        self.assertEqual(host.accepted_predecessor(plan), (reference, receipt, raw))
+        for change in ({'retainedRuntimeSha': INITIAL}, {'retainedImageId': accepted['imageId']}):
+            attach({**receipt, **change})
+            with self.assertRaisesRegex(host.ReleaseError, 'europe_code_receipt'):
+                host.accepted_reference_receipt(reference)
 
     def test_wrong_scope_plan_predecessor_or_runtime_rejected(self):
         for index, changes in enumerate((

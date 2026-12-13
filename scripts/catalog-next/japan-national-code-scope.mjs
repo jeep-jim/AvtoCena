@@ -1,17 +1,13 @@
-import {CATALOG_IDENTITY_FIXTURE_SOURCE_HASHES as CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES} from './catalog-identity-binding.mjs';
 import {createHash} from 'node:crypto';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_TIMING_POLICY} from './europe-local-code-scope.mjs';
-import {isCatalogIdentityProfile,catalogIdentityReleaseBindingReady,CATALOG_IDENTITY_EXACT_SOURCE_PROOF,CATALOG_IDENTITY_RETAINED_SERVING_PLAN,
-  CATALOG_IDENTITY_REVIEWED_FILES,CATALOG_IDENTITY_PRICING_ORIGINALS,
-  verifyCatalogIdentityReviewedSource,verifyCatalogIdentityPricingProjection,catalogIdentityPricingProofPassed}
-  from './catalog-identity-code-scope.mjs';
+import * as initial from './japan-national-initial-scope.mjs';
 import {JAPAN_NATIONAL_EXACT_SOURCE_PROOF,JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_RETAINED_RUNTIME,
   JAPAN_NATIONAL_RELEASE_READY,JAPAN_NATIONAL_RETAINED_IMAGE,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
   JAPAN_NATIONAL_ALLOWED_PATHS,JAPAN_NATIONAL_REVIEWED_FILES,JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,
   JAPAN_NATIONAL_PRICING_FILES,JAPAN_NATIONAL_PRICING_DIFF,JAPAN_NATIONAL_PROTECTED_SOURCE_ENTRIES,JAPAN_NATIONAL_KNOWLEDGE_WITNESS,JAPAN_NATIONAL_PARENT_ACCEPTANCE,JAPAN_NATIONAL_MODE} from './japan-national-binding.mjs';
 export * from './japan-national-binding.mjs';
-export {CATALOG_IDENTITY_PRICING_ORIGINALS as JAPAN_NATIONAL_PRICING_ORIGINALS} from './catalog-identity-code-scope.mjs';
-export const JAPAN_NATIONAL_PROJECTED_PRICING_PATHS=Object.freeze(["apps/web/lib/encyclopedia/shared-chassis-drive.ts"]);
+export {JAPAN_NATIONAL_PRICING_ORIGINALS} from './japan-national-initial-scope.mjs';
+export const JAPAN_NATIONAL_PROJECTED_PRICING_PATHS=Object.freeze([]);
 
 export const JAPAN_NATIONAL_CODE_PATHS=Object.freeze(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>row.path));
 const hash=raw=>createHash('sha256').update(raw).digest('hex');
@@ -42,14 +38,14 @@ export function japanNationalBindingReady(){
       &&(row.beforeMode===null&&row.beforeSha256===null||row.beforeMode==='100644'&&digest(row.beforeSha256))
       &&row.beforeSha256!==row.afterSha256)
     &&hash(JSON.stringify(rows))===p.manifestSha256
-    &&isCatalogIdentityProfile(retained)&&retained.runtimeSha===p.retainedRuntime
-    &&retained.runtimeSha===CATALOG_IDENTITY_EXACT_SOURCE_PROOF.runtimeSha
-    &&same(rows.filter(row=>row.path.startsWith('apps/web/lib/encyclopedia/')),[{"path":"apps/web/lib/encyclopedia/shared-chassis-drive.ts","beforeMode":"100644","beforeSha256":"9fc9bfa2ec66ea519a2632be70d0dd6acdd87f8f9ea2ddaf5de8def3e096ae03","afterMode":"100644","afterSha256":"f092c023e59e791f7fa916b12ce700a6e112af72a51a9fcae6161ed0bc752242"}])
-    &&same(rows.filter(row=>Object.hasOwn(CATALOG_IDENTITY_PRICING_ORIGINALS,row.path)).map(row=>row.path),
+    &&initial.isJapanNationalProfile(retained)&&retained.runtimeSha===p.retainedRuntime
+    &&retained.runtimeSha===initial.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha
+    &&same(rows.filter(row=>row.path.startsWith('apps/web/lib/encyclopedia/')),[])
+    &&same(rows.filter(row=>Object.hasOwn(initial.JAPAN_NATIONAL_PRICING_ORIGINALS,row.path)).map(row=>row.path),
       [])
     &&same(JAPAN_NATIONAL_PRICING_FILES,[...new Set([...retained.pricingToServingFiles,...JAPAN_NATIONAL_CODE_PATHS])].sort())
-    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/app/api/catalog/japan-drive-status/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-drive-dictionary.ts","apps/web/lib/catalog/japan-awd-delivery.ts","apps/web/lib/catalog/japan-awd-engine.ts","apps/web/lib/catalog/japan-awd-observation.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/japan-awd-tail.ts","apps/web/lib/encyclopedia/shared-chassis-drive.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-catalog-progressive.test.ts","tests/ajes-count-progressive.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-empty-page-validation.test.ts","tests/ajes-japan-only.test.ts","tests/ajes-source-count.test.ts","tests/browser/japan-local-pages.mjs","tests/japan-awd-dictionary-transport.test.ts","tests/japan-awd-observation.test.ts","tests/japan-awd-tail.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-source-power.test.ts"])
-    &&sameRecord(JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,Object.fromEntries(Object.entries(CATALOG_BRAND_MODEL_FIXTURE_SOURCE_HASHES)
+    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-drive-dictionary.ts","apps/web/lib/catalog/japan-awd-engine.ts","apps/web/lib/catalog/japan-awd-facets.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-observation.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/offer-quality.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-progressive.test.ts","tests/ajes-source-count.test.ts","tests/browser/japan-local-pages.mjs","tests/japan-awd-filtered.test.ts","tests/japan-awd-observation.test.ts","tests/japan-sanctions-visible-pricing.test.ts","tests/uae-local-reader.test.ts"])
+    &&sameRecord(JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,Object.fromEntries(Object.entries(initial.JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES)
       .map(([file,before])=>[file,rows.find(row=>row.path===file)?.afterSha256??before])))
     &&digest(JAPAN_NATIONAL_PRICING_DIFF);
 }
@@ -64,11 +60,11 @@ export function isJapanNationalProfile(plan){
     &&same([...plan.runtimeFiles].sort(),JAPAN_NATIONAL_CODE_PATHS);
 }
 export function japanNationalReleaseBindingReady(){
-  return japanNationalBindingReady()&&JAPAN_NATIONAL_RELEASE_READY===true&&catalogIdentityReleaseBindingReady()
+  return japanNationalBindingReady()&&JAPAN_NATIONAL_RELEASE_READY===true&&initial.japanNationalReleaseBindingReady()
     &&object(JAPAN_NATIONAL_PARENT_ACCEPTANCE)
     &&JAPAN_NATIONAL_PARENT_ACCEPTANCE.runtimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
     &&JAPAN_NATIONAL_PARENT_ACCEPTANCE.imageId===JAPAN_NATIONAL_RETAINED_IMAGE
-    &&JAPAN_NATIONAL_PARENT_ACCEPTANCE.reportSha256==='032323f7d834aeaa95c36359f65cd8e1fd4f0cbf8ee3646007b59969446aaf6c'
+    &&JAPAN_NATIONAL_PARENT_ACCEPTANCE.reportSha256==='724ff5d18f44be10052576bd1ec5bbcbca0b25aa1cdcdf0a60f12592aa96e2d1'
     &&JAPAN_NATIONAL_KNOWLEDGE_WITNESS?.passed===true
     &&JAPAN_NATIONAL_KNOWLEDGE_WITNESS.runtimeSha===JAPAN_NATIONAL_RUNTIME
     &&digest(JAPAN_NATIONAL_KNOWLEDGE_WITNESS.reportSha256)
@@ -84,7 +80,7 @@ export function japanNationalReceipt(receipt){
     &&receipt.retainedImageId===JAPAN_NATIONAL_RETAINED_IMAGE;
 }
 // The reviewed image's comparison starts at the historical pricing checkout.
-// An accepted generation prepared on its direct parent keeps that parent's
+// A generation carried through the audited Japan release keeps its
 // actual producer across the code-only move. The caller authenticates the
 // complete host receipt and requires identical generation and source bytes.
 export function japanNationalCodeProducerPassed(plan,current){
@@ -97,13 +93,13 @@ export function japanNationalCodeProducerPassed(plan,current){
   // An already accepted release can only take the no-op path. The caller
   // checks its exact image and never constructs a new candidate in this case.
   if(current.runtimeSha===JAPAN_NATIONAL_RUNTIME)
-    return [retained.pricingRuntimeSha,JAPAN_NATIONAL_RETAINED_RUNTIME,JAPAN_NATIONAL_RUNTIME].includes(current.pricingRuntimeSha);
+    return [retained.pricingRuntimeSha,initial.JAPAN_NATIONAL_RETAINED_RUNTIME,JAPAN_NATIONAL_RETAINED_RUNTIME,JAPAN_NATIONAL_RUNTIME].includes(current.pricingRuntimeSha);
   return japanNationalAcceptedParent(current);
 }
 function japanNationalAcceptedParent(current){
   return current?.runtimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
     &&current.imageId===JAPAN_NATIONAL_RETAINED_IMAGE
-    &&[JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeSha,JAPAN_NATIONAL_RETAINED_RUNTIME].includes(current.pricingRuntimeSha)
+    &&[JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeSha,initial.JAPAN_NATIONAL_RETAINED_RUNTIME,JAPAN_NATIONAL_RETAINED_RUNTIME].includes(current.pricingRuntimeSha)
     &&current.proof?.kind==='china-accepted-proof-v1';
 }
 export function checkedJapanNationalAcceptedPredecessor(current){
@@ -121,14 +117,14 @@ export async function verifyJapanNationalReviewedSource({git,plan}){
   const changed=String(await git(['diff','--name-only','-z','--no-renames',plan.retainedRuntime,plan.runtimeSha])).split('\0').filter(Boolean).sort();
   need(same(changed,JAPAN_NATIONAL_CODE_PATHS),'reviewed_files');
   need(hash(await git(['diff','--binary','--full-index','--no-ext-diff','--no-renames',plan.retainedRuntime,plan.runtimeSha]))===plan.runtimeDiffSha256,'reviewed_diff');
-  await verifyCatalogIdentityReviewedSource({git,plan:JAPAN_NATIONAL_RETAINED_SERVING_PLAN});
+  await initial.verifyJapanNationalReviewedSource({git,plan:JAPAN_NATIONAL_RETAINED_SERVING_PLAN});
   for(const row of JAPAN_NATIONAL_REVIEWED_FILES)for(const [prefix,ref] of [['before',plan.retainedRuntime],['after',plan.runtimeSha]]){
     const entry=String(await git(['ls-tree','-z',ref,'--',':(literal)'+row.path]));
     if(row[prefix+'Sha256']===null)need(entry===''&&row[prefix+'Mode']===null,'absent_file');
     else need(entry.startsWith(row[prefix+'Mode']+' blob ')&&entry.endsWith('\t'+row.path+'\0')&&entry.split('\0').length===2
       &&hash(await git(['show',ref+':'+row.path]))===row[prefix+'Sha256'],'reviewed_bytes');
   }
-  for(const row of CATALOG_IDENTITY_REVIEWED_FILES.filter(row=>!JAPAN_NATIONAL_CODE_PATHS.includes(row.path))){
+  for(const row of initial.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>!JAPAN_NATIONAL_CODE_PATHS.includes(row.path))){
     const entry=String(await git(['ls-tree','-z',plan.runtimeSha,'--',':(literal)'+row.path]));
     if(row.afterSha256===null)need(entry==='','retained_absent_file');
     else need(entry.startsWith(row.afterMode+' blob ')&&entry.endsWith('\t'+row.path+'\0')&&entry.split('\0').length===2
@@ -139,7 +135,7 @@ export async function verifyJapanNationalReviewedSource({git,plan}){
 export async function verifyJapanNationalProtectedPricingBytes({git,plan}){
   need(isJapanNationalProfile(plan),'reviewed_release');
   // Keep the original pricing lineage and bind every byte of the projected drive reader.
-  for(const file of Object.keys(CATALOG_IDENTITY_PRICING_ORIGINALS)){
+  for(const file of Object.keys(initial.JAPAN_NATIONAL_PRICING_ORIGINALS)){
     const before=hash(await git(['show',plan.retainedRuntime+':'+file]));
     const after=hash(await git(['show',plan.runtimeSha+':'+file]));
     need(before===after,'pricing_bytes');
@@ -154,10 +150,10 @@ export function japanNationalKnowledgeWitnessPassed(value,plan){
     &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
     &&value.reviewedManifestSha256===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
     &&value.passed===true&&digest(value.reportSha256)
-    &&Number.isSafeInteger(value.cases)&&value.cases===143
+    &&Number.isSafeInteger(value.cases)&&value.cases===169
     &&sameRecord(value.sourceHashes,Object.fromEntries(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])))
-    &&Array.isArray(value.testFiles)&&value.testFiles.length===22&&new Set(value.testFiles).size===22
-    &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===27
+    &&Array.isArray(value.testFiles)&&value.testFiles.length===26&&new Set(value.testFiles).size===26
+    &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===31
     &&Object.values(value.testInputHashes).every(digest)&&value.testFiles.every(file=>Object.hasOwn(value.testInputHashes,file))
     &&object(value.producerHashes)&&Object.keys(value.producerHashes).sort().join(',')==='scripts/catalog-next/japan-national-runtime-evidence.mjs,scripts/catalog-next/knowledge-test-reporter.mjs'
     &&Object.values(value.producerHashes).every(digest);
@@ -175,7 +171,7 @@ export async function verifyJapanNationalPreservedData({git,plan}){
 
 export async function verifyJapanNationalPricingProjection({git,plan}){
   await verifyJapanNationalReviewedSource({git,plan});
-  const retainedPricingProjection=await verifyCatalogIdentityPricingProjection({git,plan:JAPAN_NATIONAL_RETAINED_SERVING_PLAN});
+  const retainedPricingProjection=await initial.verifyJapanNationalPricingProjection({git,plan:JAPAN_NATIONAL_RETAINED_SERVING_PLAN});
   await verifyJapanNationalProtectedPricingBytes({git,plan});
   await verifyJapanNationalPreservedData({git,plan});
   // The pin comes from the actual native test producer, replayed by the builder
@@ -183,8 +179,8 @@ export async function verifyJapanNationalPricingProjection({git,plan}){
   need(japanNationalKnowledgeWitnessPassed(JAPAN_NATIONAL_KNOWLEDGE_WITNESS,plan),'knowledge_evidence_unbound');
   return Object.freeze({version:1,kind:'japan-national-drive-pricing-v1',retainedRuntime:plan.retainedRuntime,
     runtimeSha:plan.runtimeSha,reviewedManifestSha256:JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256,
-    originalPricingFiles:CATALOG_IDENTITY_PRICING_ORIGINALS,retainedPricingProjection,
-    retainedSourceManifestSha256:CATALOG_IDENTITY_EXACT_SOURCE_PROOF.manifestSha256,
+    originalPricingFiles:initial.JAPAN_NATIONAL_PRICING_ORIGINALS,retainedPricingProjection,
+    retainedSourceManifestSha256:initial.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256,
     retainedPricingProofPreserved:true,pricingEngineBytesPreserved:true,formulasUnchanged:true,
     engineConfigBytesPreserved:true,sourceGenerationBytesPreserved:true,retainedChassisCorpusBytesPreserved:true,
     chassisReaderProjection:JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>JAPAN_NATIONAL_PROJECTED_PRICING_PATHS.includes(row.path)),
@@ -198,7 +194,7 @@ export function japanNationalPricingProofPassed(proof,plan){
   const retainedProof={version:1,kind:'china-serving-pricing-compatibility-v1',runtimeSha:retained.runtimeSha,runtimeTree:retained.runtimeTree,
     pricingRuntimeSha:retained.pricingRuntimeSha,pricingRuntimeTree:retained.pricingRuntimeTree,
     pricingToServingDiffSha256:retained.pricingToServingDiffSha256,pricingToServingFiles:retained.pricingToServingFiles,
-    retainedPricingToServingDiffSha256:CATALOG_IDENTITY_RETAINED_SERVING_PLAN.pricingToServingDiffSha256,
+    retainedPricingToServingDiffSha256:initial.JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingToServingDiffSha256,
     protectedPricingPathsUnchanged:false,otherProtectedPricingPathsUnchanged:true,europeLocalPricingProjection:previous};
   return japanNationalIdentity(plan)&&proof?.version===1&&proof.kind==='china-serving-pricing-compatibility-v1'
     &&proof.pricingToServingDiffSha256===JAPAN_NATIONAL_PRICING_DIFF
@@ -206,9 +202,9 @@ export function japanNationalPricingProofPassed(proof,plan){
     &&p?.version===1&&p.kind==='japan-national-drive-pricing-v1'
     &&p.runtimeSha===plan.runtimeSha&&p.retainedRuntime===retained.runtimeSha
     &&p.reviewedManifestSha256===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
-    &&p.retainedSourceManifestSha256===CATALOG_IDENTITY_EXACT_SOURCE_PROOF.manifestSha256
-    &&sameRecord(p.originalPricingFiles,CATALOG_IDENTITY_PRICING_ORIGINALS)
-    &&catalogIdentityPricingProofPassed(retainedProof,retained)
+    &&p.retainedSourceManifestSha256===initial.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
+    &&sameRecord(p.originalPricingFiles,initial.JAPAN_NATIONAL_PRICING_ORIGINALS)
+    &&initial.japanNationalPricingProofPassed(retainedProof,retained)
     &&['retainedPricingProofPreserved','pricingEngineBytesPreserved','formulasUnchanged',
       'engineConfigBytesPreserved','sourceGenerationBytesPreserved','retainedChassisCorpusBytesPreserved'].every(key=>p[key]===true)
     &&same(p.chassisReaderProjection,JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>JAPAN_NATIONAL_PROJECTED_PRICING_PATHS.includes(row.path)))

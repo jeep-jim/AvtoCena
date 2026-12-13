@@ -34,7 +34,8 @@ CATALOG_AWD_RUNTIME = '79c53e0086323f14052233c9a30d0314c989bcba'
 JAPAN_DRIVE_SPEED_RUNTIME = '058fe09b85a9e2ea60f078796d40e5a74e929731'
 JAPAN_DRIVE_COMPLETE_RUNTIME = 'acb8861739661b24cd4134d060091f9f2ee80191'
 CATALOG_IDENTITY_RUNTIME = 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d'
-JAPAN_NATIONAL_RUNTIME = '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e'
+JAPAN_NATIONAL_INITIAL_RUNTIME = '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e'
+JAPAN_NATIONAL_RUNTIME = 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
@@ -324,13 +325,18 @@ class Session:
             identity_title_successor = drive_complete_successor + (CATALOG_IDENTITY_RUNTIME,)
             catalog_identity = isinstance(CATALOG_IDENTITY_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',CATALOG_IDENTITY_RUNTIME) \
                 and CATALOG_IDENTITY_RUNTIME != '0' * 40 and CATALOG_IDENTITY_RUNTIME not in drive_complete_successor and params['runtimeShas'] == list(identity_title_successor)
-            national_successor = identity_title_successor + (JAPAN_NATIONAL_RUNTIME,)
-            japan_national = (re.fullmatch(r'[a-f0-9]{40}',JAPAN_NATIONAL_RUNTIME) and JAPAN_NATIONAL_RUNTIME not in identity_title_successor
-                              and JAPAN_NATIONAL_RUNTIME != '0'*40 and params['runtimeShas'] == list(national_successor))
+            national_initial = identity_title_successor + (JAPAN_NATIONAL_INITIAL_RUNTIME,)
+            initial_bound = (re.fullmatch(r'[a-f0-9]{40}',JAPAN_NATIONAL_INITIAL_RUNTIME)
+                             and JAPAN_NATIONAL_INITIAL_RUNTIME not in identity_title_successor and JAPAN_NATIONAL_INITIAL_RUNTIME != '0'*40)
+            japan_national_initial = initial_bound and params['runtimeShas'] == list(national_initial)
+            national_successor = national_initial + (JAPAN_NATIONAL_RUNTIME,)
+            japan_national = (initial_bound and re.fullmatch(r'[a-f0-9]{40}',JAPAN_NATIONAL_RUNTIME)
+                              and JAPAN_NATIONAL_RUNTIME not in national_initial and JAPAN_NATIONAL_RUNTIME != '0'*40
+                              and params['runtimeShas'] == list(national_successor))
             speed_successor = historical + (EUROPE_MODEL_SEARCH_SPEED_RUNTIME,)
             model_search_speed = isinstance(EUROPE_MODEL_SEARCH_SPEED_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',EUROPE_MODEL_SEARCH_SPEED_RUNTIME) \
                 and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
-            allowed = national_successor if japan_national else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            allowed = national_successor if japan_national else national_initial if japan_national_initial else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

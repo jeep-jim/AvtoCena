@@ -310,7 +310,30 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     need(process.argv.length === 3 && ['--checkout', '--verify', '--build', '--run'].includes(process.argv[2]), 'arguments');
     const mode = process.argv[2];
-    if (mode === '--run') await runChinaPhotoCodeEntry();
+    if (mode === '--run') {
+      const accepted=await runChinaPhotoCodeEntry();
+      // One public, read-only storefront check after the deployment has
+      // finished. Its timing and visible state are separate from acceptance.
+      if(accepted?.published===true&&accepted.status==='accepted'
+        &&accepted.acceptedRuntimeSha==='e0f2adac391f7ef09c0fb468a051154cfaf75671'){
+        const started=Date.now();
+        try{
+          const response=await fetch('https://avtocena.com/cars/japan?drive=awd&powerTo=160&hideSanctioned=1&city=Новокузнецк',{
+            credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(90000)});
+          let html='';
+          if(response.ok&&response.headers.get('content-type')?.startsWith('text/html')){
+            for await(const chunk of response.body){
+              if(html.length+chunk.length>3*1024*1024)break;
+              html+=Buffer.from(chunk).toString('utf8');
+            }
+          }
+          const status=html.match(/data-japan-count-status="(partial|pending|exact|incomplete)"/)?.[1]??'unavailable';
+          const cards=Number(html.match(/data-japan-loaded-count="(\d{1,2})"/)?.[1]);
+          log({phase:'japan_awd_power_sanctions_storefront',httpStatus:response.status,status,
+            loaded:Number.isSafeInteger(cards)?cards:null,elapsedMs:Date.now()-started});
+        }catch{log({phase:'japan_awd_power_sanctions_storefront',status:'unavailable',elapsedMs:Date.now()-started});}
+      }
+    }
     else if (mode === '--checkout') {
       await checkoutChinaDailyRuntimes({root: ROOT});
       log({phase: 'photo_exact_sources_checked_out', hostContacted: false});

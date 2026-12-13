@@ -1,3 +1,4 @@
+import * as initial from '../scripts/catalog-next/japan-national-initial-scope.mjs';
 // Synthetic reports below test rejection rules only. They never populate the
 // national Japan AWD, chassis and knowledge witness, which comes from japan-national-runtime-evidence.mjs.
 import test from 'node:test';
@@ -26,11 +27,15 @@ test('japan-national-drive activation binds real native evidence and preserves t
  assert.equal(child.JAPAN_NATIONAL_MODE,'japan-national-drive');
  assert.ok(child.japanNationalBindingReady());assert.ok(child.japanNationalReleaseBindingReady());
  assert.ok(child.isJapanNationalProfile(plan));assert.ok(family.isEuropeLocalProfile(plan));
- assert.equal(plan.retainedRuntime,speed.CATALOG_IDENTITY_RUNTIME);
+ assert.equal(plan.retainedRuntime,initial.JAPAN_NATIONAL_RUNTIME);
+ assert.equal(initial.JAPAN_NATIONAL_RETAINED_RUNTIME,speed.CATALOG_IDENTITY_RUNTIME);
+ assert.ok(initial.japanNationalReleaseBindingReady());
+ assert.ok(initial.japanNationalKnowledgeWitnessPassed(initial.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,child.JAPAN_NATIONAL_RETAINED_SERVING_PLAN));
+ assert.equal(initial.JAPAN_NATIONAL_KNOWLEDGE_WITNESS.cases,143);
  assert.equal(plan.pricingRuntimeSha,child.JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeSha);
  assert.equal(plan.pricingRuntimeTree,child.JAPAN_NATIONAL_RETAINED_SERVING_PLAN.pricingRuntimeTree);
  assert.equal(plan.countAcceptance,undefined);
- assert.equal(child.JAPAN_NATIONAL_KNOWLEDGE_WITNESS.cases,143);
+ assert.equal(child.JAPAN_NATIONAL_KNOWLEDGE_WITNESS.cases,169);
  assert.ok(child.japanNationalKnowledgeWitnessPassed(child.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,plan));
  assert.deepEqual(child.JAPAN_NATIONAL_KNOWLEDGE_WITNESS.sourceHashes,
   Object.fromEntries(child.JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])));
@@ -42,12 +47,17 @@ test('japan-national-drive activation binds real native evidence and preserves t
   expected[row.path]=row.afterSha256;
  }
  assert.deepEqual(child.JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,expected);
- assert.deepEqual(speed.CATALOG_IDENTITY_CODE_PATHS.filter(file=>child.JAPAN_NATIONAL_CODE_PATHS.includes(file)),
+ assert.deepEqual(speed.CATALOG_IDENTITY_CODE_PATHS.filter(file=>initial.JAPAN_NATIONAL_CODE_PATHS.includes(file)),
   ["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/encyclopedia/shared-chassis-drive.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-source-count.test.ts","tests/browser/japan-local-pages.mjs","tests/japan-source-power.test.ts"]);
- assert.deepEqual(family.europeLocalPricingExceptions(plan),["apps/web/lib/encyclopedia/shared-chassis-drive.ts"]);
- assert.deepEqual(child.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>row.path.startsWith('apps/web/lib/encyclopedia/')),[{"path":"apps/web/lib/encyclopedia/shared-chassis-drive.ts","beforeMode":"100644","beforeSha256":"9fc9bfa2ec66ea519a2632be70d0dd6acdd87f8f9ea2ddaf5de8def3e096ae03","afterMode":"100644","afterSha256":"f092c023e59e791f7fa916b12ce700a6e112af72a51a9fcae6161ed0bc752242"}]);
+ assert.deepEqual(family.europeLocalPricingExceptions(child.JAPAN_NATIONAL_RETAINED_SERVING_PLAN),["apps/web/lib/encyclopedia/shared-chassis-drive.ts"]);
+ assert.deepEqual(initial.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>row.path.startsWith('apps/web/lib/encyclopedia/')),[{"path":"apps/web/lib/encyclopedia/shared-chassis-drive.ts","beforeMode":"100644","beforeSha256":"9fc9bfa2ec66ea519a2632be70d0dd6acdd87f8f9ea2ddaf5de8def3e096ae03","afterMode":"100644","afterSha256":"f092c023e59e791f7fa916b12ce700a6e112af72a51a9fcae6161ed0bc752242"}]);
+ assert.deepEqual(child.JAPAN_NATIONAL_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-drive-dictionary.ts","apps/web/lib/catalog/japan-awd-engine.ts","apps/web/lib/catalog/japan-awd-facets.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-observation.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/offer-quality.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-progressive.test.ts","tests/ajes-source-count.test.ts","tests/browser/japan-local-pages.mjs","tests/japan-awd-filtered.test.ts","tests/japan-awd-observation.test.ts","tests/japan-sanctions-visible-pricing.test.ts","tests/uae-local-reader.test.ts"]);
+ assert.ok(child.JAPAN_NATIONAL_KNOWLEDGE_WITNESS.testFiles.includes('tests/uae-local-reader.test.ts'));
+ assert.deepEqual(family.europeLocalPricingExceptions(plan),[]);
+ assert.deepEqual(family.europeLocalExactSourceProof(child.JAPAN_NATIONAL_RETAINED_SERVING_PLAN),initial.JAPAN_NATIONAL_EXACT_SOURCE_PROOF);
+ assert.deepEqual(child.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>row.path.startsWith('apps/web/lib/encyclopedia/')),[]);
  const history=family.europeLocalServingHistory(plan);
- assert.equal(history.length,10);assert.equal(history.at(-2).runtimeSha,plan.retainedRuntime);
+ assert.equal(history.length,11);assert.equal(history.at(-2).runtimeSha,plan.retainedRuntime);
  assert.deepEqual(history.at(-1),plan);
  assert.deepEqual(family.europeLocalExactSourceProof(plan),exact);
  const current={runtimeSha:plan.retainedRuntime,imageId:child.JAPAN_NATIONAL_RETAINED_IMAGE,
@@ -57,7 +67,7 @@ test('japan-national-drive activation binds real native evidence and preserves t
 });
 
 test('national witness rejects a synthetic pass, omitted source, changed test producer and wrong runtime',{skip:!active},()=>{
- assert.equal(child.japanNationalKnowledgeWitnessPassed({passed:true,cases:143},plan),false);
+ assert.equal(child.japanNationalKnowledgeWitnessPassed({passed:true,cases:169},plan),false);
  for(const alter of [value=>{value.runtimeSha=plan.retainedRuntime;},value=>{value.reportSha256='0'.repeat(64);},
   value=>{delete value.sourceHashes[Object.keys(value.sourceHashes)[0]];},
   value=>{value.producerHashes['scripts/catalog-next/japan-national-runtime-evidence.mjs']='f'.repeat(64);},
@@ -93,7 +103,7 @@ assert m.japan_national_release_binding_ready()
 assert m.japan_national_knowledge_witness_passed(m.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,plan)
 assert m.japan_national_plan(plan)
 transition={**plan,'pricingRuntimeSha':plan['runtimeSha']}
-for prior in (plan['pricingRuntimeSha'],plan['retainedRuntime'],plan['runtimeSha']):
+for prior in (plan['pricingRuntimeSha'],m.CATALOG_IDENTITY_RUNTIME,plan['retainedRuntime'],plan['runtimeSha']):
     reference={'runtimeSha':plan['runtimeSha'],'pricingRuntimeSha':prior}
     assert m.management_preparation_transition(transition,reference)
     assert not m.management_preparation_transition({**transition,'runtimeTree':'0'*40},reference)

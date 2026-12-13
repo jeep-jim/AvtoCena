@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {readGeorgiaCyclePlans} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
 import {runParserMarketCycle,createParserMarketLeaseManager,PARSER_INSTALL_FILES,parserMarketInstallFiles} from '../scripts/catalog-next/parser-market-cycle.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 
@@ -43,7 +45,7 @@ async function fixture(market,work){
     async call(method,params){events.push({operation:'host',method,params});await hooks.host?.(method,params);
      if(method==='observe'){
       assert.ok((params.runtimeShas??[params.runtimeSha]).includes(runtime));
-      return {kind:market+'-host-observation-v1',runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointerSha()};
+      return {version:1,kind:market+'-host-observation-v1',runtimeSha:runtime,pointer:structuredClone(pointer),pointerSha256:pointerSha()};
      }
      if(method==='init'){
       assert.equal(params.market,market);assert.equal(params.runtimeSha,runtime);assert.equal(params.previousPointerSha256,pointerSha());
@@ -207,3 +209,32 @@ for(const market of ['green','georgia']){
   const resumed=await runParserMarketCycle(f.input);assert.equal(resumed.status,'accepted');assert.deepEqual(f.counts(),{prepares:1,restores:1});
  }));
 }
+
+for(const target of ['observe','init','publish'])test('Georgia resumes the same saved generation after the application changes at '+target,async()=>fixture('georgia',async f=>{
+ const {plan,servingRuntimeShas}=await readGeorgiaCyclePlans(fileURLToPath(new URL('../',import.meta.url)));
+ const initial='42ba7db03c0c2be3e508faecc1fd1ede17d2d44e';
+ const successor='e0f2adac391f7ef09c0fb468a051154cfaf75671';
+ const index=servingRuntimeShas.indexOf(successor);
+ assert.ok(index>0);assert.equal(servingRuntimeShas[index-1],initial);
+ const old=await f.seed();f.setRuntime(initial);
+ let prepared=false;
+ f.hooks.host=method=>{if(prepared && method===target) {f.setRuntime(successor);throw Error(target==='publish'?'parser_host_publication_changed':'parser_host_runtime_changed')}};
+ const previous={...f.input,plan,servingRuntimeShas:servingRuntimeShas.slice(0,index),
+   prepareGeneration:async input=>{const result=await f.input.prepareGeneration(input);prepared=true;return result;}};
+ await assert.rejects(runParserMarketCycle(previous),error=>{
+   assert.equal(error.message,target==='publish'?'parser_host_publication_changed':'parser_host_runtime_changed');
+   assert.equal(error.report.leaseReleased,true);assert.equal(error.report.published,false);return true;
+ });
+ const pending=await f.state.read('intent');
+ assert.equal(pending.value.status,'prepared');
+ assert.deepEqual(pending.value.candidate,f.candidate);
+ assert.deepEqual(f.pointer().current,pair(old));
+ f.hooks.host=null;
+ const next={...f.input,plan,servingRuntimeShas,scheduled:true,owner:{...f.input.owner,runId:'102'}};
+ const result=await runParserMarketCycle(next);
+ assert.equal(result.status,'accepted');assert.equal(result.servingRuntimeSha,successor);assert.equal(result.published,true);
+ assert.equal(result.leaseReleased,true);
+ assert.equal((await f.state.read('accepted')).value.publicationNonce,pending.value.nonce);
+ assert.deepEqual(f.pointer().rollback,pair(old));
+ assert.deepEqual(f.counts(),{prepares:1,restores:1});
+}));
