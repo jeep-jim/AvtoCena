@@ -75,7 +75,10 @@ def scenario(case):
   m.socket=types.SimpleNamespace(socket=forbidden,create_connection=forbidden)
   retained_runtime=image_receipt['retainedRuntime']
   m.health=lambda port,runtime:m.need(port==3004 and runtime==retained_runtime,'fixture_health')
-  pricing=image_receipt['pricingRuntimeSha']
+  # CODE149 used the retained generation's producer. The immutable image
+  # comparison still belongs to the older 64c6338e baseline.
+  pricing=retained_runtime
+  assert pricing!=image_receipt['pricingRuntimeSha']=='64c6338e0db23c8999096bceefbf113c0136fe15'
   baseline='32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59'
   def write(p,raw):
    p.write_bytes(raw);p.chmod(0o400)
@@ -191,6 +194,11 @@ def scenario(case):
    def terminal(p=plan,raw=image_receipt_raw,owner=intent):
     return m.validate_terminal_rollback_plan(p,raw,terminal_intent=owner)
    terminal()
+   comparison=image_receipt['pricingRuntimeSha']
+   refused(lambda:terminal({**plan,'pricingRuntimeSha':comparison}),'japan_code149_terminal_history_plan')
+   refused(lambda:terminal(owner={**intent,'candidate':{**candidate,'pricingRuntimeSha':comparison}}),'japan_code149_terminal_history_pricing')
+   altered=copy.deepcopy(plan['previousAcceptedState']);altered['current']['pricingRuntimeSha']=comparison
+   refused(lambda:terminal({**plan,'previousAcceptedState':altered,'previousAcceptedStateSha256':m.canonical_sha(altered)}),'japan_code149_terminal_history_pricing')
    refused(lambda:terminal(owner=None),'japan_code149_terminal_history_owner')
    for alteration in ({'status':'committed'},{'transition':'generation-update'},{'resolution':{'kind':'never_reserved'}}):
     refused(lambda:terminal(owner={**intent,**alteration}),'japan_code149_terminal_history_owner')

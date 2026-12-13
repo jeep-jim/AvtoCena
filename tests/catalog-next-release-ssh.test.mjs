@@ -459,9 +459,12 @@ test('terminal image pending diagnostics never invoke proxy traps or nested acce
 test('terminal image failure factory records fixed causes without evaluating exception properties', () => {
   const expected = code => ({version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_prepare', code});
   for (const code of ['china_host_app_image_failed_plan', 'china_host_predecessor_proof_hash',
+    'china_host_japan_code149_terminal_history_pricing', 'china_host_japan_code149_terminal_history_receipt',
+    'china_host_europe_code_identity', 'china_host_europe_retained_image',
     'china_host_docker_http_100', 'china_host_docker_http_200', 'china_host_docker_http_503', 'china_host_docker_http_599'])
     assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Error(code), 'host_prepare'), expected(code));
   for (const message of ['private://secret', 'china_host_app_image_private_secret',
+    'china_host_japan_code149_terminal_history_plan_private', 'china_host_japan_code149_terminal_history_pricing/path',
     'china_host_docker_http_99', 'china_host_docker_http_600'])
     assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Error(message), 'host_prepare'), expected('operation_failed'));
   assert.deepEqual(terminalAppImageCleanupFailureDiagnostic(Object.assign(Error('private path'), {code: 'ENOENT'}), 'policy'),

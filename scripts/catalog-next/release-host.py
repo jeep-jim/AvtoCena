@@ -9008,7 +9008,9 @@ JAPAN_DRIVE_CODE149_TERMINAL_PLAN = {
     'runtimeDiffSha256': '8a3c280f98c8c216d278b515e40010b0164b05f99c6a7970df7c5b2bef49e047',
     'imageId': 'sha256:132ef873117076db4025fcfe1a0fd2e8078f8ebcd255c133441183bb2b21e872',
     'retainedRuntime': 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d',
-    'pricingRuntimeSha': '64c6338e0db23c8999096bceefbf113c0136fe15',
+    # The installed generation was produced by the retained application.
+    # Its producer was preserved across the code-only rollback (run 49099511312).
+    'pricingRuntimeSha': 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d',
     'controllerSha': '7ca3fe47f41d41dd034a30d8036e4c4d218f5c73',
 }
 JAPAN_DRIVE_CODE149_OWNER = {
@@ -9046,8 +9048,15 @@ def checked_japan_drive_code149_terminal_plan(plan, image_receipt_raw, intent):
     image = json.loads(image_receipt_raw)
     need(image.get('europeLocalReviewedSource') == JAPAN_DRIVE_CODE149_SOURCE_PROOF
          and all(image.get(key) == plan[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256',
-                  'imageId', 'retainedRuntime', 'pricingRuntimeSha', 'codeScope', 'acceptancePolicy')),
+                  'imageId', 'retainedRuntime', 'codeScope', 'acceptancePolicy')),
          'japan_code149_terminal_history_source')
+    # The image pins the comparison baseline, independently of the actual
+    # data producer authenticated by the predecessor and rollback receipts.
+    need(image.get('pricingRuntimeSha') == '64c6338e0db23c8999096bceefbf113c0136fe15'
+         and image.get('pricingRuntimeTree') == 'd2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+         and plan['pricingRuntimeSha'] == plan.get('previousAcceptedState', {}).get('current', {}).get('pricingRuntimeSha')
+         and plan['pricingRuntimeSha'] == intent.get('candidate', {}).get('pricingRuntimeSha'),
+         'japan_code149_terminal_history_pricing')
     # Reconstruct the immutable 0fb8 serving plan from its exact image receipt;
     # the source-plan hash is not confused with codeSourcePlanSha256, which
     # authenticates the previous accepted host PLAN and varies with live data.
