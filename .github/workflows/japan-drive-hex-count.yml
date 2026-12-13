@@ -12,7 +12,7 @@ jobs:
   count:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 24
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

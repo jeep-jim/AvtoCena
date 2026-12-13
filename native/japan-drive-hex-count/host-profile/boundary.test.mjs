@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {reviewGroupedObservation} from './package.mjs';
+import {reviewGroupedObservation,checkedCompilerModule} from './package.mjs';
 import {boundGroupedRuntimeReport,executeGroupedObservation} from './runner.mjs';
 import {createCurrentSnapshotFs} from './current-snapshot-fs.mjs';
 const nativeRoot=process.env.JAPAN_GROUP_COUNT_TEST_RUNTIME||fileURLToPath(new URL('../../native/',import.meta.url));
@@ -45,7 +45,7 @@ test('release 154 broad AWD short-circuits the new sanctions dependency branch',
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
  assert.equal(prepared.audit.nativeSha,'e0f2adac391f7ef09c0fb468a051154cfaf75671');
  assert.equal(prepared.audit.moduleCount,144);
- assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,135);
+ assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,135-prepared.profile.reviewedCompiler.length);
  assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
  // Expose the actual bundled native function only to this in-memory fixture.
  // The approved runtime entry and source modules remain byte-identical.
@@ -143,6 +143,9 @@ test('release 154 pins, owner selection and aggregate limits remain fixed',async
  assert.deepEqual([p.profile.sourceRowsExported,p.profile.sourceCacheWrites,p.profile.applicationWrites,p.profile.hostFileWrites],[0,0,0,0]);
  assert.deepEqual([p.profile.maxEncodedSqlBytes,p.profile.maxWireBytes,p.profile.maxDecodedBytes,p.profile.maxGroupRowsIncludingRollup],[262144,524288,524288,500]);
  assert.equal(p.profile.runtimeMutation,false);
+ assert.equal(p.profile.maxHostSeconds,1200);
+ assert.ok(p.host.includes('HOST_SECONDS = 1200')&&p.host.includes('min(1185000,'));
+ assert.ok(p.program.toString().includes('__groupCountProcessBudgetMs>1185000'));
  assert.equal(p.profile.allowedStorageWrite,'catalog/operations/ajes-quota-stats.json');
  assert.equal(p.profile.writeCondition,'native-usage-CAS-only');
 });
@@ -297,11 +300,11 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  Object.assign(refused,{completed:false,passed:false,reason:'operation_failed'});
  Object.assign(refused.dictionary,{phase:'read',lane:'facets',error:'awd_limit',exactTotal:null,
   baseTotal:null,knownPower:null,unknownPower:null,coverageHash:null});
- for(const error of ['awd_limit','awd_deadline','awd_facet_unproven','ajes_drive_dictionary_identity_pw','request_timeout','visitor_restricted']){
+ for(const error of ['awd_limit','awd_deadline','awd_facet_unproven','ajes_drive_dictionary_identity_pw','ajes_drive_dictionary_binary_key_pw','ajes_drive_dictionary_binary_key_time','request_timeout','visitor_restricted']){
   refused.dictionary.error=error;
   assert.deepEqual(boundGroupedRuntimeReport(refused,p),refused);
  }
- for(const change of [{error:'private_error_text'},{baseTotal:0},{exactTotal:3},{unknownPower:0}]){
+ for(const change of [{error:'private_error_text'},{error:'ajes_drive_dictionary_binary_key_private'},{baseTotal:0},{exactTotal:3},{unknownPower:0}]){
   const bad=structuredClone(refused);Object.assign(bad.dictionary,change);
   assert.throws(()=>boundGroupedRuntimeReport(bad,p),/runtime_schema/);
  }
@@ -342,10 +345,25 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  assert.throws(()=>boundGroupedRuntimeReport(runtime,disabled),/runtime_schema/);
 });
 
-test('exact release functions alone supply the filtered digest and all weights, including unknown PW',async()=>{
+test('reviewed compiler only accepts its native path, original digest, candidate bytes and fixed position',()=>{
+ const bytes=Buffer.from('reviewed'),original='old';
+ const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+ const item={file:'ajes-drive-dictionary.ts',nativeSha256:hash(original),candidateSha256:hash(bytes),bytes:bytes.length};
+ assert.equal(checkedCompilerModule(item,0,original,bytes),'reviewed');
+ for(const replacement of [Buffer.from('REVIEWED'),Buffer.from('reviewed\n')])
+  assert.throws(()=>checkedCompilerModule(item,0,original,replacement),/candidate_binding/);
+ assert.throws(()=>checkedCompilerModule({...item,file:'ajes-client.ts'},0,original,bytes),/candidate_binding/);
+ assert.throws(()=>checkedCompilerModule(item,1,original,bytes),/candidate_binding/);
+ assert.throws(()=>checkedCompilerModule(item,0,'other',bytes),/candidate_binding/);
+});
+
+test('the reviewed compiler with the release engine supplies the filtered digest and all weights, including unknown PW',async()=>{
  const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),m={exports:{}};
  for(const name of ['ajes-client','japan-awd-engine','ajes-drive-dictionary','japan-awd-facets','ajes-result-filter','ajes-census']){
-  assert.equal(p.manifest.find(row=>row.file==='/native/apps/web/lib/catalog/'+name+'.ts')?.origin,'exact-native-git');
+  const source=p.manifest.find(row=>row.file==='/native/apps/web/lib/catalog/'+name+'.ts');
+  const candidate=p.profile.reviewedCompiler.find(item=>item.file===name+'.ts');
+  assert.equal(source?.origin,candidate?'reviewed-native-candidate':'exact-native-git');
+  if(candidate)assert.equal(source.sha256,candidate.candidateSha256);
  }
  assert.ok(!p.manifest.some(row=>/\/count-prototype\/(?:ajes-drive-dictionary|japan-awd-engine|native-client-overlay)\.ts$/.test(row.file)));
  new Function('require','module','exports',p.source+'\nmodule.exports.review={collectAwdGroups,filteredTotals,requestedQueryHash};')(
@@ -356,12 +374,12 @@ test('exact release functions alone supply the filtered digest and all weights, 
  const observations=[];
  let result;
  try{
-  db.function('hex',s=>s===null?null:Buffer.from(String(s)).toString('hex').toUpperCase());
+  db.function('hex',s=>s===null?null:typeof s==='number'?s.toString(16).toUpperCase():Buffer.from(String(s)).toString('hex').toUpperCase());
   db.function('concat',{varargs:true},(...parts)=>parts.includes(null)?null:parts.join(''));
   db.exec('create table stats (id,marka_name,model_name,kuzov,year,grade,priv,eng_v,time,kpp,pw,status,finish,auction_type)');
   const add=db.prepare("insert into stats values (?, 'HONDA','TEST','ZZ1',2020,'G',?,?,?,'AT',?,'Sold',1,2)");
   for(const [i,fields] of [
-   ['FF',1500,'P','95'],['4WD',1500,'P','160'],['AWD',1500,'P','161'],
+   ['FF',1500,'P','95'],['4WD',1500,0,160],['AWD',1500,'P','161'],
    ['4WD',1500,'H','140'],['4WD',1998,'P','120'],['4WD',1500,'P',null],['4WD',1500,'P','160'],
   ].entries())add.run('AJ'+i,...fields);
   const at=Date.parse('2026-12-13T10:00:00Z'),observedAt=new Date(at).toISOString();

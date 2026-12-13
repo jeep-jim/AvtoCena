@@ -40,7 +40,16 @@
   "runtimeMutation": false,
   "compilerRevision": "japan-awd-dictionaries-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "native-filtered-awd-power-sanctions-v1",
-  "priorObservationReportSha256": "2554b398bff979ebe735d2f308a788f7eb641348cd79b6005338504d749be716",
-  "sharedChassisSha256": "722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f"
+  "remedyBinding": "reviewed-filtered-awd-compiler-v2",
+  "priorObservationReportSha256": "bc61892b87b92796ad2cd55ef9b0918dbc591d9c6bd8d0bb00741447269f95cd",
+  "sharedChassisSha256": "722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f",
+  "maxHostSeconds": 1200,
+  "reviewedCompiler": [
+    {
+      "file": "ajes-drive-dictionary.ts",
+      "nativeSha256": "51a2e2d1ec66ce0a3e4023de2231833c8ac9ea9b8b1ec80f996d828a5eb14197",
+      "candidateSha256": "b19b027d8165be05629105c458de500ba832f6113fdd7a9c905b92e8f0587d73",
+      "bytes": 33581
+    }
+  ]
 }
