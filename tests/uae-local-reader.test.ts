@@ -11,7 +11,12 @@ import {initializeLocalUaeReader,searchLocalUae,readLocalUaeOffer,localUaeCounts
   localUaePublicRates,uaeLocalOfferGuard,resetLocalUaeReaderForTests,withPinnedUaeGeneration,
   withUaeOfferSnapshot} from '../apps/web/lib/catalog/uae-local-reader';
 import {searchOffers,countCatalogOffers,readCatalogModelNames,publicOffer,readCatalogFacets,resetCatalogReadCachesForTests} from '../apps/web/lib/catalog/storage';
-import {readCatalogMarketPage} from '../apps/web/lib/catalog/market-page';
+import {balanceBusinessRows,readCatalogMarketPage} from '../apps/web/lib/catalog/market-page';
+import {isRenderablePublicCatalogOffer} from '../apps/web/lib/catalog/offer-quality';
+import {isRenderableRelatedOffer,selectRelatedOfferGroups} from '../apps/web/lib/catalog/related-offer-selection';
+import {withoutManagementCalculation} from '../apps/web/lib/catalog/management-calculation-view';
+import {isSellerPricedOffer} from '../apps/web/lib/catalog/seller-price-contract';
+import {catalogOfferVisibleRub} from '../apps/web/lib/catalog/public-priority';
 import {priceCardForCity} from '../apps/web/lib/catalog/card-city-delivery';
 import {offerCardPath} from '../apps/web/lib/catalog/offer-url';
 import {applyActiveBusinessPricing,applyActiveBusinessPricingBatch,applyActiveBusinessPriceBatch} from '../apps/web/lib/catalog/live-business-pricing';
@@ -185,6 +190,46 @@ test('configured Uae rejects missing publication, invalid years and changed immu
   await acceptUaeFixture(f.root,bad);
   await assert.rejects(searchLocalUae({market:'uae'}),/projection_admission/);
   await assert.rejects(readLocalUaeOffer(bad.offers[0].id),/detail_identity/);
+});
+
+test('prepared UAE seller baselines fill the overview and related rails without attesting learned quotes',async t=>{
+  const offers=Array.from({length:24},(_,i)=>{
+    const row=uaeRow(String(42198000+i),{make:'Audi',model:i<2?'A4':['A3','Q3','Q5','Q7','A6'][i%5],year:2024});
+    if(i<2)return row;
+    const currencyRate={currency:'AED',sourcePrice:row.sourcePrice,effectiveRate:23,rateSource:'cbr_live'};
+    return {...row,publicVisibleRub:undefined,publicSpecificationVerified:false,calculationStatus:'estimated',
+      powerDataConfidence:'estimated',powerDataSource:'management_model_memory',
+      calculationSnapshot:{...row.calculationSnapshot,currencyRate},
+      savedCalculationPreview:{managementLearned:true,parameters:{powerHp:150},totalRub:row.totalRub,currencyRate}};
+  });
+  const f=await setup(t,{offers}),city='Новокузнецк';
+  const {items,total}=(await searchLocalUae({market:'uae',pageSize:24,city}))!;
+  const before=structuredClone(items);
+  const grid=balanceBusinessRows(items.filter(isRenderablePublicCatalogOffer)).slice(0,6);
+  assert.equal(total,24);assert.equal(new Set(grid.map(row=>row.model)).size,6);
+  const row=items.find(item=>item.savedCalculationPreview?.managementLearned)!;
+  const baseline=withoutManagementCalculation(row);
+  assert.equal(isSellerPricedOffer(baseline),true);assert.equal(baseline.sellerPriceRub,1_150_000);
+  assert.equal(baseline.totalRub,null);assert.equal(catalogOfferVisibleRub(baseline),0);
+  assert.equal(baseline.publicSpecificationVerified,false);assert.equal(baseline.powerHp,undefined);
+  const same=items.filter(item=>item.model===row.model);
+  const current=(await readLocalUaeOffer(row.id,city))!.offer!;
+  const related=await loadPreparedUaeRecommendations(current,[]);
+  assert.equal(related.sameModel.length,4);assert.equal(related.marketRows.length,4);
+  assert.equal(new Set([row,...related.sameModel,...related.marketRows].map(item=>item.id)).size,9);
+  const cross=await selectRelatedOfferGroups({current:{id:'foreign',market:'europe',make:row.make,model:row.model},
+    modelRows:[],marketRows:[],greenModels:[],greenRows:[],crossResults:[{market:'uae',items:same}],
+    price:async rows=>rows,renderable:isRenderableRelatedOffer});
+  assert.deepEqual(cross.crossMarketGroups[0]?.items,same.slice(0,4));
+  const badRate={...row.calculationSnapshot.currencyRate,rateSource:'unknown'};
+  for(const patch of [{paidDubicars:false},{market:'korea'},{sourceId:'untrusted'},{status:'removed'},
+    {preparedUaeSelection:undefined},{preparedUaeSelection:{version:1,generationId:'gen_korea_1_1'}},
+    {savedCalculationPreview:undefined},{id:'proauctions_withdrawn'},{bodyType:'truck'},
+    {sourcePrice:1},{calculationSnapshot:{currencyRate:badRate}}]){
+    assert.equal(isRenderablePublicCatalogOffer({...row,...patch}),false);
+    assert.equal(isRenderableRelatedOffer({...row,...patch}),false);
+  }
+  assert.deepEqual(items,before);assert.deepEqual(f.reads(),{mutable:0,network:0});
 });
 
 test('Uae recommendations reuse saved city rows, retain successful neighbors and leave their dates and amounts intact',async t=>{
