@@ -1,4 +1,4 @@
-# Read three fixed saved failure metadata slots after the post-release96 FIT/GS6 partial-list and count503 observation on 2026-12-03; no supplier queries or writes.
+# Recheck the three saved Japan slots after release 154 (AWD, 160 hp and sanctions). No supplier requests.
 name: Inspect Japan usability saved failure - read only
 on:
   push:
