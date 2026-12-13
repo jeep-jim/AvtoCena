@@ -2,14 +2,16 @@
   "version": 1,
   "kind": "japan-drive-group-count-single-observation-v1",
   "executionEnabled": true,
-  "nativeSha": "acb8861739661b24cd4134d060091f9f2ee80191",
-  "acceptedImageId": "sha256:84c5d5a59c25135f6fb41cc4596bb12c42ad991980dfffe48ebf499e473df5df",
-  "acceptedReceiptSha256": "06a9f9ba7de3e13c2a793cd57134abc56a76f837236c3391cad95f30184043e6",
+  "nativeSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+  "acceptedImageId": "sha256:2fad514423c43824b5d75fc61437807128be0e0fc009e6fe1bea3fc7ac60e903",
+  "acceptedReceiptSha256": "d47552808d200bc0a088304942cafa953899c3ec131194f61cbab3a280658aeb",
   "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
   "selection": {
     "market": "japan",
     "drive": "awd",
-    "city": "Новокузнецк"
+    "city": "Новокузнецк",
+    "powerTo": "160",
+    "hideSanctioned": "1"
   },
   "maxProviderAttempts": 96,
   "method": "POST",
@@ -38,6 +40,7 @@
   "runtimeMutation": false,
   "compilerRevision": "japan-awd-dictionaries-v1",
   "compilerDiagnostic": "closed-structure-guards-v1",
-  "remedyBinding": "validated-native-aggregate-partitions",
-  "priorObservationReportSha256": "fc7b0d8dc8893955004c09af348e02fc618e93af219ff1adfebdb90e9aaa15b8"
+  "remedyBinding": "native-filtered-awd-power-sanctions-v1",
+  "priorObservationReportSha256": "2554b398bff979ebe735d2f308a788f7eb641348cd79b6005338504d749be716",
+  "sharedChassisSha256": "722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f"
 }

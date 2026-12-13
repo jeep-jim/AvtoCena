@@ -267,7 +267,7 @@ test('pickup candidates need both a possible donor and a rescuable source, nativ
 test('annual corrections remain active for nonordinary spellings, including a full-width model',()=>{
  const snapshotByYear={...snapshot,calculationIndex:{models:{
   'honda:trial':[{year:2020,make:'HONDA',model:'TRIAL',chassisDriveComplete:true,
-   constraints:{chassisCode:'ZZTEST'},values:{drive:'awd'},sources:{drive:{markets:['japan']}},trims:[]}],
+   constraints:{chassisCode:'ZZTEST'},values:{drive:'awd'},sources:{drive:{kind:'manufacturer',markets:['japan']}},trims:[]}],
  }}};
  const p=compileAjesDriveDictionary(query,snapshotByYear);
  p.accept('total',[scalar(9)]);p.accept('codes',[group(9,null)]);

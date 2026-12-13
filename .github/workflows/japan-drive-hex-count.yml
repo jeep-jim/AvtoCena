@@ -1,4 +1,4 @@
-name: Verify coverage of the Japan AWD code dictionary
+name: Verify Japan AWD with 160 hp and sanctions filters
 on:
   push:
     branches: [main]
@@ -29,7 +29,7 @@ jobs:
         run: npm ci --ignore-scripts
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: acb8861739661b24cd4134d060091f9f2ee80191
+          ref: e0f2adac391f7ef09c0fb468a051154cfaf75671
           path: .japan-group-count-runtime
           fetch-depth: 1
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
         run: |
           node --check native/japan-drive-hex-count/host-profile/runner.mjs
           node --check native/japan-drive-hex-count/host-profile/entry.mjs
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/boundary.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test native/japan-drive-hex-count/host-profile/{boundary,dictionary}.test.mjs
           node native/japan-drive-hex-count/host-profile/runner.mjs --verify-native "$GITHUB_WORKSPACE/.japan-group-count-runtime"
       - name: Execute the fixed bounded AWD dictionaries through the authenticated host
         env:

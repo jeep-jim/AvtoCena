@@ -41,11 +41,11 @@ test('fresh local snapshot is bounded, detects changed bytes, and rejects other 
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('release 145 broad AWD short-circuits the new sanctions dependency branch',async()=>{
+test('release 154 broad AWD short-circuits the new sanctions dependency branch',async()=>{
  const prepared=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),module={exports:{}};
- assert.equal(prepared.audit.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
- assert.equal(prepared.audit.moduleCount,140);
- assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,128);
+ assert.equal(prepared.audit.nativeSha,'e0f2adac391f7ef09c0fb468a051154cfaf75671');
+ assert.equal(prepared.audit.moduleCount,144);
+ assert.equal(prepared.manifest.filter(row=>row.origin==='exact-native-git').length,135);
  assert.match(prepared.source,/function ajesResultFilter\(params\) \{/);
  // Expose the actual bundled native function only to this in-memory fixture.
  // The approved runtime entry and source modules remain byte-identical.
@@ -132,12 +132,12 @@ test('compiler refusal metadata is a closed numeric shape and cannot conceal a s
  assert.deepEqual(boundGroupedRuntimeReport(editorial,prepared),editorial);
 });
 
-test('release 145 pins, owner selection and aggregate limits remain fixed',async()=>{
+test('release 154 pins, owner selection and aggregate limits remain fixed',async()=>{
  const p=await preparedPromise;
- assert.equal(p.profile.nativeSha,'acb8861739661b24cd4134d060091f9f2ee80191');
- assert.equal(p.profile.acceptedReceiptSha256,'06a9f9ba7de3e13c2a793cd57134abc56a76f837236c3391cad95f30184043e6');
- assert.equal(p.profile.acceptedImageId,'sha256:84c5d5a59c25135f6fb41cc4596bb12c42ad991980dfffe48ebf499e473df5df');
- assert.deepEqual(p.profile.selection,{market:'japan',drive:'awd',city:'Новокузнецк'});
+ assert.equal(p.profile.nativeSha,'e0f2adac391f7ef09c0fb468a051154cfaf75671');
+ assert.equal(p.profile.acceptedReceiptSha256,'d47552808d200bc0a088304942cafa953899c3ec131194f61cbab3a280658aeb');
+ assert.equal(p.profile.acceptedImageId,'sha256:2fad514423c43824b5d75fc61437807128be0e0fc009e6fe1bea3fc7ac60e903');
+ assert.deepEqual(p.profile.selection,{market:'japan',drive:'awd',city:'Новокузнецк',powerTo:'160',hideSanctioned:'1'});
  assert.deepEqual([p.profile.method,p.profile.table,p.profile.quotaKind],['POST','stats','count']);
  assert.deepEqual([p.profile.maxProviderAttempts,p.profile.providerFallbacks,p.profile.maxSourceMetadataReads],[96,0,2]);
  assert.deepEqual([p.profile.sourceRowsExported,p.profile.sourceCacheWrites,p.profile.applicationWrites,p.profile.hostFileWrites],[0,0,0,0]);
@@ -286,12 +286,29 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  assert.deepEqual(boundGroupedRuntimeReport(runtime,p),runtime);
  const counted=structuredClone(runtime);
  Object.assign(counted,{reason:null,observation:null,completed:true,passed:true,
-  dictionary:{weights:{invalid:0,invalid1:0,annualWeight:3},lane:'annualWeight',phase:'done',page:1,pages:6,groups:8,queryHash:h,coverageHash:h,encodedBytes:3250,exactTotal:3,sourceTotal:12,error:null},
+  dictionary:{weights:{invalid:0,invalid1:0,annualWeight:0,facetsWeight:6},lane:'annualWeight',phase:'done',page:1,pages:11,groups:13,
+   laneGroups:{total:1,invalid:1,width:1,invalid1:1,invalid11:1,codes:2,spellingWeight:1,textWeight:1,facetsWeight:1,facets:2,annualWeight:1},
+   requestedQueryHash:'5364b6a4ff3515b22b12a5cc519295296d022c5508e0f33f2e395af56be1fd7a',
+   baseTotal:6,knownPower:2,unknownPower:1,queryHash:h,coverageHash:h,encodedBytes:3250,exactTotal:3,sourceTotal:12,error:null},
   providerDiagnostic:{wireSha256:h,httpStatus:200,classification:'array',rootKind:'array',rowCount:1,decodedBytes:11,decodedSha256:h,html:false,markers:null,objectError:null}});
- Object.assign(counted.counters,{providerRequests:6,providerPostRequests:6,usageReservationCalls:6,usageCasAttempts:6,usageCasConfirmed:6,editorialReads:2,storageWrites:6,providerRequestBodyBytes:3250,decodedBytes:11,providerBytes:11});
+ Object.assign(counted.counters,{chassisReads:3,chassisBytesRead:300,indexReads:3,indexBytesRead:3*counted.snapshot.bytes,providerRequests:11,providerPostRequests:11,usageReservationCalls:11,usageCasAttempts:11,usageCasConfirmed:11,editorialReads:2,storageWrites:11,providerRequestBodyBytes:3250,decodedBytes:11,providerBytes:11});
  assert.deepEqual(boundGroupedRuntimeReport(counted,p),counted);
+ const refused=structuredClone(counted);
+ Object.assign(refused,{completed:false,passed:false,reason:'operation_failed'});
+ Object.assign(refused.dictionary,{phase:'read',lane:'facets',error:'awd_limit',exactTotal:null,
+  baseTotal:null,knownPower:null,unknownPower:null,coverageHash:null});
+ for(const error of ['awd_limit','awd_deadline','awd_facet_unproven','ajes_drive_dictionary_identity_pw','request_timeout','visitor_restricted']){
+  refused.dictionary.error=error;
+  assert.deepEqual(boundGroupedRuntimeReport(refused,p),refused);
+ }
+ for(const change of [{error:'private_error_text'},{baseTotal:0},{exactTotal:3},{unknownPower:0}]){
+  const bad=structuredClone(refused);Object.assign(bad.dictionary,change);
+  assert.throws(()=>boundGroupedRuntimeReport(bad,p),/runtime_schema/);
+ }
  for(const mutate of [x=>x.dictionary.pages--,x=>x.dictionary.phase='accepted',x=>x.dictionary.exactTotal=13,x=>x.dictionary.exactTotal=null,
-  x=>x.dictionary.raw=[],x=>x.dictionary.weights.invalid1=1,x=>x.dictionary.weights.invalid=true,
+  x=>x.dictionary.baseTotal=2,x=>x.dictionary.knownPower++,x=>x.dictionary.unknownPower=-1,x=>x.dictionary.laneGroups.facets++,
+  x=>x.dictionary.requestedQueryHash='c'.repeat(64),x=>x.dictionary.laneGroups.private=1,x=>x.dictionary.weights.facetsWeight=0,
+  x=>x.counters.chassisReads=2,x=>x.counters.chassisBytesRead=0,x=>x.dictionary.raw=[],x=>x.dictionary.weights.invalid1=1,x=>x.dictionary.weights.invalid=true,
   x=>x.dictionary.weights.raw=1,x=>x.dictionary.weights.textWeight=13,x=>x.dictionary.weights.invalid='0',x=>x.dictionary.lane='unknown',x=>x.dictionary.lane='invalid0',x=>x.dictionary.lane='invalid66',x=>x.scopeStable=false,x=>x.schema.fuelPresent=true,
   x=>x.counters.usageCasConfirmed--,x=>x.counters.blockedIoAttempts++,x=>x.dictionary.coverageHash=null,x=>x.providerDiagnostic.httpStatus=500]){
   const bad=structuredClone(counted);mutate(bad);assert.throws(()=>boundGroupedRuntimeReport(bad,p));
@@ -323,4 +340,72 @@ test('ordinary dictionary is the only bound request and cannot establish an exac
  assert.notEqual(disabledHost,p.host);
  const disabled={...p,host:disabledHost,audit:{...p.audit,hostProgramSha256:crypto.createHash('sha256').update(disabledHost).digest('hex')}};
  assert.throws(()=>boundGroupedRuntimeReport(runtime,disabled),/runtime_schema/);
+});
+
+test('exact release functions alone supply the filtered digest and all weights, including unknown PW',async()=>{
+ const p=await preparedPromise,nativeRequire=createRequire(path.join(nativeRoot,'package.json')),m={exports:{}};
+ for(const name of ['ajes-client','japan-awd-engine','ajes-drive-dictionary','japan-awd-facets','ajes-result-filter','ajes-census']){
+  assert.equal(p.manifest.find(row=>row.file==='/native/apps/web/lib/catalog/'+name+'.ts')?.origin,'exact-native-git');
+ }
+ assert.ok(!p.manifest.some(row=>/\/count-prototype\/(?:ajes-drive-dictionary|japan-awd-engine|native-client-overlay)\.ts$/.test(row.file)));
+ new Function('require','module','exports',p.source+'\nmodule.exports.review={collectAwdGroups,filteredTotals,requestedQueryHash};')(
+  name=>name==='server-only'?{}:nativeRequire(name),m,m.exports);
+ const {collectAwdGroups,filteredTotals,requestedQueryHash}=m.exports.review;
+ assert.equal(requestedQueryHash,'5364b6a4ff3515b22b12a5cc519295296d022c5508e0f33f2e395af56be1fd7a');
+ const {DatabaseSync}=await import('node:sqlite'),db=new DatabaseSync(':memory:');
+ const observations=[];
+ let result;
+ try{
+  db.function('hex',s=>s===null?null:Buffer.from(String(s)).toString('hex').toUpperCase());
+  db.function('concat',{varargs:true},(...parts)=>parts.includes(null)?null:parts.join(''));
+  db.exec('create table stats (id,marka_name,model_name,kuzov,year,grade,priv,eng_v,time,kpp,pw,status,finish,auction_type)');
+  const add=db.prepare("insert into stats values (?, 'HONDA','TEST','ZZ1',2020,'G',?,?,?,'AT',?,'Sold',1,2)");
+  for(const [i,fields] of [
+   ['FF',1500,'P','95'],['4WD',1500,'P','160'],['AWD',1500,'P','161'],
+   ['4WD',1500,'H','140'],['4WD',1998,'P','120'],['4WD',1500,'P',null],['4WD',1500,'P','160'],
+  ].entries())add.run('AJ'+i,...fields);
+  const at=Date.parse('2026-12-13T10:00:00Z'),observedAt=new Date(at).toISOString();
+  result=await collectAwdGroups({query:{table:'stats',drive:'awd'},filters:{market:'japan',drive:'awd'},
+   snapshot:{editorial:{revision:'0',entries:{}},calculationIndex:{models:{}}},now:()=>at,assertCurrent:async()=>{},
+   onPart:part=>observations.push(part.key),
+   read:async part=>{
+    assert.match(part.sql,/^select count\(\*\)/);
+    const driveGroups=db.prepare(part.sql).all().map(row=>Object.fromEntries(Object.values(row).map((value,i)=>['TAG'+i,value])));
+    return {driveGroups,observedAt,stale:false,sourceReceipt:{queryHash:part.proof.queryHash,table:'stats',kind:'count',
+     page:part.page,pageSize:part.pageSize,outcome:'fresh',stage:'supplier',supplierAttempted:true,observedAt}};
+   }});
+ }finally{db.close();}
+ assert.ok(observations.includes('facets')&&observations.includes('facetsWeight'));assert.equal(result.sourceTotal,7);
+ const summary=filteredTotals(result,'a'.repeat(64));
+ assert.deepEqual({...summary,coverageHash:null},{exactTotal:3,baseTotal:6,knownPower:2,unknownPower:1,coverageHash:null});
+ assert.match(summary.coverageHash,/^[0-9a-f]{64}$/);
+ assert.throws(()=>filteredTotals({...result,bins:undefined},'a'.repeat(64)),/awd_facet_missing/);
+ assert.throws(()=>filteredTotals({...result,total:5},'a'.repeat(64)),/awd_facet_membership/);
+});
+
+test('the only second index component is the reviewed private sibling and both phases recheck its hash',async()=>{
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'jp-filter-paired-index-'));
+ try{
+  const profile=(await preparedPromise).profile;
+  const index=path.join(temp,'data/knowledge/encyclopedia/calculation-v1.json');
+  fs.mkdirSync(path.dirname(index),{recursive:true});fs.writeFileSync(index,'{}');
+  const body=JSON.stringify({version:1,kind:'shared-chassis-drive',rows:[]});
+  const hash=crypto.createHash('sha256').update(body).digest('hex');
+  const sibling=path.join(path.dirname(index),'shared-chassis-'+hash+'.json');
+  const revised=createCurrentSnapshotFs.toString().replace(profile.sharedChassisSha256,hash);
+  assert.notEqual(revised,createCurrentSnapshotFs.toString());
+  const create=new Function('return ('+revised+')')();
+  fs.writeFileSync(sibling,body,{mode:0o600});
+  const guard=create(fs,path,crypto,temp);
+  assert.throws(()=>guard.fs.readFileSync(sibling,'utf8'),/filesystem_scope/);
+  assert.equal(guard.fs.readFileSync(index,'utf8'),'{}');assert.equal(guard.chassisLoaded(),false);
+  assert.throws(()=>guard.fs.readFileSync(sibling+'x','utf8'),/filesystem_scope/);
+  assert.equal(guard.fs.readFileSync(sibling,'utf8'),body);assert.equal(guard.chassisLoaded(),true);
+  assert.throws(()=>guard.fs.readFileSync(sibling,'utf8'),/filesystem_scope/);
+  guard.assertIndexCurrent();assert.equal(guard.counters().chassisReads,2);
+  fs.writeFileSync(sibling,body+' ');
+  assert.throws(()=>guard.assertIndexCurrent(),/chassis_changed/);
+  const unmodified=createCurrentSnapshotFs(fs,path,crypto,temp);unmodified.fs.readFileSync(index,'utf8');
+  assert.throws(()=>unmodified.fs.readFileSync(sibling,'utf8'),/filesystem_scope/);
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
 });

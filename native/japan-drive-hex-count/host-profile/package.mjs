@@ -10,8 +10,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const scratchNativeRoot='/__verified_japan_release__';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,reason)=>{if(!value)throw Error('group_package_'+reason);};
-export const REVIEWED_FILES=Object.freeze(['japan-awd-engine.ts','ajes-drive-dictionary.ts','grouped-count-prototype.ts','grouped-count-evaluator.ts','inherited-drive.ts',
- 'inherited-brands.ts','native-client-overlay.ts','single-request-observation.ts','compiler-diagnostic.ts','host-profile/guarded-runtime.ts',
+export const REVIEWED_FILES=Object.freeze(['grouped-count-prototype.ts','grouped-count-evaluator.ts','inherited-drive.ts',
+ 'inherited-brands.ts','single-request-observation.ts','compiler-diagnostic.ts','host-profile/guarded-runtime.ts',
  'host-profile/profile.template.json','host-profile/provider-response-diagnostic.ts'].sort());
 const permittedExternals=new Set(['node:crypto','node:net','node:zlib','node:util','node:fs','node:path',
  'node:timers/promises','node:async_hooks','node:assert/strict','server-only','geoip-country','react']);
@@ -24,6 +24,8 @@ export async function reviewGroupedObservation(nativeRoot){
  const profile=JSON.parse(await fs.readFile(path.join(root,'host-profile/profile.template.json'),'utf8'));
  need(/^[a-f0-9]{40}$/.test(profile.nativeSha)&&profile.maxProviderAttempts===96&&profile.method==='POST'
   &&profile.maxWireBytes===524288&&profile.maxDecodedBytes===524288&&profile.maxGroupRowsIncludingRollup===500,'profile');
+ need(JSON.stringify(profile.selection)===JSON.stringify({market:'japan',drive:'awd',city:'Новокузнецк',powerTo:'160',hideSanctioned:'1'})
+  &&profile.remedyBinding==='native-filtered-awd-power-sanctions-v1','fixed_selection');
  need(!profile.executionEnabled||/^sha256:[a-f0-9]{64}$/.test(profile.acceptedImageId)&&/^[a-f0-9]{64}$/.test(profile.acceptedReceiptSha256),'profile');
  const git=args=>execFileSync('/usr/bin/git',['--no-optional-locks','--no-replace-objects','-c','core.fsmonitor=false','-C',nativeRoot,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:15000,maxBuffer:4*1024*1024,env:{PATH:'/usr/bin:/bin'}});
@@ -32,6 +34,9 @@ export async function reviewGroupedObservation(nativeRoot){
   'data/catalog/research/public-quote-quarantine-20260916.json']).trim().split('\n'));
  const nativeCache=new Map();
  const nativeSource=file=>{need(files.has(file),'native_module');if(!nativeCache.has(file))nativeCache.set(file,git(['show',profile.nativeSha+':'+file]));return nativeCache.get(file);};
+ const chassis=JSON.parse(nativeSource('apps/web/lib/encyclopedia/shared-chassis-revision.json'));
+ need(chassis.version===1&&chassis.sha256===profile.sharedChassisSha256
+  &&chassis.sha256==='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f','native_shared_chassis');
  const base=JSON.parse(await fs.readFile(path.join(root,'native-client-base.json'),'utf8'));
  need(hash(nativeSource(base.path))===base.sha256&&Buffer.byteLength(nativeSource(base.path))===base.bytes,'native_client');
  const reviewed=new Map(await Promise.all(REVIEWED_FILES.map(async file=>['/count-prototype/'+file,await fs.readFile(path.join(root,file),'utf8')])));
@@ -70,6 +75,10 @@ export async function reviewGroupedObservation(nativeRoot){
  need(program.length<=2*1024*1024&&!source.includes(scratchNativeRoot),'program_limit');
  const manifest=[...sources].map(([file,content])=>({file,bytes:Buffer.byteLength(content),sha256:hash(content),
   origin:reviewed.has(file)?'reviewed-isolated-extension':'exact-native-git'})).sort((a,b)=>a.file.localeCompare(b.file,'en'));
+ for(const name of ['ajes-client','japan-awd-engine','ajes-drive-dictionary','japan-awd-facets','ajes-result-filter','ajes-census']){
+  const file='apps/web/lib/catalog/'+name+'.ts';
+  need(manifest.some(item=>item.origin==='exact-native-git'&&item.file==='/native/'+file&&item.sha256===hash(nativeSource(file))),'native_filtered_source');
+ }
  const reviewedManifest=[...reviewed].map(([file,content])=>({file,bytes:Buffer.byteLength(content),sha256:hash(content)}));
  let host=await fs.readFile(path.join(root,'host-profile/host-contract.template.py'),'utf8');
  const validation=await fs.readFile(path.join(root,'host-profile/runtime-report-validation.py'),'utf8');

@@ -1,5 +1,8 @@
-import {collectAwdGroups} from '../japan-awd-engine';
-/** Fixed broad AWD observation. This file has no CLI, SSH or activation path;
+import {collectAwdGroups} from '../../native/apps/web/lib/catalog/japan-awd-engine';
+import {countJapanAwdBins} from '../../native/apps/web/lib/catalog/japan-awd-facets';
+import {ajesRequestedCountQueryHash} from '../../native/apps/web/lib/catalog/ajes-census';
+import {isJapanGroupedCountQuery} from '../grouped-count-prototype';
+/** Fixed filtered AWD observation. This file has no CLI, SSH or activation path;
  * it is bundled only after native Git bytes and the final profile are sealed. */
 import {createHash} from 'node:crypto';
 import {isIP} from 'node:net';
@@ -18,7 +21,7 @@ import {ajesPublicFailureReason} from '../../native/apps/web/lib/catalog/ajes-re
 import {ajesQuery,ajesSourceCacheSql,AJES_CENSUS_REQUIRED_FIELDS} from '../../native/apps/web/lib/catalog/ajes-query';
 import {ajesQueryCacheLocation,readAjesQueryCache} from '../../native/apps/web/lib/catalog/ajes-query-cache';
 import type {CurrencyRateSnapshot} from '../../native/apps/web/lib/catalog/rates';
-import {createAjesClient} from '../native-client-overlay';
+import {createAjesClient} from '../../native/apps/web/lib/catalog/ajes-client';
 import {createSingleGroupedObservation} from '../single-request-observation';
 import {diagnoseGroupedProviderBody} from './provider-response-diagnostic';
 import profile from './profile.template.json';
@@ -29,7 +32,7 @@ const ENDPOINTS=new Set(['http://87.242.72.57/api/','http://78.46.90.228/api/'])
 const hash=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
 const digest=(value:unknown)=>hash(JSON.stringify(value));
 const need=(value:unknown,reason='scope_refused')=>{if(!value)throw Error('group_observation_'+reason);};
-type Io={assertClean:()=>void;assertIndexCurrent:()=>void;binding:()=>{bytes:number;rawSha256:string}|null;counters:()=>Record<string,number>};
+type Io={chassisLoaded:()=>boolean;assertClean:()=>void;assertIndexCurrent:()=>void;binding:()=>{bytes:number;rawSha256:string}|null;counters:()=>Record<string,number>};
 
 /** Inspect one retained native diagnostic. The raw IP and SQL stay private.
  * Quota failure is shared. Visitor restrictions are scoped to this exact peer.
@@ -45,9 +48,23 @@ export function knownFailureCooldown(value:any,peer:string,now=Date.now()){
  return {outcome,finishedAt:value.finishedAt,checkedAt:new Date(now).toISOString(),expiresAt:new Date(expires).toISOString(),
   samePeer,applies:samePeer||outcome==='quota_exhausted',remainingMs:Math.max(0,expires-now)};
 }
+const base=Object.freeze({market:'japan',drive:'awd'});
+const requestedQueryHash=ajesRequestedCountQueryHash(profile.selection);
+function filteredTotals(result:NonNullable<Awaited<ReturnType<typeof collectAwdGroups>>>,epoch:string){
+ if(!Array.isArray(result.bins))throw Error('awd_facet_missing');
+ const total=countJapanAwdBins(result.bins,base).total;
+ if(total!==result.total||total>result.sourceTotal)throw Error('awd_facet_membership');
+ const selected=countJapanAwdBins(result.bins,profile.selection);
+ if(selected.total>total||selected.known+selected.unknown!==selected.total)throw Error('awd_facet_membership');
+ return {exactTotal:selected.total,baseTotal:total,knownPower:selected.known,unknownPower:selected.unknown,
+  coverageHash:digest(['filtered-drive-v1',digest({drive:'awd',market:'japan'}),epoch,result.coverageHash,
+   result.queryHash,requestedQueryHash,selected.total])};
+}
 let started=false;
 export async function runFixedGroupedObservation(peer:string,io:Io){
  const startedAt=new Date().toISOString(),originalFetch=globalThis.fetch;
+ // Retain the original host ceiling even when a native POST can take 150 seconds.
+ const finishBy=Date.parse(startedAt)+435000;
  const counters={providerRequests:0,providerPostRequests:0,providerRequestBodyBytes:0,providerBytes:0 as number|null,decodedBytes:0 as number|null,
   storageReads:0,storageWrites:0,usageReservationCalls:0,usageCasAttempts:0,usageCasConfirmed:0,blockedIoAttempts:0,
   editorialReads:0,knownFailureReads:0,fxReads:0,sourceCacheReads:0};
@@ -112,6 +129,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
    need(!failure.applies||failure.remainingMs===0,'known_refusal');
   }
   const index=readCalculationIndex();need(index&&/^[a-f0-9]{64}$/.test(index.digest),'index_unavailable');
+  need(io.chassisLoaded(),'chassis_missing');
   const schemaQueries=[48,24].map(pageSize=>({table:'stats' as const,drive:'awd',page:1,pageSize}));
   const schemaSql=new Set(schemaQueries.map(query=>ajesSourceCacheSql(ajesQuery(query,index!).sql)));
   for(const sql of schemaSql){const location=ajesQueryCacheLocation(sql);need(location.key===location.legacy);
@@ -150,7 +168,8 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
     // A bounded reader may stop after receiving part of a body. Until a full
     // bounded body is available the byte total is unknown, never a false zero.
     providerDiagnostic=null;responseShape=null;counters.providerBytes=null;counters.decodedBytes=null;
-    const response=await originalFetch(value,options),body=await boundedBody(response,profile.maxWireBytes);counters.providerBytes=body.length;
+    const signal=AbortSignal.any([options!.signal!,AbortSignal.timeout(Math.max(1,finishBy-Date.now()))]);
+    const response=await originalFetch(value,{...options,signal}),body=await boundedBody(response,profile.maxWireBytes);counters.providerBytes=body.length;
     let decoded=body;
     if(body[0]===0x1f&&body[1]===0x8b){try{decoded=gunzipSync(body,{maxOutputLength:profile.maxDecodedBytes});}catch{
      responseShape={phase:'decode',code:'gzip_invalid',rootKind:null,rowCount:null,wireBytes:body.length,decodedBytes:null};
@@ -172,25 +191,31 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
    bodyTypePresent:sourceFields.has('BODY_TYPE'),vehicleCategoryPresent:sourceFields.has('VEHICLE_CATEGORY'),fuelPresent:sourceFields.has('FUEL')};
   io.assertIndexCurrent();
   if(profile.maxProviderAttempts===1)observation=await createSingleGroupedObservation()({runtimeSha:profile.nativeSha,localEpoch:epoch,sourceFields:fieldNames,snapshot:{calculationIndex:index!,editorial},visitorIp:peer,
-   client:{readGroupedCount:(plan,ip)=>{expectedQueryHash=plan.proof.queryHash;return client.readGroupedCount(plan,ip);}},
+   client:{readGroupedCount:(plan,ip)=>{need(isJapanGroupedCountQuery(plan));throw Error('unsupported');}},
    rate:async amount=>{need(amount===1);return rateValue;},assertCurrent:async()=>{clean();},
   });
   else{
    need(!schema.bodyTypePresent&&!schema.vehicleCategoryPresent&&!schema.fuelPresent,'schema_unavailable');
-   dictionary={weights:{},phase:'prepare',lane:null,page:0,queryHash:null,encodedBytes:0,sourceTotal:null,exactTotal:null,pages:0,groups:0,coverageHash:null,error:null};
+   dictionary={weights:{},laneGroups:{},requestedQueryHash,baseTotal:null,knownPower:null,unknownPower:null,phase:'prepare',lane:null,page:0,queryHash:null,encodedBytes:0,sourceTotal:null,exactTotal:null,pages:0,groups:0,coverageHash:null,error:null};
    try{
     // Leave the host enough time for the current supplier deadline and
     // for rechecking the binding, even when coverage remains incomplete.
-    const stopAfter=Date.now()+383000;
-    const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},snapshot:{calculationIndex:index!,editorial},
+    const stopAfter=Math.min(Date.now()+383000,finishBy);
+    const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},filters:{...base},snapshot:{calculationIndex:index!,editorial},
      assertCurrent:async()=>{clean();},read:async part=>{
-      if(Date.now()>stopAfter)throw Error('awd_limit');
+      if(Date.now()>stopAfter)throw Error('awd_deadline');
       expectedQueryHash=part.proof.queryHash;
-      const result=await client.readGroupedCount(part as any,peer);
+      // No second supplier attempt on a timed-out group in this diagnostic.
+      // Preserve the reason without passing a retryable receipt to the engine.
+      const result=await client.readGroupedCount(part,peer).catch((error:unknown)=>{
+       if(Date.now()>=finishBy)throw Error('awd_deadline');
+       if(error instanceof AjesUnavailable&&error.reason==='request_timeout')throw Error('request_timeout');
+       throw error;
+      });
       // Only the single numeric result of these fixed aggregate checks.
       // A nonzero rejection is diagnostic and never authorizes a total.
       const key=dictionary.lane;
-      if(["invalid","width","invalid1","invalid6","invalid11","invalid16","markedWeight","chassisWeight","spellingWeight","textWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
+      if(["invalid","width","invalid1","invalid6","invalid11","invalid16","markedWeight","chassisWeight","spellingWeight","textWeight","facetsWeight","annualWeight","editedWeight"].includes(key)&&Array.isArray(result.driveGroups)&&result.driveGroups.length===1){
        const pairs=Object.entries(result.driveGroups[0]||{});
        if(pairs.length===1&&/^(count\(\*\)|count|tag0)$/i.test(pairs[0][0])){
         const value=pairs[0][1];
@@ -200,16 +225,20 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
       }
       return result;
      },
-     onWeights:value=>{Object.assign(dictionary.weights,value);},
+     onWeights:value=>{if(dictionary.sourceTotal!==null)Object.assign(dictionary.weights,value);},
      onPart:part=>{Object.assign(dictionary,{lane:part.key,page:part.page,queryHash:part.queryHash,encodedBytes:part.encodedBytes,phase:'read'});},
-     onAccepted:(key,rows,_delta,source)=>{dictionary.pages++;dictionary.groups+=rows;dictionary.sourceTotal=source;dictionary.phase='accepted';}
+     onAccepted:(key,rows,_delta,source)=>{
+      dictionary.laneGroups[key]=(dictionary.laneGroups[key]??0)+rows;
+      dictionary.pages++;dictionary.groups+=rows;dictionary.sourceTotal=source;dictionary.phase='accepted';}
     });
     if(!result)throw Error('unsupported');
     need(result.pages===counters.providerRequests&&result.sourceTotal===dictionary.sourceTotal);
-    Object.assign(dictionary,{phase:'done',exactTotal:result.total,coverageHash:result.coverageHash});
+    Object.assign(dictionary,{phase:'done',...filteredTotals(result,epoch)});
    }catch(error:any){
     const msg=error instanceof AjesUnavailable?error.reason:String(error?.message);
-    dictionary.error=["ajes_drive_dictionary_null_id", "ajes_drive_dictionary_type_id", "ajes_drive_dictionary_long_id", "ajes_drive_dictionary_identity_id", "ajes_drive_dictionary_null_marka_name", "ajes_drive_dictionary_type_marka_name", "ajes_drive_dictionary_long_marka_name", "ajes_drive_dictionary_identity_marka_name", "ajes_drive_dictionary_null_model_name", "ajes_drive_dictionary_type_model_name", "ajes_drive_dictionary_long_model_name", "ajes_drive_dictionary_identity_model_name", "ajes_drive_dictionary_null_grade", "ajes_drive_dictionary_type_grade", "ajes_drive_dictionary_long_grade", "ajes_drive_dictionary_identity_grade", "ajes_drive_dictionary_null_kuzov", "ajes_drive_dictionary_type_kuzov", "ajes_drive_dictionary_long_kuzov", "ajes_drive_dictionary_identity_kuzov", "ajes_drive_dictionary_null_priv", "ajes_drive_dictionary_type_priv", "ajes_drive_dictionary_long_priv", "ajes_drive_dictionary_identity_priv", "ajes_drive_dictionary_null_status", "ajes_drive_dictionary_type_status", "ajes_drive_dictionary_long_status", "ajes_drive_dictionary_identity_status", "ajes_drive_dictionary_null_kpp", "ajes_drive_dictionary_type_kpp", "ajes_drive_dictionary_long_kpp", "ajes_drive_dictionary_identity_kpp", "ajes_drive_dictionary_null_time", "ajes_drive_dictionary_type_time", "ajes_drive_dictionary_long_time", "ajes_drive_dictionary_identity_time", "ajes_drive_dictionary_aggregate", "ajes_drive_dictionary_ajes_drive_dictionary_", "ajes_drive_dictionary_ajes_japan_feed", "ajes_drive_dictionary_annual", "ajes_drive_dictionary_awd", "ajes_drive_dictionary_binary_key", "ajes_drive_dictionary_cbr", "ajes_drive_dictionary_chassis", "ajes_drive_dictionary_code_literal", "ajes_drive_dictionary_codes", "ajes_drive_dictionary_count", "ajes_drive_dictionary_coverage_order", "ajes_drive_dictionary_drive", "ajes_drive_dictionary_duplicate", "ajes_drive_dictionary_edited", "ajes_drive_dictionary_editor_identity", "ajes_drive_dictionary_fwd", "ajes_drive_dictionary_hex", "ajes_drive_dictionary_id", "ajes_drive_dictionary_identity", "ajes_drive_dictionary_incomplete", "ajes_drive_dictionary_invalid", "ajes_drive_dictionary_japan", "ajes_drive_dictionary_lane", "ajes_drive_dictionary_length", "ajes_drive_dictionary_make", "ajes_drive_dictionary_marka_name", "ajes_drive_dictionary_model", "ajes_drive_dictionary_model_name", "ajes_drive_dictionary_negative", "ajes_drive_dictionary_neutral", "ajes_drive_dictionary_noncanonical_ids", "ajes_drive_dictionary_null", "ajes_drive_dictionary_number", "ajes_drive_dictionary_object", "ajes_drive_dictionary_overflow", "ajes_drive_dictionary_page", "ajes_drive_dictionary_page_size", "ajes_drive_dictionary_partition_coverage", "ajes_drive_dictionary_positive", "ajes_drive_dictionary_rwd", "ajes_drive_dictionary_shape", "ajes_drive_dictionary_sort", "ajes_drive_dictionary_source_coverage", "ajes_drive_dictionary_stats", "ajes_drive_dictionary_string", "ajes_drive_dictionary_table", "ajes_drive_dictionary_text", "ajes_drive_dictionary_total", "ajes_drive_dictionary_transmission", "ajes_drive_dictionary_two_wheel", "ajes_drive_dictionary_up", "ajes_drive_dictionary_weight", "ajes_drive_dictionary_year", "awd_limit", "awd_receipt", "awd_rows", "awd_query", "awd_size", "awd_age", "awd_coverage", "unsupported", "operation_failed", "invalid_response", "visitor_restricted", "quota_exhausted", "quota_busy", "quota_invalid", "connect_timeout", "request_timeout", "request_failed", "response_too_large", "query_too_large", "not_configured", "source_disabled", "provider_http", "empty_response"].includes(msg)?msg:/^http_[45][0-9]{2}$/.test(msg)?'provider_http':'operation_failed';
+    dictionary.error=['awd_deadline','awd_facet_missing','awd_facet_membership','awd_facet_unproven','awd_facet_weight','awd_facet_baseline',
+     'ajes_drive_dictionary_null_pw','ajes_drive_dictionary_type_pw','ajes_drive_dictionary_long_pw','ajes_drive_dictionary_identity_pw',
+     'ajes_drive_dictionary_chassis_key','ajes_drive_dictionary_facet_weight','ajes_drive_dictionary_annual_membership','local_busy',"ajes_drive_dictionary_null_id", "ajes_drive_dictionary_type_id", "ajes_drive_dictionary_long_id", "ajes_drive_dictionary_identity_id", "ajes_drive_dictionary_null_marka_name", "ajes_drive_dictionary_type_marka_name", "ajes_drive_dictionary_long_marka_name", "ajes_drive_dictionary_identity_marka_name", "ajes_drive_dictionary_null_model_name", "ajes_drive_dictionary_type_model_name", "ajes_drive_dictionary_long_model_name", "ajes_drive_dictionary_identity_model_name", "ajes_drive_dictionary_null_grade", "ajes_drive_dictionary_type_grade", "ajes_drive_dictionary_long_grade", "ajes_drive_dictionary_identity_grade", "ajes_drive_dictionary_null_kuzov", "ajes_drive_dictionary_type_kuzov", "ajes_drive_dictionary_long_kuzov", "ajes_drive_dictionary_identity_kuzov", "ajes_drive_dictionary_null_priv", "ajes_drive_dictionary_type_priv", "ajes_drive_dictionary_long_priv", "ajes_drive_dictionary_identity_priv", "ajes_drive_dictionary_null_status", "ajes_drive_dictionary_type_status", "ajes_drive_dictionary_long_status", "ajes_drive_dictionary_identity_status", "ajes_drive_dictionary_null_kpp", "ajes_drive_dictionary_type_kpp", "ajes_drive_dictionary_long_kpp", "ajes_drive_dictionary_identity_kpp", "ajes_drive_dictionary_null_time", "ajes_drive_dictionary_type_time", "ajes_drive_dictionary_long_time", "ajes_drive_dictionary_identity_time", "ajes_drive_dictionary_aggregate", "ajes_drive_dictionary_ajes_drive_dictionary_", "ajes_drive_dictionary_ajes_japan_feed", "ajes_drive_dictionary_annual", "ajes_drive_dictionary_awd", "ajes_drive_dictionary_binary_key", "ajes_drive_dictionary_cbr", "ajes_drive_dictionary_chassis", "ajes_drive_dictionary_code_literal", "ajes_drive_dictionary_codes", "ajes_drive_dictionary_count", "ajes_drive_dictionary_coverage_order", "ajes_drive_dictionary_drive", "ajes_drive_dictionary_duplicate", "ajes_drive_dictionary_edited", "ajes_drive_dictionary_editor_identity", "ajes_drive_dictionary_fwd", "ajes_drive_dictionary_hex", "ajes_drive_dictionary_id", "ajes_drive_dictionary_identity", "ajes_drive_dictionary_incomplete", "ajes_drive_dictionary_invalid", "ajes_drive_dictionary_japan", "ajes_drive_dictionary_lane", "ajes_drive_dictionary_length", "ajes_drive_dictionary_make", "ajes_drive_dictionary_marka_name", "ajes_drive_dictionary_model", "ajes_drive_dictionary_model_name", "ajes_drive_dictionary_negative", "ajes_drive_dictionary_neutral", "ajes_drive_dictionary_noncanonical_ids", "ajes_drive_dictionary_null", "ajes_drive_dictionary_number", "ajes_drive_dictionary_object", "ajes_drive_dictionary_overflow", "ajes_drive_dictionary_page", "ajes_drive_dictionary_page_size", "ajes_drive_dictionary_partition_coverage", "ajes_drive_dictionary_positive", "ajes_drive_dictionary_rwd", "ajes_drive_dictionary_shape", "ajes_drive_dictionary_sort", "ajes_drive_dictionary_source_coverage", "ajes_drive_dictionary_stats", "ajes_drive_dictionary_string", "ajes_drive_dictionary_table", "ajes_drive_dictionary_text", "ajes_drive_dictionary_total", "ajes_drive_dictionary_transmission", "ajes_drive_dictionary_two_wheel", "ajes_drive_dictionary_up", "ajes_drive_dictionary_weight", "ajes_drive_dictionary_year", "awd_limit", "awd_receipt", "awd_rows", "awd_query", "awd_size", "awd_age", "awd_coverage", "unsupported", "operation_failed", "invalid_response", "visitor_restricted", "quota_exhausted", "quota_busy", "quota_invalid", "connect_timeout", "request_timeout", "request_failed", "response_too_large", "query_too_large", "not_configured", "source_disabled", "provider_http", "empty_response"].includes(msg)?msg:/^http_[45][0-9]{2}$/.test(msg)?'provider_http':'operation_failed';
    }
   }
   io.assertIndexCurrent();const after=await readCatalogEditorialFresh();
@@ -218,7 +247,7 @@ export async function runFixedGroupedObservation(peer:string,io:Io){
  }catch(error:any){
   const value=String(error?.message||'').startsWith('group_observation_')?String(error.message).slice(18):'';
   reason=['already_attempted','profile_pending','peer','runtime_binding','configuration_unavailable','editorial_missing','failure_metadata','known_refusal',
-   'index_unavailable','stored_currency_unavailable','schema_unavailable','evidence_changed','scope_refused','filesystem_scope','index_changed'].includes(value)?value:'operation_failed';
+   'index_unavailable','chassis_missing','chassis_changed','stored_currency_unavailable','schema_unavailable','evidence_changed','scope_refused','filesystem_scope','index_changed'].includes(value)?value:'operation_failed';
  }finally{providerPassword=undefined;globalThis.fetch=originalFetch;restore();}
  const completed=Boolean((dictionary?dictionary.phase==='done'&&dictionary.pages===counters.providerRequests:observation?.completed&&counters.providerRequests===1)&&scopeStable&&counters.blockedIoAttempts===0);
  const publicObservation=observation?{...observation,sourceReceipt:observation.sourceReceipt?{
