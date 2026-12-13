@@ -103,7 +103,7 @@ export function nationalDeliveryWindow(deadline,now=Date.now){
 }
 export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
  need(japanNationalLive(runtimeSha),'national_runtime');
- const stats={polls:0,pending:0,heldMs:0,ready:false};
+ const stats={polls:0,pending:0,heldMs:0,ready:false,statusReads:[]};
  let ticket,previous,update,closed=false,inFlight=false,failed=false;
  async function forward(request,{page,phase,send,hold}){
   try{
@@ -122,6 +122,9 @@ export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
    const response=await send();
    need(response&&response.request()===request&&response.url()===request.url()&&!request.redirectedTo(),'national_status');
    stats.stage='body';stats.httpStatus=response.status();
+   // Sent once for each genuine poll. Report only server wait and status,
+   // excluding any pacing delay and the private URL of the tab.
+   stats.statusReads.push({ms:Math.max(0,now()-previous),status:stats.httpStatus});
    if(response.status()===202){
     need((await response.body()).length===0,'national_pending');
     stats.pending++;stats.stage='pending';inFlight=false;return;

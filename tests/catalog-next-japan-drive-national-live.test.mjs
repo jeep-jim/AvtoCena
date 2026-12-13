@@ -105,6 +105,7 @@ test('a slow fifth status read and its DOM projection share the original deadlin
  v.delivery.reconcile(await v.check(),v.first);
  assert.equal(v.delivery.stats.stage,'ready');assert.equal(v.delivery.stats.httpStatus,200);
  assert.equal(v.delivery.stats.polls,5);assert.equal(v.delivery.stats.pending,4);
+ assert.deepEqual(v.delivery.stats.statusReads,[...Array(4).fill({ms:0,status:202}),{ms:95000,status:200}]);
  assert.equal(JSON.stringify(v.delivery.stats).includes(ticket),false);
  time=449999;assert.equal(remaining(),1);
  time++;assert.throws(remaining,/national_status_timeout/);
@@ -119,6 +120,7 @@ test('real pending polls alone can be delayed, never duplicated; limit includes 
   v.advance(12000);
  }
  assert.equal(requests,12);assert.equal(v.delivery.stats.pending,12);
+ assert.deepEqual(v.delivery.stats.statusReads,Array(12).fill({ms:0,status:202}));
  await assert.rejects(v.delivery.forward(v.request,v.options),/national_ticket/);
  assert.equal(v.sent(),0);assert.throws(()=>v.delivery.finish());
 });

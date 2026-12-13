@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "a10b2aed9dc8f2c60e80c7004515a24b66ed441d",
-  "runtimeSha": "099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607",
-  "runtimeTree": "539eccb51d64f4bb91482cd62ce864c2b4ae95a8",
-  "runtimeDiffSha256": "8a3c280f98c8c216d278b515e40010b0164b05f99c6a7970df7c5b2bef49e047",
+  "runtimeSha": "42ba7db03c0c2be3e508faecc1fd1ede17d2d44e",
+  "runtimeTree": "ebe70663a92c0f9fdc070d8ca5b866b31c28ee64",
+  "runtimeDiffSha256": "ee98184078c357ea6860f3972fbeae0d57176827899f9b50a0864d1b54260f22",
   "runtimeFiles": [
     "apps/web/app/api/catalog/japan-drive-status/route.ts",
     "apps/web/components/catalog/AjesCatalog.tsx",
@@ -49,7 +49,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "4214dad3566698241f8ea38f7586db5f2a1dfce2bb59c1d56b63b74c97fd7046",
+  "pricingToServingDiffSha256": "ac68f7d1441b61736758b9d27bf3c84043772732023b35609852ca6ce2593bd7",
   "pricingToServingFiles": [
     ".dockerignore",
     ".github/workflows/ci.yml",
