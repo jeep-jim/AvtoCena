@@ -93,6 +93,14 @@ export function japanDriveVisitorRestricted(value){
 
 // The browser owns the status ticket. Never synthesize a poll, expose its
 // capability in a report, or fulfill a request on behalf of the site.
+export function nationalDeliveryWindow(deadline,now=Date.now){
+ const end=Math.min(deadline,now()+450000);
+ return ()=>{
+  const left=end-now();
+  need(Number.isSafeInteger(left)&&left>0,'national_status_timeout');
+  return left;
+ };
+}
 export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
  need(japanNationalLive(runtimeSha),'national_runtime');
  const stats={polls:0,pending:0,heldMs:0,ready:false};
@@ -105,24 +113,25 @@ export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
     &&['owner_awd_filter','national_delivery'].includes(phase)&&request.frame()===page.mainFrame()
     &&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&!new URL(page.url()).searchParams.has('after'),'national_ticket');
    ticket=match[1];inFlight=true;stats.polls++;
-   // Leave the initial card interaction and the first four polls untouched.
-   // Pace only later pending GETs within the original network budgets.
-   const start=now(),delay=stats.polls<=4?0:Math.max(0,previous+45000-start);
+   // Preserve the tab's own cadence throughout the first minute. Only
+   // space the last four reads, within the same twelve-request limit.
+   const start=now(),delay=stats.polls<=8?0:Math.max(0,previous+80000-start);
    if(delay>0){await hold(delay);stats.heldMs+=Math.max(0,now()-start);}
    need(!failed&&!closed&&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha}),'national_ticket');
    previous=now();
    const response=await send();
    need(response&&response.request()===request&&response.url()===request.url()&&!request.redirectedTo(),'national_status');
+   stats.stage='body';stats.httpStatus=response.status();
    if(response.status()===202){
     need((await response.body()).length===0,'national_pending');
-    stats.pending++;inFlight=false;return;
+    stats.pending++;stats.stage='pending';inFlight=false;return;
    }
    need(response.status()===200&&/^application\/json(?:;|$)/i.test(response.headers()['content-type']||''),'national_status');
    const raw=await response.body();
    need(raw.length>0&&raw.length<=MAX_BYTES,'national_status_size');
    const value=JSON.parse(raw);
    need(value?.ticket===ticket&&value.update?.summary&&value.update.navigation,'national_delivery');
-   update=value.update;stats.ready=true;inFlight=false;
+   update=value.update;stats.ready=true;stats.stage='ready';inFlight=false;
   }catch(error){failed=true;throw error;}
  }
  function finish(){
@@ -294,7 +303,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
  try{
   phase='health';await health();const selections={};
   const delivery=national?createJapanNationalDelivery({runtimeSha}):null;
-  let statusRead,warm;
+  let statusRead,warm,deliveryRemaining;
   if(national){
    phase='national_warm';
    const start=performance.now();
@@ -329,22 +338,32 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    if(sourceRefused||url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!permittedApi){await route.abort('blockedbyclient');return;}
    if(Date.now()>=deadline||report.siteRequests>=240||api&&report.apiRequests>=20){budgetExceeded=true;await route.abort('blockedbyclient');return;}
    if(status){
+    // The ticket and its DOM projection share one absolute deadline.
+    // Pacing must not consume a separate, shorter HTTP timeout.
     let sent=false,limit;
+    if(!deliveryRemaining){await route.abort('blockedbyclient');deliveryError=Error('japan_drive_live_national_ticket');await context.close();return;}
+    const stats=delivery.stats;
+    stats.stage='ticket';stats.httpStatus=null;
+    const start=Date.now();
     const work=delivery.forward(request,{page,phase,
-     hold:delay=>new Promise(resolve=>{const timer=setTimeout(resolve,delay);timer.unref();}),
+     hold:delay=>new Promise(resolve=>{stats.stage='hold';const timer=setTimeout(resolve,delay);timer.unref();}),
      send:async()=>{
       admit();need(!deliveryError,'national_status');
+      deliveryRemaining();
       report.siteRequests++;report.apiRequests++;sent=true;
-      await route.continue();return request.response();
+      stats.stage='continue';
+      await route.continue();
+      stats.stage='response';
+      return request.response();
      }});
     const timeout=new Promise((_,reject)=>{limit=setTimeout(()=>reject(Error('japan_drive_live_national_status_timeout')),
-     Math.max(1,Math.min(90000,deadline-Date.now())));limit.unref();});
+     deliveryRemaining());limit.unref();});
     statusRead=Promise.race([work,timeout]).catch(async error=>{
      deliveryError??=error;
      if(!sent)await route.abort('blockedbyclient').catch(()=>{});
      await context.close().catch(()=>{});
-    }).finally(()=>clearTimeout(limit));
-    return;
+    }).finally(()=>{clearTimeout(limit);stats.lastPollMs=Date.now()-start;});
+    return statusRead;
    }
    report.siteRequests++;if(api)report.apiRequests++;await route.continue();
   });
@@ -495,6 +514,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    need(await form.locator('input[name="drive"]').inputValue()==='','owner_initial_drive');
    await form.locator('input[name="drive"] + button').click();
    phase='owner_awd_filter';
+   if(national)deliveryRemaining=nationalDeliveryWindow(deadline);
    const filterStart=performance.now();
    await form.locator('.ac-filter-dropdown').getByRole('button',{name:'Полный',exact:true}).click();
    await page.waitForURL(url=>japanDriveFilterUrlMatches(url,'awd',{runtimeSha}));
@@ -508,7 +528,7 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
      const total=heading?.querySelector('[data-catalog-market-count]')?.getAttribute('data-catalog-market-count');
      if(!total||main.querySelector('[data-catalog-loaded-count="24"]')?.getAttribute('data-catalog-total')!==total)return false;
      return {total,observedAt:heading.getAttribute('data-japan-count-observed-at')};
-    },null,{timeout:Math.max(1,Math.min(450000,deadline-Date.now()))});
+    },null,{timeout:deliveryRemaining()});
     delivery.stats.filterToCountMs=Math.round(performance.now()-filterStart);
     const heading=await signal.jsonValue();await signal.dispose();
     await statusRead;if(deliveryError)throw deliveryError;
@@ -572,9 +592,11 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
     const token=nationalLastCursor(next,report.nationalCount);
     need(token===nationalLastCursor(selections.awd,report.nationalCount),'national_tail_changed');
     const target=url=>japanDriveFilterUrlMatches(url,'awd',{page:lastPage,runtimeSha})&&url.searchParams.get('after')===token;
-    await Promise.all([page.waitForURL(target,{timeout:Math.min(90000,Math.max(1,deadline-Date.now()))}),last.click()]);
+    const tailDeadline=Math.min(deadline,Date.now()+90000);
+    const tailWait=()=>Math.max(1,tailDeadline-Date.now());
+    await Promise.all([page.waitForURL(target,{timeout:tailWait()}),last.click({timeout:tailWait()})]);
     const finalList=page.locator('main.ac-ajes-catalog [data-catalog-loaded-count="'+tailRows+'"]');
-    await finalList.locator('nav.ac-pagination a[aria-label="Страница '+lastPage+'"][aria-current="page"]').waitFor({state:'visible'});
+    await finalList.locator('nav.ac-pagination a[aria-label="Страница '+lastPage+'"][aria-current="page"]').waitFor({state:'visible',timeout:tailWait()});
     await checkSsrRefusal({page:lastPage,after:token});
     const finalCount=await countAndIcons(finalList,'awd',tailRows);
     const hrefs=await finalList.locator('article.ac-catalog-card').evaluateAll(cards=>cards.map(card=>card.querySelector('a[href*="/cars/offer/"]')?.getAttribute('href')));

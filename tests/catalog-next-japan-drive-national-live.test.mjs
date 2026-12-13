@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JAPAN_NATIONAL_RUNTIME as runtimeSha,JAPAN_NATIONAL_RETAINED_RUNTIME as retained} from '../scripts/catalog-next/japan-national-code-scope.mjs';
 import {japanDriveCatalogUrl,japanDriveScalarCountApiUrl} from '../scripts/catalog-next/japan-drive-code-browser.mjs';
-import {createJapanNationalDelivery,checkJapanNationalCount,checkJapanNationalFirstPage,checkedJapanDriveSearch} from '../scripts/catalog-next/japan-drive-live.mjs';
+import {createJapanNationalDelivery,nationalDeliveryWindow,checkJapanNationalCount,checkJapanNationalFirstPage,checkedJapanDriveSearch} from '../scripts/catalog-next/japan-drive-live.mjs';
 
 // Synthetic protocol fixtures only. These tests never contact a site or produce live acceptance.
 const ticket='b'.repeat(32),endpoint='https://avtocena.com/api/catalog/japan-drive-status?ticket=';
@@ -87,11 +87,35 @@ test('pending, missing, wrong and rejected responses cannot turn into acceptance
  await v.delivery.forward(v.request,{...v.options,send:async()=>v.reply(202)});
  assert.throws(()=>v.delivery.finish(),/national_delivery/);assert.equal(v.reads(),0);
 });
+test('a slow fifth status read and its DOM projection share the original deadline, never reset it',async()=>{
+ const v=fixture();let time=0;
+ const remaining=nationalDeliveryWindow(580000,()=>time);
+ for(const wait of [1200,2400,4800,9600]){
+  time+=wait;v.advance(wait);
+  await v.delivery.forward(v.request,{...v.options,send:async()=>v.reply(202)});
+ }
+ time+=12000;v.advance(12000);
+ await v.delivery.forward(v.request,{...v.options,send:async()=>{
+  assert.equal(v.delivery.stats.heldMs,0);
+  time+=95000;v.advance(95000);
+  assert.equal(remaining(),325000);
+  return v.reply();
+ }});
+ v.delivery.finish();
+ v.delivery.reconcile(await v.check(),v.first);
+ assert.equal(v.delivery.stats.stage,'ready');assert.equal(v.delivery.stats.httpStatus,200);
+ assert.equal(v.delivery.stats.polls,5);assert.equal(v.delivery.stats.pending,4);
+ assert.equal(JSON.stringify(v.delivery.stats).includes(ticket),false);
+ time=449999;assert.equal(remaining(),1);
+ time++;assert.throws(remaining,/national_status_timeout/);
+ const bounded=nationalDeliveryWindow(450017,()=>time);
+ assert.equal(bounded(),17);time+=17;assert.throws(bounded,/national_status_timeout/);
+});
 test('real pending polls alone can be delayed, never duplicated; limit includes every 202',async()=>{
  const v=fixture();let requests=0;
  for(let i=1;i<=12;i++){
   await v.delivery.forward(v.request,{...v.options,send:async()=>{requests++;return v.reply(202);}});
-  assert.equal(v.delivery.stats.heldMs,Math.max(i-4,0)*33000);
+  assert.equal(v.delivery.stats.heldMs,Math.max(i-8,0)*68000);
   v.advance(12000);
  }
  assert.equal(requests,12);assert.equal(v.delivery.stats.pending,12);
@@ -120,4 +144,8 @@ test('live order measures the actual filter before waiting for the heading and c
   const index=code.indexOf(marker,at);assert.ok(index>=at,marker);at=index+marker.length;
  }
  assert.doesNotMatch(code,/route\.(?:fetch|fulfill)\(|waitForNationalCount/);
+ const ticketHandler=code.slice(code.indexOf('if(status){'),code.indexOf('const page=await context.newPage'));
+ assert.match(ticketHandler,/deliveryRemaining\(\)/);
+ assert.doesNotMatch(ticketHandler,/90000/);
+ assert.match(code,/timeout:deliveryRemaining\(\)/);
 });
