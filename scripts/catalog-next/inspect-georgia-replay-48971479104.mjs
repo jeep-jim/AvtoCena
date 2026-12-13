@@ -3,11 +3,12 @@ import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parseAutoPapaCyclePage,autoPapaSourceUrl} from './georgia-autopapa-html.mjs';
-import {TARGET,KEYS} from './inspect-georgia-tail-48971479104.mjs';
-import {createPagerFence,recordedPins,compareSavedNavigation} from './inspect-georgia-pager-48971479104.mjs';
+import {TARGET,KEYS,CYCLE_TARGET,CYCLE_KEYS,cycleBodyPins} from './inspect-georgia-tail-48971479104.mjs';
+import {createPagerFence,recordedPins,compareSavedNavigation,createCyclePagerFence,compareCycleNavigation} from './inspect-georgia-pager-48971479104.mjs';
 
 export const MARKER='.github/market-runs/georgia-replay-48971479104-readonly.json';
 export const OPERATION='inspect-georgia-replay-48971479104';
+export const CYCLE_OPERATION='inspect-georgia-replay-49068806498';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-replay-48971479104.yml@refs/heads/main';
 const ROOT=fileURLToPath(new URL('../../',import.meta.url)),KIND='georgia-saved-pair-replay-readonly-v1';
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -16,7 +17,13 @@ export function verifyReplayInvocation({root=ROOT,environment=process.env}={}){
  need(environment.GITHUB_ACTIONS==='true'&&environment.GITHUB_EVENT_NAME==='push'
   &&environment.GITHUB_WORKFLOW_REF===WORKFLOW&&environment.GITHUB_JOB==='inspect'
   &&/^[1-9]\d*$/.test(environment.GITHUB_RUN_ID??'')&&Number.isSafeInteger(Number(environment.GITHUB_RUN_ID)),'invocation');
- return verifyReadonlyInvocation({root,env:environment,markerPath:MARKER,operation:OPERATION});
+ // Reuse the fixed workflow and artifact path. A dedicated operation in the
+ // independently approved marker selects the second, disjoint pair of pages.
+ const verify=operation=>verifyReadonlyInvocation({root,env:environment,markerPath:MARKER,operation});
+ try{return verify(OPERATION);}catch(error){
+  if(error?.message!=='readonly_invocation_marker_contract')throw error;
+  return {...verify(CYCLE_OPERATION),operation:CYCLE_OPERATION};
+ }
 }
 
 
@@ -35,9 +42,25 @@ export function replayPair(previous,current){
   nextPage:1451,highestAdvertisedPage:1457,terminal:false,completenessProven:false,publicationAuthority:false};
 }
 
-export async function inspectReplay({environment=process.env,fetcher=fetch,clock=Date.now}={}){
- const fence=createPagerFence(fetcher,{clock});
- const report={version:1,kind:KIND,target:{...TARGET},completed:false,phase:'privacy',result:null,
+export function replayCyclePair(previous,current){
+ const facts=compareCycleNavigation(previous,current);
+ const first=parseAutoPapaCyclePage(previous,autoPapaSourceUrl(1450));
+ need(first.items.length===10&&first.pagination.nextPage===1451&&first.continuation.highest>=1451,'prior');
+ const result={...facts,priorRows:first.items.length,priorHighest:first.continuation.highest};
+ try{
+  const last=parseAutoPapaCyclePage(current,autoPapaSourceUrl(1451),first.continuation);
+  return {...result,replay:'parsed',rows:last.items.length,nextPage:last.pagination.nextPage,terminal:last.pagination.terminal};
+ }catch(error){
+  const code=error?.message;
+  return {...result,replay:code==='georgia_autopapa_html_challenge'?'challenge':'other_refusal'};
+ }
+}
+
+export async function inspectReplay({environment=process.env,fetcher=fetch,clock=Date.now,operation=OPERATION}={}){
+ need([OPERATION,CYCLE_OPERATION].includes(operation),'operation');
+ const cycle=operation===CYCLE_OPERATION,keys=cycle?CYCLE_KEYS:KEYS;
+ const fence=(cycle?createCyclePagerFence:createPagerFence)(fetcher,{clock});
+ const report={version:1,kind:KIND,target:{...(cycle?CYCLE_TARGET:TARGET)},completed:false,phase:'privacy',result:null,
   scope:{maxGets:10,readOnly:true,providerRequests:0,hostRequests:0,storageWrites:0,publicationAuthority:false}};
  try{
   const storage=createParserMarketRegStorage({market:'georgia',environment,fetcher:fence.fetch,clock});
@@ -46,14 +69,15 @@ export async function inspectReplay({environment=process.env,fetcher=fetch,clock
    const row=await storage.read(key,{deadlineAt:fence.deadlineAt});need(row.found===true,'missing');return row.data;
   };
   report.phase='adjacent_receipts';
-  const first=await read(KEYS[0]),last=await read(KEYS[1]);
+  const first=await read(keys[0]),last=await read(keys[1]);
   fence.authorizePair(first,last);
   const bodies=[];
-  for(const pin of recordedPins(first,last)){
+  if(cycle)report.receiptHashes=[hash(first),hash(last)];
+  for(const pin of (cycle?cycleBodyPins:recordedPins)(first,last)){
    report.phase=bodies.length===0?'preceding_document':'refused_document';
    const bytes=await read(pin.key);need(bytes.length===pin.bytes&&hash(bytes)===pin.sha256,'body_pin');bodies.push(bytes);
   }
-  report.phase='verify_continuation';report.result=replayPair(...bodies);report.completed=true;report.phase='complete';
+  report.phase='verify_continuation';report.result=(cycle?replayCyclePair:replayPair)(...bodies);report.completed=true;report.phase='complete';
  }catch(error){
   const code=Object.getOwnPropertyDescriptor(error??{},'message')?.value;
   report.errorCode=['georgia_autopapa_html_challenge','georgia_autopapa_html_empty_listing_unproven',
@@ -68,7 +92,7 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
  try{
   need(process.argv.length===3&&['--verify','--inspect'].includes(process.argv[2]),'arguments');
   const invocation=verifyReplayInvocation();
-  const report=process.argv[2]==='--verify'?{verified:true}:await inspectReplay();
+  const report=process.argv[2]==='--verify'?{verified:true}:await inspectReplay({operation:invocation.operation});
   need(JSON.stringify(invocation)===JSON.stringify(verifyReplayInvocation()),'native_changed');
   process.stdout.write(JSON.stringify({...report,invocation})+'\n');
   if(!report.verified&&!report.completed)process.exitCode=1;

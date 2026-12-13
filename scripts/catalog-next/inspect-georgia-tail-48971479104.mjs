@@ -40,15 +40,23 @@ export function verifyTailInvocation({root=ROOT,environment=process.env}={}){
  return verifyReadonlyInvocation({root,env:environment,markerPath:MARKER,operation:OPERATION});
 }
 
-function checkReceipt(bytes,n){
+// A separate immutable target. No marker supplies storage keys, page numbers
+// or owner identities. The prior target continues to use the queue profile.
+export const CYCLE_TARGET=Object.freeze({runId:'49068806498',attempt:'1',revision:'7ca3fe47f41d41dd034a30d8036e4c4d218f5c73'});
+const CYCLE_ROOT='catalog/market-rebuild/v1/georgia/runs/49068806498/1/source/providers/autopapa_georgia_open/';
+export const CYCLE_KEYS=Object.freeze([1450,1451].map(n=>CYCLE_ROOT+'response-receipts/autopapa-list/'+n+'.json'));
+export const CYCLE_RAW=Object.freeze([1450,1451].map(n=>CYCLE_ROOT+'raw/autopapa-list/'+n+'.bin'));
+export const CYCLE_SCOPE='92c79cbd2cc7ea7bdf4f499ff4f4cb38fed4585098a6f6d2d481735321efd1f3';
+function checkReceipt(bytes,n,cycle=false){
+ const target=cycle?CYCLE_TARGET:TARGET,root=cycle?CYCLE_ROOT:ROOT_KEY,scope=cycle?CYCLE_SCOPE:SCOPE;
  need(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=LIMIT,'size');
  const row=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  need(json(row).equals(Buffer.from(bytes))&&exact(row,['version','kind','market','sourceId','identity','scopeSha256',
   'sequence','sourcePageNumber','attemptNumber','invocationSha256','previousReceiptSha256','request','requestedAt','receivedAt',
   'parsedAt','response','raw','failure','analysis','retry']),'shape');
  need(row.version===2&&row.kind==='georgia-provider-source-response-v2'&&row.market==='georgia'&&row.sourceId===PROVIDER
-  &&exact(row.identity,Object.keys(TARGET))&&Object.entries(TARGET).every(([key,value])=>row.identity[key]===value)
-  &&row.scopeSha256===SCOPE&&row.sequence===n&&row.sourcePageNumber===n&&row.attemptNumber===1
+  &&exact(row.identity,Object.keys(target))&&Object.entries(target).every(([key,value])=>row.identity[key]===value)
+  &&row.scopeSha256===scope&&row.sequence===n&&row.sourcePageNumber===n&&row.attemptNumber===1
   &&SHA.test(row.invocationSha256)&&SHA.test(row.previousReceiptSha256),'binding');
  need(exact(row.request,['method','url','headersSha256'])&&row.request.method==='GET'
   &&row.request.url===url(n)&&row.request.headersSha256===HEADERS,'request');
@@ -59,10 +67,24 @@ function checkReceipt(bytes,n){
   &&(status===null||Number.isSafeInteger(status)&&status>=100&&status<=599)
   &&[null,'text/html','application/xhtml+xml','application/json','text/plain','application/octet-stream','other','missing'].includes(response.contentType),'response');
  need(row.raw===null?row.receivedAt===null:exact(row.raw,['key','bytes','sha256'])
-  &&row.raw.key===ROOT_KEY+'raw/autopapa-list/'+n+'.bin'&&Number.isSafeInteger(row.raw.bytes)
+  &&row.raw.key===root+'raw/autopapa-list/'+n+'.bin'&&Number.isSafeInteger(row.raw.bytes)
   &&row.raw.bytes>=0&&row.raw.bytes<=32*1024**2&&SHA.test(row.raw.sha256),'raw_pin');
  need(exact(row.retry,['allowed','delayMs','reason'])&&row.retry.allowed===false&&row.retry.delayMs===null,'retry');
  return row;
+}
+
+export function cycleBodyPins(first,last){
+ const a=checkReceipt(first,1450,true),b=checkReceipt(last,1451,true),pager=a.analysis?.pagination;
+ need(a.invocationSha256===b.invocationSha256&&hash(first)===b.previousReceiptSha256&&a.parsedAt<=b.requestedAt,'adjacent');
+ need([a,b].every(row=>row.response.httpStatus===200&&row.response.redirected===false
+  &&['text/html','application/xhtml+xml'].includes(row.response.contentType)&&row.raw?.bytes>0
+  &&row.raw.bytes<=2*1024*1024&&row.receivedAt!==null),'cycle_responses');
+ need(a.failure===null&&a.retry.reason==='page_complete'&&a.analysis?.sourcePageNumber===1450
+  &&Array.isArray(a.analysis?.rows)&&a.analysis.rows.length===10
+  &&pager?.currentPage===1450&&pager.nextPage===1451&&pager.nextUrl===url(1451)&&pager.terminal===false
+  &&Array.isArray(pager.linkedPages)&&pager.linkedPages.includes(1451),'cycle_prior');
+ need(b.analysis===null&&b.failure==='georgia_autopapa_html_challenge'&&b.retry.reason==='unrecognized_success_body','cycle_failure');
+ return [a.raw,b.raw];
 }
 
 export function projectTail(first,last){

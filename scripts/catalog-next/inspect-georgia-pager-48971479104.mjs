@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parseAutoPapaSavedPage,autoPapaSourceUrl,AUTOPAPA_FIRST_URL} from './georgia-autopapa-html.mjs';
-import {TARGET,KEYS,ROOT_KEY,projectTail} from './inspect-georgia-tail-48971479104.mjs';
+import {TARGET,KEYS,ROOT_KEY,projectTail,CYCLE_KEYS,CYCLE_RAW,cycleBodyPins} from './inspect-georgia-tail-48971479104.mjs';
 import {RECEIPT_SHA,PREVIOUS_SHA,RAW_KEY,RAW_BYTES,receiptBodyPin,observeRefusedPage} from './inspect-georgia-page-1450-48971479104.mjs';
 
 // Read only the same adjacent receipts already verified by run 49011443002
@@ -166,15 +166,45 @@ export function compareSavedNavigation(previous,current){
   advertisedPagesOutstanding:a.summary.highestLink>1450,completenessProven:false};
 }
 
+// Return only fixed counters, same-query pager observations and booleans.
+export function compareCycleNavigation(previous,current){
+ need([previous,current].every(bytes=>bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=PREVIOUS_LIMIT),'size');
+ const a=navigation(previous,1450),b=navigation(current,1451);
+ const text=new TextDecoder('utf-8',{fatal:true}).decode(current),prefix=text.slice(0,8000);
+ const hits=[...prefix.matchAll(/just a moment|cf-chl|captcha|access denied/gi)];
+ const html=text.replace(/<!--[\s\S]*?-->/g,'').replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)\s*>/gi,'');
+ const nodes=tree(html);
+ const embedded=hits.filter(m=>/^captcha$/i.test(m[0])&&/[a-z0-9_]/i.test((prefix[m.index-1]??'')+(prefix[m.index+7]??'')));
+ const inShared=embedded.filter(marker=>[...text.matchAll(/<script\b([^>]*)>/gi)].some(m=>{
+  const field=/\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s<>]+))/i.exec(m[0]);if(!field)return false;
+  const original=field[1]??field[2]??field[3],start=m.index+field.index+field[0].lastIndexOf(original);
+  if(start>marker.index||marker.index+7>start+original.length||attrs(m[1]).src!==entities(original))return false;
+  const u=url(entities(original));return u&&a.refs.resources.has(u.origin+u.pathname);
+ }));
+ return {preceding:a.summary,refused:b.summary,prefixMarkers:hits.length,embeddedLibraryMarkers:embedded.length,
+  sharedLibraryMarkers:inShared.length,hasBody:nodes.some(n=>n.tag==='body'),hasTitle:nodes.some(n=>n.tag==='title'),
+  visibleInterruption:/just a moment|cf-chl|captcha|access denied|service unavailable|temporarily unavailable|too many requests|verify (?:you|that)|security check|not a robot|are you (?:a )?human|request blocked|forbidden/i.test(plain(html)),
+  interactiveInterruption:nodes.some(n=>n.tag==='iframe'||['input','form','textarea'].includes(n.tag)
+   &&Object.values(n.attrs).some(value=>/captcha|cf-chl|challenge-platform/i.test(value))),
+  completenessProven:false,publicationAuthority:false};
+}
+
 export function createPagerFence(fetcher,{clock=Date.now}={}){
+ return pagerFence(fetcher,clock,false);
+}
+export function createCyclePagerFence(fetcher,{clock=Date.now}={}){
+ return pagerFence(fetcher,clock,true);
+}
+function pagerFence(fetcher,clock,cycle){
+ const pair=cycle?CYCLE_KEYS:KEYS,bodies=cycle?CYCLE_RAW:[PREVIOUS_KEY,RAW_KEY],observed=[];
  const deadlineAt=clock()+180000;
  const steps=[
   {url:ORIGIN+BUCKET+'?acl=',area:'bucketAcl',limit:64*1024},
   {url:ORIGIN+BUCKET+'?policy=',area:'bucketPolicy',limit:64*1024},
-  ...KEYS.flatMap((key,i)=>[{url:ORIGIN+PHYSICAL+key+'?acl=',area:'receiptAcl',limit:LIMIT},
+  ...pair.flatMap((key,i)=>[{url:ORIGIN+PHYSICAL+key+'?acl=',area:'receiptAcl',limit:LIMIT},
    {url:ORIGIN+PHYSICAL+key,area:'receiptBody',limit:LIMIT,pin:[PREVIOUS_SHA,RECEIPT_SHA][i]}]),
-  ...[PREVIOUS_KEY,RAW_KEY].flatMap((key,i)=>[{url:ORIGIN+PHYSICAL+key+'?acl=',area:'rawAcl',limit:LIMIT},
-   {url:ORIGIN+PHYSICAL+key,area:'rawBody',limit:[PREVIOUS_LIMIT,RAW_BYTES][i],index:i}]),
+  ...bodies.flatMap((key,i)=>[{url:ORIGIN+PHYSICAL+key+'?acl=',area:'rawAcl',limit:LIMIT},
+   {url:ORIGIN+PHYSICAL+key,area:'rawBody',limit:cycle?PREVIOUS_LIMIT:[PREVIOUS_LIMIT,RAW_BYTES][i],index:i}]),
  ];
  let pins=null,verified=0,position=0,active=false,fatal=false,responseBytes=0,lastFailure=null;
  const counts={bucketAcl:0,bucketPolicy:0,receiptAcl:0,receiptBody:0,rawAcl:0,rawBody:0},statuses={};
@@ -207,7 +237,10 @@ export function createPagerFence(fetcher,{clock=Date.now}={}){
  return Object.freeze({deadlineAt,
   authorizePair(first,last){
    if(fatal||active||position!==6||verified!==2||pins)stop('receipt_boundary');
-   try{pins=recordedPins(first,last);}catch(error){fatal=true;throw error;}
+   try{
+    need(hash(first)===observed[0]&&hash(last)===observed[1],'response_binding');
+    pins=cycle?cycleBodyPins(first,last):recordedPins(first,last);
+   }catch(error){fatal=true;throw error;}
   },
   async fetch(url,init){
    const step=steps[position];
@@ -225,7 +258,10 @@ export function createPagerFence(fetcher,{clock=Date.now}={}){
     if(response.status!==200&&!(step.area==='bucketPolicy'&&response.status===404))stop('http',step.area,response);
     const body=await readBounded(response,step.limit,signal);
     if(signal.aborted||clock()>=deadlineAt)stop('deadline',step.area,response);
-    if(step.area==='receiptBody'){need(hash(body)===step.pin,'receipt_hash');verified++;}
+    if(step.area==='receiptBody'){
+     const digest=hash(body);if(!cycle)need(digest===step.pin,'receipt_hash');
+     observed.push(digest);verified++;
+    }
     if(step.area==='rawBody'){
      const pin=pins[step.index];need(body.length===pin.bytes&&hash(body)===pin.sha256,'raw_hash');
     }
