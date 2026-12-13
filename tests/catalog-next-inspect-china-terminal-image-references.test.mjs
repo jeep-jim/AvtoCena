@@ -121,6 +121,9 @@ test('a confirmed rollback derives only its failed code candidate while preservi
    rollbackProof:{kind:'china-rollback-proof-v1',hostRollbackBase64:raw.toString('base64'),hostRollbackSha256:hash(raw)}}});
  const report=projectTerminalImageReferences({accepted,intent,lease:absent(),startedAt:now,observedAt:now});
  assert.equal(report.mode,'confirmed_rollback');assert.equal(report.target.imageId,image(4));
+ assert.deepEqual(report.rollbackLineage,{producerPreserved:true,producedByRetainedRuntime:false,
+  producedByComparisonRuntime:false,code149Owner:false});
+ assert.ok(!JSON.stringify(report.rollbackLineage).includes(candidate.pricingRuntimeSha));
  assert.equal(report.matchingReferences,2);assert.equal(report.rejectedReferences,0);assert.equal(report.scope.permitsCleanup,false);
 });
 

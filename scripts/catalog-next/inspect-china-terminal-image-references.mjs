@@ -102,6 +102,14 @@ export function projectTerminalImageReferences({accepted,intent,lease,startedAt,
  return {version:1,kind:KIND,completed:true,startedAt,observedAt,atomicSnapshot:false,publicationStage,mode,
   acceptedRuntime:accepted.value?.current?.runtimeSha??null,intentStatus:intent.value?.status??null,
   target:target?{runtimeSha:target.runtimeSha,imageId:target.imageId}:null,
+  // Compare only public release identities. Never export a private receipt
+  // or an unrecognised producer string to diagnose a retired code update.
+  ...(mode==='confirmed_rollback'?{rollbackLineage:{
+   producerPreserved:target.pricingRuntimeSha===accepted.value.current.pricingRuntimeSha,
+   producedByRetainedRuntime:target.pricingRuntimeSha===accepted.value.current.runtimeSha,
+   producedByComparisonRuntime:target.pricingRuntimeSha==='64c6338e0db23c8999096bceefbf113c0136fe15',
+   code149Owner:equal(intent.value.owner,{runId:'49063844692',attempt:'1',revision:'7ca3fe47f41d41dd034a30d8036e4c4d218f5c73'}),
+  }}:{}),
   protectedCurrentOrRollback:target?Boolean([accepted.value?.current,accepted.value?.rollback].some(ref=>ref?.imageId===target.imageId)):false,
   lease:{found:lease.found,status:lease.value?.status??null,ownerRunId:lease.value?.owner.runId??null,
    expired:lease.value?.status==='held'?Date.parse(lease.value.expiresAt)<=Date.parse(observedAt):null},
