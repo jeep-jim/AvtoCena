@@ -14,6 +14,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
   const built=await build({entryPoints:['apps/web/components/catalog/AjesCatalog.tsx'],bundle:true,platform:'node',format:'cjs',write:false,jsx:'automatic',external:['react','react/jsx-runtime'],plugins:[{name:'dependencies',setup(b){
    b.onResolve({filter:/.*/},args=>['node:crypto','node:util'].includes(args.path)?{path:args.path,external:true}:args.kind==='entry-point'||args.path==='react'||args.path==='react/jsx-runtime'?undefined:{path:args.path,namespace:'fixture'});
    b.onLoad({filter:/.*/,namespace:'fixture'},args=>{
+    if(args.path.endsWith('/japan-awd-delivery'))return {contents:readFileSync('apps/web/lib/catalog/japan-awd-delivery.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-ssr-read-evidence'))return {contents:readFileSync('apps/web/lib/catalog/ajes-ssr-read-evidence.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-read-receipt'))return {contents:readFileSync('apps/web/lib/catalog/ajes-read-receipt.ts','utf8'),loader:'ts'};
     if(args.path.endsWith('/ajes-chassis-protocol'))return {contents:readFileSync('apps/web/lib/catalog/ajes-chassis-protocol.ts','utf8'),loader:'ts'};

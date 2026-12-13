@@ -3,6 +3,7 @@ import {normalizeJapanCatalogParams} from '@/lib/catalog/catalog-filter-query';
 import {catalogSearchHeading} from '@/lib/catalog/catalog-routes';
 import {canonicalCatalogBrand,catalogBrandSelections} from '@/lib/catalog/brands';
 import {Suspense} from 'react';
+import {handoffAwdUpdate} from '@/lib/catalog/japan-awd-delivery';
 import {CatalogResultCountUpdate} from './CatalogSelectionContext';
 import {JapanCatalogCount} from './JapanCatalogCount';
 import {CatalogCountLabel} from './CatalogCountLabel';
@@ -36,7 +37,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const driveOnly=initial.drive==='awd'&&Object.entries(initial).every(([key,value])=>
   !value||['market','city','drive','page','pageSize','after','marketPage','sort','view'].includes(key));
  const count=driveOnly?Promise.resolve(null):readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
- try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
+ try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(driveOnly?{streamDriveSummary:true}:{}),...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
   if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;
   refreshRequired=e instanceof AjesCursorRefreshRequired;
   failureKind=refreshRequired?'refresh':e instanceof AjesFilterUnavailable?'filter':e instanceof AjesInputError?'input':e instanceof AjesUnavailable?'unavailable':'unexpected';
@@ -49,6 +50,11 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  // Complete brand/model directories are optional navigation metadata. The
  // controls already fetch them on opening; never hold visible cards behind them.
  const sourceTotal=result?.countSummary;
+ // A cache miss can outlive the reverse proxy. Keep only a short streaming
+ // window. The same tab can then collect this exact page's bound update.
+ const handoff=result?.pendingDrive?handoffAwdUpdate(result.pendingDrive):undefined;
+ const lateDrive=handoff?.stream;
+ const headingCount=lateDrive?lateDrive.then(value=>value?.summary??null):count;
  const loadedCount=result?.items.length;
  const displayTotal=ajesVisibleCount(sourceTotal,loadedCount).total;
  const models=[...new Map<string,{make:string;model:string;total:number}>((result?.items||[]).map((item:any)=>[`${item.make}|${item.model}`,{make:String(item.make),model:String(item.model),total:0}])).values()];
@@ -81,12 +87,12 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
   <AjesBrandRail initial={initial} fallbackBrands={makes} resultCount={displayTotal??undefined}/>
  </Suspense>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3 md:mt-9">
- <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={initial} serverPending/>}>{displayTotal!==undefined||driveOnly?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={count}/>}</Suspense></h2>
+ <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial} serverPending/>}>{displayTotal!==undefined||driveOnly&&!lateDrive?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={headingCount} driveOnly={driveOnly}/>}</Suspense></h2>
  {market==='japan'&&<JapanSectionTabs active="auction" params={initial}/>}
  </div>
  {result&&<div>
  {!result.items.length&&!result.hasMore&&!result.partial&&!result.stale&&!result.interrupted&&!result.scanLimited&&<p role="status" className="rounded-2xl bg-[var(--ac-surface)] p-6 text-sm text-[var(--ac-muted)]">{result.sourceScopeComplete===false?"В этой подборке пока нет автомобилей. Попробуйте изменить условия поиска.":"По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска."}</p>}
- <CatalogLoadMore resultQueryKey={JSON.stringify(initial)} key={JSON.stringify(initial)} query={{...initial,market} as any} initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialCards={result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense/>)} initialPageKey={JSON.stringify([result.generationId,result.items.map(offer=>offer.id),result.nextCursor])} initialIncomplete={Boolean(result.partial||result.stale||result.interrupted||result.scanLimited)} sourceScopeComplete={result.sourceScopeComplete} initialHasMore={result.hasMore} initialNextCursor={result.nextCursor} initialJapanNavigation={result.japanNavigation} resultCountLabel={displayTotal!==undefined?ajesPaginationCountText(sourceTotal):undefined}/>
+ <CatalogLoadMore driveTicket={handoff?.ticket} pendingDrive={lateDrive} resultQueryKey={JSON.stringify(initial)} key={JSON.stringify(initial)} query={{...initial,market} as any} initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialCards={result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense/>)} initialPageKey={JSON.stringify([result.generationId,result.items.map(offer=>offer.id),result.nextCursor])} initialIncomplete={Boolean(result.partial||result.stale||result.interrupted||result.scanLimited)} sourceScopeComplete={result.sourceScopeComplete} initialHasMore={result.hasMore} initialNextCursor={result.nextCursor} initialJapanNavigation={result.japanNavigation} resultCountLabel={displayTotal!==undefined?ajesPaginationCountText(sourceTotal):undefined}/>
  </div>}
 </CatalogSidebar>
  </section>
@@ -108,8 +114,8 @@ async function AjesBrandRail({initial,fallbackBrands,resultCount}:{initial:Recor
  return <BrandLogoRail initial={initial} brands={brands.filter(make=>!initial.make||initial.make.split(',').some(value=>canonicalCatalogBrand(value).toLowerCase()===canonicalCatalogBrand(make).toLowerCase()))} resultCount={resultCount} sourceDirectoryState={complete?'ready':'unavailable'}/>;
 }
 
-async function AjesIndependentCount({initial,initialCount,previous,count}:{initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){
+async function AjesIndependentCount({initial,initialCount,previous,count,driveOnly}:{driveOnly?:boolean;initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){
  const summary=latestAjesCountSummary(previous,await count);
  const total=ajesVisibleCount(summary,initialCount).total;
- return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={initial}/></>;
+ return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={driveOnly?undefined:initial}/></>;
 }
