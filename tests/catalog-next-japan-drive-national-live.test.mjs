@@ -114,13 +114,13 @@ test('a slow fifth status read and its DOM projection share the original deadlin
 });
 test('real pending polls alone can be delayed, never duplicated; limit includes every 202',async()=>{
  const v=fixture();let requests=0;
- for(let i=1;i<=12;i++){
+ for(let i=1;i<=10;i++){
   await v.delivery.forward(v.request,{...v.options,send:async()=>{requests++;return v.reply(202);}});
-  assert.equal(v.delivery.stats.heldMs,Math.max(i-8,0)*68000);
+  assert.equal(v.delivery.stats.heldMs,Math.max(i-6,0)*81000);
   v.advance(12000);
  }
- assert.equal(requests,12);assert.equal(v.delivery.stats.pending,12);
- assert.deepEqual(v.delivery.stats.statusReads,Array(12).fill({ms:0,status:202}));
+ assert.equal(requests,10);assert.equal(v.delivery.stats.pending,10);
+ assert.deepEqual(v.delivery.stats.statusReads,Array(10).fill({ms:0,status:202}));
  await assert.rejects(v.delivery.forward(v.request,v.options),/national_ticket/);
  assert.equal(v.sent(),0);assert.throws(()=>v.delivery.finish());
 });
@@ -150,4 +150,38 @@ test('live order measures the actual filter before waiting for the heading and c
  assert.match(ticketHandler,/deliveryRemaining\(\)/);
  assert.doesNotMatch(ticketHandler,/90000/);
  assert.match(code,/timeout:deliveryRemaining\(\)/);
+});
+
+test('a separate FWD poll during Back must come from the exact FWD document and cannot be used for the AWD proof',async()=>{
+ const v=fixture(),d=v.delivery,token='d'.repeat(32);
+ const url=japanDriveCatalogUrl('fwd',runtimeSha),ref=()=>({referer:url});
+ const page={...v.options.page,url:()=>url};
+ const request={...v.request,headers:ref,url:()=>endpoint+token};
+ const response={status:()=>200,url:()=>url,headers:()=>({'content-type':'text/html; charset=utf-8'})};
+ const body=JSON.stringify(JSON.stringify({driveTicket:token}));
+ assert.equal(d.isFwdRead(request,page,'fwd_browser'),false);
+ assert.throws(()=>d.bindFwd(response,body));
+ await d.forward(v.request,v.options);d.finish();d.reconcile(await v.check(),v.first);
+ const snapshot=JSON.stringify(d.stats);
+ assert.throws(()=>d.bindFwd(response,body.replace(token,ticket)));
+ assert.throws(()=>d.bindFwd(response,body+body.replace(token,'a'.repeat(32))));
+ assert.throws(()=>d.bindFwd({...response,url:()=>query},body));
+ assert.throws(()=>d.bindFwd({...response,status:()=>302},body));
+ assert.throws(()=>d.bindFwd({...response,headers:()=>({'content-type':'application/json'})},body));
+ d.bindFwd(response,body);
+ assert.throws(()=>d.bindFwd(response,body));
+ for(const phase of ['national_delivery','back_browser','owner_awd_filter','national_count','awd_append'])
+  assert.equal(d.isFwdRead(request,page,phase),false);
+ for(const referer of [query,url+'&after=2',url.replace(/city=.*/,'city=A'),''])
+  assert.equal(d.isFwdRead({...request,headers:()=>({referer})},page,'back_navigation'),false);
+ for(const patch of [{url:()=>endpoint+ticket},{url:()=>endpoint+'a'.repeat(32)},{url:()=>endpoint+token+'&x=1'},
+  {url:()=>endpoint.replace('avtocena.com','example.com')+token},{frame:()=>({})},{resourceType:()=>'xhr'},
+  {method:()=>'POST'},{method:()=>'HEAD'},{redirectedFrom:()=>({})}])
+  assert.equal(d.isFwdRead({...request,...patch},page,'back_navigation'),false);
+ assert.equal(d.isFwdRead(request,v.options.page,'fwd_browser'),false);
+ assert.equal(d.isFwdRead(request,page,'fwd_browser'),true);
+ assert.equal(d.isFwdRead(request,v.options.page,'back_navigation'),true);
+ assert.equal(d.isFwdRead(request,page,'back_navigation'),false);
+ assert.equal(JSON.stringify(d.stats),snapshot);assert.equal(v.sent(),1);
+ await assert.rejects(d.forward(request,v.options),/national_ticket/);
 });

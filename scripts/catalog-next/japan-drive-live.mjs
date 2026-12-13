@@ -104,18 +104,42 @@ export function nationalDeliveryWindow(deadline,now=Date.now){
 export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
  need(japanNationalLive(runtimeSha),'national_runtime');
  const stats={polls:0,pending:0,heldMs:0,ready:false,statusReads:[]};
- let ticket,previous,update,closed=false,inFlight=false,failed=false;
+ let ticket,previous,update,closed=false,inFlight=false,failed=false,reconciled=false;
+ let secondary,secondaryReads=0;
+ // A real FWD document now owns an independent status URL. Pin it to
+ // that navigation's exact response, never to a query supplied by a poll.
+ function bindFwd(response,body){
+  const url=japanDriveCatalogUrl('fwd',runtimeSha);
+  need(reconciled&&!secondary&&response?.url()===url&&response.status()===200
+   &&/^text\/html(?:;|$)/i.test(response.headers()['content-type']||'')
+   &&typeof body==='string'&&Buffer.byteLength(body)<=MAX_BYTES,'fwd_document');
+  const issued=new Set([...body.replaceAll('\\"','"').matchAll(/"driveTicket":"([a-f0-9]{32})"/g)].map(x=>x[1]));
+  need(issued.size<=1&&(!ticket||!issued.has(ticket)),'fwd_document');
+  secondary={url,token:[...issued][0]};
+ }
+ function isFwdRead(request,page,phase){
+  if(!reconciled||failed||!secondary?.token||secondaryReads>=2
+    ||!['fwd_navigation','fwd_browser','back_navigation'].includes(phase))return false;
+  const here=page.url();
+  if(here!==secondary.url&&!(phase==='back_navigation'
+    &&japanDriveFilterUrlMatches(here,'awd',{runtimeSha})&&!new URL(here).searchParams.has('after')))return false;
+  if(request.url()!==ORIGIN+'/api/catalog/japan-drive-status?ticket='+secondary.token
+    ||request.method()!=='GET'||request.resourceType()!=='fetch'||request.redirectedFrom()
+    ||request.frame()!==page.mainFrame()||request.headers().referer!==secondary.url)return false;
+  secondaryReads++;
+  return true;
+ }
  async function forward(request,{page,phase,send,hold}){
   try{
    const match=/^https:\/\/avtocena\.com\/api\/catalog\/japan-drive-status\?ticket=([a-f0-9]{32})$/.exec(request.url());
-   need(!failed&&!closed&&!inFlight&&!update&&stats.polls<12&&match&&(!ticket||ticket===match[1])
+   need(!failed&&!closed&&!inFlight&&!update&&stats.polls<10&&match&&(!ticket||ticket===match[1])
     &&request.method()==='GET'&&request.resourceType()==='fetch'&&!request.redirectedFrom()
     &&['owner_awd_filter','national_delivery'].includes(phase)&&request.frame()===page.mainFrame()
     &&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha})&&!new URL(page.url()).searchParams.has('after'),'national_ticket');
    ticket=match[1];inFlight=true;stats.polls++;
-   // Preserve the tab's own cadence throughout the first minute. Only
-   // space the last four reads, within the same twelve-request limit.
-   const start=now(),delay=stats.polls<=8?0:Math.max(0,previous+80000-start);
+   // Reserve two of the same twelve status reads for the other drive.
+   // Space only actual browser polls, under the same absolute deadline.
+   const start=now(),delay=stats.polls<=6?0:Math.max(0,previous+93000-start);
    if(delay>0){await hold(delay);stats.heldMs+=Math.max(0,now()-start);}
    need(!failed&&!closed&&japanDriveFilterUrlMatches(page.url(),'awd',{runtimeSha}),'national_ticket');
    previous=now();
@@ -146,8 +170,9 @@ export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
   if(update)need(nationalSummaryMatches(update.summary,count)
    &&nationalLastCursor({...first,countSummary:update.summary,japanNavigation:update.navigation},count)===nationalLastCursor(first,count),
    'national_update');
+  reconciled=true;
  }
- return {forward,finish,reconcile,stats};
+ return {forward,finish,reconcile,bindFwd,isFwdRead,stats};
 }
 // The heading is a readiness signal only. An independent public COUNT must
 // confirm the exact same total and source timestamp, once, without retrying.
@@ -341,6 +366,12 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
    if(sourceRefused||url.origin!==ORIGIN||!['GET','HEAD'].includes(request.method())||request.resourceType()==='image'||api&&!permittedApi){await route.abort('blockedbyclient');return;}
    if(Date.now()>=deadline||report.siteRequests>=240||api&&report.apiRequests>=20){budgetExceeded=true;await route.abort('blockedbyclient');return;}
    if(status){
+    // Forward only the other document's own read, including one already
+    // issued when Back begins. It cannot set or validate an AWD result.
+    if(delivery.isFwdRead(request,page,phase)){
+     report.siteRequests++;report.apiRequests++;
+     await route.continue();return;
+    }
     // The ticket and its DOM projection share one absolute deadline.
     // Pacing must not consume a separate, shorter HTTP timeout.
     let sent=false,limit;
@@ -544,7 +575,8 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
   }else await page.goto(japanDriveCatalogUrl('awd'),{waitUntil:'domcontentloaded'});
   await both('awd','awd');const previous=page.url();
   viewport=1280;phase='fwd_navigation';await page.setViewportSize({width:1280,height:1000});
-  const fwdStart=performance.now();await page.goto(japanDriveCatalogUrl('fwd',runtimeSha),{waitUntil:'domcontentloaded'});
+  const fwdStart=performance.now();const fwdDocument=await page.goto(japanDriveCatalogUrl('fwd',runtimeSha),{waitUntil:'domcontentloaded'});
+  if(national)delivery.bindFwd(fwdDocument,await fwdDocument.text());
   if(pageFill){const rows=await waitForCorrectCards('fwd');timing('fwd','goto-to-correct-visible-cards',1280,japanDriveCatalogUrl('fwd',runtimeSha),fwdStart,rows,ids(selections.fwd));}
   need(page.url()!==previous,'navigation');await both('fwd','fwd');phase='back_navigation';
   const backStart=performance.now();await page.goBack({waitUntil:'domcontentloaded'});need(page.url()===previous,'back');
