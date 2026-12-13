@@ -187,7 +187,7 @@ class _Response:
 class _Connection:
     def __init__(self, host, port, timeout):
         expected = "autopapa.ge" if _offline_source == "autopapa_georgia_open" else "api2.myauto.ge"
-        assert host == expected and port == 443 and timeout == 25
+        assert host == expected and port == 443 and timeout == (75 if expected == "autopapa.ge" else 25)
         self.spec = None
     def request(self, method, target, headers):
         global _count

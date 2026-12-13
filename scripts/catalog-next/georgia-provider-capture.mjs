@@ -15,6 +15,10 @@ const NO_AUTHORITY=Object.freeze({sourceCompleteness:false,publicationAuthority:
 export const GEORGIA_TRANSIENT_SOURCE_POLICY=Object.freeze({statuses:Object.freeze([502,503,504]),maximumAttemptsPerPage:3,
   delaysMs:Object.freeze([30000,90000]),retryTransportErrors:false,retryRefusalStatuses:false,retryChallenges:false});
 export const AUTOPAPA_QUEUE_FULL_RETRY_PROFILE='autopapa-exact-queue-full-v1';
+// One public host GET. Leave room around Python's 75 s alarm for the
+// pre-request authority check and framed response. The enclosing capture
+// can still cancel sooner. This changes no receipt or retry decision.
+export const AUTOPAPA_HOST_GET_TIMEOUT_MS=95_000;
 export const AUTOPAPA_QUEUE_FULL_RETRY_POLICY=Object.freeze({version:1,kind:AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,
   generic:GEORGIA_TRANSIENT_SOURCE_POLICY,exactBody:Object.freeze({httpStatus:503,contentType:'text/html',redirected:false,bytes:189,
     sha256:'f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4',
@@ -35,6 +39,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     &&object(headers)&&Array.isArray(acceptedContentTypes)&&acceptedContentTypes.length>0,'descriptor');
   need(retryProfile===undefined||retryProfile===AUTOPAPA_QUEUE_FULL_RETRY_PROFILE&&sourceId===IDS[0],'retry_profile');
   const retryPolicy=retryProfile===undefined?GEORGIA_TRANSIENT_SOURCE_POLICY:AUTOPAPA_QUEUE_FULL_RETRY_POLICY;
+  const requestTimeoutMs=retryProfile===AUTOPAPA_QUEUE_FULL_RETRY_PROFILE?AUTOPAPA_HOST_GET_TIMEOUT_MS:30_000;
   const fixedHeaders=Object.freeze({...headers}),fixedContentTypes=Object.freeze([...acceptedContentTypes]),firstUrl=urlForPage(1);
   const scope=Object.freeze({version:2,kind:'georgia-physical-provider-source-v2',sourceId,route,parserKind,proofKind,
     sourceRootLayout:'real-native-owner/provider-child',firstUrl,headers:fixedHeaders,method:'GET',redirect:'manual',credentials:'omit',
@@ -138,7 +143,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
       need(state.nextAllowedAt===null||Date.parse(requestedAt)>=state.nextAllowedAt,'retry_delay');
       const sequence=state.responses.length+1,response={httpStatus:null,contentType:null,redirected:false};let body,receivedAt=null,raw=null,transportFailure=null;
       if(!authorized)await authority(ctx);
-      try{const timeout=AbortSignal.timeout(30000),result=await get(state.currentUrl,{method:'GET',headers:fixedHeaders,redirect:'manual',credentials:'omit',cache:'no-store',
+      try{const timeout=AbortSignal.timeout(requestTimeoutMs),result=await get(state.currentUrl,{method:'GET',headers:fixedHeaders,redirect:'manual',credentials:'omit',cache:'no-store',
         signal:signal?AbortSignal.any([signal,timeout]):timeout});
         need(result&&Number.isInteger(result.status)&&result.status>=100&&result.status<=599&&typeof result.headers?.get==='function'&&typeof result.arrayBuffer==='function','response');
         response.httpStatus=result.status;response.contentType=contentType(result.headers.get('content-type'));response.redirected=Boolean(result.redirected||result.url&&result.url!==state.currentUrl);

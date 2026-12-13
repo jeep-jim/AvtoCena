@@ -30,14 +30,24 @@ function child(handler,{program=false}={}){
   });},final(callback){callback();queueMicrotask(()=>process.emit('close',0));}});
   return {child:process,commands,inputs};
 }
-async function fixture(specs){let attempted=0;const f=child((command,process)=>{
+async function fixture(specs,retryProfile){let attempted=0;const f=child((command,process)=>{
   if(command.method==='close'){process.stdout.write(frame({id:command.id,ok:true,result:{closed:true,attemptedRequests:attempted}}));return;}
   attempted++;const spec=specs[attempted-1];assert(spec,'no unexpected host request');
   if(spec.failed){process.stdout.write(frame({id:command.id,ok:false,error:'georgia_autopapa_provider_host_request_failed'}));return;}
   const bytes=Buffer.from(spec.body);process.stdout.write(frame({id:command.id,ok:true,result:bodyMetadata(command.params.pageNumber,command.params.attemptNumber,attempted,bytes,spec.status??200)},bytes));
-  }),session=new GeorgiaAutoPapaProviderSshSession(f.child);f.child.stdout.write(frame({version:2,kind:'georgia-autopapa-provider-host-ready-v2'}));await session.ready;
+  }),session=new GeorgiaAutoPapaProviderSshSession(f.child,{retryProfile});f.child.stdout.write(frame({version:2,kind:'georgia-autopapa-provider-host-ready-v2',retryProfile}));await session.ready;
   return {...f,session};
 }
+test('only a host GET gets a longer frame watchdog, leaving the legacy and close deadlines intact',async t=>{
+  const timers=[],original=setTimeout;
+  t.mock.method(globalThis,'setTimeout',(callback,ms,...rest)=>{timers.push(ms);return original(callback,ms,...rest);});
+  for(const [profile,deadline] of [[undefined,40_000],[AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,110_000]]){
+    const f=await fixture([{body:'one complete response'}],profile),request=createAutoPapaProviderRequest(f.session);
+    timers.length=0;
+    await request(autoPapaSourceUrl(1),options);await f.session.close();
+    assert.deepEqual(timers,[deadline,40_000,10_000]);assert.equal(f.commands.length,2);
+  }
+});
 test('retry request preserves all raw bytes and digest-binds exact attempts before advancing the source page',async()=>{
   const f=await fixture([{status:503,body:Buffer.from([255,0,10])},{status:200,body:'FIRST_PAGE'},{status:200,body:'SECOND_PAGE'}]),request=createAutoPapaProviderRequest(f.session);
   for(const page of [1,1,2])await request(autoPapaSourceUrl(page),options);

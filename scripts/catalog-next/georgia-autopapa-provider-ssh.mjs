@@ -3,7 +3,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {autoPapaSourceUrl,AUTOPAPA_HEADERS} from './georgia-autopapa-html.mjs';
-import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from './georgia-provider-capture.mjs';
+import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,AUTOPAPA_QUEUE_FULL_RETRY_POLICY,AUTOPAPA_HOST_GET_TIMEOUT_MS} from './georgia-provider-capture.mjs';
 
 const MAX_BODY=32*1024*1024,MAX_HEADER=8192;
 const HOST_PIN='fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c';
@@ -130,7 +130,9 @@ export class GeorgiaAutoPapaProviderSshSession {
     } else need(exact(params,[]),'close_scope');
     const id=++this.sequence;
     const result=new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>this.abort(Error('georgia_autopapa_provider_ssh_timeout')),40000);
+      const timeoutMs=method==='getPage'&&this.retryProfile===AUTOPAPA_QUEUE_FULL_RETRY_PROFILE
+        ?AUTOPAPA_HOST_GET_TIMEOUT_MS+15_000:40_000;
+      const timer=setTimeout(()=>this.abort(Error('georgia_autopapa_provider_ssh_timeout')),timeoutMs);
       this.pending={id,method,pageNumber:params.pageNumber,attemptNumber:params.attemptNumber,requestSequence:params.requestSequence,resolve,reject,timer};
     });result.catch(()=>{});
     const abort=()=>this.abort(Error('georgia_autopapa_provider_ssh_cancelled'));

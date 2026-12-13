@@ -7,7 +7,7 @@ import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 import {parserProviderSourceRoot,parserSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
-import {collectAutoPapaProviderSource,collectAutoPapaQueueProviderSource,openAutoPapaProviderSource,
+import {collectAutoPapaProviderSource,collectAutoPapaQueueProviderSource,collectAutoPapaCycleProviderSource,openAutoPapaProviderSource,
   AUTOPAPA_PROVIDER_SCOPE_SHA256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import {createGeorgiaProviderCapture,GEORGIA_TRANSIENT_SOURCE_POLICY,AUTOPAPA_QUEUE_FULL_RETRY_PROFILE,
   AUTOPAPA_QUEUE_FULL_RETRY_POLICY} from '../scripts/catalog-next/georgia-provider-capture.mjs';
@@ -145,6 +145,22 @@ test('three transient failures exhaust the bound and never seal, advance page or
   await assert.rejects(collectAutoPapaProviderSource(f),/http_status/);assert.equal(f.requests.length,3);assert.equal(f.objects.size,7);
   assert.deepEqual(f.requests.map(value=>value.page),[1,1,1]);assert.equal(receipt(f,3).retry.reason,'attempts_exhausted');
   assert.equal(receipt(f,3).retry.delayMs,null);assert.equal(f.objects.has(f.storage.root+'collection.json'),false);
+});
+test('only the host profile extends the GET deadline, a transport timeout still cannot seal or retry',async t=>{
+  const timers=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{const timer=new AbortController();timers.push({ms,timer});return timer.signal;});
+  for(const [collect,deadline] of [[collectAutoPapaProviderSource,30_000],[collectAutoPapaQueueProviderSource,95_000],[collectAutoPapaCycleProviderSource,95_000]]){
+    const f=fixture();let attempts=0,observed;
+    f.request=async(url,options)=>{
+      attempts++;observed=timers.at(-1);
+      observed.timer.abort(new DOMException('deadline','TimeoutError'));
+      options.signal.throwIfAborted();
+    };
+    await assert.rejects(collect(f),/request_failed/);
+    assert.equal(observed.ms,deadline);assert.equal(attempts,1);assert.equal(f.delays.length,0);
+    assert.deepEqual(receipt(f,1).retry,{allowed:false,delayMs:null,reason:'transport_unverified'});
+    assert.equal(receipt(f,1).raw,null);assert.equal(f.objects.has(f.storage.root+'collection.json'),false);
+  }
 });
 test('transport uncertainty is recorded once and never retried',async()=>{
   const f=fixture([{throws:true}]);await assert.rejects(collectAutoPapaProviderSource(f),/request_failed/);

@@ -6,6 +6,7 @@ import runpy
 import subprocess
 import sys
 import unittest
+from unittest.mock import call, patch
 
 V = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/catalog-next/georgia-autopapa-provider-host.py"))
 BODY = b"PRIVATE_RAW\x00\xff\n"
@@ -85,6 +86,29 @@ class Tests(unittest.TestCase):
         self.assertEqual(raw, BODY)
         self.assertEqual(row, expected)
         self.assertEqual(calls, [("autopapa.ge", 443, 25), ("GET", V["QUERY_PREFIX"] + "1", V["HEADERS"]), "close"])
+
+    def test_host_queue_get_has_one_longer_bounded_deadline_and_no_hidden_retry(self):
+        calls = []
+
+        class SlowConnection:
+            def __init__(self, host, port, timeout):
+                calls.append((host, port, timeout))
+
+            def request(self, method, target, headers):
+                calls.append((method, target, headers))
+
+            def getresponse(self):
+                raise TimeoutError("private test message")
+
+            def close(self):
+                calls.append("close")
+
+        timer = V["signal"].ITIMER_REAL
+        with patch.object(V["signal"], "setitimer") as alarm:
+            with self.assertRaisesRegex(V["SourceError"], "^georgia_autopapa_provider_host_request_failed$"):
+                V["request_page"](1300, SlowConnection, retry_profile=V["QUEUE_RETRY_PROFILE"])
+            self.assertEqual(alarm.call_args_list, [call(timer, 75), call(timer, 0)])
+        self.assertEqual(calls, [("autopapa.ge", 443, 75), ("GET", V["QUERY_PREFIX"] + "1300", V["HEADERS"]), "close"])
 
     def test_503_504_200_retries_same_page_after_30_90_seconds_then_advances_once(self):
         statuses = [503, 504, 200, 200]

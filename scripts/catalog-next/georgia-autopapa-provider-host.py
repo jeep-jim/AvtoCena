@@ -14,12 +14,16 @@ import json
 import signal
 import sys
 import time
+from functools import partial
 
 
 MAX_BODY = 32 * 1024 * 1024
 MAX_COMMAND = 2048
 MAX_INTEGER = 9007199254740991
 TIMEOUT_SECONDS = 25
+# The host queue profile allows a slow public page to finish in one GET.
+# Its controller and frame watchdogs must outlive this whole-request alarm.
+HOST_TIMEOUT_SECONDS = 75
 READY_KIND = "georgia-autopapa-provider-host-ready-v2"
 HOST = "autopapa.ge"
 QUERY_PREFIX = "/en/usd/search?order=date_desc&s%5Byear_from%5D=2015&show_comments=1&page="
@@ -82,14 +86,15 @@ def deadline(_signum, _frame):
     raise TimeoutError("source deadline")
 
 
-def request_page(page, connection_factory=http.client.HTTPSConnection):
+def request_page(page, connection_factory=http.client.HTTPSConnection, *, retry_profile=None):
     need(positive(page), "page")
+    timeout = HOST_TIMEOUT_SECONDS if checked_retry_profile(retry_profile) == QUEUE_RETRY_PROFILE else TIMEOUT_SECONDS
     target = QUERY_PREFIX + str(page)
     previous_handler = signal.signal(signal.SIGALRM, deadline)
-    signal.setitimer(signal.ITIMER_REAL, TIMEOUT_SECONDS)
+    signal.setitimer(signal.ITIMER_REAL, timeout)
     connection = None
     try:
-        connection = connection_factory(HOST, 443, timeout=TIMEOUT_SECONDS)
+        connection = connection_factory(HOST, 443, timeout=timeout)
         connection.request("GET", target, headers=dict(HEADERS))
         response = connection.getresponse()
         status = response.status
@@ -121,8 +126,10 @@ def send(output, row, body=b""):
     output.flush()
 
 
-def serve(input_stream, output_stream, request=request_page, monotonic=time.monotonic, *, retry_profile=None):
+def serve(input_stream, output_stream, request=None, monotonic=time.monotonic, *, retry_profile=None):
     checked_retry_profile(retry_profile)
+    if request is None:
+        request = partial(request_page, retry_profile=retry_profile)
     ready = {"version": 2, "kind": READY_KIND}
     if retry_profile is not None:
         ready["retryProfile"] = retry_profile
