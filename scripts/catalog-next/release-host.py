@@ -8996,6 +8996,81 @@ def checked_japan_drive_code127_terminal_plan(plan, image_receipt_raw, intent):
     return _validate_plan(plan, terminal_japan_drive=True)
 
 
+# CODE149 rolled back, and its terminal receipt survived removal of the
+# failed image. Authenticate only the exact historical cleanup record under
+# the resolved intent. Never re-register the old runtime as deployable.
+JAPAN_DRIVE_CODE149_TERMINAL_PLAN = {
+    'mode': 'code-update',
+    'codeScope': 'catalog-europe-local-v1',
+    'acceptancePolicy': 'europe-functional-observed-timing-v1',
+    'runtimeSha': '099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607',
+    'runtimeTree': '539eccb51d64f4bb91482cd62ce864c2b4ae95a8',
+    'runtimeDiffSha256': '8a3c280f98c8c216d278b515e40010b0164b05f99c6a7970df7c5b2bef49e047',
+    'imageId': 'sha256:132ef873117076db4025fcfe1a0fd2e8078f8ebcd255c133441183bb2b21e872',
+    'retainedRuntime': 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d',
+    'pricingRuntimeSha': '64c6338e0db23c8999096bceefbf113c0136fe15',
+    'controllerSha': '7ca3fe47f41d41dd034a30d8036e4c4d218f5c73',
+}
+JAPAN_DRIVE_CODE149_OWNER = {
+    'runId': '49063844692',
+    'attempt': '1',
+    'revision': '7ca3fe47f41d41dd034a30d8036e4c4d218f5c73',
+}
+JAPAN_DRIVE_CODE149_APPROVED_SOURCE_SHA = '0fb8b9a43d89dc932c1a10743a56d56a2ca79672'
+JAPAN_DRIVE_CODE149_RETAINED_IMAGE = 'sha256:ba16b620b17bf335f5d206c2160897f2a3f85959fa60fbd0a248463c4a0ffe51'
+JAPAN_DRIVE_CODE149_IMAGE_RECEIPT_SHA256 = 'c531480b12fc098dd3a1e62f9669eb04073c386aa60fc3d90edd8201b4cb703b'
+JAPAN_DRIVE_CODE149_IMAGE_RECEIPT_BYTES = 111233
+JAPAN_DRIVE_CODE149_STORAGE_SHA256 = '2ef72bab884636eda0007172e946f063ca5ec5c868e1c5d4ca22c6ddeb52cda9'
+JAPAN_DRIVE_CODE149_SERVING_PLAN_SHA256 = 'c9ce76850d5476243e5ba062900e5064db40d8952074a29a5407288f29483424'
+JAPAN_DRIVE_CODE149_SOURCE_PROOF = {
+    'version': 1,
+    'kind': 'japan-national-drive-source-v1',
+    'retainedRuntime': 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d',
+    'runtimeSha': '099b0bdd69ed97b6cfd8e98a969c2fcd2b5c6607',
+    'runtimeTree': '539eccb51d64f4bb91482cd62ce864c2b4ae95a8',
+    'runtimeDiffSha256': '8a3c280f98c8c216d278b515e40010b0164b05f99c6a7970df7c5b2bef49e047',
+    'manifestSha256': '0bd317015fb47db84b9bffbefb0eed4e4eba467163dfa508814b5b67cf10b8bd',
+    'files': 27,
+}
+
+
+def checked_japan_drive_code149_terminal_plan(plan, image_receipt_raw, intent):
+    need(all(plan.get(key) == value for key, value in JAPAN_DRIVE_CODE149_TERMINAL_PLAN.items())
+         and 'countAcceptance' not in plan, 'japan_code149_terminal_history_plan')
+    need(isinstance(intent, dict) and intent.get('owner') == JAPAN_DRIVE_CODE149_OWNER
+         and intent.get('status') == 'aborted' and intent.get('transition') == 'code-update'
+         and intent.get('resolution', {}).get('kind') == 'rolled_back', 'japan_code149_terminal_history_owner')
+    need(isinstance(image_receipt_raw, bytes) and len(image_receipt_raw) == JAPAN_DRIVE_CODE149_IMAGE_RECEIPT_BYTES
+         and sha(image_receipt_raw) == JAPAN_DRIVE_CODE149_IMAGE_RECEIPT_SHA256,
+         'japan_code149_terminal_history_receipt')
+    image = json.loads(image_receipt_raw)
+    need(image.get('europeLocalReviewedSource') == JAPAN_DRIVE_CODE149_SOURCE_PROOF
+         and all(image.get(key) == plan[key] for key in ('runtimeSha', 'runtimeTree', 'runtimeDiffSha256',
+                  'imageId', 'retainedRuntime', 'pricingRuntimeSha', 'codeScope', 'acceptancePolicy')),
+         'japan_code149_terminal_history_source')
+    # Reconstruct the immutable 0fb8 serving plan from its exact image receipt;
+    # the source-plan hash is not confused with codeSourcePlanSha256, which
+    # authenticates the previous accepted host PLAN and varies with live data.
+    serving = {
+        'version': 1, 'market': 'china', 'minimumYear': 2014,
+        'source': {'owner': {'runId': '45349439965', 'attempt': '1',
+                   'revision': 'be1da8b4c7c54ccfb8285a96a4b8d702aec52741'},
+                   'receiptSha256': 'ba1475890fdee71c5a4a16b3461e3f7e03ae62bda6d6a20fb3175d75eb494edb'},
+        'encyclopedia': {'bindingReleaseSha': '83ff17075e9188dcf227c8752dc064248d5f42e0',
+                         'expectedIndexDigest': 'bf2c72cb7a260ef093c0a43c2b0dad9c4c9094a4d6dc3811dd0d7f7626b0d72b'},
+        **{key: image[key] for key in ('retainedRuntime', 'runtimeSha', 'runtimeTree', 'runtimeDiffSha256',
+             'runtimeFiles', 'pricingRuntimeSha', 'pricingRuntimeTree', 'codeScope', 'acceptancePolicy')},
+        **{key: image['servingCompatibility'][key] for key in ('pricingToServingDiffSha256', 'pricingToServingFiles')},
+    }
+    need(canonical_sha(serving) == JAPAN_DRIVE_CODE149_SERVING_PLAN_SHA256,
+         'japan_code149_terminal_history_serving_plan')
+    storage = checked_code_image_storage_proof(plan, image)
+    need(canonical_sha(storage) == JAPAN_DRIVE_CODE149_STORAGE_SHA256, 'japan_code149_terminal_history_storage')
+    need(plan.get('previousAcceptedState', {}).get('current', {}).get('runtimeSha') ==
+         JAPAN_DRIVE_CODE149_TERMINAL_PLAN['retainedRuntime'], 'japan_code149_terminal_history_parent')
+    return _validate_plan(plan, terminal_national=True)
+
+
 def validate_plan(plan):
     """All init, deployment and ordinary recovery paths use the active profile."""
     return _validate_plan(plan)
@@ -9014,6 +9089,8 @@ def validate_terminal_rollback_plan(plan, image_receipt_raw=None, *, terminal_in
         return checked_japan_drive_code126_terminal_plan(plan, image_receipt_raw, terminal_intent)
     if plan.get('runtimeSha') == JAPAN_DRIVE_CODE127_TERMINAL_PLAN['runtimeSha']:
         return checked_japan_drive_code127_terminal_plan(plan, image_receipt_raw, terminal_intent)
+    if plan.get('runtimeSha') == JAPAN_DRIVE_CODE149_TERMINAL_PLAN['runtimeSha']:
+        return checked_japan_drive_code149_terminal_plan(plan, image_receipt_raw, terminal_intent)
     if plan.get('runtimeSha') != GREEN_CODE111_TERMINAL_PLAN['runtimeSha']:
         return validate_plan(plan)
     need(all(plan.get(key) == value for key, value in GREEN_CODE111_TERMINAL_PLAN.items())
@@ -9028,11 +9105,12 @@ def validate_terminal_rollback_plan(plan, image_receipt_raw=None, *, terminal_in
     return _validate_plan(plan, terminal_green=True)
 
 
-def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
+def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, terminal_national=False):
+    europe_timing = terminal_national or europe_observed_timing(plan)
     need(plan.get('mode') in (None, 'generation-update', 'code-update'), 'plan_mode')
     if plan.get('codeScope') == EUROPE_LOCAL_CODE_SCOPE or code_update(plan) and (
             EUROPE_LOCAL_EXACT_SOURCE_PROOF.get('runtimeSha') != '0' * 40 and plan.get('runtimeSha') == EUROPE_LOCAL_EXACT_SOURCE_PROOF['runtimeSha']):
-        need(code_update(plan) and europe_local_identity(plan), 'europe_code_identity')
+        need(code_update(plan) and (europe_local_identity(plan) or terminal_national), 'europe_code_identity')
         checked_europe_target(plan.get('europeTarget'));checked_europe_preserved_targets(plan)
         if japan_national_identity(plan):
             need(japan_national_release_binding_ready(),'japan_national_parent_acceptance_unbound')
@@ -9064,7 +9142,8 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         if japan_drive_page_fill_europe_identity(plan):
             need(japan_drive_page_fill_europe_release_binding_ready(),'japan_page_fill_europe_parent_acceptance_unbound')
             need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED,'japan_page_fill_europe_parent')
-        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == europe_family_retained_image(plan), 'europe_retained_image')
+        retained_image = JAPAN_DRIVE_CODE149_RETAINED_IMAGE if terminal_national else europe_family_retained_image(plan)
+        need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == retained_image, 'europe_retained_image')
     elif 'europeTarget' in plan or 'preservedGeorgiaTarget' in plan:
         need(False,'europe_target_scope')
     if plan.get('codeScope') == GEORGIA_LOCAL_CODE_SCOPE or code_update(plan) and (
@@ -9079,7 +9158,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         retained_image = JAPAN_DRIVE_CODE125_RETAINED_IMAGE if terminal_japan_drive else georgia_profile_retained_image(plan)
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == retained_image
              and plan['georgiaBundledKnowledge']['imageId'] == retained_image, 'georgia_retained_image')
-    elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan and not europe_observed_timing(plan) or 'georgiaBundledKnowledge' in plan:
+    elif 'georgiaTarget' in plan or 'preservedGreenTarget' in plan and not europe_timing or 'georgiaBundledKnowledge' in plan:
         need(False, 'georgia_target_scope')
     if plan.get('codeScope') == GREEN_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == GREEN_LOCAL_RETAINED
@@ -9090,7 +9169,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         checked_uae_target(plan.get('preservedUaeTarget'))
         checked_green_bundled_knowledge(plan.get('greenBundledKnowledge'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == GREEN_LOCAL_RETAINED_IMAGE, 'green_retained_image')
-    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan and not (europe_observed_timing(plan) or georgia_observed_timing(plan) or terminal_japan_drive) or 'greenBundledKnowledge' in plan:
+    elif 'greenTarget' in plan or 'preservedUaeTarget' in plan and not (europe_timing or georgia_observed_timing(plan) or terminal_japan_drive) or 'greenBundledKnowledge' in plan:
         need(False, 'green_target_scope')
     if plan.get('codeScope') == UAE_LOCAL_CODE_SCOPE or code_update(plan) and (
             plan.get('retainedRuntime') == UAE_LOCAL_RETAINED
@@ -9099,7 +9178,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
         checked_uae_target(plan.get('uaeTarget'))
         checked_korea_target(plan.get('preservedKoreaTarget'))
         need(plan.get('previousAcceptedState',{}).get('current',{}).get('imageId') == UAE_LOCAL_RETAINED_IMAGE, 'uae_retained_image')
-    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (europe_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green or terminal_japan_drive):
+    elif 'uaeTarget' in plan or 'preservedKoreaTarget' in plan and not (europe_timing or green_observed_timing(plan) or georgia_observed_timing(plan) or terminal_green or terminal_japan_drive):
         need(False, 'uae_target_scope')
     if plan.get('codeScope') == KOREA_LOCAL_CODE_SCOPE or plan.get('retainedRuntime') == KOREA_LOCAL_RETAINED and code_update(plan):
         need(code_update(plan) and korea_local_identity(plan), 'korea_code_identity')
@@ -9122,7 +9201,7 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False):
             need(code_update(plan) and japan_detail_filter_stability_identity(plan),
                  'code_japan_detail_filter_stability_identity')
     if 'acceptancePolicy' in plan:
-        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or europe_observed_timing(plan) or terminal_green or terminal_japan_drive, 'timing_policy_scope')
+        need(japan_observed_timing(plan) or korea_observed_timing(plan) or uae_observed_timing(plan) or green_observed_timing(plan) or georgia_observed_timing(plan) or europe_timing or terminal_green or terminal_japan_drive, 'timing_policy_scope')
     if 'countAcceptance' in plan:
         need(japan_observed_timing(plan) and
              ((plan.get('retainedRuntime') == JAPAN_STABILITY_EXACT_COUNT_RETAINED and
@@ -10222,7 +10301,8 @@ class TerminalAppImageCleanup:
         historical_image_raw = None
         if plan.get('runtimeSha') in (GREEN_CODE111_TERMINAL_PLAN['runtimeSha'], JAPAN_DRIVE_CODE125_TERMINAL_PLAN['runtimeSha'],
                                      JAPAN_DRIVE_CODE126_TERMINAL_PLAN['runtimeSha'],
-                                     JAPAN_DRIVE_CODE127_TERMINAL_PLAN['runtimeSha']):
+                                     JAPAN_DRIVE_CODE127_TERMINAL_PLAN['runtimeSha'],
+                                     JAPAN_DRIVE_CODE149_TERMINAL_PLAN['runtimeSha']):
             _, historical_image_raw = self.pin(directory / 'image-receipt.json')
         validate_terminal_rollback_plan(plan, historical_image_raw, terminal_intent=intent)
         need(code_update(plan) and plan.get('runtimeSha') == candidate['runtimeSha'] and
