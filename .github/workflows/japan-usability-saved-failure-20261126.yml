@@ -1,4 +1,5 @@
 # Recheck the three saved Japan slots after release 154 (AWD, 160 hp and sanctions). No supplier requests.
+# A failed grouped observation is distinguishable from an ordinary scalar by pageSize 500 versus 1.
 name: Inspect Japan usability saved failure - read only
 on:
   push:
