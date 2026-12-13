@@ -170,6 +170,11 @@ export function parseAutoPapaSavedPage(bytes,requestedUrl) {
 export function parseAutoPapaCyclePage(bytes,requestedUrl,previous=null) {
   return parseObservedPage(bytes,requestedUrl,true,previous);
 }
+// v4 also handles a shorter result list. Keep v3 byte-for-byte replay
+// semantics for its existing receipts and the original refused response.
+export function parseAutoPapaListingPage(bytes,requestedUrl,previous=null) {
+  return parseObservedPage(bytes,requestedUrl,true,previous,true);
+}
 function sharedPageScripts(markup) {
   const resources=[];
   for(const match of markup.matchAll(/<script\b([^>]*)>/gi)){
@@ -185,7 +190,7 @@ function sharedPageScripts(markup) {
   }
   return resources;
 }
-function parseObservedPage(bytes,requestedUrl,cycle,previous) {
+function parseObservedPage(bytes,requestedUrl,cycle,previous,shortListings=false) {
   need(bytes instanceof Uint8Array&&bytes.length<=32*1024*1024,'bytes');const requested=pageLink(requestedUrl);
   need(requested&&requested.scopePreserved&&requested.url===requestedUrl,'request_scope');
   let markup;try{markup=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw Error('georgia_autopapa_html_encoding');}
@@ -194,7 +199,7 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous) {
   const prior=cycle&&previous?.page===requested.page-1&&previous?.nextPage===requested.page
     &&previous.lastListing>0&&previous.highest>=requested.page?previous:null;
   // An embedded library name may move into the prefix when the result list is
-  // empty. No standalone marker, additional marker, new script or visible
+  // empty or short. No standalone marker, additional marker, new script or visible
   // challenge can authorize collection. A normal listing still uses v2 rules.
   const marker=markers[0],shared=prior&&resources.find(item=>prior.scripts.includes(item.id)
     &&item.start<=marker?.index&&marker?.index+7<=item.end);
@@ -211,15 +216,20 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous) {
   const structured=structuredCars(markup,canonical);
   const items=[...canonical].map(([id,binding])=>rowFrom(id,binding,cards.get(id),anchors.get(id),structured.get(id)??[],html));
   const sparse=items.length===0;
-  if(markers.length)need(sparse,'challenge');
-  if(sparse){
-    need(prior&&shared&&articles.length===0&&nodes.some(node=>node.tag==='body')
+  // On a short page every result must have its own unambiguous article.
+  // A lone link, a full-size response, a changed library, or the first page
+  // cannot satisfy this exception. The width comes only from verified bytes.
+  const short=shortListings&&markers.length===1&&!sparse;
+  if(markers.length)need(sparse||short&&items.length<prior.maxRows
+    &&articles.length===items.length&&cards.size===items.length,'challenge');
+  if(sparse||short){
+    need(prior&&shared&&(!sparse||articles.length===0)&&nodes.some(node=>node.tag==='body')
       &&nodes.some(node=>node.tag==='title'),'empty_listing_unproven');
     const body=plain(html);
     need(!/just a moment|cf-chl|captcha|access denied|service unavailable|temporarily unavailable|too many requests|verify (?:you|that)|security check|not a robot|are you (?:a )?human|request blocked|forbidden/i.test(body)
       &&!nodes.some(node=>node.tag==='iframe'||['input','form','textarea'].includes(node.tag)
         &&Object.values(node.attrs).some(value=>/captcha|cf-chl|challenge-platform/i.test(value))),'challenge');
-    need(/\b(?:no (?:matching )?(?:results|cars|vehicles|listings|ads|offers|advertisements)(?: (?:were )?found)?|nothing (?:was )?found|no matches|no records|no items|could not find|no data)\b|ничего не найдено|нет (?:результатов|объявлений)|არ მოიძებნა|ვერ მოიძებნა/i.test(body),'empty_listing_unproven');
+    if(sparse)need(/\b(?:no (?:matching )?(?:results|cars|vehicles|listings|ads|offers|advertisements)(?: (?:were )?found)?|nothing (?:was )?found|no matches|no records|no items|could not find|no data)\b|ничего не найдено|нет (?:результатов|объявлений)|არ მოიძებნა|ვერ მოიძებნა/i.test(body),'empty_listing_unproven');
   }
   const pagers=nodes.filter(node=>String(node.attrs.class??'').split(/\s+/).includes('pager'));need(pagers.length===1,'pager_unknown');
   const pager=pagers[0],inside=node=>node.start>=pager.content&&node.end<=pager.end;
@@ -248,7 +258,7 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous) {
   need(unique(next).length<=1,'next_conflict');const nextPage=next.length?next[0]:null;
   if(nextPage!==null)need(nextPage===requested.page+1,'next_sequence');
   else need(linked.length>0&&linked.every(page=>page<=requested.page),'terminal_unproven');
-  if(sparse){
+  if(sparse||short){
     const wordsForRel=node=>String(node.attrs.rel??'').toLowerCase().split(/\s+/);
     need(nodes.some(node=>inside(node)&&node.tag==='a'&&pageLink(node.attrs.href)?.page===requested.page-1),'empty_previous');
     need(!nodes.some(node=>['a','link'].includes(node.tag)&&node.attrs.href&&
@@ -263,12 +273,15 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous) {
     fixedQueryScope:true,pagerCount:1,disabledPlaceholderLinks:disabledLinks,terminal:nextPage===null,declaredPageCount:null,declaredInventoryTotal:null};
   if(sparse)pagination.emptyEvidence={version:1,previousPage:prior.page,lastNonemptyPage:prior.lastListing,
     highestAdvertisedPage:prior.highest,sharedScriptSha256:shared.id};
+  if(short)pagination.shortListingEvidence={version:1,previousPage:prior.page,priorMaxRows:prior.maxRows,
+    highestAdvertisedPage:prior.highest,sharedScriptSha256:shared.id};
   const result={sourceId:AUTOPAPA_SOURCE_ID,pageNumber:requested.page,items,pagination,
     diagnostics:{canonicalIds:canonical.size,articleBoundIds:cards.size,structuredBoundIds:structured.size,unknownCardBoundaries:canonical.size-cards.size}};
   if(cycle){
     const highest=linked.reduce((maximum,n)=>Math.max(maximum,n),previous?.highest??1);
-    const scripts=sparse?[shared.id]:unique(resources.map(item=>item.id));
+    const scripts=sparse||short?[shared.id]:unique(resources.map(item=>item.id));
     Object.defineProperty(result,'continuation',{value:Object.freeze({page:requested.page,nextPage,highest,
+      ...(shortListings?{maxRows:Math.max(previous?.maxRows??0,items.length)}:{}),
       lastListing:sparse?prior.lastListing:requested.page,scripts:Object.freeze(scripts)})});
   }
   return result;

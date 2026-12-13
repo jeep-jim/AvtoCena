@@ -170,3 +170,55 @@ test('no early termination, activity after a refusal, or sealing an unproven emp
   assert.equal(f.calls.length,input.length);assert(!f.storage.objects.has(f.storage.root+'collection.json'));
  }
 });
+
+function fullListing(last=4){
+ const rows=Array.from({length:10},(_,i)=>({id:String(73100+i),year:2020,price:10000}));
+ return autoPapaHtml({page:1,last,rows})+' '.repeat(8100)+script;
+}
+function shortListing(page,last,count=1){
+ const rows=Array.from({length:count},(_,i)=>({id:String(73200+page*10+i),year:2021,price:8000}));
+ return '<head><title>Search</title>'+script+'</head>'+autoPapaHtml({page,last,rows})
+  .replace('<div class="pager">','<div class="pager"><a href="'+pageUrl(page-1)+'">Previous</a>');
+}
+test('verified short AutoPapa pages preserve every row and keep walking the observed pager through the tail',async()=>{
+ for(const input of [
+  [fullListing(),shortListing(2,4),empty(3,4),empty(4,4)],
+  [fullListing(),shortListing(2,4),shortListing(3,4),empty(4,4)],
+  [fullListing(),empty(2,4),shortListing(3,4),shortListing(4,4)],
+  [fullListing(2),shortListing(2,2,9)],
+ ]){
+  const expected=input.map(text=>(text.match(/<article /g)??[]).length);
+  const f=cycleFixture(input),saved=await collectAutoPapaCycleProviderSource(f.args);
+  assert.deepEqual(f.calls,input.map((_,i)=>i+1));
+  assert.equal(saved.sourceCount,expected.reduce((a,b)=>a+b));
+  const proof=saved.providers[0].paginationProof;
+  assert.equal(proof.terminalPage,input.length);assert.equal(proof.highestAdvertisedPage,input.length);
+  assert.equal(proof.scopeSha256,AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256);
+  const restored=await openAutoPapaProviderSource({...f.args,expectedCollectionSha256:saved.collection.sha256});
+  const lengths=[];for await(const page of restored.pages)lengths.push(page.items.length);
+  assert.deepEqual(lengths,expected);
+  const n=expected.findIndex(x=>x>0&&x<10)+1;
+  const receipt=JSON.parse(f.storage.objects.get(f.storage.root+'response-receipts/autopapa-list/'+n+'.json'));
+  const evidence=receipt.analysis.pagination.shortListingEvidence;
+  assert.equal(evidence.previousPage,n-1);assert.equal(evidence.priorMaxRows,10);
+  assert.equal(receipt.analysis.diagnostics.unknownCardBoundaries,0);
+ }
+});
+test('only a complete, adjacent, unambiguous short article list may reference the same library',async()=>{
+ const first=fullListing(),second=shortListing(2,4);
+ for(const invalid of [
+  shortListing(2,4,10),shortListing(2,4,11),shortListing(2,2),second.replace('example.invalid','other.invalid'),
+  second.replaceAll('article','section'),second.replace('Search','Access denied'),
+  second.replace(script,script+script),second.replace(script,'captcha'),
+  second.replace('rel="next"','rel="alternate"'),second.replace('class="active">2','class="active">1'),
+  second.replaceAll(pageUrl(1),pageUrl(3)),
+  second.replace('Search','Just a moment'),second+'<article>Unknown listing</article>',
+  second+'<iframe></iframe>',second+'<form><input name="captcha"></form>',
+  second+' '.repeat(9000)+'<div>Verify you are human</div>',
+  second+'<a href="/en/usd/toyota/camry/99001">Extra</a>',
+ ]){
+  const f=cycleFixture([first,invalid]);
+  await assert.rejects(collectAutoPapaCycleProviderSource(f.args),/georgia_autopapa_html_/);
+  assert.deepEqual(f.calls,[1,2]);assert(!f.storage.objects.has(f.storage.root+'collection.json'));
+ }
+});

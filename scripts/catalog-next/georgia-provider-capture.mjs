@@ -41,6 +41,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     acceptedContentTypes:fixedContentTypes,targetMinimumModelYear:2015,sourcePageQuota:null,sourceRowQuota:null,
     pagination:'saved_observed_next_only',canonicalSelection:'latest_source_observation',retryPolicy});
   const scopeSha256=hash(json(scope));
+  const usesContinuation=['observed-autopapa-sparse-pager-v3','observed-autopapa-short-listing-pager-v4'].includes(parserKind);
   function context(identity,storage,assertAuthority,signal){
     const root=parserProviderSourceRoot('georgia',identity,sourceId);need(identity.revision!=='0'.repeat(40)&&storage?.root===root
       &&typeof storage.read==='function'&&typeof storage.assertPrivateBucket==='function','context');
@@ -87,7 +88,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
         reason:!transient?'http_not_retryable':!safeBody?'challenge_or_unrecognized_encoding':allowed?(queue?'bounded_exact_queue_full_retry':'bounded_transient_retry'):'attempts_exhausted'}};
     }
     try{need(fixedContentTypes.includes(response.contentType),'content_type');const page=validatePage(
-      parserKind==='observed-autopapa-sparse-pager-v3'?parsePage(bytes,url,continuation):parsePage(bytes,url),number,url);
+      usesContinuation?parsePage(bytes,url,continuation):parsePage(bytes,url),number,url);
       return {page,analysis:analysisOf(page),failure:null,retry:{allowed:false,delayMs:null,reason:'page_complete'}};
     }catch(error){return {page:null,analysis:null,failure:safe(error),retry:{allowed:false,delayMs:null,reason:'unrecognized_success_body'}};}
   }
@@ -109,7 +110,7 @@ export function createGeorgiaProviderCapture({sourceId,route,parserKind,proofKin
     if(result.retry.allowed){state.attemptNumber++;state.nextAllowedAt=Date.parse(receipt.parsedAt)+result.retry.delayMs;return;}
     need(result.failure===null&&result.page,'response_incomplete');const page=result.page;
     // Derived from decoded page bytes only. Never initialize from a receipt.
-    if(parserKind==='observed-autopapa-sparse-pager-v3')state.continuation=page.continuation;
+    if(usesContinuation)state.continuation=page.continuation;
     state.completedPages++;for(const number of page.pagination.linkedPages)state.highestAdvertisedPage=Math.max(state.highestAdvertisedPage,number);
     for(const row of page.items){state.rawRows++;state.seen.set(row.sourceOfferId,receipt.sequence);}
     if(page.pagination.terminal)need(state.completedPages>=state.highestAdvertisedPage,'terminal_before_advertised_page');

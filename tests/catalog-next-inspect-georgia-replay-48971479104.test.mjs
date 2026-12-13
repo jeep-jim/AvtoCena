@@ -1,13 +1,13 @@
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {autoPapaSourceUrl,parseAutoPapaCyclePage} from '../scripts/catalog-next/georgia-autopapa-html.mjs';
-import {AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
+import {AUTOPAPA_SPARSE_PROVIDER_SCOPE_SHA256} from '../scripts/catalog-next/georgia-autopapa-provider-source.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {MARKER,OPERATION,WORKFLOW,verifyReplayInvocation,inspectReplay,replayPair,CYCLE_OPERATION,replayCyclePair}
+import {MARKER,OPERATION,WORKFLOW,verifyReplayInvocation,inspectReplay,replayPair,CYCLE_OPERATION,replayCyclePair,CHECK_OPERATION,verifyShortListing}
  from '../scripts/catalog-next/inspect-georgia-replay-48971479104.mjs';
 import {KEYS,CYCLE_KEYS,CYCLE_RAW,CYCLE_TARGET,CYCLE_SCOPE,PROVIDER,HEADERS} from '../scripts/catalog-next/inspect-georgia-tail-48971479104.mjs';
 import {autoPapaHtml,pageUrl} from './helpers/georgia-saved-source-fixtures.mjs';
@@ -100,9 +100,9 @@ test('the workflow validates offline first and saves only the selected JSON arti
 });
 
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex'),json=x=>Buffer.from(JSON.stringify(x)+'\n');
-const cyclePrior=Buffer.from(autoPapaHtml({page:1450,last:1458,
+const cyclePrior=Buffer.from(autoPapaHtml({page:1450,last:1459,
  rows:Array.from({length:10},(_,i)=>({id:String(7900400+i),extra:CANARY}))})+' '.repeat(8100)+resource);
-const cycleLast=Buffer.from('<head><title>Search</title>'+resource+'</head>'+autoPapaHtml({page:1451,last:1458,
+const cycleLast=Buffer.from('<head><title>Search</title>'+resource+'</head>'+autoPapaHtml({page:1451,last:1459,
  rows:[{id:'7100011',extra:CANARY}]}).replace('<div class="pager">','<div class="pager"><a href="'+pageUrl(1450)+'">Previous</a>'));
 function pairTransport(corrupt){
  const first=parseAutoPapaCyclePage(cyclePrior,autoPapaSourceUrl(1450));
@@ -133,7 +133,7 @@ function pairTransport(corrupt){
 test('a second exact operation selects only 49068806498, with no arbitrary run or page input',async()=>{
  await invocationFixture(async profile=>assert.equal(verifyReplayInvocation(profile).operation,CYCLE_OPERATION),CYCLE_OPERATION);
  await invocationFixture(async profile=>assert.throws(()=>verifyReplayInvocation(profile)),CYCLE_OPERATION+'1');
- assert.equal(CYCLE_SCOPE,AUTOPAPA_CYCLE_PROVIDER_SCOPE_SHA256);
+ assert.equal(CYCLE_SCOPE,AUTOPAPA_SPARSE_PROVIDER_SCOPE_SHA256);
  assert.equal(CYCLE_TARGET.runId,'49068806498');
  const transport=pairTransport(),report=await inspectReplay({environment,fetcher:transport.fetcher,clock,operation:CYCLE_OPERATION});
  assert.equal(report.completed,true,JSON.stringify(report));assert.equal(report.requests.totalGets,10);
@@ -156,4 +156,14 @@ test('49068806498 refuses mismatched chain, owner, scope, failure, object and ch
  assert.doesNotMatch(JSON.stringify(report),/canary|secret|https:|\.bin|@|<|>/);
  const blocked=replayCyclePair(cyclePrior,Buffer.from(cycleLast+'<form><input name="captcha"></form>Verify you are human'));
  assert.equal(blocked.visibleInterruption,true);assert.equal(blocked.interactiveInterruption,true);
+});
+test('the corrected parser proves the 10 to 1 transition and keeps the historical refusal reproducible',async()=>{
+ await invocationFixture(async profile=>assert.equal(verifyReplayInvocation(profile).operation,CHECK_OPERATION),CHECK_OPERATION);
+ const result=verifyShortListing(cyclePrior,cycleLast);
+ assert.deepEqual(result,{originalRefusalConfirmed:true,precedingPage:1450,precedingRows:10,shortPage:1451,shortRows:1,
+  nextPage:1452,highestAdvertisedPage:1459,terminal:false,completenessProven:false,publicationAuthority:false});
+ assert.throws(()=>verifyShortListing(cyclePrior,Buffer.from(cycleLast+'<iframe></iframe>')));
+ const transport=pairTransport(),report=await inspectReplay({environment,fetcher:transport.fetcher,clock,operation:CHECK_OPERATION});
+ assert.equal(report.completed,false);assert.equal(report.requests.totalGets,6);
+ assert.equal(report.requests.byObject.rawBody,0,'a synthetic pair cannot be recast as the pinned observation');
 });
