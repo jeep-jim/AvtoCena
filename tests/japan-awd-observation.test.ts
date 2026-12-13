@@ -1,3 +1,4 @@
+import {AjesUnavailable} from '../apps/web/lib/catalog/ajes-access-policy';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createNationalDriveObservation} from '../apps/web/lib/catalog/japan-awd-observation';
@@ -35,17 +36,17 @@ test('refresh on demand is single-flight, keeps active cursors and never extends
  const visit=()=>runner.schedule(p,epoch,{revision:1},ip);
  visit();await runner.settled();
  const original=runner.get(p,epoch)!;
- advance(25*60000-1);visit();await runner.settled();
+ advance(15*60000-1);visit();await runner.settled();
  assert.equal(calls(),1);
  advance(1);for(let i=0;i<8;i++)visit();
  assert.deepEqual(runner.get(p,epoch),original);
  await runner.settled();
- advance(299999);visit();await runner.settled();
+ advance(899999);visit();await runner.settled();
  assert.equal(calls(),2);assert.deepEqual(runner.get(p,epoch),original);
  advance(1);const next=runner.get(p,epoch)!;
- assert.equal(next.total,217);assert.equal(Date.parse(next.observedAt)-Date.parse(original.observedAt),25*60000);
+ assert.equal(next.total,217);assert.equal(Date.parse(next.observedAt)-Date.parse(original.observedAt),15*60000);
  assert.equal(runner.get(p,'a'.repeat(64)),null);
- advance(25*60000);assert.equal(runner.get(p,epoch),null);
+ advance(15*60000);assert.equal(runner.get(p,epoch),null);
 });
 test('other scopes cannot launch or consume the national observation',async()=>{
  const {runner,calls,setSource}=sample();
@@ -110,4 +111,20 @@ test('late updates have unguessable separate tickets, never leak internal eviden
  const rejected=handoffAwdUpdate(Promise.reject(new Error('unavailable')));
  assert.equal(await rejected.stream,null);
  assert.equal(readAwdUpdate(rejected.ticket),null);
+});
+test('one visitor refusal does not start a national cooldown or retry automatically',async()=>{
+ const seen:string[]=[];
+ const cache=createNationalDriveObservation<null>({
+  normalize:fields=>({...fields}) as Record<string,string>,requestedHash:()=>epoch,source:()=>undefined,
+  async observe(e,s,visitor){
+   seen.push(visitor);
+   if(visitor===ip)throw new AjesUnavailable('visitor_restricted');
+   const time=new Date().toISOString();
+   return {sourceObservedAt:time,sourceCompletedAt:time,pages:7,groupCount:14,total:217,sourceTotal:413,coverageHash:epoch,queryHash:epoch};
+  }
+ });
+ cache.schedule(p,epoch,null,ip);await cache.settled();
+ assert.deepEqual(seen,[ip]);assert.equal(cache.get(p,epoch),null);
+ cache.schedule(p,epoch,null,'192.0.2.77');await cache.settled();
+ assert.deepEqual(seen,[ip,'192.0.2.77']);assert.equal(cache.get(p,epoch)?.total,217);
 });

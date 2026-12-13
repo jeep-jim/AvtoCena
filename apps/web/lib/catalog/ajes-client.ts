@@ -699,7 +699,8 @@ export function createAjesClient(deps:Dependencies) {
       const age=Date.now()-Date.parse(value?.observedAt||'');
       if(value?.stale&&!(age>=0&&age<7*86400000))throw new AjesUnavailable(trace.reason||'empty_response');
       const sourceReceipt=finishAjesReadReceipt(trace,value);
-      if(sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'&&value.pageSize===48){
+      if(sourceReceipt?.kind==='list'&&sourceReceipt.outcome==='fresh'
+        &&(value.pageSize===48||onWindow&&value.pageSize===24)){
         // An ordinary read can supersede an older filtered selection even
         // when this reader did not request a counter. Retain hashes only.
         const ids=rawListIds.get(value.items)??value.items.map((lot:{id:string})=>lot.id);

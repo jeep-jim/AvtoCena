@@ -18,13 +18,14 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  const cached=requestKey?cachedJapanCountSummary(requestKey):null;
  const candidate=latestAjesCountSummary(initial,latestAjesCountSummary(ajesCountForSelection(cached,selection),ajesCountForSelection(received?.key===requestKey?received?.summary:null,selection)));
  // A retained result may still have a numeric label on ordinary pages.
- // An expired AWD number must disappear even if the tab stays open.
+ // A drive or sanctions filter requires fresh admitted evidence even when
+ // the tab stays open past the observation's lifetime.
  let current=candidate;
  if(candidate?.stale){
   try{
    const q=typeof selection==='string'?JSON.parse(selection):selection;
-   if(q?.drive==='awd')current=null;
-  }catch{/* Opaque keys used outside AWD keep the existing display. */}
+   if(q?.drive||q?.hideSanctioned==='1')current=null;
+  }catch{/* Opaque keys outside the catalogue keep the existing display. */}
  }
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);

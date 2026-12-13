@@ -1,4 +1,5 @@
 import {isIP} from 'node:net';
+import {AjesUnavailable} from './ajes-access-policy';
 
 type Params=Record<string,unknown>;
 export type Observation={
@@ -58,8 +59,8 @@ export function createNationalDriveObservation<T>(d:{
  function schedule(p:Params,epoch:string,snapshot:T,ip:string){
   if(pending||!isIP(ip)||!eligible(p,epoch))return;
   const current=get(p,epoch),requested=now();
-  if(requested<nextTry||current&&(replacement||requested-Date.parse(current.observedAt)<fresh-5*60_000))return;
-  let completed=false;
+  if(requested<nextTry||current&&(replacement||requested-Date.parse(current.observedAt)<fresh/2))return;
+  let completed=false,refused=false;
   // Exactly one in-flight operation. There are no timers, retries or new
   // visitors invented for a cache miss. Failure leaves user-facing LIST alone.
   pending=Promise.resolve().then(()=>d.observe(epoch,snapshot,ip)).then(result=>{
@@ -71,10 +72,12 @@ export function createNationalDriveObservation<T>(d:{
     ready=latest;replacement=undefined;
    }
    completed=true;
-  }).catch(()=>{}).finally(()=>{
+  }).catch(error=>{
+   refused=error instanceof AjesUnavailable&&error.reason==='visitor_restricted';
+  }).finally(()=>{
    // Avoid a country-wide burst if a dictionary is unavailable. This
-   // negative cache never relaxes the native quota or per-visitor refusal.
-   nextTry=now()+(completed?0:5*60_000);pending=undefined;
+   // negative cache never propagates a visitor-specific refusal to others.
+   nextTry=now()+(completed||refused?0:5*60_000);pending=undefined;
   });
  }
  return {get,schedule,settled:()=>pending};

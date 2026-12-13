@@ -71,34 +71,40 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
  // Prefer complete local LIST coverage. A broad AWD summary may refresh
  // independently, without holding the visitor's response open for it.
  const requested=ajesRequestedCountQuery(params);
- if(requested.drive==='awd'){
-  if(resultFilter.powerFilter||resultFilter.priceFilter)return null;
+ if(requested.drive==='awd'||!resultFilter.priceFilter&&Object.keys(requested).some(k=>!['market','city'].includes(k))){
+  if(resultFilter.priceFilter)return null;
   const snapshot=await readAjesPublicEvidenceSnapshot();
   const epoch=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
    editorialRevision:snapshot.editorial.revision,calculationDigest:snapshot.calculationIndex?.digest??null});
   const selectionKey=ajesRequestedCountQueryHash({...requested,city:undefined});
-  const saved=ajesClient.localAwd.get(selectionKey,epoch,ajesRequestedCountQueryHash(params));
-  if(saved||requested.make||requested.model)return saved;
-  if(Object.keys(requested).every(key=>['market','city','drive'].includes(key))){
-   // COUNT-only consumers may read a proven total but never launch AJ work.
-   const drive=getJapanAwdSummary(params,epoch);
-   // Keep the national evidence and internal digests in server memory.
-   if(drive)return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
+  const requestHash=ajesRequestedCountQueryHash(params);
+  const saved=requested.drive==='awd'&&!resultFilter.powerFilter?ajesClient.localAwd.get(selectionKey,epoch,requestHash):null;
+  if(saved)return saved;
+  // A count-only read can use the result of a real page visit. Additional
+  // selectors must have their own proof, even when 4WD is still selected.
+  const broad=requested.drive==='awd'&&Object.keys(requested).every(key=>['market','city','drive'].includes(key));
+  const drive=requested.drive==='awd'||snapshot.calculationIndex?.digest?getJapanAwdSummary(params,epoch):null;
+  if(drive&&(broad||drive.driveProof?.complete===true&&drive.driveProof.evidenceEpoch===epoch
+    &&drive.driveProof.requestedQueryHash===requestHash)){
+   return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
   }
-  // A fresh, already observed empty superset still proves an empty selection.
-  const query=ajesCatalogQuery({...params,drive:undefined});
-  if(!ajesSourceScopeSupportsExactCount(query))return null;
-  const cached=ajesClient.peekScalar(ajesQuery({...query,aggregate:'count'},snapshot.calculationIndex).sql);
-  if(cached?.total!==0||cached.stale||cached.partial||cached.upperBound||ajesClient.localAwd.hasRows(selectionKey,epoch))return null;
-  const empty=await readAjesCensusCount({params,query,fields:[],snapshot,evidenceEpoch:epoch,sourceCount:cached,
-   read:async()=>{throw new AjesUnavailable('census_source_snapshot_unavailable');},rate:async()=>null,
-   assertCurrent:async()=>{
-    const current=await readAjesPublicEvidenceSnapshot();
-    if(ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,editorialRevision:current.editorial.revision,
-     calculationDigest:current.calculationIndex?.digest??null})!==epoch)throw new AjesCursorRefreshRequired();
-   }});
-  // The independent LIST may have finished while the evidence was checked.
-  return ajesClient.localAwd.hasRows(selectionKey,epoch)?null:empty;
+  if(requested.drive==='awd'){
+   if(requested.make||requested.model||resultFilter.powerFilter)return null;
+   // A fresh, already observed empty superset still proves an empty selection.
+   const query=ajesCatalogQuery({...params,drive:undefined});
+   if(!ajesSourceScopeSupportsExactCount(query))return null;
+   const cached=ajesClient.peekScalar(ajesQuery({...query,aggregate:'count'},snapshot.calculationIndex).sql);
+   if(cached?.total!==0||cached.stale||cached.partial||cached.upperBound||ajesClient.localAwd.hasRows(selectionKey,epoch))return null;
+   const empty=await readAjesCensusCount({params,query,fields:[],snapshot,evidenceEpoch:epoch,sourceCount:cached,
+    read:async()=>{throw new AjesUnavailable('census_source_snapshot_unavailable');},rate:async()=>null,
+    assertCurrent:async()=>{
+     const current=await readAjesPublicEvidenceSnapshot();
+     if(ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,editorialRevision:current.editorial.revision,
+      calculationDigest:current.calculationIndex?.digest??null})!==epoch)throw new AjesCursorRefreshRequired();
+    }});
+   // The independent LIST may have finished while the evidence was checked.
+   return ajesClient.localAwd.hasRows(selectionKey,epoch)?null:empty;
+  }
  }
  const resolved=await resolvedCatalogQuery(JSON.stringify(params));
  const directoryComplete=!resolved.modelDirectoryUnavailable&&!resolved.makeDirectoryUnavailable;
@@ -244,16 +250,21 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
  const sourceQuery=query.drive||shareDriveWindow?{...query,pageSize:sourcePageSize}:query;
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
- // Broad AWD membership is already decided before previews. Price only the
- // visible page after its cursor consumes the prior prefix and retains a tail.
- const deferBroadDrivePricing=shareDriveWindow||query.drive==='awd'&&!filter.priceFilter&&!filter.powerFilter
-  &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','view','hideSanctioned'].includes(key));
+ // The sanctions badge and power phase use admitted specifications. When
+ // prices cannot affect membership, price only the requested visible rows,
+ // after the cursor has skipped the consumed prefix and retained its tail.
+ const deferBroadDrivePricing=!filter.priceFilter&&(shareDriveWindow||filter.hideSanctioned
+  ||query.drive==='awd'&&!filter.powerFilter
+   &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','view','hideSanctioned'].includes(key)));
  const priceMatched=async(items:Awaited<ReturnType<typeof readAjesPublic>>['items'])=>{
   // Only newly attested auction cards need the existing delivered-preview path.
   // Leave unmatched supplier rows on their current inexpensive path.
   const matched=items.filter(v=>{if(v.powerHp!=null&&hasEncyclopediaCalculationEvidence(v))return true;try{const parameters=japanPreviewParameters(v);return parameters.powerHp!=null||parameters.vehicleCategory==='N1';}catch{return false;}});
   if(!matched.length)return items;
-  const updated=new Map((await applyAjesAdmittedPricingBatch(matched)).map(v=>[v.id,v]));
+  const results=await applyAjesAdmittedPricingBatch(matched);
+  const updated=new Map(results.map(v=>[v.id,v]));
+  if(deferBroadDrivePricing&&(results.length!==matched.length||updated.size!==matched.length||matched.some(v=>!updated.has(v.id))))
+   throw new AjesCursorRefreshRequired();
   return items.map(v=>updated.get(v.id)||v);
  };
  measure?.('query-resolution',performance.now()-resolveStarted);
@@ -269,9 +280,24 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   &&!selectionIncomplete&&!sourceScopeUnproven&&sourcePageSize===48&&!query.frameNumber&&!query.lotNumber;
  const broadAwd=trackAwd&&query.drive==='awd'&&!filter.hideSanctioned
   &&Object.entries(params).every(([key,value])=>value==null||value===''||['market','drive','city','page','pageSize','after','marketPage','sort','view'].includes(key));
- const driveSummary=broadAwd?getJapanAwdSummary(params,evidenceEpoch):null;
- const streamDrive=broadAwd&&options.streamDriveSummary===true&&options.includeCount===false;
- const rawIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
+ // The ordered power reader uses distinct known/unknown source phases.
+ // Its count can be proven independently but cannot authorize a reverse
+ // offset in the ordinary, unpartitioned 4WD stream.
+ const filtered=!broadAwd&&!selectionIncomplete&&!filter.priceFilter&&selectedSource.sourceScopeComplete
+  &&Object.entries(params).some(([key,value])=>value!=null&&value!==''&&
+    !['market','city','page','pageSize','after','marketPage','sort','view','source'].includes(key));
+ const scopedCount=filtered&&(options.streamDriveSummary===true||query.drive==='awd'||filter.hideSanctioned);
+ const selectionSummary=()=>{
+  if(broadAwd)return getJapanAwdSummary(params,evidenceEpoch);
+  if(!scopedCount)return null;
+  const result=getJapanAwdSummary(params,evidenceEpoch,resolvedQuery);
+  const proof=result?.driveProof;
+  return proof?.complete===true&&proof.evidenceEpoch===evidenceEpoch
+    &&proof.requestedQueryHash===ajesRequestedCountQueryHash(params)?result:null;
+ };
+ const driveSummary=selectionSummary();
+ const streamDrive=(broadAwd||scopedCount)&&options.streamDriveSummary===true&&options.includeCount===false;
+ const rawIds=new Set<string>(),acceptedIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
  let sourceMatches=true;
  let localAwd:AjesExactCountSummary|null=null;
  let localNavigation:((nextCursor:string|null,visible:number)=>ReturnType<typeof ajesClient.localAwd.navigation>)|undefined;
@@ -281,7 +307,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   let listIds:string[]|undefined,stillCurrent:()=>boolean=()=>false;
   const received=await readAjesPublic({...sourceQuery,...(sourceQuery.sourceSelection&&phase?{sourcePhase:phase}:{}),
    ...(sourceQuery.sourceBodyPartition&&lane?{sourceBodyPartitionLane:lane}:{}),page:sourcePage},{measure,evidenceSnapshot,
-    onListIds:trackAwd?(ids,current)=>{listIds=ids;stillCurrent=current;}:undefined,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
+    onListIds:trackAwd||scopedCount?(ids,current)=>{listIds=ids;stillCurrent=current;}:undefined,onStage:stage=>{pipelineStage=stage;}}).catch(error=>{
    if(error?.sourceReceipt)sourceReceipts.push(error.sourceReceipt);
    throw error;
   });
@@ -294,7 +320,10 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   // The ordinary source query retains every potential local drive candidate.
   // Resolve/filter them before any delivered-price preview, while preserving
   // the raw received count for the existing bounded continuation.
-  const driveCandidates=received.items.filter(offer=>(!selectedDrives||selectedDrives.has(offer.drive||''))&&filter.matchesSanctions(offer));
+  // With neither power normalization nor early pricing, filter.matches
+  // below sees the same object and already checks the badge.
+  const driveCandidates=received.items.filter(offer=>(!selectedDrives||selectedDrives.has(offer.drive||''))
+   &&(deferBroadDrivePricing&&!filter.powerFilter||filter.matchesSanctions(offer)));
   const normalized=filter.powerFilter?driveCandidates.map(offer=>safePublicPricing(offer)):driveCandidates;
   const candidates=filter.powerFilter?normalized.filter(offer=>filter.matchesPower(offer)
    &&(!phase||japanUnknownPower(offer)===(phase==='u'))):driveCandidates;
@@ -302,8 +331,10 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   // Only source partial/stale recovery stops its continuation. Keep the old
   // stale stop for an unresolved selection; retained rows cannot advance it.
   const page={...received,items:candidates,...(selectionIncomplete&&received.stale?{partial:true}:{})};
-  const powerBefore=filter.powerFilter?new Map(page.items.map(offer=>[offer.id,powerIdentity(offer)])):null;
-  const membershipBefore=!filter.priceFilter?new Map(page.items.map(offer=>[offer.id,filter.matches(offer)])):null;
+  // Deferred windows have no intervening price mutation. Validate the
+  // visible batch around the actual price operation below, once per page.
+  const powerBefore=!deferBroadDrivePricing&&filter.powerFilter?new Map(page.items.map(offer=>[offer.id,powerIdentity(offer)])):null;
+  const membershipBefore=!deferBroadDrivePricing&&!filter.priceFilter?new Map(page.items.map(offer=>[offer.id,filter.matches(offer)])):null;
   const pricingStarted=performance.now();
   pipelineStage='pricing';
   let priced=page.items;
@@ -324,11 +355,20 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
    // short final window. One changed window invalidates the summary here.
    const receipt=received.sourceReceipt;
    const expected=received.received;
-   if(!listIds||received.page!==sourcePage||received.pageSize!==48||!Number.isSafeInteger(expected)||expected<0||expected>48
-    ||receipt?.outcome!=='fresh'||receipt.kind!=='list'||receipt.page!==sourcePage||receipt.pageSize!==48
+   if(!listIds||received.page!==sourcePage||received.pageSize!==sourcePageSize||!Number.isSafeInteger(expected)||expected<0||expected>sourcePageSize
+    ||receipt?.outcome!=='fresh'||receipt.kind!=='list'||receipt.page!==sourcePage||receipt.pageSize!==sourcePageSize
     ||listIds.length!==expected||admitted.some(v=>!listIds!.includes(v.sourceOfferId)))sourceMatches=false;
    else {
-    for(const id of listIds){if(!id||rawIds.has(id))sourceMatches=false;rawIds.add(id);}
+    // A candidate can occur in both power phases, but only one phase
+    // can admit its row. Duplicate admission invalidates the count.
+    for(const id of listIds){
+     const key=(phase??'')+':'+id;
+     if(!id||rawIds.has(key))sourceMatches=false;rawIds.add(key);
+    }
+    for(const row of admitted){
+     if(acceptedIds.has(row.sourceOfferId))sourceMatches=false;
+     acceptedIds.add(row.sourceOfferId);
+    }
     versions.push(stillCurrent);windows.push([sourcePage,expected]);
    }
   }
@@ -370,13 +410,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  });
  const initial=powerOrdered||params.after?undefined:await read(query.page||1);
  const reverseRequest=typeof params.after==='string'&&params.after.startsWith('j5.');
- if(reverseRequest&&!driveSummary)throw new AjesCursorRefreshRequired();
+ if(reverseRequest&&(!broadAwd||!driveSummary))throw new AjesCursorRefreshRequired();
  const makeTail=(summary:AjesDriveSummary)=>createJapanAwdTail({cursorKey:cursorQuery,page:query.page||1,pageSize:query.pageSize||24,
   sourcePageSize,after:params.after,refresh:()=>new AjesCursorRefreshRequired(),proof:{
    total:summary.total,observedAt:summary.observedAt,sourceTotal:summary.driveProof.sourceTotal,
    coverageHash:summary.driveProof.coverageHash,
   }});
- const tail=driveSummary?makeTail(driveSummary):undefined;
+ const tail=broadAwd&&driveSummary?makeTail(driveSummary):undefined;
  let first:Awaited<ReturnType<typeof read>>|undefined=initial;
  let firstSourcePage=initial?query.page||1:undefined;
  const readPage=async(sourcePage:number,phase?:'k'|'u',lane?:AjesSourceBodyPartitionLane)=>{
@@ -401,13 +441,19 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // readFilteredAjesPage. Only the transport tag distinguishes the layout.
  if(shareDriveWindow&&page.nextCursor)page.nextCursor=page.nextCursor.replace(/^j1\./,'j4.');
  if(deferBroadDrivePricing&&page.items.length){
-  const membershipBefore=new Map(page.items.map(offer=>[offer.id,filter.matches(offer)]));
+  const before=page.items.map(offer=>({id:offer.id,power:filter.powerFilter?powerIdentity(offer):undefined}));
   await checkEvidence();
   const pricingStarted=performance.now();
   pipelineStage='pricing';
-  const priced=await priceMatched(page.items);
+  const batch=await priceMatched(page.items);
   await checkEvidence();
-  if(priced.length!==page.items.length||priced.some(offer=>!offer||membershipBefore.get(offer.id)!==filter.matches(offer)))
+  pipelineStage='admission_conversion';
+  if(batch.length!==before.length||batch.some((offer,index)=>!offer||offer.id!==before[index].id))
+   throw new AjesCursorRefreshRequired();
+  const priced=filter.powerFilter?batch.map(offer=>safePublicPricing(offer)):batch;
+  // Every visible row was already admitted by filter.matches, including
+  // the sanctions badge. Recheck it and preserve the precise K/U power.
+  if(priced.some((offer,index)=>!filter.matches(offer)||filter.powerFilter&&before[index].power!==powerIdentity(offer)))
    throw new AjesCursorRefreshRequired();
   measure?.('pricing',performance.now()-pricingStarted);
   page.items=priced;
@@ -415,6 +461,9 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  pipelineStage='projection';
  const observedAt=page.observedAt??first!.observedAt;
  const completePage=!page.partial&&!page.stale&&!page.interrupted&&!page.scanLimited;
+ // A scan budget limits the number of cards delivered on this visit,
+ // not the completeness of the independent aggregate.
+ const observedPage=completePage||Boolean(scopedCount&&page.scanLimited&&page.hasMore&&!page.partial&&!page.stale&&!page.interrupted);
  const observationAge=Date.now()-Date.parse(observedAt);
  // A bound drive cursor can reopen the unused tail of source batch 1.
  // Its validated full membership still proves the count on a direct page-2
@@ -434,12 +483,17 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  const navigation=reversePage?.japanNavigation??tail?.navigation(page);
  const matchesList=(summary:AjesDriveSummary,links:typeof navigation)=>{
   const age=Date.now()-Date.parse(observedAt);
-  return completePage&&sourceMatches&&age>=0&&age<30*60000&&windows.length===page.reads
-   &&versions.every(valid=>valid())&&windows.every(([pos,n])=>
-    n===Math.max(0,Math.min(48,summary.driveProof.sourceTotal-(pos-1)*48)))
-   &&Boolean(links||(query.page||1)===1&&summary.total===page.items.length&&!page.hasMore);
+  if(!observedPage||!sourceMatches||!(age>=0&&age<30*60000)||windows.length!==page.reads
+   ||!versions.every(valid=>valid())||summary.total<acceptedIds.size||summary.total<page.items.length)return false;
+  if(!powerOrdered&&!query.sourceSelection&&!query.sourceBodyPartition&&!query.sourceModelCandidates
+    &&!windows.every(([pos,n])=>n===Math.max(0,Math.min(sourcePageSize,summary.driveProof.sourceTotal-(pos-1)*sourcePageSize))))return false;
+  if(scopedCount){
+   if((query.page||1)===1&&!params.after&&!page.hasMore&&summary.total!==page.items.length)return false;
+   return summary.total<=summary.driveProof.sourceTotal;
+  }
+  return Boolean(links||(query.page||1)===1&&summary.total===page.items.length&&!page.hasMore);
  };
- const current=driveSummary?getJapanAwdSummary(params,evidenceEpoch):null;
+ const current=driveSummary?selectionSummary():null;
  const confirmed=current&&driveSummary&&current.total===driveSummary.total&&current.observedAt===driveSummary.observedAt
   &&current.driveProof.sourceTotal===driveSummary.driveProof.sourceTotal&&current.driveProof.coverageHash===driveSummary.driveProof.coverageHash
   &&matchesList(current,navigation)?current:null;
@@ -480,17 +534,18 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // into a second, streamed value. API JSON never carries a pending promise.
  const onReady=async()=>{
   await checkEvidence();
-  const summary=getJapanAwdSummary(params,evidenceEpoch);
+  const summary=selectionSummary();
   if(!summary)return null;
-  const links=makeTail(summary)?.navigation(page);
+  const links=broadAwd?makeTail(summary)?.navigation(page):undefined;
   return matchesList(summary,links)?{summary:publicDrive(summary),navigation:links}:null;
  };
  let pendingDrive:ReturnType<typeof onReady>|undefined;
- // Refresh on real demand during the last five minutes, never from
+ // Refresh on real demand during the last fifteen minutes, never from
  // countOnly or a timer. Keep the current page and cursors available.
- const renew=confirmed&&(query.page||1)===1&&!params.after&&Date.now()-Date.parse(confirmed.observedAt)>=25*60_000;
- if(broadAwd&&options.includeCount===false&&(!driveSummary||renew)&&!local&&!singleObservation&&completePage){
-  const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'');
+ const renew=confirmed&&(query.page||1)===1&&!params.after&&Date.now()-Date.parse(confirmed.observedAt)>=15*60_000;
+ if((broadAwd||scopedCount&&streamDrive&&sourceMatches&&versions.length>0)
+   &&options.includeCount===false&&(!driveSummary||renew)&&!local&&!singleObservation&&observedPage){
+  const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'',resolvedQuery);
   if(!driveSummary&&streamDrive&&sourceMatches&&versions.length){
    pendingDrive=Promise.resolve(scheduled).then(onReady).catch(()=>null);
   }

@@ -8,7 +8,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
  t.mock.method(Date,'now',()=>Date.parse('2026-11-28T00:15:00Z'));
  let directoryCalls=0,countCalls=0,pageCalls=0;const order:string[]=[];const never=new Promise(()=>{});
  let readyCount:any={total:1,stale:false,upperBound:false,observedAt:'2026-11-28T00:00:00Z'},countResult:any=never,readOptions:any,countKey='';
- let items:any[]=[{id:'car1',make:'Toyota',model:'COROLLA'}],pageFlags:Record<string,boolean>={};
+ let items:any[]=[{id:'car1',make:'Toyota',model:'COROLLA'}],pageFlags:Record<string,unknown>={};
  (globalThis as any).__ajesTest={readAjesCatalogPage:async(_q:any,_measure:any,options:any)=>{pageCalls++;order.push('page');readOptions=options;return {countSummary:readyCount,page:1,total:items.length,items,hasMore:false,...pageFlags};},readAjesMakes:()=>{directoryCalls++;return never;},readAjesDirectory:()=>{directoryCalls++;return never;},readAjesCountSummary:(key:string)=>{countCalls++;order.push('count');countKey=key;return countResult;}};
  try{
   const built=await build({entryPoints:['apps/web/components/catalog/AjesCatalog.tsx'],bundle:true,platform:'node',format:'cjs',write:false,jsx:'automatic',external:['react','react/jsx-runtime'],plugins:[{name:'dependencies',setup(b){
@@ -43,7 +43,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
   assert.equal(directoryCalls,0,'metadata must begin in a separate streamed boundary, not ahead of list');
   assert.equal(countCalls,1,'the independent scalar starts without waiting for LIST');
   assert.deepEqual(order,['count','page'],'COUNT and LIST start together; ready cards do not await the unresolved count');
-  assert.deepEqual(readOptions,{includeCount:false},'ready cards do not wait for the independent count; a complete single-LIST summary is still shared');
+  assert.deepEqual(readOptions,{includeCount:false,streamDriveSummary:true},'a filtered page can stream its own exact aggregate without delaying cards');
   const walk=(node:any):any[]=>!node||typeof node!=='object'?[]:[node,...Object.values(node.props||{}).flatMap(v=>Array.isArray(v)?v.flatMap(walk):walk(v))];
   const nodes=walk(root),filters=nodes.find(n=>n.props?.auctionResults);
   assert.ok(nodes.some(n=>n.props?.queryKey===JSON.stringify(filters.props.initial)&&n.props?.text==='1'),'ready aggregate is shared under the exact filter query');
@@ -57,6 +57,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
   ];
   let resolveCount!:(value:any)=>void;countResult=new Promise(resolve=>{resolveCount=resolve;});
   const lateRoot=await mod.exports.AjesCatalog({params:{market:'japan',powerTo:'160',city:'Новокузнецк'}});
+  assert.equal(readOptions.streamDriveSummary,true);
   assert.equal(directoryCalls,0,'late metadata does not precede ready cards');
   assert.equal(countCalls,2,'each selection starts one independent count without holding cards');
   const lateNodes=walk(lateRoot),late=lateNodes.find(n=>n.type?.name==='AjesIndependentCount');assert.ok(late);
@@ -75,6 +76,7 @@ test('ready cards do not wait for optional brand/model directories; exact select
   assert.equal(countCalls,2,'resolving the boundary reuses the already started scalar');
   assert.equal(pageCalls,2,'count completion never rereads the page');
   const broadNodes=walk(await mod.exports.AjesCatalog({params:{city:'Казань'}}));
+  assert.equal(readOptions.streamDriveSummary,undefined,'no filtered census on the general landing page');
   const broad=broadNodes.find(n=>n.type?.name==='AjesIndependentCount');assert.ok(broad);
   assert.deepEqual(JSON.parse(countKey),{city:'Казань',market:'japan'},'the general Japan page starts COUNT without requiring a make/model');
   assert.deepEqual(walk(await broad.type(broad.props)).find(n=>n.type?.name==='JapanCatalogCount')?.props.request,{city:'Казань',market:'japan'});
@@ -109,6 +111,51 @@ test('ready cards do not wait for optional brand/model directories; exact select
   assert.ok(driveTail.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===25&&n.props.summary===readyCount));
   assert.equal(driveTail.find(n=>n.props?.auctionResults).props.resultCount,25);
   await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
+  assert.equal(countCalls,before,'an exact filtered page must not launch another count');
+  readyCount=null;
+  await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
   assert.equal(countCalls,before+1,'a narrower source scope retains its existing scalar path');
+  const filtered={...awd,powerTo:'160',hideSanctioned:'1'};
+  items=Array.from({length:10},(_,i)=>({id:'car'+i,drive:'awd'}));
+  let resolveDrive!:(value:unknown)=>void;
+  pageFlags={hasMore:true,scanLimited:true,sourceScopeComplete:true,total:null,
+   pendingDrive:new Promise(resolve=>{resolveDrive=resolve;})};
+  const filteredNodes=walk(await mod.exports.AjesCatalog({params:filtered}));
+  assert.deepEqual(readOptions,{includeCount:false,streamDriveSummary:true});
+  assert.equal(countCalls,before+1,'a bound ticket owns the filtered count');
+  const grid=filteredNodes.find(n=>n.type?.name==='CatalogLoadMore').props;
+  assert.equal(grid.initialCount,10);assert.equal(grid.initialTotal,null);
+  assert.equal(grid.initialScanLimited,true);assert.equal(grid.initialIncomplete,false);
+  assert.match(grid.driveTicket,/^[a-f0-9]{32}$/);
+  assert.deepEqual(JSON.parse(grid.resultQueryKey),filtered);
+  const boundary=filteredNodes.find(n=>n.type?.name==='AjesIndependentCount');
+  const summary={total:127,stale:false,upperBound:false,observedAt:'2026-11-28T00:00:00Z'};
+  resolveDrive({summary});
+  assert.deepEqual(await grid.pendingDrive,{summary},'the exact summary needs no last-page cursor');
+  const resolved=walk(await boundary.type(boundary.props));
+  assert.ok(resolved.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===127&&n.props.queryKey===grid.resultQueryKey));
+  assert.equal(resolved.find(n=>n.type?.name==='JapanCatalogCount').props.request,undefined);
+  assert.equal(countCalls,before+1,'no duplicate scalar after the update');
+  const plain={market:'japan',city:'Новокузнецк'};
+  for(const selection of [{drive:'fwd'}, {hideSanctioned:'1'}, {powerFrom:'100'}, {yearFrom:'2020',fuel:'hybrid'}]){
+   const start=countCalls;
+   pageFlags={total:null,sourceScopeComplete:false,pendingDrive:Promise.resolve({summary})};
+   const nodes=walk(await mod.exports.AjesCatalog({params:{...plain,...selection}}));
+   assert.equal(readOptions.streamDriveSummary,true);
+   assert.equal(countCalls,start+1,'non-AWD independent count remains enabled');
+   const grid=nodes.find(n=>n.type?.name==='CatalogLoadMore').props;
+   assert.deepEqual(JSON.parse(grid.resultQueryKey),{...plain,...selection});
+   assert.deepEqual(await grid.pendingDrive,{summary});
+   const boundary=nodes.find(n=>n.type?.name==='AjesIndependentCount');
+   assert.ok(walk(await boundary.type(boundary.props)).some(n=>n.props?.summary?.total===127));
+  }
+  for(const flag of ['partial','selectionIncomplete','interrupted','stale']){
+   pageFlags={[flag]:true,pendingDrive:Promise.resolve({summary}),total:null};
+   const nodes=walk(await mod.exports.AjesCatalog({params:filtered}));
+   assert.equal(nodes.find(n=>n.type?.name==='CatalogLoadMore').props.driveTicket,undefined);
+  }
+  pageFlags={};
+  await mod.exports.AjesCatalog({params:{...plain,budget:'1000000',hasPrice:'yes'}});
+  assert.equal(readOptions.streamDriveSummary,undefined,'price-only filters retain their dedicated reader');
  }finally{delete (globalThis as any).__ajesTest;}
 });

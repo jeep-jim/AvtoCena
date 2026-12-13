@@ -221,3 +221,17 @@ test('source errors, invalid counts and changed local evidence cannot manufactur
  const disabled=fixture();disabled.state.enabled=false;
  await assert.rejects(disabled.read({}),SourceUnavailable);assert.equal(disabled.state.queries.length,0);
 });
+
+test('countOnly reads a completed AWD selection without exposing its proof or starting a new grouped query',async()=>{
+ const {read,state}=fixture();
+ const filter={market:'japan',city:'Новокузнецк',drive:'awd',powerTo:'160',hideSanctioned:'1'};
+ const epoch=hash({runtimeSha:'a'.repeat(40),editorialRevision:state.revision,calculationDigest:null});
+ state.drive={total:79,observedAt:new Date().toISOString(),stale:false,upperBound:false,driveProof:{
+  sourceTotal:320,coverageHash:'d'.repeat(64),complete:true,evidenceEpoch:epoch,requestedQueryHash:helpers.ajesRequestedCountQueryHash(filter)}};
+ assert.deepEqual(await read({...filter,page:'2'}),{total:79,observedAt:state.drive.observedAt,stale:false,upperBound:false});
+ for(const changes of [{powerTo:'159'},{hideSanctioned:'0'},{make:'HONDA'},{yearFrom:2020}]){
+  assert.equal(await read({...filter,...changes}),null);
+ }
+ state.revision='changed';assert.equal(await read(filter),null);
+ assert.equal(state.schedules,0);assert.deepEqual(state.queries,[]);
+});

@@ -3,6 +3,7 @@ import {GEORGIA_MIN_MODEL_YEAR} from './georgia-year-policy';
 import {CHINA_MIN_MODEL_YEAR} from './china-year-policy';
 import {KOREA_MIN_MODEL_YEAR} from './korea-year-policy';
 import {isAllDubicarsOffer,isUnpricedDubicarsOffer} from './dubicars-owner-policy';
+import {withoutManagementCalculation} from './management-calculation-view';
 import {JAPAN_MIN_MODEL_YEAR} from './japan-year-policy';
 import {publicationWithdrawn} from "./publication-policy";
 import {catalogInventoryAgeDecision,catalogVehicleExcluded} from './inventory-admission';
@@ -330,6 +331,16 @@ export function isRenderablePublicCatalogOffer(offer: VehicleOffer | any) {
   if (isSellerPricedOffer(offer)) return Number(offer.cardProjectionVersion || 0) >= 3 || isCrediblePublicOffer(offer);
   if (hasModificationSelection(offer)) return offer?.recoveryQualification?.status === "selection_required";
   if (Number(offer?.cardProjectionVersion || 0) >= 3) {
+    // CatalogCard drops historical learned quotes before rendering. Admit a
+    // prepared UAE card on that same seller baseline, never on its learned total.
+    const selection = offer.preparedUaeSelection;
+    if (offer.paidDubicars === true && offer.status === 'active' && !offer.sourceId && !offer.sourceGroup
+      && offer.publicSpecificationVerified === false && offer.savedCalculationPreview?.managementLearned === true
+      && typeof selection?.generationId === 'string' && isAllDubicarsOffer(offer)
+      && (selection.city === undefined || (typeof selection.city === 'string' && selection.city.length > 0 && selection.city.length <= 100))) {
+      const baseline = withoutManagementCalculation(offer);
+      return !catalogVehicleExcluded(baseline) && isSellerPricedOffer(baseline);
+    }
     return offer?.publicSpecificationVerified === true
       && catalogOfferVisibleRub(offer) > 0
       && !catalogRequiredSpecificationRejectionReason(offer);

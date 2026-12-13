@@ -33,7 +33,7 @@ function fixture(tracked?:{scalar:{total:number;observedAt:string};omitId?:boole
   ajesRequestedCountQueryHash:()=> 'e'.repeat(64),
   process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   assertAjesJapanMarket:(market:unknown)=>assert.equal(market,'japan'),
-  ajesResultFilter:(params:Record<string,unknown>)=>({active:Boolean(params.powerTo||params.budgetTo),powerFilter:Boolean(params.powerTo),priceFilter:Boolean(params.budgetTo),hideSanctioned:false,matchesSanctions:()=>true,matchesPower:()=>true,matches:()=>true}),
+  ajesResultFilter:(params:Record<string,unknown>)=>({active:Boolean(params.powerTo||params.budgetTo),powerFilter:Boolean(params.powerTo),priceFilter:Boolean(params.budgetTo),hideSanctioned:params.hideSanctioned==='1',matchesSanctions:()=>true,matchesPower:()=>true,matches:()=>true}),
   readAjesSourceSelection:async(query:any)=>({query,selectionIncomplete:false,sourceScopeComplete:true}),
   readAjesPublicEvidenceSnapshot:async()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:state.calculationDigest?{digest:state.calculationDigest}:null}),
   captureAjesCountPricingContext:async()=>({digest:state.pricingDigest,run:async(work:()=>Promise<any>)=>work(),price:async(items:Row[])=>items}),
@@ -404,6 +404,48 @@ test('only a complete broad AWD first page refreshes a nearing-expiry observatio
  assert.equal(state.schedules,1);
  const last=await readPage({...params,page:'5',after:first.japanNavigation.cursors[5]},undefined,options);
  assert.equal(last.items.length,2);assert.equal(state.schedules,1);
- await readPage({...params,yearFrom:'2020'},undefined,options);
+ const narrow=await readPage({...params,yearFrom:'2020'},undefined,options);
+ assert.equal(narrow.total,null,'the broad observation cannot be copied to a different year');
+ assert.equal(narrow.japanNavigation,undefined);
+ assert.equal(state.schedules,2,'the new selection has an independent observation');
+});
+
+test('AWD + 160 hp + hidden sanctions streams an independent exact total after a scan-limited page without reverse cursors',async()=>{
+ const observedAt=new Date().toISOString();
+ const params={market:'japan',city:'Новокузнецк',drive:'awd',powerTo:'160',hideSanctioned:'1'};
+ const options={includeCount:false,streamDriveSummary:true};
+ const {state,readPage}=fixture({scalar:{total:999,observedAt}});
+ state.source=async pos=>({items:rows(pos,48).map((r,i)=>({...r,drive:i<(pos<=2?2:1)?'awd':'fwd'})),received:48,observedAt});
+ let done!:()=>void;
+ state.pending=new Promise<void>(resolve=>{done=resolve;});
+ const page=await readPage(params,undefined,options);
+ assert.equal(page.total,null);
+ assert.equal(page.scanLimited,true);
+ assert.equal(page.items.length,10);
+ assert.equal(page.hasMore,true);
+ assert.match(page.nextCursor,/^j2\./);
+ assert.ok(page.pendingDrive);
+ assert.equal(state.reads.length,8);
  assert.equal(state.schedules,1);
+ const evidenceEpoch=ajesPowerEvidenceEpoch({runtimeSha:'a'.repeat(40),editorialRevision:state.revision,calculationDigest:state.calculationDigest});
+ state.driveSummary={total:75,observedAt,stale:false,upperBound:false,driveProof:{
+  complete:true,requestedQueryHash:'e'.repeat(64),sourceTotal:900,coverageHash:'c'.repeat(64),evidenceEpoch}};
+ done();
+ const update=await page.pendingDrive;
+ assert.deepEqual(update.summary,{total:75,observedAt,stale:false,upperBound:false});
+ assert.equal(update.navigation,undefined);
+ assert.equal(state.reads.length,8);
+ const immediate=await readPage(params,undefined,options);
+ assert.equal(immediate.total,75);assert.equal(immediate.countSummary.total,75);
+ assert.equal(immediate.japanNavigation,undefined);assert.equal(immediate.pendingDrive,undefined);
+ assert.equal(immediate.nextCursor,page.nextCursor);
+ assert.equal(state.schedules,1);
+ for(const bad of [{total:9},{total:901},{driveProof:{...state.driveSummary.driveProof,requestedQueryHash:'f'.repeat(64)}},
+   {driveProof:{...state.driveSummary.driveProof,complete:false}},{driveProof:{...state.driveSummary.driveProof,evidenceEpoch:'1'.repeat(64)}}]){
+  const saved=state.driveSummary;state.driveSummary={...saved,...bad};
+  const refused=await readPage(params,undefined,options);
+  assert.equal(refused.total,null);
+  assert.equal(await refused.pendingDrive??null,null);
+  state.driveSummary=saved;
+ }
 });

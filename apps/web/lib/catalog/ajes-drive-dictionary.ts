@@ -1,3 +1,4 @@
+import {createJapanAwdFacets,type JapanAwdBins} from './japan-awd-facets';
 import {additionalChassisRisks,sharedChassisCode as annualCode} from '../encyclopedia/shared-chassis-drive';
 import {heavyVehicleFamilies} from './heavy-vehicle-families';
 import {ajesLot,ajesQuery,ajesText,type AjesQuery} from './ajes-query';
@@ -30,7 +31,7 @@ export type AjesDriveDictionaryLane={
 };
 export type AjesDriveDictionary={
  weights():Record<string,number>; readonly lanes:readonly AjesDriveDictionaryLane[]; readonly sourceTotal:number|undefined;
- accept(key:string,rows:readonly unknown[]):number; done(key:string):boolean; finish():number;
+ accept(key:string,rows:readonly unknown[]):number; done(key:string):boolean; finish():number; bins?():JapanAwdBins;
 };
 const fail=(name:string):never=>{throw Error('ajes_drive_dictionary_'+name);};
 const need=(ok:unknown,name:string)=>{if(!ok)fail(name);};
@@ -45,7 +46,7 @@ const stride=250;
 const plus=(a:number,b:number)=>{const n=a+b;need(Number.isSafeInteger(n),'overflow');return n;};
 const hex=(s:string)=>Buffer.from(s,'utf8').toString('hex').toUpperCase();
 const upperName=(s:string)=>s.toUpperCase().replace(/\s+/g,'');
-const maxLength:Record<string,number>={ID:64,MARKA_NAME:13,MODEL_NAME:29,GRADE:JAPAN_DRIVE_TEXT_LIMIT,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80};
+const maxLength:Record<string,number>={ID:64,MARKA_NAME:13,MODEL_NAME:29,GRADE:JAPAN_DRIVE_TEXT_LIMIT,KUZOV:128,PRIV:20,KPP:20,TIME:16,STATUS:80,PW:30,COLOR:128};
 type Group=Record<string,unknown>;
 const cols=(fields:readonly string[])=>fields.flatMap(field=>{
  const name=field.toLowerCase();return maxLength[field]?['hex('+name+')',name]:[name];
@@ -342,8 +343,11 @@ const allowedExpressions=[...letters.flatMap(c=>["lower('"+c+"')","upper('"+c+"'
  ...[...'0123456789_-'].map(c=>"'"+c+"'")];
 const rest=allowedExpressions.reduce((x,c)=>"replace("+x+","+c+",'')",'id');
 const identityAnomaly='(id is null or length(id)=0 or length(id)>'+maxLength.ID+')';
-export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot):AjesDriveDictionary|null{
- if(!input||input.table!=='stats'||input.drive!=='awd'||Object.entries(input).some(([key,value])=>!queryKeys.has(key)&&value!=null))return null;
+export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissionSnapshot,filters?:Record<string,unknown>):AjesDriveDictionary|null{
+ if(!input||input.table!=='stats'||!filters&&input.drive!=='awd'||Object.entries(input).some(([key,value])=>
+  !queryKeys.has(key)&&value!=null&&!(filters&&['color','fuel','pickup'].includes(key))))return null;
+ const facets=filters?createJapanAwdFacets(filters,snapshot):null;
+ const full=!!filters&&(input.drive!=='awd'||!!(filters.bodyType||filters.body||filters.fuel||filters.color||filters.chassis));
  const {page:ignoredPage,pageSize:ignoredSize,sort:ignoredSort,...query}=input;
  const source=ajesQuery({...query,aggregate:'count'},snapshot.calculationIndex);
  const prefix='select count(*) from stats where ';
@@ -384,7 +388,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
    const bound=makeBounds[page-1];
    // A new search window starts at a make already observed. Use an
    // inclusive bound, skipping only its own previously consumed groups.
-   const condition=bound?"hex(marka_name)>=upper('"+bound+"') and ("+selection+")":selection;
+   const condition=bound?"hex(marka_name)>=upper('"+bound+"')"+(selection?" and ("+selection+")":""):selection;
    const sqlWhere=condition?'('+base+') and ('+condition+')':base;
    return 'select count(*)'+(scalar?'':', '+columns)+' from stats where '+sqlWhere+
     (scalar?'':' group by '+columns+' order by '+order+' limit '+offset+','+stride);
@@ -422,6 +426,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
     makeBounds.push(advance?trailingMake:bound);
    }
    if(scalar||weight===bound)complete.add(key);
+   if(key==='total'&&full)expected.set('selection',all!);
    if(key==='total'&&all===0)for(const lane of lanes)complete.add(lane.key);
    if(key==='codes'&&complete.has('codes')){
     expected.set('chassis',unknown);
@@ -431,31 +436,62 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   });
  }
  add('total','',[],(_r,n)=>{all=n;expected.set('codes',n);return 0;});
+ const annual=annualPlan(snapshot,query);
+ const remaining=()=>codeSet(fallback)+' and not '+fast;
+ const chassisPairs=new Set<string>();
+ let preliminaryTotal=0;
+ const technicalFields=facets?[...technical,'PW',...(filters?.color?['COLOR']:[])]:technical;
+ if(full){
+  // Fully selected source: every weighted group carries all inputs to the
+  // local predicates. Only edits need an identity, never ordinary cars.
+  add('selection','',technicalFields,(row,n)=>facets!.real(row,n),false);
+ }else{
  add('codes','',selected.length?['PRIV','KUZOV']:['PRIV'],(row,n,keys)=>{
   const key=codeKey(keys[0]),kind=classifyCode(row.PRIV);
   if(kind==='positive')positives.add(key);
   else if(kind==='negative')negatives.add(key);
   else{fallback.add(key);unknown=plus(unknown,n);if(kind==='text')textCodes.add(key);}
-  return include(row)?n*hits(key):0;
+  const delta=include(row)?n*hits(key):0;
+  if(facets)preliminaryTotal=plus(preliminaryTotal,delta);
+  return delta;
  },false);
  add('markedWeight',()=>codeSet(fallback)+' and '+fast,[],(_r,n)=>{
   need(complete.has('codes')&&n<=unknown&&(!selected.length||n===0),'partition_coverage');
+  if(facets)preliminaryTotal=plus(preliminaryTotal,n);
   marked=n;expected.set('chassis',unknown-n);
   if(n===unknown)complete.add('chassis');
   return n;
  });
- const remaining=()=>codeSet(fallback)+' and not '+fast;
  add('chassisWeight',remaining,[],(_r,n)=>{need(complete.has('markedWeight')&&n+marked===unknown,'partition_coverage');return 0;});
- const annual=annualPlan(snapshot,query);
  add('chassis',remaining,['MARKA_NAME','KUZOV'],(row,n,keys)=>{
   annual.chassis(row,keys[1]);
-  return include(row)?n*chassisOnly(row):0;
+  const delta=include(row)?n*chassisOnly(row):0;
+  if(facets&&delta){
+   need(keys.every(k=>/^(?:[A-F0-9]{2})+$/.test(k)),'chassis_key');
+   chassisPairs.add(keys.join('-'));preliminaryTotal=plus(preliminaryTotal,delta);
+  }
+  return delta;
  },false);
+ if(facets){
+  // Independently reweigh the D+C union, using only byte-exact keys already
+  // classified by the complete code and chassis dictionaries.
+  const preliminarySource=()=>{
+   need(complete.has('codes')&&complete.has('chassis')&&complete.has('markedWeight'),'coverage_order');
+   const pairs=[...chassisPairs].sort().map(s=>"upper('"+s+"')").join(',');
+   const match=pairs?" or concat(hex(marka_name),'-',hex(kuzov)) in ("+pairs+")":'';
+   return codeSet(positives)+' or ('+codeSet(fallback)+' and ('+fast+match+'))';
+  };
+  add('facets',preliminarySource,['MARKA_NAME','MODEL_NAME','KUZOV','ENG_V','TIME','PW'],(row,n,keys)=>{
+   facets.observe(row,keys[1]);facets.raw(row,n);return 0;
+  });
+ }
+ }
  add('invalid',identityAnomaly,[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  // Fixed comparison establishes whether string literals are case-stable.
  add('width',"hex('a')='41' or hex('A')='61'",[],()=>0);
  add('invalid11',"hex(upper('a'))<>'41' or hex(lower('A'))<>'61'",[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
  add('invalid1','length('+rest+')>0',[],(_r,n)=>{need(!n,'noncanonical_ids');return 0;});
+ if(!full){
  // Preserve double-decoding, text conflicts and Japanese exclusions.
  const signs=[...punctuation].filter(c=>!' _-+&#'.includes(c)).map(ordinarySymbol);
  const restText=remove(fields,[...allowedExpressions,...signs]);
@@ -463,13 +499,20 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const spellingWeights=new Map<string,number>();
  const unindexed=(row:Group,n:number,keys:string[],spelling:boolean)=>{
   annual.observe(row,keys[common.indexOf('MODEL_NAME')],spelling);
-  return include(row)?n*(admitted(row,empty,false,true)-preliminary(row,keys[common.indexOf('PRIV')],keys[common.indexOf('GRADE')])):0;
+  const included=admitted(row,empty,false,true);
+  const delta=include(row)?n*(included-preliminary(row,keys[common.indexOf('PRIV')],keys[common.indexOf('GRADE')])):0;
+  if(facets){
+   if(included)facets.observe(row,keys[1]);
+   facets.raw(row,delta);
+  }
+  return delta;
  };
- add('spelling',()=>notNegative()+' and '+nonordinary,common,(row,n,keys)=>{
+ const titleFields=facets?[...common,'PW','TIME','ENG_V']:common;
+ add('spelling',()=>notNegative()+' and '+nonordinary,titleFields,(row,n,keys)=>{
   spellingWeights.set(keys.join(':'),n);
   return unindexed(row,n,keys,true);
  });
- add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes),fast),common,(row,n,keys)=>{
+ add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes),fast),titleFields,(row,n,keys)=>{
   // Identical projections make the intersection exact. Accept extra safe
   // spelling candidates, but never silently accept a conflicting weight.
   const covered=spellingWeights.get(keys.join(':'));
@@ -479,15 +522,28 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  });
  add('annual',()=>{
   need(complete.has('spelling')&&complete.has('text')&&complete.has('chassis'),'coverage_order');
-  return notNegative()+' and '+annual.sql(remaining());
- },technical,(row,n)=>include(row)?n*(admitted(row,snapshot,false)-admitted(row,empty,false,true)):0);
- if(edits.length)add('edited',hexSet('id',edits.sort()),['ID',...technical],(row,n)=>{
+  const baseAnnual=annual.sql(remaining());
+  if(!facets)return notNegative()+' and '+baseAnnual;
+  need(complete.has('facets')&&consumed.get('facetsWeight')===preliminaryTotal,'facet_weight');
+  return notNegative()+' and ('+baseAnnual+' or '+facets.annualSql()+')';
+ },technicalFields,(row,n)=>{
+  if(!include(row))return 0;
+  const prior=n*admitted(row,empty,false,true),actual=n*admitted(row,snapshot,false);
+  if(facets){
+   facets.raw(row,-prior);
+   need(facets.real(row,n)===actual,'annual_membership');
+  }
+  return actual-prior;
+ });
+ }
+ if(edits.length)add('edited',hexSet('id',edits.sort()),['ID',...technicalFields],(row,n)=>{
   need(n===1&&edits.includes(String(row.ID)),'editor_identity');
+  if(facets)return facets.real(row,n,true)+facets.real(row,-n);
   return include(row)?n*(admitted(row,snapshot,true)-admitted(row,snapshot,false)):0;
  });
  // Build the annual selector only after both spelling and text are complete.
  // Verify each independent aggregate weight before its own grouped pass.
- const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:5;
+ const rank=(key:string)=>key==='total'?0:key.startsWith('invalid')||key==='width'?1:key==='codes'?2:key==='facetsWeight'?5.2:key==='facets'?5.4:key==='annualWeight'?6:key==='annual'?7:key.endsWith('Weight')?3:key==='spelling'?4:5;
  lanes.sort((a,b)=>rank(a.key)-rank(b.key));
  return Object.freeze({
   weights(){return {fallbackWeight:unknown,chassisGrouped:consumed.get('chassis')||0,spellingGrouped:consumed.get('spelling')||0,textGrouped:consumed.get('text')||0,annualGrouped:consumed.get('annual')||0};},
@@ -500,6 +556,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
     const delta=reader!(rows);result=plus(result,delta);return delta;
    }catch(error){failed=true;throw error;}
   },
+  ...(facets?{bins:()=>facets.finish(result)}:{}),
   finish:()=>{
    need(!failed&&all!==undefined&&lanes.every(l=>complete.has(l.key))&&result>=0&&result<=all!,'incomplete');
    return result;

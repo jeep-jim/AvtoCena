@@ -38,7 +38,7 @@ const bundle=await build({
     const queryKey=JSON.stringify(selection.query);
     root.render(<CatalogSelectionProvider>
       {selection.withHeading&&<h2 data-drive={selection.query.drive}>Япония
-       <JapanCatalogCount queryKey={queryKey} initialCount={selection.initialCount}/>
+       <JapanCatalogCount queryKey={queryKey} initialCount={selection.initialCount} summary={selection.summary}/>
       </h2>}
       <CatalogLoadMore {...selection} key={queryKey} resultQueryKey={queryKey}
        initialCards={Array.from({length:selection.initialCount},(_,i)=><article key={i}>{i+1}</article>)}/>
@@ -255,6 +255,43 @@ try{
   assert.equal(await label.textContent(),text);
   await number(last).waitFor({state:'detached'});
   await checkUnknown(24);
+  // Power + export restrictions can yield just ten cards at the LIST scan
+  // limit. The exact aggregate has no j5 cursor and may arrive after append.
+  const filtered={market:'japan',drive:'awd',powerTo:'160',hideSanctioned:'1',city:'Новокузнецк'};
+  const filteredUrl=origin+'/cars?'+new URLSearchParams(filtered);
+  for(const appendFirst of [false,true]){
+   fixture={...pending,query:filtered,initialCount:10,initialScanLimited:true,sourceScopeComplete:true,
+    summary:{total:998,observedAt:new Date(Date.now()-31*60000).toISOString(),upperBound:false,stale:false},
+    late:{summary:{total:127,observedAt:new Date().toISOString(),upperBound:false,stale:false}},
+    append:{...pending.append,total:null,japanNavigation:undefined}};
+   await page.goto(filteredUrl);
+   await checkUnknown(10);
+   const append=async()=>{
+    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
+    await page.locator('[data-catalog-loaded-count="34"]').waitFor();
+   };
+   if(appendFirst){await append();await checkUnknown(34);}
+   await page.evaluate(()=>window.finishCount());
+   await page.locator('h2 [data-japan-count-status="exact"] [data-catalog-market-count="127"]').waitFor();
+   if(!appendFirst)await append();
+   assert.equal(await label.textContent(),'127');
+   assert.equal(await page.locator('[data-catalog-total]').getAttribute('data-catalog-total'),'127');
+   assert.equal(await number(6).count(),0,'a filtered exact count cannot manufacture a last-page link');
+   await page.evaluate(next=>window.changeSelection(next),{...first,withHeading:true,
+    query:{...filtered,hideSanctioned:'0'},initialTotal:null,initialJapanNavigation:undefined});
+   await checkUnknown(24);
+  }
+  for(const filters of [{drive:'rwd'},{powerTo:'160'},{hideSanctioned:'1'}]){
+   fixture={...pending,query:{market:'japan',city:query.city,...filters},initialCount:10,
+    initialScanLimited:true,sourceScopeComplete:false,
+    late:{summary:{total:127,observedAt:new Date().toISOString(),upperBound:false,stale:false}}};
+   await page.goto(origin+'/cars?'+new URLSearchParams(fixture.query));
+   await checkUnknown(10);
+   await page.evaluate(()=>window.finishCount());
+   await page.locator('h2 [data-japan-count-status="exact"] [data-catalog-market-count="127"]').waitFor();
+   assert.equal(await label.textContent(),'127');
+   assert.equal(await number(6).count(),0);
+  }
   const general={market:'japan',city:query.city,pageSize:'24'};
   const shared=n=>cursor(n).replace(/^j1\./,'j4.');
   fixture={...first,query:general,initialNextCursor:shared(2),

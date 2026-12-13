@@ -63,14 +63,17 @@ function streamedNavigation(batches:Batch[],update:DriveUpdate|undefined,size:nu
   return checkedJapanNavigation({...last,japanNavigation:{...links,cursors}},links.total,size);
 }
 
-export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, initialJapanNavigation, resultQueryKey, initialIncomplete=false, initialPageKey, sourceScopeComplete}: {
-  driveTicket?:string; pendingDrive?:Promise<DriveUpdate|null>;resultQueryKey?:string; resultCountLabel?:string; initialIncomplete?:boolean; initialPageKey?:string; sourceScopeComplete?:boolean;
+export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, initialTotal, initialCount, initialCards, greenQuery, initialHasMore, initialNextCursor, initialJapanNavigation, resultQueryKey, initialIncomplete:initialFailure=false, initialScanLimited=false, initialPageKey, sourceScopeComplete}: {
+  driveTicket?:string; pendingDrive?:Promise<DriveUpdate|null>;resultQueryKey?:string; resultCountLabel?:string; initialIncomplete?:boolean; initialScanLimited?:boolean; initialPageKey?:string; sourceScopeComplete?:boolean;
   initialJapanNavigation?:JapanNavigation; initialNextCursor?:string|null; initialHasMore?:boolean; greenQuery?: Record<string,string|undefined>; query: CatalogSearchParams; initialPage: number; initialTotal: number|null; initialCount: number; initialCards: ReactNode;
 }) {
   const dealer=useDealerBrowsing();
   const streamedCount=useCatalogResultCount(resultQueryKey);
   const green = greenQuery !== undefined;
   const continuousJapanGrid = query.market === 'japan' && !green;
+  // A capped local scan is incomplete for page links, but does not invalidate
+  // an independent exact count. Outages and stale responses still block both.
+  const initialIncomplete=initialFailure||initialScanLimited;
   const basePath = green ? "/cars/green" : "/cars";
   const key = JSON.stringify([dealer?.id,basePath, greenQuery, Object.entries(query).sort(([a],[b])=>a.localeCompare(b)), initialPage, initialPageKey])
     +(continuousJapanGrid?JSON.stringify([initialJapanNavigation,initialIncomplete,sourceScopeComplete]):"");
@@ -127,13 +130,14 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
   }, [key]);
 
   useEffect(()=>{
-    if(!pendingDrive||!continuousJapanGrid||query.drive!=='awd'||initialIncomplete||sourceScopeComplete===false)return;
+    if(!pendingDrive||!continuousJapanGrid||initialFailure)return;
     const source=pendingDrive;
     const abort=new AbortController();
     let timer:number|undefined,delay=1200;
     const active=()=>!abort.signal.aborted&&mounted.current&&activeKey.current===key;
     const accept=(update:DriveUpdate|null)=>{
-      if(active()&&update&&exactAjesCount(update.summary)!==undefined){
+      if(active()&&update&&exactAjesCount(update.summary)!==undefined
+        &&(!update.navigation||query.drive==='awd'&&!initialScanLimited&&sourceScopeComplete!==false)){
         setLate({key,source,update});
       }
     };
@@ -160,7 +164,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
     }
     void Promise.resolve(source).then(update=>update?accept(update):again()).catch(again);
     return ()=>{abort.abort();window.clearTimeout(timer);};
-  },[key,pendingDrive,driveTicket,continuousJapanGrid,initialIncomplete,sourceScopeComplete,query.drive]);
+  },[key,pendingDrive,driveTicket,continuousJapanGrid,initialFailure,initialScanLimited,sourceScopeComplete,query.drive]);
 
   const fallbackQuery = new URLSearchParams(Object.entries(query).filter(([,value]) => value != null && value !== "").map(([key,value])=>[key,String(value)]));
   if (green) { fallbackQuery.delete("market"); for(const [key,value] of Object.entries(greenQuery)) if(value) fallbackQuery.set(key,value); }
@@ -178,7 +182,9 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
   ))?receivedUpdate:undefined;
   const pageTotal=total??exactAjesCount(update?.summary)??null;
   const sharedTotal=resultQueryKey&&streamedCount?.queryKey===resultQueryKey?streamedCount.total:undefined;
-  const candidateTotal=query.market==='japan'&&streamedCount?.summary?exactAjesCount(streamedCount.summary)??null:pageTotal??(typeof sharedTotal==='number'&&Number.isSafeInteger(sharedTotal)&&sharedTotal>=0?sharedTotal:null);
+  // A retained summary for this filter can expire while the ticket is open.
+  // Resolve the fresh observation before deciding whether to publish it.
+  const candidateTotal=query.market==='japan'&&streamedCount?.summary?exactAjesCount(latestAjesCountSummary(streamedCount.summary,update?.summary))??null:pageTotal??(typeof sharedTotal==='number'&&Number.isSafeInteger(sharedTotal)&&sharedTotal>=0?sharedTotal:null);
   const knownTotal=query.market==='japan'&&candidateTotal!==null&&candidateTotal<count?null:candidateTotal;
   const navigation=continuousJapanGrid&&cursorPaging&&sourceScopeComplete!==false&&knownTotal===pageTotal
     &&!batches.some(batch=>batch.incomplete)

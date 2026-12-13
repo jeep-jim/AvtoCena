@@ -21,11 +21,11 @@ function check(ok:unknown,why:string):asserts ok {if(!ok)throw Error('awd_'+why)
 export async function collectAwdGroups(input:{
  query:AjesQuery;snapshot:AjesAdmissionSnapshot;read:AwdTransport;assertCurrent:()=>Promise<void>;
  onWeights?:(value:Record<string,number>)=>void;onPart?:(part:AwdPart)=>void;onAccepted?:(key:string,rows:number,step:number,source?:number)=>void;
- now?:()=>number;
+ filters?:Record<string,unknown>;now?:()=>number;
 }) {
  const now=input.now??Date.now;
  const started=now();
- const plan=compileAjesDriveDictionary(input.query,input.snapshot);
+ const plan=compileAjesDriveDictionary(input.query,input.snapshot,input.filters);
  if(!plan)return null;
  let pages=0,first=0,bytes=0,groupCount=0,attempts=0;
  let resumed=false;
@@ -91,10 +91,10 @@ export async function collectAwdGroups(input:{
    if(pages%8===0)await input.assertCurrent();
   }
  }
- const total=plan.finish();
+ const total=plan.finish(),bins=plan.bins?.();
  check(Number.isSafeInteger(plan.sourceTotal)&&Number.isSafeInteger(total)&&total>=0&&total<=plan.sourceTotal!,'coverage');
  await input.assertCurrent();
  check(first>=started&&now()-first<AWD_SOURCE_WINDOW,'age');
- return {total,sourceTotal:plan.sourceTotal!,pages,groupCount,queryHash:queries.digest('hex'),coverageHash:coverage.digest('hex'),
+ return {total,...(bins?{bins}:{}),sourceTotal:plan.sourceTotal!,pages,groupCount,queryHash:queries.digest('hex'),coverageHash:coverage.digest('hex'),
   sourceObservedAt:new Date(first).toISOString(),sourceCompletedAt:new Date(now()).toISOString()};
 }

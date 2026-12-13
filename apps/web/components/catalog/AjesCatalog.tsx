@@ -29,15 +29,18 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
  let result:Awaited<ReturnType<typeof readAjesCatalogPage>>|undefined,error='',failedReceipt:unknown,refreshRequired=false;
  let failureKind:'refresh'|'filter'|'input'|'unavailable'|'unexpected'|'incomplete'|undefined;
- // Start the independent aggregate alongside LIST; neither a slow count nor
- // a slow page delays starting the other. Preserve a complete single-LIST count.
- // A drive-only search has the full market as its scalar scope. Its positive
- // COUNT cannot describe this selection and competes for a LIST slot. The
- // page still carries any exact count established from a complete response.
- const driveOnly=initial.drive==='awd'&&Object.entries(initial).every(([key,value])=>
+ // AWD membership is resolved locally. Let the page provide its exact count
+ // or a bound update first, including when power and other filters are set.
+ const awd=initial.drive==='awd';
+ const filtered=Object.entries(initial).some(([key,value])=>value&&
+  !['market','city','page','pageSize','after','marketPage','sort','view','countOnly','source',
+    'budget','budgetFrom','budgetTo','hasPrice'].includes(key));
+ const broadAwd=awd&&Object.entries(initial).every(([key,value])=>
   !value||['market','city','drive','page','pageSize','after','marketPage','sort','view'].includes(key));
- const count=driveOnly?Promise.resolve(null):readAjesCountSummary(JSON.stringify(initial)).catch(()=>null);
- try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(driveOnly?{streamDriveSummary:true}:{}),...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
+ const queryKey=JSON.stringify(initial);
+ const readCount=()=>readAjesCountSummary(queryKey).catch(()=>null);
+ const count=awd?undefined:readCount();
+ try{result=await readAjesCatalogPage(initial,undefined,{includeCount:false,...(filtered?{streamDriveSummary:true}:{}),...(!embedded&&!initial.make&&!initial.drive?{shareDriveWindow:true}:{})});}catch(e){
   if(e instanceof AjesUnavailable)failedReceipt=Object.getOwnPropertyDescriptor(e,'sourceReceipt')?.value;
   refreshRequired=e instanceof AjesCursorRefreshRequired;
   failureKind=refreshRequired?'refresh':e instanceof AjesFilterUnavailable?'filter':e instanceof AjesInputError?'input':e instanceof AjesUnavailable?'unavailable':'unexpected';
@@ -52,11 +55,19 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
  const sourceTotal=result?.countSummary;
  // A cache miss can outlive the reverse proxy. Keep only a short streaming
  // window. The same tab can then collect this exact page's bound update.
- const handoff=result?.pendingDrive?handoffAwdUpdate(result.pendingDrive):undefined;
+ const failedPage=Boolean(result?.partial||result?.stale||result?.interrupted||result?.selectionIncomplete);
+ // Only broad AWD has a reverse cursor. A filtered total proves membership,
+ // never the source offset of a power phase or the last rendered page.
+ const handoff=result?.pendingDrive&&!failedPage?handoffAwdUpdate(
+  broadAwd&&result.sourceScopeComplete!==false?result.pendingDrive:result.pendingDrive.then(update=>update?.navigation?null:update)
+ ):undefined;
  const lateDrive=handoff?.stream;
- const headingCount=lateDrive?lateDrive.then(value=>value?.summary??null):count;
  const loadedCount=result?.items.length;
  const displayTotal=ajesVisibleCount(sourceTotal,loadedCount).total;
+ // Narrow searches without a ticket may still have exact local coverage.
+ // A ticket owns its recovery, even after the short SSR stream times out.
+ const skipScalar=Boolean(lateDrive)||awd&&(broadAwd||displayTotal!==undefined||!result);
+ const headingCount=lateDrive?lateDrive.then(value=>value?.summary??count??null):count??(skipScalar?Promise.resolve(null):readCount());
  const models=[...new Map<string,{make:string;model:string;total:number}>((result?.items||[]).map((item:any)=>[`${item.make}|${item.model}`,{make:String(item.make),model:String(item.model),total:0}])).values()];
  const makes=catalogBrandSelections([...models.map(m=>m.make),...(initial.make||'').split(',').filter(Boolean)]);
  const facets={makes,models,markets:[market],bodyTypes:[],fuels:['petrol','diesel','hybrid','electric','lpg'],transmissions:['automatic','manual','cvt','dct'],drives:['fwd','rwd','awd']};
@@ -87,16 +98,20 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
   <AjesBrandRail initial={initial} fallbackBrands={makes} resultCount={displayTotal??undefined}/>
  </Suspense>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3 md:mt-9">
- <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense fallback={<JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial} serverPending/>}>{displayTotal!==undefined||driveOnly&&!lateDrive?<><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={sourceTotal} initialCount={loadedCount} request={driveOnly?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={headingCount} driveOnly={driveOnly}/>}</Suspense></h2>
+ <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense key={queryKey} fallback={<JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={skipScalar?undefined:initial} serverPending/>}>{displayTotal!==undefined||skipScalar&&!lateDrive?<><CatalogResultCountUpdate queryKey={queryKey} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={skipScalar?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={headingCount} skipScalar={skipScalar}/>}</Suspense></h2>
  {market==='japan'&&<JapanSectionTabs active="auction" params={initial}/>}
  </div>
  {result&&<div>
  {!result.items.length&&!result.hasMore&&!result.partial&&!result.stale&&!result.interrupted&&!result.scanLimited&&<p role="status" className="rounded-2xl bg-[var(--ac-surface)] p-6 text-sm text-[var(--ac-muted)]">{result.sourceScopeComplete===false?"В этой подборке пока нет автомобилей. Попробуйте изменить условия поиска.":"По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска."}</p>}
- <CatalogLoadMore driveTicket={handoff?.ticket} pendingDrive={lateDrive} resultQueryKey={JSON.stringify(initial)} key={JSON.stringify(initial)} query={{...initial,market} as any} initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialCards={result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense/>)} initialPageKey={JSON.stringify([result.generationId,result.items.map(offer=>offer.id),result.nextCursor])} initialIncomplete={Boolean(result.partial||result.stale||result.interrupted||result.scanLimited)} sourceScopeComplete={result.sourceScopeComplete} initialHasMore={result.hasMore} initialNextCursor={result.nextCursor} initialJapanNavigation={result.japanNavigation} resultCountLabel={displayTotal!==undefined?ajesPaginationCountText(sourceTotal):undefined}/>
+ <CatalogLoadMore driveTicket={handoff?.ticket} pendingDrive={lateDrive} resultQueryKey={queryKey} key={queryKey} query={{...initial,market} as any} initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialCards={result.items.map((offer:any)=><CatalogCard key={offer.id} offer={offer} compact dense/>)} initialPageKey={JSON.stringify([result.generationId,result.items.map(offer=>offer.id),result.nextCursor])} initialIncomplete={failedPage} initialScanLimited={Boolean(result.scanLimited)} sourceScopeComplete={result.sourceScopeComplete} initialHasMore={result.hasMore} initialNextCursor={result.nextCursor} initialJapanNavigation={result.japanNavigation} resultCountLabel={displayTotal!==undefined?ajesPaginationCountText(sourceTotal):undefined}/>
  </div>}
 </CatalogSidebar>
  </section>
- <style dangerouslySetInnerHTML={{__html:'html body .ac-catalog-page.ac-ajes-catalog{background:var(--ac-page-bg)!important;background-image:none!important}'}}/>
+ <style>{`
+  html body .ac-catalog-page.ac-ajes-catalog{background:var(--ac-page-bg)!important;background-image:none!important}
+  .ac-ajes-catalog:has([data-catalog-filter-pending=true]) :is([data-japan-count-label],.ac-catalog-result-count),
+  body:has(.ac-ajes-catalog :is([data-catalog-filter-pending=true],[data-japan-count-status=partial],[data-japan-count-status=pending])) [data-catalog-filter-count-label]{visibility:hidden}
+ `}</style>
  </Container>;
 }
 
@@ -114,8 +129,8 @@ async function AjesBrandRail({initial,fallbackBrands,resultCount}:{initial:Recor
  return <BrandLogoRail initial={initial} brands={brands.filter(make=>!initial.make||initial.make.split(',').some(value=>canonicalCatalogBrand(value).toLowerCase()===canonicalCatalogBrand(make).toLowerCase()))} resultCount={resultCount} sourceDirectoryState={complete?'ready':'unavailable'}/>;
 }
 
-async function AjesIndependentCount({initial,initialCount,previous,count,driveOnly}:{driveOnly?:boolean;initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){
+async function AjesIndependentCount({initial,initialCount,previous,count,skipScalar}:{skipScalar?:boolean;initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){
  const summary=latestAjesCountSummary(previous,await count);
  const total=ajesVisibleCount(summary,initialCount).total;
- return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={driveOnly?undefined:initial}/></>;
+ return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={skipScalar?undefined:initial}/></>;
 }
