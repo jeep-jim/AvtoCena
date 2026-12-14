@@ -1,3 +1,4 @@
+import {japanNationalBindingReady as japanSuccessorBindingReady,JAPAN_NATIONAL_RUNTIME as JAPAN_SUCCESSOR_RUNTIME} from './japan-national-successor-scope.mjs';
 import {japanNationalBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {catalogIdentityBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
 import {japanDriveCompleteBindingReady,JAPAN_DRIVE_COMPLETE_RUNTIME} from './japan-drive-complete-code-scope.mjs';
@@ -121,7 +122,7 @@ export function europeLocalLiveAcceptancePassed(report, binding) {
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && (binding.runtimeSha!==CATALOG_RECOVERY_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report)
         &&europeSavedDetailWitnessesPassed(report))
-      && (!((japanNationalBindingReady()&&binding.runtimeSha===JAPAN_NATIONAL_RUNTIME||catalogIdentityBindingReady()&&binding.runtimeSha===CATALOG_IDENTITY_RUNTIME||japanDriveCompleteBindingReady()&&binding.runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&binding.runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&binding.runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&binding.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&binding.runtimeSha===CATALOG_RAIL_RUNTIME))||europeModelSearchLiveProofPassed(report)
+      && (!((japanSuccessorBindingReady()&&binding.runtimeSha===JAPAN_SUCCESSOR_RUNTIME||japanNationalBindingReady()&&binding.runtimeSha===JAPAN_NATIONAL_RUNTIME||catalogIdentityBindingReady()&&binding.runtimeSha===CATALOG_IDENTITY_RUNTIME||japanDriveCompleteBindingReady()&&binding.runtimeSha===JAPAN_DRIVE_COMPLETE_RUNTIME||japanDriveSpeedBindingReady()&&binding.runtimeSha===JAPAN_DRIVE_SPEED_RUNTIME||catalogAwdBindingReady()&&binding.runtimeSha===CATALOG_AWD_RUNTIME||catalogBrandModelBindingReady()&&binding.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME||catalogRailBindingReady()&&binding.runtimeSha===CATALOG_RAIL_RUNTIME))||europeModelSearchLiveProofPassed(report)
         &&europeRecommendationsLiveProofPassed(report)&&europeSavedDetailWitnessesPassed(report))
       && (binding.runtimeSha!==EUROPE_MODEL_SEARCH_SPEED_RUNTIME||europeModelSearchLiveProofPassed(report)&&europeRecommendationsLiveProofPassed(report))
       && ['catalogPassed','filterPassed','paginationPassed','sameCityDetailPassed',

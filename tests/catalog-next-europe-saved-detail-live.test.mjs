@@ -1,3 +1,4 @@
+import {JAPAN_NATIONAL_RUNTIME as JAPAN_SUCCESSOR_RUNTIME} from '../scripts/catalog-next/japan-national-successor-scope.mjs';
 // Controlled observer/validator inputs only; none is production evidence.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -186,6 +187,12 @@ test('the added live proof is mandatory for recovery and does not alter historic
   assert.equal(europeLocalLiveAcceptancePassed(childComplete,childBinding),true);
   for(const key of ['modelSearchPassed','recommendationsPassed'])
     assert.equal(europeLocalLiveAcceptancePassed({...childComplete,[key]:false},childBinding),false,key);
+  const successorBinding={...binding,runtimeSha:JAPAN_SUCCESSOR_RUNTIME};
+  const successorComplete={...complete,release:JAPAN_SUCCESSOR_RUNTIME};
+  assert.equal(europeLocalLiveAcceptancePassed({...value,release:JAPAN_SUCCESSOR_RUNTIME},successorBinding),false);
+  assert.equal(europeLocalLiveAcceptancePassed(successorComplete,successorBinding),true);
+  for(const key of ['modelSearchRequired','modelSearchPassed','recommendationsRequired','recommendationsPassed'])
+    assert.equal(europeLocalLiveAcceptancePassed({...successorComplete,[key]:false},successorBinding),false,key);
   assert.equal(europeLocalLiveAcceptancePassed({...value,release:EUROPE_MODEL_SEARCH_SPEED_RUNTIME},
     {...binding,runtimeSha:EUROPE_MODEL_SEARCH_SPEED_RUNTIME}),true);
   const script=String.raw`import importlib.util,json,sys
