@@ -1,9 +1,9 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "m5-rolled-back-not-installed",
-  "checkedAt": "2026-12-14T09:05:00Z",
-  "checkedAtPrecision": "minute",
+  "status": "m6-accepted-installed-and-live-verified",
+  "checkedAt": "2026-12-14T11:51:08.638Z",
+  "checkedAtPrecision": "millisecond",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -48,9 +48,9 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Prepare a bounded mandatory private-candidate count verification before switch, preserving the existing post-switch acceptance and all rollback/authority checks; no next installation started",
-  "installed": false,
-  "storefrontVerified": false,
+  "next": "The verified Japan counter result is installed. Keep terminal app-image cleanup and the observed Georgia related-offers partial-load notice recorded as pending/unresolved; do not claim full combined page-fill, tail coverage or background-tab verification.",
+  "installed": true,
+  "storefrontVerified": true,
   "preflightRepair": {
     "firstControllerCommit": "be952561805a53fb6d02a63933ccdac3bfda0137",
     "fullCiRunId": 49199230461,
@@ -72,7 +72,8 @@
       "projectionNegative": 15,
       "formerlyFailingProjectionCases": 9
     },
-    "productionInstalled": false
+    "productionInstalledAtHistoricalPreflightRepair": false,
+    "historicalCheckpoint": true
   },
   "publicationAttempts": [
     {
@@ -171,17 +172,57 @@
       "aggregateArtifactId": 16733636884,
       "driveArtifactId": 16732734966,
       "combinedScenarioReached": false
+    },
+    {
+      "label": "M6",
+      "runId": 49264319483,
+      "jobId": 151565995251,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49264319483",
+      "controllerSha": "58733740a2c83a7d6caf33a1232aa4e9d45d31f1",
+      "markerSha": "b9c2f9a28e48a4c135ec8d36f9ae6b9580ca0c13",
+      "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "completed": true,
+      "published": true,
+      "status": "accepted",
+      "acceptedRuntimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "imageId": "sha256:178f2a4b370e5634f2ca5f774ceb28cb1802312f7c630df208f058595ca13e15",
+      "leaseReleased": true,
+      "retentionPreserved": true,
+      "finishedAt": "2026-12-14T11:51:08.638Z",
+      "appImageCleanupPending": true,
+      "resultReport": "2026-12-14-japan-m6-result.json",
+      "aggregateArtifactId": 16747908182,
+      "driveArtifactId": 16748126948,
+      "sharedLinksArtifactId": 16748326908,
+      "privateWarmupPassed": true,
+      "combinedScenarioPassed": true
     }
   ],
   "controllerChecks": {
-    "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
-    "ciRunId": 49217592343,
-    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343",
+    "controllerSha": "58733740a2c83a7d6caf33a1232aa4e9d45d31f1",
+    "ciRunId": 49263596079,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49263596079",
+    "runAttempt": 2,
+    "verifyJobId": 151583611138,
     "conclusion": "success",
-    "verifyJobId": 151411568997,
-    "verifyJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411568997",
-    "tests": 9059,
-    "passed": 9005,
+    "previousAttempt": {
+      "attempt": 1,
+      "conclusion": "failure",
+      "firstFailedStep": 15,
+      "scope": "controlled Japan shared-links/readable-themes pressure fixture",
+      "scenario": "baseline_exhausts_existing_budget",
+      "failure": "mobile light-theme contrast guard",
+      "elapsedMs": 1802,
+      "requests": 234,
+      "transportFailures": 0,
+      "existingRequestCap": 320,
+      "causeEstablished": false
+    },
+    "sourceAndAssertionsUnchangedBetweenAttempts": true,
+    "resultReport": "2026-12-14-japan-m6-result.json",
+    "tests": 9099,
+    "passed": 9045,
     "failed": 0,
     "historicalSkipped": 54,
     "nativeSuite": {
@@ -193,10 +234,10 @@
       "web": "passed",
       "engine": "passed"
     },
-    "sanctionsFixture": {
-      "jobId": 151411595267,
-      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411595267",
-      "conclusion": "success"
+    "nationalFixture": {
+      "tests": 191,
+      "passed": 191,
+      "failed": 0
     }
   },
   "controllerCheckHistory": [
@@ -207,14 +248,43 @@
       "passed": 8993,
       "failed": 0,
       "historicalSkipped": 54
+    },
+    {
+      "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
+      "ciRunId": 49217592343,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343",
+      "conclusion": "success",
+      "verifyJobId": 151411568997,
+      "verifyJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411568997",
+      "tests": 9059,
+      "passed": 9005,
+      "failed": 0,
+      "historicalSkipped": 54,
+      "nativeSuite": {
+        "tests": 1538,
+        "passed": 1538,
+        "failed": 0
+      },
+      "typechecks": {
+        "web": "passed",
+        "engine": "passed"
+      },
+      "sanctionsFixture": {
+        "jobId": 151411595267,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411595267",
+        "conclusion": "success"
+      }
     }
   ],
   "currentHealth": {
-    "observedAtApproximate": "2026-12-14T09:05:00Z",
+    "evidenceKind": "CUA",
+    "observedOn": "2026-12-14",
+    "observedAtPrecision": "day",
+    "timezone": "Asia/Krasnoyarsk",
     "method": "live-browser-reload",
     "url": "https://avtocena.com/api/health",
-    "ok": true,
-    "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
+    "releaseSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "provenance": "Root assistant confirmed in the current session; exact observation time not supplied."
   },
   "incidentObservation": {
     "runId": 49217122722,
@@ -263,5 +333,68 @@
     "leaseExpiresAtObserved": "2026-12-14T07:38:13.623Z",
     "currentLeaseStatusClaimed": false
   },
-  "activeResourceObservationReport": "2026-12-14-japan-m5-result.json"
+  "checkedAtScope": "Accepted cycle finishedAt; independent CUA observation has day precision in the M6 report.",
+  "resultReport": "2026-12-14-japan-m6-result.json",
+  "verificationLimits": [
+    "Combined live page showed 10 cards and load-more 14 unique cards; full 24 and the last combined page are not proved.",
+    "Automated live acceptance blocked images; CUA separately confirmed 10 triple-filter photos. Background-tab persistence was not established.",
+    "Terminal app-image cleanup remains pending; Georgia related offers retained a partial-load notice after one retry. Neighbor smoke does not prove scheduler or feed freshness.",
+    "Exact scope, source CI failure history and all evidence are in 2026-12-14-japan-m6-result.json.",
+    "FWD remains null/partial; shared-links unknown_preserved and multi-chassis null are retained. No claim covers every drive/filter count.",
+    "Base show-more was 20435 ms; speedGateRequired=false and speedPassed=null. A 1–2 second guarantee was not verified."
+  ],
+  "healthObservationHistory": [
+    {
+      "observedAtApproximate": "2026-12-14T09:05:00Z",
+      "method": "live-browser-reload",
+      "url": "https://avtocena.com/api/health",
+      "ok": true,
+      "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
+    }
+  ],
+  "independentBrowserObservation": {
+    "evidenceKind": "CUA",
+    "observedOn": "2026-12-14",
+    "precision": "day",
+    "timezone": "Asia/Krasnoyarsk",
+    "provenance": "Root assistant current-session live browser confirmation after reviewing M6 acceptance; no exact observation timestamp was supplied.",
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "releaseSha": "c8781a790678f8fe0483fb57acf5b34833fcc793"
+    },
+    "city": "Новокузнецк",
+    "states": [
+      {
+        "filters": {
+          "drive": "awd"
+        },
+        "visibleCount": 104293
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "powerTo": "160"
+        },
+        "visibleCount": 87091
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "hideSanctioned": "1"
+        },
+        "visibleCount": 44385
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "powerTo": "160",
+          "hideSanctioned": "1"
+        },
+        "visibleCount": 42162,
+        "loadedPhotos": 10
+      }
+    ],
+    "additionalSmokeAndLimitsReport": "2026-12-14-japan-m6-result.json"
+  },
+  "historicalResourceObservationReport": "2026-12-14-japan-m5-result.json"
 }

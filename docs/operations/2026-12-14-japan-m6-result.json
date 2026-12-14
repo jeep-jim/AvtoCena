@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "kind": "japan-combined-count-m6-result-v1",
+  "dateLocal": "2026-12-14",
+  "timezone": "Asia/Krasnoyarsk",
+  "status": "accepted-installed-and-live-verified",
+  "runId": 49264319483,
+  "runAttempt": 1,
+  "jobId": 151565995251,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49264319483",
+  "controllerSha": "58733740a2c83a7d6caf33a1232aa4e9d45d31f1",
+  "markerSha": "b9c2f9a28e48a4c135ec8d36f9ae6b9580ca0c13",
+  "implementationSourceSha": "4a96caa3386758181d9204f6d914e9ebda47143a",
+  "publication": {
+    "completed": true,
+    "published": true,
+    "status": "accepted",
+    "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "acceptedRuntimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "imageId": "sha256:178f2a4b370e5634f2ca5f774ceb28cb1802312f7c630df208f058595ca13e15",
+    "codeScope": "catalog-japan-stability-v1",
+    "acceptancePolicy": "japan-functional-observed-timing-v1",
+    "speedGateRequired": false,
+    "timingObserved": true,
+    "retentionPreserved": true,
+    "leaseReleased": true,
+    "finishedAt": "2026-12-14T11:51:08.638Z",
+    "speedPassed": null
+  },
+  "workflow": {
+    "conclusion": "success",
+    "jobStartedAt": "2026-12-14T10:23:08Z",
+    "jobCompletedAt": "2026-12-14T11:51:33Z",
+    "publishStartedAt": "2026-12-14T11:09:53Z",
+    "publishCompletedAt": "2026-12-14T11:51:09Z",
+    "finishedAtLocal": "2026-12-14T18:51:08.638+07:00"
+  },
+  "acceptedData": {
+    "acceptedGenerationId": "gen_china_49021016155_1",
+    "generationManifestSha256": "1ea683292811be1a1919cd42729d945886a1337fffdf4990b7216b741ae8b935",
+    "sourceObservedAt": "2026-12-12T21:38:05.153Z",
+    "sourceCursor": 13778205
+  },
+  "cycleCounters": {
+    "sourceRequests": 0,
+    "generationRestores": 0,
+    "priceCalculations": 0,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "counterScope": "Declared code-cycle source/data counters; ordinary Japan application requests, publication receipts and container lifecycle operations are not claimed to be absent.",
+  "image": {
+    "imageId": "sha256:178f2a4b370e5634f2ca5f774ceb28cb1802312f7c630df208f058595ca13e15",
+    "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "runtimeTree": "f0ca2e770dd3bbc873987e2629d5673d51113b33",
+    "runtimeDiffSha256": "c49cb56b23e485ab5ea06b384a6dd3dc6a82a80f7d434f2dd5b973a367db3f88",
+    "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "platform": "linux/amd64",
+    "protectedPathsUnchanged": true,
+    "protectedPathExceptions": [],
+    "archiveRoundTripVerified": true,
+    "archiveBytes": 259558400,
+    "archiveSha256": "5405e3a7cb31d02dd4b79ba004efa2c9f2a584ccca853d1288f46b783efb6d6b",
+    "imageReceiptSha256": "77a2c4426abd66f7c420aaaccf15543d276fda5657085d4d9019545bde268625",
+    "storageProofSha256": "3dd6e8721a917f631dc7fcfdf5e1e177d4cfb2be411c05b6c9626cbbee72df4c",
+    "storageReceiptHashMatched": true,
+    "runtimeImageConfigRootFsAndArchiveBindingsMatched": true,
+    "buildReceiptScope": "activationAuthorized=false and hostContacted=false describe the build stage; publication authority and acceptance are established by the later cycle."
+  },
+  "privateCandidateWarmup": {
+    "kind": "japan-candidate-warmup-v1",
+    "policy": "japan-private-candidate-count-v1",
+    "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "controllerSha": "b9c2f9a28e48a4c135ec8d36f9ae6b9580ca0c13",
+    "imageId": "sha256:178f2a4b370e5634f2ca5f774ceb28cb1802312f7c630df208f058595ca13e15",
+    "startedAt": "2026-12-14T11:38:15.390Z",
+    "checkedAt": "2026-12-14T11:45:33.895Z",
+    "elapsedMs": 438504,
+    "passed": true,
+    "ingressSwitched": false,
+    "postSwitchAcceptanceRequired": true,
+    "reportSha256": "ef3f6e9f7987f034f2ad18dd7525c455f9608007ce9ad61c314b5bc504159be6",
+    "productionValidatorPassedAtOriginalCheckedAt": true,
+    "summaryObservedAt": "2026-12-14T11:38:57.504Z",
+    "summaryAgeAtCheckedAtMs": 396391,
+    "freshnessLimitMs": 1800000,
+    "base": {
+      "queryHash": "fcd64396a96aef9f0fa892299963d7306dc4854696d274e103cd15057c2bec91",
+      "total": 104293,
+      "countIncomplete": false,
+      "rows": 24,
+      "hasMore": true,
+      "pageCount": 4346,
+      "lastCursorPresent": true,
+      "complete": true
+    },
+    "combined": {
+      "queryHash": "5364b6a4ff3515b22b12a5cc519295296d022c5508e0f33f2e395af56be1fd7a",
+      "total": 42162,
+      "countIncomplete": false,
+      "rows": 10,
+      "hasMore": true,
+      "pageCount": null,
+      "lastCursorPresent": false,
+      "complete": true
+    },
+    "rawNonceExported": false,
+    "runtimeMatchesCycleImageAndLiveReports": true,
+    "imageMatchesCycleAndBuildProofs": true,
+    "nonceHashMatchesCycleAndLiveReports": true
+  },
+  "liveAcceptance": {
+    "kind": "japan-drive-live-v1",
+    "passed": true,
+    "release": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "checkedAt": "2026-12-14T11:49:58.904Z",
+    "city": "Новокузнецк",
+    "viewports": [
+      390,
+      1280
+    ],
+    "generationManifestSha256": "1ea683292811be1a1919cd42729d945886a1337fffdf4990b7216b741ae8b935",
+    "oracleSha256": "947e26ec1cf0e585560de4a19263e35f6f722d21bb409d4a6c790881c5fa49ed",
+    "allRequiredDriveFlagsPassed": true,
+    "productionMutations": 0,
+    "directSupplierApiRequests": 0,
+    "unexpectedRequests": 0,
+    "imagesBlocked": true,
+    "base": {
+      "total": 104293,
+      "countSummary": {
+        "total": 104293,
+        "observedAt": "2026-12-14T11:38:57.504Z",
+        "stale": false,
+        "upperBound": false
+      },
+      "countIncomplete": false,
+      "warmExact": true,
+      "statusPolls": 0,
+      "continuation": {
+        "clicked": true,
+        "firstRows": 24,
+        "rows": 48,
+        "uniqueIds": 48,
+        "apiPage": 2,
+        "apiRows": 24,
+        "retainedPrefix": true,
+        "queryPreserved": true,
+        "cursorMatched": true,
+        "countStatus": "exact"
+      },
+      "lastPage": {
+        "visited": true,
+        "noMore": true,
+        "rows": 13,
+        "uniqueRows": 13,
+        "disjoint": true,
+        "lastPage": 4346,
+        "countStatus": "exact"
+      }
+    },
+    "combined": {
+      "kind": "japan-combined-count-live-v1",
+      "passed": true,
+      "query": {
+        "city": "Новокузнецк",
+        "drive": "awd",
+        "hideSanctioned": "1",
+        "market": "japan",
+        "powerTo": "160"
+      },
+      "queryHash": "5364b6a4ff3515b22b12a5cc519295296d022c5508e0f33f2e395af56be1fd7a",
+      "total": 42162,
+      "countSummary": {
+        "total": 42162,
+        "observedAt": "2026-12-14T11:38:57.504Z",
+        "stale": false,
+        "upperBound": false
+      },
+      "countIncomplete": false,
+      "browser": [
+        {
+          "width": 390,
+          "rows": 10,
+          "queryPreserved": true,
+          "filterStatePassed": true,
+          "noSanctions": true,
+          "knownPowerRows": 10,
+          "unknownPowerRows": 0,
+          "countStatus": "exact",
+          "marketTotal": "42162"
+        },
+        {
+          "width": 1280,
+          "rows": 10,
+          "queryPreserved": true,
+          "filterStatePassed": true,
+          "noSanctions": true,
+          "knownPowerRows": 10,
+          "unknownPowerRows": 0,
+          "countStatus": "exact",
+          "marketTotal": "42162"
+        }
+      ],
+      "continuation": {
+        "required": true,
+        "clicked": true,
+        "firstRows": 10,
+        "apiPage": 2,
+        "apiRows": 4,
+        "rows": 14,
+        "uniqueIds": 14,
+        "queryPreserved": true,
+        "cursorMatched": true,
+        "countStatus": "exact"
+      },
+      "checkedAt": "2026-12-14T11:49:58.117Z"
+    },
+    "sharedLinks": {
+      "kind": "japan-shared-links-live-v1",
+      "passed": true,
+      "release": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "checkedAt": "2026-12-14T11:48:08.620Z",
+      "viewports": [
+        390,
+        1280
+      ],
+      "generationManifestSha256": "1ea683292811be1a1919cd42729d945886a1337fffdf4990b7216b741ae8b935",
+      "oracleSha256": "947e26ec1cf0e585560de4a19263e35f6f722d21bb409d4a6c790881c5fa49ed",
+      "countCase": "unknown_preserved",
+      "multiChassisTotal": null
+    },
+    "unresolvedCounts": {
+      "fwd": {
+        "apiTotal": null,
+        "browser": [
+          {
+            "width": 390,
+            "countStatus": "partial",
+            "countLabel": ""
+          },
+          {
+            "width": 1280,
+            "countStatus": "partial",
+            "countLabel": ""
+          }
+        ]
+      },
+      "allDriveOrFilterCountsFixedClaimed": false
+    },
+    "timingObservation": {
+      "baseShowMoreMs": 20435,
+      "speedGateRequired": false,
+      "speedPassed": null,
+      "oneToTwoSecondGuaranteeVerified": false
+    }
+  },
+  "independentBrowserObservation": {
+    "evidenceKind": "CUA",
+    "observedOn": "2026-12-14",
+    "precision": "day",
+    "timezone": "Asia/Krasnoyarsk",
+    "provenance": "Root assistant current-session live browser confirmation after reviewing M6 acceptance; no exact observation timestamp was supplied.",
+    "health": {
+      "url": "https://avtocena.com/api/health",
+      "releaseSha": "c8781a790678f8fe0483fb57acf5b34833fcc793"
+    },
+    "city": "Новокузнецк",
+    "states": [
+      {
+        "filters": {
+          "drive": "awd"
+        },
+        "visibleCount": 104293
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "powerTo": "160"
+        },
+        "visibleCount": 87091
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "hideSanctioned": "1"
+        },
+        "visibleCount": 44385
+      },
+      {
+        "filters": {
+          "drive": "awd",
+          "powerTo": "160",
+          "hideSanctioned": "1"
+        },
+        "visibleCount": 42162,
+        "loadedPhotos": 10
+      }
+    ],
+    "neighborCatalogSmoke": {
+      "evidenceKind": "CUA",
+      "observedOn": "2026-12-14",
+      "precision": "day",
+      "readOnly": true,
+      "cityAfterHydration": "Новокузнецк",
+      "catalogs": [
+        {
+          "market": "china",
+          "visibleTotal": 276481,
+          "renderedCards": 24
+        },
+        {
+          "market": "korea",
+          "visibleTotal": 119085,
+          "renderedCards": 24
+        },
+        {
+          "market": "uae",
+          "visibleTotal": 29073,
+          "renderedCards": 24
+        },
+        {
+          "market": "europe",
+          "visibleTotal": 108985,
+          "renderedCards": 24
+        },
+        {
+          "market": "georgia",
+          "visibleTotal": 14600,
+          "renderedCards": 24
+        },
+        {
+          "market": "green",
+          "visibleTotal": 514,
+          "renderedCards": 24
+        }
+      ],
+      "priceObservation": {
+        "firstPricesCheckedPerCatalog": 2,
+        "currency": "RUB",
+        "scope": "Visible rendered prices only; Georgia seller-price presentation with missing specifications is not proof of a completed delivery calculation."
+      },
+      "photoObservation": {
+        "firstPhotosLoaded": true,
+        "all24PhotosVerified": false,
+        "scope": "Below-viewport images may remain lazy or unloaded.",
+        "georgiaFirstPhotosLoaded": 6,
+        "georgiaLoadedPhotoWidth": 800
+      },
+      "georgiaDetail": {
+        "publicPath": "/cars/offer/e46172f48368291200902cbf/mazda-cx-5-2026",
+        "market": "georgia",
+        "preparedCut": "gen_georgia_48038561152_1",
+        "city": "Новокузнецк",
+        "selectedGalleryPosition": 15,
+        "galleryPositions": 15,
+        "selectedImageLoaded": true,
+        "loadedImageWidth": 1800,
+        "relatedSameMarketVisible": true,
+        "relatedOtherMarketsVisible": true,
+        "relatedPartialNotice": "Часть похожих предложений пока не загрузилась.",
+        "retryClicks": 1,
+        "partialNoticePersisted": true,
+        "resolved": false
+      },
+      "schedulerOrFeedFreshnessVerified": false,
+      "allSystemPassClaimed": false
+    },
+    "japanCountAfterNeighborSmoke": {
+      "visibleCount": 42162,
+      "elapsedDescription": "Several minutes while inspecting other markets; exact interval not recorded.",
+      "documentVisibilityState": "visible",
+      "backgroundTabBehaviorVerified": false
+    }
+  },
+  "sourceCi": {
+    "controllerSha": "58733740a2c83a7d6caf33a1232aa4e9d45d31f1",
+    "runId": 49263596079,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49263596079",
+    "attempts": [
+      {
+        "attempt": 1,
+        "conclusion": "failure",
+        "firstFailedStep": 15,
+        "scope": "controlled Japan shared-links/readable-themes pressure fixture",
+        "scenario": "baseline_exhausts_existing_budget",
+        "failure": "mobile light-theme contrast guard",
+        "elapsedMs": 1802,
+        "requests": 234,
+        "transportFailures": 0,
+        "existingRequestCap": 320,
+        "causeEstablished": false
+      },
+      {
+        "attempt": 2,
+        "conclusion": "success",
+        "verifyJobId": 151583611138,
+        "evidence": "Terminal GitHub Actions result confirmed in the current session",
+        "controllerTests": {
+          "tests": 9099,
+          "passed": 9045,
+          "failed": 0,
+          "historicalSkipped": 54
+        },
+        "nativeTests": {
+          "tests": 1538,
+          "passed": 1538,
+          "failed": 0
+        },
+        "typechecks": {
+          "web": "passed",
+          "engine": "passed"
+        },
+        "nationalFixture": {
+          "tests": 191,
+          "passed": 191,
+          "failed": 0
+        }
+      }
+    ],
+    "sourceChangedBetweenAttempts": false,
+    "assertionsOrBudgetsChanged": false,
+    "releaseSharedLinksFixture": {
+      "step": 14,
+      "conclusion": "success",
+      "startedAt": "2026-12-14T10:51:39Z",
+      "completedAt": "2026-12-14T10:53:14Z"
+    },
+    "predecessorCi": {
+      "controllerSha": "4a96caa3386758181d9204f6d914e9ebda47143a",
+      "runId": 49259961615,
+      "conclusion": "failure",
+      "tests": 9099,
+      "passed": 9044,
+      "failed": 1,
+      "historicalSkipped": 54,
+      "failure": "Static release handoff contract expected the old switch call; source 587 added exact C6 warm-proof handoff needles without changing production code."
+    }
+  },
+  "remainingHousekeeping": {
+    "hostCleanup": {
+      "completed": true,
+      "retiredContainers": 1
+    },
+    "appImageCleanup": {
+      "version": 1,
+      "kind": "china-terminal-app-image-cleanup-v1",
+      "completed": false,
+      "status": "pending",
+      "uncertain": false,
+      "errorCode": "proof_invalid",
+      "failureDiagnostic": {
+        "version": 1,
+        "kind": "china-terminal-app-image-failure-v1",
+        "phase": "host_prepare",
+        "code": "china_host_app_image_exception_timeout_assert_protected"
+      }
+    },
+    "appImageCleanupPending": true,
+    "heartbeatReadUncertainty": {
+      "observations": 1,
+      "lastFailure": {
+        "version": 1,
+        "kind": "china-state-storage-failure-v1",
+        "method": "GET",
+        "target": "lease",
+        "part": "acl",
+        "phase": "headers",
+        "attempts": 1,
+        "cause": "TIME_LIMIT"
+      }
+    },
+    "scope": "Accepted publication and released lease are explicit; terminal app-image cleanup remains pending. No cleanup completion or root cause is inferred."
+  },
+  "artifacts": [
+    {
+      "id": 16747908182,
+      "name": "china-photo-code-release-result",
+      "zipSha256": "f2915f004629fd1d714998442880ef13189a9b24b118bbb8b8999a1b90981e39",
+      "files": {
+        "catalog-next-china-photo-release-report.json": "8ed7b6fa0f05b4d76c470637e6457d34cacf828c5ea0443d55870e2fb48297e4",
+        "catalog-next-japan-candidate-warmup.json": "ef3f6e9f7987f034f2ad18dd7525c455f9608007ce9ad61c314b5bc504159be6",
+        "image-receipt.json": "77a2c4426abd66f7c420aaaccf15543d276fda5657085d4d9019545bde268625",
+        "image-storage-proof.json": "3dd6e8721a917f631dc7fcfdf5e1e177d4cfb2be411c05b6c9626cbbee72df4c"
+      }
+    },
+    {
+      "id": 16748126948,
+      "name": "japan-drive-code-evidence",
+      "zipSha256": "3fa7d8ea766512cfb47c4331f146e024c6ade593014b45a94e1d69b9eb01f539",
+      "liveReport": "catalog-next-japan-drive-browser.json",
+      "liveReportSha256": "d7866c9efb929b382ddd84672f334080e834b01c78a6dfeda7e23942072560f4"
+    },
+    {
+      "id": 16748326908,
+      "name": "japan-shared-links-code-evidence",
+      "zipSha256": "8a120815be305ad7f19d0f3f2fd51a237082c022cbb8f0f21bbf4c7ba65fe6a5",
+      "liveReport": "catalog-next-japan-shared-links-browser.json",
+      "liveReportSha256": "cde985c48167ff4c38e678f29fd29f3ffb82867c924a142abf8912fb3edf2d7b"
+    }
+  ],
+  "limits": [
+    "The counter correction is installed and technically accepted; this is not a new owner-acceptance claim.",
+    "Combined first page contains 10 cards; actual load-more produced 14 unique cards (10 plus 4). Full 24-card combined pages and the final combined page were not demonstrated.",
+    "The base AWD path did demonstrate 24 to 48 unique cards and page 4346 with 13 rows and no continuation.",
+    "Automated live acceptance blocked binary images; the separate current-session CUA observation confirmed 10 loaded photos for the triple-filter state.",
+    "Other fixture reports/screenshots are controlled offline evidence, not additional public acceptance.",
+    "Cold private preparation passed in this run; universal first-load latency, cache expiry/restart behavior and the cause of prior M4/M5 I/O stalls are not established by this result.",
+    "SourceRequests=0 applies to the code-cycle counter, not to all ordinary Japan application requests.",
+    "The initial source CI contrast failure is retained with cause unknown; successful retry does not establish its cause.",
+    "Other market generations are not individually enumerated in the aggregate; retentionPreserved and zero data-write counters are the available release assertions.",
+    "The neighboring-market CUA check was a bounded read-only smoke observation: 24 rendered cards per catalog and two visible prices, not every image or all catalog behavior.",
+    "Georgia related offers retained the partial-load notice after one UI retry; this issue remains unresolved and no all-system pass is claimed.",
+    "The Japan triple count remained visible after several minutes, but document.visibilityState was visible; background-tab persistence was not established.",
+    "The neighboring-market totals do not prove scheduler execution, supplier freshness or a new generation refresh.",
+    "FWD API total remained null with partial/empty browser count labels on 390/1280; shared-links retained unknown_preserved and multi-chassis total remained null. This result does not establish exact counts for every drive or filter combination.",
+    "Observed base show-more took 20435 ms. The Japan policy records timing without a speed gate (speedGateRequired=false, speedPassed=null); a 1–2 second guarantee was not verified."
+  ],
+  "previousAttemptReport": "2026-12-14-japan-m5-result.json",
+  "next": "The verified Japan counter result is installed. Keep terminal app-image cleanup and the observed Georgia related-offers partial-load notice recorded as pending/unresolved; do not claim full combined page-fill, tail coverage or background-tab verification."
+}
