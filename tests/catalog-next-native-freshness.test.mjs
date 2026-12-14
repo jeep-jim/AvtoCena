@@ -1,0 +1,288 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import fs from 'node:fs/promises';
+import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
+import {createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
+import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
+import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,HEALTH_SCHEDULE} from '../scripts/catalog-next/native-freshness-entry.mjs';
+import {DETAIL_REFRESH} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
+import {PARSER_GENERATION_FILES} from '../scripts/catalog-next/parser-market-scope.mjs';
+import {georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
+
+const NOW=Date.parse('2026-12-14T14:00:00.000Z'),HOUR=3600000,DAY=24*HOUR,SHA='a'.repeat(40);
+const iso=value=>new Date(value).toISOString(),hash=value=>createHash('sha256').update(value).digest('hex');
+const ordered=value=>Array.isArray(value)?value.map(ordered):value&&typeof value==='object'
+  ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,ordered(value[key])])):value;
+const bytes=value=>Buffer.from(JSON.stringify(ordered(value)));
+const absent=()=>({found:false,etag:null,sha256:null,value:null});
+const observation=value=>({found:true,etag:'"'+hash(bytes(value))+'"',sha256:hash(bytes(value)),value});
+const owner={runId:'101',attempt:'1',revision:SHA};
+function controls(){const value=defaultCollectionControls();
+  for(const id of ['encar_feed','ajes_japan_feed','mobilede_feed'])value.sources[id]={enabled:true,enabledAt:null,disabledAt:null,changedBy:null};
+  return value;
+}
+function workflow(market,extra={}){return {path:'.github/workflows/'+NATIVE_HEALTH_WORKFLOWS[market].file,state:'active',
+  lastScheduledAt:iso(NOW-10*60000),latestRun:{id:'123',status:'completed',conclusion:'success',event:'schedule',startedAt:iso(NOW-10*60000)},activeRuns:[],...extra};}
+function snapshot(market,observed=NOW-HOUR){
+  const current={generationId:`gen_${market}_101_1`,manifestSha256:'b'.repeat(64),sourceObservedAt:iso(observed),pricingAsOf:iso(NOW-60000),
+    sourceRoot:`catalog/market-rebuild/v1/${market}/runs/101/1/source/`};
+  return {accepted:observation({version:1,kind:market+'-accepted-v1',market,revision:1,acceptedAt:iso(NOW-60000),
+    publicationNonce:'c'.repeat(32),current,rollback:null}),intent:absent(),lease:absent()};
+}
+function chinaSnapshot(observed=NOW-HOUR){
+  const nonce='c'.repeat(32),acceptedAt=iso(NOW-60000);
+  const current={market:'china',generationId:'gen_china_101_1',owner,receiptSha256:'b'.repeat(64),sourceDescriptorSha256:'d'.repeat(64),
+    generationManifestSha256:'e'.repeat(64),sourceCursor:100,sourceObservedAt:iso(observed),runtimeSha:SHA,
+    pricingRuntimeSha:'f'.repeat(40),imageId:'sha256:'+'1'.repeat(64)};
+  const receipt={version:1,kind:'china-host-acceptance-v1',release:current.runtimeSha,pricingRuntimeSha:current.pricingRuntimeSha,
+    generationId:current.generationId,generationManifestSha256:current.generationManifestSha256,privateGenerationReceiptSha256:current.receiptSha256,
+    sourceDescriptorSha256:current.sourceDescriptorSha256,imageId:current.imageId,sourceCursor:current.sourceCursor,
+    sourceObservedAt:current.sourceObservedAt,nonce,acceptedAt,retainedContainerId:'2'.repeat(64),
+    browser:{release:current.runtimeSha,nonce,passed:true,functionalPassed:true,speedPassed:true,reportSha256:'3'.repeat(64),
+      speedReportSha256:'4'.repeat(64),detailsReportSha256:'5'.repeat(64)}};
+  const raw=Buffer.from(JSON.stringify(receipt));
+  current.proof={kind:'china-accepted-proof-v1',hostReceiptBase64:raw.toString('base64'),hostReceiptSha256:hash(raw)};
+  return {accepted:observation({version:1,kind:'china-accepted-state-v1',market:'china',revision:1,current,rollback:null,pending:null,
+    commit:{nonce,intentSha256:'6'.repeat(64),previousETag:null,previousStateSha256:null,acceptedAt}}),intent:absent(),lease:absent()};
+}
+function assess(market='korea',options={}){return assessNativeFreshness({market,snapshot:snapshot(market),controls:controls(),policy:{},
+  workflow:workflow(market),georgiaMode:'provider-preserving',now:NOW,...options});}
+function checkpoint(extra={}){return {version:1,kind:DETAIL_REFRESH.kind,policyHash:hash(JSON.stringify(DETAIL_REFRESH)),
+  initializedAt:iso(NOW-DAY),cycleStartedAt:iso(NOW-HOUR),cycleCompletedAt:iso(NOW-30*60000),nextCursor:null,listingDone:true,pending:[],
+  cycleCounts:Object.fromEntries(['listed','examined','invalid','missing','expired','fresh','notDue','due','freshReadback','unconfirmed'].map(key=>[key,0])),
+  oldestMissedObservedAt:null,holder:null,daily:{date:iso(NOW).slice(0,10),siteAttempts:0},...extra};}
+
+test('native elapsed cadence uses source time; a new acceptance or repricing cannot freshen old data',()=>{
+  const old=snapshot('korea',NOW-50*HOUR),result=assess('korea',{snapshot:old});
+  assert.equal(result.status,'overdue');assert.equal(result.failure,true);
+  assert.equal(result.source.dueAt,iso(NOW-2*HOUR));assert.equal(result.accepted.acceptedAt,iso(NOW-60000));
+  for(const market of ['korea','uae','europe','green','georgia']){
+    const age=market==='green'?71:47;
+    const result=assess(market,{snapshot:snapshot(market,NOW-age*HOUR),coverage:market==='georgia'?{marketCoverageComplete:true,providers:[]}:undefined});
+    assert.equal(result.status,'not_due',market);assert.equal(result.failure,false);
+  }
+});
+test('the existing trigger interval permits a normal due cycle to start',()=>{
+  const result=assess('korea',{snapshot:snapshot('korea',NOW-48*HOUR-60000)});
+  assert.equal(result.status,'due');assert.equal(result.failure,false);
+});
+test('China follows the native 21:00 Krasnoyarsk window, not a replacement 24-hour age rule',()=>{
+  const source=NOW-DAY+5*60000,state=chinaSnapshot(source);
+  const result=assess('china',{snapshot:state});
+  assert.equal(result.status,'due');assert.equal(result.source.dueAt,iso(NOW));
+  assert.ok(result.source.ageMs<DAY);
+  assert.equal(assess('china',{snapshot:state,now:NOW-30000}).status,'not_due');
+});
+test('a failed ordinary run after due is actionable; an older failure is not a fresh failure',()=>{
+  const failed=workflow('korea',{latestRun:{id:'123',status:'completed',conclusion:'failure',event:'schedule',startedAt:iso(NOW-30000)}});
+  assert.equal(assess('korea',{snapshot:snapshot('korea',NOW-48*HOUR-60000),workflow:failed}).status,'overdue');
+  assert.equal(assess('korea',{workflow:failed}).status,'not_due');
+});
+test('owner switches and explicit workflow pauses stay paused without pretending data is current',()=>{
+  const value=controls();value.sources.encar_feed.enabled=false;
+  const result=assess('korea',{snapshot:snapshot('korea',NOW-10*DAY),controls:value});
+  assert.equal(result.status,'paused');assert.equal(result.failure,false);
+  assert.equal(assess('korea',{policy:{pausedMarkets:{korea:true}}}).status,'paused');
+  assert.equal(assess('korea',{workflow:workflow('korea',{state:'disabled_manually'})}).status,'paused');
+  assert.equal(assess('korea',{workflow:workflow('korea',{state:'disabled_inactivity'})}).status,'blocked');
+  assert.equal(assess('green',{policy:{pausedMarkets:{japan:true}}}).status,'not_due');
+});
+test('a stable prepared intent with no live lease is reconciliation pending; a held lease only proves a busy lane',()=>{
+  const state=snapshot('korea');state.intent=observation({status:'prepared',preparedAt:iso(NOW-60000)});
+  assert.equal(assess('korea',{snapshot:state}).status,'reconciliation_pending');
+  state.lease=observation({status:'held',expiresAt:iso(NOW+5*60000)});
+  const busy=assess('korea',{snapshot:state});assert.equal(busy.status,'busy');assert.equal(busy.failure,false);
+  state.lease.value.expiresAt=iso(NOW-1);assert.equal(assess('korea',{snapshot:state}).failure,true);
+});
+test('a continuously held lease cannot hide data or a publication older than the native work window',()=>{
+  const state=snapshot('korea',NOW-3*DAY);state.lease=observation({status:'held',expiresAt:iso(NOW+5*60000)});
+  assert.equal(assess('korea',{snapshot:state}).status,'overdue');
+  state.intent=observation({status:'prepared',preparedAt:iso(NOW-8*HOUR)});
+  assert.equal(assess('korea',{snapshot:state}).status,'reconciliation_pending');
+});
+test('missing schedule, missing accepted state, unknown read and future source time remain distinct',()=>{
+  assert.equal(assess('korea',{workflow:workflow('korea',{lastScheduledAt:iso(NOW-3*HOUR)})}).status,'schedule_missing');
+  assert.equal(assess('korea',{snapshot:{accepted:absent(),intent:absent(),lease:absent()}}).status,'uninitialized');
+  assert.equal(assess('korea',{snapshot:undefined}).status,'unknown');
+  assert.equal(assess('korea',{snapshot:snapshot('korea',NOW+1)}).status,'unknown');
+  const result=assess('korea',{workflow:null});assert.equal(result.observationComplete,false);
+  assert.equal(nativeFreshnessReport([result],{}).exitCode,2);
+});
+test('Georgia coverage preserves the old or unknown MyAuto clock separately from fresh AutoPapa',()=>{
+  const coverage={mode:'provider_preserving',marketCoverageComplete:false,providers:[
+    {sourceId:'autopapa_georgia_open',status:'captured_complete',sourceObservedAt:iso(NOW-HOUR),sourceCount:3},
+    {sourceId:'myauto_georgia_list',status:'retained_previous',sourceObservedAt:null,sourceCount:5}]};
+  const result=assess('georgia',{coverage});assert.equal(result.status,'not_due');
+  assert.equal(result.sourceCoverage.providers[1].sourceObservedAt,null);assert.equal(result.sourceCoverage.marketCoverageComplete,false);
+  assert.equal(result.sourceCoverage.providers[1].freshness,'unknown');assert.equal(result.observationComplete,false);
+  const summary=nativeFreshnessSummary(nativeFreshnessReport([result],{checkedAt:iso(NOW)}));
+  assert.match(summary,/\| partial \|/);assert.equal(assess('georgia').status,'unknown');
+  assert.match(summary,/myauto_georgia_list.*unknown/);
+  coverage.providers[1].sourceObservedAt=iso(NOW-10*DAY);
+  assert.equal(assess('georgia',{coverage}).reason,'individual_source_coverage_past_due');
+  const paused=controls();paused.sources.myauto_georgia_list.enabled=false;
+  const pausedResult=assess('georgia',{coverage,controls:paused});
+  assert.equal(pausedResult.failure,false);assert.equal(pausedResult.sourceCoverage.providers[1].freshness,'paused');
+});
+test('Japan checkpoint status never establishes LIST or COUNT freshness',()=>{
+  const input={controls:controls(),workflow:workflow('japan'),now:NOW};
+  const complete=assessJapanDetailFreshness({...input,checkpoint:checkpoint()});
+  assert.equal(complete.status,'not_due');assert.equal(complete.listCountFreshness,'not_observed');
+  assert.equal(complete.fullCatalogCoverageClaimed,false);
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:null}).status,'uninitialized');
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:undefined}).status,'unknown');
+  const overdue=checkpoint({cycleStartedAt:iso(NOW-2*DAY),cycleCompletedAt:null,listingDone:false});
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:overdue}).status,'overdue');
+  const missed=checkpoint({oldestMissedObservedAt:iso(NOW-8*DAY)});
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:missed}).failure,true);
+});
+
+const environment={YC_OBJECT_STORAGE_ENDPOINT:HEALTH_STORAGE.origin,YC_OBJECT_STORAGE_REGION:'us-east-1',
+  YC_OBJECT_STORAGE_BUCKET:HEALTH_STORAGE.bucket,YC_OBJECT_STORAGE_PREFIX:HEALTH_STORAGE.prefix,
+  YC_OBJECT_STORAGE_ACCESS_KEY_ID:'synthetic',YC_OBJECT_STORAGE_SECRET_ACCESS_KEY:'synthetic-secret'};
+const acl='<AccessControlPolicy><Owner><ID>test-owner</ID></Owner><AccessControlList><Grant><Grantee xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="CanonicalUser"><ID>test-owner</ID></Grantee><Permission>FULL_CONTROL</Permission></Grant></AccessControlList></AccessControlPolicy>';
+function transport(objects=new Map()){
+  const calls=[];
+  return {calls,objects,fetcher:async(input,options)=>{
+    calls.push({url:String(input),method:options.method});assert.equal(options.method,'GET');
+    assert.equal(options.redirect,'error');assert.equal(options.body,undefined);
+    const url=new URL(input),key=url.pathname.slice(('/'+HEALTH_STORAGE.bucket+'/'+HEALTH_STORAGE.prefix).length);
+    if(url.searchParams.has('policy'))return new Response('<Error><Code>NoSuchBucketPolicy</Code></Error>',{status:404});
+    if(url.searchParams.has('acl'))return new Response(acl,{status:url.pathname==='/'+HEALTH_STORAGE.bucket||objects.has(key)?200:404});
+    const data=objects.get(key);return new Response(data??'',{status:data?200:404,headers:data?{etag:'"'+hash(data)+'"'}:{}});
+  }};
+}
+function objectFixture(){const objects=new Map([[HEALTH_STORAGE.controls,bytes(controls())],[DETAIL_REFRESH.checkpointKey,bytes(checkpoint())]]);
+  objects.set('catalog/market-rebuild/v1/china/accepted.json',bytes(chinaSnapshot().accepted.value));
+  for(const market of NATIVE_MARKETS.filter(market=>market!=='china'))objects.set(`catalog/market-rebuild/v1/${market}/accepted.json`,bytes(snapshot(market).accepted.value));
+  return objects;
+}
+test('real private readers observe canonical native states with only exact GETs and leave every object unchanged',async()=>{
+  const fake=transport(objectFixture()),before=[...fake.objects].map(([key,data])=>[key,hash(data)]);
+  const reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
+  const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,
+    readWorkflow:async market=>workflow(market)});
+  assert.equal(report.markets.find(row=>row.market==='korea').status,'not_due');
+  assert.equal(report.markets.find(row=>row.market==='china').status,'due');
+  assert.equal(report.markets.find(row=>row.market==='georgia').status,'unknown');
+  assert.equal(report.markets.find(row=>row.market==='japan').status,'not_due');
+  assert.ok(fake.calls.length>40);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
+  assert.deepEqual([...fake.objects].map(([key,data])=>[key,hash(data)]),before);
+  assert.deepEqual(report.mutations,{storageWrites:0,providerRequests:0,hostRequests:0,workflowDispatches:0});
+  assert.doesNotMatch(JSON.stringify(report),/synthetic-secret|publicationNonce|test-owner|sourceRoot|etag|holder/);
+});
+test('method and key fencing rejects mutations, lists, source downloads and public website requests before network',async()=>{
+  const calls=[],guard=createNativeFreshnessReadGuard({clock:()=>NOW,fetcher:async(...args)=>{calls.push(args);return new Response('');}});
+  const allowed=HEALTH_STORAGE.origin+'/'+HEALTH_STORAGE.bucket+'?acl=';
+  for(const method of ['PUT','POST','DELETE','HEAD'])await assert.rejects(guard.fetch(allowed,{method,redirect:'error',signal:AbortSignal.timeout(1000)}),/request_forbidden/);
+  for(const url of [allowed.replace('?acl=','?list-type=2'),HEALTH_STORAGE.origin+'/'+HEALTH_STORAGE.bucket+'/'+HEALTH_STORAGE.prefix+'catalog/manifest.json',
+    'https://avtocena.com/api/catalog/search?market=japan','https://auto-api.com/'])
+    await assert.rejects(guard.fetch(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(1000)}),/request_forbidden/);
+  assert.equal(calls.length,0);assert.equal(guard.stats().storageWrites,0);
+});
+test('malformed native state and loss of private ACL produce unknown observations, never a healthy default',async()=>{
+  const objects=objectFixture();objects.set('catalog/market-rebuild/v1/korea/accepted.json',Buffer.from('{"version":1}'));
+  const fake=transport(objects),reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
+  await assert.rejects(reader.state('korea'));
+  const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,readWorkflow:async market=>workflow(market)});
+  assert.equal(report.markets.find(row=>row.market==='korea').status,'unknown');assert.ok(report.unknowns.includes('korea'));
+  const denied=createNativeFreshnessReader({environment,clock:()=>NOW,fetcher:async()=>new Response('<foreign-owner/>')});
+  await assert.rejects(denied.state('uae'));
+});
+test('a publication changing between reads is reported as an unknown snapshot instead of a false state conflict',async()=>{
+  const objects=objectFixture(),fake=transport(objects),key='catalog/market-rebuild/v1/korea/accepted.json';let reads=0;
+  const original=JSON.parse(objects.get(key));
+  const reader=createNativeFreshnessReader({environment,clock:()=>NOW,fetcher:async(url,options)=>{
+    if(url.endsWith('/korea/accepted.json'))objects.set(key,bytes({...original,revision:++reads}));
+    return fake.fetcher(url,options);
+  }});
+  await assert.rejects(reader.state('korea'),/native_freshness_state_changed/);
+  assert.equal(reads,4);assert.equal(reader.stats().storageWrites,0);
+});
+
+function georgiaFixture(){
+  const objects=objectFixture(),root='catalog/market-rebuild/v1/georgia/runs/101/1/source/',AUTO='autopapa_georgia_open',MY='myauto_georgia_list';
+  const reference={sourceId:AUTO,identity:owner,sourceRoot:root+'providers/'+AUTO+'/',collectionSha256:'1'.repeat(64)};
+  const proof={version:1,kind:'autopapa-observed-next-chain-proof-v1',scopeSha256:'2'.repeat(64),pageCount:1,rawRows:1,uniqueSourceIds:1,
+    duplicateRows:0,firstPage:1,terminalPage:1,terminalReceiptSha256:'3'.repeat(64),fixedRequestScope:true,continuousObservedNext:true,
+    terminalPagerProven:true,allCanonicalRowsAccountedFor:true,canonicalSelection:'latest_source_observation',upstreamAtomicSnapshot:false};
+  const fresh={sourceId:AUTO,status:'captured_complete',sourceCount:1,rawRows:1,pageCount:1,providerReference:reference,paginationProof:proof,
+    sourceStartedAt:iso(NOW-2*HOUR),sourceObservedAt:iso(NOW-HOUR),sourceFinishedAt:iso(NOW-30*60000)};
+  const baseline={version:1,kind:'georgia-retained-published-provider-v1',sourceId:MY,rowCount:1,snapshotUpdatedAt:iso(NOW-10*DAY),
+    sourceObservedAt:null,availability:'published_provider_available',publishedManifestSha256:'4'.repeat(64),publishedMarketEntrySha256:'5'.repeat(64),
+    retainedRowsSha256:'6'.repeat(64),objectInventorySha256:'7'.repeat(64),objectCount:1,verifiedAt:iso(NOW-20*60000),
+    upstreamComplete:false,storageReadbackVerified:true};
+  const baselineSha=hash(JSON.stringify(baseline));
+  const retained={sourceId:MY,status:'retained_previous',sourceCount:1,rawRows:null,pageCount:null,paginationProof:null,
+    sourceObservedAt:null,snapshotUpdatedAt:baseline.snapshotUpdatedAt,baselineSha256:baselineSha};
+  const source=georgiaSourceDescriptor({version:2,kind:'georgia-provider-preserving-source-v2',market:'georgia',sourceIdentity:owner,
+    sourceRoot:root,collection:{key:root+'collection.json',bytes:10,sha256:'8'.repeat(64)},sourceCollectionSha:'8'.repeat(64),
+    sourceStartedAt:fresh.sourceStartedAt,sourceObservedAt:fresh.sourceObservedAt,sourceFinishedAt:fresh.sourceFinishedAt,
+    sourceCount:2,totalPageCount:1,assemblyComplete:true,captureComplete:false,marketCoverageComplete:false,freshSourceIds:[AUTO],requiredSourceIds:[AUTO,MY],
+    providerReferences:[reference],providers:[fresh,retained],retainedBaseline:baseline,
+    paginationProof:{version:2,kind:'georgia-provider-preserving-proof-v2',freshProviderProofSha256:hash(JSON.stringify(proof)),
+      retainedBaselineSha256:baselineSha,sourceCount:2},publicationAuthority:false,withdrawalAuthority:false});
+  const generationRoot=root.replace('/source/','/generation'),rawSource=Buffer.from(JSON.stringify(source)),manifest=Buffer.from('{}');
+  const files=PARSER_GENERATION_FILES.map(name=>{
+    const data=name==='SOURCE.json'?rawSource:name==='GENERATION.json'?manifest:Buffer.from('fixture'),digest=hash(data);
+    const key=generationRoot+'/files/'+name+'/0-'+digest;objects.set(key,data);
+    return {name,bytes:data.length,sha256:digest,parts:[{key,encoding:'identity',bytes:data.length,rawBytes:data.length,sha256:digest,rawSha256:digest}]};
+  });
+  const receipt={version:1,kind:'georgia-private-generation-v1',market:'georgia',owner,root:generationRoot,
+    binding:{market:'georgia',generationId:'gen_georgia_101_1',runtimeSha:SHA,sourceDescriptorSha256:hash(rawSource),generationManifestSha256:hash(manifest)},
+    files,totalBytes:files.reduce((sum,file)=>sum+file.bytes,0),storedBytes:files.reduce((sum,file)=>sum+file.bytes,0),
+    published:false,liveCatalogWrites:0,deletions:0};
+  const rawReceipt=Buffer.from(JSON.stringify(receipt));objects.set(generationRoot+'/complete.json',rawReceipt);
+  const current={...snapshot('georgia').accepted.value.current,owner,runtimeSha:SHA,manifestSha256:hash(manifest),
+    receiptSha256:hash(rawReceipt),sourceReceiptSha256:source.sourceCollectionSha};
+  objects.set('catalog/market-rebuild/v1/georgia/accepted.json',bytes({...snapshot('georgia').accepted.value,current}));
+  return {objects,current};
+}
+test('Georgia reads the accepted immutable SOURCE descriptor through the real strict restore without reading data files',async()=>{
+  const fixture=georgiaFixture(),fake=transport(fixture.objects),reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
+  const observed=await reader.state('georgia'),coverage=await reader.georgiaCoverage(observed.accepted.value.current);
+  assert.equal(coverage.marketCoverageComplete,false);assert.equal(coverage.mode,'provider_preserving');
+  assert.equal(coverage.providers[0].sourceObservedAt,iso(NOW-HOUR));assert.equal(coverage.providers[1].sourceObservedAt,null);
+  assert.ok(fake.calls.some(row=>row.url.includes('/files/SOURCE.json/')));
+  assert.ok(fake.calls.every(row=>!row.url.includes('/files/')||row.url.includes('/files/SOURCE.json/')));
+  assert.equal(reader.stats().storageWrites,0);
+  const raw=fake.objects.get('catalog/market-rebuild/v1/georgia/runs/101/1/generation/complete.json');
+  fake.objects.set('catalog/market-rebuild/v1/georgia/runs/101/1/generation/complete.json',Buffer.concat([raw,Buffer.from(' ')]));
+  await assert.rejects(reader.georgiaCoverage(fixture.current));
+});
+test('GitHub observation has three fixed GET endpoints and exports no repository or arbitrary message payload',async()=>{
+  const profile=NATIVE_HEALTH_WORKFLOWS.korea,run={id:123,path:'.github/workflows/'+profile.file,head_sha:SHA,run_attempt:1,
+    head_branch:'main',head_repository:{id:1289722938},status:'completed',conclusion:'failure',event:'schedule',
+    created_at:iso(NOW-HOUR),run_started_at:iso(NOW-HOUR),privateText:'must not leave reader'};
+  const calls=[];
+  const result=await readNativeWorkflowHealth('korea',{token:'synthetic-token',fetcher:async(url,options)=>{
+    calls.push(url);assert.equal(options.method,'GET');assert.equal(options.body,undefined);
+    return Response.json(url.includes('/runs?')?{workflow_runs:[run]}:{path:run.path,state:'active'});
+  }});
+  assert.equal(calls.length,3);assert.equal(result.latestRun.conclusion,'failure');
+  assert.doesNotMatch(JSON.stringify(result),/privateText|synthetic-token|head_repository/);
+});
+test('workflow_run accepts current native market completion and rejects a different repository or retired workflow',()=>{
+  const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',GITHUB_REF:'refs/heads/main',
+    GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-native-freshness.yml@refs/heads/main',GITHUB_JOB:'observe',
+    GITHUB_SHA:SHA,GITHUB_RUN_ID:'111',GITHUB_EVENT_NAME:'workflow_run'};
+  const event={workflow_run:{status:'completed',name:NATIVE_HEALTH_WORKFLOWS.uae.name,path:'.github/workflows/'+NATIVE_HEALTH_WORKFLOWS.uae.file,
+    head_branch:'main',head_repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'},conclusion:'failure'}};
+  assert.equal(verifyNativeFreshnessInvocation({environment:env,event,headSha:SHA}).runId,'111');
+  assert.throws(()=>verifyNativeFreshnessInvocation({environment:env,event:{workflow_run:{...event.workflow_run,path:'.github/workflows/catalog-refresh-uae.yml'}},headSha:SHA}));
+  assert.throws(()=>verifyNativeFreshnessInvocation({environment:env,event:{workflow_run:{...event.workflow_run,head_repository:{id:1}}},headSha:SHA}));
+  assert.equal(verifyNativeFreshnessInvocation({environment:{...env,GITHUB_EVENT_NAME:'schedule'},event:{schedule:HEALTH_SCHEDULE},headSha:SHA}).controllerSha,SHA);
+  const push={after:SHA,ref:'refs/heads/main',deleted:false,forced:false,repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}};
+  const pushEnv={...env,GITHUB_EVENT_NAME:'push'};
+  assert.equal(verifyNativeFreshnessInvocation({environment:pushEnv,event:push,headSha:SHA}).controllerSha,SHA);
+  for(const changes of [{forced:true},{deleted:true},{after:'b'.repeat(40)},{repository:{id:1,full_name:'other/repository'}}])
+    assert.throws(()=>verifyNativeFreshnessInvocation({environment:pushEnv,event:{...push,...changes},headSha:SHA}));
+});
+test('observer workflow has its own lane and no release, host, provider or Actions write capability',async()=>{
+  const workflow=await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml',import.meta.url),'utf8');
+  assert.match(workflow,/actions: read/);assert.match(workflow,/group: catalog-next-native-freshness-observer/);
+  assert.doesNotMatch(workflow,/SSH|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
+  for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
+  assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
+});

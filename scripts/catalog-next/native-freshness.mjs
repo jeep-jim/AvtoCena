@@ -1,0 +1,177 @@
+import {chinaDailyIsDue} from './daily-controller.mjs';
+import {inspectChinaPublicationState} from './china-state.mjs';
+import {koreaRefreshDecision} from './korea-cadence.mjs';
+import {uaeRefreshDecision} from './uae-cadence.mjs';
+import {europeRefreshDecision} from './europe-cadence.mjs';
+import {parserMarketRefreshDecision,PARSER_REFRESH_HOURS} from './parser-market-cadence.mjs';
+import {DETAIL_REFRESH} from './japan-cached-detail-refresh.mjs';
+import {NATIVE_MARKETS} from './native-freshness-readonly.mjs';
+
+const hour=3600000,day=24*hour;
+export const NATIVE_HEALTH_WORKFLOWS=Object.freeze({
+  china:{file:'catalog-next-china-daily.yml',name:'China independent daily - accepted source and retained image',slotMs:3*hour,runMs:6*hour,source:'che168_feed'},
+  korea:{file:'catalog-next-korea-cycle.yml',name:'Refresh independent Korea catalog',slotMs:hour,runMs:6*hour,source:'encar_feed'},
+  uae:{file:'catalog-next-uae-cycle.yml',name:'Refresh independent UAE catalog',slotMs:hour,runMs:6*hour,source:'dubicars_feed'},
+  europe:{file:'catalog-next-europe-cycle.yml',name:'Refresh independent EUROPE catalog',slotMs:hour,runMs:6*hour,source:'mobilede_feed'},
+  green:{file:'catalog-next-green-cycle.yml',name:'Refresh independent Green catalog',slotMs:hour,runMs:6*hour,source:'akebono_green'},
+  georgia:{file:'catalog-next-georgia-cycle.yml',name:'Refresh independent Georgia catalog',slotMs:hour,runMs:6*hour,source:'autopapa_georgia_open'},
+  japan:{file:'japan-cached-detail-refresh.yml',name:'Refresh existing Japan detail cache with daily sweeps and bounded resumes',slotMs:hour,runMs:12*60000,source:'ajes_japan_feed'},
+});
+const need=(value,code)=>{if(!value)throw Error('native_freshness_'+code);};
+const time=value=>{const at=Date.parse(value);need(typeof value==='string'&&Number.isFinite(at),'clock');return at;};
+const unknown=(market,reason)=>({market,status:'unknown',reason,failure:false,observationComplete:false});
+const active=run=>run&&['queued','in_progress','waiting','pending','requested'].includes(run.status);
+
+function ownerEnabled(market,controls,policy,georgiaMode){
+  need(controls?.version===1&&policy&&typeof policy==='object','controls_unavailable');
+  const parent=market==='green'?'japan':market,sources=[NATIVE_HEALTH_WORKFLOWS[market].source];
+  if(market==='georgia'&&georgiaMode!=='provider-preserving')sources.push('myauto_georgia_list');
+  // The paid-feed collectors read pausedMarkets. Native parser cycles and AJ
+  // request handling use collection controls and do not consume that old policy.
+  if(['china','korea','uae','europe'].includes(market)&&policy.pausedMarkets?.[parent]===true
+    ||controls.markets?.[parent]?.enabled===false)return false;
+  need(controls.markets?.[parent]?.enabled===true,'controls_unknown');
+  for(const id of sources){
+    if(controls.sources?.[id]?.enabled===false)return false;
+    need(controls.sources?.[id]?.enabled===true,'controls_unknown');
+  }
+  return true;
+}
+function workflowState(workflow,profile,now){
+  if(!workflow)return {known:false,busy:false,disabled:false,scheduleMissing:false,lastRunFailed:false};
+  const run=workflow.latestRun,last=workflow.lastScheduledAt;
+  const busy=(workflow.activeRuns??[]).some(row=>active(row)&&now>=time(row.startedAt)&&now-time(row.startedAt)<profile.runMs);
+  return {known:true,busy,disabled:workflow.state!=='active',manualPause:workflow.state==='disabled_manually',
+    scheduleMissing:last===null||now-time(last)>2*profile.slotMs,
+    lastRunFailed:run&&['failure','timed_out','action_required','startup_failure'].includes(run.conclusion),
+    lastRunAt:run?time(run.startedAt):null};
+}
+function sourceDecision(market,accepted,now){
+  if(market==='china'){
+    const source=accepted.current.sourceObservedAt,due=chinaDailyIsDue(accepted.current,new Date(now).toISOString());
+    const dueAt=new Date((Math.floor((time(source)-14*hour)/day)+1)*day+14*hour).toISOString();
+    return {due,dueAt};
+  }
+  const args={accepted,intent:null,now:new Date(now).toISOString()};
+  return market==='korea'?koreaRefreshDecision(args):market==='uae'?uaeRefreshDecision(args)
+    :market==='europe'?europeRefreshDecision(args):parserMarketRefreshDecision({...args,market});
+}
+
+/** Observation policy only. Native source deadlines, leases and workflows are
+ * never changed. One existing trigger interval allows the normal cycle to start;
+ * two missing trigger intervals expose a missing scheduler independently of age. */
+export function assessNativeFreshness({market,snapshot,controls,policy={},georgiaMode,workflow=null,coverage,now=Date.now()}){
+  try{
+    need(NATIVE_MARKETS.includes(market)&&Number.isSafeInteger(now),'assessment');
+    const enabled=ownerEnabled(market,controls,policy,georgiaMode),profile=NATIVE_HEALTH_WORKFLOWS[market];
+    const lane=workflowState(workflow,profile,now);
+    const base={market,status:'unknown',reason:null,failure:false,observationComplete:Boolean(workflow)&&(market!=='georgia'||Boolean(coverage)),workflow,
+      accepted:null,source:null,publication:null,...(market==='georgia'?{sourceCoverage:coverage??null}:{} )};
+    if(!enabled||lane.manualPause)return {...base,status:'paused',reason:!enabled?'owner_control_disabled':'workflow_disabled_manually',observationComplete:true};
+    if(!snapshot)return {...base,...unknown(market,'state_unavailable')};
+    if(market==='georgia'&&coverage){
+      base.sourceCoverage={...coverage,providers:coverage.providers.map(provider=>{
+        const enabled=controls.sources?.[provider.sourceId]?.enabled,observed=provider.sourceObservedAt;
+        const ageMs=observed===null?null:now-time(observed);need(ageMs===null||ageMs>=0,'future_provider');
+        const freshness=enabled===false?'paused':enabled!==true||ageMs===null?'unknown'
+          :ageMs>=PARSER_REFRESH_HOURS.georgia*hour+profile.slotMs?'overdue':'within_interval';
+        return {...provider,ageMs,freshness};
+      })};
+      if(base.sourceCoverage.providers.some(provider=>provider.freshness==='unknown'))base.observationComplete=false;
+    }
+    const {accepted,intent,lease}=snapshot,current=accepted.value?.current,holder=lease.value;
+    const held=holder?.status==='held'&&time(holder.expiresAt)>now;
+    const pending=['pending','prepared'].includes(intent.value?.status)||Boolean(accepted.value?.pending);
+    let inspection='resolved';
+    if(market==='china')inspection=inspectChinaPublicationState({accepted,intent}).status;
+    else if(intent.value?.status==='committed'&&intent.value.acceptedSha256!==accepted.sha256)inspection='conflict';
+    base.publication={intentStatus:intent.value?.status??null,inspection,leaseStatus:holder?.status??null,
+      leaseExpiresAt:holder?.expiresAt??null,leaseExpired:holder?.status==='held'?!held:null};
+    if(current){
+      const observed=time(current.sourceObservedAt),acceptedAt=accepted.value.acceptedAt??accepted.value.commit?.acceptedAt;
+      need(observed<=now&&time(acceptedAt)<=now,'future_state');
+      base.accepted={generationId:current.generationId,manifestSha256:current.manifestSha256??current.generationManifestSha256,
+        sourceObservedAt:current.sourceObservedAt,acceptedAt,runtimeSha:current.runtimeSha};
+      const decision=sourceDecision(market,accepted.value,now);
+      base.source={...decision,ageMs:now-observed,overdueMs:Math.max(0,now-time(decision.dueAt))};
+    }
+    if(inspection==='conflict')return {...base,status:'blocked',reason:'publication_state_conflict',failure:true};
+    if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
+    if(base.sourceCoverage?.providers.some(provider=>provider.freshness==='overdue'))
+      return {...base,status:'overdue',reason:'individual_source_coverage_past_due',failure:true};
+    if(pending){
+      const since=intent.value?.createdAt??intent.value?.preparedAt??accepted.value.pending.createdAt;
+      need(time(since)<=now,'future_intent');base.publication.pendingSince=since;
+      const exhausted=now-time(since)>=profile.runMs+profile.slotMs;
+      return {...base,status:!exhausted&&(held||lane.busy)?'busy':'reconciliation_pending',
+        reason:exhausted?'publication_exceeds_native_window':'unfinished_publication',failure:exhausted||!held&&!lane.busy};
+    }
+    if(!current)return {...base,status:held||lane.busy?'busy':'uninitialized',reason:'accepted_generation_missing',failure:!held&&!lane.busy};
+    // A held market lease can belong to retention or code publication. It is
+    // never described as evidence that a fresh supplier collection is underway.
+    if(base.source.due&&base.source.overdueMs>=profile.runMs+profile.slotMs)
+      return {...base,status:'overdue',reason:'accepted_source_exceeds_native_window',failure:true};
+    if(held||lane.busy)return {...base,status:'busy',reason:'market_operation_active'};
+    if(base.source.due&&(base.source.overdueMs>=profile.slotMs||lane.lastRunFailed&&lane.lastRunAt>=time(base.source.dueAt)))
+      return {...base,status:'overdue',reason:'accepted_source_past_due',failure:true};
+    if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
+    if(market==='georgia'&&!coverage)return {...base,status:'unknown',reason:'source_coverage_unavailable',observationComplete:false};
+    return {...base,status:base.source.due?'due':'not_due',reason:base.source.due?'awaiting_normal_cycle':'accepted_source_within_interval'};
+  }catch{return unknown(market,'invalid_or_unavailable_observation');}
+}
+
+export function assessJapanDetailFreshness({checkpoint,controls,policy={},workflow=null,now=Date.now()}){
+  try{
+    const enabled=ownerEnabled('japan',controls,policy),lane=workflowState(workflow,NATIVE_HEALTH_WORKFLOWS.japan,now);
+    const base={market:'japan',scope:'existing_detail_cache_only',status:'unknown',reason:null,failure:false,
+      observationComplete:Boolean(workflow),workflow,listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};
+    if(!enabled||lane.manualPause)return {...base,status:'paused',reason:!enabled?'owner_control_disabled':'workflow_disabled_manually',observationComplete:true};
+    if(checkpoint===undefined)return {...base,...unknown('japan','checkpoint_unavailable')};
+    if(checkpoint===null)return {...base,status:'uninitialized',reason:'checkpoint_missing_schedule_cannot_initialize',failure:true};
+    need(time(checkpoint.initializedAt)<=now&&time(checkpoint.cycleStartedAt)<=now
+      &&(!checkpoint.cycleCompletedAt||time(checkpoint.cycleCompletedAt)<=now),'future_checkpoint');
+    const held=checkpoint.holder&&time(checkpoint.holder.until)>now,counts=checkpoint.cycleCounts;
+    const missed=checkpoint.oldestMissedObservedAt;
+    const incomplete=checkpoint.cycleCompletedAt===null;
+    base.sweep={startedAt:checkpoint.cycleStartedAt,completedAt:checkpoint.cycleCompletedAt,counts,
+      pendingInCurrentPage:checkpoint.pending.length,moreInventoryPages:!checkpoint.listingDone,
+      oldestMissedObservedAt:missed,oldestMissedAgeMs:missed===null?null:now-time(missed),
+      unreadBacklogAge:checkpoint.pending.length||!checkpoint.listingDone?'unknown':null,
+      leaseHeld:Boolean(held),dailySiteAttempts:checkpoint.daily.siteAttempts,
+      coverageComplete:!incomplete&&['unconfirmed','expired','invalid','missing'].every(key=>counts[key]===0)};
+    if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
+    if(missed&&now-time(missed)>=DETAIL_REFRESH.retentionMs||counts.unconfirmed>0)
+      return {...base,status:'overdue',reason:'detail_refresh_missed_or_unconfirmed',failure:true};
+    if(held||lane.busy)return {...base,status:'busy',reason:'detail_operation_active'};
+    if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
+    if(incomplete&&now-time(checkpoint.cycleStartedAt)>day+hour)
+      return {...base,status:'overdue',reason:'daily_sweep_unfinished',failure:true};
+    if(!incomplete&&now-time(checkpoint.cycleCompletedAt)>day+hour)
+      return {...base,status:'overdue',reason:'daily_sweep_missing',failure:true};
+    return {...base,status:incomplete?'due':'not_due',reason:incomplete?'bounded_continuation_pending':'daily_sweep_completed'};
+  }catch{return {...unknown('japan','invalid_or_unavailable_checkpoint'),scope:'existing_detail_cache_only',listCountFreshness:'not_observed'};}
+}
+
+export function nativeFreshnessReport(markets,{checkedAt,controllerSha,runId,transport}){
+  const failures=markets.filter(row=>row.failure).map(row=>row.market);
+  const unknowns=markets.filter(row=>!row.observationComplete).map(row=>row.market);
+  return {version:1,kind:'native-market-freshness-v1',checkedAt,controllerSha,runId,
+    ok:failures.length===0&&unknowns.length===0,failures,unknowns,markets,transport,
+    mutations:{storageWrites:0,providerRequests:0,hostRequests:0,workflowDispatches:0},
+    exitCode:failures.length?1:unknowns.length?2:0};
+}
+
+export function nativeFreshnessSummary(report){
+  const date=value=>value?new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Krasnoyarsk',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'—';
+  const rows=report.markets.map(row=>`| ${row.market} | ${row.status} | ${date(row.accepted?.sourceObservedAt??row.sweep?.completedAt)} | ${date(row.source?.dueAt)} | ${row.market==='georgia'?(row.sourceCoverage?.marketCoverageComplete?'complete':row.sourceCoverage?'partial':'unknown'):row.market==='japan'?'existing details only':'accepted generation'} | ${row.reason} |`);
+  const georgia=report.markets.find(row=>row.market==='georgia')?.sourceCoverage;
+  const providers=georgia?['','### Georgia source coverage','',
+    '| Source | Coverage | Observed (Asia/Krasnoyarsk) | Freshness |','|---|---|---|---|',
+    ...georgia.providers.map(row=>`| ${row.sourceId} | ${row.status} | ${row.sourceObservedAt?date(row.sourceObservedAt):'unknown'} | ${row.freshness} |`)]:[];
+  return ['## Native market freshness',`Checked: ${date(report.checkedAt)} (Asia/Krasnoyarsk). Source dates are not acceptance/repricing dates.`,
+    '', '| Market | Status | Source / completed sweep | Next due | Coverage | Reason |',
+    '|---|---|---|---|---|---|',...rows,'',
+    `Confirmed problems: ${report.failures.join(', ')||'none'}. Unknown observations: ${report.unknowns.join(', ')||'none'}.`,
+    ...providers,'','Georgia retained providers keep their original dates. Japan LIST/COUNT freshness is not observed by this detail-cache check.',
+    'This observer cannot collect, publish, acquire a lease, dispatch a workflow, or change owner controls.',''].join('\n');
+}

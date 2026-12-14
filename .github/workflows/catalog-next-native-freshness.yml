@@ -1,0 +1,71 @@
+name: Observe native market freshness
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/catalog-next-native-freshness.yml
+      - scripts/catalog-next/native-freshness.mjs
+      - scripts/catalog-next/native-freshness-readonly.mjs
+      - scripts/catalog-next/native-freshness-entry.mjs
+      - tests/catalog-next-native-freshness.test.mjs
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - China independent daily - accepted source and retained image
+      - Refresh independent Korea catalog
+      - Refresh independent UAE catalog
+      - Refresh independent EUROPE catalog
+      - Refresh independent Green catalog
+      - Refresh independent Georgia catalog
+      - Refresh existing Japan detail cache with daily sweeps and bounded resumes
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-next-native-freshness-observer
+  cancel-in-progress: true
+jobs:
+  observe:
+    if: >-
+      github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+      && (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_branch == 'main'
+         && github.event.workflow_run.head_repository.id == 1289722938))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify observer and read-only boundary before credentials
+        run: |
+          node --import tsx scripts/catalog-next/native-freshness-entry.mjs --verify
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-native-freshness.test.mjs
+      - name: Observe accepted sources and ordinary workflow state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: node --import tsx scripts/catalog-next/native-freshness-entry.mjs --observe
+      - name: Preserve sanitized market observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-next-native-freshness
+          path: catalog-next-native-freshness-report.json
+          retention-days: 14
+          if-no-files-found: warn
