@@ -122,7 +122,10 @@ test('national CI and release each replay the exact native report before browser
  for(const name of ['verify-china-photo-code.yml','catalog-next-china-photo-release.yml']){
   const raw=fs.readFileSync(root+'.github/workflows/'+name,'utf8');
   const replay=raw.indexOf('name: Replay the reviewed national Japan AWD, chassis and knowledge evidence');
-  assert.ok(replay>0);assert.match(raw,/japan-national-runtime-evidence\.mjs --plan .*--runtime-root .*--output /);
+  assert.ok(replay>0);
+  // The closed dispatch is exercised for every bound profile by the lifecycle fixture.
+  assert.match(raw,/japan-national-runtime-evidence\.mjs\)\n\s+\[\[ "\$NATIONAL_SUCCESSOR_REQUIRED" == 'false' \]\] ;;/);
+  assert.match(raw,/node "scripts\/catalog-next\/\$NATIONAL_PRODUCER" --plan .*--runtime-root .*--output /);
   assert.ok(raw.indexOf('code-entry.mjs --checkout')<replay);
   const browser=raw.indexOf(name.startsWith('verify-')?'name: Prepare Chromium':'name: Prepare real mobile');
   assert.ok(replay<browser);assert.match(raw,/if-no-files-found: error/);
