@@ -31,15 +31,16 @@ const witness=successor.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
 test('the exact lifecycle successor binds its actual renewal witness and preserves the accepted c878 profile',()=>{
  assert.ok(successor.japanNationalBindingReady());assert.ok(successor.japanNationalReleaseBindingReady());
  assert.ok(successor.isJapanNationalProfile(plan));assert.ok(retained.isJapanNationalProfile(prior));
- assert.equal(plan.runtimeSha,'3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9');
+ assert.equal(plan.runtimeSha,'d0e857bc69feb20ae8e552f4cd8a72baf1be95c3');
  assert.equal(plan.retainedRuntime,'c8781a790678f8fe0483fb57acf5b34833fcc793');
- assert.equal(plan.runtimeFiles.length,8);assert.equal(retained.isJapanNationalProfile(plan),false);
+ assert.equal(plan.runtimeFiles.length,10);assert.equal(retained.isJapanNationalProfile(plan),false);
  assert.equal(successor.isJapanNationalProfile(prior),false);
+ assert.equal(successor.isJapanNationalProfile({...plan,runtimeSha:'3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9'}),false,'the cancelled unaccepted runtime is not another serving profile');
  assert.equal(prior.acceptancePolicy,'japan-functional-observed-timing-v1');
  assert.ok(retained.japanNationalKnowledgeWitnessPassed(retained.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,prior));
  assert.ok(successor.japanNationalKnowledgeWitnessPassed(witness,plan));
- assert.equal(witness.cases,206);assert.equal(witness.testFiles.length,29);assert.equal(Object.keys(witness.testInputHashes).length,34);
- assert.equal(witness.reportSha256,'e8fec462f4d93790c3c5c8790d15e9657d4195f1116dce464f604cbbd61060c0');
+ assert.equal(witness.cases,209);assert.equal(witness.testFiles.length,29);assert.equal(Object.keys(witness.testInputHashes).length,34);
+ assert.equal(witness.reportSha256,'710c05102f53feaf41c6d52193f4dd1c4c2b0ca8d0b69e051c4161fa805d6cd3');
  assert.ok(witness.testFiles.includes('tests/japan-awd-renewal.test.ts'));
  assert.ok(witness.testFiles.includes('tests/ajes-count-unavailable.test.ts'));
  assert.ok(witness.testFiles.includes('tests/japan-count-lifecycle.test.ts'));
@@ -57,7 +58,7 @@ test('the successor admits only its exact Japan policy, source identity and comp
   v=>{v.testFiles.pop();},v=>{delete v.sourceHashes[Object.keys(v.sourceHashes)[0]];},v=>{v.producerHashes[Object.keys(v.producerHashes)[0]]='f'.repeat(64);}]){
   const bad=structuredClone(witness);change(bad);assert.equal(successor.japanNationalKnowledgeWitnessPassed(bad,plan),false);
  }
- assert.equal(successor.japanNationalKnowledgeWitnessPassed({passed:true,cases:206},plan),false);
+ assert.equal(successor.japanNationalKnowledgeWitnessPassed({passed:true,cases:209},plan),false);
 });
 
 test('the real host validator uses Japan timing and retains all five snapshot targets and the exact parent image',()=>{

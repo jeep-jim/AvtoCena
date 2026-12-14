@@ -2,7 +2,7 @@
   "version": 1,
   "task": "japan-combined-filter-exact-count",
   "status": "installed-recurrence-after-expiry",
-  "checkedAt": "2026-12-14T13:36:16.609351+00:00",
+  "checkedAt": "2026-12-14T13:52:34.033329+00:00",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -483,6 +483,71 @@
     "waitOutcome": "selector_wait_timed_out_with_zero_matches"
   },
   "renewalCandidate": {
+    "status": "native-and-controller-verified-awaiting-source-ci-and-publication",
+    "installed": false,
+    "nativeSha": "d0e857bc69feb20ae8e552f4cd8a72baf1be95c3",
+    "nativeTree": "2f7df1b01263ac22b02d5a70945e8391c99abec7",
+    "soleParent": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "branch": "fix/japan-count-renewal-20261214-r3",
+    "files": 10,
+    "manifestSha256": "39b989bda1043fc91e86935dba4245388896d8c413a3911c76e330b4262b5c3c",
+    "runtimeDiffSha256": "14f7b0a5880a7fbfdc1cc07563d2a7365167297e544d605b27aa1ec603034b40",
+    "rootRemoteVerification": [
+      "sole parent",
+      "tree",
+      "ten changed paths",
+      "all ten Git blob IDs"
+    ],
+    "changes": [
+      "Keep bounded server renewal of completed observations from their true source date.",
+      "Pass the full request through all three actual AjesCatalog counter callsites while separately preserving initial COUNT suppression.",
+      "For a previously exact mounted AWD selection, continue one COUNT-only read per minute after the early attempts until a fresh result arrives or the query detaches.",
+      "Require a newer genuine source observation, full query binding and original thirty-minute freshness; never turn a stale or loaded-card count into exactness."
+    ],
+    "targetedTestsPassed": 18,
+    "independentReview": "NO BLOCKER after restricting sustained recovery to the AWD local-only COUNT route.",
+    "officialWitness": {
+      "passed": true,
+      "report": "2026-12-14-japan-renewal-r3-native.json",
+      "reportSha256": "710c05102f53feaf41c6d52193f4dd1c4c2b0ca8d0b69e051c4161fa805d6cd3",
+      "testFiles": 29,
+      "testInputHashes": 34,
+      "tests": 209,
+      "passedTests": 209,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "webTypecheckExitCode": 0,
+      "offlineFetchGuard": true,
+      "worktreeVerifiedBeforeAndAfter": true,
+      "startedAt": "2026-12-14T13:43:41.858Z",
+      "finishedAt": "2026-12-14T13:47:24.049Z",
+      "rootIndependentAudit": true
+    },
+    "realMultiWindowRenewalVerified": false,
+    "limits": [
+      "Fake-clock expiry and late-recovery cases are not actual browser expiry evidence.",
+      "Sustained COUNT-only recovery is limited to AWD. Other exact selections retain their prior three reads.",
+      "No new guarantee of full24card filtered pages or combined last-page links follows from this patch.",
+      "Source refusal or incomplete evidence cannot be represented as a fresh exact count."
+    ],
+    "controllerPreparation": {
+      "baseCommit": "4a3d7e6597636edfee9481a0a151cc22f4519108",
+      "files": 18,
+      "frozenManifestSha256": "b3d83e4caaf955b2909c0a42ef88814fa51231142233f7e22075bfb7239a5353",
+      "targetedJavaScriptCasesPassed": 43,
+      "targetedPythonCasesPassed": 7,
+      "historicalReaderCasesPassed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "independentBindingReview": "NO BLOCKER;15 JS/Python constants and actual209-test witness match; retained M6 image/generation/lineage preserved.",
+      "independentFixtureReview": "NO BLOCKER; exact historical78c source bytes used, production reader pins and test bodies unchanged, fixed source fetch and original M6 workflow inverse retained.",
+      "requiredSourceCi": "not-yet-started",
+      "deploymentStarted": false
+    }
+  },
+  "supersededRenewalCandidate": {
     "status": "superseded-confirmed-client-gaps-before-install",
     "installed": false,
     "nativeSha": "3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9",
@@ -585,5 +650,21 @@
         "finding": "Three reads end at original source+25/30/31 minutes. A fresh summary available at34 minutes is not read at34 or60 minutes in an immutable in-memory harness."
       }
     ]
-  }
+  },
+  "previousDayChangesVerified": [
+    {
+      "dateLocal": "2026-12-13T15:29:13+07:00",
+      "nativeSha": "42ba7db03c0c2be3e508faecc1fd1ede17d2d44e",
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/42ba7db03c0c2be3e508faecc1fd1ede17d2d44e",
+      "verifiedBy": "Git commit metadata and actual diff, fetched again on14December",
+      "changes": "Grouped AWD observation, late status delivery, drivetrain dictionary and bound tail pagination; separate provider timeout from accounting."
+    },
+    {
+      "dateLocal": "2026-12-13T19:33:52+07:00",
+      "nativeSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "url": "https://github.com/jeep-jim/AvtoCena/commit/e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "verifiedBy": "Git commit metadata and actual diff, fetched again on14December",
+      "changes": "Filtered count bins bound to the actual selection and source epoch; sanctions preview pricing once per visible batch; prepared UAE seller cards."
+    }
+  ]
 }

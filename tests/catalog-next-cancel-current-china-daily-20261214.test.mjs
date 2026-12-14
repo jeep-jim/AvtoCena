@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {materializeReviewedQueueReader,REVIEWED_QUEUE_READER_SOURCE} from './helpers/reviewed-queue-reader-fixture.mjs';
 import {MARKER, OPERATION, WORKFLOW, TARGETS, RETAINED_RUNTIME, OBSERVER_PATH, OBSERVER_SHA256,
   loadCancellationReader, verifyCancelInvocation, checkedFixedRun, createFixedGithubControl,
   createPrivateSnapshots, cancelCurrentDaily, cancelDailyMain}
@@ -18,7 +19,10 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 assert.equal(sha(await fs.readFile(path.join(sourceRoot, OBSERVER_PATH))), OBSERVER_SHA256);
 const observer = await import(pathToFileURL(path.join(sourceRoot, OBSERVER_PATH)).href);
 const hasCheckout = await fs.stat(path.join(root, 'queue-state-reader')).then(s => s.isDirectory(), () => false);
-const readerRoot = hasCheckout ? path.join(root, 'queue-state-reader') : sourceRoot;
+assert.equal(REVIEWED_QUEUE_READER_SOURCE,observer.READER_SOURCE);
+const readerFixture=hasCheckout||sourceRoot!==root?null:await materializeReviewedQueueReader(root);
+if(readerFixture)after(()=>readerFixture.cleanup());
+const readerRoot = hasCheckout ? path.join(root, 'queue-state-reader') : readerFixture?.directory??sourceRoot;
 for (const [filename, hash] of Object.entries(observer.READER_PINS))
   assert.equal(sha(await fs.readFile(path.join(readerRoot, filename))), hash);
 const old = await import(pathToFileURL(path.join(readerRoot, 'scripts/catalog-next/inspect-china-daily-46291804670-state.mjs')).href);

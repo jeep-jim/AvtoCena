@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {materializeReviewedQueueReader,REVIEWED_QUEUE_READER_SOURCE} from './helpers/reviewed-queue-reader-fixture.mjs';
 import {TARGET, RELATED_RELEASE_RUN, EXPECTED_RUNTIME, READER_SOURCE, READER_PINS,
   MARKER, OPERATION, WORKFLOW, loadReviewedReader, verifyQueueInvocation,
   projectQueueState, inspectQueueState, queueStateMain}
@@ -17,10 +18,13 @@ const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const readerDirectory = path.join(packageRoot, 'queue-state-reader');
 const hasReviewedCheckout = await fs.stat(path.join(readerDirectory,
   'scripts/catalog-next/inspect-china-daily-46291804670-state.mjs')).then(info => info.isFile(), () => false);
-// Ordinary repository CI has the same unchanged reader files, while this
-// dedicated workflow supplies the complete immutable second checkout.
-const sourceRoot = process.env.QUEUE_STATE_TEST_SOURCE_ROOT
-  ?? (hasReviewedCheckout ? readerDirectory : packageRoot);
+// Ordinary CI reconstructs the immutable reader; the dedicated workflow
+// already supplies its full second checkout. Neither path repins production.
+assert.equal(REVIEWED_QUEUE_READER_SOURCE,READER_SOURCE);
+const configuredRoot=process.env.QUEUE_STATE_TEST_SOURCE_ROOT??(hasReviewedCheckout?readerDirectory:null);
+const readerFixture=configuredRoot?null:await materializeReviewedQueueReader(packageRoot);
+if(readerFixture)after(()=>readerFixture.cleanup());
+const sourceRoot=configuredRoot??readerFixture.directory;
 const sha = raw => createHash('sha256').update(raw).digest('hex');
 for (const [filename, expected] of Object.entries(READER_PINS))
   assert.equal(sha(await fs.readFile(path.join(sourceRoot, filename))), expected);
