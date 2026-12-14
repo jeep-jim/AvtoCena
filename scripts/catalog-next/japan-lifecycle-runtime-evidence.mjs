@@ -8,6 +8,8 @@ import {promisify} from 'node:util';
 const execute=promisify(execFile),here=path.dirname(fileURLToPath(import.meta.url));
 export const KNOWLEDGE_RETAINED_RUNTIME='c8781a790678f8fe0483fb57acf5b34833fcc793';
 export const KNOWLEDGE_TEST_FILES=Object.freeze([
+ "tests/japan-count-list-recovery.test.ts",
+ "tests/japan-count-mounted-recovery.test.ts",
  'tests/japan-awd-durable.test.ts',
  'tests/ajes-count-progressive.test.ts','tests/ajes-japan-only.test.ts','tests/japan-source-power.test.ts',
  'tests/ajes-catalog-failure-diagnostic.test.ts','tests/japan-drive-visible-pricing.test.ts',
@@ -35,6 +37,21 @@ const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package
  'apps/web/package.json','apps/web/tsconfig.json'].sort();
 const PRODUCERS=['japan-lifecycle-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
 const REQUIRED_CASES=[
+ "cold COUNT restores original proof without work; ordinary first triple LIST rearms it and renewal survives expiry",
+ "missing triple proof starts one real coordinator task, returns cards without a Promise, and COUNT remains local",
+ "a normal eight-read ten-card triple page rearms without treating scan exhaustion as a source failure",
+ "the new LIST option preserves continuation and non-AWD behavior and cannot be set by a public query flag",
+ "refusal, incomplete or superseded LIST evidence never initiates the recovery aggregate",
+ "a failed grouped recovery retains the native cooldown and never invents a new exact count",
+ "mounted restart recovery uses one ordinary full-query LIST and accepts the minute-34 COUNT without replacing 48 cards",
+ "initial unknown starts no LIST and a previously exact mounted selection recovers beyond minute 90",
+ "a renewed source ready at minute 22 is adopted by COUNT at minute 25 before the original proof expires",
+ "invalid, denied, refused or failed COUNT responses never authorize an ordinary LIST",
+ "two subscribers and StrictMode share a consumed recovery attempt, including unsubscribe abort and remount",
+ "query switches discard late COUNT authorization and unmount aborts the current LIST without accepting its data",
+ "a LIST denial, refusal, synchronous failure or timeout consumes its only attempt and exact zero remains eligible",
+ "recovery token storage fails closed at six selections and does not evict a consumed live-proof token",
+ "Green AWD keeps its original COUNT timing and never enters auction LIST recovery",
  "a cold restored exact summary rearms only its verified first page and never a tail or mismatched LIST",
  "the native coordinator restores plain AWD from only persisted filtered bins and rearms that same proof without a national pass",
  "a new national instance restores the exact completed count and original source date without AJ or a write",

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "recordedAt": "2026-12-14T18:11:59.988428+00:00",
+  "status": "source-prepared-not-installed",
+  "scope": "Exact Japan AWD count with full filters, including powerTo160 and hideSanctioned, through serving restart and mounted renewal",
+  "nativeSha": "b9dc51dc64dfb92e3230a2bf984d99f0b5b6301d",
+  "nativeTree": "4bc40ceab5ee522a48465668d99498ccac18db23",
+  "retainedRuntime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+  "directParent": true,
+  "sourcePaths": 25,
+  "manifestSha256": "f3f64f11a6136d70218b82b3265eff45f0301c2f339e4d90a8e8761008cf3ab1",
+  "officialNative": {
+    "report": "2026-12-15-japan-mounted-recovery-native.json",
+    "reportSha256": "4d57ace541b99e1d70661aa723be7f9f8e9da5aa1a7848db8bd2e2caff491b18",
+    "witnessSha256": "037d585ba2edc16bed64884c80f705e9f30efe6796b6cfc61450533903ee35c0",
+    "completedAt": "2026-12-14T18:10:27.056439+00:00",
+    "passed": 338,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "testFiles": 37,
+    "testInputs": 42,
+    "typecheckExitCode": 0,
+    "offlineFetchGuard": true,
+    "worktreeVerifiedBeforeAndAfter": true
+  },
+  "observedDefect": "Durable COUNT-only restoration does not carry the process-local renewal timer or visitor authority. Without another eligible LIST, an already mounted page can lose the restored number at the original expiry.",
+  "changes": [
+    "Use the existing ordinary first-page LIST to schedule only validated eligible summary renewal without an SSR promise in API JSON.",
+    "For a mounted previously exact auction AWD query, one shared LIST attempt per canonical full query and original observation date follows a valid own COUNT response; errors/refusals/mismatched responses do not authorize recovery.",
+    "Consume the attempt before sending, cap retained tokens at six, cancel on last unsubscribe and discard the LIST response body. Existing cards/cursor/scroll are untouched.",
+    "Keep the original observation date and 30-minute expiry. Add one cache-only read at minute15 while retaining minute25 to adopt ready evidence before expiry. Green timing is unchanged."
+  ],
+  "evidenceScope": [
+    "Actual route/reader/coordinator and controlled native observation/renewal tests, including ordinary scan-limited ten-card pages.",
+    "Real count component/helper with controlled React effect scheduling and HTTP/time: new source ready22 adopted25; late34/95; exactzero; queryswitch/StrictMode/refusal/cancellation.",
+    "No production restart was performed for these tests and no final installed-runtime or live expiry acceptance is yet claimed."
+  ],
+  "deployment": {
+    "requiredSourceCi": "pending-new-source",
+    "releaseRun": null,
+    "accepted": false,
+    "publicRuntimeVerified": false,
+    "sameTabOriginalExpiryPassed": false,
+    "ordinaryReloadPassed": false
+  },
+  "preserved": [
+    "original source times and exact query/epoch binding",
+    "real visitor authority, refusal and native quota/cooldown controls",
+    "COUNT source-free behavior for AWD",
+    "loaded cards and pagination state",
+    "Green and neighboring market/runtime acceptance",
+    "M6 retained image and rollback predicates",
+    "all existing controller, native, build, warm and public acceptance gates"
+  ]
+}

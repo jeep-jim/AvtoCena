@@ -47,7 +47,7 @@ export function japanNationalBindingReady(){
     &&same(rows.filter(row=>Object.hasOwn(initial.JAPAN_NATIONAL_PRICING_ORIGINALS,row.path)).map(row=>row.path),
       [])
     &&same(JAPAN_NATIONAL_PRICING_FILES,[...new Set([...retained.pricingToServingFiles,...JAPAN_NATIONAL_CODE_PATHS])].sort())
-    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-observation.ts","apps/web/lib/catalog/japan-awd-persistence.ts","apps/web/lib/catalog/japan-awd-renewal.ts","apps/web/lib/catalog/japan-awd-summary.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-catalog-progressive.test.ts","tests/ajes-count-progressive.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-japan-only.test.ts","tests/ajes-source-count.test.ts","tests/japan-awd-durable.test.ts","tests/japan-awd-renewal.test.ts","tests/japan-count-lifecycle.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-sanctions-visible-pricing.test.ts","tests/japan-source-power.test.ts"])
+    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/app/(public)/api/catalog/search/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-observation.ts","apps/web/lib/catalog/japan-awd-persistence.ts","apps/web/lib/catalog/japan-awd-renewal.ts","apps/web/lib/catalog/japan-awd-summary.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-catalog-progressive.test.ts","tests/ajes-count-progressive.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-japan-only.test.ts","tests/ajes-source-count.test.ts","tests/japan-awd-durable.test.ts","tests/japan-awd-renewal.test.ts","tests/japan-count-lifecycle.test.ts","tests/japan-count-list-recovery.test.ts","tests/japan-count-mounted-recovery.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-sanctions-visible-pricing.test.ts","tests/japan-source-power.test.ts"])
     &&sameRecord(JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,Object.fromEntries(Object.entries(initial.JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES)
       .map(([file,before])=>[file,rows.find(row=>row.path===file)?.afterSha256??before])))
     &&digest(JAPAN_NATIONAL_PRICING_DIFF);
@@ -153,10 +153,10 @@ export function japanNationalKnowledgeWitnessPassed(value,plan){
     &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
     &&value.reviewedManifestSha256===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
     &&value.passed===true&&digest(value.reportSha256)
-    &&Number.isSafeInteger(value.cases)&&value.cases===310
+    &&Number.isSafeInteger(value.cases)&&value.cases===338
     &&sameRecord(value.sourceHashes,Object.fromEntries(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])))
-    &&Array.isArray(value.testFiles)&&value.testFiles.length===35&&new Set(value.testFiles).size===35
-    &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===40
+    &&Array.isArray(value.testFiles)&&value.testFiles.length===37&&new Set(value.testFiles).size===37
+    &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===42
     &&Object.values(value.testInputHashes).every(digest)&&value.testFiles.every(file=>Object.hasOwn(value.testInputHashes,file))
     &&object(value.producerHashes)&&Object.keys(value.producerHashes).sort().join(',')==='scripts/catalog-next/japan-lifecycle-runtime-evidence.mjs,scripts/catalog-next/knowledge-test-reporter.mjs'
     &&Object.values(value.producerHashes).every(digest);
