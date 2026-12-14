@@ -37,6 +37,17 @@ const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package
  'apps/web/package.json','apps/web/tsconfig.json'].sort();
 const PRODUCERS=['japan-lifecycle-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
 const REQUIRED_CASES=[
+ "a mounted exact selection renews before expiry when the serving process restarts after its first LIST attempt",
+ "serving-instance recovery never repeats a consumed instance and bounds the history for one original observation",
+ "a consumed headerless attempt binds its first known instance without replaying the ordinary LIST",
+ "missing or malformed instance hints preserve the legacy cadence and cannot create another LIST",
+ "an instance header on a denied mismatched or refused COUNT never authorizes recovery or fast polling",
+ "instance hints do not expand Green FWD unfiltered or unsupported selections into automatic LIST recovery",
+ "clean COUNT exposes one opaque serving-instance hint while restoring the original proof and source-free policy",
+ "derived renewal reads share their own request without joining an ordinary supplier-backed COUNT",
+ "each exact non-AWD power and sanctions selection rearms after a cold COUNT restore and survives its original expiry",
+ "derived-only renewal COUNT preserves the canonical selection and cannot reach the non-AWD scalar fallback",
+ "mounted non-AWD power and sanctions selections recover a cold server after original expiry without replacing loaded cards",
  "cold COUNT restores original proof without work; ordinary first triple LIST rearms it and renewal survives expiry",
  "missing triple proof starts one real coordinator task, returns cards without a Promise, and COUNT remains local",
  "a normal eight-read ten-card triple page rearms without treating scan exhaustion as a source failure",

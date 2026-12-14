@@ -3,9 +3,9 @@
   "market": "china",
   "minimumYear": 2014,
   "retainedRuntime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
-  "runtimeSha": "b9dc51dc64dfb92e3230a2bf984d99f0b5b6301d",
-  "runtimeTree": "4bc40ceab5ee522a48465668d99498ccac18db23",
-  "runtimeDiffSha256": "b77e3ff7725ccd3b869383f12f08093a20bb0321b00ed737444ca133b91276c5",
+  "runtimeSha": "d473c3d1037ed4607bff533a5102596ba202f5ab",
+  "runtimeTree": "c24cf171d3ba5830ec75793c284a57593739d9f1",
+  "runtimeDiffSha256": "0bc829c3e33525f03430a627448892bb65b584d11fddbecfa7d655d46cc3b7e0",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/components/catalog/AjesCatalog.tsx",
@@ -47,7 +47,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "689efadfc6ec9740296e01bbffc631de57901d848e2ff151e0ee6efacdf4a364",
+  "pricingToServingDiffSha256": "09a70d27699ab1ea6e3fbccba836c7ab137af9f399cdf4476896e1b3844507f7",
   "pricingToServingFiles": [
     ".dockerignore",
     ".github/workflows/ci.yml",

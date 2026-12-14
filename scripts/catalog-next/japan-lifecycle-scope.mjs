@@ -153,7 +153,7 @@ export function japanNationalKnowledgeWitnessPassed(value,plan){
     &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
     &&value.reviewedManifestSha256===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
     &&value.passed===true&&digest(value.reportSha256)
-    &&Number.isSafeInteger(value.cases)&&value.cases===338
+    &&Number.isSafeInteger(value.cases)&&value.cases===377
     &&sameRecord(value.sourceHashes,Object.fromEntries(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])))
     &&Array.isArray(value.testFiles)&&value.testFiles.length===37&&new Set(value.testFiles).size===37
     &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===42

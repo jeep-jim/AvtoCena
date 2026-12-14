@@ -31,7 +31,7 @@ const witness=successor.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
 test('the exact lifecycle successor binds its actual renewal witness and preserves the accepted c878 profile',()=>{
  assert.ok(successor.japanNationalBindingReady());assert.ok(successor.japanNationalReleaseBindingReady());
  assert.ok(successor.isJapanNationalProfile(plan));assert.ok(retained.isJapanNationalProfile(prior));
- assert.equal(plan.runtimeSha,'b9dc51dc64dfb92e3230a2bf984d99f0b5b6301d');
+ assert.equal(plan.runtimeSha,'d473c3d1037ed4607bff533a5102596ba202f5ab');
  assert.equal(plan.retainedRuntime,'c8781a790678f8fe0483fb57acf5b34833fcc793');
  assert.equal(plan.runtimeFiles.length,25);assert.equal(retained.isJapanNationalProfile(plan),false);
  assert.equal(successor.isJapanNationalProfile(prior),false);
@@ -40,8 +40,8 @@ test('the exact lifecycle successor binds its actual renewal witness and preserv
  assert.equal(prior.acceptancePolicy,'japan-functional-observed-timing-v1');
  assert.ok(retained.japanNationalKnowledgeWitnessPassed(retained.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,prior));
  assert.ok(successor.japanNationalKnowledgeWitnessPassed(witness,plan));
- assert.equal(witness.cases,338);assert.equal(witness.testFiles.length,37);assert.equal(Object.keys(witness.testInputHashes).length,42);
- assert.equal(witness.reportSha256,'4d57ace541b99e1d70661aa723be7f9f8e9da5aa1a7848db8bd2e2caff491b18');
+ assert.equal(witness.cases,377);assert.equal(witness.testFiles.length,37);assert.equal(Object.keys(witness.testInputHashes).length,42);
+ assert.equal(witness.reportSha256,'50923eec59c271e06012172628accab0aed8654b8b4cc65970936453a5c6aa8c');
  assert.ok(witness.testFiles.includes('tests/japan-awd-renewal.test.ts'));
   assert.ok(witness.testFiles.includes('tests/japan-awd-durable.test.ts'));
   for(const file of successor.JAPAN_NATIONAL_CODE_PATHS.filter(file=>file.startsWith('tests/')&&file.endsWith('.test.ts')))
