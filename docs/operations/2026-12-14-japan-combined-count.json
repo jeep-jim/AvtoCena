@@ -1,8 +1,8 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "required-ci-passed-m5-queued-not-installed",
-  "checkedAt": "2026-12-14T06:07:00Z",
+  "status": "installation-running-not-installed",
+  "checkedAt": "2026-12-14T07:24:00Z",
   "checkedAtPrecision": "minute",
   "query": {
     "market": "japan",
@@ -48,7 +48,7 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Wait for M5 to leave the shared China publication queue, then replace its pending checkpoint with the actual release outcome, exact combined-filter count, both viewports, continuation and final live health",
+  "next": "Observe the running M5 installation through its normal lease/CAS/reconciliation gates, then record its actual release outcome, exact combined-filter count, both viewports, continuation and final live health",
   "installed": false,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -138,13 +138,22 @@
       "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
       "markerSha": "822e0e363d44095732f688a6763b15ae40ff01d0",
       "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
-      "status": "pending",
-      "pendingSinceApproximate": "2026-12-14T05:13:00Z",
-      "waitingBehind": {
-        "runId": 49215335746,
-        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49215335746",
-        "workflow": "China daily",
-        "stepNumber": 8
+      "status": "in_progress",
+      "jobId": 151467290158,
+      "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217714903/job/151467290158",
+      "jobStartedAtApproximate": "2026-12-14T07:24:00Z",
+      "queueHistory": {
+        "pendingSinceApproximate": "2026-12-14T05:13:00Z",
+        "waitingBehind": {
+          "runId": 49215335746,
+          "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49215335746",
+          "workflow": "China daily",
+          "stepNumber": 8
+        },
+        "dailyConclusion": "cancelled",
+        "cancellationReport": "2026-12-14-japan-queue-cancellation.json",
+        "dailyJobCompletedAt": "2026-12-14T07:24:13Z",
+        "dailyStepCompletedAt": "2026-12-14T07:24:08Z"
       }
     }
   ],
@@ -221,5 +230,21 @@
     "mandatoryExactCountAndDomAndPagination": true,
     "focusedChecksPassed": 62,
     "rootCauseFixedClaimed": false
+  },
+  "queueCancellation": {
+    "runId": 49234712406,
+    "jobId": 151466701957,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49234712406",
+    "report": "2026-12-14-japan-queue-cancellation.json",
+    "postStateObservedAt": "2026-12-14T07:24:20.077Z",
+    "atomicSnapshot": false,
+    "dailyCancelAccepted": true,
+    "dailyConclusion": "cancelled",
+    "publicationResolved": true,
+    "acceptedIntentUnchanged": true,
+    "runtimeExpected": true,
+    "leaseWasHeldAtObservation": true,
+    "leaseExpiresAtObserved": "2026-12-14T07:38:13.623Z",
+    "currentLeaseStatusClaimed": false
   }
 }
