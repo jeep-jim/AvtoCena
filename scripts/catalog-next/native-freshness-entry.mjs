@@ -2,12 +2,15 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createNativeFreshnessReader,NATIVE_MARKETS} from './native-freshness-readonly.mjs';
 import {NATIVE_HEALTH_WORKFLOWS,assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary} from './native-freshness.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const HEALTH_REPORT='catalog-next-native-freshness-report.json';
 export const HEALTH_SCHEDULE='13 * * * *';
+export const HEALTH_MARKER='.github/market-runs/catalog-next-native-freshness.json';
+export const HEALTH_OPERATION='observe-native-market-freshness-v1';
 const REPOSITORY='jeep-jim/AvtoCena',API='https://api.github.com/repos/'+REPOSITORY;
 const need=(value,code)=>{if(!value)throw Error('native_freshness_'+code);};
 const revision=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
@@ -91,17 +94,28 @@ export async function observeNativeFreshness({identity,reader,readWorkflow,polic
   return nativeFreshnessReport(results,{checkedAt:new Date(clock()).toISOString(),...identity,transport:reader.stats()});
 }
 
-async function invocation(){
-  const event=JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH,'utf8'));
+export async function verifyNativeFreshnessCheckout({root=ROOT,environment=process.env,event}={}){
+  event??=JSON.parse(await fs.readFile(environment.GITHUB_EVENT_PATH,'utf8'));
   const git=args=>execFileSync('/usr/bin/git',['--no-optional-locks','-c','core.fsmonitor=false',...args],
-    {cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:65536});
+    {cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:65536});
   const headSha=git(['rev-parse','HEAD']).trim();git(['diff','--quiet','--no-ext-diff','--no-textconv','HEAD','--']);
-  return verifyNativeFreshnessInvocation({event,headSha});
+  const identity=verifyNativeFreshnessInvocation({environment,event,headSha});
+  if(environment.GITHUB_EVENT_NAME==='push'){
+    // A marker changed alongside code still selects the strict marker path.
+    // An old, unchanged marker must not prevent ordinary observer code pushes.
+    const header=git(['--no-replace-objects','cat-file','commit',headSha]).split('\n\n',1)[0];
+    const parents=header.split('\n').filter(line=>line.startsWith('parent ')).map(line=>line.slice(7));
+    need(parents.length>0,'push_parent');
+    const markerChanged=parents.some(parent=>git(['diff','--no-ext-diff','--no-textconv','--no-renames','--name-only','-z',
+      parent,headSha,'--',HEALTH_MARKER])!=='');
+    if(markerChanged)verifyReadonlyInvocation({root,env:environment,markerPath:HEALTH_MARKER,operation:HEALTH_OPERATION});
+  }
+  return identity;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{
     need(process.argv.length===3&&['--verify','--observe'].includes(process.argv[2]),'arguments');
-    const identity=await invocation();
+    const identity=await verifyNativeFreshnessCheckout();
     if(process.argv[2]==='--verify')process.stdout.write(JSON.stringify({verified:true,...identity,readOnly:true})+'\n');
     else{
       const [policy,georgia]=await Promise.all(['data/catalog/refresh-policy-v1.json','.github/operations/catalog-next/georgia-preparation-plan.json']

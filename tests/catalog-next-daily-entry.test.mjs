@@ -49,7 +49,9 @@ test('actual daily invocation accepts only the bound main workflow, real dispatc
     event: {schedule: '0 14 * * *'}}), /dirty checkout/);
 });
 
-test('real push event must be the exact daily marker-only commit on its approved parent', async t => {
+for (const operation of ['refresh-china-generation', 'catch-up-china-generation'])
+test('real push event must be the exact daily marker-only commit on its approved parent'
+  + (operation === 'catch-up-china-generation' ? ' for catch-up' : ''), async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-daily-marker-'));
   t.after(() => fs.rm(directory, {recursive: true, force: true}));
   const repository = path.join(directory, 'repo'), eventPath = path.join(directory, 'event.json');
@@ -60,13 +62,14 @@ test('real push event must be the exact daily marker-only commit on its approved
   run(['add', '.']); run(['commit', '-m', 'reviewed fixture controller']);
   const approved = run(['rev-parse', 'HEAD']), markerPath = '.github/market-runs/catalog-next-china-daily.json';
   await fs.mkdir(path.dirname(path.join(repository, markerPath)), {recursive: true});
-  await fs.writeFile(path.join(repository, markerPath), JSON.stringify({version: 1, operation: 'refresh-china-generation', approvedSourceSha: approved}));
+  await fs.writeFile(path.join(repository, markerPath), JSON.stringify({version: 1, operation, approvedSourceSha: approved}));
   run(['add', markerPath]); run(['commit', '-m', 'approved fixture daily marker']);
   const head = run(['rev-parse', 'HEAD']), event = {before: approved, after: head, ref: 'refs/heads/main', created: false, deleted: false, forced: false};
   await fs.writeFile(eventPath, JSON.stringify(event));
   const environment = {...env('push'), GITHUB_SHA: head, GITHUB_EVENT_PATH: eventPath};
   const result = await verifyChinaDailyInvocation({root: repository, environment});
-  assert.deepEqual(result, {version: 1, event: 'push', sourceSha: head, approvedSourceSha: approved, markerPath});
+  assert.deepEqual(result, {version: 1, event: 'push', sourceSha: head, approvedSourceSha: approved, markerPath,
+    ...(operation === 'catch-up-china-generation' ? {onlyIfDue: true} : {})});
   for (const change of [{forced: true}, {before: sha}, {after: approved}]) {
     await fs.writeFile(eventPath, JSON.stringify({...event, ...change}));
     await assert.rejects(verifyChinaDailyInvocation({root: repository, environment}), /readonly_invocation_push_transition/);
@@ -77,6 +80,12 @@ test('real push event must be the exact daily marker-only commit on its approved
   run(['add', '.']); run(['commit', '--amend', '--no-edit']);
   const changedHead = run(['rev-parse', 'HEAD']); await fs.writeFile(eventPath, JSON.stringify({...event, after: changedHead}));
   await assert.rejects(verifyChinaDailyInvocation({root: repository, environment: {...environment, GITHUB_SHA: changedHead}}), /marker_only_diff/);
+});
+
+test('the daily marker cannot choose an arbitrary operation or supply its own due policy', async () => {
+  for (const operation of ['arbitrary-operation', 'schedule', null, {onlyIfDue: true}])
+    await assert.rejects(verifyChinaDailyInvocation({environment: env('push'), git: args => args[0] === 'show'
+      ? JSON.stringify({version: 1, operation, approvedSourceSha: sha}) : git(args)}), /china_daily_entry_operation/);
 });
 
 test('cleanup deadline comes from the exact real job start and metadata errors do not invent a clock', async () => {
@@ -746,7 +755,7 @@ test('production entry binds accepted state, passes pricing root to preparation 
       return {completed: true, market: 'china', status: 'no_previous_rollback'}; },
     runCycle: async input => { called.push('cycle'); assert.equal(input.runtimeRoot, f.runtimes.pricingRoot);
       assert.equal(input.plan.runtimeSha, f.pricingPlan.runtimeSha); assert.equal(input.invocation.sourceSha, sha);
-      assert.equal(input.trigger, 'manual'); assert.equal(input.storage, storage);
+      assert.equal(input.trigger, 'manual'); assert.equal(input.onlyIfDue, false); assert.equal(input.storage, storage);
       input.onProgress({phase: 'test_progress', sourceRows: 123, secret: 'private_supplier_token', sourceRecord: {private: true}});
       await input.resumeCleanup({readState: async () => {}, assertAuthority: async () => {}});
       assert.deepEqual(await input.retirePreviousHost(hostArgs), {completed: true, retiredContainers: 0, filesDeleted: 0, freedBytes: 0});
@@ -774,6 +783,44 @@ test('production entry binds accepted state, passes pricing root to preparation 
   await assert.rejects(runChinaDailyEntry({root: f.control, environment: {...env('schedule'), RUNNER_TEMP: f.temporary,
     JSON_STORAGE_DRIVER: 'object'}, capabilities}), /accepted_source_required/);
   assert.deepEqual(called, [], 'no bootstrap, preparation, release or GC without accepted state');
+});
+
+test('the catch-up entry preserves its push event and checks the newer accepted source in the actual leased cycle', async t => {
+  const f = await fixture(t), initial = accepted(f, {generation: 102,
+    sourceObservedAt: '2026-11-24T14:05:00.000Z', acceptedAt: '2026-11-24T14:10:00.000Z'});
+  const fresh = {...accepted(f, {generation: 103,
+    sourceObservedAt: '2026-11-25T14:05:00.000Z', acceptedAt: '2026-11-25T14:10:00.000Z'}), etag: '"fresh-accepted"'};
+  const invocation = Object.freeze({version: 1, event: 'push', sourceSha: sha, approvedSourceSha: 'b'.repeat(40),
+    markerPath: '.github/market-runs/catalog-next-china-daily.json', onlyIfDue: true});
+  const objects = new Map([['accepted', initial]]), writes = [];
+  const empty = () => ({found: false, etag: null, sha256: null, value: null});
+  const storage = {assertPrivateBucket: async () => ({verified: true}),
+    read: async name => structuredClone(objects.get(name) ?? empty()),
+    compareAndSwap: async (name, previous, value) => {
+      assert.equal(name, 'lease', 'a fresh catch-up must not reserve or replace accepted data');
+      const prior = objects.get(name) ?? empty(); assert.equal(prior.etag, previous.etag); assert.equal(prior.found, previous.found);
+      writes.push(name); objects.set(name, {found: true, etag: '"lease-' + writes.length + '"',
+        sha256: hash(JSON.stringify(ordered(value))), value: structuredClone(value)});
+    }};
+  const never = () => assert.fail('a source refreshed before lease acquisition must not reach preparation or a host action');
+  const result = await runChinaDailyEntry({root: f.control, environment: {...env('push'), RUNNER_TEMP: f.temporary, JSON_STORAGE_DRIVER: 'object'},
+    capabilities: {verifyInvocation: async () => invocation, verifyBaselines: () => {}, createStorage: () => storage,
+      runtimeGit: () => args => args[0] === 'diff' ? '' : args[1] === 'HEAD' ? f.pricingPlan.runtimeSha : f.pricingPlan.runtimeTree,
+      verifyCompatibility: async () => ({}), readDeadline: async () => null,
+      createRelease: () => ({stageRelease: never, recoverRelease: never, retireHost: never, retireTerminalAppImage: never}),
+      collectRetired: async () => ({completed: true, market: 'china', status: 'no_pending'}),
+      runCycle: input => {
+        assert.equal(input.invocation, invocation); assert.equal(input.invocation.event, 'push');
+        assert.equal(input.trigger, 'manual'); assert.equal(input.onlyIfDue, true);
+        // The ordinary daily finished after this entry's early read. Only the
+        // real controller's post-acquisition state determines whether to collect.
+        objects.set('accepted', fresh);
+        return runChinaDailyCycle({...input, now: () => '2026-11-25T14:11:00.000Z', scheduleHeartbeat: () => () => {}, prepare: never});
+      }}});
+  assert.equal(result.status, 'not_due'); assert.equal(result.onlyIfDue, true); assert.equal(result.sourcePrepared, false);
+  assert.equal(result.published, false); assert.equal(result.leaseReleased, true);
+  assert.equal(result.acceptedGenerationId, fresh.value.current.generationId);
+  assert.deepEqual(await storage.read('accepted'), fresh); assert.deepEqual(writes, ['lease', 'lease']);
 });
 
 test('the daily entry enables only existing bounded native state GET retries before entering its cycle', async t => {

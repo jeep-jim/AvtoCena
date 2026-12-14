@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
 import {createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
 import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
-import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,HEALTH_SCHEDULE} from '../scripts/catalog-next/native-freshness-entry.mjs';
+import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
+  HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
 import {DETAIL_REFRESH} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
 import {PARSER_GENERATION_FILES} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
@@ -273,16 +278,86 @@ test('workflow_run accepts current native market completion and rejects a differ
   assert.throws(()=>verifyNativeFreshnessInvocation({environment:env,event:{workflow_run:{...event.workflow_run,path:'.github/workflows/catalog-refresh-uae.yml'}},headSha:SHA}));
   assert.throws(()=>verifyNativeFreshnessInvocation({environment:env,event:{workflow_run:{...event.workflow_run,head_repository:{id:1}}},headSha:SHA}));
   assert.equal(verifyNativeFreshnessInvocation({environment:{...env,GITHUB_EVENT_NAME:'schedule'},event:{schedule:HEALTH_SCHEDULE},headSha:SHA}).controllerSha,SHA);
+  assert.equal(verifyNativeFreshnessInvocation({environment:{...env,GITHUB_EVENT_NAME:'workflow_dispatch'},event:{},headSha:SHA}).controllerSha,SHA);
   const push={after:SHA,ref:'refs/heads/main',deleted:false,forced:false,repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}};
   const pushEnv={...env,GITHUB_EVENT_NAME:'push'};
   assert.equal(verifyNativeFreshnessInvocation({environment:pushEnv,event:push,headSha:SHA}).controllerSha,SHA);
   for(const changes of [{forced:true},{deleted:true},{after:'b'.repeat(40)},{repository:{id:1,full_name:'other/repository'}}])
     assert.throws(()=>verifyNativeFreshnessInvocation({environment:pushEnv,event:{...push,...changes},headSha:SHA}));
 });
+async function markerFixture(run,{existing=false}={}){
+  const directory=await fs.mkdtemp(path.join(os.tmpdir(),'native-freshness-marker-'));
+  const root=path.join(directory,'repo'),eventPath=path.join(directory,'event.json');
+  const git=args=>execFileSync('git',['-c','user.name=Observer test','-c','user.email=observer@example.invalid',...args],
+    {cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  try{
+    await fs.mkdir(path.join(root,'.github/market-runs'),{recursive:true});
+    await fs.mkdir(path.join(root,'scripts/catalog-next'),{recursive:true});
+    await fs.writeFile(path.join(root,'scripts/catalog-next/native-freshness-entry.mjs'),'// approved observer\n');
+    if(existing)await fs.writeFile(path.join(root,HEALTH_MARKER),JSON.stringify({version:1,operation:HEALTH_OPERATION,approvedSourceSha:SHA}));
+    git(['init','-q','--initial-branch=main']);
+    const commit=()=>{git(['add','--all']);git(['commit','-qm','synthetic observer invocation']);return git(['rev-parse','HEAD']);};
+    const approved=commit(),environment={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',
+      GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-native-freshness.yml@refs/heads/main',
+      GITHUB_JOB:'observe',GITHUB_EVENT_NAME:'push',GITHUB_RUN_ID:'111',GITHUB_RUN_ATTEMPT:'1',GITHUB_EVENT_PATH:eventPath};
+    const push=async({marker={version:1,operation:HEALTH_OPERATION,approvedSourceSha:approved},extra=false}={})=>{
+      await fs.writeFile(path.join(root,HEALTH_MARKER),typeof marker==='string'?marker:JSON.stringify(marker));
+      if(extra)await fs.appendFile(path.join(root,'scripts/catalog-next/native-freshness-entry.mjs'),'// bundled change\n');
+      const after=commit();environment.GITHUB_SHA=after;
+      const event={before:approved,after,ref:'refs/heads/main',created:false,deleted:false,forced:false,
+        repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}};
+      await fs.writeFile(eventPath,JSON.stringify(event));return event;
+    };
+    const verify=()=>verifyNativeFreshnessCheckout({root,environment});
+    await run({directory,root,git,approved,environment,push,verify,commit,eventPath});
+  }finally{await fs.rm(directory,{recursive:true,force:true});}
+}
+test('a real A or M observer marker verifies its exact parent without changing the checkout or granting writes',async()=>{
+  for(const existing of [false,true])await markerFixture(async({directory,root,push,verify,environment,git})=>{
+    await push();const before=git(['status','--porcelain']);
+    assert.deepEqual(await verify(),{controllerSha:environment.GITHUB_SHA,runId:'111'});
+    assert.equal(git(['status','--porcelain']),before);
+    const shallow=path.join(directory,'shallow');
+    git(['clone','--quiet','--depth=2',pathToFileURL(root).href,shallow]);
+    assert.equal((await verifyNativeFreshnessCheckout({root:shallow,environment})).controllerSha,environment.GITHUB_SHA);
+  },{existing});
+});
+test('bad marker data, a wrong parent and marker plus observer code all fail through the actual shared verifier',async t=>{
+  for(const mode of ['json','operation','field','parent','multipath'])await t.test(mode,()=>markerFixture(async({approved,push,verify})=>{
+    const marker={version:1,operation:HEALTH_OPERATION,approvedSourceSha:approved};
+    if(mode==='operation')marker.operation='another-operation';
+    if(mode==='field')marker.extra=true;
+    if(mode==='parent')marker.approvedSourceSha='b'.repeat(40);
+    await push({marker:mode==='json'?'{':marker,extra:mode==='multipath'});
+    await assert.rejects(verify(),mode==='parent'?/readonly_invocation_approved_parent/
+      :mode==='multipath'?/readonly_invocation_marker_only_diff/:/readonly_invocation_marker_(?:json|contract)/);
+  }));
+});
+test('observer marker replay, a bundled pre-push controller and a later stale marker are rejected',async()=>markerFixture(async({push,verify,environment,approved,eventPath,root,commit})=>{
+  const event=await push();environment.GITHUB_RUN_ATTEMPT='2';
+  await assert.rejects(verify(),/readonly_invocation_ref_or_attempt/);environment.GITHUB_RUN_ATTEMPT='1';
+  await fs.writeFile(eventPath,JSON.stringify({...event,before:'b'.repeat(40)}));
+  await assert.rejects(verify(),/readonly_invocation_push_transition/);
+  await fs.appendFile(path.join(root,HEALTH_MARKER),'\n');environment.GITHUB_SHA=commit();
+  await fs.writeFile(eventPath,JSON.stringify({...event,before:event.after,after:environment.GITHUB_SHA}));
+  await assert.rejects(verify(),/readonly_invocation_approved_parent/);
+  assert.notEqual(environment.GITHUB_SHA,approved);
+}));
+test('an unchanged old marker preserves an ordinary trusted observer code push and all existing event guards',async()=>markerFixture(async({push,verify,environment,root,commit,eventPath})=>{
+  const first=await push();await verify();
+  await fs.appendFile(path.join(root,'scripts/catalog-next/native-freshness-entry.mjs'),'// reviewed observer change\n');
+  await fs.writeFile(path.join(root,'other-market-controller.txt'),'independently reviewed bundled source\n');
+  environment.GITHUB_SHA=commit();const event={...first,before:first.after,after:environment.GITHUB_SHA};
+  await fs.writeFile(eventPath,JSON.stringify(event));assert.equal((await verify()).controllerSha,environment.GITHUB_SHA);
+  for(const changes of [{forced:true},{deleted:true},{after:'b'.repeat(40)},{repository:{id:1,full_name:'other/repository'}}]){
+    await fs.writeFile(eventPath,JSON.stringify({...event,...changes}));await assert.rejects(verify(),/native_freshness_push_event/);
+  }
+}));
 test('observer workflow has its own lane and no release, host, provider or Actions write capability',async()=>{
   const workflow=await fs.readFile(new URL('../.github/workflows/catalog-next-native-freshness.yml',import.meta.url),'utf8');
   assert.match(workflow,/actions: read/);assert.match(workflow,/group: catalog-next-native-freshness-observer/);
   assert.doesNotMatch(workflow,/SSH|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
+  assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
 });

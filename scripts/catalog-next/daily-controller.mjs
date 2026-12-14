@@ -74,14 +74,14 @@ function preparedReference(prepared, owner, previous, plan) {
  * returns {kind:'accepted'|'rolled_back',evidence} or null while unresolved.
  * No receipt implementation is supplied or fabricated here. */
 export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, runnerTemp, prepareReportPath,
-  trigger = 'schedule', nonce = randomBytes(16).toString('hex'), storage,
+  trigger = 'schedule', onlyIfDue = false, nonce = randomBytes(16).toString('hex'), storage,
   prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
   now = () => new Date().toISOString(), scheduleHeartbeat = defaultHeartbeat,
   leaseMs = 15 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
   need(invocation?.version === 1 && REVISION.test(invocation.sourceSha ?? '') && owner?.revision === invocation.sourceSha, 'invocation');
   chinaGenerationRoot(owner);
   need(plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014 && REVISION.test(plan.runtimeSha ?? ''), 'plan');
-  need(['schedule', 'manual'].includes(trigger) && /^[a-f0-9]{32}$/.test(nonce)
+  need(['schedule', 'manual'].includes(trigger) && typeof onlyIfDue === 'boolean' && /^[a-f0-9]{32}$/.test(nonce)
     && [prepare, stageRelease, recoverRelease, now, scheduleHeartbeat, onProgress].every(value => typeof value === 'function'), 'capabilities');
   need((afterAccepted === undefined || typeof afterAccepted === 'function')
     && (resumeCleanup === undefined || typeof resumeCleanup === 'function')
@@ -92,7 +92,8 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
   need(typeof storage.assertPrivateBucket === 'function' && (await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const state = createChinaState({storage, now});
   const report = {version: 1, kind: 'china-daily-cycle-v1', market: 'china', completed: false, published: false,
-    status: 'starting', recovered: false, sourcePrepared: false, applicationBuilds: 0, encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0};
+    status: 'starting', recovered: false, sourcePrepared: false, applicationBuilds: 0, encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0,
+    ...(onlyIfDue ? {onlyIfDue: true} : {})};
   let lease, expected, staged, closed = false, closeConfirmed = false, stopHeartbeat, authorityFailure,
     heartbeatPending = false, queue = Promise.resolve();
   const retentionAttempted = new Set();
@@ -287,7 +288,9 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     validateChinaGenerationReference(current, {requireAccepted: true});
     need(chinaPreparationReferenceCompatible(current,plan),'pricing_runtime_changed');
     await resumeRetention();
-    if (trigger === 'schedule' && !chinaDailyIsDue(current, at())) {
+    // A queued catch-up checks the current source after this run acquired its
+    // lease and reconciled publication. Its actual invocation stays manual.
+    if ((trigger === 'schedule' || onlyIfDue) && !chinaDailyIsDue(current, at())) {
       const remembered = report.retentionResume;
       // A fresh source can still have retired generations pending from an
       // earlier accepted publication. Resume that exact queue once, only after

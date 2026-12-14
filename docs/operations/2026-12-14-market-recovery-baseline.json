@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "kind": "native-market-freshness-v1",
+  "checkedAt": "2026-12-14T15:00:23.256Z",
+  "controllerSha": "663d7ef8598443230c0494fa494137a5f61a2356",
+  "runId": "49315780181",
+  "ok": false,
+  "failures": [
+    "china",
+    "korea",
+    "uae",
+    "europe",
+    "green",
+    "georgia",
+    "japan"
+  ],
+  "unknowns": [
+    "georgia"
+  ],
+  "markets": [
+    {
+      "market": "china",
+      "status": "overdue",
+      "reason": "accepted_source_exceeds_native_window",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-china-daily.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T14:02:31Z",
+        "latestRun": {
+          "id": "49303928130",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "event": "schedule",
+          "headSha": "c6955072178826fa693411885dfca7fb075beda8",
+          "createdAt": "2026-12-14T14:02:31Z",
+          "startedAt": "2026-12-14T14:02:31Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_china_49021016155_1",
+        "manifestSha256": "1ea683292811be1a1919cd42729d945886a1337fffdf4990b7216b741ae8b935",
+        "sourceObservedAt": "2026-12-12T21:38:05.153Z",
+        "acceptedAt": "2026-12-14T11:50:04.634145Z",
+        "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793"
+      },
+      "source": {
+        "due": true,
+        "dueAt": "2026-12-13T14:00:00.000Z",
+        "ageMs": 148933862,
+        "overdueMs": 90019015
+      },
+      "publication": {
+        "intentStatus": "committed",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T12:02:40.902Z",
+        "leaseExpired": null
+      }
+    },
+    {
+      "market": "korea",
+      "status": "schedule_missing",
+      "reason": "two_trigger_intervals_missing",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-korea-cycle.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T01:54:16Z",
+        "latestRun": {
+          "id": "49304638913",
+          "status": "completed",
+          "conclusion": "skipped",
+          "event": "workflow_run",
+          "headSha": "56666430581605dc72c57eb1a119667cbfcdae60",
+          "createdAt": "2026-12-14T14:06:04Z",
+          "startedAt": "2026-12-14T14:06:04Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_korea_49194771700_1",
+        "manifestSha256": "7339852d6bc39b8f18d1a6f284dd0e20168db0f8689bdf81f83ca72a9f791ae7",
+        "sourceObservedAt": "2026-12-14T03:07:32.440Z",
+        "acceptedAt": "2026-12-14T11:57:18.033Z",
+        "runtimeSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
+      },
+      "source": {
+        "due": false,
+        "reason": "not_due",
+        "dueAt": "2026-12-16T03:07:32.440Z",
+        "ageMs": 42766288,
+        "overdueMs": 0
+      },
+      "publication": {
+        "intentStatus": "committed",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T14:53:55.873Z",
+        "leaseExpired": null
+      }
+    },
+    {
+      "market": "uae",
+      "status": "schedule_missing",
+      "reason": "two_trigger_intervals_missing",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-uae-cycle.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T05:49:58Z",
+        "latestRun": {
+          "id": "49304638790",
+          "status": "completed",
+          "conclusion": "skipped",
+          "event": "workflow_run",
+          "headSha": "56666430581605dc72c57eb1a119667cbfcdae60",
+          "createdAt": "2026-12-14T14:06:04Z",
+          "startedAt": "2026-12-14T14:06:04Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_uae_49016929443_1",
+        "manifestSha256": "30c83666fc7a569185eb129f454ca3515cc30952bf47ad557ad45c651190d5de",
+        "sourceObservedAt": "2026-12-12T19:58:05.627Z",
+        "acceptedAt": "2026-12-12T20:20:40.709Z",
+        "runtimeSha": "a10b2aed9dc8f2c60e80c7004515a24b66ed441d"
+      },
+      "source": {
+        "due": false,
+        "reason": "not_due",
+        "dueAt": "2026-12-14T19:58:05.627Z",
+        "ageMs": 154934260,
+        "overdueMs": 0
+      },
+      "publication": {
+        "intentStatus": "committed",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T14:58:35.134Z",
+        "leaseExpired": null
+      }
+    },
+    {
+      "market": "europe",
+      "status": "reconciliation_pending",
+      "reason": "unfinished_publication",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-europe-cycle.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T07:11:57Z",
+        "latestRun": {
+          "id": "49304638755",
+          "status": "completed",
+          "conclusion": "skipped",
+          "event": "workflow_run",
+          "headSha": "56666430581605dc72c57eb1a119667cbfcdae60",
+          "createdAt": "2026-12-14T14:06:04Z",
+          "startedAt": "2026-12-14T14:06:04Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_europe_48850209368_1",
+        "manifestSha256": "ae31905547a1d62d7b15691e0bd5cc273e51dc056f5e04b8257b5802faae4ae8",
+        "sourceObservedAt": "2026-12-11T19:45:17.455Z",
+        "acceptedAt": "2026-12-12T20:21:47.487Z",
+        "runtimeSha": "acb8861739661b24cd4134d060091f9f2ee80191"
+      },
+      "source": {
+        "due": true,
+        "reason": "source_due",
+        "dueAt": "2026-12-13T19:45:17.455Z",
+        "ageMs": 242104017,
+        "overdueMs": 69304017
+      },
+      "publication": {
+        "intentStatus": "prepared",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T11:56:38.813Z",
+        "leaseExpired": null,
+        "pendingSince": "2026-12-14T08:54:40.418Z"
+      }
+    },
+    {
+      "market": "green",
+      "status": "schedule_missing",
+      "reason": "two_trigger_intervals_missing",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-green-cycle.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T05:54:53Z",
+        "latestRun": {
+          "id": "49222980346",
+          "status": "completed",
+          "conclusion": "success",
+          "event": "schedule",
+          "headSha": "822e0e363d44095732f688a6763b15ae40ff01d0",
+          "createdAt": "2026-12-14T05:54:53Z",
+          "startedAt": "2026-12-14T05:54:53Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_green_48954984594_1",
+        "manifestSha256": "39e4a2340d2e2c15468e27f8f7a034c591fafea82091cd252bdde5c2e8aea702",
+        "sourceObservedAt": "2026-12-12T09:01:03.776Z",
+        "acceptedAt": "2026-12-12T09:10:56.434Z",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
+      },
+      "source": {
+        "due": false,
+        "reason": "not_due",
+        "dueAt": "2026-12-15T09:01:03.776Z",
+        "ageMs": 194358239,
+        "overdueMs": 0
+      },
+      "publication": {
+        "intentStatus": "committed",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T14:59:09.848Z",
+        "leaseExpired": null
+      }
+    },
+    {
+      "market": "georgia",
+      "status": "overdue",
+      "reason": "individual_source_coverage_past_due",
+      "failure": true,
+      "observationComplete": false,
+      "workflow": {
+        "path": ".github/workflows/catalog-next-georgia-cycle.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T09:08:57Z",
+        "latestRun": {
+          "id": "49251109261",
+          "status": "completed",
+          "conclusion": "failure",
+          "event": "schedule",
+          "headSha": "66f23521d1104ade87dbd000a3087b943ae76776",
+          "createdAt": "2026-12-14T09:08:57Z",
+          "startedAt": "2026-12-14T09:08:57Z"
+        },
+        "activeRuns": []
+      },
+      "accepted": {
+        "generationId": "gen_georgia_48038561152_1",
+        "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6",
+        "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+        "acceptedAt": "2026-12-08T11:14:25.595Z",
+        "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66"
+      },
+      "source": {
+        "due": true,
+        "reason": "source_due",
+        "dueAt": "2026-12-08T10:42:25.698Z",
+        "ageMs": 706677558,
+        "overdueMs": 533877558
+      },
+      "publication": {
+        "intentStatus": "committed",
+        "inspection": "resolved",
+        "leaseStatus": "released",
+        "leaseExpiresAt": "2026-12-14T09:20:11.891Z",
+        "leaseExpired": null
+      },
+      "sourceCoverage": {
+        "marketCoverageComplete": false,
+        "mode": "provider_preserving",
+        "providers": [
+          {
+            "sourceId": "autopapa_georgia_open",
+            "status": "captured_complete",
+            "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+            "sourceCount": 14600,
+            "ageMs": 706677558,
+            "freshness": "overdue"
+          },
+          {
+            "sourceId": "myauto_georgia_list",
+            "status": "retained_previous",
+            "sourceObservedAt": null,
+            "sourceCount": 0,
+            "ageMs": null,
+            "freshness": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "market": "japan",
+      "scope": "existing_detail_cache_only",
+      "status": "overdue",
+      "reason": "detail_refresh_missed_or_unconfirmed",
+      "failure": true,
+      "observationComplete": true,
+      "workflow": {
+        "path": ".github/workflows/japan-cached-detail-refresh.yml",
+        "state": "active",
+        "lastScheduledAt": "2026-12-14T10:01:38Z",
+        "latestRun": {
+          "id": "49260474748",
+          "status": "completed",
+          "conclusion": "failure",
+          "event": "schedule",
+          "headSha": "4a96caa3386758181d9204f6d914e9ebda47143a",
+          "createdAt": "2026-12-14T10:01:38Z",
+          "startedAt": "2026-12-14T10:01:38Z"
+        },
+        "activeRuns": []
+      },
+      "listCountFreshness": "not_observed",
+      "fullCatalogCoverageClaimed": false,
+      "sweep": {
+        "startedAt": "2026-11-29T18:04:48.480Z",
+        "completedAt": null,
+        "counts": {
+          "listed": 2700,
+          "examined": 2619,
+          "invalid": 75,
+          "missing": 0,
+          "expired": 1809,
+          "fresh": 4,
+          "notDue": 638,
+          "due": 93,
+          "freshReadback": 90,
+          "unconfirmed": 3
+        },
+        "pendingInCurrentPage": 81,
+        "moreInventoryPages": true,
+        "oldestMissedObservedAt": "2026-10-16T11:30:02.933Z",
+        "oldestMissedAgeMs": 5110219162,
+        "unreadBacklogAge": "unknown",
+        "leaseHeld": false,
+        "dailySiteAttempts": 6,
+        "coverageComplete": false
+      }
+    }
+  ],
+  "transport": {
+    "gets": 87,
+    "responseBytes": 268065,
+    "rejectedRequests": 0,
+    "storageWrites": 0,
+    "providerRequests": 0,
+    "hostRequests": 0
+  },
+  "mutations": {
+    "storageWrites": 0,
+    "providerRequests": 0,
+    "hostRequests": 0,
+    "workflowDispatches": 0
+  },
+  "exitCode": 1
+}

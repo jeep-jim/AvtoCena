@@ -64,8 +64,15 @@ export async function verifyChinaDailyInvocation({root = ROOT, environment = pro
   const sourceSha = git(['rev-parse', '--verify', 'HEAD']).trim();
   need(sourceSha === environment.GITHUB_SHA, 'controller_identity');
   git(['diff', '--quiet', '--no-ext-diff', '--no-textconv', 'HEAD', '--']);
-  if (environment.GITHUB_EVENT_NAME === 'push') return Object.freeze(verifyReadonlyInvocation({root, env: environment,
-    markerPath: '.github/market-runs/catalog-next-china-daily.json', operation: 'refresh-china-generation'}));
+  if (environment.GITHUB_EVENT_NAME === 'push') {
+    const markerPath = '.github/market-runs/catalog-next-china-daily.json';
+    let marker;
+    try { marker = JSON.parse(git(['show', sourceSha + ':' + markerPath])); }
+    catch { throw Error('china_daily_entry_marker'); }
+    need(['refresh-china-generation', 'catch-up-china-generation'].includes(marker?.operation), 'operation');
+    const invocation = verifyReadonlyInvocation({root, env: environment, markerPath, operation: marker.operation});
+    return Object.freeze({...invocation, ...(marker.operation === 'catch-up-china-generation' ? {onlyIfDue: true} : {})});
+  }
   if (event === undefined) {
     try { event = JSON.parse(await fs.readFile(environment.GITHUB_EVENT_PATH, 'utf8')); }
     catch { throw Error('china_daily_entry_event_file'); }
@@ -382,7 +389,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     const report = await use.runCycle({runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
-      trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', storage,
+      trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', onlyIfDue: invocation.onlyIfDue === true, storage,
       stageRelease: release.stageRelease, recoverRelease: release.recoverRelease, retirePreviousHost: release.retireHost,
       retireTerminalAppImage: release.retireTerminalAppImage, onProgress: progress,
       resumeCleanup: ({readState, assertAuthority}) => {

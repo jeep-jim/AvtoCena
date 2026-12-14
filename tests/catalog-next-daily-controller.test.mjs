@@ -740,6 +740,37 @@ test('a fresh scheduled window skips preparation while an explicit manual cycle 
   assert.deepEqual(current.rollback, prior.value.current);
 });
 
+test('a queued manual catch-up rechecks the accepted source under its lease after the scheduled cycle finishes', async () => {
+  const f = await fixture(), invocation = {...f.args.invocation, event: 'push'};
+  assert.equal(chinaDailyIsDue(f.first.accepted.value.current, nextAt), true);
+  const queued = {...f.args, invocation, owner: owner(3), nonce: 'e'.repeat(32), trigger: 'manual', onlyIfDue: true,
+    prepare: async () => assert.fail('the queued catch-up must not collect an already refreshed source'),
+    stageRelease: async () => assert.fail('the queued catch-up must not stage a duplicate generation')};
+  const automatic = await runChinaDailyCycle({...f.args, trigger: 'schedule'});
+  assert.equal(automatic.status, 'accepted');
+  const fresh = await f.storage.read('accepted'), writes = f.storage.writes.length, before = copy(invocation);
+  const catchUp = await runChinaDailyCycle(queued);
+  assert.equal(catchUp.status, 'not_due'); assert.equal(catchUp.onlyIfDue, true);
+  assert.equal(catchUp.sourcePrepared, false); assert.equal(catchUp.published, false); assert.equal(catchUp.leaseReleased, true);
+  assert.deepEqual(await f.storage.read('accepted'), fresh); assert.deepEqual(invocation, before);
+  assert.deepEqual(f.storage.writes.slice(writes).map(row => row.name), ['lease', 'lease']);
+  assert.deepEqual(f.events, ['prepare', 'stage', 'activate', 'close']);
+});
+
+test('a due manual catch-up follows the ordinary preparation reservation activation and acceptance once', async () => {
+  const f = await fixture(), invocation = {...f.args.invocation, event: 'push'}, prepare = f.args.prepare;
+  const report = await runChinaDailyCycle({...f.args, invocation, trigger: 'manual', onlyIfDue: true,
+    prepare: async input => { assert.equal(input.invocation, invocation); assert.equal(input.invocation.event, 'push'); return prepare(input); }});
+  assert.equal(report.status, 'accepted'); assert.equal(report.onlyIfDue, true); assert.equal(report.published, true);
+  assert.equal(report.sourcePrepared, true); assert.equal(report.leaseReleased, true); assert.equal(report.applicationBuilds, 0);
+  assert.deepEqual(f.events, ['prepare', 'stage', 'activate', 'close']);
+  const accepted = (await f.storage.read('accepted')).value;
+  assert.equal(accepted.current.generationId, candidate(2).generationId);
+  assert.deepEqual(accepted.rollback, f.first.accepted.value.current);
+  assert.equal(accepted.current.runtimeSha, f.first.accepted.value.current.runtimeSha);
+  assert.equal(accepted.current.imageId, f.first.accepted.value.current.imageId);
+});
+
 test('a prepared result with the wrong predecessor or unverified fresh source cannot reach release staging', async () => {
   for (const mutate of [value => { value.sourceInput.receiptSha256 = 'a'.repeat(64); },
     value => { value.source.supplierLatestVerified = false; }, value => { value.source.sourceCursor = 1; }]) {
