@@ -8,6 +8,9 @@ import {promisify} from 'node:util';
 const execute=promisify(execFile),here=path.dirname(fileURLToPath(import.meta.url));
 export const KNOWLEDGE_RETAINED_RUNTIME='c8781a790678f8fe0483fb57acf5b34833fcc793';
 export const KNOWLEDGE_TEST_FILES=Object.freeze([
+ 'tests/japan-awd-durable.test.ts',
+ 'tests/ajes-count-progressive.test.ts','tests/ajes-japan-only.test.ts','tests/japan-source-power.test.ts',
+ 'tests/ajes-catalog-failure-diagnostic.test.ts','tests/japan-drive-visible-pricing.test.ts',
  'tests/japan-awd-renewal.test.ts',
  'tests/ajes-count-unavailable.test.ts','tests/japan-count-lifecycle.test.ts',
  'tests/ajes-catalog-progressive.test.ts','tests/japan-awd-filtered.test.ts','tests/japan-sanctions-visible-pricing.test.ts',
@@ -32,6 +35,24 @@ const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package
  'apps/web/package.json','apps/web/tsconfig.json'].sort();
 const PRODUCERS=['japan-lifecycle-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
 const REQUIRED_CASES=[
+ "a cold restored exact summary rearms only its verified first page and never a tail or mismatched LIST",
+ "the native coordinator restores plain AWD from only persisted filtered bins and rearms that same proof without a national pass",
+ "a new national instance restores the exact completed count and original source date without AJ or a write",
+ "cold filtered aggregates retain all seven AWD, power and sanctions projections without a source read",
+ "restored observations expire exactly at the original thirty-minute boundary",
+ "runtime, policy, chassis and exact query mismatches cannot restore a count",
+ "corrupt and semantically invalid durable JSON is rejected even if a checksum is recomputed",
+ "failed durable writes leave a real live count usable but cannot claim restart recovery",
+ "a late storage response cannot rehydrate after its authority changed",
+ "an older save and a losing CAS race cannot overwrite a newer completed observation",
+ "a fresh scalar mismatch still vetoes a restored national observation",
+ "an ordinary visit rearms restored national renewal at the original deadline, while COUNT-only restore is inert",
+ "restored filtered renewal keeps the real visitor and stops on refusal without extending source freshness",
+ "the actual countOnly reader restores national and all single/combined exact filters after a cold process",
+ "AWD cache misses remain source-free while non-AWD misses retain the existing scalar upper-bound path",
+ "existing exact-zero proofs retain their dates through AWD recovery and the ordinary non-AWD scalar path",
+ "a late cached alias cannot replace a different alias whose real pass completed during the storage read",
+ "literal process exit and a second Node process restore all seven exact projections from durable JSON with zero AJ",
  "national renewal continues across three source lifetimes without a visit and keeps original cursor proof until expiry",
  "all seven filter combinations share their base bins through repeated expiry windows and never multiply by city or power",
  "two failed renewals stop, do not extend a source date, and an ordinary later visit may recover",

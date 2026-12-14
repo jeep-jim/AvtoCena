@@ -4,7 +4,7 @@
   "timezone": "Asia/Krasnoyarsk",
   "overallCompleted": false,
   "japan": {
-    "candidateRuntime": "d0e857bc69feb20ae8e552f4cd8a72baf1be95c3",
+    "candidateRuntime": "d9b7f68f80d2db62c75ded8606f7e58a88f5377d",
     "retainedRuntime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
     "m9": {
       "runId": 49306504066,
@@ -87,11 +87,80 @@
       "listSupplierAttempted": false,
       "establishesCandidateAcceptance": false
     },
-    "next": "Correct the demonstrated streamed-document wait defect without removing functional or supplier-refusal gates; complete actual publication and original-observation expiry/reload verification."
+    "next": "Finish and accept R4 derived-count persistence, original-observation expiry/reload and actual post-China-restart verification; AWD COUNT and derived cache restore remain source-free, non-AWD legacy scalar fallback retains truthful upperBound.",
+    "m10": {
+      "runId": 49337637396,
+      "source": "02b03620ff7c6e0cc94f2a30e901c0582a58311d",
+      "marker": "f218bee447def0b6469999df00657422faeeb1cc",
+      "jobConclusion": "cancelled",
+      "jobCompletedAt": "2026-12-14T17:00:41Z",
+      "hostContacted": false,
+      "cancellationRunId": 49342056246,
+      "cancellationController": "7d1c01707de4a92b21db2aeb88c821eb9835c652",
+      "guardCasesPassed": 8,
+      "reason": "superseded_before_host_contact_for_durable_derived_count_repair"
+    },
+    "restartFinding": {
+      "verifiedAgainstRuntime": "d0e857bc69feb20ae8e552f4cd8a72baf1be95c3",
+      "chinaDailyPreservesRuntimeAndImage": true,
+      "chinaDailyRecreatesContainer": true,
+      "nationalAndCombinedSummariesDurable": false,
+      "driveGroupsRawCacheEnabled": false,
+      "coldCountCanStartSupplierRead": false,
+      "freshNormalListMayStartNewGroupedPass": true,
+      "repairStatus": "prepared_not_installed",
+      "storageScope": "validated_derived_aggregates_only",
+      "originalObservationDatesPreserved": true,
+      "coldCountScope": "AWD derived count path",
+      "nonAwdLegacyScalarFallbackPreserved": true
+    },
+    "previousCandidateRuntime": "d0e857bc69feb20ae8e552f4cd8a72baf1be95c3",
+    "r4Preparation": {
+      "tree": "fedd64b822b63dfab20c9002b8161facbdc8d1df",
+      "parent": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "files": 22,
+      "coreTestsPassed": 104,
+      "durableTestsPassed": 17,
+      "realSecondNodeProcess": true,
+      "combinationsRestored": 7,
+      "restoredProviderReads": 0,
+      "restoredStorageWrites": 0,
+      "originalDatesPreserved": true,
+      "cacheCollisionFoundAndFixed": true,
+      "ownerDisabledDuringRestoreFoundAndFixed": true,
+      "nativeProducerStatus": "passed_exact_remote_r4b",
+      "installed": false,
+      "manifestSha256": "78fc4cf6a1c198e91369756cf44b07484b8568456790da78af50a445d6a8903f",
+      "filteredOnlyColdRestoreVerified": true,
+      "countBeforeFirstPageRearmVerified": true,
+      "coldTailDoesNotRearmVerified": true,
+      "supersededAttempt": {
+        "runtime": "b88ca26fa7473d0435b4dc017fde4bb1a8d3e34c",
+        "installed": false,
+        "diagnosticTests": 284,
+        "passed": 262,
+        "failed": 22,
+        "failureReview": "missing VM dependency bindings; after fixture correction four original scheduling assertions exposed over-broad rearm",
+        "repair": "original assertions preserved; first-page confirmed LIST rearm only; exact filtered AWD fallback restored",
+        "typecheckReached": false
+      },
+      "nativeTestsPassed": 310,
+      "nativeTestFiles": 35,
+      "nativeTestsFailed": 0,
+      "nativeTestsSkipped": 0,
+      "nativeTypecheckExitCode": 0,
+      "nativeReportSha256": "0cc8caea59ae804a062c370dd492ad441ff66e943a0fc754db944df4a8161b81",
+      "nativeWitnessSha256": "799c24864136fdbeaf23e7380727d0b1ffbba4d940c0abb0170b63598db0519d",
+      "nativeReviewedManifestSha256": "326650e93a23f8d5072f905dbc5d3936d82af8df4b0f2baf429890cf213ef644",
+      "nativeProducerSha256": "de755df3d31df81aa53abb9a753d381f65dbfdd103e2f7e4a192bb4c72a89ed0",
+      "allFrozenSourceHashesVerified": true,
+      "offlineGuard": true,
+      "cleanWorktreeBeforeAndAfter": true
+    }
   },
   "marketRecovery": {
     "baseline": "2026-12-14-market-recovery-baseline.json",
-    "publishedController": "a0100d108d005d0dd07d0f95e814e6827cfa0ab6",
+    "publishedController": "02b03620ff7c6e0cc94f2a30e901c0582a58311d",
     "sourceCi": {
       "korea": {
         "runId": 49326374502,
@@ -100,6 +169,22 @@
       "uae": {
         "runId": 49326374475,
         "conclusion": "success"
+      },
+      "chinaPhoto02": {
+        "runId": 49337454188,
+        "jobId": 151826397845,
+        "conclusion": "cancelled",
+        "jobStartedAt": "2026-12-14T16:43:07Z",
+        "firstCancellationAt": "2026-12-14T17:33:09.367Z",
+        "jobCompletedAt": "2026-12-14T17:33:34Z",
+        "configuredJobMinutes": 50,
+        "explicitTimeoutMessageObserved": false,
+        "assertionFailureBeforeCancellationObserved": false,
+        "controllerContractsPassed": true,
+        "isolatedCheckoutPassed": true,
+        "nativeProducerPassed": true,
+        "preparedJobMinutes": 70,
+        "gatesChanged": false
       }
     },
     "m9Followers": {
@@ -120,9 +205,11 @@
     },
     "externalHourlyControl": {
       "enabled": true,
-      "completedChecksObserved": 2,
+      "completedChecksObserved": 3,
       "mode": "read_only_with_stale_observer_marker",
-      "automaticMarketCatchupEnabled": false
+      "automaticMarketCatchupEnabled": false,
+      "lastObservedCompletedAt": "2026-12-14T17:05:23.220718Z",
+      "lastReadNativeReportRunId": 49342221893
     },
     "myauto": {
       "acceptedRows": 0,
@@ -130,7 +217,19 @@
       "lastConfirmed401At": "2026-12-06T02:46:02.784Z",
       "lastConfirmed401RunId": 47599716848,
       "currentRefusalRechecked": false,
-      "marketCoverageComplete": false
+      "marketCoverageComplete": false,
+      "diagnosticPrepared": {
+        "localCommit": "44df408a3630afa05411fb1280e265340eb058f3",
+        "maximumProviderGets": 2,
+        "pageOrder": [
+          1,
+          6
+        ],
+        "runPerformed": false,
+        "independentReview": "no_blocking_findings",
+        "javascriptCasesPassed": 17,
+        "pythonCasesPassed": 6
+      }
     },
     "postRollbackObservation": {
       "runId": 49332262919,
@@ -138,6 +237,17 @@
       "checkedAt": "2026-12-14T16:16:00.225Z",
       "zipSha256": "e6d7733511e52c4427806d978612cd7a8b0803dba5b9908b7e3417e0d6c28bcf",
       "reportSha256": "0182b62cf65a5367937533e6c88151fc1f1314944a20e9e3bb36daf19bf1847c",
+      "chinaIntentStatus": "aborted",
+      "inspection": "resolved",
+      "codeLeaseStatus": "released",
+      "acceptedRecordsOfSixPersistedMarketsChanged": false
+    },
+    "postM10Observation": {
+      "runId": 49342221893,
+      "artifactId": 16785336521,
+      "checkedAt": "2026-12-14T17:02:01.834Z",
+      "zipSha256": "5bd192ac75940599b3d8a27d354dd7529ccf83f79037dcbca439d6f1b495a583",
+      "reportSha256": "f6e5bf8648d9ed771842403ed4de2498b63d8983e0561d9abaa3a1613e1d02b3",
       "chinaIntentStatus": "aborted",
       "inspection": "resolved",
       "codeLeaseStatus": "released",

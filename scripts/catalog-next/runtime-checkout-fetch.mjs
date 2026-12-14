@@ -41,7 +41,7 @@ function pinnedFetch(file, args, options) {
     && typeof args[7] === 'string' && (/^--depth=(?:[2-9]|1[0-4])$/.test(args[7])
       || args[7] === '--depth=15' && args[9] === 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
       || args[7] === '--depth=16' && args[9] === 'c8781a790678f8fe0483fb57acf5b34833fcc793'
-      || args[7] === '--depth=17' && args[9] === 'd0e857bc69feb20ae8e552f4cd8a72baf1be95c3')
+      || args[7] === '--depth=17' && args[9] === 'd9b7f68f80d2db62c75ded8606f7e58a88f5377d')
     && args[8] === origin
     && typeof args[9] === 'string' && /^[a-f0-9]{40}$/.test(args[9]) && args[9] !== '0'.repeat(40)
     && typeof options?.cwd === 'string' && options.cwd.startsWith('/')

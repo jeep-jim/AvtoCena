@@ -31,21 +31,25 @@ const witness=successor.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
 test('the exact lifecycle successor binds its actual renewal witness and preserves the accepted c878 profile',()=>{
  assert.ok(successor.japanNationalBindingReady());assert.ok(successor.japanNationalReleaseBindingReady());
  assert.ok(successor.isJapanNationalProfile(plan));assert.ok(retained.isJapanNationalProfile(prior));
- assert.equal(plan.runtimeSha,'d0e857bc69feb20ae8e552f4cd8a72baf1be95c3');
+ assert.equal(plan.runtimeSha,'d9b7f68f80d2db62c75ded8606f7e58a88f5377d');
  assert.equal(plan.retainedRuntime,'c8781a790678f8fe0483fb57acf5b34833fcc793');
- assert.equal(plan.runtimeFiles.length,10);assert.equal(retained.isJapanNationalProfile(plan),false);
+ assert.equal(plan.runtimeFiles.length,22);assert.equal(retained.isJapanNationalProfile(plan),false);
  assert.equal(successor.isJapanNationalProfile(prior),false);
+  assert.equal(successor.isJapanNationalProfile({...plan,runtimeSha:'d0e857bc69feb20ae8e552f4cd8a72baf1be95c3'}),false,'the unaccepted R3 is not the durable successor');
  assert.equal(successor.isJapanNationalProfile({...plan,runtimeSha:'3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9'}),false,'the cancelled unaccepted runtime is not another serving profile');
  assert.equal(prior.acceptancePolicy,'japan-functional-observed-timing-v1');
  assert.ok(retained.japanNationalKnowledgeWitnessPassed(retained.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,prior));
  assert.ok(successor.japanNationalKnowledgeWitnessPassed(witness,plan));
- assert.equal(witness.cases,209);assert.equal(witness.testFiles.length,29);assert.equal(Object.keys(witness.testInputHashes).length,34);
- assert.equal(witness.reportSha256,'710c05102f53feaf41c6d52193f4dd1c4c2b0ca8d0b69e051c4161fa805d6cd3');
+ assert.equal(witness.cases,310);assert.equal(witness.testFiles.length,35);assert.equal(Object.keys(witness.testInputHashes).length,40);
+ assert.equal(witness.reportSha256,'0cc8caea59ae804a062c370dd492ad441ff66e943a0fc754db944df4a8161b81');
  assert.ok(witness.testFiles.includes('tests/japan-awd-renewal.test.ts'));
+  assert.ok(witness.testFiles.includes('tests/japan-awd-durable.test.ts'));
+  for(const file of successor.JAPAN_NATIONAL_CODE_PATHS.filter(file=>file.startsWith('tests/')&&file.endsWith('.test.ts')))
+   assert.ok(witness.testFiles.includes(file),'every changed native test is executed by the bound producer: '+file);
  assert.ok(witness.testFiles.includes('tests/ajes-count-unavailable.test.ts'));
  assert.ok(witness.testFiles.includes('tests/japan-count-lifecycle.test.ts'));
  assert.deepEqual(witness.sourceHashes,Object.fromEntries(successor.JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])));
- assert.deepEqual(successor.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>row.beforeMode===null).map(row=>row.path),['apps/web/lib/catalog/japan-awd-renewal.ts','tests/japan-awd-renewal.test.ts']);
+ assert.deepEqual(successor.JAPAN_NATIONAL_REVIEWED_FILES.filter(row=>row.beforeMode===null).map(row=>row.path),["apps/web/lib/catalog/japan-awd-persistence.ts","apps/web/lib/catalog/japan-awd-renewal.ts","tests/japan-awd-durable.test.ts","tests/japan-awd-renewal.test.ts"]);
 });
 
 test('the successor admits only its exact Japan policy, source identity and complete bound native witness',()=>{
