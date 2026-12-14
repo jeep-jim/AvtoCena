@@ -1,8 +1,8 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "native-tested-live-diagnostic-passed-controller-preflight-repaired-not-installed",
-  "checkedAt": "2026-12-14T02:22:21.411Z",
+  "status": "live-national-status-504-rolled-back-not-installed",
+  "checkedAt": "2026-12-14T04:51:00Z",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -47,7 +47,7 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Publish exact native successor through the existing guarded release and require combined-filter browser count before acceptance",
+  "next": "Read bounded host evidence for the live national status HTTP 504, correct the demonstrated failure, then repeat required release and actual combined-filter acceptance",
   "installed": false,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -85,6 +85,65 @@
     {
       "runId": 49200957995,
       "status": "superseded-at-offline-preflight"
+    },
+    {
+      "runId": 49202087254,
+      "jobId": 151361856962,
+      "controllerSha": "72e82f6082a5402ae8e162787b0d206776057d74",
+      "markerSha": "b47e7e795f6fb5c1a2718ce31e109ed3a30f1274",
+      "status": "rolled_back",
+      "completed": false,
+      "published": false,
+      "temporarySwitchOccurred": true,
+      "recovered": true,
+      "leaseReleased": true,
+      "finishedAt": "2026-12-14T04:44:16.506Z",
+      "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "aggregateArtifactId": 16718171512,
+      "aggregateZipSha256": "746eef7b48070f791cc330c1197e206944347cfa552a924b1ebc70a6554e77eb",
+      "driveArtifactId": 16718500374,
+      "failure": {
+        "phase": "national_delivery",
+        "errorCode": "japan_drive_live_national_status",
+        "viewport": 1280,
+        "polls": 5,
+        "pending": 4,
+        "heldMs": 0,
+        "ready": false,
+        "statuses": [
+          202,
+          202,
+          202,
+          202,
+          504
+        ],
+        "lastHttpDurationMs": 120169,
+        "observerElapsedMs": 172118,
+        "combinedScenarioReached": false,
+        "causeEstablished": false
+      },
+      "sharedLinksActualLivePassed": true,
+      "sharedLinksArtifactId": 16717218953,
+      "candidateImageRemoved": true,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0
     }
-  ]
+  ],
+  "controllerChecks": {
+    "controllerSha": "72e82f6082a5402ae8e162787b0d206776057d74",
+    "ciRunId": 49202070331,
+    "tests": 9047,
+    "passed": 8993,
+    "failed": 0,
+    "historicalSkipped": 54
+  },
+  "currentHealth": {
+    "observedAtApproximate": "2026-12-14T04:51:00Z",
+    "source": "https://avtocena.com/api/health",
+    "method": "live browser",
+    "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "ok": true
+  }
 }

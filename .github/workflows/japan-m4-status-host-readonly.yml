@@ -1,0 +1,42 @@
+name: Read fixed M4 Japan status incident evidence
+on:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/japan-m4-status-host-readonly.json]
+permissions:
+  contents: read
+concurrency:
+  group: japan-m4-status-host-readonly
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify fixed source, marker and privacy before credentials
+        run: |
+          set -euo pipefail
+          python3 -I -B tests/japan-m4-status-host-readonly.test.py
+          node --check scripts/catalog-next/japan-status-host-probe-entry.mjs
+          node scripts/catalog-next/japan-status-host-probe-entry.mjs --verify
+      - name: Read closed incident logs and current health without catalog requests
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: node scripts/catalog-next/japan-status-host-probe-entry.mjs --observe
+      - name: Preserve the bounded redacted evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-m4-status-host-readonly
+          path: japan-m4-status-host-readonly.json
+          if-no-files-found: ignore
+          retention-days: 14
