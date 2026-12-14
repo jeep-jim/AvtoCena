@@ -3,11 +3,11 @@ import {useEffect,useState} from 'react';
 import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountLabel,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 import {CatalogResultCountUpdate,useCatalogLoadedCount,useCatalogResultCount} from './CatalogSelectionContext';
 import {MarketResultCount} from './MarketResultCount';
-import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,type JapanCountParams} from './japan-count-request';
+import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,subscribeJapanCountRenewal,type JapanCountParams} from './japan-count-request';
 
 /** Count only the displayed membership of this query; a previous filter's
  * streamed count must never become the new selection's inventory total. */
-export function JapanCatalogCount({queryKey,summary,initialCount,request,serverPending=false,retryKey=0}:{queryKey:string;summary?:AjesCountSummary|null;initialCount?:number;request?:JapanCountParams;serverPending?:boolean;retryKey?:number}) {
+export function JapanCatalogCount({queryKey,summary,initialCount,request,serverPending=false,skipInitialRead=false,retryKey=0}:{queryKey:string;summary?:AjesCountSummary|null;initialCount?:number;request?:JapanCountParams;serverPending?:boolean;skipInitialRead?:boolean;retryKey?:number}) {
  const loaded=useCatalogLoadedCount();
  const streamed=useCatalogResultCount(queryKey);
  const [,refreshClock]=useState(0);
@@ -32,9 +32,16 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  useEffect(()=>{
   // Keep a same-filter cached count during SSR, without duplicating its pending
   // scalar. A completed null result gets one client recovery, never a LIST.
-  if(serverPending||!requestKey||current&&!current.stale)return;
+  if(skipInitialRead||serverPending||!requestKey||current&&!current.stale)return;
   return subscribeJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
- },[requestKey,serverPending,retryKey]);
+ },[requestKey,serverPending,skipInitialRead,retryKey]);
+ useEffect(()=>{
+  if(!requestKey||!candidate)return;
+  // serverPending describes the original SSR stream. Once it delivered an
+  // exact count, that unchanged prop must not block later renewal.
+  return subscribeJapanCountRenewal(JSON.parse(requestKey),candidate,value=>setReceived({key:requestKey,summary:value}));
+  // Expiry repaints the label but does not cancel the remaining bounded reads.
+ },[requestKey,candidate?.observedAt,candidate?.upperBound]);
  useEffect(()=>{
   if(!current||current.stale)return;
   const expiresAt=Date.parse(current.observedAt)+AJES_COUNT_FRESH_MS;
