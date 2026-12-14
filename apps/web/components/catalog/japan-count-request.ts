@@ -1,14 +1,20 @@
-import {ajesCountForSelection,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
+import {AJES_COUNT_FRESH_MS,ajesCountForSelection,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
 import {CATALOG_PAGE_REQUEST_TIMEOUT_MS} from './page-request-error';
 
 export type JapanCountParams=Record<string,string|string[]|undefined>;
 const countCache=new Map<string,AjesCountSummary>();
 const countReads=new Map<string,Promise<AjesCountSummary>>();
+// A failed transport is not permission to start an ordinary LIST. Keep this
+// verdict attached to the actual shared COUNT promise, never to cached data.
+const countReadEvidence=new WeakMap<Promise<AjesCountSummary>,{recovery:boolean}>();
+type Recovery={key:string;expiresAt:number;subscribers:number;attempted:boolean;controller?:AbortController};
+const recoveries=new Map<string,Recovery>();
+const recoveryLimit=6;
 
 /** Match the public COUNT identity; page, presentation and sorting do not
  * change membership. Keep every actual filter, including the selected city. */
 export function japanCountQueryKey(params:JapanCountParams):string {
- const ignored=new Set(['sort','page','pageSize','after','view','marketPage','countOnly','source']);
+ const ignored=new Set(['sort','page','pageSize','after','view','marketPage','countOnly','derivedOnly','source']);
  const query:Record<string,string>={};
  for(const [key,input] of Object.entries(params)){
   if(ignored.has(key))continue;
@@ -35,18 +41,27 @@ export function rememberJapanCountSummary(key:string,summary?:AjesCountSummary|n
 
 /** One independent scalar read, shared by consumers of the same full filter.
  * A failed read neither removes a useful count nor renews its source date. */
-export function readJapanCountSummary(params:JapanCountParams):Promise<AjesCountSummary> {
+export function readJapanCountSummary(params:JapanCountParams,{refresh=false,derivedOnly=false}:{refresh?:boolean;derivedOnly?:boolean}={}):Promise<AjesCountSummary> {
  const key=japanCountQueryKey(params),retained=rememberJapanCountSummary(key);
- if(retained&&!retained.stale)return Promise.resolve(retained);
- const pending=countReads.get(key);if(pending)return pending;
+ if(!refresh&&retained&&!retained.stale)return Promise.resolve(retained);
+ const readKey=JSON.stringify([key,derivedOnly]);
+ const pending=countReads.get(readKey);if(pending)return pending;
+ const evidence={recovery:false};
  const request=(async()=>{
   const query=new URLSearchParams(JSON.parse(key));query.set('countOnly','1');
+  if(derivedOnly)query.set('derivedOnly','1');
   const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
   const result=await response.json().catch(()=>null);
   const summary=latestAjesCountSummary(null,ajesCountForSelection(result?.countSummary,key));
-  if(!response.ok||result?.ok!==true||!summary)throw Error('japan_count_unavailable');
+  if(!response.ok||result?.ok!==true)throw Error('japan_count_unavailable');
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
   const expected=Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');
+  const clean=result.requestedQueryHash===expected&&Array.isArray(result.items)&&result.items.length===0
+   &&Object.keys(result).every(field=>['ok','total','countSummary','countIncomplete','items','requestedQueryHash'].includes(field));
+  if(!summary){
+   evidence.recovery=clean&&result.total===null&&result.countSummary===null&&result.countIncomplete===true;
+   throw Error('japan_count_unavailable');
+  }
   const proof=summary.sourceCountProof??summary.countProof;
   // Grouped drive counts are projected without their private coverage proof.
   // The API binds that already validated exact result to this full selection.
@@ -57,12 +72,54 @@ export function readJapanCountSummary(params:JapanCountParams):Promise<AjesCount
    &&result.total===exact&&result.countIncomplete===false;
   if((result.requestedQueryHash!==undefined&&result.requestedQueryHash!==expected)
     ||(proof?.requestedQueryHash!==expected&&!boundExact))throw Error('japan_count_query_mismatch');
+  evidence.recovery=clean&&exact!==undefined&&result.total===exact&&result.countIncomplete===false;
   return rememberJapanCountSummary(key,summary)!;
  })();
- countReads.set(key,request);
- const release=()=>{if(countReads.get(key)===request)countReads.delete(key);};
+ countReadEvidence.set(request,evidence);
+ countReads.set(readKey,request);
+ const release=()=>{if(countReads.get(readKey)===request)countReads.delete(readKey);};
  void request.then(release,release);
  return request;
+}
+
+/** A mounted, previously exact supported selection can make one ordinary first-page
+ * request to reattach the server's existing renewal after a process restart.
+ * Used tokens survive StrictMode/remounts until the original evidence expires;
+ * active old subscribers retain their token. A full pool declines new LISTs.
+ * The response body is discarded: it never changes cards, cursors or scroll. */
+function attachRecovery(key:string,observedAt:number):Recovery|undefined {
+ for(const [id,entry] of recoveries)if(!entry.subscribers&&Date.now()>=entry.expiresAt)recoveries.delete(id);
+ const id=JSON.stringify([key,observedAt]);
+ let entry=recoveries.get(id);
+ if(!entry){
+  if(recoveries.size>=recoveryLimit)return;
+  entry={key,expiresAt:observedAt+AJES_COUNT_FRESH_MS,subscribers:0,attempted:false};recoveries.set(id,entry);
+ }
+ entry.subscribers++;return entry;
+}
+function detachRecovery(entry:Recovery|undefined){
+ if(!entry)return;
+ if(--entry.subscribers)return;
+ entry.controller?.abort();
+ if(!entry.attempted||Date.now()>=entry.expiresAt)
+  for(const [id,value] of recoveries)if(value===entry)recoveries.delete(id);
+}
+function recoverJapanCount(entry:Recovery|undefined){
+ if(!entry||!entry.subscribers||entry.attempted)return;
+ // Consume before fetch, including a synchronous failure, refusal or timeout.
+ entry.attempted=true;
+ const controller=new AbortController();entry.controller=controller;
+ const timeout=setTimeout(()=>controller.abort(),CATALOG_PAGE_REQUEST_TIMEOUT_MS);
+ const query=new URLSearchParams(JSON.parse(entry.key));query.set('page','1');query.set('pageSize','24');
+ void (async()=>{
+  try{
+   const response=await fetch('/api/catalog/search?'+query.toString(),{
+    method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,
+   });
+   await response.body?.cancel();
+  }catch{/* The consumed attempt is never replayed; COUNT remains independent. */}
+  finally{clearTimeout(timeout);if(entry.controller===controller)entry.controller=undefined;}
+ })();
 }
 
 /** Changing a filter detaches its subscriber; an older response may populate
@@ -71,4 +128,50 @@ export function subscribeJapanCount(params:JapanCountParams,receive:(summary:Aje
  let active=true;
  void readJapanCountSummary(params).then(summary=>{if(active)receive(summary);},()=>{});
  return ()=>{active=false;};
+}
+
+/** Renew only a count this mounted selection has already received as exact.
+ * Supported local projections use cache-only COUNT. One ordinary LIST may
+ * reattach server renewal after a valid same-query response contains no newer
+ * proof. A single timer accepts late results without a page reload. Other
+ * selections keep finite reads through the ordinary supplier scalar reader.
+ * An unchanged date or a failure never renews the original evidence. */
+export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesCountSummary,
+ receive:(summary:AjesCountSummary)=>void):()=>void {
+ if(exactAjesCount(summary)===undefined)return ()=>{};
+ const request=JSON.parse(japanCountQueryKey(params)) as JapanCountParams;
+ const observedAt=Date.parse(summary.observedAt),expiresAt=observedAt+AJES_COUNT_FRESH_MS;
+ const auctionAwd=request.drive==='awd'&&request.stock!=='green';
+ // The grouped reader supports these selectors. Require an already exact
+ // power/sanctions projection; other markets, stock and arbitrary keys do not
+ // gain an automatic LIST or an unbounded supplier-backed COUNT poll.
+ const allowed=new Set(['market','city','powerFrom','powerTo','hideSanctioned','make','model','chassis','yearFrom',
+  'yearTo','engineFrom','engineTo','auctionGrade','mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber',
+  'bodyType','fuel','transmission','color']);
+ const localFiltered=(!params.market||params.market==='japan')&&!request.drive&&Object.keys(request).every(key=>allowed.has(key))
+  &&(Boolean(request.powerFrom)||Boolean(request.powerTo)||request.hideSanctioned==='1');
+ const recoverable=auctionAwd||localFiltered;
+ const recovery=recoverable?attachRecovery(japanCountQueryKey(request),observedAt):undefined;
+ const due=[...(recoverable?[expiresAt-15*60_000]:[]),expiresAt-5*60_000,expiresAt+1,expiresAt+60_000],recoveryInterval=60_000;
+ let active=true,attempt=0,timer:ReturnType<typeof setTimeout>|undefined;
+ const schedule=()=>{
+  if(!active||attempt>=due.length&&request.drive!=='awd'&&!localFiltered)return;
+  // A suspended tab may resume after several due times. Space failed reads
+  // instead of replaying all missed attempts together.
+  const delay=attempt<due.length?Math.max(attempt?60_000:1,due[attempt]-Date.now()):recoveryInterval;
+  timer=setTimeout(()=>{timer=undefined;void read();},delay);
+ };
+ async function read(){
+  if(!active)return;
+  attempt=Math.min(attempt+1,due.length);
+  let next:AjesCountSummary|undefined;
+  const pending=readJapanCountSummary(request,{refresh:true,derivedOnly:localFiltered});
+  try{next=await pending;}catch{/* Keep the original evidence date. */}
+  if(!active)return;
+  if(next&&exactAjesCount(next)!==undefined&&Date.parse(next.observedAt)>observedAt){receive(next);return;}
+  if(countReadEvidence.get(pending)?.recovery)recoverJapanCount(recovery);
+  schedule();
+ }
+ schedule();
+ return ()=>{if(!active)return;active=false;clearTimeout(timer);detachRecovery(recovery);};
 }
