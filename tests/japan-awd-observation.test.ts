@@ -128,3 +128,19 @@ test('one visitor refusal does not start a national cooldown or retry automatica
  cache.schedule(p,epoch,null,'192.0.2.77');await cache.settled();
  assert.deepEqual(seen,[ip,'192.0.2.77']);assert.equal(cache.get(p,epoch)?.total,217);
 });
+
+test('a ready count survives background polling delays only until its original evidence expires',async t=>{
+ const started=Date.parse('2026-12-14T02:00:00Z');
+ let clock=started;
+ t.mock.method(Date,'now',()=>clock);
+ const observedAt=new Date(started-10*60_000).toISOString();
+ const expected={summary:{total:217,upperBound:false,stale:false,observedAt}};
+ const update=handoffAwdUpdate(Promise.resolve(expected));
+ assert.deepEqual(await update.stream,expected);
+ clock+=2*60_000+1;
+ assert.deepEqual(readAwdUpdate(update.ticket),expected);
+ clock=started+20*60_000-1;
+ assert.deepEqual(readAwdUpdate(update.ticket),expected);
+ clock++;
+ assert.equal(readAwdUpdate(update.ticket),null);
+});

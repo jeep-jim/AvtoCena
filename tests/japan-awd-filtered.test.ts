@@ -41,9 +41,9 @@ for(const [key,chassis,values] of [['evidence','ZZ1',{powerHp:145}],['hybrid','A
  snapshot.calculationIndex.models['toyota:'+key]=[{modelId:key,variantId:'v',revision:'1',year:2020,trims:['g'],
   constraints:{chassisCode:chassis},values,sources:Object.fromEntries(Object.keys(values).map(k=>[k,{kind:'manufacturer'}]))}];
 }
-function expected(params:Record<string,unknown>){
+function expected(params:Record<string,unknown>,rows:Record<string,unknown>[]=entries){
  const f=ajesResultFilter(params),q=ajesCatalogQuery(params);
- const cars=entries.filter(row=>(!q.make||row.MARKA_NAME===q.make)&&(!q.yearFrom||row.YEAR>=q.yearFrom)).map(row=>{
+ const cars=rows.filter(row=>(!q.make||row.MARKA_NAME===q.make)&&(!q.yearFrom||Number(row.YEAR)>=q.yearFrom)).map(row=>{
   const lot=ajesLot(row,'stats',false);if(!lot)return null;
   const rate:any={currency:'JPY',sourcePrice:lot.finalPriceJpy,sourcePriceRub:120000,cbrRate:0.6,nominal:1,
    effectiveRate:0.6,rateSource:'cbr',rateDate:'2026-12-12'};
@@ -54,20 +54,31 @@ function expected(params:Record<string,unknown>){
  }).filter(Boolean);
  return cars.length;
 }
-function fixture(){
+function fixture(input:Record<string,unknown>[]=entries,options:{mysqlHex?:boolean;scalarStrings?:boolean}={}){
  const db=new DatabaseSync(':memory:');
- db.function('hex',s=>s===null?null:Buffer.from(String(s)).toString('hex').toUpperCase());
+ // Explicit MySQL scalar examples keep the fixture independent of the
+ // production conversion instead of repeating the validator's algorithm.
+ const numericHex=new Map([[0,'0'],[1,'1'],[49,'31'],[65,'41'],[68,'44'],[80,'50'],[153,'99'],
+  [160,'A0'],[161,'A1'],[255,'FF'],[4095,'FFF'],[-1,'FFFFFFFFFFFFFFFF']]);
+ db.function('hex',s=>{
+  if(s===null)return null;
+  if(options.mysqlHex&&typeof s==='number'){
+   assert.ok(numericHex.has(s),'missing native HEX fixture for '+s);return numericHex.get(s)!;
+  }
+  return Buffer.from(String(s)).toString('hex').toUpperCase();
+ });
  db.function('concat',{varargs:true},(...parts)=>parts.includes(null)?null:parts.join(''));
- const names=Object.keys(entries[0]);
+ const names=Object.keys(input[0]);
  db.exec('create table stats ('+names.join(',')+')');
  const insert=db.prepare('insert into stats values ('+names.map(()=>'?').join(',')+')');
- for(const row of entries)insert.run(...names.map(k=>(row as any)[k]));
+ for(const row of input)insert.run(...names.map(k=>row[k] as string|number|null));
  let reads=0;
  const read=async (part:JapanAwdPage)=>{
   reads++;
   assert.match(part.sql,/^select count\(\*\)/);
   assert.doesNotMatch(part.sql,/select \*|Новокузнецк|images|serial|auction_date/i);
-  const rows=db.prepare(part.sql).all().map(row=>Object.fromEntries(Object.values(row).map((v,i)=>['TAG'+i,v])));
+  const rows=db.prepare(part.sql).all().map(row=>Object.fromEntries(Object.entries(row).map(([key,v],i)=>[
+   'TAG'+i,options.scalarStrings&&/^(pw|time)$/i.test(key)&&typeof v==='number'?String(v):v])));
   return {driveGroups:rows,observedAt:new Date(at).toISOString(),stale:false,sourceReceipt:{
    outcome:'fresh',stage:'supplier',supplierAttempted:true,queryHash:part.proof.queryHash,table:'stats',
    kind:'count',page:part.page,pageSize:500,observedAt:new Date(at).toISOString()}};
@@ -86,6 +97,76 @@ test('the actual dictionary SQL and signed corrections match card admission, pow
   }
  }
  assert.doesNotMatch(JSON.stringify(result.bins),/TOYOTA|grade|KUZOV|AJ\d|VIN|sourceOfferId/);
+});
+test('native integer HEX and varchar HEX retain exact power/fuel groups and match the actual card filters',async t=>{
+ // SQLite's builtin HEX always treats numbers as strings. Exercise MySQL's
+ // actual numeric branch as well, including odd-length HEX(0) and HEX(4095).
+ // Integer 49 / varchar "1" and integer 80 / varchar "P" deliberately have
+ // the same HEX but distinct raw values and must remain separate SQL groups.
+ const rows:Record<string,unknown>[]=[
+  ...[0,1,49,65,153,160,161,255,4095,-1,'0','1','A','153',' 153 ','0153','N/A','',null].map(PW=>({PW})),
+  ...[0,80,68,'0','P','D','',null].map(TIME=>({TIME,PW:153,ENG_V:1901})),
+  // The same collision must remain distinct in spelling/text corrections.
+  {PW:49,PRIV:'',GRADE:'AWD &amp; Sport'},
+  {PW:'1',PRIV:'',GRADE:'AWD &amp; Sport'},
+ ].map((row,i)=>({...record,...row,ID:'NATIVE'+i}));
+ for(const scalarStrings of [false,true]){
+  const f=fixture(rows,{mysqlHex:true,scalarStrings});t.after(f.close);
+  const result=await collectAwdGroups({query:{table:'stats',drive:'awd'},filters:base,snapshot,
+   read:async part=>{
+    assert.doesNotMatch(part.sql,/hex\(concat\([^)]*\b(?:pw|time)\b|(?:cast|convert)\(\s*(?:pw|time)\b/i);
+    if(part.sql.includes(', pw'))assert.match(part.sql,/, hex\(pw\), pw/);
+    if(part.sql.includes(', time'))assert.match(part.sql,/, hex\(time\), time/);
+    return f.read(part);
+   },assertCurrent:async()=>{},now});
+  assert.ok(result?.bins);assert.equal(result.sourceTotal,rows.length);
+  assert.equal(result.total,expected(base,rows));
+  for(const extra of [{},{powerTo:1},{powerTo:49},{powerTo:100},{powerTo:160},{powerFrom:160},{powerFrom:200}]){
+   for(const hideSanctioned of [0,1]){
+    const params={...base,...extra,hideSanctioned};
+    assert.equal(countJapanAwdBins(result.bins,params).total,expected(params,rows),JSON.stringify({scalarStrings,params}));
+   }
+  }
+ }
+});
+test('numeric HEX acceptance rejects mismatched, padded and malformed paired source values',async t=>{
+ const rows=[{...record,ID:'NATIVE',PW:153}];
+ const f=fixture(rows,{mysqlHex:true});t.after(f.close);
+ for(const [field,key,value] of [
+  ['PW','0',153],['PW','99',154],['PW','AA','153'],['PW','313534',153],
+  ['PW','099',153],['PW','00',0],['PW','99',' 153 '],['PW','99','0153'],
+  ['PW','0',''],['PW','',null],['PW',null,153],['PW','99',true],
+  ['PW','99',Number.MAX_SAFE_INTEGER+1],['PW','99',153.5],['PW','99','1e2'],
+  ['TIME','50',81],['TIME','0',''],['TIME','4G',80],
+ ] as const){
+  let lane='';
+  await assert.rejects(collectAwdGroups({query:{table:'stats',drive:'awd'},filters:base,snapshot,now,
+   assertCurrent:async()=>{},onPart:part=>lane=part.key,read:async part=>{
+    const response=await f.read(part);
+    if(lane==='facets'){
+     const columns=part.sql.slice(0,part.sql.indexOf(' from stats')).split(', ');
+     const index=columns.indexOf('hex('+field.toLowerCase()+')');
+     assert.ok(index>0);
+     response.driveGroups[0]['TAG'+index]=key;
+     response.driveGroups[0]['TAG'+(index+1)]=value;
+    }
+    return response;
+   }}),/ajes_drive_dictionary_(binary_key|null_|type_|identity_)/,JSON.stringify([field,key,value]));
+ }
+});
+test('transport number/string changes cannot disguise duplicate numeric groups',async t=>{
+ const f=fixture([{...record,ID:'NATIVE',PW:153}],{mysqlHex:true});t.after(f.close);
+ let lane='';
+ await assert.rejects(collectAwdGroups({query:{table:'stats',drive:'awd'},filters:base,snapshot,now,
+  assertCurrent:async()=>{},onPart:part=>lane=part.key,read:async part=>{
+   const response=await f.read(part);
+   if(lane==='facets'){
+    const columns=part.sql.slice(0,part.sql.indexOf(' from stats')).split(', ');
+    const index=columns.indexOf('pw');assert.ok(index>0);
+    response.driveGroups.push({...response.driveGroups[0],['TAG'+index]:'153'});
+   }
+   return response;
+  }}),/ajes_drive_dictionary_duplicate/);
 });
 test('other drives and no drive over a resolved selection reproduce the same local matcher',async t=>{
  const f=fixture();t.after(f.close);

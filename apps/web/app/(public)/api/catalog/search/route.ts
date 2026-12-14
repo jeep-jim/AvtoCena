@@ -11,6 +11,7 @@ import {selectedCatalogMarkets,marketSelectionUrl} from "@/lib/catalog/market-se
 import {readGreenCornerSelection} from '@/lib/catalog/green-corner';
 import {GET as greenSearch} from "@/app/api/catalog/green/route";
 import {exactAjesCount} from '@/lib/catalog/ajes-count-display';
+import {ajesRequestedCountQueryHash} from '@/lib/catalog/ajes-census';
 import {unavailableAjesCountResult} from '@/lib/catalog/ajes-count-unavailable';
 import {usesAjesMarket} from '@/lib/catalog/ajes-market-selection';
 import {ajesErrorResponse,createAjesPipelineFailureDiagnostic,type AjesPipelineFailureDiagnostic} from '@/lib/catalog/ajes-error-response';
@@ -86,7 +87,7 @@ export async function GET(request: Request) {
       const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}
         :await (params.market==='japan'&&params.drive==='awd'?withAjesPageSettings(readPage):readPage());
       projecting=true;
-      return NextResponse.json({ok:true,...result},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
+      return NextResponse.json({ok:true,...result,...(countOnly?{requestedQueryHash:ajesRequestedCountQueryHash(params)}:{})},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
     }catch(e){const failure=ajesErrorResponse(e,pipelineFailureDiagnostic??(projecting?createAjesPipelineFailureDiagnostic('projection',e):undefined));return NextResponse.json(failure.body,{status:failure.status,headers:{'Cache-Control':'no-store'}});}
   }
     return null;

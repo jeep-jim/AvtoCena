@@ -35,25 +35,25 @@ function sourceFunction(file:string,start:string,end:string|undefined,bindings:R
 function fixture(){
  const calls={supplier:0,scalar:0,list:0,snapshots:0,writes:[] as any[],diagnostics:[] as any[],supplierIps:[] as string[]};
  const state={body:[] as unknown,status:200,saved:null as any,enabled:true,password:'fixture-private-password',ip:'203.0.113.10',
-  resolutionError:null as unknown,snapshotError:null as unknown,cappedError:null as unknown,listFromSource:false};
+  resolutionError:null as unknown,snapshotError:null as unknown,cappedError:null as unknown,listFromSource:false,drive:null as any,calculationDigest:null as string|null};
  const enabled=async()=>{if(!state.enabled)throw new CollectionDisabledError('ajes_japan_feed');};
  const client=createAjesClient({password:()=>state.password,assertEnabled:enabled,reserve:async()=>{},
   endpoint:()=> 'https://fixture-private-provider.invalid/api',readQuery:async()=>state.saved,
   saveQuery:async(sql,value)=>{calls.writes.push({sql,value});},saveRequestFailure:async value=>{calls.diagnostics.push(value);},
   fetcher:async url=>{calls.supplier++;calls.supplierIps.push(new URL(String(url)).searchParams.get('ip')!);return typeof state.body==='string'?new Response(state.body,{status:state.status}):Response.json(state.body,{status:state.status});}});
  const read=sourceFunction('apps/web/lib/catalog/ajes-catalog.ts','type AjesAvailableCountSummary=','export const readAjesCount=',{
-  getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},
+  getJapanAwdSummary:()=>state.drive,scheduleJapanAwdSummary:()=>{},
   ...census,...sourceCounts,normalizeJapanCatalogParams,assertAjesJapanMarket,assertCollectionEnabled:enabled,ajesResultFilter,
   DetailReadCache,createHash,cache:(fn:unknown)=>fn,process:{env:{AVTOCENA_RELEASE_SHA:'a'.repeat(40)}},
   resolvedCatalogQuery:async(key:string)=>{if(state.resolutionError)throw state.resolutionError;return {query:ajesCatalogQuery(JSON.parse(key)),modelDirectoryUnavailable:false,makeDirectoryUnavailable:false};},
-  readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:null};},
+  readAjesPublicEvidenceSnapshot:async()=>{calls.snapshots++;if(state.snapshotError)throw state.snapshotError;return {editorial:{revision:'fixture',entries:{}},calculationIndex:state.calculationDigest?{digest:state.calculationDigest}:null};},
   ajesQuery,ajesCatalogQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,readAjesScalarCount,
   headers:async()=>new Map([['x-real-ip',state.ip]]),
   cappedAjesQuery:async(q:unknown)=>{if(state.cappedError)throw state.cappedError;return q;},
   ajesClient:{localAwd:client.localAwd,peekScalar:client.peekScalar,read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
  },'readAjesCountSummary');
  const route=sourceFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
-  ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,
+  ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,ajesRequestedCountQueryHash:census.ajesRequestedCountQueryHash,
   selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCountSummary:read,
   readAjesCatalogPage:async(params:Record<string,unknown>)=>{calls.list++;if(state.listFromSource)return client.read(ajesCatalogQuery(params),state.ip);return {items:[{id:'unchanged-list-car'}],total:null,countSummary:null};},
   NextResponse:{json:(body:unknown,init?:ResponseInit)=>Response.json(body,init)},
@@ -253,6 +253,59 @@ test('a scalar caller still rejects and an explicit unknown response does not re
  await tick();await tick();assert.equal(reads,2,'unknown does not create recursive refreshes or list requests');
  t.mock.method(Date,'now',()=>Date.parse(observedAt)+7*24*3_600_000);
  assert.equal(cachedJapanCountSummary(warmKey),null);assert.equal(ajesVisibleCount(null,24).total,undefined);
+});
+
+test('count-only recovers a ready exact grouped result for power, sanctions and drive combinations through a public query binding',async t=>{
+ const now=Date.now(),observedAt=new Date(now-20_000).toISOString();t.mock.method(Date,'now',()=>now);
+ let current:ReturnType<typeof fixture>,publicResult:any,requests=0;
+ t.mock.method(globalThis,'fetch',async input=>{
+  requests++;const url=new URL(String(input),'https://avtocena.com');
+  assert.equal(url.pathname,'/api/catalog/search');assert.equal(url.searchParams.get('countOnly'),'1');
+  const response=await current.response(Object.fromEntries(url.searchParams));
+  publicResult=await response.clone().json();return response;
+ });
+ const selections=[{powerTo:'160'},{hideSanctioned:'1'},{powerTo:'160',hideSanctioned:'1'},
+  {drive:'awd'},{drive:'awd',powerTo:'160'},{drive:'awd',hideSanctioned:'1'},{drive:'awd',powerTo:'160',hideSanctioned:'1'}];
+ for(const [index,filters] of selections.entries()){
+  current=fixture();current.state.calculationDigest='d'.repeat(64);
+  const params={market:'japan',city:'grouped-count-recovery-'+index,...filters};
+  const requestedQueryHash=census.ajesRequestedCountQueryHash(params);
+  current.state.drive={total:127,observedAt,stale:false,upperBound:false,driveProof:{complete:true,requestedQueryHash,
+   evidenceEpoch:ajesPowerEvidenceEpoch({runtimeSha:'a'.repeat(40),editorialRevision:'fixture',calculationDigest:current.state.calculationDigest}),
+   coverageHash:'private-coverage-proof',sourceTotal:900}};
+  const recovered=await readJapanCountSummary({...params,page:'2',sort:'totalRubDesc'});
+  assert.deepEqual(recovered,{total:127,observedAt,stale:false,upperBound:false});
+  assert.equal(publicResult.requestedQueryHash,requestedQueryHash);assert.equal(publicResult.total,127);
+  assert.equal(publicResult.countIncomplete,false);assert.equal(JSON.stringify(publicResult).includes('private-coverage-proof'),false);
+  assert.equal('driveProof' in publicResult.countSummary,false);assert.equal('countProof' in publicResult.countSummary,false);
+  assert.equal(ajesVisibleCount(recovered,10).total,127);assert.equal(ajesVisibleCount(recovered,34).total,127);
+  assert.equal(current.calls.supplier,0);assert.equal(current.calls.scalar,0);assert.equal(current.calls.list,0);
+ }
+ assert.equal(requests,selections.length,'one recovery per selection; no supplier request or recursive refresh');
+});
+
+test('a public query binding never accepts a wrong selection, contradictory proof, missing total or incomplete exact projection',async t=>{
+ const now=Date.now();t.mock.method(Date,'now',()=>now);
+ const observedAt=new Date(now-20_000).toISOString();let body:any;
+ t.mock.method(globalThis,'fetch',async()=>Response.json(body));
+ const variants=['missing-hash','wrong-hash','missing-total','wrong-total','incomplete','stale','source-bound','wrong-proof'];
+ for(const kind of variants){
+  const params={market:'japan',city:'grouped-count-reject-'+kind,drive:'awd',powerTo:'160',hideSanctioned:'1'};
+  const key=japanCountQueryKey(params),requestedQueryHash=census.ajesRequestedCountQueryHash(params);
+  body={ok:true,total:127,countIncomplete:false,requestedQueryHash,countSummary:{total:127,observedAt,stale:false,upperBound:false},items:[]};
+  if(kind==='missing-hash')delete body.requestedQueryHash;
+  if(kind==='wrong-hash')body.requestedQueryHash='f'.repeat(64);
+  if(kind==='missing-total')delete body.total;
+  if(kind==='wrong-total')body.total=24;
+  if(kind==='incomplete')body.countIncomplete=true;
+  if(kind==='stale')body.countSummary.observedAt=new Date(now-31*60_000).toISOString();
+  if(kind==='source-bound')body.countSummary=sourceCounts.createAjesSourceCountSummary({total:127,stale:false,observedAt},
+   {requestedQueryHash,sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
+  if(kind==='wrong-proof')body.countSummary.countProof={version:1,kind:'japan-admitted-census',complete:true,
+   admittedTotal:127,sourceTotal:127,sourceDistinctTotal:127,groupedTotal:127,knownTotal:127,unknownTotal:0,requestedQueryHash:'f'.repeat(64)};
+  await assert.rejects(readJapanCountSummary(params),/japan_count_(query_mismatch|unavailable)/,kind);
+  assert.equal(cachedJapanCountSummary(key),null,kind);
+ }
 });
 
 test('local AWD includes rejected positions for coverage without exposing rejected identities or reloading the scalar',async()=>{

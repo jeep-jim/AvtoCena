@@ -28,7 +28,10 @@ export function handoffAwdUpdate(work:Promise<Update|null>,wait=350){
      result={summary:{total,observedAt,stale:false,upperBound:false},...(navigation?{navigation:{
       total:navigation.total,pageCount:navigation.pageCount,cursors:{...navigation.cursors},
      }}:{})};
-     entry.expires=Math.min(entry.expires,at+lifetime,Date.now()+120_000);
+     // A background tab may not poll again within two minutes. Keep the
+     // completed result for the remaining lifetime of its original evidence.
+     // Neither delivery nor a later read extends that evidence's freshness.
+     entry.expires=Math.min(entry.expires,at+lifetime);
     }
    }
    entry.update=result;

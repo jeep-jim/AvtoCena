@@ -51,6 +51,17 @@ type Group=Record<string,unknown>;
 const cols=(fields:readonly string[])=>fields.flatMap(field=>{
  const name=field.toLowerCase();return maxLength[field]?['hex('+name+')',name]:[name];
 });
+// HEX(integer) is the integer's hexadecimal value, whereas HEX(varchar)
+// contains the string's bytes. The endpoint can serialize either raw scalar
+// as a JSON number or a decimal string. Only accept the exact paired value;
+// do not coerce blank, padded, fractional or malformed text into an integer.
+function integerHex(field:string,value:unknown):string|null{
+ if(field!=='PW'&&field!=='TIME')return null;
+ if(typeof value!=='number'&&typeof value!=='string')return null;
+ const raw=String(value);
+ if(!/^-?(?:0|[1-9]\d*)$/.test(raw)||!Number.isSafeInteger(Number(raw)))return null;
+ return BigInt.asUintN(64,BigInt(raw)).toString(16).toUpperCase();
+}
 function readGroup(raw:unknown,fields:readonly string[],projection:string[]){
  need(raw&&!Array.isArray(raw)&&typeof raw==='object','shape');
  const entries=Object.entries(raw as Group);
@@ -75,20 +86,27 @@ function readGroup(raw:unknown,fields:readonly string[],projection:string[]){
   }
   const second=slots.get(i++);
   if(first===null&&second===null){row[field]=null;keys.push('-');continue;}
+  const numeric=integerHex(field,second);
+  const identity=String(first).toUpperCase();
+  const integer=numeric!==null&&identity===numeric;
   need((typeof first==='string'||typeof first==='number'&&Number.isSafeInteger(first))&&
-   /^(?:[0-9A-F]{2})*$/i.test(String(first))&&String(first).length<=maxLength[field]*8,'binary_key');
+   (integer||/^(?:[0-9A-F]{2})*$/i.test(String(first)))&&String(first).length<=maxLength[field]*8,'binary_key');
   const label=field.toLowerCase();
   need(second!==null,'null_'+label);
   need(typeof second==='string'||typeof second==='number'&&Number.isSafeInteger(second),'type_'+label);
   need([...String(second)].length<=maxLength[field]||[...ajesText(second)].length<=maxLength[field]&&
     hex(ajesText(second))===String(first).toUpperCase(),'long_'+label);
-  const identity=String(first).toUpperCase();
   // The paired raw column is the native AJ wire text. HEX is a stable group key,
   // not a demand that the provider store non-ASCII strings in UTF-8.
-  if(/^[\x00-\x7f]*$/.test(String(second)))need(hex(String(second))===identity||hex(ajesText(second))===identity,'identity_'+label);
+  if(/^[\x00-\x7f]*$/.test(String(second)))need(integer||hex(String(second))===identity||hex(ajesText(second))===identity,'identity_'+label);
   row[field]=second;keys.push(identity);
  }
- return {row,weight,groupKey:keys.join(':'),keys};
+ // Numeric 49 and text "1" both have HEX '31', but are different SQL
+ // groups and power/fuel inputs. Preserve that distinction in duplicate
+ // detection and the spelling/text overlap keys. The original HEX keys
+ // remain unchanged for selectors and the existing text classifiers.
+ const groupKey=keys.map((key,i)=>integerHex(fields[i],row[fields[i]])===key?'N'+key:key).join(':');
+ return {row,weight,groupKey,keys};
 }
 const positive=['4WD','AWD','4W','FULLTIME4WD','4X4'];
 const negative=['FF','FWD','FR','RWD','2WD','4X2','TWO WHEEL DRIVE'];
@@ -373,7 +391,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
  const expected=new Map<string,number>(),consumed=new Map<string,number>();
  let all:number|undefined,unknown=0,result=0,failed=false;
  const readers=new Map<string,(rows:readonly unknown[])=>number>();
- function add(key:string,selector:string|(()=>string),fields:string[],evaluate:(row:Group,weight:number,keys:string[])=>number,checkWeight=true){
+ function add(key:string,selector:string|(()=>string),fields:string[],evaluate:(row:Group,weight:number,keys:string[],groupKey:string)=>number,checkWeight=true){
   const scalar=!fields.length,projection=cols(fields),columns=projection.join(', ');
   const offsets=[0],makeBounds=[''];
   let trailingMake='',trailingGroups=0;
@@ -413,7 +431,7 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
     }
     weight=plus(weight,item.weight);
     if(key!=='total')need(all!==undefined&&weight<=all,'source_coverage');
-    delta=plus(delta,evaluate(item.row,item.weight,item.keys));
+    delta=plus(delta,evaluate(item.row,item.weight,item.keys,item.groupKey));
    }
    consumed.set(key,weight);
    // A short page can be a transport cut. Advance only by the distinct
@@ -508,14 +526,14 @@ export function compileAjesDriveDictionary(input:AjesQuery,snapshot:AjesAdmissio
   return delta;
  };
  const titleFields=facets?[...common,'PW','TIME','ENG_V']:common;
- add('spelling',()=>notNegative()+' and '+nonordinary,titleFields,(row,n,keys)=>{
-  spellingWeights.set(keys.join(':'),n);
+ add('spelling',()=>notNegative()+' and '+nonordinary,titleFields,(row,n,keys,groupKey)=>{
+  spellingWeights.set(groupKey,n);
   return unindexed(row,n,keys,true);
  });
- add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes),fast),titleFields,(row,n,keys)=>{
+ add('text',()=>notNegative()+' and '+textRisk(codeSet(fallback),codeSet(textCodes),fast),titleFields,(row,n,keys,groupKey)=>{
   // Identical projections make the intersection exact. Accept extra safe
   // spelling candidates, but never silently accept a conflicting weight.
-  const covered=spellingWeights.get(keys.join(':'));
+  const covered=spellingWeights.get(groupKey);
   if(covered!==undefined){need(covered===n,'partition_coverage');return 0;}
   need(complete.has('spelling')&&ordinary(keys),'identity');
   return unindexed(row,n,keys,false);

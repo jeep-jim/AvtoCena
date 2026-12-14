@@ -1,4 +1,4 @@
-import {ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
+import {ajesCountForSelection,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
 import {CATALOG_PAGE_REQUEST_TIMEOUT_MS} from './page-request-error';
 
 export type JapanCountParams=Record<string,string|string[]|undefined>;
@@ -48,7 +48,15 @@ export function readJapanCountSummary(params:JapanCountParams):Promise<AjesCount
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
   const expected=Array.from(new Uint8Array(bytes),value=>value.toString(16).padStart(2,'0')).join('');
   const proof=summary.sourceCountProof??summary.countProof;
-  if(proof?.requestedQueryHash!==expected)throw Error('japan_count_query_mismatch');
+  // Grouped drive counts are projected without their private coverage proof.
+  // The API binds that already validated exact result to this full selection.
+  // Source proofs still have to match independently; an envelope cannot turn
+  // a candidate bound, incomplete result or loaded-page count into exactness.
+  const exact=exactAjesCount(summary);
+  const boundExact=!proof&&result.requestedQueryHash===expected&&exact!==undefined
+   &&result.total===exact&&result.countIncomplete===false;
+  if((result.requestedQueryHash!==undefined&&result.requestedQueryHash!==expected)
+    ||(proof?.requestedQueryHash!==expected&&!boundExact))throw Error('japan_count_query_mismatch');
   return rememberJapanCountSummary(key,summary)!;
  })();
  countReads.set(key,request);
