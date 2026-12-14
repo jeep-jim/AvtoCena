@@ -17,6 +17,7 @@ on:
       - .github/operations/catalog-next/china-retained-public-dto-serving-plan.json
       - .github/operations/catalog-next/china-retained-detail-filter-serving-plan.json
       - .github/operations/catalog-next/runtime-test-compatibility.patch
+      - scripts/catalog-next/japan-national-successor-*.mjs
       - scripts/catalog-next/code-*.mjs
       - scripts/catalog-next/catalog-recovery-*.mjs
       - scripts/catalog-next/catalog-brand-model-*.mjs
@@ -238,6 +239,7 @@ jobs:
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_MODE} from './scripts/catalog-next/japan-drive-complete-code-scope.mjs';
           import {isJapanNationalProfile,JAPAN_NATIONAL_MODE} from './scripts/catalog-next/japan-national-code-scope.mjs';
+          import * as successorNational from './scripts/catalog-next/japan-national-successor-scope.mjs';
           import {isCatalogIdentityProfile,CATALOG_IDENTITY_MODE} from './scripts/catalog-next/catalog-identity-code-scope.mjs';
           import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
           import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
@@ -265,7 +267,9 @@ jobs:
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'knowledge_required=' + (isJapanDriveCompleteProfile(plan)&&JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only') + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + successorNational.isJapanNationalProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'identity_required=' + (isCatalogIdentityProfile(plan)&&CATALOG_IDENTITY_MODE==='chassis-and-japan-drive') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
@@ -318,7 +322,11 @@ jobs:
         timeout-minutes: 25
         run: |
           NATIONAL_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
-          node scripts/catalog-next/japan-national-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
+          if [[ '${{ steps.photo_scope.outputs.successor_required }}' == 'true' ]]; then
+            node scripts/catalog-next/japan-national-successor-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
+          else
+            node scripts/catalog-next/japan-national-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
+          fi
       - name: Preserve the real national Japan AWD, chassis and knowledge report
         if: always() && steps.photo_scope.outputs.national_required == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -342,7 +350,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Prepare Chromium for the required runtime browser fixture
-        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true') || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         run: |
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
@@ -413,7 +421,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
       - name: Verify ordinary Japan page filling on the exact candidate before host contact
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
         run: |
           set -euo pipefail
           PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -527,7 +535,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved EUROPE catalog and detail with controlled real components
-        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -596,7 +604,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/catalog-brand-model-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify EUROPE live navigation request budgets with real browser
-        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -641,10 +649,10 @@ jobs:
           KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA" KOREA_FULLPAGE_REPORT_DIR="$RUNNER_TEMP/korea-fullpage-browser" node --import tsx tests/browser/korea-local-fullpage.mjs
       - name: Verify the Japan legacy redirect with real Chromium before host contact
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         run: JAPAN_LEGACY_REDIRECT_REPORT="$RUNNER_TEMP/japan-legacy-redirect-browser-report.json" node tests/browser/japan-legacy-redirect.mjs
       - name: Verify hydrated Japan model controls on the exact runtime before host contact
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         run: |
           set -euo pipefail
           MODEL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -696,7 +704,7 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$LAYOUT_SHA"
           CATALOG_SHORT_LAYOUT_REPORT="$RUNNER_TEMP/catalog-short-results-layout-report.json" node tests/browser/catalog-short-results-layout.mjs
       - name: Verify bounded Japan directory retries on the exact runtime before host contact
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         run: |
           set -euo pipefail
           DIRECTORY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -717,13 +725,13 @@ jobs:
           if [[ "$CATALOG_CODE_SCOPE" == 'catalog-photo-recovery-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-photo-japan-power-v1' ]]; then
             node --import tsx tests/browser/catalog-photo-recovery.mjs
           fi
-          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v2' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-usability-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' ]]; then
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v2' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-usability-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
             JAPAN_CITY_REPORT="$RUNNER_TEMP/japan-catalog-city-report.json" node tests/browser/japan-catalog-city.mjs
           fi
           if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-usability-v1' ]]; then
             JAPAN_BRAND_REPORT="$RUNNER_TEMP/japan-brand-directory-report.json" node tests/browser/japan-brand-directory.mjs
           fi
-          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-china-operations-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' ]]; then
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-china-operations-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
             COLLECTION_CONTROLS_REPORT="$RUNNER_TEMP/china-crm-collection-controls-report.json" node --import tsx tests/browser/collection-controls.mjs
             cd "$GITHUB_WORKSPACE"
             node --import tsx --import ./tests/helpers/offline-fetch.mjs --input-type=module <<'JS'
@@ -734,7 +742,7 @@ jobs:
           await verifyCrmChinaMiddleware(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha);
           JS
           fi
-          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' ]]; then
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
             cd "$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA"
             JAPAN_PHOTO_RETRY_REPORT="$RUNNER_TEMP/japan-photo-retry-browser-report.json" node --import tsx tests/browser/catalog-photo-retry.mjs
             cd "$GITHUB_WORKSPACE"
@@ -802,7 +810,7 @@ jobs:
           checkedJapanSanctionsUiFixture(JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha + '/artifacts/japan-sanctions-guide/results.json')));
           JS
       - name: Verify Japan supplier-only brand and model controls on the exact candidate
-        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         run: |
           set -euo pipefail
           STABILITY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -1085,7 +1093,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve Japan legacy redirect browser evidence
-        if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         uses: actions/upload-artifact@v4
         with:
           name: japan-legacy-redirect-fixture
@@ -1093,7 +1101,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve Japan model controls readiness browser evidence
-        if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         uses: actions/upload-artifact@v4
         with:
           name: japan-model-controls-ready-fixture
@@ -1101,7 +1109,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve Japan source directory and retry fixture evidence
-        if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         uses: actions/upload-artifact@v4
         with:
           name: japan-filter-directory-fixture
@@ -1109,7 +1117,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve bounded Japan directory retry browser evidence
-        if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1'
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
         uses: actions/upload-artifact@v4
         with:
           name: japan-brand-directory-retry-fixture
@@ -1119,7 +1127,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve Japan page-fill and continuation fixture evidence
-        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1')
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
         uses: actions/upload-artifact@v4
         with:
           name: japan-pagination24-fixture
@@ -1127,7 +1135,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve China CRM controls fixture evidence
-        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1')
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
         uses: actions/upload-artifact@v4
         with:
           name: china-crm-collection-controls-fixture
@@ -1135,7 +1143,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve bounded Japan image recovery fixture evidence
-        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1')
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
         uses: actions/upload-artifact@v4
         with:
           name: japan-photo-retry-fixture
@@ -1151,7 +1159,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Preserve Japan city hydration and filter evidence
-        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1')
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
         uses: actions/upload-artifact@v4
         with:
           name: japan-catalog-city-fixture
@@ -1369,7 +1377,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Preserve EUROPE controlled fixture and actual live evidence
-        if: always() && steps.photo_scope.outputs.scope == 'catalog-europe-local-v1'
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: europe-local-code-evidence

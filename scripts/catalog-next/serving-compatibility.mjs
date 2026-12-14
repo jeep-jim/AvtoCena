@@ -1,3 +1,4 @@
+import * as successorNational from './japan-national-successor-scope.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE, europeLocalCodePaths, europeLocalRetainedServingPlan, europeLocalPricingExceptions, isEuropeLocalProfile, europeLocalPricingProofPassed, verifyEuropeLocalPricingProjection} from './europe-code-family.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, georgiaLocalCodePaths, georgiaLocalRetainedServingPlan, georgiaLocalProtectedExceptions, georgiaLocalPricingExceptions, GEORGIA_LOCAL_PRICING_PATHS, isGeorgiaLocalProfile, georgiaLocalPricingProofPassed, verifyGeorgiaLocalPricingProjection} from './georgia-local-code-scope.mjs';
 import {GREEN_LOCAL_CODE_SCOPE, GREEN_LOCAL_CODE_PATHS, GREEN_LOCAL_RETAINED_SERVING_PLAN, GREEN_LOCAL_PRICING_PATHS, isGreenLocalProfile, greenLocalPricingProofPassed, verifyGreenLocalPricingProjection} from './green-local-code-scope.mjs';
@@ -205,6 +206,7 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
  * Historical receipts keep their unchanged-path contract and cannot borrow it. */
 export function servingPricingCompatibilityPassed(proof, plan) {
   if (!object(proof) || !object(plan)) return false;
+  if (successorNational.isJapanNationalProfile(plan)) return successorNational.japanNationalPricingProofPassed(proof,plan);
   if (plan.codeScope === GEORGIA_LOCAL_CODE_SCOPE) return georgiaLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === GREEN_LOCAL_CODE_SCOPE) return greenLocalPricingProofPassed(proof, plan);
   if (plan.codeScope === UAE_LOCAL_CODE_SCOPE) return uaeLocalPricingProofPassed(proof, plan);
@@ -246,7 +248,7 @@ export async function verifyServingCompatibility({runtimeRoot, servingPlan, pric
     ? new Set([...allowedCrmJapanPhoto, ...japanStabilityCompatibilityPaths(servingPlan)]) : null;
   const korea = servingPlan.codeScope === KOREA_LOCAL_CODE_SCOPE;
   const uae = servingPlan.codeScope === UAE_LOCAL_CODE_SCOPE;
-  const europe = servingPlan.codeScope === EUROPE_LOCAL_CODE_SCOPE;
+  const europe = servingPlan.codeScope === EUROPE_LOCAL_CODE_SCOPE || successorNational.isJapanNationalProfile(servingPlan);
   const georgia = servingPlan.codeScope === GEORGIA_LOCAL_CODE_SCOPE;
   need(!georgia || isGeorgiaLocalProfile(servingPlan), 'georgia_scope');
   const green = servingPlan.codeScope === GREEN_LOCAL_CODE_SCOPE;

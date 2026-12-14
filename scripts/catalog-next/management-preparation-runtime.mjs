@@ -1,3 +1,4 @@
+import * as successorNational from './japan-national-successor-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
@@ -61,8 +62,9 @@ const nationalEntry = (source,parent) => ({
 });
 const initial = nationalEntry(initialNational,identity);
 const national = nationalEntry(currentNational,initial);
-const profile = sha => [national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
-const retainedProducer = entry => entry === national || entry === initial || entry === identity ? entry.retained : null;
+const successor = nationalEntry(successorNational,national);
+const profile = sha => [successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -70,6 +72,7 @@ const reviewedRuntime = entry => ({
   ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
 });
 const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
+  ...(entry===successor?{codeScope:successorNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:successorNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   pricingToServingDiffSha256:entry.pricingDiff,pricingToServingFiles:[...entry.pricingFiles]});
 
 /** The historical serving plan still describes the accepted generation. This
@@ -150,7 +153,8 @@ const acceptedProducer = (reference,historicalSha) => {
     || parent !== null && reference.pricingRuntimeSha === parent.runtimeSha
     // The first national image may still carry its accepted chassis-priced
     // generation at the time of the next code-only release.
-    || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha);
+    || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
+    || entry === successor && [identity.proof.runtimeSha,initial.proof.runtimeSha].includes(reference.pricingRuntimeSha));
 };
 
 /** A data-only update on the new image may inherit an unchanged historical

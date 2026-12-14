@@ -1,3 +1,4 @@
+import * as successorNational from './japan-national-successor-scope.mjs';
 import {JAPAN_NATIONAL_RUNTIME,japanNationalCodeProducerPassed} from './japan-national-code-scope.mjs';
 import {chinaPreparationTransitionPassed} from './management-preparation-runtime.mjs';
 import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';
@@ -318,17 +319,22 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
 
   async function stage(mode, {candidate, previous, nonce, assertAuthority}) {
     const codeUpdate = mode === 'code-update';
-    const national = codeUpdate && servingPlan.runtimeSha === JAPAN_NATIONAL_RUNTIME;
+    const successor = codeUpdate && servingPlan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME;
+    const national = successor || codeUpdate && servingPlan.runtimeSha === JAPAN_NATIONAL_RUNTIME;
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
-    const europe = codeUpdate && isEuropeLocalProfile(servingPlan);
-    const japanPageFillEurope=codeUpdate&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan)||isCatalogBrandModelProfile(servingPlan));
+    const europe = codeUpdate && !successor && isEuropeLocalProfile(servingPlan);
+    const japanPageFillEurope=codeUpdate&&!successor&&(isJapanDrivePageFillEuropeProfile(servingPlan)||isEuropeModelSearchProfile(servingPlan)||isEuropeModelSearchSpeedProfile(servingPlan)||isCatalogRecoveryProfile(servingPlan)||isCatalogBrandModelProfile(servingPlan));
+    const japanPageFillFixtures = successor || japanPageFillEurope;
     const georgia = codeUpdate && isGeorgiaLocalProfile(servingPlan);
     const green = codeUpdate && isGreenLocalProfile(servingPlan);
-    const observedJapanTiming = codeUpdate && japanObservedTimingRequired(servingPlan);
+    const observedJapanTiming = successor || codeUpdate && japanObservedTimingRequired(servingPlan);
     const observedTiming = europe || georgia || green || uae || korea || observedJapanTiming;
     const timingPolicy = europe ? EUROPE_LOCAL_TIMING_POLICY : georgia ? GEORGIA_LOCAL_TIMING_POLICY : green ? GREEN_LOCAL_TIMING_POLICY : uae ? UAE_LOCAL_TIMING_POLICY : korea ? KOREA_LOCAL_TIMING_POLICY : JAPAN_OBSERVED_TIMING_POLICY;
-    const stabilityCodeUpdate = codeUpdate && servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE;
+    // This exact modern successor retains its reviewed source/fixture lineage
+    // and uses the current drive/shared-link functional checks below. Older
+    // stability profiles retain their original browser contract unchanged.
+    const stabilityCodeUpdate = codeUpdate && !successor && servingPlan.codeScope === JAPAN_STABILITY_CODE_SCOPE;
     const paginationCodeUpdate = codeUpdate && (servingPlan.codeScope === JAPAN_PAGINATION_CODE_SCOPE || stabilityCodeUpdate);
     const photoRetryCodeUpdate = codeUpdate && (servingPlan.codeScope === CRM_JAPAN_PHOTO_CODE_SCOPE || paginationCodeUpdate);
     const crmCodeUpdate = codeUpdate && (servingPlan.codeScope === CRM_CHINA_CODE_SCOPE || photoRetryCodeUpdate);
@@ -342,7 +348,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
     if (codeUpdate) {
       validateChinaCodeTransition(candidate, prior.current);
       need(candidate.runtimeSha === servingPlan.runtimeSha && prior.current.runtimeSha === servingPlan.retainedRuntime
-        && (national ? japanNationalCodeProducerPassed(servingPlan, prior.current)
+        && (national ? (successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))
           && pricingPlan.runtimeSha === servingPlan.pricingRuntimeSha && pricingPlan.runtimeTree === servingPlan.pricingRuntimeTree
           : candidate.pricingRuntimeSha === pricingPlan.runtimeSha), 'code_plan');
       const checked = await use.verifyCodeCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
@@ -366,8 +372,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
       // build. Missing/failed evidence stops this exact scope before host contact.
       if (korea) await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (uae) await readUaeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
-      if (europe) await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
-      if (japanPageFillEurope) await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan});
+      if (europe || successor) await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
+      if (japanPageFillFixtures) await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (georgia) await readGeorgiaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (green) await readGreenLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan});
       if (paginationCodeUpdate) await readJapanPaginationFixture(path.join(temporary, 'japan-pagination24-browser-report.json'),
@@ -383,8 +389,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
         await guard(); await progress('code_verify_accepted_host_files');
         session = await use.openSession({root, directory, privateKey});
         codePreflight = checkedChinaCodePreflight(await session.call('code_preflight', {previousAccepted: previous,
-          ...(europe?{europeLocal:true}:{}),...(korea?{koreaLocal:true}:{}),...(uae?{uaeLocal:true}:{}),...(green?{greenLocal:true}:{}),...(georgia?{georgiaLocal:true}:{})}),
-          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea,includeUae:uae,includeEurope:europe,includeGreen:green,includeGeorgia:georgia});
+          ...(europe||successor?{europeLocal:true}:{}),...(korea?{koreaLocal:true}:{}),...(uae?{uaeLocal:true}:{}),...(green?{greenLocal:true}:{}),...(georgia?{georgiaLocal:true}:{})}),
+          prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea,includeUae:uae,includeEurope:europe||successor,includeGreen:green,includeGeorgia:georgia});
         oracle = codePreflight.oracle;
         await fs.writeFile(oraclePath, JSON.stringify(oracle) + '\n', {mode: 0o600, flag: 'wx'});
         if (crmCodeUpdate) {
@@ -427,7 +433,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
             && koreaLocalFixtureProofPassed(imageReceipt.koreaLocalFixtures,servingPlan), 'korea_image_scope');
           need(equal(await readKoreaLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.koreaLocalFixtures), 'korea_fixture_binding');
         } else need(!Object.hasOwn(imageReceipt,'koreaLocalReviewedSource') && !Object.hasOwn(imageReceipt,'koreaLocalFixtures'), 'korea_image_scope');
-        if (europe) {
+        if (europe || successor) {
           need(europeLocalSourceProofPassed(imageReceipt.europeLocalReviewedSource,servingPlan)
             && europeLocalFixtureProofPassed(imageReceipt.europeLocalFixtures,servingPlan), 'europe_image_scope');
           need(equal(await readEuropeLocalFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.europeLocalFixtures), 'europe_fixture_binding');
@@ -436,7 +442,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           need(catalogBrandModelFixtureProofPassed(imageReceipt.catalogBrandModelFixtures,servingPlan),'catalog_brand_model_image_scope');
           need(equal(await readCatalogBrandModelFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.catalogBrandModelFixtures),'catalog_brand_model_fixture_binding');
         }else need(!Object.hasOwn(imageReceipt,'catalogBrandModelFixtures'),'catalog_brand_model_image_scope');
-        if(japanPageFillEurope){
+        if(japanPageFillFixtures){
           need(japanDrivePageFillEuropeFixtureProofPassed(imageReceipt.japanDrivePageFillEuropeFixtures,servingPlan),'japan_page_fill_europe_image_scope');
           need(equal(await readJapanDrivePageFillEuropeFixtures({runtimeRoot:servingRoot,plan:servingPlan}),imageReceipt.japanDrivePageFillEuropeFixtures),'japan_page_fill_europe_fixture_binding');
         }else need(!Object.hasOwn(imageReceipt,'japanDrivePageFillEuropeFixtures'),'japan_page_fill_europe_image_scope');
@@ -601,7 +607,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           ...(japanCountAcceptance(servingPlan) === undefined ? {} : {countAcceptance: japanCountAcceptance(servingPlan)}),
           ...(observedTiming ? {acceptancePolicy:timingPolicy} : {}),
           ...(korea?{koreaTarget:codePreflight.koreaTarget}:{}),
-          ...(europe?{europeTarget:codePreflight.europeTarget,...europePreservedTargets(codePreflight)}:{}),
+          ...(europe||successor?{europeTarget:codePreflight.europeTarget,...europePreservedTargets(codePreflight)}:{}),
           ...(uae?{uaeTarget:codePreflight.uaeTarget,preservedKoreaTarget:codePreflight.preservedKoreaTarget}:{}),
           ...(georgia?{georgiaTarget:codePreflight.georgiaTarget,preservedKoreaTarget:codePreflight.preservedKoreaTarget,
             preservedGreenTarget:codePreflight.preservedGreenTarget,preservedUaeTarget:codePreflight.preservedUaeTarget,georgiaBundledKnowledge:codePreflight.georgiaBundledKnowledge}:{}),
@@ -680,6 +686,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
         && functional.europe?.manifestSha256 === plan.europeTarget.manifestSha256
         && ['catalogPassed','identityPassed',...europePreservedPassed].every(key=>functional.europe[key]===true)
         && equal(europePreservedTargets(functional.europe),europePreservedTargets(plan)),'europe_candidate_functional');
+      if (successor) need(functional.japanPreserved?.retainedEuropePointerPassed === true
+        && europePreservedPassed.every(key => functional.japanPreserved[key] === true)
+        && equal(checkedEuropeLocalTarget(functional.japanPreserved.europeTarget), plan.europeTarget)
+        && equal(europePreservedTargets(functional.japanPreserved), europePreservedTargets(plan)), 'japan_successor_preserved_targets');
       if (uae) need(functional.uae?.generationId === plan.uaeTarget.generationId
         && functional.uae?.manifestSha256 === plan.uaeTarget.manifestSha256
         && ['catalogPassed','identityPassed','retainedKoreaPointerPassed'].every(key=>functional.uae[key]===true)
@@ -758,6 +768,40 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
               timingObserved: false, retainedChinaOraclePassed: true, unrelatedBrowserBenchmarksExecuted: false,
               oracleSha256: hash(await fs.readFile(oraclePath)), serverTiming};
             detailsRaw = Buffer.from(JSON.stringify(details) + '\n');
+          }
+          if (successor) {
+            // Exact Japan-only successor: retain all reviewed image/fixture
+            // proofs above and require fresh own-market functionality. The
+            // drive report includes the combined count/DOM/continuation gate.
+            need(observedJapanTiming && !europe && timingPolicy === JAPAN_OBSERVED_TIMING_POLICY
+              && successorNational.isJapanNationalProfile(servingPlan)
+              && successorNational.japanNationalReleaseBindingReady(), 'japan_successor_live_profile');
+            const oracleSha256 = hash(await fs.readFile(oraclePath)), japanEvidence = {};
+            for (const [label, script, outputName, validate] of [
+              ['japanSharedLinks','japan-shared-links-live.mjs','catalog-next-japan-shared-links-browser.json',japanSharedLinksLiveAcceptancePassed],
+              ['japanDrive','japan-drive-live.mjs','catalog-next-japan-drive-browser.json',japanDriveLiveAcceptancePassed],
+            ]) {
+              await activeGuard(); await progress(label === 'japanDrive' ? 'code_japan_drive_browser' : 'code_japan_shared_links_browser');
+              const output = path.join(browserDirectory, outputName), startedAt = new Date().toISOString();
+              const exit = await use.runChild({root, script:path.join(root,'scripts/catalog-next',script), args:[], cwd:browserDirectory,
+                env:{...browserEnv, ORACLE_PATH:oraclePath, EXPECTED_RELEASE_SHA:candidate.runtimeSha, VERIFICATION_NONCE:nonce, OUTPUT:output}});
+              const raw = await fs.readFile(output);
+              need(raw.length > 0 && raw.length <= 128 * 1024, 'japan_successor_live_size');
+              await fs.writeFile(path.join(root,outputName), raw, {flag:'wx',mode:0o600});
+              need(exit === 0 && validate(JSON.parse(raw), {runtimeSha:candidate.runtimeSha,nonce,
+                generationManifestSha256:candidate.generationManifestSha256,oracleSha256,
+                startedAt,finishedAt:new Date().toISOString()}), 'japan_successor_live_binding');
+              Object.assign(japanEvidence, {[label+'Required']:true,[label+'Report']:raw.toString('base64'),[label+'ReportSha256']:hash(raw)});
+              if (label === 'japanDrive') speedRaw = raw;
+            }
+            need(Buffer.isBuffer(speedRaw) && japanEvidence.japanDriveReportSha256 === hash(speedRaw), 'japan_successor_timing_report');
+            detailsRaw = Buffer.from(JSON.stringify({...details,...japanEvidence,passed:true,timingObserved:true,
+              europeTarget:plan.europeTarget,...europePreservedTargets(plan),
+              retainedEuropePointerPassed:functional.japanPreserved.retainedEuropePointerPassed,
+              ...Object.fromEntries(europePreservedPassed.map(key => [key,functional.japanPreserved[key]])),
+              precedingSpeedReportSha256:hash(speedRaw)})+'\n');
+            need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
+            await fs.writeFile(detailsPath,detailsRaw,{mode:0o600});
           }
           if (georgia) {
             await activeGuard(); await progress('code_georgia_browser');
@@ -1102,7 +1146,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
             need(detailsRaw.length <= JAPAN_BROWSER_DETAILS_LIMIT, 'browser_details_size');
             await fs.writeFile(detailsPath, detailsRaw, {mode:0o600});
           }
-          if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)
+          if (codeUpdate && !successor && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)
             && !isSelectionSocialPreviewProfile(servingPlan)) {
             await activeGuard(); await progress('code_japan_browser');
             const japanOutput = path.join(browserDirectory, 'japan-browser-report.json'), japanStartedAt = Date.now();

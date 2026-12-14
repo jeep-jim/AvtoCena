@@ -2,31 +2,18 @@
   "version": 1,
   "market": "china",
   "minimumYear": 2014,
-  "retainedRuntime": "42ba7db03c0c2be3e508faecc1fd1ede17d2d44e",
-  "runtimeSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
-  "runtimeTree": "a011ba0f78aa5f350a604772e1c814b4906ff2c5",
-  "runtimeDiffSha256": "fff563bb0128625fc2b32bf6548e01709dc885b3add119ece216494a5972bde2",
+  "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+  "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+  "runtimeTree": "f0ca2e770dd3bbc873987e2629d5673d51113b33",
+  "runtimeDiffSha256": "c49cb56b23e485ab5ea06b384a6dd3dc6a82a80f7d434f2dd5b973a367db3f88",
   "runtimeFiles": [
-    "apps/web/components/catalog/AjesCatalog.tsx",
-    "apps/web/components/catalog/CatalogLoadMore.tsx",
-    "apps/web/components/catalog/JapanCatalogCount.tsx",
-    "apps/web/lib/catalog/ajes-catalog.ts",
-    "apps/web/lib/catalog/ajes-client.ts",
+    "apps/web/app/(public)/api/catalog/search/route.ts",
+    "apps/web/components/catalog/japan-count-request.ts",
     "apps/web/lib/catalog/ajes-drive-dictionary.ts",
-    "apps/web/lib/catalog/japan-awd-engine.ts",
-    "apps/web/lib/catalog/japan-awd-facets.ts",
-    "apps/web/lib/catalog/japan-awd-filtered.ts",
-    "apps/web/lib/catalog/japan-awd-observation.ts",
-    "apps/web/lib/catalog/japan-awd-summary.ts",
-    "apps/web/lib/catalog/offer-quality.ts",
-    "tests/ajes-catalog-count-continuation.test.ts",
-    "tests/ajes-catalog-progressive.test.ts",
-    "tests/ajes-source-count.test.ts",
-    "tests/browser/japan-local-pages.mjs",
+    "apps/web/lib/catalog/japan-awd-delivery.ts",
+    "tests/ajes-count-unavailable.test.ts",
     "tests/japan-awd-filtered.test.ts",
-    "tests/japan-awd-observation.test.ts",
-    "tests/japan-sanctions-visible-pricing.test.ts",
-    "tests/uae-local-reader.test.ts"
+    "tests/japan-awd-observation.test.ts"
   ],
   "source": {
     "owner": {
@@ -42,7 +29,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "917e0b99d36aeb6a5a228c162007015d23b9609505ebe73ee49c953847d17566",
+  "pricingToServingDiffSha256": "26be5a750cf99a43b851074c95df0d8088496670d8e586115669b4009bbcb3ce",
   "pricingToServingFiles": [
     ".dockerignore",
     ".github/workflows/ci.yml",
@@ -762,6 +749,6 @@
     "tests/yandex-direct-feed.test.ts",
     "tests/yandex-metrika.test.ts"
   ],
-  "codeScope": "catalog-europe-local-v1",
-  "acceptancePolicy": "europe-functional-observed-timing-v1"
+  "codeScope": "catalog-japan-stability-v1",
+  "acceptancePolicy": "japan-functional-observed-timing-v1"
 }

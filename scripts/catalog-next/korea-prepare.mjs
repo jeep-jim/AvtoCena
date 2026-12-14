@@ -1,3 +1,4 @@
+import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
 import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
 import {isJapanNationalProfile,japanNationalBindingReady,JAPAN_NATIONAL_EXACT_SOURCE_PROOF} from './japan-national-code-scope.mjs';
@@ -104,9 +105,14 @@ export async function readKoreaPlans(root) {
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
-  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 22
+  need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 23
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};
+  if(runtimeShas.at(-1)===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
+    need(successorNational.japanNationalBindingReady()&&runtimeShas.length===23
+      &&runtimeShas.at(-2)===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   if(runtimeShas.at(-1)===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
     need(japanNationalBindingReady()&&runtimeShas.length===22
       &&runtimeShas.at(-2)===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
@@ -277,7 +283,7 @@ export async function checkoutKoreaRuntime({root,runnerTemp,install = true}) {
   if(inheritedServingCodePlan&&inheritedServingCodePlan!==publishedServingCodePlan){
     need(isEuropeLocalProfile(publishedServingCodePlan),'serving_plan_binding');
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
-      isJapanNationalProfile(publishedServingCodePlan)?'--depth=15':initialNational.isJapanNationalProfile(publishedServingCodePlan)?'--depth=14':isCatalogIdentityProfile(publishedServingCodePlan)?'--depth=13':isJapanDriveCompleteProfile(publishedServingCodePlan)?'--depth=12':isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
+      successorNational.isJapanNationalProfile(publishedServingCodePlan)?'--depth=16':isJapanNationalProfile(publishedServingCodePlan)?'--depth=15':initialNational.isJapanNationalProfile(publishedServingCodePlan)?'--depth=14':isCatalogIdentityProfile(publishedServingCodePlan)?'--depth=13':isJapanDriveCompleteProfile(publishedServingCodePlan)?'--depth=12':isJapanDriveSpeedProfile(publishedServingCodePlan)?'--depth=11':isCatalogAwdProfile(publishedServingCodePlan)?'--depth=10':isCatalogBrandModelProfile(publishedServingCodePlan)?'--depth=9':isCatalogRailProfile(publishedServingCodePlan)?'--depth=8':isCatalogRecoveryProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchSpeedProfile(publishedServingCodePlan)?'--depth=7':isEuropeModelSearchProfile(publishedServingCodePlan)?'--depth=7':isJapanDrivePageFillEuropeProfile(publishedServingCodePlan)?'--depth=6':'--depth=2','https://github.com/jeep-jim/AvtoCena.git',publishedServingCodePlan.runtimeSha]);
     await verifyEuropeLocalPricingProjection({git,plan:publishedServingCodePlan});
     need(String(await git(['rev-parse','HEAD'])).trim()===plan.runtimeSha,'pricing_runtime_changed');
     await git(['diff','--quiet','--no-ext-diff','HEAD','--']);

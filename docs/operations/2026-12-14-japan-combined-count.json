@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "task": "japan-combined-filter-exact-count",
+  "status": "native-tested-live-diagnostic-passed-not-installed",
+  "checkedAt": "2026-12-14T02:22:21.411Z",
+  "query": {
+    "market": "japan",
+    "drive": "awd",
+    "powerTo": "160",
+    "hideSanctioned": "1",
+    "city": "Новокузнецк"
+  },
+  "native": {
+    "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "runtimeTree": "f0ca2e770dd3bbc873987e2629d5673d51113b33",
+    "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "reviewedManifestSha256": "94e6b953da56fca782b032ef7086cee73ab7a1340c5fdf8e6b764aa845794f3a",
+    "fixtureReportSha256": "283b0e21b564b5e95a081f077119dc558849dd2c52a1370ac1b562cb2f53ae17",
+    "testFiles": 28,
+    "testsPassed": 191,
+    "typecheckExitCode": 0
+  },
+  "liveDiagnostic": {
+    "runId": 49197157084,
+    "jobId": 151345767398,
+    "artifactId": 16710444563,
+    "reportSha256": "04b4ea1b73dcae2654ca71b91dce9bf5f09ac60a6dcb9f87df698ebeda27ad25",
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49197157084",
+    "startedAt": "2026-12-14T02:16:32.738Z",
+    "finishedAt": "2026-12-14T02:22:20.987Z",
+    "completed": true,
+    "passed": true,
+    "countEstablished": true,
+    "exactTotal": 42162,
+    "baseAwdTotal": 104293,
+    "sourceTotal": 630873,
+    "knownPower": 28556,
+    "unknownPower": 13606,
+    "providerRequests": 73,
+    "sourceRowsExported": 0,
+    "applicationWrites": 0,
+    "publicationOperations": 0,
+    "productionCapabilityActivated": false
+  },
+  "changes": [
+    "Verify numeric PW/TIME HEX keys without changing supplier SQL",
+    "Bind public exact count to the full filter selection",
+    "Retain completed delivery tickets within original evidence lifetime"
+  ],
+  "next": "Publish exact native successor through the existing guarded release and require combined-filter browser count before acceptance",
+  "installed": false,
+  "storefrontVerified": false
+}
