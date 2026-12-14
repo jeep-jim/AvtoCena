@@ -1,0 +1,66 @@
+name: Stop superseded Japan verification 49353840841
+on:
+  push:
+    branches: [ops/japan-stop-superseded-ci-49353840841]
+    paths: [.github/workflows/japan-stop-superseded-ci-49353840841.yml]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/ops/japan-stop-superseded-ci-49353840841' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Stop only superseded read-only source CI behind the verified successor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'CHECK'
+          import json, os, urllib.request
+          API = 'https://api.github.com/repos/jeep-jim/AvtoCena'
+          OLD = 49353840841
+          OLD_SHA = 'f0585cdfc4b5d3ae5893ee0ee66aa1718347989a'
+          NEW = 49358185061
+          NEW_SHA = 'e598d21c9e7fd87b8cc45da0a949b6a04d8c32a4'
+          WORKFLOW = '.github/workflows/verify-china-photo-code.yml'
+          WORKFLOW_ID = 430265946
+          OLD_JOB_IDS = {151882120389: 'verify', 151882121172: 'sanctions_fixture'}
+          old_url = API + '/actions/runs/' + str(OLD)
+          new_url = API + '/actions/runs/' + str(NEW)
+          main_url = API + '/git/ref/heads/main'
+          reads = {old_url, new_url, old_url + '/jobs', main_url}
+          def request(url, method='GET'):
+              assert (method == 'GET' and url in reads) or (method == 'POST' and url == old_url + '/cancel')
+              req = urllib.request.Request(url, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  data = response.read(2 * 1024 * 1024 + 1)
+                  assert len(data) <= 2 * 1024 * 1024
+                  return json.loads(data) if data else {'status': response.status}
+          def identity(run, run_id, sha):
+              assert run.get('id') == run_id and run.get('head_sha') == sha
+              assert run.get('workflow_id') == WORKFLOW_ID and run.get('path') == WORKFLOW
+              assert run.get('event') == 'push' and run.get('head_branch') == 'main' and run.get('run_attempt') == 1
+          old = request(old_url)
+          identity(old, OLD, OLD_SHA)
+          if old.get('status') == 'completed':
+              print(json.dumps({'supersededRun': OLD, 'cancelRequested': False, 'terminal': old.get('conclusion')}))
+          else:
+              assert old.get('status') == 'in_progress' and old.get('conclusion') is None
+              new = request(new_url)
+              identity(new, NEW, NEW_SHA)
+              assert new.get('status') in ('pending', 'queued') and new.get('conclusion') is None
+              assert request(main_url).get('object', {}).get('sha') == NEW_SHA
+              jobs = request(old_url + '/jobs').get('jobs', [])
+              assert len(jobs) == 2 and {job.get('id'): job.get('name') for job in jobs} == OLD_JOB_IDS
+              active = [job for job in jobs if job.get('status') == 'in_progress']
+              assert len(active) == 1 and active[0].get('id') == 151882120389
+              assert all(job.get('head_sha') == OLD_SHA for job in jobs)
+              assert all(job.get('name') != 'release' for job in jobs)
+              result = request(old_url + '/cancel', 'POST')
+              assert result.get('status') == 202
+              print(json.dumps({'supersededRun': OLD, 'successorRun': NEW, 'cancelRequested': True,
+                                'mainChanged': False, 'deploymentCancelled': False, 'hostContacted': False}))
+          CHECK
