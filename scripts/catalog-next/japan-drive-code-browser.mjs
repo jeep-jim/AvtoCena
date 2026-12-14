@@ -97,6 +97,22 @@ export function japanCombinedHeadingPassed(row,count,rows){
   &&row.countProof===null&&row.countQueryHash===null&&typeof row.countLabel==='string'
   &&row.countLabel.replace(/\s+/gu,' ').trim()===String(count.total).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 }
+/** Recovery is not success: only a final 200, exact accounting and the
+ * separate COUNT/DOM/LIST predicates can accept the successor's delivery. */
+export function japanDriveDeliveryPassed(delivery){
+ if(!object(delivery)||!Number.isSafeInteger(delivery.polls)||delivery.polls<0||delivery.polls>10
+  ||!Number.isSafeInteger(delivery.pending)||delivery.pending<0
+  ||!Number.isSafeInteger(delivery.transientFailures)||delivery.transientFailures<0
+  ||!Number.isSafeInteger(delivery.heldMs)||delivery.heldMs<0||delivery.heldMs>450000
+  ||!Array.isArray(delivery.statusReads)||delivery.statusReads.length!==delivery.polls)return false;
+ const rows=delivery.statusReads;
+ if(!rows.every((row,i)=>scalarKeys(row,['ms','status'])&&Number.isFinite(row.ms)&&row.ms>=0
+  &&(i===rows.length-1?row.status===200:[202,502,503,504].includes(row.status))))return false;
+ return delivery.pending===rows.filter(row=>row.status===202).length
+  &&delivery.transientFailures===rows.filter(row=>[502,503,504].includes(row.status)).length
+  &&(delivery.polls===0?delivery.ready===false:delivery.ready===true&&delivery.polls===delivery.pending+delivery.transientFailures+1)
+  &&rows.reduce((total,row)=>total+row.ms,delivery.heldMs)<=450000;
+}
 export function japanCombinedReportPassed(value,report,binding){
  try{
  const count=value?.count,first=value?.first,next=value?.continuation;
@@ -121,12 +137,7 @@ export function japanCombinedReportPassed(value,report,binding){
    ||next.queryPreserved!==true||next.cursorMatched!==true||next.total!==count.total
    ||!nationalSummaryMatches(next.countSummary,count)||!japanCombinedHeadingPassed(next,count,next.rows))return false;
  }else if(!same(next,{required:false,reason:'complete-first-page'}))return false;
- const delivery=value.delivery;
- return object(delivery)&&Number.isSafeInteger(delivery.polls)&&delivery.polls>=0&&delivery.polls<=10
-  &&Number.isSafeInteger(delivery.pending)&&delivery.pending>=0&&delivery.pending<=delivery.polls
-  &&(delivery.polls===0?delivery.pending===0&&delivery.ready===false:delivery.ready===true&&delivery.pending===delivery.polls-1)
-  &&Number.isSafeInteger(delivery.heldMs)&&delivery.heldMs>=0&&Array.isArray(delivery.statusReads)&&delivery.statusReads.length===delivery.polls
-  &&delivery.statusReads.every((row,i)=>scalarKeys(row,['ms','status'])&&Number.isFinite(row.ms)&&row.ms>=0&&row.status===(i===delivery.polls-1?200:202));
+ return japanDriveDeliveryPassed(value.delivery);
  }catch{return false;}
 }
 export function nationalSummaryMatches(summary,count){
@@ -308,7 +319,7 @@ export function japanDriveLiveAcceptancePassed(report,binding){
     &&(!countFix||row.iconRows===row.rows);})
   &&(!countFix||report.driveCountIconPassed===true&&report.driveContinuationPassed===true&&japanDriveCountContinuationPassed(report.continuation,report.queries[0],scalarCount?report.scalarCount:null,national?report.nationalCount:null))
   &&(!national||nationalReportPassed(report,binding))
-  &&(!japanCombinedLive(binding?.runtimeSha)||japanCombinedReportPassed(report.combined,report,binding))
+  &&(!japanCombinedLive(binding?.runtimeSha)||japanDriveDeliveryPassed(report.nationalDelivery)&&japanCombinedReportPassed(report.combined,report,binding))
   &&(!scalarCount||japanDriveScalarCountReportPassed(report)&&(!binding.startedAt||Date.parse(report.scalarCount.checkedAt)>=Date.parse(binding.startedAt)))
   &&(!pageFill||japanDrivePageFillTimingsPassed(report,binding.runtimeSha))
   &&['productionMutations','directSupplierApiRequests','unexpectedRequests'].every(k=>report[k]===0)

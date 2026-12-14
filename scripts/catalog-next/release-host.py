@@ -5305,6 +5305,24 @@ def japan_combined_heading_passed(row,count,rows):
         and type(row.get('countLoadedRows')) is int and row['countLoadedRows']==rows \
         and isinstance(row.get('countLabel'),str) and re.sub(r'\s+',' ',row['countLabel']).strip()==format(count['total'],',').replace(',',' ')
 
+def japan_drive_delivery_passed(delivery):
+    try:
+        if not (isinstance(delivery,dict) and type(delivery.get('polls')) is int and 0<=delivery['polls']<=10
+                and type(delivery.get('pending')) is int and delivery['pending']>=0
+                and type(delivery.get('transientFailures')) is int and delivery['transientFailures']>=0
+                and type(delivery.get('heldMs')) is int and 0<=delivery['heldMs']<=450000
+                and isinstance(delivery.get('statusReads'),list) and len(delivery['statusReads'])==delivery['polls']):return False
+        rows=delivery['statusReads']
+        if not all(isinstance(row,dict) and set(row)=={'ms','status'} and type(row['ms']) in (int,float)
+                and math.isfinite(row['ms']) and row['ms']>=0 and type(row['status']) is int
+                and (row['status']==200 if i==len(rows)-1 else row['status'] in (202,502,503,504)) for i,row in enumerate(rows)):return False
+        return delivery['pending']==sum(row['status']==202 for row in rows) \
+            and delivery['transientFailures']==sum(row['status'] in (502,503,504) for row in rows) \
+            and (delivery.get('ready') is False if delivery['polls']==0 else delivery.get('ready') is True
+                 and delivery['polls']==delivery['pending']+delivery['transientFailures']+1) \
+            and sum(row['ms'] for row in rows)+delivery['heldMs']<=450000
+    except (KeyError,ValueError,TypeError,AttributeError):return False
+
 def japan_combined_report_passed(value,report):
     try:
         digest=lambda value:isinstance(value,str) and bool(re.fullmatch(r'[a-f0-9]{64}',value))
@@ -5343,14 +5361,7 @@ def japan_combined_report_passed(value,report):
                     and japan_combined_heading_passed(following,count,following['rows'])):
                 return False
         elif following!={'required':False,'reason':'complete-first-page'}:return False
-        delivery=value.get('delivery')
-        return isinstance(delivery,dict) and type(delivery.get('polls')) is int and 0<=delivery['polls']<=10 \
-            and type(delivery.get('pending')) is int and 0<=delivery['pending']<=delivery['polls'] \
-            and (delivery['pending']==0 and delivery.get('ready') is False if delivery['polls']==0 else delivery.get('ready') is True and delivery['pending']==delivery['polls']-1) \
-            and type(delivery.get('heldMs')) is int and delivery['heldMs']>=0 \
-            and isinstance(delivery.get('statusReads'),list) and len(delivery['statusReads'])==delivery['polls'] \
-            and all(isinstance(row,dict) and set(row)=={'ms','status'} and type(row['ms']) in (int,float) and math.isfinite(row['ms']) and row['ms']>=0 \
-                    and type(row['status']) is int and row['status']==(200 if i==delivery['polls']-1 else 202) for i,row in enumerate(delivery['statusReads']))
+        return japan_drive_delivery_passed(value.get('delivery'))
     except (KeyError,ValueError,TypeError,AttributeError,ReleaseError):return False
 
 
@@ -5397,7 +5408,7 @@ def japan_drive_page_fill_live_passed(report,plan,oracle_sha):
         if count_fix and not (report.get('driveCountIconPassed') is True and report.get('driveContinuationPassed') is True
                               and japan_drive_count_continuation_passed(report.get('continuation'),report['queries'][0],report.get('scalarCount') if scalar_count else None,count)):return False
         if national and not national_last_page_passed(report,count):return False
-        if combined and not japan_combined_report_passed(report.get('combined'),report):return False
+        if combined and not (japan_drive_delivery_passed(report.get('nationalDelivery')) and japan_combined_report_passed(report.get('combined'),report)):return False
         if scalar_count and not japan_drive_scalar_count_report_passed(report):return False
         timings=report.get('interactionTimings')
         if not isinstance(timings,list) or len(timings) != 5:return False

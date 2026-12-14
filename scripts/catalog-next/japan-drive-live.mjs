@@ -106,9 +106,19 @@ export function checkedJapanCombinedSearch(value,count,{page=1}={}){
 }
 /** This ticket is issued by the real combined-query navigation. It is never
  * invented, retried out of band or copied into a report. */
+async function checkedTransientStatusRead(response){
+ if(![502,503,504].includes(response.status()))return false;
+ // Only a bounded, non-application gateway response can be observed while
+ // waiting for the browser's own next poll. JSON proof/error payloads and
+ // explicit supplier refusals remain terminal, even under a 5xx status.
+ const raw=await response.body(),mime=response.headers()['content-type']||'';
+ need(raw.length<=64*1024&&(!raw.length||/^text\/(?:html|plain)(?:;|$)/i.test(mime)),'transient_status_body');
+ need(!/visitor_restricted/i.test(raw.toString('utf8')),'visitor_restricted');
+ return true;
+}
 export function createJapanCombinedDelivery({runtimeSha,now=Date.now}){
  need(japanCombinedLive(runtimeSha),'combined_runtime');
- const stats={polls:0,pending:0,heldMs:0,ready:false,statusReads:[]};
+ const stats={polls:0,pending:0,transientFailures:0,heldMs:0,ready:false,statusReads:[]};
  let ticket,previous,summary,inFlight=false,failed=false,closed=false;
  async function forward(request,{page,phase,send,hold}){
   try{
@@ -124,6 +134,7 @@ export function createJapanCombinedDelivery({runtimeSha,now=Date.now}){
    const response=await send();
    need(response&&response.request()===request&&response.url()===request.url()&&!request.redirectedTo(),'combined_status');
    stats.statusReads.push({ms:Math.max(0,now()-previous),status:response.status()});
+   if(await checkedTransientStatusRead(response)){stats.transientFailures++;inFlight=false;return;}
    const raw=await response.body();need(raw.length<=MAX_BYTES,'combined_status_size');
    if(response.status()===202){need(raw.length===0,'combined_pending');stats.pending++;inFlight=false;return;}
    need(response.status()===200&&/^application\/json(?:;|$)/i.test(response.headers()['content-type']||''),'combined_status');
@@ -131,7 +142,7 @@ export function createJapanCombinedDelivery({runtimeSha,now=Date.now}){
    summary=value.update.summary;stats.ready=true;inFlight=false;
   }catch(error){failed=true;throw error;}
  }
- function finish(){closed=true;need(!failed&&!inFlight&&(!stats.polls||stats.ready&&stats.polls===stats.pending+1),'combined_delivery');}
+ function finish(){closed=true;need(!failed&&!inFlight&&(!stats.polls||stats.ready&&stats.polls===stats.pending+stats.transientFailures+1),'combined_delivery');}
  function reconcile(count){need(closed&&!failed&&japanCombinedCountPassed(count)&&(!summary||nationalSummaryMatches(summary,count)),'combined_update');}
  return {stats,forward,finish,reconcile};
 }
@@ -161,7 +172,8 @@ export function nationalDeliveryWindow(deadline,now=Date.now){
 }
 export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
  need(japanNationalLive(runtimeSha),'national_runtime');
- const stats={polls:0,pending:0,heldMs:0,ready:false,statusReads:[]};
+ const recoverTransient=japanCombinedLive(runtimeSha);
+ const stats={polls:0,pending:0,...(recoverTransient?{transientFailures:0}:{}),heldMs:0,ready:false,statusReads:[]};
  let ticket,previous,update,closed=false,inFlight=false,failed=false,reconciled=false;
  let secondary,secondaryReads=0;
  // A real FWD document now owns an independent status URL. Pin it to
@@ -207,6 +219,9 @@ export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
    // Sent once for each genuine poll. Report only server wait and status,
    // excluding any pacing delay and the private URL of the tab.
    stats.statusReads.push({ms:Math.max(0,now()-previous),status:stats.httpStatus});
+   if(recoverTransient&&await checkedTransientStatusRead(response)){
+    stats.transientFailures++;stats.stage='transient';inFlight=false;return;
+   }
    if(response.status()===202){
     need((await response.body()).length===0,'national_pending');
     stats.pending++;stats.stage='pending';inFlight=false;return;
@@ -221,7 +236,7 @@ export function createJapanNationalDelivery({runtimeSha,now=Date.now}){
  }
  function finish(){
   closed=true;
-  need(!failed&&!inFlight&&(!stats.polls||stats.ready&&stats.polls===stats.pending+1),'national_delivery');
+  need(!failed&&!inFlight&&(!stats.polls||stats.ready&&stats.polls===stats.pending+(stats.transientFailures??0)+1),'national_delivery');
  }
  function reconcile(count,first){
   need(closed&&!failed&&nationalCountPassed(count)&&count.probes===1,'national_delivery');

@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "kind": "japan-m4-status-host-observation-v1",
+  "invocation": {
+    "version": 1,
+    "event": "push",
+    "sourceSha": "78179cf183ccf50201d9b5bef9e437319d1c5a02",
+    "approvedSourceSha": "9defaa05e1718dcbdc834173edcb61517499b92c",
+    "markerPath": ".github/market-runs/japan-m4-status-host-readonly.json"
+  },
+  "probeSha256": "048bbb9b8172a4dba925db3068106565a223214fe5f510ae724905754d271e97",
+  "observationSha256": "be7046e1b18e2e090fa88087df766d9eb68d5dee13df99bef5e835ef5b920e59",
+  "observation": {
+    "version": 1,
+    "kind": "japan-m4-status-host-readonly-v1",
+    "readOnly": true,
+    "hostMutations": 0,
+    "providerRequests": 0,
+    "catalogRequests": 0,
+    "healthRequestsMaximum": 1,
+    "windowStartUtc": "2026-12-14T04:39:00Z",
+    "windowEndUtcExclusive": "2026-12-14T04:44:00Z",
+    "route": "/api/catalog/japan-drive-status",
+    "candidateRuntime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "hostUtcOffsetMinutes": 0,
+    "nginx": {
+      "status": "read",
+      "configSha256": "47ebec85890656ee19793f04ec3316831df3ae480562d42dbd861c1c88282536",
+      "configuredVhostTimeouts": {
+        "proxy_connect_timeout": [],
+        "proxy_read_timeout": [
+          "120s"
+        ],
+        "proxy_send_timeout": [
+          "120s"
+        ]
+      },
+      "loadedConfigurationVerified": false,
+      "nginxCommandExecuted": false,
+      "vhostAccessLogOff": true,
+      "note": "Declared on-disk directives; absent values are not inferred defaults."
+    },
+    "logs": {
+      "error_current": {
+        "status": "read",
+        "bytesInspected": 2097020,
+        "tailTruncated": true,
+        "oversizedLinesIgnored": 0,
+        "matchingRows": 1,
+        "firstAtUtc": "2026-12-14T04:42:20Z",
+        "lastAtUtc": "2026-12-14T04:42:20Z",
+        "minutesUtc": {
+          "2026-12-14T04:42": 1
+        },
+        "httpStatuses": {},
+        "errorCategories": {
+          "upstream timed out": 1
+        },
+        "upstreamTimeoutPhases": {
+          "response_headers": 1
+        },
+        "timings": {}
+      },
+      "error_rotated": {
+        "status": "read",
+        "bytesInspected": 2096753,
+        "tailTruncated": true,
+        "oversizedLinesIgnored": 0,
+        "matchingRows": 0,
+        "firstAtUtc": null,
+        "lastAtUtc": null,
+        "minutesUtc": {},
+        "httpStatuses": {},
+        "errorCategories": {},
+        "upstreamTimeoutPhases": {},
+        "timings": {}
+      },
+      "access_current": {
+        "status": "read",
+        "bytesInspected": 0,
+        "tailTruncated": false,
+        "oversizedLinesIgnored": 0,
+        "matchingRows": 0,
+        "firstAtUtc": null,
+        "lastAtUtc": null,
+        "minutesUtc": {},
+        "httpStatuses": {},
+        "errorCategories": {},
+        "upstreamTimeoutPhases": {},
+        "timings": {}
+      },
+      "access_rotated": {
+        "status": "read",
+        "bytesInspected": 4119,
+        "tailTruncated": false,
+        "oversizedLinesIgnored": 0,
+        "matchingRows": 0,
+        "firstAtUtc": null,
+        "lastAtUtc": null,
+        "minutesUtc": {},
+        "httpStatuses": {},
+        "errorCategories": {},
+        "upstreamTimeoutPhases": {},
+        "timings": {}
+      }
+    },
+    "kernel": {
+      "status": "read",
+      "bytesInspected": 1962,
+      "categories": {
+        "oomKill": 0,
+        "outOfMemory": 0,
+        "killedProcess": 0
+      }
+    },
+    "candidate": {
+      "status": "absent",
+      "historicalCpuAvailable": false
+    },
+    "currentHealth": {
+      "status": "read",
+      "httpStatus": 200,
+      "ok": true,
+      "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "calculationVersion": "4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90",
+      "matchesRetainedRuntime": true
+    },
+    "currentResources": {
+      "status": "read",
+      "scope": "current-only-no-historical-cpu-inference",
+      "memory": {
+        "MemTotalBytes": 20965138432,
+        "MemAvailableBytes": 13088948224,
+        "MemFreeBytes": 1880641536,
+        "SwapTotalBytes": 0,
+        "SwapFreeBytes": 0,
+        "CachedBytes": 11188854784,
+        "SReclaimableBytes": 370081792
+      },
+      "loadAverage": [
+        0.38,
+        0.45,
+        0.65
+      ],
+      "pressure": {
+        "cpu": {
+          "status": "read",
+          "groups": {
+            "some": {
+              "avg10": 0,
+              "avg60": 0.24,
+              "avg300": 0.36,
+              "total": 3071696029
+            },
+            "full": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 0
+            }
+          }
+        },
+        "memory": {
+          "status": "read",
+          "groups": {
+            "some": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 57083785
+            },
+            "full": {
+              "avg10": 0,
+              "avg60": 0,
+              "avg300": 0,
+              "total": 56697777
+            }
+          }
+        },
+        "io": {
+          "status": "read",
+          "groups": {
+            "some": {
+              "avg10": 0.08,
+              "avg60": 0.2,
+              "avg300": 0.48,
+              "total": 8740198596
+            },
+            "full": {
+              "avg10": 0.08,
+              "avg60": 0.2,
+              "avg300": 0.48,
+              "total": 8695076965
+            }
+          }
+        }
+      },
+      "savedIndexSize": {
+        "status": "not_observed",
+        "reason": "no_fixed_verified_host_path"
+      }
+    },
+    "ingressBytesUnchangedDuringRead": true,
+    "finishedAtUtc": "2026-12-14T05:08:43.758465Z"
+  },
+  "workflowRunId": 49217122722,
+  "jobId": 151410040414,
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217122722"
+}

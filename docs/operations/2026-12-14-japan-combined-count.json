@@ -1,8 +1,8 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "live-national-status-504-rolled-back-not-installed",
-  "checkedAt": "2026-12-14T04:51:00Z",
+  "status": "live-status-upstream-timeout-confirmed-recovery-observer-prepared-not-installed",
+  "checkedAt": "2026-12-14T05:08:43.758465Z",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -47,7 +47,7 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Read bounded host evidence for the live national status HTTP 504, correct the demonstrated failure, then repeat required release and actual combined-filter acceptance",
+  "next": "Publish the same tested native fix with the observer following bounded real client recovery, then require actual exact count, both viewports, continuation and final live health",
   "installed": false,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -145,5 +145,36 @@
     "method": "live browser",
     "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
     "ok": true
+  },
+  "incidentObservation": {
+    "runId": 49217122722,
+    "jobId": 151410040414,
+    "report": "2026-12-14-japan-status-incident.json",
+    "upstreamTimeoutAt": "2026-12-14T04:42:20Z",
+    "phase": "response_headers",
+    "hostMutations": 0,
+    "providerRequests": 0,
+    "catalogRequests": 0,
+    "kernelOomMessages": 0,
+    "candidateAbsent": true,
+    "historicalCpuAvailable": false,
+    "onDiskProxyReadTimeout": "120s",
+    "loadedConfigurationVerified": false,
+    "applicationDelayCauseEstablished": false
+  },
+  "observerRecovery": {
+    "scope": "current c878 successor only",
+    "statuses": [
+      502,
+      503,
+      504
+    ],
+    "nativeClientMakesRetry": true,
+    "observerCreatesRetry": false,
+    "maxPollsUnchanged": 10,
+    "absoluteWindowMsUnchanged": 450000,
+    "mandatoryExactCountAndDomAndPagination": true,
+    "focusedChecksPassed": 62,
+    "rootCauseFixedClaimed": false
   }
 }
