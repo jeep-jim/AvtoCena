@@ -1,8 +1,9 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "live-status-upstream-timeout-confirmed-recovery-observer-prepared-not-installed",
-  "checkedAt": "2026-12-14T05:08:43.758465Z",
+  "status": "required-ci-passed-m5-queued-not-installed",
+  "checkedAt": "2026-12-14T06:07:00Z",
+  "checkedAtPrecision": "minute",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -47,7 +48,7 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Publish the same tested native fix with the observer following bounded real client recovery, then require actual exact count, both viewports, continuation and final live health",
+  "next": "Wait for M5 to leave the shared China publication queue, then replace its pending checkpoint with the actual release outcome, exact combined-filter count, both viewports, continuation and final live health",
   "installed": false,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -129,22 +130,66 @@
       "generationWrites": 0,
       "encyclopediaWrites": 0,
       "otherMarketWrites": 0
+    },
+    {
+      "label": "M5",
+      "runId": 49217714903,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217714903",
+      "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
+      "markerSha": "822e0e363d44095732f688a6763b15ae40ff01d0",
+      "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "status": "pending",
+      "pendingSinceApproximate": "2026-12-14T05:13:00Z",
+      "waitingBehind": {
+        "runId": 49215335746,
+        "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49215335746",
+        "workflow": "China daily",
+        "stepNumber": 8
+      }
     }
   ],
   "controllerChecks": {
-    "controllerSha": "72e82f6082a5402ae8e162787b0d206776057d74",
-    "ciRunId": 49202070331,
-    "tests": 9047,
-    "passed": 8993,
+    "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
+    "ciRunId": 49217592343,
+    "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343",
+    "conclusion": "success",
+    "verifyJobId": 151411568997,
+    "verifyJobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411568997",
+    "tests": 9059,
+    "passed": 9005,
     "failed": 0,
-    "historicalSkipped": 54
+    "historicalSkipped": 54,
+    "nativeSuite": {
+      "tests": 1538,
+      "passed": 1538,
+      "failed": 0
+    },
+    "typechecks": {
+      "web": "passed",
+      "engine": "passed"
+    },
+    "sanctionsFixture": {
+      "jobId": 151411595267,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217592343/job/151411595267",
+      "conclusion": "success"
+    }
   },
+  "controllerCheckHistory": [
+    {
+      "controllerSha": "72e82f6082a5402ae8e162787b0d206776057d74",
+      "ciRunId": 49202070331,
+      "tests": 9047,
+      "passed": 8993,
+      "failed": 0,
+      "historicalSkipped": 54
+    }
+  ],
   "currentHealth": {
-    "observedAtApproximate": "2026-12-14T04:51:00Z",
+    "observedAtApproximate": "2026-12-14T06:07:00Z",
     "source": "https://avtocena.com/api/health",
     "method": "live browser",
-    "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
-    "ok": true
+    "httpStatus": 200,
+    "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
   },
   "incidentObservation": {
     "runId": 49217122722,
