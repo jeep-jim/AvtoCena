@@ -258,7 +258,11 @@ export async function runChinaPhotoCodeEntry({root = ROOT, environment = process
     const phase = row?.phase;
     if (typeof phase !== 'string' || !/^[a-z0-9_:-]{1,120}$/.test(phase)) return;
     const result = {phase, market: 'china'};
-    if (phase === 'code_japan_report_observed') {
+    if (/^release_japan_candidate_(?:start|read|list)_(?:base|combined)$/.test(phase)
+      || phase === 'release_japan_candidate_seal') {
+      if (['started','pending','ready','sealed'].includes(row.state)) result.state = row.state;
+      if (Number.isSafeInteger(row.elapsedMs) && row.elapsedMs >= 0) result.elapsedMs = row.elapsedMs;
+    } else if (phase === 'code_japan_report_observed') {
       // This precedes report binding. Forward only its complete scalar shape,
       // including oversize byte counts; never any untrusted report fields.
       const {bytes, exitCode, sha256} = row;

@@ -9598,6 +9598,8 @@ def validate_terminal_rollback_plan(plan, image_receipt_raw=None, *, terminal_in
 
 
 def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, terminal_national=False):
+    if 'japanCandidateWarmupPolicy' in plan:
+        need(japan_candidate_policy(plan), 'japan_candidate_policy_scope')
     if plan.get('runtimeSha') == JAPAN_NATIONAL_SUCCESSOR_RUNTIME:
         need(code_update(plan) and japan_national_successor_identity(plan) and japan_national_successor_release_binding_ready(),
              'japan_national_successor_identity')
@@ -12065,6 +12067,780 @@ def checked_reg_image_source(plan, source):
     return target, headers, descriptor
 
 
+# BEGIN EXACT C6 PRIVATE PROC OBSERVER fae7e06f561cd85f4c4534a5f17cd0a6939496bd89237a8b0bc7406beb1eb498
+"""Bounded proc-only observations for an independently verified private candidate.
+
+No CLI, network, subprocess, signal, container command, database read or write.
+The host owns Docker image/env/mount/restart verification and must keep its
+ordinary guards before/after each call. A private seal is never an artifact.
+"""
+import os as _jpc_os
+import re as _jpc_re
+import stat as _jpc_stat
+import time as _jpc_time
+
+JPC_KIND = 'japan-private-count-proc-v1'
+JPC_STATES = ('R', 'S', 'D', 'Z', 'T', 't', 'X', 'I', 'P')
+JPC_WAITS = ('running', 'io_wait', 'page_wait', 'writeback', 'rpc', 'nfs', 'cifs', 'fuse', 'futex', 'poll', 'other', 'unavailable')
+JPC_CALLS = ('running', 'no_syscall', 'read', 'write', 'sync', 'metadata', 'open', 'wait', 'poll', 'network', 'other', 'unavailable')
+JPC_FS = ('block_fs', 'network_fs', 'overlay', 'fuse', 'tmpfs', 'other', 'unknown', 'not_applicable', 'unavailable')
+JPC_MARKETS = ('china', 'korea', 'europe', 'uae', 'green', 'georgia')
+JPC_FILES = tuple(m + '_' + kind for m in JPC_MARKETS for kind in ('query', 'details')) + ('calculation', 'unknown', 'not_applicable', 'unavailable')
+# Linux x86-64 ABI only; the host already requires image Architecture=amd64.
+JPC_SYSCALLS = {0: ('read', 0), 17: ('read', 0), 19: ('read', 0), 295: ('read', 0), 327: ('read', 0),
+                1: ('write', 0), 18: ('write', 0), 20: ('write', 0), 74: ('sync', 0), 75: ('sync', 0),
+                5: ('metadata', 0), 257: ('open', None), 262: ('metadata', None), 332: ('metadata', None),
+                202: ('wait', None), 7: ('poll', None), 23: ('poll', None), 232: ('poll', None),
+                270: ('poll', None), 271: ('poll', None), 281: ('poll', None),
+                42: ('network', None), 45: ('network', None), 47: ('network', None)}
+JPC_WAIT_SYMBOLS = {'0': 'unavailable', 'io_schedule': 'io_wait', 'folio_wait_bit_common': 'page_wait',
+                    'wait_on_page_bit_common': 'page_wait', 'folio_wait_writeback': 'writeback',
+                    'wait_on_page_writeback': 'writeback', 'rpc_wait_bit_killable': 'rpc',
+                    'rpc_wait_for_completion_task': 'rpc', 'nfs_wait_bit_killable': 'nfs',
+                    'cifs_wait_bit_killable': 'cifs', 'request_wait_answer': 'fuse',
+                    'futex_wait_queue': 'futex', 'futex_wait_queue_me': 'futex',
+                    'do_epoll_wait': 'poll', 'ep_poll': 'poll', 'do_poll': 'poll'}
+
+
+class _JpcInvalid(Exception):
+    pass
+
+
+def _jpc_need(value):
+    if not value:
+        raise _JpcInvalid()
+
+
+def _jpc_uint(value, maximum=2**53 - 1):
+    _jpc_need(isinstance(value, str) and bool(_jpc_re.fullmatch(r'[0-9]{1,20}', value)))
+    result = int(value)
+    _jpc_need(result <= maximum)
+    return result
+
+
+def _jpc_path(value):
+    _jpc_need(isinstance(value, str) and 1 < len(value) <= 4096 and value.startswith('/')
+              and all(part not in ('', '.', '..') for part in value[1:].split('/'))
+              and not any(ord(c) < 32 or ord(c) == 127 for c in value))
+    return value
+
+
+class _JpcProc:
+    """Only fixed proc paths; no followed final links or application file opens."""
+    @staticmethod
+    def _open(path, directory=False):
+        _jpc_path(path)
+        parts = path[1:].split('/')
+        _jpc_need(parts[0] in ('proc', 'sys'))
+        if parts[0] == 'sys':
+            _jpc_need(parts[:3] == ['sys', 'fs', 'cgroup'] and parts[-1] == 'cgroup.procs')
+        fd = _jpc_os.open('/' + parts[0], _jpc_os.O_RDONLY | _jpc_os.O_DIRECTORY | _jpc_os.O_NOFOLLOW)
+        try:
+            for index, part in enumerate(parts[1:]):
+                last = index == len(parts) - 2
+                flags = _jpc_os.O_RDONLY | _jpc_os.O_NOFOLLOW | _jpc_os.O_NONBLOCK
+                if not last or directory:
+                    flags |= _jpc_os.O_DIRECTORY
+                child = _jpc_os.open(part, flags, dir_fd=fd)
+                _jpc_os.close(fd)
+                fd = child
+            return fd
+        except BaseException:
+            _jpc_os.close(fd)
+            raise
+
+    def read(self, path, limit):
+        _jpc_need(bool(_jpc_re.fullmatch(r'/proc/[1-9][0-9]{0,9}/(?:stat|cgroup|task/[1-9][0-9]{0,9}/(?:stat|cgroup|wchan|syscall|mountinfo|fdinfo/[0-9]{1,10}))', path))
+                  or path.startswith('/sys/fs/cgroup/') and path.endswith('/cgroup.procs'))
+        fd = self._open(path)
+        try:
+            _jpc_need(_jpc_stat.S_ISREG(_jpc_os.fstat(fd).st_mode))
+            raw = bytearray()
+            while len(raw) <= limit:
+                part = _jpc_os.read(fd, min(4096, limit + 1 - len(raw)))
+                if not part:
+                    break
+                raw.extend(part)
+            return bytes(raw)
+        finally:
+            _jpc_os.close(fd)
+
+    def tasks(self, pid, limit):
+        fd = self._open('/proc/' + str(pid) + '/task', directory=True)
+        try:
+            result = []
+            with _jpc_os.scandir(fd) as entries:
+                for entry in entries:
+                    result.append(entry.name)
+                    _jpc_need(len(result) <= limit)
+            return result
+        finally:
+            _jpc_os.close(fd)
+
+    def link(self, pid, tid, number):
+        fd = self._open('/proc/' + str(pid) + '/task/' + str(tid) + '/fd', directory=True)
+        try:
+            return _jpc_os.readlink(str(number), dir_fd=fd)
+        finally:
+            _jpc_os.close(fd)
+
+
+class _JpcBudget:
+    def __init__(self, backend, clock, budget_ms):
+        _jpc_need(type(budget_ms) is int and 1 <= budget_ms <= 250)
+        self.backend, self.clock = backend, clock
+        self.start = clock()
+        self.end = self.start + budget_ms / 1000
+        self.reads, self.bytes = 0, 0
+
+    def check(self):
+        _jpc_need(self.clock() < self.end and self.reads <= 512 and self.bytes <= 262144)
+
+    def _before(self):
+        self.check()
+        _jpc_need(self.reads < 512)
+        self.reads += 1
+
+    def read(self, path, limit=8192):
+        remaining = 262144 - self.bytes
+        _jpc_need(remaining > 0)
+        # Reserve one byte for oversize detection without exceeding the total cap.
+        cap = min(limit, remaining - 1)
+        self._before()
+        raw = self.backend.read(path, cap)
+        _jpc_need(isinstance(raw, bytes))
+        self.bytes += len(raw)
+        self.check()
+        _jpc_need(len(raw) <= cap)
+        return raw
+
+    def tasks(self, pid):
+        _jpc_need(262144 - self.bytes >= 650)
+        self._before()
+        names = self.backend.tasks(pid, 64)
+        _jpc_need(isinstance(names, list) and 0 < len(names) <= 64)
+        _jpc_need(all(isinstance(v, str) and _jpc_re.fullmatch(r'[1-9][0-9]{0,9}', v) for v in names))
+        self.bytes += sum(len(v) for v in names)
+        self.check()
+        _jpc_need(len(set(names)) == len(names))
+        return tuple(sorted(int(v) for v in names))
+
+    def link(self, pid, tid, number):
+        _jpc_need(262144 - self.bytes >= 4096)
+        self._before()
+        value = self.backend.link(pid, tid, number)
+        _jpc_need(isinstance(value, str) and len(value.encode('utf8')) <= 4096)
+        self.bytes += len(value.encode('utf8'))
+        self.check()
+        return value
+
+    def elapsed(self):
+        return max(0, round((self.clock() - self.start) * 1000))
+
+
+def _jpc_stat_row(raw):
+    text = raw.decode('utf8', 'strict')
+    split = text.rfind(')')
+    _jpc_need(split > 0)
+    fields = text[split + 1:].split()
+    _jpc_need(len(fields) >= 20 and fields[0] in JPC_STATES)
+    return {'state': fields[0], 'threads': _jpc_uint(fields[17], 64), 'start': _jpc_uint(fields[19])}
+
+
+def _jpc_identity(value):
+    keys = {'containerId', 'imageId', 'runtimeSha', 'nonce', 'initPid', 'port'}
+    _jpc_need(isinstance(value, dict) and set(value) == keys)
+    for key, regex in [('containerId', r'[a-f0-9]{64}'), ('imageId', r'sha256:[a-f0-9]{64}'),
+                       ('runtimeSha', r'[a-f0-9]{40}'), ('nonce', r'[a-f0-9]{32}')]:
+        _jpc_need(isinstance(value[key], str) and bool(_jpc_re.fullmatch(regex, value[key])))
+    _jpc_need(type(value['initPid']) is int and 0 < value['initPid'] < 2**31
+              and type(value['port']) is int and 0 < value['port'] <= 65535)
+    return dict(value)
+
+
+def _jpc_binds(binds):
+    _jpc_need(isinstance(binds, (list, tuple)) and 0 < len(binds) <= 32)
+    result = []
+    for value in binds:
+        _jpc_need(isinstance(value, str) and len(value) <= 8192)
+        parts = value.split(':')
+        _jpc_need(len(parts) == 3 and parts[2] == 'ro')
+        result.append((_jpc_path(parts[0]), _jpc_path(parts[1])))
+    _jpc_need(len(set(dst for _, dst in result)) == len(result))
+    return tuple(result)
+
+
+def _jpc_group(raw, cid):
+    value = raw.decode('ascii', 'strict').strip()
+    _jpc_need(value.startswith('0::/') and '\n' not in value)
+    relative = _jpc_path(value[3:])
+    _jpc_need(relative.endswith('/docker-' + cid + '.scope') or relative.endswith('/' + cid))
+    return relative
+
+
+def _jpc_check_init(io, seal):
+    identity = _jpc_identity(seal['identity'])
+    base = '/proc/' + str(identity['initPid'])
+    _jpc_need(_jpc_group(io.read(base + '/cgroup'), identity['containerId']) == seal['cgroup'])
+    _jpc_need(_jpc_stat_row(io.read(base + '/stat'))['start'] == seal['startTicks'])
+    _jpc_need(_jpc_group(io.read(base + '/cgroup'), identity['containerId']) == seal['cgroup'])
+
+
+def jpc_bind(identity, binds, *, backend=None, clock=_jpc_time.monotonic, budget_ms=250):
+    """Private one-time seal after verified Docker identity. Never serialize it."""
+    try:
+        io = _JpcBudget(backend or _JpcProc(), clock, budget_ms)
+        identity = _jpc_identity(identity)
+        _jpc_need(_jpc_os.uname().machine == 'x86_64')
+        mounts = _jpc_binds(binds)
+        base = '/proc/' + str(identity['initPid'])
+        group = _jpc_group(io.read(base + '/cgroup'), identity['containerId'])
+        start = _jpc_stat_row(io.read(base + '/stat'))['start']
+        seal = {'identity': identity, 'cgroup': group, 'startTicks': start, 'binds': mounts}
+        _jpc_check_init(io, seal)
+        return seal
+    except Exception:
+        return None
+
+
+def _jpc_call(raw):
+    text = raw.decode('ascii', 'strict').strip()
+    if text == 'running':
+        return 'running', None
+    parts = text.split()
+    _jpc_need(len(parts) in (3, 9))
+    if parts[0] == '-1':
+        _jpc_need(len(parts) == 3 and all(_jpc_re.fullmatch(r'(?:0x[0-9a-fA-F]{1,16}|[0-9]{1,20})', v) for v in parts[1:]))
+        return 'no_syscall', None
+    number = _jpc_uint(parts[0], 10000)
+    _jpc_need(len(parts) == 9 and all(_jpc_re.fullmatch(r'(?:0x[0-9a-fA-F]{1,16}|[0-9]{1,20})', v) for v in parts[1:]))
+    kind, arg = JPC_SYSCALLS.get(number, ('other', None))
+    fd = int(parts[1 + arg], 16 if parts[1 + arg].startswith('0x') else 10) if arg is not None else None
+    _jpc_need(fd is None or 0 <= fd < 2**31)
+    return kind, fd
+
+
+def _jpc_fdinfo(raw):
+    values = {}
+    for line in raw.decode('ascii', 'strict').splitlines():
+        fields = line.split()
+        if fields and fields[0] in ('mnt_id:', 'ino:'):
+            _jpc_need(len(fields) == 2 and fields[0] not in values)
+            values[fields[0]] = _jpc_uint(fields[1])
+    _jpc_need(set(values) == {'mnt_id:', 'ino:'})
+    return values
+
+
+def _jpc_mounts(raw):
+    result = {}
+    lines = raw.decode('utf8', 'strict').splitlines()
+    _jpc_need(0 < len(lines) <= 128)
+    for line in lines:
+        left, right = line.split(' - ')
+        fields, tail = left.split(), right.split()
+        _jpc_need(len(fields) >= 6 and len(tail) == 3)
+        number = _jpc_uint(fields[0])
+        _jpc_need(number not in result)
+        fs = tail[0]
+        result[number] = ('network_fs' if fs in ('nfs', 'nfs4', 'cifs', 'smb3') else
+                          'block_fs' if fs in ('ext2', 'ext3', 'ext4', 'xfs', 'btrfs', 'zfs') else
+                          'overlay' if fs == 'overlay' else 'tmpfs' if fs == 'tmpfs' else
+                          'fuse' if fs == 'fuse' or fs.startswith('fuse.') else 'other')
+    return result
+
+
+def _jpc_file_label(target, binds):
+    # Exact file names under actual verified readonly binds, never basename-only.
+    labels = set()
+    for src, dst in binds:
+        translated = target if target == dst or target.startswith(dst + '/') else (
+            dst + target[len(src):] if target == src or target.startswith(src + '/') else None)
+        if translated is None:
+            continue
+        if dst == '/app/data/knowledge/encyclopedia/calculation-v1.json' and translated == dst:
+            labels.add('calculation')
+        if dst == '/run/avtocena-china-generation':
+            match = _jpc_re.fullmatch(_jpc_re.escape(dst) + r'/(query|details)\.sqlite', translated)
+            if match:
+                labels.add('china_' + match[1])
+        for market in JPC_MARKETS[1:]:
+            if dst == '/run/avtocena-' + market + '-catalog':
+                match = _jpc_re.fullmatch(_jpc_re.escape(dst) + '/generations/gen_' + market + r'_[1-9][0-9]*_[1-9][0-9]*/(query|details)\.sqlite', translated)
+                if match:
+                    labels.add(market + '_' + match[1])
+    _jpc_need(len(labels) <= 1)
+    return next(iter(labels)) if labels else 'unknown'
+
+
+def jpc_snapshot(seal, *, backend=None, clock=_jpc_time.monotonic, budget_ms=250):
+    """Sanitized non-atomic observations; any detected identity change fails closed."""
+    io = None
+    try:
+        io = _JpcBudget(backend or _JpcProc(), clock, budget_ms)
+        _jpc_need(isinstance(seal, dict) and set(seal) == {'identity', 'cgroup', 'startTicks', 'binds'})
+        _jpc_need(type(seal['startTicks']) is int and 0 <= seal['startTicks'] < 2**53)
+        _jpc_need(isinstance(seal['binds'], tuple) and 0 < len(seal['binds']) <= 32)
+        _jpc_need(all(isinstance(pair, tuple) and len(pair) == 2 for pair in seal['binds']))
+        _jpc_need(_jpc_binds([src + ':' + dst + ':ro' for src, dst in seal['binds']]) == seal['binds'])
+        _jpc_need(_jpc_os.uname().machine == 'x86_64')
+        _jpc_check_init(io, seal)
+        cid = seal['identity']['containerId']
+        group = _jpc_group(('0::' + seal['cgroup']).encode(), cid)
+        members_path = '/sys/fs/cgroup' + group + '/cgroup.procs'
+        members_raw = io.read(members_path, 4096)
+        members = tuple(sorted(_jpc_uint(v, 2**31 - 1) for v in members_raw.decode('ascii').splitlines()))
+        _jpc_need(0 < len(members) <= 8 and len(set(members)) == len(members) and members[0] > 0
+                  and seal['identity']['initPid'] in members)
+        leaders, threads, task_sets, rows, mounts_raw = {}, {}, {}, [], {}
+        for pid in members:
+            base = '/proc/' + str(pid)
+            _jpc_need(_jpc_group(io.read(base + '/cgroup'), cid) == group)
+            leader = _jpc_stat_row(io.read(base + '/stat'))
+            tasks = io.tasks(pid)
+            _jpc_need(pid in tasks and len(tasks) == leader['threads'] and len(rows) + len(tasks) <= 64)
+            leaders[pid], task_sets[pid] = leader, tasks
+            for tid in tasks:
+                task = base + '/task/' + str(tid)
+                _jpc_need(_jpc_group(io.read(task + '/cgroup'), cid) == group)
+                row = _jpc_stat_row(io.read(task + '/stat'))
+                _jpc_need(tid != pid or row['start'] == leader['start'])
+                threads[(pid, tid)] = row
+                rows.append((pid, tid, task, row['state']))
+        candidates = sorted((r for r in rows if r[3] == 'D' or r[3] == 'S' and r[0] == r[1]),
+                            key=lambda r: (r[3] != 'D', r[0], r[1]))
+        selected = candidates[:8]
+        waits, calls = dict.fromkeys(JPC_WAITS, 0), dict.fromkeys(JPC_CALLS, 0)
+        files, filesystems = dict.fromkeys(JPC_FILES, 0), dict.fromkeys(JPC_FS, 0)
+        observations = []
+        for pid, tid, task, observed_state in selected:
+            try:
+                symbol = io.read(task + '/wchan', 256).decode('ascii', 'strict').strip()
+                _jpc_need(bool(_jpc_re.fullmatch(r'[a-zA-Z0-9_]{1,128}', symbol)))
+                wait = JPC_WAIT_SYMBOLS.get(symbol, 'other')
+            except PermissionError:
+                wait = 'unavailable'
+            try:
+                syscall = io.read(task + '/syscall', 1024)
+                kind, number = _jpc_call(syscall)
+            except PermissionError:
+                syscall, kind, number = None, 'unavailable', None
+            fs_kind = file_kind = 'unavailable' if kind == 'unavailable' else 'not_applicable'
+            if number is not None:
+                mounts_raw[task] = io.read(task + '/mountinfo', 65536)
+                mount = _jpc_mounts(mounts_raw[task])
+                info_path = task + '/fdinfo/' + str(number)
+                info = _jpc_fdinfo(io.read(info_path, 4096))
+                target = io.link(pid, tid, number)
+                fs_kind = mount.get(info['mnt_id:'], 'unknown')
+                file_kind = _jpc_file_label(target, seal['binds'])
+                _jpc_need(io.link(pid, tid, number) == target and _jpc_fdinfo(io.read(info_path, 4096)) == info)
+            if syscall is not None:
+                _jpc_need(io.read(task + '/syscall', 1024) == syscall)
+            waits[wait] += 1
+            calls[kind] += 1
+            filesystems[fs_kind] += 1
+            files[file_kind] += 1
+            observations.append({'state': observed_state, 'waitCategory': wait, 'syscallKind': kind,
+                                 'filesystemKind': fs_kind, 'fileLabel': file_kind})
+        for pid in members:
+            base = '/proc/' + str(pid)
+            _jpc_need(io.tasks(pid) == task_sets[pid])
+            for tid in task_sets[pid]:
+                task = base + '/task/' + str(tid)
+                _jpc_need(_jpc_stat_row(io.read(task + '/stat'))['start'] == threads[(pid, tid)]['start'])
+                _jpc_need(_jpc_group(io.read(task + '/cgroup'), cid) == group)
+                if task in mounts_raw:
+                    _jpc_need(io.read(task + '/mountinfo', 65536) == mounts_raw[task])
+            after = _jpc_stat_row(io.read(base + '/stat'))
+            _jpc_need(after['start'] == leaders[pid]['start'] and after['threads'] == leaders[pid]['threads'])
+            _jpc_need(_jpc_group(io.read(base + '/cgroup'), cid) == group)
+        _jpc_need(tuple(sorted(_jpc_uint(v, 2**31 - 1) for v in io.read(members_path, 4096).decode('ascii').splitlines())) == members)
+        _jpc_check_init(io, seal)
+        io.check()
+        return {'version': 1, 'kind': JPC_KIND, 'state': 'read', 'atomic': False, 'elapsedMs': io.elapsed(),
+                'procReads': io.reads, 'procBytes': io.bytes,
+                'leaders': {'observed': len(leaders), 'states': {k: sum(v['state'] == k for v in leaders.values()) for k in JPC_STATES}},
+                'threads': {'observed': len(threads), 'states': {k: sum(v['state'] == k for v in threads.values()) for k in JPC_STATES}},
+                'diagnosedThreads': len(selected), 'uninspectedWaiters': sum(r[3] in ('D', 'S') for r in rows) - len(selected),
+                'waitCategories': waits, 'syscallKinds': calls, 'filesystemKinds': filesystems, 'fileLabels': files,
+                'observations': observations}
+    except Exception:
+        return {'version': 1, 'kind': JPC_KIND, 'state': 'unavailable',
+                'elapsedMs': io.elapsed() if io is not None else 0,
+                'procReads': io.reads if io is not None else 0, 'procBytes': io.bytes if io is not None else 0}
+# END EXACT C6 PRIVATE PROC OBSERVER
+
+# BEGIN EXACT C6 JAPAN CANDIDATE WARMUP
+"""Exact C6 private candidate gate; embedded verbatim in release-host.py.
+
+No entry point, source refresh, alternate authentication or caller-selected URL.
+The surrounding host owns the candidate, retained snapshot, lease and rollback.
+"""
+
+import ipaddress as jcw_ipaddress
+from html.parser import HTMLParser as JcwHtmlParser
+
+JAPAN_CANDIDATE_WARMUP_POLICY = 'japan-private-candidate-count-v1'
+JAPAN_CANDIDATE_WARMUP_SECONDS = 20 * 60
+JAPAN_CANDIDATE_HTTP_SECONDS = {'ssr':45, 'count':15, 'list':30}
+JAPAN_CANDIDATE_CALL_SECONDS = 75
+JAPAN_CANDIDATE_MAX_BYTES = 20 * 1024 * 1024
+JAPAN_CANDIDATE_BASE_QUERY_HASH = sha(json_bytes({'city':'Новокузнецк','drive':'awd','market':'japan'}))
+
+
+class _JapanCandidateOptionalDeadline(BaseException):
+    pass
+
+
+def japan_candidate_optional(operation):
+    """Bound optional proc observation without masking cancellation or gates."""
+    remaining, interval = signal.getitimer(signal.ITIMER_REAL)
+    if interval != 0 or 0 < remaining < 0.6:
+        return None
+    previous = signal.getsignal(signal.SIGALRM)
+    started = time.monotonic()
+    result = None
+    original_error = None
+    def restore():
+        signal.setitimer(signal.ITIMER_REAL,0)
+        signal.signal(signal.SIGALRM,previous)
+        if remaining > 0:
+            signal.setitimer(signal.ITIMER_REAL,max(0.001,remaining-(time.monotonic()-started)))
+    try:
+        try:
+            signal.signal(signal.SIGALRM,lambda *_: (_ for _ in ()).throw(_JapanCandidateOptionalDeadline()))
+            signal.setitimer(signal.ITIMER_REAL,0.5)
+            result = operation()
+        except BaseException as error:
+            original_error = error
+        finally:
+            restore()
+    except _JapanCandidateOptionalDeadline:
+        # A one-shot optional alarm may arrive during its own cleanup. Retry
+        # restoration, preserving any earlier TERM/HUP/control exception.
+        restore()
+        if original_error is None:
+            original_error = _JapanCandidateOptionalDeadline()
+    if isinstance(original_error,ReleaseError):
+        raise original_error
+    if isinstance(original_error,(_JapanCandidateOptionalDeadline,Exception)):
+        return None
+    if original_error is not None:
+        raise original_error
+    return result
+
+
+def japan_candidate_sample(state, phase, force=False):
+    now = time.monotonic()
+    if not force and now - state.get('sampledAt',-1000) < 30:
+        return
+    observation = japan_candidate_optional(lambda:jpc_snapshot(state.get('procSeal')))
+    sample = {'phase':phase, 'checkedAt':japan_candidate_time(),
+        'elapsedMs':round((time.monotonic()-state['started'])*1000),
+        'state':observation.get('state','unavailable') if isinstance(observation,dict) else 'unavailable',
+        'observation':observation}
+    samples = state.setdefault('samples',[])
+    samples.append(sample)
+    if len(samples) > 9:
+        del samples[1]
+    state['sampledAt'] = now
+
+
+def japan_candidate_failure(state, plan, step, error):
+    code = str(error) if isinstance(error,ReleaseError) else 'china_host_operation_failed'
+    if not (re.fullmatch(r'china_host_japan_candidate_[a-z_]+',code) or code in
+            ('china_host_candidate_changed','china_host_retained_changed','china_host_ingress_changed',
+             'china_host_health_identity','china_host_http_response','china_host_terminated','china_host_disconnected')):
+        code = 'china_host_operation_failed'
+    return {'version':1, 'kind':'japan-candidate-failure-v1', 'policy':JAPAN_CANDIDATE_WARMUP_POLICY,
+        'runtimeSha':plan['runtimeSha'], 'controllerSha':plan['controllerSha'], 'imageId':plan['imageId'],
+        'nonceSha256':sha(plan['nonce'].encode()), 'candidateSha256':state.get('candidateSha256'),
+        'step':step, 'failedAt':japan_candidate_time(), 'elapsedMs':round((time.monotonic()-state['started'])*1000),
+        'errorCode':code, 'ingressSwitched':False, 'samples':copy.deepcopy(state.get('samples',[]))}
+
+
+def japan_candidate_observation(state, plan, step):
+    return {'version':1, 'kind':'japan-candidate-observation-v1', 'policy':JAPAN_CANDIDATE_WARMUP_POLICY,
+        'runtimeSha':plan['runtimeSha'], 'controllerSha':plan['controllerSha'], 'imageId':plan['imageId'],
+        'nonceSha256':sha(plan['nonce'].encode()), 'candidateSha256':state.get('candidateSha256'),
+        'step':step, 'observedAt':japan_candidate_time(), 'elapsedMs':round((time.monotonic()-state['started'])*1000),
+        'ingressSwitched':False, 'samples':copy.deepcopy(state.get('samples',[]))}
+
+
+def japan_candidate_policy(plan):
+    return japan_national_successor_identity(plan) and \
+        plan.get('japanCandidateWarmupPolicy') == JAPAN_CANDIDATE_WARMUP_POLICY
+
+
+def japan_candidate_time():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+def japan_candidate_query_hash(lane):
+    need(lane in ('combined', 'base'), 'japan_candidate_lane')
+    return JAPAN_COMBINED_QUERY_HASH if lane == 'combined' else JAPAN_CANDIDATE_BASE_QUERY_HASH
+
+
+def japan_candidate_route(lane, kind):
+    need(lane in ('combined', 'base') and kind in ('ssr', 'count', 'list'), 'japan_candidate_route')
+    if kind == 'count':
+        return japan_combined_count_url() if lane == 'combined' else japan_drive_scalar_count_url()
+    query = [('drive', 'awd')]
+    if lane == 'combined':
+        query += [('powerTo', '160'), ('hideSanctioned', '1')]
+    query += [('city', 'Новокузнецк')]
+    if kind == 'list':
+        query += [('market', 'japan'), ('pageSize', '24'), ('page', '1')]
+    return ('/cars/japan?' if kind == 'ssr' else '/api/catalog/search?') + urlencode(query)
+
+
+def japan_candidate_http(port, route, kind):
+    """One fixed ordinary GET; bounded body and total wall-clock read time."""
+    need(type(port) is int and 3004 <= port <= 3010 and kind in ('ssr','count','list')
+         and route in {japan_candidate_route(lane, kind) for lane in ('combined','base')}, 'japan_candidate_http_scope')
+    # Same authenticated SSH-proxy provenance as the reviewed performance
+    # helper. Never use a chosen visitor, server address or loopback identity.
+    peer_fields = os.environ.get('SSH_CONNECTION', '').split()
+    need(len(peer_fields) == 4, 'japan_candidate_peer_missing')
+    try:
+        peer = jcw_ipaddress.ip_address(peer_fields[0])
+    except ValueError:
+        raise ReleaseError('china_host_japan_candidate_peer_invalid') from None
+    need(peer.is_global, 'japan_candidate_peer_not_public')
+    deadline = time.monotonic() + JAPAN_CANDIDATE_HTTP_SECONDS[kind]
+    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=JAPAN_CANDIDATE_HTTP_SECONDS[kind])
+    try:
+        connection.request('GET', route, headers={'Host':'avtocena.com', 'Accept':'text/html' if kind == 'ssr' else 'application/json',
+                                                 'Accept-Encoding':'identity', 'Connection':'close', 'X-Real-IP':str(peer)})
+        response = connection.getresponse()
+        expected_mime = 'text/html' if kind == 'ssr' else 'application/json'
+        need(response.status == 200 and response.getheader('Content-Type','').split(';',1)[0].strip().lower() == expected_mime
+             and response.getheader('Content-Encoding','identity').lower() == 'identity', 'japan_candidate_http_response')
+        chunks, size = [], 0
+        while True:
+            if response.isclosed():
+                break
+            remaining = deadline - time.monotonic()
+            need(remaining > 0, 'japan_candidate_http_deadline')
+            sock = connection.sock or getattr(getattr(response.fp, 'raw', None), '_sock', None)
+            need(sock is not None, 'japan_candidate_http_socket')
+            sock.settimeout(remaining)
+            chunk = response.read1(min(64 * 1024, JAPAN_CANDIDATE_MAX_BYTES + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk); size += len(chunk)
+            need(size <= JAPAN_CANDIDATE_MAX_BYTES, 'japan_candidate_http_size')
+        need(size > 0 and time.monotonic() <= deadline, 'japan_candidate_http_deadline')
+        raw = b''.join(chunks)
+        return raw, {'httpStatus':200, 'mimeCategory':'html' if kind == 'ssr' else 'json',
+                     'bodySha256':sha(raw), 'bytes':len(raw)}
+    except (TimeoutError, socket.timeout):
+        raise ReleaseError('china_host_japan_candidate_http_deadline') from None
+    finally:
+        connection.close()
+
+
+def japan_candidate_ssr(raw):
+    # The native main annotation exposes actual SSR errors without parsing a
+    # Flight stream, inventing a ticket, or disclosing response text.
+    class Parser(JcwHtmlParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.catalogs = []
+        def handle_starttag(self, tag, attrs):
+            values = dict(attrs)
+            if tag == 'main' and 'ac-ajes-catalog' in values.get('class','').split():
+                need(len(values) == len(attrs), 'japan_candidate_ssr_attributes')
+                self.catalogs.append(values)
+    parser = Parser()
+    try:
+        parser.feed(raw.decode('utf-8')); parser.close()
+    except (ValueError,UnicodeError):
+        raise ReleaseError('china_host_japan_candidate_ssr_html') from None
+    need(len(parser.catalogs) == 1, 'japan_candidate_ssr_catalog')
+    attrs = parser.catalogs[0]
+    need(not attrs.get('data-japan-result-error') and all(attrs.get(key) in (None,'false','') for key in
+         ('data-japan-refresh-required','data-japan-result-partial','data-japan-result-stale')), 'japan_candidate_ssr_failure')
+    annotation = attrs.get('data-japan-source-receipts')
+    need(isinstance(annotation,str) and len(annotation.encode()) <= 8192, 'japan_candidate_ssr_evidence')
+    try:
+        evidence = json.loads(annotation)
+    except ValueError:
+        raise ReleaseError('china_host_japan_candidate_ssr_evidence') from None
+    need(isinstance(evidence,dict) and evidence.get('version') == 1 and evidence.get('page') == 1
+         and evidence.get('afterSha256') == sha(b'') and evidence.get('omitted') == 0
+         and isinstance(evidence.get('receipts'),list) and 0 < len(evidence['receipts']) <= 8
+         and all(isinstance(row,dict) and row.get('kind') == 'list' and row.get('table') == 'stats'
+             and row.get('outcome') == 'fresh' and row.get('reason') != 'visitor_restricted' for row in evidence['receipts']),
+         'japan_candidate_ssr_evidence')
+
+
+def japan_candidate_fresh_count(count, lane, checked_at):
+    """Same redacted exact-count contract as C5, without browser API counters."""
+    try:
+        if lane == 'combined':
+            valid = japan_combined_count_passed(count)
+        else:
+            valid = isinstance(count,dict) and set(count) == {'url','httpStatus','mimeCategory','bodySha256','checkedAt',
+                'total','countIncomplete','itemRows','countSummary','probes'} and count['url'] == japan_drive_scalar_count_url() \
+                and type(count['httpStatus']) is int and count['httpStatus'] == 200 and count['mimeCategory'] == 'json' \
+                and isinstance(count['bodySha256'],str) and bool(re.fullmatch(r'[a-f0-9]{64}',count['bodySha256'])) \
+                and type(count['total']) is int and 48 < count['total'] <= 24000000 \
+                and count['countIncomplete'] is False and type(count['itemRows']) is int and count['itemRows'] == 0 \
+                and type(count['probes']) is int and count['probes'] == 1 and national_summary_matches(count['countSummary'],count)
+        if not valid:
+            return False
+        observed = japan_drive_scalar_count_time(count['countSummary']['observedAt'])
+        read_at = japan_drive_scalar_count_time(count['checkedAt'])
+        now = japan_drive_scalar_count_time(checked_at)
+        return observed <= read_at <= now < observed + 1800000
+    except (KeyError,ValueError,TypeError,AttributeError,ReleaseError):
+        return False
+
+
+def japan_candidate_count(value, transport, lane, checked_at):
+    # Explicit source failures and arbitrary extra fields are never pending.
+    need(isinstance(value,dict) and set(value) == {'ok','total','countSummary','countIncomplete','items','requestedQueryHash'}
+         and value['ok'] is True and value['items'] == [] and value['requestedQueryHash'] == japan_candidate_query_hash(lane),
+         'japan_candidate_count_envelope')
+    if value['total'] is None:
+        need(value['countSummary'] is None and value['countIncomplete'] is True, 'japan_candidate_pending')
+        return None
+    count = {'url':japan_candidate_route(lane,'count'), **{key:transport[key] for key in ('httpStatus','mimeCategory','bodySha256')},
+        'checkedAt':checked_at, 'total':value['total'], 'countIncomplete':value['countIncomplete'],
+        'itemRows':0, 'countSummary':value['countSummary'], 'probes':1}
+    if lane == 'combined':
+        count['requestedQueryHash'] = value['requestedQueryHash']
+    need(japan_candidate_fresh_count(count,lane,checked_at), 'japan_candidate_count')
+    return count
+
+
+def japan_candidate_current_counts(host, rows):
+    """Recheck the native evidence epoch without restarting SSR/LIST/aggregate."""
+    candidate_sha = host.japan_candidate_state['candidateSha256']
+    for lane in ('combined','base'):
+        need(canonical_sha(protected_identity(host.verify_candidate())) == candidate_sha, 'japan_candidate_changed')
+        raw, transport = japan_candidate_http(host.port,japan_candidate_route(lane,'count'),'count')
+        try:
+            value = json.loads(raw)
+        except (ValueError,UnicodeError):
+            raise ReleaseError('china_host_japan_candidate_json') from None
+        current = japan_candidate_count(value,transport,lane,japan_candidate_time())
+        original = rows[lane]['count']
+        need(current is not None and current['total'] == original['total']
+             and current['countSummary'] == original['countSummary'], 'japan_candidate_current_count')
+        need(canonical_sha(protected_identity(host.verify_candidate())) == candidate_sha, 'japan_candidate_changed')
+
+
+def japan_candidate_receipts(value):
+    rows = value.get('sourceReceipts')
+    if not isinstance(rows,list):
+        rows = [value['sourceReceipt']] if 'sourceReceipt' in value else []
+    required = {'version','requestId','queryHash','table','kind','page','pageSize','startedAt','finishedAt','stage','supplierAttempted','outcome'}
+    optional = {'reason','observedAt','httpFailure'}
+    need(type(value.get('reads')) is int and 1 <= value['reads'] <= 8 and len(rows) == value['reads']
+         and value.get('sourceReceiptsLimited',False) is False, 'japan_candidate_receipts')
+    seen = set()
+    for row in rows:
+        need(isinstance(row,dict) and required <= set(row) <= required | optional
+             and type(row['version']) is int and row['version'] == 1
+             and isinstance(row['requestId'],str) and bool(re.fullmatch(r'[a-f0-9-]{36}',row['requestId']))
+             and row['requestId'] not in seen and isinstance(row['queryHash'],str) and bool(re.fullmatch(r'[a-f0-9]{64}',row['queryHash']))
+             and row['kind'] == 'list' and row['table'] == 'stats' and type(row['pageSize']) is int and row['pageSize'] == 48
+             and type(row['page']) is int and 1 <= row['page'] <= 1000000 and row['outcome'] == 'fresh'
+             and row['stage'] in ('query','access','storage','supplier','empty_verification','cooldown','queue')
+             and type(row['supplierAttempted']) is bool and row.get('reason') != 'visitor_restricted', 'japan_candidate_receipt')
+        for field in ('startedAt','finishedAt'):
+            need(isinstance(row[field],str) and bool(re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z',row[field])), 'japan_candidate_receipt_time')
+        start = datetime.datetime.fromisoformat(row['startedAt'].replace('Z','+00:00'))
+        finish = datetime.datetime.fromisoformat(row['finishedAt'].replace('Z','+00:00'))
+        need(start <= finish, 'japan_candidate_receipt_time')
+        seen.add(row['requestId'])
+
+
+def japan_candidate_list(value, lane, count, checked_at):
+    need(japan_candidate_fresh_count(count,lane,checked_at), 'japan_candidate_list_count')
+    need(isinstance(value,dict) and value.get('ok') is True and type(value.get('page')) is int and value['page'] == 1
+         and type(value.get('pageSize')) is int and value['pageSize'] == 24 and isinstance(value.get('items'),list)
+         and 0 < len(value['items']) <= 24 and type(value.get('total')) is int and value['total'] == count['total']
+         and national_summary_matches(value.get('countSummary'),count) and type(value.get('hasMore')) is bool
+         and all(value.get(key) is False for key in ('partial','stale','interrupted'))
+         and type(value.get('reads')) is int and value['reads'] >= 1
+         and type(value.get('sourceScopeComplete')) is bool
+         and all(value.get(key) != 'visitor_restricted' for key in ('reason','error')), 'japan_candidate_list')
+    ids = []
+    for row in value['items']:
+        need(isinstance(row,dict) and isinstance(row.get('id'),str) and bool(re.fullmatch(r'ajes-[a-z0-9]+-[a-zA-Z0-9_-]+',row['id']))
+             and row.get('market') == 'japan' and row.get('drive') == 'awd', 'japan_candidate_classification')
+        ids.append(row['id'])
+    need(len(set(ids)) == len(ids) and len(ids) <= count['total'], 'japan_candidate_list_membership')
+    cursor = value.get('nextCursor')
+    need(isinstance(cursor,str) and 0 < len(cursor) <= 2048 if value['hasMore'] else cursor is None, 'japan_candidate_cursor')
+    page_count = last_cursor = None
+    if lane == 'base':
+        need(len(ids) == 24 and value['hasMore'] is True and value['sourceScopeComplete'] is True
+             and value.get('scanLimited') is False, 'japan_candidate_base_complete')
+        japan_candidate_receipts(value)
+        nav = value.get('japanNavigation'); page_count = (count['total'] + 23) // 24
+        need(isinstance(nav,dict) and type(nav.get('total')) is int and nav['total'] == count['total']
+             and type(nav.get('pageCount')) is int and nav['pageCount'] == page_count and isinstance(nav.get('cursors'),dict)
+             and nav['cursors'].get('2') == cursor, 'japan_candidate_navigation')
+        last_cursor = nav['cursors'].get(str(page_count))
+        need(isinstance(last_cursor,str) and bool(re.fullmatch(r'j5\.[1-9]\d{0,6}\.0\.[1-9]\d{0,6}\.[a-f0-9]{64}\.-\.[a-f0-9]{64}',last_cursor))
+             and int(last_cursor.split('.')[3]) == page_count, 'japan_candidate_tail')
+    return {'queryHash':japan_candidate_query_hash(lane), 'rows':len(ids), 'idsSha256':sha(json_bytes(ids)),
+        'total':value['total'], 'countSummary':value['countSummary'], 'hasMore':value['hasMore'],
+        'nextCursorSha256':sha(cursor.encode()) if cursor is not None else None,
+        'pageCount':page_count, 'lastCursorSha256':sha(last_cursor.encode()) if last_cursor is not None else None,
+        'classificationPassed':True, 'sourceScopeComplete':value['sourceScopeComplete'], 'reads':value['reads'], 'complete':True}
+
+
+def japan_candidate_proof_fresh(value, plan, candidate_sha, checked_at):
+    try:
+        need(isinstance(value,dict) and set(value) == {'version','kind','policy','runtimeSha','controllerSha','imageId','nonceSha256',
+            'candidateSha256','startedAt','checkedAt','elapsedMs','passed','base','combined','ingressSwitched','postSwitchAcceptanceRequired'}, 'japan_candidate_proof_shape')
+        need(japan_candidate_policy(plan) and type(value['version']) is int and value['version'] == 1 and value['kind'] == 'japan-candidate-warmup-v1'
+             and value['policy'] == JAPAN_CANDIDATE_WARMUP_POLICY and value['runtimeSha'] == plan['runtimeSha']
+             and value['controllerSha'] == plan['controllerSha'] and value['imageId'] == plan['imageId']
+             and value['nonceSha256'] == sha(plan['nonce'].encode()) and value['candidateSha256'] == candidate_sha
+             and value['passed'] is True and value['ingressSwitched'] is False and value['postSwitchAcceptanceRequired'] is True
+             and type(value['elapsedMs']) is int and 0 <= value['elapsedMs'] <= JAPAN_CANDIDATE_WARMUP_SECONDS * 1000, 'japan_candidate_proof_binding')
+        start = japan_drive_scalar_count_time(value['startedAt']); end = japan_drive_scalar_count_time(value['checkedAt'])
+        need(start <= end <= japan_drive_scalar_count_time(checked_at) and end-start <= JAPAN_CANDIDATE_WARMUP_SECONDS*1000+1000, 'japan_candidate_proof_time')
+        for lane in ('combined','base'):
+            row = value[lane]
+            need(isinstance(row,dict) and set(row) == {'queryHash','ssr','count','list'} and row['queryHash'] == japan_candidate_query_hash(lane)
+                 and japan_candidate_fresh_count(row['count'],lane,checked_at)
+                 and start <= japan_drive_scalar_count_time(row['count']['checkedAt']) <= end
+                 and row['list']['total'] == row['count']['total'] and national_summary_matches(row['list']['countSummary'],row['count']), 'japan_candidate_proof_count')
+            ssr = row['ssr']; listed = row['list']
+            digest = lambda item:isinstance(item,str) and bool(re.fullmatch(r'[a-f0-9]{64}',item))
+            need(isinstance(ssr,dict) and set(ssr) == {'httpStatus','mimeCategory','bodySha256','bytes'}
+                 and type(ssr['httpStatus']) is int and ssr['httpStatus'] == 200 and ssr['mimeCategory'] == 'html'
+                 and digest(ssr['bodySha256']) and type(ssr['bytes']) is int and 0 < ssr['bytes'] <= JAPAN_CANDIDATE_MAX_BYTES,
+                 'japan_candidate_proof_ssr')
+            need(isinstance(listed,dict) and set(listed) == {'queryHash','rows','idsSha256','total','countSummary','hasMore',
+                 'nextCursorSha256','pageCount','lastCursorSha256','classificationPassed','sourceScopeComplete','reads','complete'}
+                 and listed['queryHash'] == japan_candidate_query_hash(lane) and type(listed['rows']) is int
+                 and 0 < listed['rows'] <= 24 and listed['rows'] <= row['count']['total'] and digest(listed['idsSha256'])
+                 and type(listed['hasMore']) is bool
+                 and (digest(listed['nextCursorSha256']) if listed['hasMore'] else listed['nextCursorSha256'] is None)
+                 and listed['classificationPassed'] is True and listed['complete'] is True
+                 and type(listed['sourceScopeComplete']) is bool and type(listed['reads']) is int and listed['reads'] >= 1,
+                 'japan_candidate_proof_list')
+            if lane == 'base':
+                need(listed['rows'] == 24 and listed['hasMore'] is True and listed['sourceScopeComplete'] is True
+                     and listed['reads'] <= 8 and type(listed['pageCount']) is int
+                     and listed['pageCount'] == (row['count']['total']+23)//24 and digest(listed['lastCursorSha256']),
+                     'japan_candidate_proof_navigation')
+            else:
+                need(listed['pageCount'] is None and listed['lastCursorSha256'] is None, 'japan_candidate_proof_navigation')
+        need(value['combined']['count']['total'] <= value['base']['count']['total'], 'japan_candidate_proof_totals')
+        return True
+    except (KeyError,ValueError,TypeError,AttributeError,ReleaseError):
+        return False
+# END EXACT C6 JAPAN CANDIDATE WARMUP
+
 class Host:
     def __init__(self, plan):
         validate_plan(plan)
@@ -12098,6 +12874,9 @@ class Host:
         self.speed_passed = False
         self.timing_observed = False
         self.verdict_deadline = None
+        self.japan_candidate_state = None
+        self.japan_candidate_proof = None
+        self.japan_candidate_switch_sha = None
         self.lock = None
         self.original = self.proposed = None
         self.retained = None
@@ -12522,6 +13301,8 @@ class Host:
         health(self.old_port, retained_runtime(self.plan))
 
     def start(self):
+        if japan_national_successor_identity(self.plan):
+            need(japan_candidate_policy(self.plan), 'japan_candidate_policy_required')
         need(self.uploaded == expected_files(self.plan) and self.candidate is None, 'upload_not_complete')
         if generation_update(self.plan):
             require_generation_space(self.directory)
@@ -12744,6 +13525,7 @@ class Host:
              row['HostConfig']['PortBindings'] == self.spec['HostConfig']['PortBindings'] and not row['HostConfig']['Privileged'] and
              row['HostConfig']['RestartPolicy']['Name'] == self.restart, 'candidate_changed')
         health(self.port, self.plan['runtimeSha'])
+        return row
 
     def functional(self):
         def checked_http(operation, code):
@@ -12893,6 +13675,99 @@ class Host:
         return {'functionalPassed': True, 'cases': checked, **({'japanPreserved':japan_preserved} if japan_preserved is not None else {}), **({'korea':korea_check} if korea_check is not None else {}),
                 **({'uae':uae_check} if uae_check is not None else {}), **({'europe':europe_check} if europe_check is not None else {}), **({'green':green_check} if green_check is not None else {}), **({'georgia':georgia_check} if georgia_check is not None else {})}
 
+    def japan_candidate(self, params):
+        need(japan_candidate_policy(self.plan) and self.functional_passed and not self.switched and not self.accepted
+             and isinstance(params,dict) and set(params) == {'step'}, 'japan_candidate_phase')
+        step = params['step']
+        need(step in ('start_combined','read_combined','list_combined','start_base','read_base','list_base','seal'), 'japan_candidate_step')
+        if self.japan_candidate_state is None:
+            need(step == 'start_combined', 'japan_candidate_order')
+            self.japan_candidate_state = {'started':time.monotonic(), 'startedAt':japan_candidate_time(),
+                'next':'start_combined', 'candidateSha256':None, 'base':{}, 'combined':{}}
+        state = self.japan_candidate_state
+        need(state['next'] == step and self.japan_candidate_proof is None, 'japan_candidate_order')
+        remaining = state['started'] + JAPAN_CANDIDATE_WARMUP_SECONDS - time.monotonic()
+        need(remaining > 0 and signal.getitimer(signal.ITIMER_REAL) == (0.0,0.0), 'japan_candidate_deadline')
+        previous_handler = signal.getsignal(signal.SIGALRM)
+        signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(ReleaseError('china_host_japan_candidate_call_deadline')))
+        signal.setitimer(signal.ITIMER_REAL,min(JAPAN_CANDIDATE_CALL_SECONDS,remaining))
+        try:
+            row = self.verify_candidate()
+            candidate_sha = canonical_sha(protected_identity(row))
+            if state['candidateSha256'] is None:
+                state['candidateSha256'] = candidate_sha
+            need(candidate_sha == state['candidateSha256'], 'japan_candidate_changed')
+            if 'procSeal' not in state:
+                state['procSeal'] = japan_candidate_optional(lambda:jpc_bind({
+                    'containerId':row['Id'], 'imageId':row['Image'], 'runtimeSha':self.plan['runtimeSha'],
+                    'nonce':self.plan['nonce'], 'initPid':row['State']['Pid'], 'port':self.port}, self.spec['HostConfig']['Binds']))
+                japan_candidate_sample(state,'before',force=True)
+            else:
+                japan_candidate_sample(state,'pending')
+            binding = {'version':1, 'kind':'japan-candidate-step-v1', 'policy':JAPAN_CANDIDATE_WARMUP_POLICY,
+                'runtimeSha':self.plan['runtimeSha'], 'controllerSha':self.plan['controllerSha'], 'imageId':self.plan['imageId'],
+                'nonceSha256':sha(self.plan['nonce'].encode()), 'candidateSha256':candidate_sha}
+            lane = 'base' if step.endswith('_base') else 'combined'
+            if step.startswith('start_'):
+                raw, transport = japan_candidate_http(self.port,japan_candidate_route(lane,'ssr'),'ssr')
+                japan_candidate_ssr(raw)
+                state[lane] = {'queryHash':japan_candidate_query_hash(lane), 'ssr':transport}
+                result = transport; outcome = 'started'; state['next'] = 'read_' + lane
+            elif step.startswith('read_'):
+                raw, transport = japan_candidate_http(self.port,japan_candidate_route(lane,'count'),'count')
+                try:
+                    value = json.loads(raw)
+                except (ValueError,UnicodeError):
+                    raise ReleaseError('china_host_japan_candidate_json') from None
+                count = japan_candidate_count(value,transport,lane,japan_candidate_time())
+                result = {'requestedQueryHash':japan_candidate_query_hash(lane), 'count':count}
+                outcome = 'pending' if count is None else 'ready'
+                if count is not None:
+                    state[lane]['count'] = count; state['next'] = 'list_' + lane
+            elif step.startswith('list_'):
+                # Exactly one ordinary LIST per lane. Missing navigation is a
+                # functional failure, never guessed to mean asynchronous work.
+                raw, transport = japan_candidate_http(self.port,japan_candidate_route(lane,'list'),'list')
+                try:
+                    value = json.loads(raw)
+                except (ValueError,UnicodeError):
+                    raise ReleaseError('china_host_japan_candidate_json') from None
+                result = japan_candidate_list(value,lane,state[lane]['count'],japan_candidate_time())
+                state[lane]['list'] = result; outcome = 'ready'
+                state['next'] = 'start_base' if lane == 'combined' else 'seal'
+            else:
+                japan_candidate_current_counts(self,state)
+                checked_at = japan_candidate_time()
+                result = {**binding, 'kind':'japan-candidate-warmup-v1', 'startedAt':state['startedAt'],
+                    'checkedAt':checked_at, 'elapsedMs':round((time.monotonic()-state['started'])*1000),
+                    'passed':True, 'base':state['base'], 'combined':state['combined'],
+                    'ingressSwitched':False, 'postSwitchAcceptanceRequired':True}
+                need(japan_candidate_proof_fresh(result,self.plan,candidate_sha,checked_at), 'japan_candidate_seal')
+                outcome = 'sealed'
+            # The response is not evidence until the exact candidate and
+            # retained runtime pass again after the ordinary HTTP operation.
+            need(canonical_sha(protected_identity(self.verify_candidate())) == candidate_sha, 'japan_candidate_changed')
+            need(time.monotonic() <= state['started'] + JAPAN_CANDIDATE_WARMUP_SECONDS, 'japan_candidate_deadline')
+            if step == 'seal':
+                self.japan_candidate_proof = copy.deepcopy(result)
+                new_file(self.directory / 'JAPAN_CANDIDATE_WARMUP.json',json_bytes(result))
+                state['next'] = 'done'
+            return {**binding, 'step':step, 'state':outcome, 'checkedAt':japan_candidate_time(),
+                'elapsedMs':round((time.monotonic()-state['started'])*1000), 'result':result}
+        except BaseException as error:
+            # Preserve only the bounded sanitized observations while the
+            # candidate still exists. This runs before the outer cleanup;
+            # diagnostic failure never replaces the original gate error.
+            try:
+                japan_candidate_sample(state,'failed',force=True)
+                self.japan_candidate_failure = japan_candidate_failure(state,self.plan,step,error)
+            except Exception:
+                self.japan_candidate_failure = None
+            raise
+        finally:
+            signal.setitimer(signal.ITIMER_REAL,0)
+            signal.signal(signal.SIGALRM,previous_handler)
+
     def save_home_timing(self, since):
         self.home_phase_timing = None
         env = getattr(self, 'spec', {}).get('Env', [])
@@ -12966,7 +13841,28 @@ class Host:
         command(['/usr/sbin/nginx', '-t'])
         command(['/usr/bin/systemctl', 'reload', 'nginx'])
 
-    def switch(self):
+    def switch(self, params=None):
+        if japan_national_successor_identity(self.plan):
+            need(japan_candidate_policy(self.plan) and isinstance(params,dict)
+                 and set(params) == {'japanCandidateWarmupSha256'}, 'japan_candidate_switch_binding')
+            candidate_sha = canonical_sha(protected_identity(self.verify_candidate()))
+            need(japan_candidate_proof_fresh(self.japan_candidate_proof,self.plan,candidate_sha,japan_candidate_time())
+                 and params['japanCandidateWarmupSha256'] == canonical_sha(self.japan_candidate_proof), 'japan_candidate_switch_proof')
+            regular(self.directory / 'JAPAN_CANDIDATE_WARMUP.json',32*1024)
+            need((self.directory / 'JAPAN_CANDIDATE_WARMUP.json').read_bytes() == json_bytes(self.japan_candidate_proof),
+                 'japan_candidate_switch_file')
+            try:
+                japan_candidate_current_counts(self,self.japan_candidate_proof)
+            except BaseException as error:
+                try:
+                    japan_candidate_sample(self.japan_candidate_state,'failed',force=True)
+                    self.japan_candidate_failure = japan_candidate_failure(self.japan_candidate_state,self.plan,'switch',error)
+                except Exception:
+                    self.japan_candidate_failure = None
+                raise
+            self.japan_candidate_switch_sha = params['japanCandidateWarmupSha256']
+        else:
+            need(params in (None,{}), 'switch_params')
         if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
@@ -12983,6 +13879,9 @@ class Host:
         return {'switched': True, 'nonce': self.plan['nonce'], 'release': self.plan['runtimeSha']}
 
     def accept(self, verdict):
+        if japan_candidate_policy(self.plan):
+            need(self.japan_candidate_switch_sha is not None and self.japan_candidate_proof is not None
+                 and self.japan_candidate_switch_sha == canonical_sha(self.japan_candidate_proof), 'japan_candidate_accept_binding')
         if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
@@ -13052,6 +13951,9 @@ class Host:
             proof.update(acceptancePolicy=JAPAN_OBSERVED_TIMING_POLICY, codeScope=JAPAN_STABILITY_CODE_SCOPE)
             if japan_national_successor_identity(self.plan):
                 proof.update(europeTarget=self.plan['europeTarget'],**checked_europe_preserved_targets(self.plan))
+                if japan_candidate_policy(self.plan):
+                    proof.update(japanCandidateWarmupPolicy=JAPAN_CANDIDATE_WARMUP_POLICY,
+                                 japanCandidateWarmupSha256=self.japan_candidate_switch_sha)
         if self.plan.get('countAcceptance') in (JAPAN_SOURCE_BOUNDED_INCREMENTAL_POLICY, JAPAN_SOURCE_COUNT_POLICY):
             proof.update(countAcceptance=self.plan['countAcceptance'])
         encoded = json_bytes(proof)
@@ -13768,10 +14670,12 @@ def main():
                     value = host.start()
                 elif method == 'functional':
                     value = host.functional()
+                elif method == 'japan_candidate':
+                    value = host.japan_candidate(params)
                 elif method == 'speed':
                     value = host.speed()
                 elif method == 'switch':
-                    value = host.switch()
+                    value = host.switch(params)
                 elif method == 'accept':
                     value = host.accept(params['verdict'])
                 elif method == 'browser_evidence':
@@ -13790,7 +14694,10 @@ def main():
                     return
                 else:
                     raise ReleaseError('china_host_unknown_method')
-            emit({'kind': 'result', 'id': identity, 'value': value})
+            reply = {'kind': 'result', 'id': identity, 'value': value}
+            if method == 'japan_candidate' and host is not None and isinstance(host.japan_candidate_state,dict):
+                reply['japanCandidateObservation'] = japan_candidate_observation(host.japan_candidate_state,host.plan,params['step'])
+            emit(reply)
     except BaseException as error:
         # A transport failure may send TERM/HUP immediately after this error.
         # Rollback must finish even when the controller has already gone away.
@@ -13808,6 +14715,9 @@ def main():
                     'status': 'pending', 'uncertain': False, 'errorCode': 'proof_invalid'}
             if host is not None and hasattr(host, 'startup_report'):
                 reply['startup'] = host.startup_report
+            if host is not None and locals().get('method') in ('japan_candidate','switch') \
+                    and isinstance(getattr(host,'japan_candidate_failure',None),dict):
+                reply['japanCandidateFailure'] = host.japan_candidate_failure
             if isinstance(error, ReleaseError) and hasattr(error, 'retained_fence'):
                 reply['retainedFence'] = error.retained_fence
             if host is not None and locals().get('method') == 'speed':

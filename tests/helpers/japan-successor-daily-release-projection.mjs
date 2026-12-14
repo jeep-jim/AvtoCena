@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {projectJapanCandidateDailyRelease} from './japan-candidate-daily-release-projection.mjs';
 
 // Reverse only the exact reviewed Japan combined-count successor delta.
 // Static byte hunks preserve every earlier installer projection and digest.
@@ -62,7 +63,7 @@ const changes = Object.freeze([
   }
 ].map(Object.freeze));
 export function projectJapanSuccessorDailyRelease(value) {
-  let source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  let source = projectJapanCandidateDailyRelease(value);
   if (!source.includes('successorNational') && !source.includes('japan_successor_')) return source;
   for (const {before, after} of changes) {
     assert.equal(source.split(after).length, 2, 'Japan successor installer delta must match its exact reviewed bytes');

@@ -946,6 +946,8 @@ jobs:
           name: china-photo-code-release-result
           path: |
             catalog-next-china-photo-release-report.json
+            catalog-next-japan-candidate-warmup.json
+            catalog-next-japan-candidate-warmup-failure.json
             catalog-next-crm-china-operations-report.json
             catalog-next-japan-photo-retry-report.json
             ${{ runner.temp }}/china-crm-collection-controls-report.json

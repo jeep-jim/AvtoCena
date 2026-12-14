@@ -1,4 +1,7 @@
 import * as successorNational from './japan-national-successor-scope.mjs';
+import {JAPAN_CANDIDATE_WARMUP_POLICY, runJapanCandidateWarmup, checkedJapanCandidateWarmupProof,
+  japanCandidateWarmupProofSha256} from './japan-candidate-warmup.mjs';
+import {checkedJapanCandidateFailure,japanCandidateFailureFromObservation} from './japan-candidate-diagnostics.mjs';
 import {JAPAN_NATIONAL_RUNTIME,japanNationalCodeProducerPassed} from './japan-national-code-scope.mjs';
 import {chinaPreparationTransitionPassed} from './management-preparation-runtime.mjs';
 import {isCatalogBrandModelProfile,checkedCatalogBrandModelAcceptedPredecessor} from './catalog-brand-model-code-scope.mjs';
@@ -387,7 +390,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
       const oraclePath = path.join(directory, 'acceptance.json');
       if (codeUpdate) {
         await guard(); await progress('code_verify_accepted_host_files');
-        session = await use.openSession({root, directory, privateKey});
+        session = await use.openSession({root, directory, privateKey, ...(successor ? {captureSshPeer:true} : {})});
         codePreflight = checkedChinaCodePreflight(await session.call('code_preflight', {previousAccepted: previous,
           ...(europe||successor?{europeLocal:true}:{}),...(korea?{koreaLocal:true}:{}),...(uae?{uaeLocal:true}:{}),...(green?{greenLocal:true}:{}),...(georgia?{georgiaLocal:true}:{})}),
           prior.current, candidate.runtimeSha, {includeManifestBytes: crmCodeUpdate,includeKorea:korea,includeUae:uae,includeEurope:europe||successor,includeGreen:green,includeGeorgia:georgia});
@@ -594,6 +597,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           availableDiskBytes: codePreflight.availableDiskBytes, neededBytes});
       }
       const plan = {version: 1, market: 'china', mode, retainedRuntime: prior.current.runtimeSha,
+        ...(successor ? {japanCandidateWarmupPolicy:JAPAN_CANDIDATE_WARMUP_POLICY} : {}),
         runtimeSha: candidate.runtimeSha, pricingRuntimeSha: candidate.pricingRuntimeSha,
         runtimeTree: servingPlan.runtimeTree, runtimeDiffSha256: servingPlan.runtimeDiffSha256, controllerSha,
         servingCalculationVersion: CALCULATION, generationId: candidate.generationId,
@@ -613,7 +617,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
             preservedGreenTarget:codePreflight.preservedGreenTarget,preservedUaeTarget:codePreflight.preservedUaeTarget,georgiaBundledKnowledge:codePreflight.georgiaBundledKnowledge}:{}),
           ...(green?{greenTarget:codePreflight.greenTarget,preservedKoreaTarget:codePreflight.preservedKoreaTarget,
             preservedUaeTarget:codePreflight.preservedUaeTarget,greenBundledKnowledge:codePreflight.greenBundledKnowledge}:{})} : {})};
-      await guard(); session ??= await use.openSession({root, directory, privateKey});
+      await guard(); session ??= await use.openSession({root, directory, privateKey, ...(successor ? {captureSshPeer:true} : {})});
       await progress('release_initializing');
       const initialized = await session.call('init', {plan});
       if (!codeUpdate) {
@@ -705,6 +709,23 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
         && ['catalogPassed','identityPassed','retainedKoreaPointerPassed','retainedUaePointerPassed'].every(key=>functional.green[key]===true)
         && equal(functional.green.preservedKoreaTarget,plan.preservedKoreaTarget)
         && equal(functional.green.preservedUaeTarget,plan.preservedUaeTarget), 'green_candidate_functional');
+      let japanCandidateWarmup;
+      if (successor) {
+        await guard(); await progress('release_japan_candidate_warmup');
+        try {
+          japanCandidateWarmup = await runJapanCandidateWarmup({session,plan,assertAuthority:guard,onProgress});
+        } catch (error) {
+          try {
+            const failure = error.japanCandidateFailure ? checkedJapanCandidateFailure(error.japanCandidateFailure,plan)
+              : japanCandidateFailureFromObservation(session.japanCandidateObservation,plan,error);
+            await fs.writeFile(path.join(root,'catalog-next-japan-candidate-warmup-failure.json'),
+              JSON.stringify(failure,null,2)+'\n',{flag:'wx',mode:0o600,signal:AbortSignal.timeout(1000)});
+          } catch { /* Optional diagnostic never replaces the original gate failure. */ }
+          throw error;
+        }
+        await fs.writeFile(path.join(root,'catalog-next-japan-candidate-warmup.json'),
+          JSON.stringify(japanCandidateWarmup,null,2)+'\n',{flag:'wx',mode:0o600});
+      }
       await guard(); await progress('release_timing_observation');
       const speed = await session.call('speed');
       const serverTiming = georgia ? checkedGeorgiaServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
@@ -726,7 +747,19 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           activated = true;
           const activeGuard = async () => { await activeAuthority(); await use.checkControl(); };
           await activeGuard(); await verifyRuntime();
-          const switched = await session.call('switch');
+          const warmSwitch = successor ? {japanCandidateWarmupSha256:
+            japanCandidateWarmupProofSha256(checkedJapanCandidateWarmupProof(japanCandidateWarmup,plan))} : undefined;
+          let switched;
+          try { switched = await session.call('switch',warmSwitch); }
+          catch (error) {
+            if (successor) try {
+              const failure = error.japanCandidateFailure ? checkedJapanCandidateFailure(error.japanCandidateFailure,plan)
+                : japanCandidateFailureFromObservation(session.japanCandidateObservation,plan,error);
+              await fs.writeFile(path.join(root,'catalog-next-japan-candidate-warmup-failure.json'),
+                JSON.stringify(failure,null,2)+'\n',{flag:'wx',mode:0o600,signal:AbortSignal.timeout(1000)});
+            } catch { /* Optional diagnostic never changes switch/rollback authority. */ }
+            throw error;
+          }
           need(switched?.switched === true && switched.release === candidate.runtimeSha && switched.nonce === nonce, 'switch');
           await use.health(candidate.runtimeSha);
           const browserDirectory = path.join(directory, 'browser'); await fs.mkdir(path.join(browserDirectory, 'docs/operations'), {recursive: true, mode: 0o700});

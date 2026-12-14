@@ -5,11 +5,12 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {types} from 'node:util';
+import {checkedJapanCandidateFailure,checkedJapanCandidateObservation} from './japan-candidate-diagnostics.mjs';
 
 const need = (value, code) => assert(value, 'china_ssh_' + code);
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-const methods = new Set(['init', 'code_preflight', 'resume_init', 'upload', 'start', 'functional', 'speed', 'switch', 'browser_evidence', 'accept', 'recover', 'diagnose', 'retire', 'retire_recovery', 'retire_terminal_app_image', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads', 'close']);
+const methods = new Set(['init', 'code_preflight', 'resume_init', 'upload', 'start', 'functional', 'japan_candidate', 'speed', 'switch', 'browser_evidence', 'accept', 'recover', 'diagnose', 'retire', 'retire_recovery', 'retire_terminal_app_image', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads', 'close']);
 const UPLOAD_FILES = new Set(['image.tar', 'image-receipt.json', 'GENERATION.json', 'details.sqlite', 'query.sqlite',
   'FILTER_SEMANTICS.json', 'FX_RECEIPT.json', 'RECONCILIATION.json', 'DISPOSITIONS.ndjson',
   'acceptance.json', 'regcloud-performance-gate.py', 'accepted-speed-baseline.json']);
@@ -423,6 +424,9 @@ export class ChinaSshSession {
     this.clearTimer(row.timer); this.pending.delete(value.id);
     if (value.kind === 'result') {
       let result = value.value;
+      if (row.method === 'japan_candidate' && value.japanCandidateObservation !== undefined) {
+        try { this.japanCandidateObservation = checkedJapanCandidateObservation(value.japanCandidateObservation); } catch {}
+      }
       if (row.method === 'speed' && result && typeof result === 'object' && Object.hasOwn(result, 'homePhaseTiming')) {
         const {homePhaseTiming, ...safe} = result;
         try { safe.homePhaseTiming = checkedHomePhaseTimingReport(homePhaseTiming); } catch {}
@@ -434,6 +438,9 @@ export class ChinaSshSession {
       const error = Error(/^china_host_[a-z0-9_]+$/.test(value.code ?? '') ? value.code : 'china_ssh_remote_error');
       if (startup !== undefined) error.startup = startup;
       if (retainedFence !== undefined) error.retainedFence = retainedFence;
+      if (['japan_candidate','switch'].includes(row.method) && value.japanCandidateFailure !== undefined) {
+        try { error.japanCandidateFailure = checkedJapanCandidateFailure(value.japanCandidateFailure); } catch {}
+      }
       if (row.method === 'retire_terminal_app_image') error.appImageCleanup = terminalAppImageCleanupPending(value);
       if (value.serverSpeed !== undefined) {
         // Optional evidence can be omitted when malformed. Keep the original
@@ -454,7 +461,7 @@ export class ChinaSshSession {
     let resolve, reject, readyResolve, readyReject;
     const result = new Promise((yes, no) => { resolve = yes; reject = no; }); result.catch(() => {});
     const ready = new Promise((yes, no) => { readyResolve = yes; readyReject = no; }); ready.catch(() => {});
-    const timeout = method === 'speed' ? 1600000 : method === 'start' ? 1200000 : ['resume_init', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads'].includes(method) ? 1800000 : 300000;
+    const timeout = method === 'japan_candidate' ? 90000 : method === 'speed' ? 1600000 : method === 'start' ? 1200000 : ['resume_init', 'prune_failed_uploads', 'prune_failed_witness', 'prune_resolved_failed_uploads'].includes(method) ? 1800000 : 300000;
     const row = {method, resolve, reject, readyResolve, readyReject, transfer, timer: undefined};
     this.pending.set(id, row);
     this.arm(row, method === 'upload' ? UPLOAD_READY_MS : timeout, method === 'upload' ? 'upload_ready_timeout' : method + '_timeout');
@@ -519,7 +526,8 @@ export class ChinaSshSession {
   async close() { const value = await this.call('close'); this.child.stdin.end(); const exit = await this.exited; need(exit.code === 0, 'exit'); return value; }
 }
 
-export async function openChinaSshSession({root, directory, privateKey = process.env.SSH_PRIVATE_KEY, spawnImpl = spawn}) {
+export async function openChinaSshSession({root, directory, privateKey = process.env.SSH_PRIVATE_KEY, captureSshPeer = false, spawnImpl = spawn}) {
+  need(typeof captureSshPeer === 'boolean', 'peer_capture');
   const known = path.join(root, 'docs/operations/regcloud-staging-known-hosts');
   need(hash(await fs.readFile(known)) === 'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c', 'host_pin');
   const key = path.join(directory, 'ssh-key');
@@ -527,7 +535,10 @@ export async function openChinaSshSession({root, directory, privateKey = process
   await fs.writeFile(key, privateKey + '\n', {mode: 0o600, flag: 'wx'}); delete process.env.SSH_PRIVATE_KEY;
   const program = await fs.readFile(path.join(root, 'scripts/catalog-next/release-host.py'));
   const bootstrap = `import hashlib,sys;raw=sys.stdin.buffer.read(${program.length});assert len(raw)==${program.length};assert hashlib.sha256(raw).hexdigest()=='${hash(program)}';exec(compile(raw,'<exact-china-controller>','exec'))`;
-  const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap);
+  // Only the authenticated remote ssh shell supplies this observation. There
+  // is no caller-provided address and no inherited local environment value.
+  const command = '/usr/bin/env -i PATH=/usr/bin:/bin' + (captureSshPeer ? ' SSH_CONNECTION="$SSH_CONNECTION"' : '')
+    + ' /usr/bin/python3 -I -B -c ' + quote(bootstrap);
   const args = ['-F', '/dev/null', '-T', '-i', key, '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
     '-o', 'ForwardAgent=no', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=' + known,
     '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'UpdateHostKeys=no', '-o', 'ConnectTimeout=10',
