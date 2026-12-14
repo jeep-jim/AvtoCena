@@ -103,14 +103,22 @@ test('ready cards do not wait for optional brand/model directories; exact select
   const driveNodes=walk(await mod.exports.AjesCatalog({params:awd}));
   assert.equal(countCalls,before,'a broad local AWD search must not compete with a market-wide scalar');
   assert.ok(!driveNodes.some(n=>n.type?.name==='AjesIndependentCount'));
-  assert.ok(driveNodes.some(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending&&!n.props.request&&n.props.initialCount===1),
-    'the browser must not automatically repeat the unusable scalar');
+  const driveCounter=driveNodes.find(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending);
+  assert.deepEqual(driveCounter.props.request,awd,'the actual AWD caller retains its full query for later renewal');
+  assert.equal(driveCounter.props.skipInitialRead,true,'unknown AWD must not automatically repeat the unusable initial scalar');
+  assert.equal(driveCounter.props.initialCount,1);
   readyCount={total:25,stale:false,upperBound:false,observedAt:'2026-11-28T00:00:00Z'};
   const driveTail=walk(await mod.exports.AjesCatalog({params:{...awd,page:'2',after:'bound-tail'}}));
   assert.equal(countCalls,before);
   assert.ok(driveTail.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===25&&n.props.summary===readyCount));
   assert.equal(driveTail.find(n=>n.props?.auctionResults).props.resultCount,25);
-  await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
+  const tailCounter=driveTail.find(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending);
+  assert.deepEqual(tailCounter.props.request,{...awd,page:'2',after:'bound-tail'});
+  assert.equal(tailCounter.props.skipInitialRead,true);
+  const readyFiltered=walk(await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}}));
+  const readyFilteredCounter=readyFiltered.find(n=>n.type?.name==='JapanCatalogCount'&&!n.props.serverPending);
+  assert.deepEqual(readyFilteredCounter.props.request,{...awd,make:'Honda'});
+  assert.equal(readyFilteredCounter.props.skipInitialRead,true,'ready exact filtered AWD renews without another initial scalar');
   assert.equal(countCalls,before,'an exact filtered page must not launch another count');
   readyCount=null;
   await mod.exports.AjesCatalog({params:{...awd,make:'Honda'}});
@@ -123,6 +131,9 @@ test('ready cards do not wait for optional brand/model directories; exact select
   const filteredNodes=walk(await mod.exports.AjesCatalog({params:filtered}));
   assert.deepEqual(readOptions,{includeCount:false,streamDriveSummary:true});
   assert.equal(countCalls,before+1,'a bound ticket owns the filtered count');
+  const pendingCounter=filteredNodes.find(n=>n.type?.name==='JapanCatalogCount'&&n.props.serverPending);
+  assert.deepEqual(pendingCounter.props.request,filtered,'the actual pending fallback carries the same complete renewal query');
+  assert.equal(pendingCounter.props.skipInitialRead,true);
   const grid=filteredNodes.find(n=>n.type?.name==='CatalogLoadMore').props;
   assert.equal(grid.initialCount,10);assert.equal(grid.initialTotal,null);
   assert.equal(grid.initialScanLimited,true);assert.equal(grid.initialIncomplete,false);
@@ -134,7 +145,9 @@ test('ready cards do not wait for optional brand/model directories; exact select
   assert.deepEqual(await grid.pendingDrive,{summary},'the exact summary needs no last-page cursor');
   const resolved=walk(await boundary.type(boundary.props));
   assert.ok(resolved.some(n=>n.type?.name==='CatalogResultCountUpdate'&&n.props.total===127&&n.props.queryKey===grid.resultQueryKey));
-  assert.equal(resolved.find(n=>n.type?.name==='JapanCatalogCount').props.request,undefined);
+  const resolvedCounter=resolved.find(n=>n.type?.name==='JapanCatalogCount');
+  assert.deepEqual(resolvedCounter.props.request,filtered,'the resolved ticket boundary keeps its request for later COUNT-only renewal');
+  assert.equal(resolvedCounter.props.skipInitialRead,true,'a completed ticket does not re-enable the initial scalar');
   assert.equal(countCalls,before+1,'no duplicate scalar after the update');
   const plain={market:'japan',city:'Новокузнецк'};
   for(const selection of [{drive:'fwd'}, {hideSanctioned:'1'}, {powerFrom:'100'}, {yearFrom:'2020',fuel:'hybrid'}]){
