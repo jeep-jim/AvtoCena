@@ -118,6 +118,7 @@ function gitFixture(options,work){
   if(options.badProbe)fs.appendFileSync(path.join(root,P.probe),'\n# PRIVATE_UNREVIEWED_BYTES\n');
   git(['add','--','.']);git(['commit','-m','Reviewed source fixture']);
   const source=git(['rev-parse','HEAD']);
+  assert.equal(fs.existsSync(path.join(root,P.marker)),false);
   fs.mkdirSync(path.dirname(path.join(root,P.marker)),{recursive:true});
   fs.writeFileSync(path.join(root,P.marker),JSON.stringify({version:1,operation:P.operation,approvedSourceSha:source})+'\n');
   if(options.extraFile)fs.writeFileSync(path.join(root,'extra.txt'),'PRIVATE_EXTRA_CHANGE\n');
@@ -144,5 +145,4 @@ test('new fixed source uses the unchanged marker-only guard and rejects a change
   const result=verify();assert.equal(result.status,1);assert.equal(result.stdout,'');
   assert.equal(result.stderr,'japan_active_window_observation_failed\n');
  });
- assert.equal(fs.existsSync(path.join(ROOT,P.marker)),false);
 });
