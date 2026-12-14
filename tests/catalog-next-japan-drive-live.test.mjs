@@ -108,6 +108,23 @@ test('drive failure diagnostics preserve explicit budget cause without reading a
  assert.equal(reads,0);
 });
 
+test('browser timeout is a finite category without exporting message, stack or reading name accessors',()=>{
+ const state={phase:'owner_unfiltered_navigation',viewport:1280};
+ const timeout=Object.assign(Error('PRIVATE_URL_AND_RECEIPT'),{name:'TimeoutError',request:'PRIVATE_HEADERS'});
+ assert.deepEqual(japanDriveFailureDiagnostic(timeout,state),{...state,errorCode:'japan_drive_live_browser_timeout'});
+ assert.deepEqual(japanDriveFailureDiagnostic(timeout,{...state,budgetExceeded:true}),{...state,errorCode:'japan_drive_live_budget'});
+ const explicit=Object.assign(Error('japan_drive_live_visitor_restricted'),{name:'TimeoutError'});
+ assert.deepEqual(japanDriveFailureDiagnostic(explicit,state),{...state,errorCode:'japan_drive_live_visitor_restricted'});
+ let reads=0;
+ const getter=()=>{reads++;throw Error('PRIVATE');};
+ const accessor=Object.defineProperty(Error('PRIVATE'),'name',{get:getter});
+ const inherited=Object.create(Object.defineProperty({},'name',{get:getter}));
+ const proxy=new Proxy(timeout,{getOwnPropertyDescriptor:getter,get:getter});
+ for(const error of [accessor,inherited,proxy,Object.assign(Error('PRIVATE'),{name:'PRIVATE_UNKNOWN_NAME'})])
+  assert.deepEqual(japanDriveFailureDiagnostic(error,state),{...state,errorCode:'japan_drive_live_operation_failed'});
+ assert.equal(reads,0);
+});
+
 const failedState={phase:'awd_api',viewport:null};
 const privateMarker='PRIVATE_RESPONSE_CREDENTIAL_OR_URL';
 const jsonResponse=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json'}});

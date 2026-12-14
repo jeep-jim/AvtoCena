@@ -319,7 +319,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
   };
   const progress = phase => onProgress({phase, market: 'china', applicationBuilds: 0});
   const childEnv = () => ({PATH: environment.PATH, NODE_ENV: 'production', JSON_STORAGE_DRIVER: 'local', TZ: 'Asia/Krasnoyarsk'});
-  async function stop(session) { if (!session) return; session.abort(); await session.exited; }
+  async function stop(session) { if (session) await session.abort(); }
 
   async function stage(mode, {candidate, previous, nonce, assertAuthority}) {
     const codeUpdate = mode === 'code-update';

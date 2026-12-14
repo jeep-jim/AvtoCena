@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {REVIEWED_QUEUE_READER_SOURCE} from './helpers/reviewed-queue-reader-fixture.mjs';
 import {READER_SOURCE,READER_PINS} from '../scripts/catalog-next/inspect-current-japan-queue-20261214.mjs';
-import {projectJapanLifecycleDailyRelease,projectJapanLifecycleWorkflow,
+import {projectBoundedSshExitDailyRelease,projectJapanLifecycleDailyRelease,projectJapanLifecycleWorkflow,
   JAPAN_LIFECYCLE_DAILY_RETAINED_SHA256,JAPAN_LIFECYCLE_WORKFLOW_RETAINED_SHA256} from './helpers/japan-lifecycle-release-projection.mjs';
 import {projectJapanCandidateDailyRelease,projectJapanCandidateWorkflow,
   JAPAN_CANDIDATE_DAILY_RETAINED_SHA256,JAPAN_CANDIDATE_WORKFLOW_RETAINED_SHA256} from './helpers/japan-candidate-daily-release-projection.mjs';
@@ -16,6 +16,19 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const sha=v=>createHash('sha256').update(v).digest('hex');
 const daily=read('scripts/catalog-next/daily-release.mjs');
 const workflow=read('.github/workflows/catalog-next-china-photo-release.yml');
+
+test('the bounded SSH stop projection preserves accepted installer bytes and exposes unreviewed shutdown changes',()=>{
+ const retainedHash='2bd10d534b6ca1e039aacaf108118c993a78b0f47405cd2992abb906aaa795af';
+ const retained=projectBoundedSshExitDailyRelease(daily);
+ assert.equal(sha(retained),retainedHash);
+ assert.equal(projectBoundedSshExitDailyRelease(retained),retained);
+ const reviewed='  async function stop(session) { if (session) await session.abort(); }\n';
+ assert.equal(daily.split(reviewed).length,2);
+ assert.throws(()=>projectBoundedSshExitDailyRelease(daily+reviewed),/must match its exact reviewed bytes/);
+ for(const changed of [reviewed.replace('await session.abort()','session.abort()'),
+  reviewed.replace('session.abort()','session.close()'),reviewed+'  unreviewed();\n'])
+  assert.notEqual(sha(projectBoundedSshExitDailyRelease(daily.replace(reviewed,changed))),retainedHash);
+});
 
 test('all four test preflights provide the immutable completed queue reader before its unchanged tests run',()=>{
  assert.equal(REVIEWED_QUEUE_READER_SOURCE,READER_SOURCE);

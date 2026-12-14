@@ -48,5 +48,14 @@ function reverse(value, changes) {
   }
   return source;
 }
-export const projectJapanLifecycleDailyRelease=value=>reverse(value,daily);
+// Reverse only the reviewed local SSH shutdown call before older projections.
+// Preserve every historical digest; unrelated edits remain visible to them.
+export function projectBoundedSshExitDailyRelease(source) {
+  const before = '  async function stop(session) { if (!session) return; session.abort(); await session.exited; }\n';
+  const after = '  async function stop(session) { if (session) await session.abort(); }\n';
+  if (!source.includes(after)) return source;
+  assert.equal(source.split(after).length, 2, 'Bounded SSH exit delta must match its exact reviewed bytes');
+  return source.replace(after, () => before);
+}
+export const projectJapanLifecycleDailyRelease=value=>reverse(projectBoundedSshExitDailyRelease(value),daily);
 export const projectJapanLifecycleWorkflow=value=>reverse(value,workflow);

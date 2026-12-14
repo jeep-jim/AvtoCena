@@ -1400,7 +1400,8 @@ test('terminal app-image adapter refreshes exact resolved authority between prep
 });
 
 for (const hostCode of ['china_host_app_image_failed_plan', 'china_host_app_image_private_secret'])
-test('terminal cleanup preserves a bounded SSH cause through the adapter and failed cycle: ' + hostCode, async t => {
+for (const stalledExit of [false, true])
+test('terminal cleanup preserves a bounded SSH cause through the adapter and failed cycle: ' + hostCode + '/stalledExit=' + stalledExit, async t => {
   const f = await fixture(t), {publication, storage} = await exactFailedCodePublication(f);
   const pending = {version: 1, kind: 'china-terminal-app-image-cleanup-v1', completed: false,
     status: 'pending', uncertain: false, errorCode: 'proof_invalid'};
@@ -1415,10 +1416,18 @@ test('terminal cleanup preserves a bounded SSH cause through the adapter and fai
       callback();
     });
   }});
-  child.kill = () => { if (!child.killed) { child.killed = true; queueMicrotask(() => child.emit('close', null, 'SIGTERM')); } return true; };
-  f.flags.session = new ChinaSshSession(child); t.after(() => f.flags.session.abort());
+  const signals = [], timers = new Map(); let sequence = 0, stopped;
+  const stopping = new Promise(resolve => { stopped = resolve; });
+  child.kill = signal => {
+    signals.push(signal); stopped();
+    if (!stalledExit && !child.killed) { child.killed = true; queueMicrotask(() => child.emit('close', null, signal)); }
+    return true;
+  };
+  const clock = {setTimer(fn, ms) { const id = ++sequence; timers.set(id, {fn, ms}); return id; }, clearTimer(id) { timers.delete(id); }};
+  f.flags.session = new ChinaSshSession(child, clock);
+  t.after(() => { child.emit('close', null, 'SIGKILL'); return f.flags.session.abort(); });
   const expectedCode = hostCode === 'china_host_app_image_failed_plan' ? hostCode : 'operation_failed';
-  await assert.rejects(runChinaCodeCycle({plan: {...f.servingPlan, minimumYear: 2014}, imageId: f.candidate.imageId,
+  const rejected = assert.rejects(runChinaCodeCycle({plan: {...f.servingPlan, minimumYear: 2014}, imageId: f.candidate.imageId,
     invocation: {version: 1, sourceSha: '9'.repeat(40)}, owner: {runId: '200', attempt: '1', revision: '9'.repeat(40)},
     nonce: 'd'.repeat(32), storage, now: () => '2026-11-25T11:00:00Z', scheduleHeartbeat: () => () => {},
     stageCodeRelease: async () => assert.fail('cleanup failure must stop before staging'),
@@ -1432,6 +1441,14 @@ test('terminal cleanup preserves a bounded SSH cause through the adapter and fai
     assert.equal(JSON.stringify(error.report).includes('private'), false);
     return true;
   });
+  await stopping;
+  if (stalledExit) for (let i = 0; i < 2; i++) {
+    assert.equal(timers.size, 1);
+    const [id, timer] = [...timers][0]; assert.equal(timer.ms, 5000); timers.delete(id); timer.fn();
+  }
+  await rejected;
+  assert.deepEqual(signals, stalledExit ? ['SIGTERM', 'SIGKILL'] : ['SIGTERM']); assert.equal(timers.size, 0);
+  assert.equal(f.flags.session.closed, !stalledExit);
   assert.deepEqual(calls, [{method: 'retire_terminal_app_image', action: 'prepare'}]);
   assert.deepEqual({accepted: await storage.read('accepted'), intent: await storage.read('intent')}, publication);
   assert.equal((await storage.read('lease')).value.status, 'released');

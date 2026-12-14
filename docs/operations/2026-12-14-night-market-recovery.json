@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "kind": "avtocena-night-market-recovery-v1",
+  "timezone": "Asia/Krasnoyarsk",
+  "overallCompleted": false,
+  "japan": {
+    "candidateRuntime": "d0e857bc69feb20ae8e552f4cd8a72baf1be95c3",
+    "retainedRuntime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "m9": {
+      "runId": 49306504066,
+      "source": "38e16df4eb96938f11239ed2a53f00b72747d0ac",
+      "marker": "5615af7e9c6387cdfd1fb5b6859f625a133247f4",
+      "jobConclusion": "failure",
+      "jobCompletedAt": "2026-12-14T16:14:52Z",
+      "cycle": {
+        "completed": false,
+        "published": false,
+        "status": "rolled_back",
+        "recovered": true,
+        "leaseReleased": true,
+        "errorCode": "china_daily_release_japan_successor_live_binding",
+        "finishedAt": "2026-12-14T16:14:20.246Z"
+      },
+      "resultArtifactId": 16776713723,
+      "resultZipSha256": "ff96cf766652d7843ef8592fb40dafc253261bd222f3b32505da4217612dc564",
+      "cycleReportSha256": "d867535d20d9e47522e1b2b13792382238b3254a9c76e23867298e10a3d0041e",
+      "privateWarmup": {
+        "passed": true,
+        "startedAt": "2026-12-14T15:59:34.708Z",
+        "checkedAt": "2026-12-14T16:06:56.727Z",
+        "elapsedMs": 442019,
+        "sourceObservedAt": "2026-12-14T16:00:15.906Z",
+        "baseTotal": 104293,
+        "baseRows": 24,
+        "combinedTotal": 42162,
+        "combinedRows": 10,
+        "countIncomplete": false,
+        "countStale": false,
+        "upperBound": false,
+        "reportSha256": "6081524036a61ac144ac1924d27cdbc52acb09ee1a0818bf9d81cb23c1480da5",
+        "establishesPostExpiryCorrectness": false
+      },
+      "sharedLinks": {
+        "passed": true,
+        "artifactId": 16777940915,
+        "reportSha256": "d343837f602a88475cb003456a516d8092fb18bf63da42239925e9661148ca5d"
+      },
+      "drive": {
+        "passed": false,
+        "artifactId": 16776978665,
+        "reportSha256": "5247a77158642a13171cf00547b52d4c1e39633f9a58e0d459993f7fd49f4ce1",
+        "failurePhase": "owner_unfiltered_navigation",
+        "failureCode": "japan_drive_live_operation_failed",
+        "elapsedMs": 47661,
+        "checkedAt": "2026-12-14T16:12:39.335Z",
+        "warmExact": true,
+        "warmListMs": 1280,
+        "browserObservations": 0,
+        "lowerLevelExceptionExported": false,
+        "distinguishesNavigationFromCardWait": false
+      },
+      "savedSourceDiagnostic": {
+        "supplierRequestsByInspector": 0,
+        "writesByInspector": 0,
+        "listObservedOutcome": "visitor_restricted",
+        "providerCode": "bot",
+        "listStartedAt": "2026-12-14T16:11:51.540Z",
+        "listPageSize": 24,
+        "boundToFailedLandingRequest": false,
+        "causalClaim": "not_established"
+      }
+    },
+    "publicBaselineAfterRollback": {
+      "runtime": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "healthOk": true,
+      "url": "https://avtocena.com/cars/japan?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+      "cards": 24,
+      "count": 630873,
+      "countStatus": "stale",
+      "countSourceObservedAt": "2026-12-14T15:51:58.572Z",
+      "listReceiptStartedAt": "2026-12-14T16:25:47.508Z",
+      "listSourceObservedAt": "2026-12-14T16:06:30.498Z",
+      "listPageSize": 48,
+      "listQueryHash": "e954cef22ede39e9c05dd9799f88fd0ef5a2f3a1a9859a3591f802aa6b5b3685",
+      "listStage": "storage",
+      "listOutcome": "fresh",
+      "listSupplierAttempted": false,
+      "establishesCandidateAcceptance": false
+    },
+    "next": "Correct the demonstrated streamed-document wait defect without removing functional or supplier-refusal gates; complete actual publication and original-observation expiry/reload verification."
+  },
+  "marketRecovery": {
+    "baseline": "2026-12-14-market-recovery-baseline.json",
+    "publishedController": "a0100d108d005d0dd07d0f95e814e6827cfa0ab6",
+    "sourceCi": {
+      "korea": {
+        "runId": 49326374502,
+        "conclusion": "success"
+      },
+      "uae": {
+        "runId": 49326374475,
+        "conclusion": "success"
+      }
+    },
+    "m9Followers": {
+      "europe": {
+        "runId": 49332220194,
+        "conclusion": "skipped"
+      },
+      "korea": {
+        "runId": 49332219983,
+        "conclusion": "skipped"
+      },
+      "uae": {
+        "runId": 49332219982,
+        "conclusion": "skipped"
+      },
+      "cycleStepsStarted": false,
+      "establishesNewAcceptedData": false
+    },
+    "externalHourlyControl": {
+      "enabled": true,
+      "completedChecksObserved": 2,
+      "mode": "read_only_with_stale_observer_marker",
+      "automaticMarketCatchupEnabled": false
+    },
+    "myauto": {
+      "acceptedRows": 0,
+      "sourceObservedAt": null,
+      "lastConfirmed401At": "2026-12-06T02:46:02.784Z",
+      "lastConfirmed401RunId": 47599716848,
+      "currentRefusalRechecked": false,
+      "marketCoverageComplete": false
+    },
+    "postRollbackObservation": {
+      "runId": 49332262919,
+      "artifactId": 16776648885,
+      "checkedAt": "2026-12-14T16:16:00.225Z",
+      "zipSha256": "e6d7733511e52c4427806d978612cd7a8b0803dba5b9908b7e3417e0d6c28bcf",
+      "reportSha256": "0182b62cf65a5367937533e6c88151fc1f1314944a20e9e3bb36daf19bf1847c",
+      "chinaIntentStatus": "aborted",
+      "inspection": "resolved",
+      "codeLeaseStatus": "released",
+      "acceptedRecordsOfSixPersistedMarketsChanged": false
+    }
+  },
+  "preparedControllerRepair": {
+    "base": "a0100d108d005d0dd07d0f95e814e6827cfa0ab6",
+    "localSshCommit": "b933c5fcd1d06154b59af7acb523f9f448ec9408",
+    "localNavigationCommit": "c3dce94c4ac0e4e513fb1a21ccfe2fcdd2f8bd14",
+    "runtimeChanged": false,
+    "functionalGatesRemoved": false,
+    "supplierBudgetsChanged": false,
+    "mergedTargetedCases": 88,
+    "initialRun": {
+      "passed": 76,
+      "failed": 12,
+      "cause": "required pinned fixtures absent from sparse checkout",
+      "log": "avtocena-m10-targeted.log"
+    },
+    "affectedSuitesAfterRestoringExactHeadFixtures": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "coversAllTwelveInitialFailures": true,
+      "log": "avtocena-m10-sparse-retry.log"
+    },
+    "streamingBrowser": {
+      "passed": 3,
+      "externalRequests": 0,
+      "supplierRequests": 0,
+      "liveAcceptance": false
+    },
+    "independentReview": "no_blocking_findings",
+    "nativeReleaseAcceptance": "pending"
+  }
+}

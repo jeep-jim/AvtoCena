@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {EventEmitter} from 'node:events';
+import {spawn} from 'node:child_process';
 import {PassThrough, Writable} from 'node:stream';
 import {ChinaSshSession, checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending,
   terminalAppImageCleanupFailureDiagnostic} from '../scripts/catalog-next/release-ssh.mjs';
@@ -96,6 +97,106 @@ function fakeClock() {
     pending: () => timers.size,
   };
 }
+
+function exitFixture(t) {
+  const clock = fakeClock(), signals = [], child = new EventEmitter();
+  child.stdin = new Writable({write(_raw, _encoding, callback) { callback(); }});
+  child.stdout = new PassThrough(); child.stderr = new PassThrough();
+  child.kill = signal => { signals.push(signal); return true; };
+  let detached = 0; child.unref = () => { detached++; };
+  const session = new ChinaSshSession(child, clock);
+  t.after(() => { child.emit('close', null, 'SIGKILL'); return session.abort(); });
+  return {child, session, clock, signals, detached: () => detached};
+}
+
+for (const code of [0, 255])
+test('close observes a normal local exit without escalation: ' + code, async t => {
+  const {child, session, clock, signals, detached} = exitFixture(t), receipt = {closed: true};
+  const closing = session.close();
+  const checked = code === 0 ? closing : assert.rejects(closing, /china_ssh_exit$/);
+  session.message({kind: 'result', id: session.sequence, value: receipt});
+  await Promise.resolve();
+  assert.equal(clock.pending(), 1);
+  child.emit('close', code, null);
+  assert.deepEqual(await session.exited, {code, signal: null});
+  const result = await checked;
+  if (code === 0) assert.equal(result, receipt);
+  assert.equal(clock.pending(), 0); assert.deepEqual(signals, []); assert.equal(detached(), 0);
+});
+
+test('close cannot accept a zero exit after its graceful deadline forced TERM', async t => {
+  const {child, session, clock, signals} = exitFixture(t);
+  child.kill = signal => { signals.push(signal); child.emit('close', 0, null); return true; };
+  const rejected = assert.rejects(session.close(), /china_ssh_exit_timeout/);
+  session.message({kind: 'result', id: session.sequence, value: {closed: true, accepted: true}});
+  await Promise.resolve(); clock.advance(5000); await rejected;
+  assert.deepEqual(signals, ['SIGTERM']); assert.equal(clock.pending(), 0);
+  assert.equal(session.failure.message, 'china_ssh_exit_timeout');
+});
+
+test('close settles after TERM and KILL even when no local close event arrives, without inventing an exit', async t => {
+  const {child, session, clock, signals, detached} = exitFixture(t);
+  let observedExit = false, settled = false;
+  session.exited.then(() => { observedExit = true; });
+  const closing = session.close(); closing.then(() => { settled = true; }, () => { settled = true; });
+  const rejected = assert.rejects(closing, /china_ssh_exit_timeout/);
+  session.message({kind: 'result', id: session.sequence, value: {closed: true, accepted: true}});
+  await Promise.resolve();
+  clock.advance(4999); assert.deepEqual(signals, []); assert.equal(settled, false);
+  clock.advance(1); assert.deepEqual(signals, ['SIGTERM']);
+  clock.advance(4999); assert.deepEqual(signals, ['SIGTERM']);
+  clock.advance(1); assert.deepEqual(signals, ['SIGTERM', 'SIGKILL']);
+  clock.advance(5000); await rejected;
+  assert.equal(settled, true); assert.equal(observedExit, false); assert.equal(session.closed, false);
+  assert.equal(child.stdin.destroyed && child.stdout.destroyed && child.stderr.destroyed, true);
+  assert.equal(detached(), 1); assert.equal(clock.pending(), 0);
+  await session.abort(); assert.deepEqual(signals, ['SIGTERM', 'SIGKILL']);
+});
+
+test('abort keeps the first RPC timeout and shares a bounded local shutdown across repeated calls', async t => {
+  const {session, clock, signals, detached} = exitFixture(t);
+  const pending = session.call('start'), rejected = assert.rejects(pending, /china_ssh_start_timeout/);
+  clock.advance(1_200_000); await rejected;
+  const failure = session.failure, stopped = session.abort(Error('china_ssh_later_failure'));
+  assert.equal(session.abort(), stopped); assert.deepEqual(signals, ['SIGTERM']);
+  clock.advance(5000); assert.deepEqual(signals, ['SIGTERM', 'SIGKILL']);
+  clock.advance(5000); assert.equal(await stopped, undefined);
+  assert.equal(session.failure, failure); assert.equal(session.closed, false);
+  assert.equal(clock.pending(), 0); assert.equal(detached(), 1);
+  await assert.rejects(session.close(), error => error === failure);
+});
+
+test('an authenticated close error remains primary when abort has to kill a stuck local child', async t => {
+  const {session, clock, signals} = exitFixture(t);
+  const closing = session.close(), rejected = assert.rejects(closing, /china_host_cleanup_failed/);
+  session.message({kind: 'error', id: session.sequence, code: 'china_host_cleanup_failed'});
+  await rejected;
+  const failure = session.failure, stopped = session.abort();
+  clock.advance(10_000); await stopped;
+  assert.equal(session.failure, failure); assert.equal(failure.message, 'china_host_cleanup_failed');
+  assert.deepEqual(signals, ['SIGTERM', 'SIGKILL']); assert.equal(clock.pending(), 0);
+});
+
+test('a real local process that replies to close but ignores TERM is killed and never reports success', {timeout: 20_000}, async t => {
+  const clock = fakeClock();
+  const child = spawn(process.execPath, ['--input-type=module', '-e', `
+    process.on('SIGTERM', () => {});
+    process.stdin.on('data', raw => {
+      const request = JSON.parse(raw);
+      process.stdout.write(JSON.stringify({kind: 'result', id: request.id, value: {closed: true}}) + '\\n');
+    });
+    setInterval(() => {}, 1000);
+  `], {stdio: ['pipe', 'pipe', 'pipe']});
+  t.after(() => { child.kill('SIGKILL'); child.stdin.destroy(); });
+  const replied = new Promise(resolve => child.stdout.once('data', resolve));
+  const session = new ChinaSshSession(child, clock);
+  const rejected = assert.rejects(session.close(), /china_ssh_exit_timeout/);
+  await replied; await new Promise(resolve => setImmediate(resolve));
+  clock.advance(5000); clock.advance(5000);
+  await rejected;
+  assert.deepEqual(await session.exited, {code: null, signal: 'SIGKILL'});
+  assert.equal(session.failure.message, 'china_ssh_exit_timeout'); assert.equal(clock.pending(), 0);
+});
 
 async function uploadFile(t, bytes = 8192) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'china-ssh-progress-'));
@@ -458,7 +559,7 @@ test('terminal image pending diagnostics never invoke proxy traps or nested acce
 
 test('terminal image failure factory records fixed causes without evaluating exception properties', () => {
   const expected = code => ({version: 1, kind: 'china-terminal-app-image-failure-v1', phase: 'host_prepare', code});
-  for (const code of ['china_host_app_image_failed_plan', 'china_host_predecessor_proof_hash',
+  for (const code of ['china_ssh_exit_timeout', 'china_host_app_image_failed_plan', 'china_host_predecessor_proof_hash',
     'china_host_japan_code149_terminal_history_pricing', 'china_host_japan_code149_terminal_history_receipt',
     'china_host_europe_code_identity', 'china_host_europe_retained_image',
     'china_host_docker_http_100', 'china_host_docker_http_200', 'china_host_docker_http_503', 'china_host_docker_http_599'])

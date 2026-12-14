@@ -306,12 +306,15 @@ export function japanDriveFilterUrlMatches(value,drive,{page=1,runtimeSha}={}){
  }catch{return false;}
 }
 export function japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded=false}){
- const descriptor=error&&['object','function'].includes(typeof error)&&!types.isProxy(error)
-  ?Object.getOwnPropertyDescriptor(error,'message'):undefined;
+ const safe=error&&['object','function'].includes(typeof error)&&!types.isProxy(error);
+ const descriptor=safe?Object.getOwnPropertyDescriptor(error,'message'):undefined;
  const message=descriptor&&Object.hasOwn(descriptor,'value')?descriptor.value:undefined;
+ const name=safe?Object.getOwnPropertyDescriptor(error,'name'):undefined;
+ const browserTimeout=name&&Object.hasOwn(name,'value')&&name.value==='TimeoutError';
  const observed=requestFailureDetails.get(error);
  return {phase,viewport,errorCode:budgetExceeded?'japan_drive_live_budget':observed?.errorCode||
-  (typeof message==='string'&&/^japan_drive_live_[a-z_]+$/.test(message)?message:'japan_drive_live_operation_failed'),
+  (typeof message==='string'&&/^japan_drive_live_[a-z_]+$/.test(message)?message:
+   browserTimeout?'japan_drive_live_browser_timeout':'japan_drive_live_operation_failed'),
   ...(observed?{request:observed.request}:{})};
 }
 export function japanDriveRequestTimeoutMs(kind,{deadline,now=Date.now()}={}){
@@ -625,10 +628,14 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
   if(pageFill){
    phase='owner_unfiltered_navigation';
    const initialUrl=japanDriveUnfilteredCatalogUrl(runtimeSha),initialStart=performance.now();
-   await page.goto(initialUrl,{waitUntil:'domcontentloaded'});
+   // Independent count/directory Suspense can keep the HTML stream open after
+   // the cards are visible. Keep the actual card/refusal/control gates below.
+   await page.goto(initialUrl,{waitUntil:'commit'});
+   phase='owner_unfiltered_cards';
    const initialRows=await waitForCorrectCards();
    need(page.url()===initialUrl,'owner_initial_url');
    timing('initial','goto-to-linked-cards',1280,initialUrl,initialStart,initialRows);
+   phase='owner_unfiltered_controls';
    await page.waitForFunction(()=>document.querySelector('button[aria-label="Открыть фильтры"]')?.disabled===false);
    await waitForJapanSharedLinksCityAdoption(page,{timeoutMs:Math.min(10000,Math.max(1,deadline-Date.now())),expectedCity:CITY});
    const form=page.locator('form.ac-catalog-filter-panel');await form.waitFor({state:'visible'});

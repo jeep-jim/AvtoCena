@@ -16,6 +16,7 @@ const UPLOAD_FILES = new Set(['image.tar', 'image-receipt.json', 'GENERATION.jso
   'acceptance.json', 'regcloud-performance-gate.py', 'accepted-speed-baseline.json']);
 const UPLOAD_READY_MS = 5 * 60 * 1000, UPLOAD_IDLE_MS = 5 * 60 * 1000;
 const UPLOAD_VERIFY_MS = 30 * 60 * 1000, UPLOAD_PROGRESS_MS = 30 * 1000;
+const CHILD_EXIT_GRACE_MS = 5000;
 
 const APP_IMAGE_CLEANUP_KIND = 'china-terminal-app-image-cleanup-v1';
 const APP_IMAGE_REASONS = Object.freeze({
@@ -42,7 +43,7 @@ const APP_IMAGE_FAILURE_CODES = new Set([
     app_image_policy app_image_policy_changed app_image_prepare_binding app_image_close`.split(/\s+/)
     .map(code => 'china_daily_release_' + code),
   ...`app_image_report host_pin key_missing transport closed input output_bound protocol protocol_version
-    reply_id remote_error request_order retire_terminal_app_image_timeout exit reply_kind aborted`.split(/\s+/)
+    reply_id remote_error request_order retire_terminal_app_image_timeout exit exit_timeout reply_kind aborted`.split(/\s+/)
     .map(code => 'china_ssh_' + code),
   ...`app_image_absence app_image_authority_changed app_image_bulk_cleanup app_image_candidate app_image_changed
     app_image_container_changed app_image_container_identity app_image_containers app_image_delete_not_confirmed
@@ -324,10 +325,12 @@ export class ChinaSshSession {
     need([now, setTimer, clearTimer].every(value => typeof value === 'function'), 'clock');
     this.child = child; this.sequence = 0; this.pending = new Map(); this.buffer = ''; this.closed = false;
     this.failure = null; this.writes = new Set(); this.now = now; this.setTimer = setTimer; this.clearTimer = clearTimer;
+    this.exitWait = null;
     this.ready = new Promise((resolve, reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.ready.catch(() => {});
     this.exited = new Promise(resolve => child.once('close', (code, signal) => {
       this.closed = true; this.fail(Error('china_ssh_closed')); resolve({code, signal});
+      this.exitWait?.finish({code, signal});
     }));
     child.once('error', () => this.fail(Error('china_ssh_transport')));
     child.stdin.on('error', () => this.fail(Error('china_ssh_input')));
@@ -349,7 +352,40 @@ export class ChinaSshSession {
     this.pending.clear();
     for (const finish of [...this.writes]) finish(this.failure);
   }
-  abort(error = Error('china_ssh_aborted')) { this.fail(error); this.child.stdin.destroy(); this.child.kill('SIGTERM'); }
+  abort(error = Error('china_ssh_aborted')) {
+    // Completion means local exit or bounded detachment, never a host outcome.
+    this.fail(error); this.child.stdin.destroy(); return this.waitForExit(true);
+  }
+  waitForExit(terminate = false) {
+    if (this.closed) return this.exited;
+    if (!this.exitWait) {
+      const wait = {terminated: false, settled: false, timer: undefined};
+      wait.result = new Promise(resolve => {
+        wait.finish = exit => {
+          if (wait.settled) return;
+          wait.settled = true; this.clearTimer(wait.timer); resolve(exit);
+        };
+      });
+      this.exitWait = wait;
+      if (!terminate) wait.timer = this.setTimer(() => this.abort(Error('china_ssh_exit_timeout')), CHILD_EXIT_GRACE_MS);
+    }
+    const wait = this.exitWait;
+    if (terminate && !wait.terminated && !wait.settled) {
+      wait.terminated = true; this.clearTimer(wait.timer);
+      const signal = value => { try { this.child.kill(value); } catch {} };
+      signal('SIGTERM');
+      if (!this.closed) wait.timer = this.setTimer(() => {
+        signal('SIGKILL');
+        if (!this.closed) wait.timer = this.setTimer(() => {
+          // Only detach this local transport. A missing close event proves no
+          // host outcome and must not keep the controller's recovery pending.
+          this.child.stdout.destroy(); this.child.stderr.destroy(); this.child.unref?.();
+          wait.finish(undefined);
+        }, CHILD_EXIT_GRACE_MS);
+      }, CHILD_EXIT_GRACE_MS);
+    }
+    return wait.result;
+  }
   arm(row, milliseconds, code) {
     this.clearTimer(row.timer);
     row.timer = this.setTimer(() => this.abort(Error('china_ssh_' + code)), milliseconds);
@@ -523,7 +559,12 @@ export class ChinaSshSession {
       this.abort(failure); this.uploadProgress(transfer, 'upload_failed', true); throw this.failure;
     }
   }
-  async close() { const value = await this.call('close'); this.child.stdin.end(); const exit = await this.exited; need(exit.code === 0, 'exit'); return value; }
+  async close() {
+    const value = await this.call('close'); this.child.stdin.end();
+    const exit = await this.waitForExit();
+    if (this.exitWait?.terminated) throw this.failure ?? Error('china_ssh_exit_timeout');
+    need(exit?.code === 0, 'exit'); return value;
+  }
 }
 
 export async function openChinaSshSession({root, directory, privateKey = process.env.SSH_PRIVATE_KEY, captureSshPeer = false, spawnImpl = spawn}) {
