@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {beginGeorgiaRuntimeContext} from '../scripts/catalog-next/georgia-runtime-context.mjs';
 import {georgiaInputFixture} from './helpers/georgia-pricing-input-fixture.mjs';
-import {georgiaEntryFixture,git} from './helpers/georgia-entry-fixture.mjs';
+import {georgiaEntryFixture,git,hash} from './helpers/georgia-entry-fixture.mjs';
 import {preservingFixture,retainedFixtureDate} from './helpers/georgia-preserving-source-fixture.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 import {parserSourceRoot,parserProviderSourceRoot} from '../scripts/catalog-next/parser-source-storage.mjs';
@@ -14,6 +14,8 @@ import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingSou
 import {georgiaSavedSourceInventory} from '../scripts/catalog-next/georgia-source-inventory.mjs';
 import {parserMarketGenerationCollector} from '../scripts/catalog-next/parser-market-generation-gc.mjs';
 import {collectGeorgiaCycleSourceOnHost} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
+import {GEORGIA_CYCLE_SAVED_SOURCE_PLAN,validateGeorgiaCycleSavedSourcePlan,selectGeorgiaCycleSavedSource,
+ replayGeorgiaCycleSavedSource} from '../scripts/catalog-next/georgia-cycle-saved-source.mjs';
 const AUTO='autopapa_georgia_open',MY='myauto_georgia_list';
 const readonly=(storage,root)=>({root,assertPrivateBucket:()=>storage.assertPrivateBucket(),read:async key=>{
  assert.ok(key.startsWith(root));return (await storage.read(key)).data;}});
@@ -61,7 +63,8 @@ async function fixture(t,{ageHours=49,seed=true}={}){
   await args.assertAuthority();await args.readObject({method:'HEAD',key:'markets/markets.json',maxBytes:1024});
   await args.requestFx('https://www.cbr.ru/scripts/XML_daily.asp',{method:'GET'});
   for(const url of presentationUrls)await args.requestPresentation(url,{method:'GET',redirect:'error',credentials:'omit'});
-  const saved=await openGeorgiaProviderPreservingSource({identity:args.owner,storage:readonly(args.storage,parserSourceRoot('georgia',args.owner)),
+  const saved=await openGeorgiaProviderPreservingSource({identity:args.sourceReference.identity,
+   storage:readonly(args.storage,parserSourceRoot('georgia',args.sourceReference.identity)),
    expectedCollectionSha256:args.sourceReference.collectionSha256,openProviderStorage:async ref=>readonly(args.storage,ref.sourceRoot)});
   assert.deepEqual(saved.retainedBaseline,source.retainedBaseline);
   const generation=await f.archive({owner:args.owner,source:saved,selectedStorage:args.storage});
@@ -70,8 +73,105 @@ async function fixture(t,{ageHours=49,seed=true}={}){
  };
  const run=overrides=>f.cycle.runGeorgiaNativeCycle({root:f.root,environment:f.environment,...f.deps,capture,prepare,request,
   assertEnabled:async(storage,ids)=>{assert.deepEqual(ids,[AUTO]);return f.deps.assertEnabled(storage);},...overrides});
- return {...f,old,source,prior,run,sourceRequests:()=>sourceRequests,presentationRequests,presentationUrls};
+ return {...f,old,source,prior,run,prepare,sourceRequests:()=>sourceRequests,presentationRequests,presentationUrls};
 }
+
+async function savedSourceFixture(t){
+ const f=await fixture(t),identity={runId:'90',attempt:'1',revision:'9'.repeat(40)};
+ const fresh=await preservingFixture({owner:identity,autoOwner:identity,observedAt:new Date(Date.now()-3600000).toISOString()});
+ const source=await assembleGeorgiaProviderPreservingSource({...fresh.args,retainedCapture:f.old.baseline});
+ for(const [key,bytes]of [...fresh.storage.objects,...fresh.provider.objects])await f.storage.write(key,bytes,{ifNoneMatch:'*'});
+ const plan={version:1,kind:'georgia-cycle-saved-source-plan-v1',market:'georgia',previous:f.prior.reference,
+  sourceReference:{version:2,kind:'georgia-provider-preserving-reference-v2',identity,
+   collectionSha256:source.collection.sha256,sourceObservedAt:source.sourceObservedAt,
+   sourceCount:source.sourceCount,providerReferences:source.providerReferences},sourceDescriptorSha256:hash(JSON.stringify(source))};
+ await fs.writeFile(path.join(f.root,GEORGIA_CYCLE_SAVED_SOURCE_PLAN),JSON.stringify(plan));
+ await git(f.root,'add','--all');await git(f.root,'commit','-qm','synthetic reviewed saved-source recovery');
+ f.environment.GITHUB_SHA=await git(f.root,'rev-parse','HEAD');f.events.length=0;
+ return {...f,recoveryPlan:plan,recoverySource:source};
+}
+
+test('reviewed saved-source selection binds the old accepted reference and stops after an equal or newer source',async t=>{
+ const f=await savedSourceFixture(t),plan=f.recoveryPlan;
+ assert.equal(validateGeorgiaCycleSavedSourcePlan(plan),plan);
+ assert.equal(selectGeorgiaCycleSavedSource(plan,f.prior.reference),plan);
+ assert.equal(selectGeorgiaCycleSavedSource(null,f.prior.reference),null);
+ for(const sourceObservedAt of [plan.sourceReference.sourceObservedAt,new Date().toISOString()])
+  assert.equal(selectGeorgiaCycleSavedSource(plan,{...f.prior.reference,sourceObservedAt}),null);
+ assert.throws(()=>selectGeorgiaCycleSavedSource(plan,{...f.prior.reference,manifestSha256:'f'.repeat(64)}),/saved_source_predecessor/);
+ const external=structuredClone(plan);external.sourceReference.providerReferences[0].identity.runId='91';
+ external.sourceReference.providerReferences[0].sourceRoot=parserProviderSourceRoot('georgia',external.sourceReference.providerReferences[0].identity,AUTO);
+ assert.throws(()=>validateGeorgiaCycleSavedSourcePlan(external),/saved_source_provider/);
+ assert.throws(()=>validateGeorgiaCycleSavedSourcePlan({...plan,sourceDescriptorSha256:'unknown'}),/saved_source_plan/);
+});
+
+test('saved-source recovery replays genuine immutable provider and retained bytes using their original owners and dates',async t=>{
+ const f=await savedSourceFixture(t),plan=f.recoveryPlan,reads=[],writes=f.events.filter(row=>row.kind==='write').length;
+ const result=await replayGeorgiaCycleSavedSource({plan,storage:{market:'georgia',assertPrivateBucket:()=>f.storage.assertPrivateBucket(),
+  read:async(key,...args)=>{reads.push(key);return f.storage.read(key,...args);}},assertAuthority:async()=>true});
+ assert.deepEqual(result.sourceReference,plan.sourceReference);assert.equal(result.report.rawReplayVerified,true);
+ assert.equal(result.report.sourceObservedAt,f.recoverySource.sourceObservedAt);assert.equal(result.report.identity.runId,'90');
+ assert.equal(result.report.sourceDescriptorSha256,plan.sourceDescriptorSha256);
+ assert.equal(result.report.storageReads,reads.length);assert.ok(reads.some(key=>key.includes('/raw/autopapa-list/')));
+ assert.ok(reads.some(key=>key.includes('/raw/retained-myauto/')));
+ assert.equal(result.report.providerRequests+result.report.sshSessions+result.report.sourceWrites,0);
+ assert.equal(result.report.marketCoverageComplete,false);assert.equal(f.sourceRequests(),0);
+ assert.equal(f.events.filter(row=>row.kind==='write').length,writes);
+});
+
+test('saved-source replay refuses missing or changed bytes, mismatched descriptor and revoked authority before preparation',async t=>{
+ const f=await savedSourceFixture(t),plan=f.recoveryPlan,key=plan.sourceReference.providerReferences[0].sourceRoot+'raw/autopapa-list/1.bin';
+ const original=f.objects.get(key),args={plan,storage:f.storage,assertAuthority:async()=>true};
+ f.objects.delete(key);await assert.rejects(replayGeorgiaCycleSavedSource(args),/saved_source_replay_failed/);
+ f.objects.set(key,{...original,data:Buffer.from('changed raw provider bytes')});
+ await assert.rejects(replayGeorgiaCycleSavedSource(args),/saved_source_replay_failed/);f.objects.set(key,original);
+ await assert.rejects(replayGeorgiaCycleSavedSource({...args,plan:{...plan,sourceDescriptorSha256:'a'.repeat(64)}}),/saved_source_replay_binding/);
+ let reads=0;
+ await assert.rejects(replayGeorgiaCycleSavedSource({...args,storage:{...f.storage,read:async(...values)=>{reads++;return f.storage.read(...values);}},
+  assertAuthority:async()=>{if(reads>=3)throw Error('authority revoked');}}),/saved_source_replay_failed/);
+ assert.equal(reads,3);assert.equal(f.sourceRequests(),0);assert.equal(f.events.some(row=>row.kind==='network'),false);
+});
+
+test('an ordinary due cycle reuses the reviewed source and atomically accepts a new generation without recollecting',async t=>{
+ const f=await savedSourceFixture(t),previous=(await f.state.read('accepted')).value.current,plan=f.recoveryPlan;
+ const report=await f.run({capture:()=>assert.fail('a verified saved source must not be recollected'),prepare:async args=>{
+  assert.deepEqual(args.sourceReference,plan.sourceReference);assert.equal(args.owner.runId,'77');
+  assert.equal(args.sourceReference.identity.runId,'90');assert.deepEqual(args.previousGeneration.reference,previous);
+  assert.equal(typeof args.previousGeneration.storage.readGalleryRepair,'function');
+  await assert.rejects(args.storage.write(f.recoverySource.sourceRoot+'collection.json',Buffer.from('forbidden'),{ifNoneMatch:'*'}),/preparation_write_scope/);
+  await assert.rejects(args.storage.read(f.scope.generationRoot(previous.owner)+'/complete.json'),/preparation_read_scope/);
+  return f.prepare(args);
+ }});
+ assert.equal(report.completed,true,report.errorCode);assert.equal(report.published,true);assert.equal(report.status,'accepted');
+ assert.equal(report.sourceExecutionMode,'saved-source-replay-v1');assert.equal(report.sourceReplay.rawReplayVerified,true);
+ assert.equal(report.sourceReplay.providerRequests+report.sourceReplay.sshSessions+report.sourceReplay.sourceWrites,0);
+ assert.equal(report.sourceRequests+report.sourceSshSessions+report.sourceProviderSessions,0);
+ assert.equal(report.officialFxRequests,1);assert.equal(report.galleryRequests,1);assert.equal(report.preparedGenerations,1);
+ assert.equal(report.leaseReleased,true);assert.equal(report.runtimeChanged,false);assert.equal(f.sourceRequests(),0);
+ const accepted=(await f.state.read('accepted')).value;
+ assert.deepEqual(accepted.rollback,previous);assert.equal(accepted.current.owner.runId,'77');
+ assert.equal(accepted.current.sourceRoot,f.recoverySource.sourceRoot);assert.equal(accepted.current.sourceReceiptSha256,plan.sourceReference.collectionSha256);
+ assert.equal(accepted.current.sourceObservedAt,plan.sourceReference.sourceObservedAt);
+ assert.equal(selectGeorgiaCycleSavedSource(plan,accepted.current),null);
+ assert.equal(f.events.some(row=>row.kind==='write'&&row.key.includes('/runs/77/1/source/')),false);
+ assert.equal(f.events.filter(row=>row.kind==='host'&&row.method==='publish').length,1);
+ const current=(await f.state.read('accepted')).sha256,never=()=>assert.fail('accepted saved source is not due');
+ const second=await f.run({capture:never,prepare:never,request:never});
+ assert.equal(second.status,'not_due',second.errorCode);assert.equal((await f.state.read('accepted')).sha256,current);
+});
+
+test('a corrupt reviewed source blocks the ordinary cycle without collecting a replacement or changing accepted data',async t=>{
+ const f=await savedSourceFixture(t),before=await f.state.read('accepted');
+ const key=f.recoveryPlan.sourceReference.providerReferences[0].sourceRoot+'raw/autopapa-list/1.bin';
+ f.objects.set(key,{...f.objects.get(key),data:Buffer.from('changed raw provider bytes')});
+ const never=()=>assert.fail('failed replay must stop before source acquisition, preparation or FX');
+ const report=await f.run({capture:never,prepare:never,request:never});
+ assert.equal(report.completed,false);assert.equal(report.errorCode,'georgia_cycle_native_saved_source_replay_failed');
+ assert.equal(report.sourceRequests+report.sourceSshSessions+report.officialFxRequests+report.preparedGenerations,0);
+ assert.equal(report.published,false);assert.equal(report.leaseReleased,true);
+ assert.deepEqual(await f.state.read('accepted'),before);
+ assert.equal(f.events.some(row=>row.kind==='host'&&['init','publish'].includes(row.method)),false);
+});
 test('a due preserving cycle refreshes only AutoPapa and carries the archived published MyAuto through acceptance',async t=>{
  const f=await fixture(t),previous=(await f.state.read('accepted')).value.current,report=await f.run();
  assert.equal(report.completed,true,report.errorCode);assert.equal(report.status,'accepted');assert.equal(report.sourceProviderSessions,1);

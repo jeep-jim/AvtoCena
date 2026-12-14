@@ -57,6 +57,8 @@ import {assembleGeorgiaProviderPreservingSource,openGeorgiaProviderPreservingBas
  from './georgia-provider-preserving-source.mjs';
 import {createGeorgiaRuntimeReader} from './georgia-runtime-context.mjs';
 import {createGeorgiaPresentationRequest as createGeorgiaCyclePresentationRequest} from './georgia-presentation-request.mjs';
+import {readGeorgiaCycleSavedSourcePlan,selectGeorgiaCycleSavedSource,replayGeorgiaCycleSavedSource}
+ from './georgia-cycle-saved-source.mjs';
 export {createGeorgiaCyclePresentationRequest};
 import {checkoutGeorgiaPricingRuntime,georgiaPricingRuntimeDirectory,readGeorgiaPreparationPlan,
   prepareGeorgiaPrivateGeneration,validateGeorgiaSourceReference,georgiaSourceMatchesReference,
@@ -193,7 +195,9 @@ export async function readGeorgiaCyclePlans(root=ROOT){
    :georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,europeServingCodePlan?[...inheritedRuntimeShas,...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha)]:inheritedRuntimeShas);
- return {plan,preparationPlan,servingRuntimeShas};
+ const savedSourcePlan=await readGeorgiaCycleSavedSourcePlan(root);
+ need(savedSourcePlan===null||preparationPlan.sourceMode==='provider-preserving','saved_source_mode');
+ return {plan,preparationPlan,servingRuntimeShas,savedSourcePlan};
 }
 
 /** Legacy publication is retired before staging the native pointer. Keeping an
@@ -371,7 +375,17 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     const result=await restoreSaved({reference:plan.bootstrapReference,assertAuthority});
     need(result.sourceRows===preparationPlan.bootstrapSource.sourceCount,'bootstrap_source_count');return result;
    }
-   const sourceRoot=georgiaSavedSourceRoot(owner),generationRoot=scope.generationRoot(owner)+'/';
+   const savedSourcePlan=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current);
+   const sourceRoot=georgiaSavedSourceRoot(savedSourcePlan?.sourceReference.identity??owner),generationRoot=scope.generationRoot(owner)+'/';
+   let sourceReference;
+   if(savedSourcePlan){
+    report.sourceExecutionMode='saved-source-replay-v1';
+    const replay=await replayGeorgiaCycleSavedSource({plan:savedSourcePlan,
+     storage:{market:'georgia',assertPrivateBucket:verifyPrivateBucket,read:(...args)=>storage.read(...args)},
+     assertAuthority,onProgress:progress});
+    sourceReference=replay.sourceReference;report.sourceReplay=replay.report;
+    await unchanged();await assertAuthority();
+   }else{
    const scopedSource=(root,sourceId)=>{
     const createAuthorized=async(key,bytes,condition,options)=>{options?.signal?.throwIfAborted();scope.immutable(key);need(key.startsWith(root)&&condition?.ifNoneMatch==='*'&&Object.keys(condition).length===1,'source_write_scope');
      if(sourceId){const route=sourceId==='autopapa_georgia_open'?'autopapa':'myauto',tail=key.slice(root.length);
@@ -474,8 +488,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     &&captured.inventory.captureComplete===true&&captured.inventory.marketCoverageComplete===true
     &&captured.inventory.sourceCount===saved.sourceCount&&captured.inventory.sourceObservedAt===saved.sourceObservedAt
     &&same(captured.inventory.providerReferences,saved.providerReferences),'source_readback');
-   const sourceReference={...(preserving?{version:2,kind:'georgia-provider-preserving-reference-v2'}:{}),identity:owner,collectionSha256:saved.collection.sha256,sourceObservedAt:saved.sourceObservedAt,
+   sourceReference={...(preserving?{version:2,kind:'georgia-provider-preserving-reference-v2'}:{}),identity:owner,collectionSha256:saved.collection.sha256,sourceObservedAt:saved.sourceObservedAt,
     sourceCount:saved.sourceCount,providerReferences:saved.providerReferences};validateGeorgiaSourceReference(sourceReference);
+   }
    const generationStorage={market:'georgia',root:scope.root,assertPrivateBucket:verifyPrivateBucket,
     async read(key,...args){scope.key(key);need(key.startsWith(sourceRoot)||key.startsWith(generationRoot),'preparation_read_scope');
      return storage.read(key,...args);},
