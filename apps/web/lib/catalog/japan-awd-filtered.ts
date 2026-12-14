@@ -7,6 +7,7 @@ import {ajesResultFilter} from './ajes-result-filter';
 import {countJapanAwdBins,type JapanAwdBins} from './japan-awd-facets';
 import type {Observation,AjesDriveSummary} from './japan-awd-observation';
 import {AWD_PAGE_BUDGET,AWD_SOURCE_WINDOW} from './japan-awd-engine';
+import type {JapanAwdRenewal} from './japan-awd-renewal';
 
 type Params=Record<string,unknown>;
 type Result=Observation&{bins?:JapanAwdBins};
@@ -54,8 +55,8 @@ function valid(r:Result,time:number){
  * the observation. Power, hiding restricted vehicles and a presentation-only
  * city are projections of the same bins. A read never schedules source IO. */
 export function createFilteredDriveObservation<T>(d:{
- observe:(epoch:string,snapshot:T,ip:string,query:AjesQuery,params:Params)=>Promise<Result|null>;
- source:(sql:string)=>number|undefined;now?:()=>number;
+ observe:(epoch:string,snapshot:T,ip:string,query:AjesQuery,params:Params,automatic?:boolean)=>Promise<Result|null>;
+ source:(sql:string)=>number|undefined;now?:()=>number;renewal?:JapanAwdRenewal;
 }){
  const now=d.now??Date.now,ready=new Map<string,Cached>(),blocked=new Map<string,number>();
  const pending=new Map<string,Promise<void>>(),latest=new Map<string,string>();
@@ -70,7 +71,7 @@ export function createFilteredDriveObservation<T>(d:{
    if(normalizeQuery(s.base,resolved??found.query)?.source!==source)return null;
    const scalar=d.source(source);
    if(scalar!==undefined&&scalar!==r.sourceTotal){
-    ready.delete(s.key);blocked.set(s.key,now()+5*60_000);return null;
+    ready.delete(s.key);blocked.set(s.key,now()+5*60_000);d.renewal?.cancel('filtered:'+s.key,epoch);return null;
    }
    const {total}=countJapanAwdBins(r.bins!,s.p);
    if(total>r.sourceTotal)return null;
@@ -81,33 +82,40 @@ export function createFilteredDriveObservation<T>(d:{
      queryHash:r.queryHash,sourceCompletedAt:r.sourceCompletedAt,pages:r.pages,groupCount:r.groupCount}};
   }catch{return null;}
  }
- function schedule(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery){
+ function schedule(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery,automatic=false):Promise<void>|undefined{
   try{
-   if(!isIP(ip)||!sha(epoch))return;
+   if(!isIP(ip)||!sha(epoch)||d.renewal&&!d.renewal.current(epoch))return;
    const s=scope(input);if(!s)return;
    const bound=normalizeQuery(s.base,resolved);if(!bound)return;
    const id=digest([epoch,s.key,bound.source]);
    // A new alias set supersedes even an older in-flight lookup. A late
    // completion must not overwrite the binding read by count-only clients.
    if(latest.get(s.key)!==id)latest.delete(s.key);
-   if(ready.get(s.key)?.source!==bound.source)ready.delete(s.key);
+   if(ready.has(s.key)&&ready.get(s.key)?.source!==bound.source){ready.delete(s.key);d.renewal?.cancel('filtered:'+s.key,epoch);}
    if(pending.has(id)){latest.set(s.key,id);return pending.get(id);}
    const current=get(input,epoch,resolved),requested=now();
    if(current&&requested-Date.parse(current.observedAt)<AWD_SOURCE_WINDOW/2
     ||pending.size>=2||requested<(blocked.get(s.key)??0))return;
    latest.set(s.key,id);
    let success=false,refused=false;
-   const task=Promise.resolve().then(()=>d.observe(epoch,snapshot,ip,bound.query,s.base)).then(result=>{
-    if(latest.get(s.key)!==id||!result||!valid(result,now())||Date.parse(result.sourceObservedAt)<requested
+   const task=Promise.resolve().then(()=>d.observe(epoch,snapshot,ip,bound.query,s.base,automatic)).then(result=>{
+    if(d.renewal&&!d.renewal.current(epoch)||latest.get(s.key)!==id||!result||!valid(result,now())||Date.parse(result.sourceObservedAt)<requested
      ||normalizeQuery(s.base,bound.query)?.source!==bound.source)return;
     const scalar=d.source(bound.source);
     if(scalar!==undefined&&scalar!==result.sourceTotal)return;
     ready.delete(s.key);ready.set(s.key,{...bound,epoch,result});
-    while(ready.size>8)ready.delete(ready.keys().next().value!);
+    while(ready.size>8){const key=ready.keys().next().value!;ready.delete(key);d.renewal?.cancel('filtered:'+key);}
     success=true;
+    d.renewal?.remember('filtered:'+s.key,epoch,result.sourceObservedAt,async()=>{
+     if(!d.renewal!.current(epoch))return 'stopped';
+     const next=schedule(input,epoch,snapshot,ip,resolved,true);
+     if(!next)return 'deferred';
+     await next;return 'attempted';
+    });
    }).catch(error=>{
     // The native client enforces its own per-address cooldown.
     refused=error instanceof AjesUnavailable&&error.reason==='visitor_restricted';
+    if(refused&&latest.get(s.key)===id)d.renewal?.cancel('filtered:'+s.key,epoch);
    }).finally(()=>{
     pending.delete(id);
     if(latest.get(s.key)!==id)return;

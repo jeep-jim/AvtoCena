@@ -98,7 +98,7 @@ export async function AjesCatalog({params,embedded=false,dealer}:{params:Params;
   <AjesBrandRail initial={initial} fallbackBrands={makes} resultCount={displayTotal??undefined}/>
  </Suspense>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3 md:mt-9">
- <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense key={queryKey} fallback={<JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={skipScalar?undefined:initial} serverPending/>}>{displayTotal!==undefined||skipScalar&&!lateDrive?<><CatalogResultCountUpdate queryKey={queryKey} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={skipScalar?undefined:initial}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={headingCount} skipScalar={skipScalar}/>}</Suspense></h2>
+ <h2 className="flex flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7 md:h-6 md:w-9"/><span>{label}</span><Suspense key={queryKey} fallback={<JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={initial} skipInitialRead={skipScalar} serverPending/>}>{displayTotal!==undefined||skipScalar&&!lateDrive?<><CatalogResultCountUpdate queryKey={queryKey} text={ajesCountText(sourceTotal)} total={displayTotal} summary={sourceTotal}/><JapanCatalogCount queryKey={queryKey} summary={sourceTotal} initialCount={loadedCount} request={initial} skipInitialRead={skipScalar}/></>:<AjesIndependentCount initial={initial} initialCount={loadedCount} previous={sourceTotal} count={headingCount} skipScalar={skipScalar}/>}</Suspense></h2>
  {market==='japan'&&<JapanSectionTabs active="auction" params={initial}/>}
  </div>
  {result&&<div>
@@ -132,5 +132,5 @@ async function AjesBrandRail({initial,fallbackBrands,resultCount}:{initial:Recor
 async function AjesIndependentCount({initial,initialCount,previous,count,skipScalar}:{skipScalar?:boolean;initial:Record<string,string>;initialCount?:number;previous?:AjesCountSummary|null;count:Promise<AjesCountSummary|null>}){
  const summary=latestAjesCountSummary(previous,await count);
  const total=ajesVisibleCount(summary,initialCount).total;
- return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={skipScalar?undefined:initial}/></>;
+ return <><CatalogResultCountUpdate queryKey={JSON.stringify(initial)} text={ajesCountText(summary)} total={total} summary={summary}/><JapanCatalogCount queryKey={JSON.stringify(initial)} summary={summary} initialCount={initialCount} request={initial} skipInitialRead={skipScalar}/></>;
 }
