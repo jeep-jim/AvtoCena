@@ -18,17 +18,17 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          RUN = 49302277184
+          RUN = 49303928130
           HEAD = 'c6955072178826fa693411885dfca7fb075beda8'
-          JOB = 151697423611
-          WORKFLOW = '.github/workflows/catalog-next-china-photo-release.yml'
-          PHASE = 'Verify exact invocation and all publication contracts before host contact'
+          JOB = 151705667326
+          WORKFLOW = '.github/workflows/catalog-next-china-daily.yml'
+          PHASE = 'Verify unchanged baselines and independent China contracts'
           base = 'https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/' + str(RUN)
           def checked_preflight(run, jobs):
               assert run.get('id') == RUN and run.get('head_sha') == HEAD and run.get('path') == WORKFLOW
-              assert run.get('event') == 'push' and run.get('run_attempt') == 1
+              assert run.get('event') == 'schedule' and run.get('run_attempt') == 1
               assert run.get('status') == 'in_progress' and run.get('conclusion') is None
-              assert len(jobs) == 1 and jobs[0].get('id') == JOB and jobs[0].get('name') == 'release'
+              assert len(jobs) == 1 and jobs[0].get('id') == JOB and jobs[0].get('name') == 'refresh'
               steps = jobs[0].get('steps', [])
               active = [step for step in steps if step.get('status') == 'in_progress']
               assert len(active) == 1 and active[0].get('name') == PHASE

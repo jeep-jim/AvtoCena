@@ -17,15 +17,21 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 const daily=read('scripts/catalog-next/daily-release.mjs');
 const workflow=read('.github/workflows/catalog-next-china-photo-release.yml');
 
-test('both controller preflights provide the immutable completed queue reader before its unchanged tests run',()=>{
+test('all four test preflights provide the immutable completed queue reader before its unchanged tests run',()=>{
  assert.equal(REVIEWED_QUEUE_READER_SOURCE,READER_SOURCE);
  assert.equal(READER_SOURCE,'78c3604cd90bf4120a1e3abc3fc99a67448c396e');
  assert.equal(READER_PINS['scripts/catalog-next/china-state.mjs'],'26716e8636b06d98c53c001614a2b674655ff9629966bcef9e8fee0822816bfb');
  const fetch='GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git '+READER_SOURCE;
  const verify='git --no-optional-locks cat-file -e '+READER_SOURCE+'^{tree}';
- const suite='node --import tsx --import ./tests/helpers/offline-fetch.mjs --test';
- for(const file of ['.github/workflows/catalog-next-china-photo-release.yml','.github/workflows/verify-china-photo-code.yml']){
+ const fullSuite='node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs';
+ for(const [file,suite] of [
+  ['.github/workflows/catalog-next-china-photo-release.yml',fullSuite],
+  ['.github/workflows/verify-china-photo-code.yml',fullSuite],
+  ['.github/workflows/ci.yml','node --import tsx --test tests/catalog-next-*.test.mjs'],
+  ['.github/workflows/catalog-next-china-daily.yml','bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs'],
+ ]){
   const raw=read(file);assert.equal(raw.split(fetch).length,2);assert.equal(raw.split(verify).length,2);
+  assert.equal(raw.split(suite).length,2,file);
   assert(raw.indexOf(fetch)<raw.indexOf(verify)&&raw.indexOf(verify)<raw.indexOf(suite),file);
  }
 });
