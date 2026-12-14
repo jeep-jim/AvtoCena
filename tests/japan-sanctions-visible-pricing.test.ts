@@ -39,7 +39,7 @@ function fixture(raw:ReturnType<typeof row>[]){
   resolvedCatalogQuery:async(key:string)=>({query:query.ajesCatalogQuery(JSON.parse(key)),makeDirectoryUnavailable:false,modelDirectoryUnavailable:false}),
   readAjesSourceSelection:async(value:unknown)=>({query:value,selectionIncomplete:false,sourceScopeComplete:true}),
   ajesSourceScopeSupportsExactCount:()=>true,readAjesCountSummary:()=>assert.fail('No blocking COUNT'),
-  getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},readAjesPublic:async(q:query.AjesQuery)=>{
+  restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},readAjesPublic:async(q:query.AjesQuery)=>{
    const page=q.page||1,width=q.pageSize||24;
    calls.windows.push(page);
    if(hooks.refuse===page)throw new AjesUnavailable('request_timeout');
