@@ -2,8 +2,7 @@
   "version": 1,
   "task": "japan-combined-filter-exact-count",
   "status": "installed-recurrence-after-expiry",
-  "checkedAt": "2026-12-14T12:11:00Z",
-  "checkedAtPrecision": "minute",
+  "checkedAt": "2026-12-14T13:36:16.609351+00:00",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -49,9 +48,10 @@
     "Retain completed delivery tickets within original evidence lifetime"
   ],
   "next": [
-    "Finish the exact controller review and required source verification using the successful immutable 3a7f8bc native witness.",
-    "Run the existing guarded build/private readiness/public functional acceptance without changing historical authorities.",
-    "Verify the actual site after original proof expiry, including an already open page and an ordinary reload, before marking this task complete."
+    "Correct the actual page-to-counter request wiring while preserving the initial COUNT suppression.",
+    "Keep a single bounded-rate COUNT-only recovery for a previously exact mounted selection, with query/unmount cancellation and original evidence dates.",
+    "Freeze and independently review the corrected direct child of accepted c878, then run its actual native evidence and unchanged guarded publication.",
+    "Verify exact selected counts on the actual site through the original thirty-minute expiry before declaring completion."
   ],
   "installed": true,
   "storefrontVerified": false,
@@ -201,6 +201,26 @@
       "sharedLinksArtifactId": 16748326908,
       "privateWarmupPassed": true,
       "combinedScenarioPassed": true
+    },
+    {
+      "label": "M7",
+      "runId": 49294171052,
+      "jobId": 151669057857,
+      "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49294171052",
+      "controllerSha": "f9f189ec0a48d823a7c00ef2db0c40d3ecc8510f",
+      "markerSha": "9aad3ee4f0801b73fe61030868256e23a6c4f87a",
+      "runtimeSha": "3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9",
+      "status": "cancelled-before-host-contact",
+      "completedAt": "2026-12-14T13:32:06Z",
+      "offlinePreflightCancelledAt": "2026-12-14T13:32:03Z",
+      "installed": false,
+      "buildSkipped": true,
+      "publishSkipped": true,
+      "reason": "Two proven client lifecycle defects discovered before installation.",
+      "stopSource": "75e6fcddb8f15cc4fe16893fa96c2953da247ff1",
+      "stopRun": 49297958713,
+      "stopAction": "Existing exact-target preflight canceller; only RUN, HEAD, JOB constants changed.",
+      "terminalVerified": true
     }
   ],
   "controllerChecks": {
@@ -463,7 +483,7 @@
     "waitOutcome": "selector_wait_timed_out_with_zero_matches"
   },
   "renewalCandidate": {
-    "status": "native-published-controller-preparation",
+    "status": "superseded-confirmed-client-gaps-before-install",
     "installed": false,
     "nativeSha": "3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9",
     "nativeTree": "40a36fd9b3f9321377e55a25a7184698ff214f6a",
@@ -489,7 +509,7 @@
       "serverRenewalPassed": 9,
       "clientLifecyclePassed": 14,
       "failed": 0,
-      "independentReview": "no remaining blocker in frozen native source"
+      "independentReview": "Earlier review superseded by the two confirmed integration and late-recovery defects."
     },
     "preliminaryChecks": {
       "focusedPassed": 206,
@@ -513,7 +533,8 @@
       "worktreeVerifiedBeforeAndAfter": true,
       "startedAt": "2026-12-14T12:41:31.314Z",
       "finishedAt": "2026-12-14T12:47:42.405Z",
-      "rootIndependentAudit": true
+      "rootIndependentAudit": true,
+      "coverageLimitation": "206 actual tests passed, but actual AjesCatalog caller wiring and delayed ready recovery after the third read were not covered."
     },
     "realMultiWindowRenewalVerified": false,
     "limits": [
@@ -536,7 +557,7 @@
       ],
       "independentReview": "no blocker on final populated JS/Python binding, actual native witness, preserved source lineage and original release gates",
       "requiredSourceCi": "pending",
-      "deploymentStarted": false,
+      "deploymentStarted": true,
       "preMarkerCorrection": {
         "earlierSource": "f7c1f54aff9810c7c782323cac9ab56058a67d2b",
         "foundBeforeDeployment": true,
@@ -549,7 +570,20 @@
         "independentReview": "no blocker; exact inverse workflow still matches the original M6 bytes",
         "nativeRuntimeUnchanged": true,
         "nativeWitnessUnchanged": true
+      },
+      "deploymentStatus": "cancelled-before-host-contact"
+    },
+    "confirmedGaps": [
+      {
+        "kind": "actual-caller",
+        "source": "apps/web/components/catalog/AjesCatalog.tsx",
+        "finding": "All three real JapanCatalogCount callsites omit request for ready AWD and lateDrive; renewal effect has no requestKey and cannot start."
+      },
+      {
+        "kind": "late-ready",
+        "source": "apps/web/components/catalog/japan-count-request.ts",
+        "finding": "Three reads end at original source+25/30/31 minutes. A fresh summary available at34 minutes is not read at34 or60 minutes in an immutable in-memory harness."
       }
-    }
+    ]
   }
 }
