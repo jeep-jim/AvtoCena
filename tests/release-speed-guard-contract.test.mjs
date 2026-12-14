@@ -168,7 +168,9 @@ test('code-only photo activation preserves the independent China fence and compl
  assert.match(entry,/verifyReadonlyInvocation\([\s\S]*operation: 'activate-china-photo-code'/);
  assert.match(entry,/verifyChinaPhotoCodeRuntime/);
  const adapter=fs.readFileSync(path.join(root,'scripts/catalog-next/daily-release.mjs'),'utf8');
- const stages=["session.call('start')","session.call('functional')","session.call('speed')","session.call('switch')",
+ const stages=["session.call('start')","session.call('functional')","japanCandidateWarmup = await runJapanCandidateWarmup",
+  "session.call('speed')","japanCandidateWarmupProofSha256(checkedJapanCandidateWarmupProof(japanCandidateWarmup,plan))",
+  "session.call('switch',warmSwitch)",
   "tests/browser/owner-filter-speed-live.mjs","scripts/catalog-next/browser-acceptance.mjs",
   "scripts/catalog-next/photo-japan-browser-acceptance.mjs","session.call('browser_evidence'","session.call('accept'"];
  let previous=-1;
