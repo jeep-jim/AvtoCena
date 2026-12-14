@@ -1,4 +1,4 @@
-import {ajesCountForSelection,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
+import {AJES_COUNT_FRESH_MS,ajesCountForSelection,exactAjesCount,latestAjesCountSummary,type AjesCountSummary} from '../../lib/catalog/ajes-count-display';
 import {CATALOG_PAGE_REQUEST_TIMEOUT_MS} from './page-request-error';
 
 export type JapanCountParams=Record<string,string|string[]|undefined>;
@@ -35,9 +35,9 @@ export function rememberJapanCountSummary(key:string,summary?:AjesCountSummary|n
 
 /** One independent scalar read, shared by consumers of the same full filter.
  * A failed read neither removes a useful count nor renews its source date. */
-export function readJapanCountSummary(params:JapanCountParams):Promise<AjesCountSummary> {
+export function readJapanCountSummary(params:JapanCountParams,{refresh=false}:{refresh?:boolean}={}):Promise<AjesCountSummary> {
  const key=japanCountQueryKey(params),retained=rememberJapanCountSummary(key);
- if(retained&&!retained.stale)return Promise.resolve(retained);
+ if(!refresh&&retained&&!retained.stale)return Promise.resolve(retained);
  const pending=countReads.get(key);if(pending)return pending;
  const request=(async()=>{
   const query=new URLSearchParams(JSON.parse(key));query.set('countOnly','1');
@@ -71,4 +71,33 @@ export function subscribeJapanCount(params:JapanCountParams,receive:(summary:Aje
  let active=true;
  void readJapanCountSummary(params).then(summary=>{if(active)receive(summary);},()=>{});
  return ()=>{active=false;};
+}
+
+/** Renew only a count this mounted selection has already received as exact.
+ * The server owns source refresh; these bounded reads only retrieve its public
+ * COUNT projection. An unchanged date or a failure cannot restart this cycle. */
+export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesCountSummary,
+ receive:(summary:AjesCountSummary)=>void):()=>void {
+ if(exactAjesCount(summary)===undefined)return ()=>{};
+ const request=JSON.parse(japanCountQueryKey(params)) as JapanCountParams;
+ const observedAt=Date.parse(summary.observedAt),expiresAt=observedAt+AJES_COUNT_FRESH_MS;
+ const due=[expiresAt-5*60_000,expiresAt+1,expiresAt+60_000];
+ let active=true,attempt=0,timer:ReturnType<typeof setTimeout>|undefined;
+ const schedule=()=>{
+  if(!active||attempt>=due.length)return;
+  // A suspended tab may resume after several due times. Space failed reads
+  // instead of replaying all missed attempts together.
+  timer=setTimeout(()=>{timer=undefined;void read();},Math.max(attempt?60_000:1,due[attempt]-Date.now()));
+ };
+ async function read(){
+  if(!active)return;
+  attempt++;
+  let next:AjesCountSummary|undefined;
+  try{next=await readJapanCountSummary(request,{refresh:true});}catch{/* Keep the original evidence date. */}
+  if(!active)return;
+  if(next&&exactAjesCount(next)!==undefined&&Date.parse(next.observedAt)>observedAt){receive(next);return;}
+  schedule();
+ }
+ schedule();
+ return ()=>{active=false;clearTimeout(timer);};
 }
