@@ -128,27 +128,73 @@ test('a preparer cannot invent presentation requests or mark an empty source as 
 test('accepted gallery reads are bound to one prior archive and recheck the native invocation and owner before transport',async t=>{
  for(const change of ['none','invocation','owner'])await t.test(change,async t=>{
   const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();const before=await f.state.read('accepted');
-  const previousRoot=f.scope.generationRoot(f.prior.reference.owner),key=previousRoot+'/complete.json';let archiveReads=0;
+  const previousRoot=f.scope.generationRoot(f.prior.reference.owner),key=previousRoot+'/complete.json';let archiveReads=0,assertionFailure;
   const read=f.storage.read;f.storage.read=async(...args)=>{if(args[0]===key)archiveReads++;return read(...args);};
-  const result=await run(f,{prepare:async args=>{
+  const result=await run(f,{prepare:async args=>{try{
    const previous=args.previousGeneration;assert.deepEqual(previous.reference,before.value.current);
-   assert.deepEqual(Object.keys(previous.storage).sort(),['assertPrivateBucket','market','read']);
+   assert.deepEqual(Object.keys(previous.storage).sort(),['assertPrivateBucket','market','read','readGalleryRepair']);
    assert.equal((await previous.storage.read(key)).found,true);assert.equal(archiveReads,1);
    for(const bad of [f.scope.root+'accepted.json',f.prior.reference.sourceRoot+'collection.json',
     previousRoot+'/files/SOURCE.json/0-'+'a'.repeat(64),f.scope.generationRoot(args.owner)+'/complete.json',
     previousRoot.replace('/71/','/999/')+'/complete.json'])
     await assert.rejects(previous.storage.read(bad),/presentation_previous_read_scope/);
+   for(const bad of [f.scope.root+'accepted.json',f.prior.reference.sourceRoot+'collection.json',
+    f.scope.generationRoot(args.owner)+'/files/SOURCE.json/0-'+'a'.repeat(64),
+    previousRoot+'/files/RETAINED_GALLERY_SOURCE.ndjson/0-'+'a'.repeat(64)])
+    await assert.rejects(previous.storage.readGalleryRepair(bad),/presentation_previous_read_scope/);
    assert.equal(archiveReads,1);
-   if(change==='none')return f.deps.prepare(args);
+   if(change==='none')return await f.deps.prepare(args);
    if(change==='invocation')await fs.appendFile(path.join(f.root,'reviewed.txt'),'changed before previous-gallery read\n');
    if(change==='owner')f.setEnabled(false);
    await assert.rejects(previous.storage.read(key),change==='owner'?/collection_disabled/:/git_unverified/);
+   await assert.rejects(previous.storage.readGalleryRepair(key),change==='owner'?/collection_disabled/:/git_unverified/);
    assert.equal(archiveReads,1);throw Error('georgia_cycle_native_expected_previous_guard');
+  }catch(error){if(error.code==='ERR_ASSERTION')assertionFailure=error;throw error;}
   }});
+  if(assertionFailure)throw assertionFailure;
   if(change==='none')assert.equal(result.status,'accepted',result.errorCode);
   else{assert.equal(result.completed,false);assert.equal(result.preparedGenerations,0);assert.equal(result.officialFxRequests,0);
    assert.deepEqual(await f.state.read('accepted'),before);assert.equal(result.leaseReleased,true);}
  });
+});
+
+test('the cycle carries a real accepted repair-v2 archive through its finite predecessor read capability',async t=>{
+ const {galleryRepairFixture,archiveRepairFixture}=await import('./helpers/georgia-gallery-repair-fixture.mjs');
+ const {buildGeorgiaGalleryRepairGeneration,GEORGIA_GALLERY_REPAIR_PRIVATE_FILES}=await import('../scripts/catalog-next/georgia-gallery-repair.mjs');
+ const {captureGeorgiaPresentationSources,georgiaSavedGalleryAccessRefusal}=await import('../scripts/catalog-next/georgia-presentation-capture.mjs');
+ const {retainAcceptedGeorgiaGalleries}=await import('../scripts/catalog-next/georgia-retained-gallery.mjs');
+ const {createPrivateParserGenerationStorage}=await import('../scripts/catalog-next/parser-market-private-storage.mjs');
+ const graph=await galleryRepairFixture(t),built=await buildGeorgiaGalleryRepairGeneration({...graph.args,generationId:'gen_georgia_78_1'});
+ const accepted=await archiveRepairFixture(built,graph.store,78),f=await georgiaEntryFixture(t,{ageHours:49});
+ for(const [key,data]of graph.store.objects)f.objects.set(key,{data:Buffer.from(data),etag:'"offline-repair"'});
+ await f.seedReference(accepted.reference);
+ const directory=path.join(f.temporary,'refused-gallery');await fs.mkdir(directory);
+ const snapshot=graph.f.input.normalizedSnapshot,owner={runId:'77',attempt:'1',revision:f.environment.GITHUB_SHA};
+ const storage=createPrivateParserGenerationStorage({market:'georgia',owner,storage:graph.store.raw});
+ const request=async url=>{const fx=url.startsWith('https://www.cbr.ru/');
+  const response=new Response(fx?'<ValCurs Date="04.12.2026"><Valute ID="R01235"><CharCode>USD</CharCode><Nominal>1</Nominal><Value>82,3782</Value></Valute></ValCurs>':'<html><title>Access denied</title></html>',
+   {status:fx?200:403,headers:{'content-type':fx?'application/xml':'text/html'}});
+  Object.defineProperty(response,'url',{value:url});return response;};
+ let refusal;
+ try{await captureGeorgiaPresentationSources({offers:snapshot.items.filter(row=>row.sourceId==='autopapa_georgia_open').slice(0,1),
+  currentFxBatch:graph.f.input.context.receipt.fxBatch,directory,storage,request,assertAuthority:async()=>true,
+  now:()=>new Date().toISOString(),sleep:async()=>{}});}catch(error){refusal=georgiaSavedGalleryAccessRefusal(error);}
+ assert.ok(refusal,'a genuine privately read-back refusal is required');
+ const previousRoot=f.model.generationRoot(accepted.reference),reads=new Set(),read=f.storage.read;
+ f.storage.read=async(key,...args)=>{if(key.startsWith(previousRoot+'files/'))reads.add(key.slice((previousRoot+'files/').length).split('/')[0]);
+  return read(key,...args);};
+ let failure;
+ const report=await run(f,{prepare:async args=>{
+  try{await retainAcceptedGeorgiaGalleries({previous:args.previousGeneration,refusal,owner,snapshot,
+   directory:path.join(f.temporary,'retained-repair'),assertAuthority:args.assertAuthority});}catch(error){failure=error;}
+  return f.deps.prepare(args);
+ }});
+ assert.equal(report.completed,true,report.errorCode);
+ // This eight-offer fixture deliberately cannot impersonate the fixed real
+ // 79-row repair selection. It must reach that unchanged semantic gate only
+ // after the actual receipt and all sixteen immutable files were restored.
+ assert.equal(failure?.message,'georgia_gallery_v2_replay_selection_plan');
+ assert.deepEqual([...reads].sort(),[...GEORGIA_GALLERY_REPAIR_PRIVATE_FILES].sort());
 });
 
 test('the cycle default root reaches the native source guard while noncanonical paths still fail',async t=>{

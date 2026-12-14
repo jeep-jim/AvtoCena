@@ -151,7 +151,7 @@ export async function runGeorgiaHostSsh({root,directory,privateKey,sealed,creden
   await session.ready;clearTimeout(bootstrapTimer);
   deadlineTimer=setTimeout(()=>session.fail(Error('georgia_host_source_deadline')),budgetMs+15000);
   await session.start(credentials,budgetMs,cycleLease);return await session.finished;
- }catch(error){session?.fail(error);throw error;}
+ }catch(error){session?.fail(error);throw session?.failure??error;}
  finally{
   clearTimeout(bootstrapTimer);clearTimeout(deadlineTimer);signal?.removeEventListener('abort',abort);
   if(session)await session.stop();await fs.rm(key,{force:true});

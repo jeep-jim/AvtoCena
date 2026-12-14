@@ -134,6 +134,7 @@ async function acceptedGallery(t,{partial=false}={}){
 
 test('a genuine later refusal preserves a previously imported gallery, its old date and its own raw proof while keeping new prices',async t=>{
   const prior=await acceptedGallery(t,{partial:true});
+  prior.previousGeneration.storage.readGalleryRepair=async()=>assert.fail('a V1 manifest cannot select the repair-only read capability');
   assert.equal(prior.generation.presentation.scope,'partial_saved_gallery');
   assert.equal(prior.generation.presentation.gallery.coverage.completeRows,1);
   const f=await fixture(t,{galleryStatus:403,objects:prior.f.objects,owner:{...owner,runId:'92'},

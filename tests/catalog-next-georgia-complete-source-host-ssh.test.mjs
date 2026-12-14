@@ -88,6 +88,28 @@ async function transportFixture(t,worker,{autopapa=false,autopapaCycle=false}={}
   assertNativeAuthority:async()=>binding.invocation,budgetMs:10000};
 }
 
+test('a checked supervisor failure is not replaced by a later broken stdin write',async t=>{
+ const f=await transportFixture(t,'// This transport fixture never starts a worker.\n');
+ const spawnImpl=()=>{
+  const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();let closed=false;
+  const close=()=>{if(!closed){closed=true;child.emit('close',1);}};
+  child.kill=()=>{queueMicrotask(close);};
+  child.stdin=new Writable({write(_bytes,_encoding,callback){
+   child.stdout.write(JSON.stringify({kind:'failure',error:'georgia_host_source_bootstrap_timeout',
+    packageSha256:f.sealed.packageSha256,cleanup:{workerExited:true,descendantsReaped:true,temporaryDirectoryRemoved:true}})+'\n');
+   // stdout records the primary failure before SSH's pending upload reports
+   // EPIPE. Neither raw transport text nor the synthetic key may escape.
+   setImmediate(()=>{callback(Object.assign(Error('PRIVATE_TRANSPORT_TEXT'),{code:'EPIPE'}));setImmediate(close);});
+  }});
+  return child;
+ };
+ await assert.rejects(runGeorgiaHostSsh({...f,spawnImpl}),error=>{
+  assert.equal(error.message,'georgia_host_source_bootstrap_timeout');
+  assert.doesNotMatch(String(error),/PRIVATE_TRANSPORT_TEXT|EXPLICIT_OFFLINE_KEY|EXPLICIT_PRIVATE_TEST_SECRET/);return true;
+ });
+ await assert.rejects(fs.stat(path.join(f.directory,'source-host-ssh-key')),{code:'ENOENT'});
+});
+
 test('actual pinned Node + actual Python supervisor complete the offline binary bootstrap and fresh nonce protocol without network',async t=>{
  // The substitute bundle deliberately has no source/storage network code. The
  // real supervisor, Node binary, SSH protocol, nonce gate and cleanup execute.

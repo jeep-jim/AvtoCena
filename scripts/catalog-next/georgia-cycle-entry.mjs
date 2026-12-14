@@ -37,7 +37,7 @@ import {safeGeorgiaSourceStorageDiagnostic,safeGeorgiaSourceImmutableDiagnostic}
 import {runParserMarketCycle,createParserMarketLeaseManager,checkedParserServingRuntimeChoices,PARSER_INSTALL_FILES} from './parser-market-cycle.mjs';
 import {createPrivateParserGenerationStorage} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
-import {RETAINED_GALLERY_READ_FILES} from './georgia-retained-gallery.mjs';
+import {RETAINED_GALLERY_READ_FILES,RETAINED_GALLERY_REPAIR_READ_FILES} from './georgia-retained-gallery.mjs';
 import {GEORGIA_PRESENTATION_INSTALL_OPERATION,readGeorgiaPresentationInstallPlan,assertGeorgiaPresentationCandidate}
  from './georgia-presentation-install.mjs';
 import {GEORGIA_FIELD_INSTALL_OPERATION,readGeorgiaFieldInstallPlan,assertGeorgiaFieldCandidate}
@@ -495,14 +495,16 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const previousReference=Object.freeze(structuredClone(accepted.value.current));
    if(previousReference.owner)Object.freeze(previousReference.owner);
    const previousRoot=parserMarketStateModel('georgia').generationRoot(previousReference).slice(0,-1);
+   const readPrevious=files=>async(key,...args)=>{
+    scope.key(key);need(key===previousRoot+'/complete.json'
+     ||files.some(name=>key.startsWith(previousRoot+'/files/'+name+'/')),'presentation_previous_read_scope');
+    await unchanged();await assertAuthority();return storage.read(key,...args);
+   };
    const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
     Object.freeze({reference:previousReference,storage:Object.freeze({market:'georgia',
     assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return verifyPrivateBucket();},
-    read:async(key,...args)=>{
-     scope.key(key);need(key===previousRoot+'/complete.json'
-      ||RETAINED_GALLERY_READ_FILES.some(name=>key.startsWith(previousRoot+'/files/'+name+'/')),'presentation_previous_read_scope');
-     await unchanged();await assertAuthority();return storage.read(key,...args);
-    }})});
+    read:readPrevious(RETAINED_GALLERY_READ_FILES),
+    readGalleryRepair:readPrevious(RETAINED_GALLERY_REPAIR_READ_FILES)})});
    const result=await prepare({root,runtimeRoot:georgiaPricingRuntimeDirectory(runnerTemp),runnerTemp,plan:preparationPlan,owner,
     storage:generationStorage,sourceReference,previousGeneration,assertAuthority,onProgress:progress,environment,readObject,requestFx,requestPresentation,now:clock});
    const reference=result?.reference;

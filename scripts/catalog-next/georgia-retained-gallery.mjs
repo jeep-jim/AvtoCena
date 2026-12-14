@@ -21,7 +21,8 @@ export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESE
  GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE]);
 // Only the exact repair-v2 branch restores this complete existing private file
 // set. Historical V1 branches retain their original smaller read capability.
-const REPAIR_READ_FILES=GEORGIA_GALLERY_REPAIR_PRIVATE_FILES;
+export const RETAINED_GALLERY_REPAIR_READ_FILES=GEORGIA_GALLERY_REPAIR_PRIVATE_FILES;
+const REPAIR_READ_FILES=RETAINED_GALLERY_REPAIR_READ_FILES;
 const AUTO='autopapa_georgia_open',SHA=/^[a-f0-9]{64}$/,verified=new WeakMap();
 const model=parserMarketStateModel('georgia'),hash=value=>createHash('sha256').update(value).digest('hex');
 const digest=value=>hash(JSON.stringify(value)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -269,11 +270,12 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  parserGenerationRoot('georgia',owner);
  const guard=async()=>need(await assertAuthority()!==false,'authority');
  const allowed=new Set(RETAINED_GALLERY_READ_FILES);
+ let readPrevious=(key,options)=>previous.storage.read(key,options);
  const storage=createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage:{
   market:'georgia',assertPrivateBucket:async()=>{await guard();return previous.storage.assertPrivateBucket();},
   read:async(key,options)=>{
    need(key===root+'/complete.json'||[...allowed].some(name=>key.startsWith(root+'/files/'+name+'/')),'read_scope');
-   await guard();return previous.storage.read(key,options);
+   await guard();return readPrevious(key,options);
   }}});
  need(path.isAbsolute(directory)&&path.normalize(directory)===directory&&await fs.realpath(path.dirname(directory))===path.dirname(directory),'directory');
  await guard();await fs.mkdir(directory,{mode:0o700});
@@ -288,7 +290,13 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&manifest.pricingAsOf===reference.pricingAsOf&&manifest.source?.sourceRoot===reference.sourceRoot
   &&manifest.source.sourceCollectionSha===reference.sourceReceiptSha256&&natural(manifest.sourceRows)&&natural(manifest.rows),'manifest_binding');
  const repaired=manifest.galleryEnrichment?.version===2&&manifest.galleryEnrichment.kind===repairKind;
- if(repaired)for(const name of REPAIR_READ_FILES)allowed.add(name);
+ if(repaired){
+  for(const name of REPAIR_READ_FILES)allowed.add(name);
+  // A cycle keeps its historical V1 read boundary. Only this hash-verified
+  // accepted V2 manifest selects the separate, finite repair-file capability.
+  if(typeof previous.storage.readGalleryRepair==='function')
+   readPrevious=(key,options)=>previous.storage.readGalleryRepair(key,options);
+ }
  for(const pin of Object.values(manifest.files??{})){
   const file=byName.get(pin.name);need(file&&same(pin,{name:file.name,bytes:file.bytes,sha256:file.sha256}),'manifest_file');
  }
