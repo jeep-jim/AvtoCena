@@ -1,9 +1,9 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "m6-accepted-installed-and-live-verified",
-  "checkedAt": "2026-12-14T11:51:08.638Z",
-  "checkedAtPrecision": "millisecond",
+  "status": "installed-recurrence-after-expiry",
+  "checkedAt": "2026-12-14T12:11:00Z",
+  "checkedAtPrecision": "minute",
   "query": {
     "market": "japan",
     "drive": "awd",
@@ -48,9 +48,9 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "The verified Japan counter result is installed. Keep terminal app-image cleanup and the observed Georgia related-offers partial-load notice recorded as pending/unresolved; do not claim full combined page-fill, tail coverage or background-tab verification.",
+  "next": "Implement and verify the narrowly scoped native lifecycle correction from accepted c878, then publish through the existing exact-source/image/authority/private-warmup/post-switch gates. No new release has started for this recurrence.",
   "installed": true,
-  "storefrontVerified": true,
+  "storefrontVerified": false,
   "preflightRepair": {
     "firstControllerCommit": "be952561805a53fb6d02a63933ccdac3bfda0137",
     "fullCiRunId": 49199230461,
@@ -333,7 +333,7 @@
     "leaseExpiresAtObserved": "2026-12-14T07:38:13.623Z",
     "currentLeaseStatusClaimed": false
   },
-  "checkedAtScope": "Accepted cycle finishedAt; independent CUA observation has day precision in the M6 report.",
+  "checkedAtScope": "Upper minute bound supplied for the current-session CUA recurrence observation; not an exact response timestamp.",
   "resultReport": "2026-12-14-japan-m6-result.json",
   "verificationLimits": [
     "Combined live page showed 10 cards and load-more 14 unique cards; full 24 and the last combined page are not proved.",
@@ -341,7 +341,8 @@
     "Terminal app-image cleanup remains pending; Georgia related offers retained a partial-load notice after one retry. Neighbor smoke does not prove scheduler or feed freshness.",
     "Exact scope, source CI failure history and all evidence are in 2026-12-14-japan-m6-result.json.",
     "FWD remains null/partial; shared-links unknown_preserved and multi-chassis null are retained. No claim covers every drive/filter count.",
-    "Base show-more was 20435 ms; speedGateRequired=false and speedPassed=null. A 1–2 second guarantee was not verified."
+    "Base show-more was 20435 ms; speedGateRequired=false and speedPassed=null. A 1–2 second guarantee was not verified.",
+    "After the original 30-minute evidence window, an ordinary reload again showed a blank triple count and one card. Accepted M6 warm-cache evidence remains historical; a durable correction is not established."
   ],
   "healthObservationHistory": [
     {
@@ -396,5 +397,65 @@
     ],
     "additionalSmokeAndLimitsReport": "2026-12-14-japan-m6-result.json"
   },
-  "historicalResourceObservationReport": "2026-12-14-japan-m5-result.json"
+  "historicalResourceObservationReport": "2026-12-14-japan-m5-result.json",
+  "storefrontVerifiedAtM6Acceptance": true,
+  "expiryRecurrence": {
+    "evidenceKind": "CUA",
+    "source": "Root assistant ordinary live-browser reload, confirmed in the current session.",
+    "observedBetween": {
+      "from": "2026-12-14T12:09:00Z",
+      "to": "2026-12-14T12:11:00Z",
+      "precision": "minute"
+    },
+    "observedBetweenLocal": {
+      "from": "2026-12-14T19:09:00+07:00",
+      "to": "2026-12-14T19:11:00+07:00",
+      "timezone": "Asia/Krasnoyarsk",
+      "precision": "minute"
+    },
+    "query": {
+      "market": "japan",
+      "drive": "awd",
+      "powerTo": "160",
+      "hideSanctioned": "1",
+      "city": "Новокузнецк"
+    },
+    "httpStatus": 200,
+    "visibleCount": null,
+    "countLabel": "",
+    "visibleCards": 1,
+    "previous42162ReturnedDuringObservation": false,
+    "m6AcceptanceInvalidated": false,
+    "durableCorrectionEstablished": false,
+    "originalAcceptedSummaryObservedAt": "2026-12-14T11:38:57.504Z",
+    "sourceFreshnessWindowMs": 1800000,
+    "originalEvidenceExpiryThreshold": "2026-12-14T12:08:57.504Z",
+    "codeVerifiedLifecycle": {
+      "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "facts": [
+        {
+          "file": "apps/web/lib/catalog/japan-awd-engine.ts",
+          "fact": "AWD_SOURCE_WINDOW is 30 minutes, measured from the original source observation."
+        },
+        {
+          "file": "apps/web/lib/catalog/japan-awd-filtered.ts",
+          "fact": "A cached observation is rejected and removed when the original source age is no longer within AWD_SOURCE_WINDOW; a read itself does not schedule source I/O."
+        },
+        {
+          "file": "apps/web/lib/catalog/ajes-catalog.ts",
+          "fact": "Renewal is demand-driven on eligible first-page LIST/SSR with a confirmed summary aged at least 15 minutes. Scheduling also depends on stream/source/page completeness conditions; it is not a refresh timer."
+        },
+        {
+          "file": "apps/web/lib/catalog/japan-awd-summary.ts",
+          "fact": "countOnly reads do not schedule grouped observation. A normal eligible request must start or subscribe to refresh."
+        }
+      ],
+      "observedRequestActuallyStartedRefresh": null,
+      "reasonRefreshDidNotCompleteDuringObservedIntervalEstablished": false,
+      "scope": "Verified code lifecycle facts do not establish which runtime/provider condition caused this particular recurrence or the one-card result."
+    },
+    "waitRequestedMs": 20000,
+    "waitToolReportedWallSeconds": 15.8517,
+    "waitOutcome": "selector_wait_timed_out_with_zero_matches"
+  }
 }
