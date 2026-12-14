@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -63,8 +64,9 @@ const nationalEntry = (source,parent) => ({
 const initial = nationalEntry(initialNational,identity);
 const national = nationalEntry(currentNational,initial);
 const successor = nationalEntry(successorNational,national);
-const profile = sha => [successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
-const retainedProducer = entry => entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
+const lifecycle = nationalEntry(lifecycleNational,successor);
+const profile = sha => [lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -72,6 +74,7 @@ const reviewedRuntime = entry => ({
   ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
 });
 const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
+  ...(entry===lifecycle?{codeScope:lifecycleNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:lifecycleNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===successor?{codeScope:successorNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:successorNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   pricingToServingDiffSha256:entry.pricingDiff,pricingToServingFiles:[...entry.pricingFiles]});
 
@@ -154,7 +157,8 @@ const acceptedProducer = (reference,historicalSha) => {
     // The first national image may still carry its accepted chassis-priced
     // generation at the time of the next code-only release.
     || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
-    || entry === successor && [identity.proof.runtimeSha,initial.proof.runtimeSha].includes(reference.pricingRuntimeSha));
+    || entry === successor && [identity.proof.runtimeSha,initial.proof.runtimeSha].includes(reference.pricingRuntimeSha)
+    || entry === lifecycle && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha].includes(reference.pricingRuntimeSha));
 };
 
 /** A data-only update on the new image may inherit an unchanged historical

@@ -1,6 +1,7 @@
 // Closed diagnostic schema. Neither partial counts nor resource observations
 // grant authority or replace the candidate/public functional acceptance.
 import {createHash} from 'node:crypto';
+import {japanNationalBindingReady as lifecycleBindingReady,JAPAN_NATIONAL_RUNTIME as LIFECYCLE_RUNTIME} from './japan-lifecycle-scope.mjs';
 const POLICY='japan-private-candidate-count-v1',RUNTIME='c8781a790678f8fe0483fb57acf5b34833fcc793';
 const keys=(v,k)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...k].sort().join(',');
 const need=(v)=>{if(!v)throw Error('china_japan_candidate_diagnostic');};
@@ -70,7 +71,8 @@ export function japanCandidateFailureFromObservation(value,plan,error){
 export function checkedJapanCandidateFailure(value,plan){
   need(keys(value,['version','kind','policy','runtimeSha','controllerSha','imageId','nonceSha256','candidateSha256',
     'step','failedAt','elapsedMs','errorCode','ingressSwitched','samples'])&&value.version===1
-    &&value.kind==='japan-candidate-failure-v1'&&value.policy===POLICY&&value.runtimeSha===RUNTIME
+    &&value.kind==='japan-candidate-failure-v1'&&value.policy===POLICY
+    &&(value.runtimeSha===RUNTIME||value.runtimeSha===LIFECYCLE_RUNTIME&&lifecycleBindingReady())
     &&typeof value.controllerSha==='string'&&/^[a-f0-9]{40}$/.test(value.controllerSha)
     &&typeof value.imageId==='string'&&/^sha256:[a-f0-9]{64}$/.test(value.imageId)
     &&digest(value.nonceSha256)&&(value.candidateSha256===null||digest(value.candidateSha256))

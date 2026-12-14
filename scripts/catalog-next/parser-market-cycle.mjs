@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
 import {japanNationalBindingReady,JAPAN_NATIONAL_EXACT_SOURCE_PROOF} from './japan-national-code-scope.mjs';
@@ -44,9 +45,14 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?20:21)&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?21:22)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
+ if(choices.at(-1)===lifecycleNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){
+  need(lifecycleNational.japanNationalBindingReady()&&choices.length===(market==='georgia'?21:22)
+   &&choices.at(-2)===lifecycleNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
  if(choices.at(-1)===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
   need(successorNational.japanNationalBindingReady()&&choices.length===(market==='georgia'?20:21)
    &&choices.at(-2)===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');

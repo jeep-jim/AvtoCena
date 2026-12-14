@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
 import {runtimeCheckoutExecutor} from './runtime-checkout-fetch.mjs';
@@ -45,7 +46,7 @@ const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local
 export async function readEuropePlans(root) {
   const [plan,publishedServingCodePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
     .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
-  const nationalDriveSuccessor=successorNational.isJapanNationalProfile(publishedServingCodePlan)||isJapanNationalProfile(publishedServingCodePlan)||initialNational.isJapanNationalProfile(publishedServingCodePlan);
+  const nationalDriveSuccessor=lifecycleNational.isJapanNationalProfile(publishedServingCodePlan)||successorNational.isJapanNationalProfile(publishedServingCodePlan)||isJapanNationalProfile(publishedServingCodePlan)||initialNational.isJapanNationalProfile(publishedServingCodePlan);
   const identityTitleSuccessor=isCatalogIdentityProfile(publishedServingCodePlan);
   const driveCompleteSuccessor=isJapanDriveCompleteProfile(publishedServingCodePlan);
   const driveSpeedSuccessor=isJapanDriveSpeedProfile(publishedServingCodePlan);
@@ -89,6 +90,10 @@ export async function readEuropePlans(root) {
 }
 
 export function europeServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===13&&runtimeShas[12]===lifecycleNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){
+    need(lifecycleNational.japanNationalBindingReady()&&runtimeShas[11]===lifecycleNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+    europeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
+  }
   if(Array.isArray(runtimeShas)&&runtimeShas.length===12&&runtimeShas[11]===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha){
     need(successorNational.japanNationalBindingReady()&&runtimeShas[10]===successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
     europeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};
@@ -183,7 +188,11 @@ export async function checkoutEuropeRuntime({root,runnerTemp,install = true}) {
       '--depth=7','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await verifyEuropeModelSearchPricingProjection({git,plan:servingCodePlan});
   }
-  if(successorNational.isJapanNationalProfile(servingCodePlan)){
+  if(lifecycleNational.isJapanNationalProfile(servingCodePlan)){
+    await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
+      '--depth=17','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
+    await lifecycleNational.verifyJapanNationalPricingProjection({git,plan:servingCodePlan});
+  } else if(successorNational.isJapanNationalProfile(servingCodePlan)){
     await git(['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
       '--depth=16','https://github.com/jeep-jim/AvtoCena.git',servingCodePlan.runtimeSha]);
     await successorNational.verifyJapanNationalPricingProjection({git,plan:servingCodePlan});

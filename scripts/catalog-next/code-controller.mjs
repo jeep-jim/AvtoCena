@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,japanNationalReleaseBindingReady,japanNationalCodeProducerPassed,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,catalogIdentityReleaseBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
@@ -107,6 +108,10 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     need(isJapanDrivePageFillEuropeProfile(plan),'japan_page_fill_europe_profile');
     need(japanDrivePageFillEuropeReleaseBindingReady(),'japan_page_fill_europe_parent_acceptance_unbound');
   }
+  if(plan.runtimeSha===lifecycleNational.JAPAN_NATIONAL_RUNTIME){
+    need(lifecycleNational.isJapanNationalProfile(plan),'japan_lifecycle_profile');
+    need(lifecycleNational.japanNationalReleaseBindingReady(),'japan_lifecycle_parent_acceptance_unbound');
+  }
   if(plan.runtimeSha===successorNational.JAPAN_NATIONAL_RUNTIME){
     need(successorNational.isJapanNationalProfile(plan),'japan_national_successor_profile');
     need(successorNational.japanNationalReleaseBindingReady(),'japan_national_successor_parent_acceptance_unbound');
@@ -156,7 +161,7 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     encyclopediaWrites: 0, otherMarketWrites: 0, deletions: 0};
   const korea = isKoreaLocalProfile(plan);
   const uae = isUaeLocalProfile(plan);
-  const europe = isEuropeLocalProfile(plan) && !successorNational.isJapanNationalProfile(plan);
+  const europe = isEuropeLocalProfile(plan) && !lifecycleNational.isJapanNationalProfile(plan) && !successorNational.isJapanNationalProfile(plan);
   const georgia = isGeorgiaLocalProfile(plan);
   const green = isGreenLocalProfile(plan);
   const observedJapanTiming = japanObservedTimingRequired(plan);
@@ -326,7 +331,8 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     const recovered = await reconcile();
     need(recovered.kind !== 'unresolved', 'pending_host_outcome');
     const current = validateChinaGenerationReference(expected.accepted.value?.current, {requireAccepted: true});
-    need(plan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME ? successorNational.japanNationalCodeProducerPassed(plan, current)
+    need(plan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME ? lifecycleNational.japanNationalCodeProducerPassed(plan, current)
+      : plan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME ? successorNational.japanNationalCodeProducerPassed(plan, current)
       : plan.runtimeSha === JAPAN_NATIONAL_RUNTIME ? japanNationalCodeProducerPassed(plan, current)
       : current.pricingRuntimeSha === plan.pricingRuntimeSha, 'pricing_changed');
     if (current.runtimeSha === plan.runtimeSha) {

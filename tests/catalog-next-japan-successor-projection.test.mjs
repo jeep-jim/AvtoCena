@@ -1,10 +1,11 @@
+import {projectJapanLifecycleDailyRelease} from './helpers/japan-lifecycle-release-projection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {projectJapanSuccessorDailyRelease, JAPAN_SUCCESSOR_DAILY_RETAINED_SHA256} from './helpers/japan-successor-daily-release-projection.mjs';
 import {projectAcceptedChinaProducer} from './helpers/europe-daily-release-projection.mjs';
-const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8');
+const source = projectJapanLifecycleDailyRelease(readFileSync(new URL('../scripts/catalog-next/daily-release.mjs', import.meta.url), 'utf8'));
 const sha = value => createHash('sha256').update(value).digest('hex');
 
 test('only the exact Japan successor delta reverses to the unchanged accepted installer and producer projection', () => {

@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {JAPAN_CANDIDATE_WARMUP_POLICY, runJapanCandidateWarmup, checkedJapanCandidateWarmupProof,
   japanCandidateWarmupProofSha256} from './japan-candidate-warmup.mjs';
@@ -322,7 +323,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
 
   async function stage(mode, {candidate, previous, nonce, assertAuthority}) {
     const codeUpdate = mode === 'code-update';
-    const successor = codeUpdate && servingPlan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME;
+    const lifecycle = codeUpdate && servingPlan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME;
+    const successor = lifecycle || codeUpdate && servingPlan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME;
     const national = successor || codeUpdate && servingPlan.runtimeSha === JAPAN_NATIONAL_RUNTIME;
     const korea = codeUpdate && isKoreaLocalProfile(servingPlan);
     const uae = codeUpdate && isUaeLocalProfile(servingPlan);
@@ -351,7 +353,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
     if (codeUpdate) {
       validateChinaCodeTransition(candidate, prior.current);
       need(candidate.runtimeSha === servingPlan.runtimeSha && prior.current.runtimeSha === servingPlan.retainedRuntime
-        && (national ? (successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))
+        && (national ? (lifecycle ? lifecycleNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))
           && pricingPlan.runtimeSha === servingPlan.pricingRuntimeSha && pricingPlan.runtimeTree === servingPlan.pricingRuntimeTree
           : candidate.pricingRuntimeSha === pricingPlan.runtimeSha), 'code_plan');
       const checked = await use.verifyCodeCompatibility({runtimeRoot: servingRoot, servingPlan, pricingPlan});
@@ -807,8 +809,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
             // proofs above and require fresh own-market functionality. The
             // drive report includes the combined count/DOM/continuation gate.
             need(observedJapanTiming && !europe && timingPolicy === JAPAN_OBSERVED_TIMING_POLICY
-              && successorNational.isJapanNationalProfile(servingPlan)
-              && successorNational.japanNationalReleaseBindingReady(), 'japan_successor_live_profile');
+              && (lifecycle ? lifecycleNational.isJapanNationalProfile(servingPlan) && lifecycleNational.japanNationalReleaseBindingReady()
+                : successorNational.isJapanNationalProfile(servingPlan) && successorNational.japanNationalReleaseBindingReady()), 'japan_successor_live_profile');
             const oracleSha256 = hash(await fs.readFile(oraclePath)), japanEvidence = {};
             for (const [label, script, outputName, validate] of [
               ['japanSharedLinks','japan-shared-links-live.mjs','catalog-next-japan-shared-links-browser.json',japanSharedLinksLiveAcceptancePassed],

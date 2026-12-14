@@ -95,7 +95,7 @@ def japan_candidate_observation(state, plan, step):
 
 
 def japan_candidate_policy(plan):
-    return japan_national_successor_identity(plan) and \
+    return japan_combined_identity(plan) and \
         plan.get('japanCandidateWarmupPolicy') == JAPAN_CANDIDATE_WARMUP_POLICY
 
 

@@ -48,7 +48,11 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Implement and verify the narrowly scoped native lifecycle correction from accepted c878, then publish through the existing exact-source/image/authority/private-warmup/post-switch gates. No new release has started for this recurrence.",
+  "next": [
+    "Finish the exact controller review and required source verification using the successful immutable 3a7f8bc native witness.",
+    "Run the existing guarded build/private readiness/public functional acceptance without changing historical authorities.",
+    "Verify the actual site after original proof expiry, including an already open page and an ordinary reload, before marking this task complete."
+  ],
   "installed": true,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -457,5 +461,82 @@
     "waitRequestedMs": 20000,
     "waitToolReportedWallSeconds": 15.8517,
     "waitOutcome": "selector_wait_timed_out_with_zero_matches"
+  },
+  "renewalCandidate": {
+    "status": "native-published-controller-preparation",
+    "installed": false,
+    "nativeSha": "3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9",
+    "nativeTree": "40a36fd9b3f9321377e55a25a7184698ff214f6a",
+    "soleParent": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "branch": "fix/japan-count-renewal-20261214-r2",
+    "files": 8,
+    "manifestSha256": "e5b1ea892513437d366d916f02dc8eed3e398217af38695b18c3e1490a09d43b",
+    "runtimeDiffSha256": "a581236e1dd1dfde343473260d39f6733e8fad992bf53a4b5f44f57962619209",
+    "rootRemoteVerification": [
+      "sole parent",
+      "tree",
+      "eight changed paths",
+      "all eight Git blob IDs"
+    ],
+    "changes": [
+      "Retain bounded renewal only after a completed exact source observation; start at its true age of 15 minutes.",
+      "Use original query scope, visitor IP and evidence snapshot with fresh current authority and supplier controls.",
+      "Rearm only from a newly admitted real source date; original 30-minute proof expiry remains unchanged.",
+      "Serial automatic dispatcher, bounded retained keys, finite retry and defer budgets, cancellation across epoch/alias/eviction and queued microtasks.",
+      "Mounted page retrieves fresh exact COUNT-only projections with full query binding, bounded attempts and late-response cancellation."
+    ],
+    "frozenTargetedTests": {
+      "serverRenewalPassed": 9,
+      "clientLifecyclePassed": 14,
+      "failed": 0,
+      "independentReview": "no remaining blocker in frozen native source"
+    },
+    "preliminaryChecks": {
+      "focusedPassed": 206,
+      "webAndEngineTypecheckExitCode": 0,
+      "limitation": "Last microtask cancellation guard changed during the preliminary full run; frozen server tests cover the guard, final immutable producer is still required."
+    },
+    "officialWitness": {
+      "passed": true,
+      "report": "2026-12-14-japan-renewal-native.json",
+      "reportSha256": "e8fec462f4d93790c3c5c8790d15e9657d4195f1116dce464f604cbbd61060c0",
+      "testFiles": 29,
+      "testInputHashes": 34,
+      "tests": 206,
+      "passedTests": 206,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "webTypecheckExitCode": 0,
+      "offlineFetchGuard": true,
+      "worktreeVerifiedBeforeAndAfter": true,
+      "startedAt": "2026-12-14T12:41:31.314Z",
+      "finishedAt": "2026-12-14T12:47:42.405Z",
+      "rootIndependentAudit": true
+    },
+    "realMultiWindowRenewalVerified": false,
+    "limits": [
+      "Deterministic fake-clock tests are not a real 90-minute live observation.",
+      "Source refusal, owner disable or incomplete fresh evidence cannot be treated as an exact new count.",
+      "No combined last-page or full 24-card-page guarantee is established by this lifecycle patch."
+    ],
+    "checkedAt": "2026-12-14T12:57:52.447721+00:00",
+    "controllerPreparation": {
+      "baseCommit": "02aa15d844976f0502502a7eab90bb60ae18ef1c",
+      "files": 44,
+      "frozenManifestSha256": "e7a4b0ca5d12ccac8d27ecb785d0d7ee1e775e61beff856e6079b583af7f4418",
+      "focusedFiles": 13,
+      "passedCases": 97,
+      "assertionFailures": 0,
+      "skipped": 0,
+      "executionHistory": [
+        "75 cases passed; three test files did not start because exact tracked dependencies were absent from sparse checkout.",
+        "After restoring the unchanged dependencies, the three files passed 22 cases. No source predicates were relaxed."
+      ],
+      "independentReview": "no blocker on final populated JS/Python binding, actual native witness, preserved source lineage and original release gates",
+      "requiredSourceCi": "pending",
+      "deploymentStarted": false
+    }
   }
 }

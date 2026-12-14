@@ -1,3 +1,4 @@
+import {projectJapanLifecycleDailyRelease,projectJapanLifecycleWorkflow} from './japan-lifecycle-release-projection.mjs';
 import assert from 'node:assert/strict';
 
 // Exact C6 additive private-candidate gate, reversed before every historical
@@ -30,7 +31,7 @@ const changes = Object.freeze([
   }
 ].map(Object.freeze));
 export function projectJapanCandidateDailyRelease(value) {
-  let source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  let source = projectJapanLifecycleDailyRelease(value);
   if (!source.includes("from './japan-candidate-warmup.mjs'")) return source;
   for (const {before,after} of changes) {
     assert.equal(source.split(after).length,2,'Japan candidate installer delta must match its exact reviewed bytes');
@@ -41,6 +42,7 @@ export function projectJapanCandidateDailyRelease(value) {
 
 export const JAPAN_CANDIDATE_WORKFLOW_RETAINED_SHA256 = "265aca7382265f8ca7a775b06bd323444a7f814ded90ce59f9be1247e172c673";
 export function projectJapanCandidateWorkflow(source) {
+  source=projectJapanLifecycleWorkflow(source);
   const after = "            catalog-next-japan-candidate-warmup.json\n            catalog-next-japan-candidate-warmup-failure.json\n";
   assert.equal(source.split(after).length,2,'Japan candidate artifact delta must match its exact reviewed bytes');
   return source.replace(after,'');

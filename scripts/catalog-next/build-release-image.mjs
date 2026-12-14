@@ -1,3 +1,4 @@
+import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_PROJECTED_PRICING_PATHS,verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
@@ -162,9 +163,11 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // removal checks every before/after blob before admitting explicit exceptions.
   if (georgiaLocalReviewedSource) await verifyGeorgiaLocalPricingProjection({git,plan});
   if (greenLocalReviewedSource) await verifyGreenLocalPricingProjection({git,plan});
+  const lifecycleReview = europeLocalReviewedSource && lifecycleNational.isJapanNationalProfile(plan);
   const successorReview = europeLocalReviewedSource && successorNational.isJapanNationalProfile(plan);
-  const nationalReview = europeLocalReviewedSource && (isJapanNationalProfile(plan) || successorReview);
-  if(successorReview) await successorNational.verifyJapanNationalPricingProjection({git,plan});
+  const nationalReview = europeLocalReviewedSource && (isJapanNationalProfile(plan) || successorReview || lifecycleReview);
+  if(lifecycleReview) await lifecycleNational.verifyJapanNationalPricingProjection({git,plan});
+  else if(successorReview) await successorNational.verifyJapanNationalPricingProjection({git,plan});
   else if(nationalReview) await verifyJapanNationalPricingProjection({git,plan});
   const chassisReview = europeLocalReviewedSource && isCatalogIdentityProfile(plan);
   if(chassisReview) await verifyCatalogIdentityPricingProjection({git,plan});

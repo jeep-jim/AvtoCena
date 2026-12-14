@@ -1,3 +1,4 @@
+import * as lifecycleJapan from './japan-lifecycle-scope.mjs';
 import {japanNationalBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {japanNationalBindingReady as japanCombinedBindingReady,JAPAN_NATIONAL_RUNTIME as JAPAN_COMBINED_RUNTIME} from './japan-national-successor-scope.mjs';
 import {catalogIdentityBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
@@ -74,7 +75,8 @@ export function japanDriveScalarCountReportPassed(report){
 // Only this pinned runtime emits a redacted national count. Reconcile the
 // count endpoint with both LIST responses, the heading and the real tail.
 // Previous scalar/census and unknown-count profiles keep their own predicates.
-export const japanCombinedLive=sha=>sha===JAPAN_COMBINED_RUNTIME&&japanCombinedBindingReady();
+export const japanCombinedLive=sha=>sha===lifecycleJapan.JAPAN_NATIONAL_RUNTIME&&lifecycleJapan.japanNationalBindingReady()
+  ||sha===JAPAN_COMBINED_RUNTIME&&japanCombinedBindingReady();
 export const japanNationalLive=sha=>sha===JAPAN_NATIONAL_RUNTIME&&japanNationalBindingReady()||japanCombinedLive(sha);
 export const japanDriveLiveLimits=sha=>japanCombinedLive(sha)?{api:34,site:320,elapsedMs:1030000}:{api:20,site:240,elapsedMs:japanNationalLive(sha)?580000:180000};
 export const JAPAN_COMBINED_QUERY=Object.freeze({city:JAPAN_DRIVE_PAGE_FILL_CITY,drive:'awd',hideSanctioned:'1',market:'japan',powerTo:'160'});

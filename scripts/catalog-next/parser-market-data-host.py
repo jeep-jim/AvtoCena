@@ -79,6 +79,7 @@ CATALOG_IDENTITY_RUNTIME = 'a10b2aed9dc8f2c60e80c7004515a24b66ed441d'
 JAPAN_NATIONAL_INITIAL_RUNTIME = '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e'
 JAPAN_NATIONAL_RUNTIME = 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
 JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
+JAPAN_LIFECYCLE_RUNTIME = '3a7f8bce5018d7efc18fc30c2d3f6fc1f090c1a9'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 GREEN_MODEL_SEARCH_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GREEN_CATALOG_RECOVERY_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (CATALOG_RECOVERY_RUNTIME,)
@@ -361,6 +362,11 @@ class Session:
                           and re.fullmatch(r'[a-f0-9]{40}',JAPAN_NATIONAL_SUCCESSOR_RUNTIME) and JAPAN_NATIONAL_SUCCESSOR_RUNTIME != '0'*40
                           and JAPAN_NATIONAL_SUCCESSOR_RUNTIME not in national_initial_chain + (JAPAN_NATIONAL_RUNTIME,)
                           and allowed == list(national_initial_chain + (JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_SUCCESSOR_RUNTIME)))
+        lifecycle_chain = national_initial_chain + (JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_SUCCESSOR_RUNTIME,JAPAN_LIFECYCLE_RUNTIME)
+        japan_lifecycle = (isinstance(JAPAN_LIFECYCLE_RUNTIME,str)
+                           and re.fullmatch(r'[a-f0-9]{40}',JAPAN_LIFECYCLE_RUNTIME) and JAPAN_LIFECYCLE_RUNTIME != '0'*40
+                           and len(set(lifecycle_chain)) == len(lifecycle_chain) and allowed == list(lifecycle_chain))
+        japan_national = japan_national or japan_lifecycle
         japan_drive_complete_chain = GEORGIA_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN
         japan_drive_complete = isinstance(JAPAN_DRIVE_COMPLETE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COMPLETE_RUNTIME) and JAPAN_DRIVE_COMPLETE_RUNTIME != '0' * 40 and allowed == list(japan_drive_complete_chain)
         japan_drive_speed_chain = GEORGIA_JAPAN_DRIVE_SPEED_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_SPEED_SERVING_CHAIN
@@ -408,6 +414,7 @@ class Session:
              and ('runtimeShas' not in params or JAPAN_NATIONAL_INITIAL_RUNTIME not in allowed or japan_national)
              and ('runtimeShas' not in params or JAPAN_NATIONAL_RUNTIME not in allowed or japan_national)
              and ('runtimeShas' not in params or JAPAN_NATIONAL_SUCCESSOR_RUNTIME not in allowed or japan_national)
+             and ('runtimeShas' not in params or JAPAN_LIFECYCLE_RUNTIME not in allowed or japan_lifecycle)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
         need(runtime['release'] in allowed,'runtime_changed')
@@ -678,7 +685,8 @@ class Session:
             # including nonce and file hashes, must match the original journal.
             predecessor = {JAPAN_NATIONAL_INITIAL_RUNTIME:CATALOG_IDENTITY_RUNTIME,
                            JAPAN_NATIONAL_RUNTIME:JAPAN_NATIONAL_INITIAL_RUNTIME,
-                           JAPAN_NATIONAL_SUCCESSOR_RUNTIME:JAPAN_NATIONAL_RUNTIME}.get(plan['runtimeSha'])
+                           JAPAN_NATIONAL_SUCCESSOR_RUNTIME:JAPAN_NATIONAL_RUNTIME,
+                           JAPAN_LIFECYCLE_RUNTIME:JAPAN_NATIONAL_SUCCESSOR_RUNTIME}.get(plan['runtimeSha'])
             if (not same_plan and not plan['bootstrap'] and previous is not None
                     and prior.get('status') in ('staging','prepared') and predecessor is not None):
                 expected = dict(plan,runtimeSha=predecessor)
