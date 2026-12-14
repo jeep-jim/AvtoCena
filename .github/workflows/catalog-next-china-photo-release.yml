@@ -144,13 +144,19 @@ jobs:
       - name: Replay the reviewed national Japan AWD, chassis and knowledge evidence
         if: steps.photo_scope.outputs.national_required == 'true'
         timeout-minutes: 25
+        env:
+          NATIONAL_PRODUCER: ${{ steps.photo_scope.outputs.national_producer }}
+          NATIONAL_SUCCESSOR_REQUIRED: ${{ steps.photo_scope.outputs.successor_required }}
         run: |
           NATIONAL_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
-          if [[ '${{ steps.photo_scope.outputs.successor_required }}' == 'true' ]]; then
-            node scripts/catalog-next/japan-national-successor-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
-          else
-            node scripts/catalog-next/japan-national-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
-          fi
+          case "$NATIONAL_PRODUCER" in
+            japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)
+              [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'true' ]] ;;
+            japan-national-runtime-evidence.mjs)
+              [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'false' ]] ;;
+            *) exit 1 ;;
+          esac
+          node "scripts/catalog-next/$NATIONAL_PRODUCER" --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
       - name: Preserve the real national Japan AWD, chassis and knowledge report
         if: always() && steps.photo_scope.outputs.national_required == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

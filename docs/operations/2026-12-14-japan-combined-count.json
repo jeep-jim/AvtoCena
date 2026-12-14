@@ -521,7 +521,7 @@
       "Source refusal, owner disable or incomplete fresh evidence cannot be treated as an exact new count.",
       "No combined last-page or full 24-card-page guarantee is established by this lifecycle patch."
     ],
-    "checkedAt": "2026-12-14T12:57:52.447721+00:00",
+    "checkedAt": "2026-12-14T13:08:51.502850+00:00",
     "controllerPreparation": {
       "baseCommit": "02aa15d844976f0502502a7eab90bb60ae18ef1c",
       "files": 44,
@@ -536,7 +536,20 @@
       ],
       "independentReview": "no blocker on final populated JS/Python binding, actual native witness, preserved source lineage and original release gates",
       "requiredSourceCi": "pending",
-      "deploymentStarted": false
+      "deploymentStarted": false,
+      "preMarkerCorrection": {
+        "earlierSource": "f7c1f54aff9810c7c782323cac9ab56058a67d2b",
+        "foundBeforeDeployment": true,
+        "issue": "Both workflows computed the lifecycle producer but Replay national still invoked the hardcoded c878 successor producer.",
+        "fix": "Use the already computed producer through a closed three-name shell dispatch with the corresponding successor flag; retain arguments, timeout and all subsequent gates.",
+        "changedCodeAndTestFiles": 4,
+        "targetedPassed": 37,
+        "failed": 0,
+        "skipped": 0,
+        "independentReview": "no blocker; exact inverse workflow still matches the original M6 bytes",
+        "nativeRuntimeUnchanged": true,
+        "nativeWitnessUnchanged": true
+      }
     }
   }
 }

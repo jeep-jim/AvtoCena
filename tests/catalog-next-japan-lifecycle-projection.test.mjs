@@ -1,3 +1,7 @@
+import {spawnSync} from 'node:child_process';
+import {runInNewContext} from 'node:vm';
+import * as lifecycleNational from '../scripts/catalog-next/japan-lifecycle-scope.mjs';
+import * as successorNational from '../scripts/catalog-next/japan-national-successor-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -50,4 +54,73 @@ test('a changed lifecycle source, producer or live admission byte cannot be hidd
  assert.throws(()=>projectJapanLifecycleDailyRelease(daily+daily),/must match its exact reviewed bytes/);
  assert.notEqual(sha(projectJapanLifecycleDailyRelease(daily+'\n')),JAPAN_LIFECYCLE_DAILY_RETAINED_SHA256);
  assert.throws(()=>projectJapanLifecycleWorkflow(workflow.replace('japan-lifecycle-runtime-evidence.mjs','unreviewed.mjs')),/must match its exact reviewed bytes/);
+});
+
+// Execute only the real routing shell with a local node recorder. No native
+// producer, host, source provider or workflow is invoked by this fixture.
+function selectedProducer(yaml,plan){
+ const selected={};
+ const statements=yaml.split('\n').filter(line=>line.includes("'national_producer='")||line.includes("'successor_required='"));
+ assert.equal(statements.length,2);
+ runInNewContext(statements.join('\n'),{plan,lifecycleNational,successorNational,
+  fs:{appendFileSync:(_path,row)=>{const [key,value]=row.trim().split('=');selected[key]=value;}},
+  process:{env:{GITHUB_OUTPUT:'fixture-only'}}});
+ return selected;
+}
+function nationalReplay(yaml){
+ const marker='      - name: Replay the reviewed national Japan AWD, chassis and knowledge evidence\n';
+ assert.equal(yaml.split(marker).length,2);
+ const start=yaml.indexOf(marker),end=yaml.indexOf('\n      - name:',start+marker.length);
+ assert.ok(end>start);const block=yaml.slice(start,end);
+ assert.ok(block.includes("if: steps.photo_scope.outputs.national_required == 'true'"));
+ assert.ok(block.includes('timeout-minutes: 25'));
+ assert.ok(block.includes('NATIONAL_PRODUCER: ${{ steps.photo_scope.outputs.national_producer }}'));
+ assert.ok(block.includes('NATIONAL_SUCCESSOR_REQUIRED: ${{ steps.photo_scope.outputs.successor_required }}'));
+ const run=block.slice(block.indexOf('        run: |\n')+'        run: |\n'.length)
+  .split('\n').map(line=>line.slice(10)).join('\n');
+ assert.equal(run.split('node "scripts/catalog-next/$NATIONAL_PRODUCER"').length,2);
+ return run;
+}
+function recordedReplay(run,selected,runtime){
+ const prefix=String.raw`node() {
+ if [[ "$1" == '-p' ]]; then printf '%s\n' "$FIXTURE_RUNTIME"; return; fi
+ printf '%s\n' "$@"
+}
+`;
+ return spawnSync('bash',['-euo','pipefail','-c',prefix+run],{encoding:'utf8',timeout:2000,
+  env:{PATH:process.env.PATH,RUNNER_TEMP:'/tmp/r2-producer-guard',FIXTURE_RUNTIME:runtime,
+   NATIONAL_PRODUCER:selected.national_producer,NATIONAL_SUCCESSOR_REQUIRED:selected.successor_required}});
+}
+function assertSelectedReplay(run,selected,plan){
+ const result=recordedReplay(run,selected,plan.runtimeSha);
+ assert.equal(result.status,0,result.stderr||result.stdout);
+ assert.deepEqual(result.stdout.trim().split('\n'),['scripts/catalog-next/'+selected.national_producer,
+  '--plan','.github/operations/catalog-next/china-code-serving-plan.json',
+  '--runtime-root','/tmp/r2-producer-guard/china-serving-runtime-'+plan.runtimeSha,
+  '--output','/tmp/r2-producer-guard/japan-national-fixture-report.json']);
+}
+
+test('release and source CI replay the computed exact producer for R2, c878 and e0f and refuse unrelated scripts',()=>{
+ const plans=[JSON.parse(read('.github/operations/catalog-next/china-code-serving-plan.json')),
+  lifecycleNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,successorNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN];
+ const expected=['japan-lifecycle-runtime-evidence.mjs','japan-national-successor-runtime-evidence.mjs','japan-national-runtime-evidence.mjs'];
+ for(const filename of ['.github/workflows/catalog-next-china-photo-release.yml','.github/workflows/verify-china-photo-code.yml']){
+  const yaml=read(filename),run=nationalReplay(yaml);
+  for(let i=0;i<plans.length;i++){
+   const selected=selectedProducer(yaml,plans[i]);
+   assert.deepEqual(selected,{national_producer:expected[i],successor_required:i<2?'true':'false'});
+   assertSelectedReplay(run,selected,plans[i]);
+   const mismatch=recordedReplay(run,{...selected,successor_required:i<2?'false':'true'},plans[i].runtimeSha);
+   assert.notEqual(mismatch.status,0);assert.equal(mismatch.stdout,'');
+  }
+  for(const bad of ['', 'unreviewed.mjs','../../unreviewed.mjs','japan-lifecycle-runtime-evidence.mjs --unsafe']){
+   const result=recordedReplay(run,{national_producer:bad,successor_required:'true'},plans[0].runtimeSha);
+   assert.notEqual(result.status,0);assert.equal(result.stdout,'');
+  }
+  // Reproduce the missed defect: selection remains R2 but the command silently
+  // calls the old c878 producer. The guard must reject that exact mismatch.
+  const hardcoded=run.replace('node "scripts/catalog-next/$NATIONAL_PRODUCER"',
+   'node scripts/catalog-next/japan-national-successor-runtime-evidence.mjs');
+  assert.throws(()=>assertSelectedReplay(hardcoded,selectedProducer(yaml,plans[0]),plans[0]));
+ }
 });
