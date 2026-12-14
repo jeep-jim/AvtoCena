@@ -18,12 +18,12 @@ const summary=(total:number,upperBound=true,tag='a')=>({total,upperBound,stale:f
 // Exercise the actual catalog-page function with controlled source/count
 // adapters. No application bootstrap, supplier request or copied reader logic.
 function fixture(tracked?:{scalar:{total:number;observedAt:string};omitId?:boolean}){
- const state={pending:undefined as Promise<void>|undefined,driveSummary:null as any,schedules:0,count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
+ const state={pending:undefined as Promise<void>|undefined,driveSummary:null as any,needsRearm:false,schedules:0,count:null as any,countReads:0,reads:[] as number[],sourceWidths:[] as number[],sourceSorts:[] as (string|undefined)[],scopeComplete:true,revision:'editorial-1',calculationDigest:null as string|null,
   pricingDigest:'price-1',source:async(page:number,_size=24):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{}),...(params.drive?{drive:String(params.drive)}:{})});
  const bindings={
-  createJapanAwdTail,getJapanAwdSummary:()=>state.driveSummary,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
+  createJapanAwdTail,restoreJapanAwdSummary:async()=>state.needsRearm,getJapanAwdSummary:()=>state.driveSummary,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
   scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
    assert.equal(ip,'127.0.0.1');state.schedules++;return state.pending;
   },
@@ -448,4 +448,28 @@ test('AWD + 160 hp + hidden sanctions streams an independent exact total after a
   assert.equal(await refused.pendingDrive??null,null);
   state.driveSummary=saved;
  }
+});
+
+
+test('a cold restored exact summary rearms only its verified first page and never a tail or mismatched LIST',async()=>{
+ const observedAt=new Date(Date.now()-5*60000).toISOString();
+ const {state,readPage}=fixture({scalar:{total:293,observedAt}});
+ const raw=rows(1,293).map((row,i)=>({...row,drive:i%3===0?'awd':'fwd'}));
+ state.source=async(page,width=48)=>{
+  const items=raw.slice((page-1)*width,page*width);
+  return {items,received:items.length,observedAt};
+ };
+ state.driveSummary={total:98,stale:false,upperBound:false,observedAt,
+  driveProof:{sourceTotal:293,coverageHash:'a'.repeat(64)}};
+ state.needsRearm=true;
+ const params={market:'japan',drive:'awd',city:'Новокузнецк'},options={includeCount:false,streamDriveSummary:true};
+ const first=await readPage(params,undefined,options);
+ assert.equal(first.total,98);assert.equal(first.countSummary.observedAt,observedAt);assert.equal(state.schedules,1);
+ // Even if another request still reports an unarmed retained observation,
+ // only a verified first page may supply the ordinary renewal authority.
+ const last=await readPage({...params,page:'5',after:first.japanNavigation.cursors[5]},undefined,options);
+ assert.equal(last.items.length,2);assert.equal(last.total,98);assert.equal(state.schedules,1);
+ state.source=async()=>({items:raw.slice(0,40),received:40,observedAt});
+ const mismatch=await readPage(params,undefined,options);
+ assert.equal(mismatch.total,null);assert.equal(state.schedules,1);assert.equal(state.countReads,0);
 });

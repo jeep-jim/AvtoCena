@@ -84,7 +84,7 @@ function fixture(){
  const snapshot=()=>({editorial:{revision:state.revision,entries:{}},calculationIndex:null});
  const localAwd=createJapanAwdCoverage(()=>state.source);
  const dependencies={
-  getJapanAwdSummary:()=>state.drive,scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
+  restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>state.drive,scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
    assert.equal(ip,'127.0.0.1');state.schedules++;
   },
   normalizeJapanCatalogParams,readAjesScalarCount,

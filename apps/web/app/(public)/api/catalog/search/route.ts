@@ -74,18 +74,24 @@ export async function GET(request: Request) {
       const phases=new Map<string,number>();
       const measure=(stage:string,ms:number)=>{if(Number.isFinite(ms)&&ms>=0)phases.set(stage,(phases.get(stage)||0)+ms);};
       const params=japanCatalogSearchParams(p);
+      // This read policy is transport control, never catalogue membership.
+      delete params.derivedOnly;
       const countOnly=p.get('countOnly')==='1';
       let countUnavailable:ReturnType<typeof unavailableAjesCountResult>=null;
-      const summary=countOnly?await readAjesCountSummary(JSON.stringify(params)).catch(error=>{
+      const summary=countOnly?await readAjesCountSummary(JSON.stringify(params),p.get('derivedOnly')==='1').catch(error=>{
         countUnavailable=unavailableAjesCountResult(error);
         if(!countUnavailable)throw error;
         return null;
       }):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
-      const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
+      const recoverableSelection=params.market==='japan'&&(params.drive==='awd'||!params.drive
+        &&(Boolean(params.powerFrom)||Boolean(params.powerTo)||params.hideSanctioned==='1'));
+      const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,
+        ...(recoverableSelection&&Number(params.page||1)===1&&!params.after?{scheduleDriveSummary:true}:{}),
+        onFailure:value=>{pipelineFailureDiagnostic=value;}});
       const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}
-        :await (params.market==='japan'&&params.drive==='awd'?withAjesPageSettings(readPage):readPage());
+        :await (recoverableSelection?withAjesPageSettings(readPage):readPage());
       projecting=true;
       return NextResponse.json({ok:true,...result,...(countOnly?{requestedQueryHash:ajesRequestedCountQueryHash(params)}:{})},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30','Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
     }catch(e){const failure=ajesErrorResponse(e,pipelineFailureDiagnostic??(projecting?createAjesPipelineFailureDiagnostic('projection',e):undefined));return NextResponse.json(failure.body,{status:failure.status,headers:{'Cache-Control':'no-store'}});}
