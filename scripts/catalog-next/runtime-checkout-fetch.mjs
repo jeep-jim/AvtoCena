@@ -3,6 +3,38 @@ import {setTimeout as sleep} from 'node:timers/promises';
 const origin = 'https://github.com/jeep-jim/AvtoCena.git';
 const prefix = ['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules'];
 const delays = [1000, 3000];
+const diagnosticCategories = new Set(['transport','timeout','missing_revision','denied','storage_full','pack_invalid','unknown']);
+
+// Only public revision identity and fixed classifications leave this module.
+// Never attach Git stdout/stderr, command strings, environment or local paths.
+export function safeRuntimeCheckoutDiagnostic(value) {
+  if (!value || Object.keys(value).sort().join(',') !== 'attempts,category,depth,exitCode,market,runtimeSha,signal,version'
+    || value.version !== 1 || !['uae','korea','europe'].includes(value.market)
+    || !/^[a-f0-9]{40}$/.test(value.runtimeSha ?? '') || value.runtimeSha === '0'.repeat(40)
+    || !Number.isInteger(value.depth) || value.depth < 2 || value.depth > 17
+    || !Number.isInteger(value.attempts) || value.attempts < 1 || value.attempts > 3
+    || !diagnosticCategories.has(value.category)
+    || value.exitCode !== null && (!Number.isInteger(value.exitCode) || value.exitCode < 0 || value.exitCode > 255)
+    || ![null,'SIGTERM','SIGKILL','SIGINT'].includes(value.signal)) return null;
+  return {version:1,market:value.market,runtimeSha:value.runtimeSha,depth:value.depth,attempts:value.attempts,
+    category:value.category,exitCode:value.exitCode,signal:value.signal};
+}
+
+function checkoutFailure(market, args, error, attempts, transport) {
+  const stderr = typeof error?.stderr === 'string' && error.stderr.length <= 65536 ? error.stderr : '';
+  let category = transport ? 'transport' : 'unknown';
+  if (error?.killed === true || error?.code === 'ETIMEDOUT') category = 'timeout';
+  else if (/fatal: (?:remote error: upload-pack: not our ref|couldn't find remote ref) /.test(stderr)) category = 'missing_revision';
+  else if (/fatal: (?:Authentication failed|could not read Username)|The requested URL returned error: (?:401|403)/.test(stderr)) category = 'denied';
+  else if (/No space left on device/.test(stderr)) category = 'storage_full';
+  else if (/fatal: (?:early EOF|invalid index-pack output|pack has bad object)/.test(stderr)) category = 'pack_invalid';
+  const failure = Error(market + (transport ? '_checkout_fetch_transport_exhausted' : '_checkout_fetch_failed'));
+  failure.checkoutDiagnostic = safeRuntimeCheckoutDiagnostic({version:1,market,runtimeSha:args[9],
+    depth:Number(args[7].slice('--depth='.length)),attempts,category,
+    exitCode:Number.isInteger(error?.code) && error.code >= 0 && error.code <= 255 ? error.code : null,
+    signal:['SIGTERM','SIGKILL','SIGINT'].includes(error?.signal) ? error.signal : null});
+  return failure;
+}
 
 function pinnedFetch(file, args, options) {
   return file === '/usr/bin/git' && Array.isArray(args) && args.length === 10 && prefix.every((value, i) => args[i] === value)
@@ -53,8 +85,8 @@ export function runtimeCheckoutExecutor(market, execute, pause = sleep) {
     for (let attempt = 0; ; attempt++) {
       try { return await execute(file, [...command], {...settings, env: {...settings.env}}); }
       catch (error) {
-        if (!transientTransport(error)) throw Error(market + '_checkout_fetch_failed');
-        if (attempt >= delays.length) throw Error(market + '_checkout_fetch_transport_exhausted');
+        if (!transientTransport(error)) throw checkoutFailure(market,command,error,attempt + 1,false);
+        if (attempt >= delays.length) throw checkoutFailure(market,command,error,attempt + 1,true);
         await pause(delays[attempt]);
       }
     }

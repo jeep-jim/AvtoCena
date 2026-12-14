@@ -17,6 +17,7 @@ import {createPrivateUaeGenerationStorage} from './uae-private-storage.mjs';
 import {restorePrivateUaeGeneration} from './uae-private-generation.mjs';
 import {openUaeDataSsh} from './uae-data-ssh.mjs';
 import {runUaeCycleWithReadRecovery} from './uae-cycle-recovery.mjs';
+import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('uae_cycle_' + c); };
@@ -281,5 +282,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else if (mode === '--checkout') { const result = await checkoutUaeRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'uae_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
     else if (mode === '--finalize') await runUaeCycle({finalize:true});
     else await runUaeCycleWithReadRecovery({runCycle:options => runUaeCycle(options),onProgress:log});
-  } catch (error) { log({phase:'uae_cycle_failed',errorCode:safe(error)}); process.exitCode = 1; }
+  } catch (error) {
+    const checkoutDiagnostic = safeRuntimeCheckoutDiagnostic(error?.checkoutDiagnostic);
+    log({phase:'uae_cycle_failed',errorCode:safe(error),...(checkoutDiagnostic ? {checkoutDiagnostic} : {})});
+    process.exitCode = 1;
+  }
 }

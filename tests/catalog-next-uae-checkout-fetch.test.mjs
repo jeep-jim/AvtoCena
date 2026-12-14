@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {runtimeCheckoutExecutor} from '../scripts/catalog-next/runtime-checkout-fetch.mjs';
+import {runtimeCheckoutExecutor,safeRuntimeCheckoutDiagnostic} from '../scripts/catalog-next/runtime-checkout-fetch.mjs';
 
 const git = '/usr/bin/git', origin = 'https://github.com/jeep-jim/AvtoCena.git';
 const args = ['-c','credential.helper=','-c','http.extraheader=','fetch','--no-tags','--no-recurse-submodules',
@@ -108,4 +108,51 @@ test('a permanent failure ends retries immediately and later validation errors r
   await verify(git,args.with(7,'--depth=2'),options);
   await assert.rejects(verify(git,['diff','--quiet','HEAD','--'],options), {message:'checkout_changed'});
   assert.deepEqual(observed,['-c','-c','diff']);
+});
+
+test('failed public checkout exposes its pinned revision and bounded diagnosis without raw command output', async () => {
+  const samples = [
+    ['fatal: remote error: upload-pack: not our ref ' + args[9], 'missing_revision'],
+    ['fatal: Authentication failed for https://secret@github.com', 'denied'],
+    ['fatal: write error: No space left on device /private/path', 'storage_full'],
+    ['fatal: early EOF\nprivate supplier data', 'pack_invalid'],
+    ['unrecognised diagnostic with token=secret', 'unknown'],
+  ];
+  for (const [stderr,category] of samples) {
+    let calls = 0;
+    const run = runtimeCheckoutExecutor('uae',async () => { calls++; throw failure(stderr); },() => assert.fail('no retry'));
+    await assert.rejects(run(git,args,options),error => {
+      assert.equal(error.message,'uae_checkout_fetch_failed');
+      assert.deepEqual(safeRuntimeCheckoutDiagnostic(error.checkoutDiagnostic),{version:1,market:'uae',
+        runtimeSha:args[9],depth:14,attempts:1,category,exitCode:128,signal:null});
+      assert.doesNotMatch(JSON.stringify(error),/secret|private|stdout|stderr|cwd|PATH/);
+      return true;
+    });
+    assert.equal(calls,1);
+  }
+});
+
+test('diagnostic retains terminal attempt and process timeout while malformed projections are discarded', async () => {
+  let count = 0;
+  const run = runtimeCheckoutExecutor('europe',async () => { count++; throw failure(); },async () => {});
+  let diagnostic;
+  await assert.rejects(run(git,args,options),error => {
+    diagnostic = error.checkoutDiagnostic;
+    assert.equal(diagnostic.attempts,3);
+    assert.equal(diagnostic.category,'transport');
+    return true;
+  });
+  assert.equal(count,3);
+  for (const edit of [{stderr:'private'}, {runtimeSha:'main'}, {category:'private diagnostic'},
+    {attempts:4}, {depth:18}, {signal:'private'}, {exitCode:'ETIMEDOUT'}, {market:'china'}])
+    assert.equal(safeRuntimeCheckoutDiagnostic({...diagnostic,...edit}),null);
+  const timeout = runtimeCheckoutExecutor('korea',async () => {
+    throw Object.assign(failure('private stderr'),{killed:true,signal:'SIGTERM',code:null});
+  },() => assert.fail('timeout is not retried'));
+  await assert.rejects(timeout(git,args,options),error => {
+    assert.equal(error.checkoutDiagnostic.category,'timeout');
+    assert.equal(error.checkoutDiagnostic.signal,'SIGTERM');
+    assert.equal(error.checkoutDiagnostic.exitCode,null);
+    return true;
+  });
 });

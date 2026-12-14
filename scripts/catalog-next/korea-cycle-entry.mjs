@@ -16,6 +16,7 @@ import {createPrivateKoreaGenerationStorage} from './korea-private-storage.mjs';
 import {restorePrivateKoreaGeneration} from './korea-private-generation.mjs';
 import {openKoreaDataSsh} from './korea-data-ssh.mjs';
 import {runKoreaCycleWithReadRecovery} from './korea-cycle-recovery.mjs';
+import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 import {isRejectedKoreaBootstrap,replaceRejectedKoreaBootstrap,checkedKoreaBootstrapHost} from './korea-bootstrap-replacement.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
@@ -293,5 +294,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else if (mode === '--checkout') { const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
     else if (mode === '--finalize') await runKoreaCycle({finalize:true});
     else await runKoreaCycleWithReadRecovery({runCycle:options => runKoreaCycle(options),onProgress:log});
-  } catch (error) { log({phase:'korea_cycle_failed',errorCode:safe(error)}); process.exitCode = 1; }
+  } catch (error) {
+    const checkoutDiagnostic = safeRuntimeCheckoutDiagnostic(error?.checkoutDiagnostic);
+    log({phase:'korea_cycle_failed',errorCode:safe(error),...(checkoutDiagnostic ? {checkoutDiagnostic} : {})});
+    process.exitCode = 1;
+  }
 }

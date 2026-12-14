@@ -16,6 +16,7 @@ import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs
 import {restorePrivateEuropeGeneration} from './europe-private-generation.mjs';
 import {openEuropeDataSsh} from './europe-data-ssh.mjs';
 import {europeStageRecovery,runEuropeCycleWithReadRecovery} from './europe-cycle-recovery.mjs';
+import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
 const need = (v,c) => { if (!v) throw Error('europe_cycle_' + c); };
@@ -294,5 +295,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else if (mode === '--checkout') { const result = await checkoutEuropeRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'europe_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
     else if (mode === '--finalize') await runEuropeCycle({finalize:true});
     else await runEuropeCycleWithReadRecovery({runCycle:options => runEuropeCycle(options),onProgress:log});
-  } catch (error) { log({phase:'europe_cycle_failed',errorCode:safe(error)}); process.exitCode = 1; }
+  } catch (error) {
+    const checkoutDiagnostic = safeRuntimeCheckoutDiagnostic(error?.checkoutDiagnostic);
+    log({phase:'europe_cycle_failed',errorCode:safe(error),...(checkoutDiagnostic ? {checkoutDiagnostic} : {})});
+    process.exitCode = 1;
+  }
 }
