@@ -1,7 +1,7 @@
 // Additive successor. Accepted e0f and all older profiles retain their exact source contracts.
 import {createHash} from 'node:crypto';
-const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-japan-stability-v1';
-const JAPAN_SUCCESSOR_TIMING_POLICY='japan-functional-observed-timing-v1';
+export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-japan-stability-v1';
+export const JAPAN_SUCCESSOR_TIMING_POLICY='japan-functional-observed-timing-v1';
 import * as initial from './japan-national-code-scope.mjs';
 import {JAPAN_NATIONAL_EXACT_SOURCE_PROOF,JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_RETAINED_RUNTIME,
   JAPAN_NATIONAL_RELEASE_READY,JAPAN_NATIONAL_RETAINED_IMAGE,JAPAN_NATIONAL_RETAINED_SERVING_PLAN,

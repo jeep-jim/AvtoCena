@@ -4,6 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {managementPreparationPlan,verifyManagementPreparationSource} from '../scripts/catalog-next/management-preparation-runtime.mjs';
 import {fileURLToPath} from 'node:url';
 import * as successor from '../scripts/catalog-next/japan-national-successor-scope.mjs';
 import * as retained from '../scripts/catalog-next/japan-national-code-scope.mjs';
@@ -95,4 +97,19 @@ with patch.object(host,'accepted_predecessor',return_value=({}, {}, b'')),patch.
   {encoding:'utf8',input:JSON.stringify({plan,prior,witness}),timeout:20000});
  assert.equal(result.status,0,result.stderr||result.stdout);
  assert.deepEqual(JSON.parse(result.stdout),{passed:true,targets:5,scopeFiles:7,timing:'japan'});
+});
+
+
+test('each retained market preparation reconstructs the exact Japan successor policy before source verification',async()=>{
+ assert.equal(successor.JAPAN_SUCCESSOR_CODE_SCOPE,plan.codeScope);
+ assert.equal(successor.JAPAN_SUCCESSOR_TIMING_POLICY,plan.acceptancePolicy);
+ for(const filename of ['china-plan.json','europe-serving-plan.json','korea-serving-plan.json','uae-serving-plan.json']){
+  const historical=JSON.parse(readFileSync(new URL('../.github/operations/catalog-next/'+filename,import.meta.url),'utf8'));
+  const candidate=managementPreparationPlan(historical,plan);
+  const enteredSource=new Error('immutable-source-read-boundary');let calls=0;
+  await assert.rejects(verifyManagementPreparationSource({plan:candidate,git:async args=>{
+   calls++;assert.deepEqual(args,['rev-list','--parents','-n','1',plan.runtimeSha]);throw enteredSource;
+  }}),error=>error===enteredSource,filename);
+  assert.equal(calls,1,filename);
+ }
 });

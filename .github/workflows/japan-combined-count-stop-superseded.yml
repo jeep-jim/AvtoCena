@@ -1,0 +1,55 @@
+name: Stop superseded Japan count preflight
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/japan-combined-count-stop-superseded.yml]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Stop only this superseded run while it is still in offline preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          RUN = 49199242317
+          HEAD = '179e8d3e9f6adf232d2fbaf28a6ad3a6d71ed661'
+          JOB = 151352603598
+          WORKFLOW = '.github/workflows/catalog-next-china-photo-release.yml'
+          PHASE = 'Verify exact invocation and all publication contracts before host contact'
+          base = 'https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/' + str(RUN)
+          def checked_preflight(run, jobs):
+              assert run.get('id') == RUN and run.get('head_sha') == HEAD and run.get('path') == WORKFLOW
+              assert run.get('event') == 'push' and run.get('run_attempt') == 1
+              assert run.get('status') == 'in_progress' and run.get('conclusion') is None
+              assert len(jobs) == 1 and jobs[0].get('id') == JOB and jobs[0].get('name') == 'release'
+              steps = jobs[0].get('steps', [])
+              active = [step for step in steps if step.get('status') == 'in_progress']
+              assert len(active) == 1 and active[0].get('name') == PHASE
+              position = active[0]['number']
+              assert all(step.get('status') == 'pending' for step in steps if step['number'] > position)
+              return True
+          def request(url, method='GET'):
+              assert url in (base, base + '/jobs', base + '/cancel')
+              req = urllib.request.Request(url, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  body = response.read(2 * 1024 * 1024 + 1)
+                  assert len(body) <= 2 * 1024 * 1024
+                  return json.loads(body) if body else {'status': response.status}
+          current = request(base)
+          assert current.get('id') == RUN and current.get('head_sha') == HEAD and current.get('path') == WORKFLOW
+          if current.get('status') == 'completed':
+              print(json.dumps({'run': RUN, 'cancelledByThisRun': False, 'terminal': current.get('conclusion')}))
+          else:
+              assert checked_preflight(current, request(base + '/jobs')['jobs'])
+              result = request(base + '/cancel', 'POST')
+              print(json.dumps({'run': RUN, 'cancelRequested': result.get('status') == 202, 'hostContacted': False}))
+          PY
