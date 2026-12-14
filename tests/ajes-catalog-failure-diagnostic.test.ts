@@ -60,7 +60,7 @@ function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
   applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
-  getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
+  restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
   normalizeJapanCatalogParams,ajesRequestedCountQueryHash,ajesQuery,ajesClient:{localAwd},
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
   ajesResultFilter,

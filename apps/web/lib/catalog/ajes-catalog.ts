@@ -1,6 +1,6 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
 import {createJapanAwdTail} from './japan-awd-tail';
-import {getJapanAwdSummary,scheduleJapanAwdSummary,type AjesDriveSummary} from './japan-awd-summary';
+import {getJapanAwdSummary,restoreJapanAwdSummary,scheduleJapanAwdSummary,type AjesDriveSummary} from './japan-awd-summary';
 import {readAjesScalarCount} from './ajes-count-unavailable';
 import {normalizeJapanCatalogParams} from './catalog-filter-query';
 import {assertAjesJapanMarket,assertAjesJapanTable} from './ajes-access-policy';
@@ -83,6 +83,10 @@ export const readAjesCountSummary=cache(async(key='{}'):Promise<AjesAvailableCou
   // A count-only read can use the result of a real page visit. Additional
   // selectors must have their own proof, even when 4WD is still selected.
   const broad=requested.drive==='awd'&&Object.keys(requested).every(key=>['market','city','drive'].includes(key));
+  if(requested.drive==='awd'||snapshot.calculationIndex?.digest){
+   await restoreJapanAwdSummary(params,epoch,snapshot);
+   await assertCollectionEnabled('ajes_japan_feed');
+  }
   const drive=requested.drive==='awd'||snapshot.calculationIndex?.digest?getJapanAwdSummary(params,epoch):null;
   if(drive&&(broad||drive.driveProof?.complete===true&&drive.driveProof.evidenceEpoch===epoch
     &&drive.driveProof.requestedQueryHash===requestHash)){
@@ -193,7 +197,7 @@ export async function readAjesResolvedPublic(params:Record<string,unknown>,optio
  if(directoryUnavailable&&!result.items.length)throw Object.assign(new AjesUnavailable('directory_unavailable'),result.sourceReceipt?{sourceReceipt:result.sourceReceipt}:{});
  return {...result,...(directoryUnavailable?{partial:true}:{})};
 }
-export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;streamDriveSummary?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
+export async function readAjesCatalogPage(params:Record<string,unknown>,measure?:(stage:string,ms:number)=>void,options:{includeCount?:boolean;shareDriveWindow?:boolean;streamDriveSummary?:boolean;scheduleDriveSummary?:boolean;onFailure?:(diagnostic:AjesPipelineFailureDiagnostic)=>unknown}={}){
  let pipelineStage:AjesPipelineStage='query_resolution';
  try{
  assertAjesJapanMarket(params.market);
@@ -295,8 +299,14 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   return proof?.complete===true&&proof.evidenceEpoch===evidenceEpoch
     &&proof.requestedQueryHash===ajesRequestedCountQueryHash(params)?result:null;
  };
+ const restoredNeedsRenewal=(broadAwd||scopedCount)
+  ?await restoreJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,resolvedQuery):false;
  const driveSummary=selectionSummary();
  const streamDrive=(broadAwd||scopedCount)&&options.streamDriveSummary===true&&options.includeCount===false;
+ // A normal first-page API LIST can rearm the same verified observation after
+ // a restart. It does not opt into the SSR promise or change continuation IO.
+ const scheduleDrive=(broadAwd||scopedCount)&&options.scheduleDriveSummary===true&&options.includeCount===false
+  &&params.market==='japan'&&query.drive==='awd'&&(query.page||1)===1&&!params.after;
  const rawIds=new Set<string>(),acceptedIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
  let sourceMatches=true;
  let localAwd:AjesExactCountSummary|null=null;
@@ -350,7 +360,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   measure?.('pricing',performance.now()-pricingStarted);
   const admitted=priced.filter(v=>v&&filter.matches(v));
   localAwd=null;localNavigation=undefined;
-  if(driveSummary||streamDrive){
+  if(driveSummary||streamDrive||scheduleDrive){
    // Check the raw width against this exact population, including the
    // short final window. One changed window invalidates the summary here.
    const receipt=received.sourceReceipt;
@@ -540,15 +550,18 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   return matchesList(summary,links)?{summary:publicDrive(summary),navigation:links}:null;
  };
  let pendingDrive:ReturnType<typeof onReady>|undefined;
- // Refresh on real demand during the last fifteen minutes, never from
- // countOnly or a timer. Keep the current page and cursors available.
- const renew=confirmed&&(query.page||1)===1&&!params.after&&Date.now()-Date.parse(confirmed.observedAt)>=15*60_000;
- if((broadAwd||scopedCount&&streamDrive&&sourceMatches&&versions.length>0)
+ // A verified ordinary LIST may rearm a restored observation using this
+ // visitor and the original source date. Young hits do not call the source.
+ const renew=confirmed&&(query.page||1)===1&&!params.after
+  &&(restoredNeedsRenewal||Date.now()-Date.parse(confirmed.observedAt)>=15*60_000);
+ const scheduleVerified=scheduleDrive&&sourceMatches&&versions.length===page.reads&&versions.length>0
+  &&versions.every(valid=>valid())&&observationAge>=0&&observationAge<30*60_000;
+ if((broadAwd||scopedCount&&(streamDrive||scheduleVerified)&&sourceMatches&&versions.length>0)
    &&options.includeCount===false&&(!driveSummary||renew)&&!local&&!singleObservation&&observedPage){
   const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'',resolvedQuery);
   if(!driveSummary&&streamDrive&&sourceMatches&&versions.length){
    pendingDrive=Promise.resolve(scheduled).then(onReady).catch(()=>null);
-  }
+  }else void Promise.resolve(scheduled).catch(()=>{});
  }
  // Count scope and transport completeness are separate facts. A completed
  // filtered source request is not an outage merely because enrichment can

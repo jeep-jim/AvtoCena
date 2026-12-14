@@ -83,7 +83,9 @@ export async function GET(request: Request) {
       }):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
-      const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,onFailure:value=>{pipelineFailureDiagnostic=value;}});
+      const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,
+        ...(params.market==='japan'&&params.drive==='awd'&&Number(params.page||1)===1&&!params.after?{scheduleDriveSummary:true}:{}),
+        onFailure:value=>{pipelineFailureDiagnostic=value;}});
       const result=countOnly?countUnavailable??{total:exactAjesCount(summary)??null,countSummary:summary,countIncomplete:exactAjesCount(summary)===undefined,items:[]}
         :await (params.market==='japan'&&params.drive==='awd'?withAjesPageSettings(readPage):readPage());
       projecting=true;
