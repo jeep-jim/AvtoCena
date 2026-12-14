@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "kind": "japan-combined-count-m5-result-v1",
+  "runId": 49217714903,
+  "jobId": 151467290158,
+  "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
+  "markerSha": "822e0e363d44095732f688a6763b15ae40ff01d0",
+  "url": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217714903",
+  "publication": {
+    "completed": false,
+    "published": false,
+    "status": "rolled_back",
+    "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+    "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+    "recovered": true,
+    "errorCode": "china_daily_release_japan_successor_live_binding",
+    "finishedAt": "2026-12-14T09:04:54.999Z",
+    "leaseReleased": true,
+    "generationWrites": 0,
+    "encyclopediaWrites": 0,
+    "otherMarketWrites": 0,
+    "deletions": 0
+  },
+  "liveDrive": {
+    "passed": false,
+    "checkedAt": "2026-12-14T09:03:16.463Z",
+    "elapsedMs": 466637,
+    "failureDiagnostic": {
+      "phase": "national_delivery",
+      "viewport": 1280,
+      "errorCode": "japan_drive_live_operation_failed"
+    },
+    "nationalDelivery": {
+      "polls": 9,
+      "pending": 8,
+      "transientFailures": 1,
+      "heldMs": 136628,
+      "ready": false,
+      "statusReads": [
+        {
+          "ms": 614,
+          "status": 202
+        },
+        {
+          "ms": 323,
+          "status": 202
+        },
+        {
+          "ms": 295,
+          "status": 202
+        },
+        {
+          "ms": 506,
+          "status": 202
+        },
+        {
+          "ms": 438,
+          "status": 202
+        },
+        {
+          "ms": 196,
+          "status": 202
+        },
+        {
+          "ms": 120566,
+          "status": 504
+        },
+        {
+          "ms": 25164,
+          "status": 202
+        },
+        {
+          "ms": 80097,
+          "status": 202
+        }
+      ],
+      "warmListMs": 11348,
+      "warmExact": false,
+      "stage": "pending",
+      "httpStatus": 202,
+      "lastPollMs": 135938
+    },
+    "interactionTimings": [
+      {
+        "label": "initial",
+        "method": "goto-to-linked-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 3055.1,
+        "rows": 24
+      },
+      {
+        "label": "awd",
+        "method": "filter-click-to-correct-visible-cards",
+        "width": 1280,
+        "url": "https://avtocena.com/cars/japan?drive=awd&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA",
+        "elapsedMs": 1907.9,
+        "rows": 24,
+        "idsSha256": "fbda092b14516d632a42415774acf63f955654c86ad8ef5a83bae13ee7fc2eba"
+      }
+    ],
+    "combinedScenarioReached": false
+  },
+  "sharedLinksLivePassed": true,
+  "countIconEvidence": "offline-fixture-only",
+  "artifacts": [
+    {
+      "id": 16733636884,
+      "kind": "aggregate",
+      "zipSha256": "5ab30240bf5dd01b482c72e3a9a2183cad1672d87573515f4e46e8c3f304d7e1"
+    },
+    {
+      "id": 16732734966,
+      "kind": "drive",
+      "zipSha256": "3a09c55d153960249eef3d656b14142e61f617f9fd3550ae8e1ecb37834059bd"
+    },
+    {
+      "id": 16733517187,
+      "kind": "count-fixtures",
+      "zipSha256": "0ad65704ba5eb62f65132e67970937dcdb98cec26ed23adb0f959212fcec1799"
+    },
+    {
+      "id": 16734085071,
+      "kind": "shared-links",
+      "zipSha256": "04ced232096c12d7b893b5401d0e8fbb1b6c68943187567f64d569ac50fb9247"
+    }
+  ],
+  "resourceObservation": {
+    "firstAttempt": {
+      "runId": 49249022383,
+      "status": "failed-before-host",
+      "samples": 0,
+      "reason": "offline-test-used-current-checkout-instead-of-temporary-fixture"
+    },
+    "runId": 49249744416,
+    "jobId": 151516515662,
+    "artifactId": 16732714635,
+    "zipSha256": "8ef5dd297b4d51573e7f5e0d2096f6410b9af0929806cd3b9a09e5b2c9f75312",
+    "summary": {
+      "version": 1,
+      "kind": "japan-m5-active-status-window-summary-v1",
+      "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
+      "streamState": "complete",
+      "transportState": "closed",
+      "frames": 9,
+      "samples": 7,
+      "healthFrames": 1,
+      "acceptedBytes": 11139,
+      "streamSha256": "38cff9c1e519729ca46e5553b8980589ad7be578b868b422f2f4a774c762656e",
+      "targetState": "bound",
+      "endReason": "identity_changed",
+      "healthAttempts": 1,
+      "sourceSha": "66f23521d1104ade87dbd000a3087b943ae76776",
+      "approvedSourceSha": "5151072d95958d3486364a94239365afabb7f4d5",
+      "probeSha256": "63df0f918190edc869ce5c29527ebba8f3ba205461b09daa2f710cb710fab468"
+    },
+    "startAt": "2026-12-14T09:01:30.373Z",
+    "lastSampleAt": "2026-12-14T09:03:00.374Z",
+    "endAt": "2026-12-14T09:03:20.374Z",
+    "monotonicSampleSpanMs": 90000,
+    "cpuUsageDeltaUsec": 11343627,
+    "meanOneCoreCpuPercent": 12.60403,
+    "ioSomePressureDeltaUsec": 75834468,
+    "ioAvg10Percent": {
+      "min": 61.87,
+      "max": 86.6
+    },
+    "memoryPressureObserved": false,
+    "oomEventsObserved": 0,
+    "processLeaderStatesEachSample": {
+      "D": 1,
+      "S": 1
+    },
+    "sumProcessThreadCountEachSample": 46,
+    "health": {
+      "state": "timeout",
+      "elapsedMs": 2002
+    },
+    "causeEstablished": false,
+    "limitations": [
+      "process leaders, not individual thread state; executable identity was not exported",
+      "no blocked syscall/file/request identified",
+      "this M5 window does not establish conditions of historical M4",
+      "identity_changed alone does not prove rollback; publisher receipt independently does"
+    ]
+  },
+  "afterRollbackHealth": {
+    "observedAtApproximate": "2026-12-14T09:05:00Z",
+    "method": "live-browser-reload",
+    "url": "https://avtocena.com/api/health",
+    "ok": true,
+    "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
+  },
+  "next": "Prepare a bounded mandatory private-candidate count verification before switch, preserving the existing post-switch acceptance and all rollback/authority checks; no next installation started"
+}

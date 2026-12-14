@@ -1,8 +1,8 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "installation-running-not-installed",
-  "checkedAt": "2026-12-14T07:24:00Z",
+  "status": "m5-rolled-back-not-installed",
+  "checkedAt": "2026-12-14T09:05:00Z",
   "checkedAtPrecision": "minute",
   "query": {
     "market": "japan",
@@ -48,7 +48,7 @@
     "Bind public exact count to the full filter selection",
     "Retain completed delivery tickets within original evidence lifetime"
   ],
-  "next": "Observe the running M5 installation through its normal lease/CAS/reconciliation gates, then record its actual release outcome, exact combined-filter count, both viewports, continuation and final live health",
+  "next": "Prepare a bounded mandatory private-candidate count verification before switch, preserving the existing post-switch acceptance and all rollback/authority checks; no next installation started",
   "installed": false,
   "storefrontVerified": false,
   "preflightRepair": {
@@ -138,7 +138,7 @@
       "controllerSha": "78c3604cd90bf4120a1e3abc3fc99a67448c396e",
       "markerSha": "822e0e363d44095732f688a6763b15ae40ff01d0",
       "runtimeSha": "c8781a790678f8fe0483fb57acf5b34833fcc793",
-      "status": "in_progress",
+      "status": "rolled_back",
       "jobId": 151467290158,
       "jobUrl": "https://github.com/jeep-jim/AvtoCena/actions/runs/49217714903/job/151467290158",
       "jobStartedAtApproximate": "2026-12-14T07:24:00Z",
@@ -154,7 +154,23 @@
         "cancellationReport": "2026-12-14-japan-queue-cancellation.json",
         "dailyJobCompletedAt": "2026-12-14T07:24:13Z",
         "dailyStepCompletedAt": "2026-12-14T07:24:08Z"
-      }
+      },
+      "completed": false,
+      "published": false,
+      "retainedRuntime": "e0f2adac391f7ef09c0fb468a051154cfaf75671",
+      "recovered": true,
+      "errorCode": "china_daily_release_japan_successor_live_binding",
+      "finishedAt": "2026-12-14T09:04:54.999Z",
+      "leaseReleased": true,
+      "generationWrites": 0,
+      "encyclopediaWrites": 0,
+      "otherMarketWrites": 0,
+      "deletions": 0,
+      "jobConclusion": "failure",
+      "resultReport": "2026-12-14-japan-m5-result.json",
+      "aggregateArtifactId": 16733636884,
+      "driveArtifactId": 16732734966,
+      "combinedScenarioReached": false
     }
   ],
   "controllerChecks": {
@@ -194,10 +210,10 @@
     }
   ],
   "currentHealth": {
-    "observedAtApproximate": "2026-12-14T06:07:00Z",
-    "source": "https://avtocena.com/api/health",
-    "method": "live browser",
-    "httpStatus": 200,
+    "observedAtApproximate": "2026-12-14T09:05:00Z",
+    "method": "live-browser-reload",
+    "url": "https://avtocena.com/api/health",
+    "ok": true,
     "releaseSha": "e0f2adac391f7ef09c0fb468a051154cfaf75671"
   },
   "incidentObservation": {
@@ -246,5 +262,6 @@
     "leaseWasHeldAtObservation": true,
     "leaseExpiresAtObserved": "2026-12-14T07:38:13.623Z",
     "currentLeaseStatusClaimed": false
-  }
+  },
+  "activeResourceObservationReport": "2026-12-14-japan-m5-result.json"
 }
