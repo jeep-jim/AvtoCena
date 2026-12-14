@@ -103,7 +103,9 @@ test('all drive observer card and persistence boundaries receive the runtime-sel
  const source=await fs.readFile(new URL('../scripts/catalog-next/japan-drive-live.mjs',import.meta.url),'utf8');
  const calls=source.split('\n').filter(line=>/checkedJapanSharedLinksCardHref\(|waitForJapanSharedLinksCityAdoption\(/.test(line));
  const cards=calls.filter(line=>line.includes('checkedJapanSharedLinksCardHref('));
- assert.equal(cards.filter(line=>!line.includes('national_tail_identity')).length,3);
+ // Three original card boundaries plus the combined-filter initial and
+ // continuation lists must all receive the same explicit owner city.
+ assert.equal(cards.filter(line=>!line.includes('national_tail_identity')).length,5);
  assert.equal(cards.filter(line=>line.includes('national_tail_identity')).length,1);
  assert.equal(calls.filter(line=>line.includes('waitForJapanSharedLinksCityAdoption(')).length,2);
  for(const line of calls)assert.match(line,/expectedCity:CITY/,line);

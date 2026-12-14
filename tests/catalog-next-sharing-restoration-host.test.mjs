@@ -13,6 +13,7 @@ import {japanChassisFixtureCompatibilityPlan,japanChassisFixtureCompatibilityFix
 import {JAPAN_CHASSIS_SOURCE_RECOVERY_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-chassis-source-recovery-code-scope.mjs';
 import {japanChassisSourceRecoveryPlan,japanChassisSourceRecoveryFixtureProof}
   from './helpers/japan-chassis-source-recovery-fixture.mjs';
+import * as successorNational from '../scripts/catalog-next/japan-national-successor-scope.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
@@ -52,6 +53,7 @@ function serializedInitPlan(servingPlan,report){
     previous:{etag:'"synthetic-previous"',sha256:'6'.repeat(64)},
     codePreflight:{generationFiles:[],previousPlanSha256:'7'.repeat(64),previousOracleSha256:report.oracleSha256},
     packed:[],codeUpdate:true,codeImageStorageProof:{},japanCountAcceptance,
+    successor:servingPlan.runtimeSha===successorNational.JAPAN_NATIONAL_RUNTIME,
     observedJapanTiming:true,JAPAN_OBSERVED_TIMING_POLICY,korea:false,uae:false,europe:false,green:false,georgia:false,
     observedTiming:true,timingPolicy:JAPAN_OBSERVED_TIMING_POLICY};
   const plan=JSON.parse(runInNewContext(source.slice(start,end)+'\nJSON.stringify(plan);',context,{timeout:1000}));

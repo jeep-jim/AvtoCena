@@ -1,7 +1,7 @@
 {
   "version": 1,
   "task": "japan-combined-filter-exact-count",
-  "status": "native-tested-live-diagnostic-passed-not-installed",
+  "status": "native-tested-live-diagnostic-passed-controller-preflight-repaired-not-installed",
   "checkedAt": "2026-12-14T02:22:21.411Z",
   "query": {
     "market": "japan",
@@ -49,5 +49,42 @@
   ],
   "next": "Publish exact native successor through the existing guarded release and require combined-filter browser count before acceptance",
   "installed": false,
-  "storefrontVerified": false
+  "storefrontVerified": false,
+  "preflightRepair": {
+    "firstControllerCommit": "be952561805a53fb6d02a63933ccdac3bfda0137",
+    "fullCiRunId": 49199230461,
+    "tests": 8933,
+    "passed": 8832,
+    "failed": 47,
+    "historicalSkipped": 54,
+    "fixedFailureGroups": [
+      "Exact reversible projection of successor additions to retained publisher",
+      "VM harness context for real successor namespace and serialized init",
+      "Workflow predicates and safe failure-hook environment",
+      "Existing city boundaries and unchanged sharing-block extraction"
+    ],
+    "focusedResults": {
+      "workflow": 143,
+      "vmHarness": 34,
+      "cityAndSharing": 91,
+      "projectionCore": 19,
+      "projectionNegative": 15,
+      "formerlyFailingProjectionCases": 9
+    },
+    "productionInstalled": false
+  },
+  "publicationAttempts": [
+    {
+      "runId": 49199242317,
+      "status": "cancelled-before-host-contact"
+    },
+    {
+      "runId": 49200052867,
+      "status": "cancelled-before-host-contact"
+    },
+    {
+      "runId": 49200957995,
+      "status": "superseded-at-offline-preflight"
+    }
+  ]
 }

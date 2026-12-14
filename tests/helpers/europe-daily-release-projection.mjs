@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {projectJapanSuccessorDailyRelease} from './japan-successor-daily-release-projection.mjs';
 
 // Reverse only the three reviewed preparation-transition hunks before the
 // unchanged historical installer projections. Every original digest stays fixed.
@@ -38,7 +39,7 @@ const producerChanges=Object.freeze([
   }
 ].map(Object.freeze));
 export function projectAcceptedChinaProducer(value){
- let source=Buffer.isBuffer(value)?value.toString('utf8'):String(value);
+ let source=projectJapanSuccessorDailyRelease(value);
  if(!source.includes('japanNationalCodeProducerPassed'))return source;
  for(const {before,after} of producerChanges){
   assert.equal(source.split(after).length,2,'reviewed code-only producer change must match exactly');

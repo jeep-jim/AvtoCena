@@ -154,7 +154,8 @@ test('release failure hook selects page-three-first capture only for stability a
  const hook=workflow.split('      - name: Preserve bounded saved Japan failure metadata after an unsuccessful publication\n')[1]?.split('\n      - name: ')[0];
  assert(hook);assert(hook.includes('if: failure()'));
  assert(hook.includes('CATALOG_CODE_SCOPE: ${{ steps.photo_scope.outputs.scope }}'));
- assert(hook.includes('if [[ "$CATALOG_CODE_SCOPE" == \'catalog-japan-stability-v1\' ]]; then'));
+ assert(hook.includes('JAPAN_SUCCESSOR_REQUIRED: ${{ steps.photo_scope.outputs.successor_required }}'));
+ assert(hook.includes('if [[ "$CATALOG_CODE_SCOPE" == \'catalog-japan-stability-v1\' && "$JAPAN_SUCCESSOR_REQUIRED" != \'true\' ]]; then'));
  assert(hook.includes('--run-stability > catalog-next-japan-source-failure-report.json\n          else\n'));
  assert(hook.includes('--run > catalog-next-japan-source-failure-report.json\n          fi'));
  const commands=hook.split('        run: |\n')[1];

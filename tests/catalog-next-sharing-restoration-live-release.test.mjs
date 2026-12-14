@@ -39,7 +39,7 @@ const source = readFileSync(new URL('../scripts/catalog-next/daily-release.mjs',
 // Execute the actual publication block with offline capabilities, rather than a
 // second implementation of its runner selection, binding or acceptance logic.
 const startText = '          if (codeUpdate && (isJapanMiniRelatedCountProfile(servingPlan) || isSelectionSocialPreviewProfile(servingPlan))) {';
-const endText = '          if (codeUpdate && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)';
+const endText = '          if (codeUpdate && !successor && JAPAN_BROWSER_CODE_SCOPES.has(plan.codeScope) && !isJapanMiniRelatedCountProfile(servingPlan)';
 const start = source.indexOf(startText), end = source.indexOf(endText, start);
 assert(start > 0 && end > start && source.indexOf(startText, start + 1) === -1);
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;

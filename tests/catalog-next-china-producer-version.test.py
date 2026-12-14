@@ -15,17 +15,20 @@ HISTORICAL = '64c6338e0db23c8999096bceefbf113c0136fe15'
 IDENTITY = host.CATALOG_IDENTITY_RUNTIME
 INITIAL = host.JAPAN_NATIONAL_INITIAL_RUNTIME
 NATIONAL = host.JAPAN_NATIONAL_RUNTIME
+SUCCESSOR = host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME
 # Reproduce in detached checkouts with node scripts/catalog-calculation-version.mjs
 VERSIONS = {
     HISTORICAL: 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     IDENTITY: '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
     INITIAL: '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
     NATIONAL: '612e00c4d649f26813d23116886f294213192a4f919977a73d496a17a799745c',
+    SUCCESSOR: '60f9350b6577c9a92bee52ef590cc9922853e8190e360a8d7db509a6ef465063',
 }
 
 
 def fixture(old=HISTORICAL, new=NATIONAL):
-    proof = {NATIONAL: host.JAPAN_NATIONAL_EXACT_SOURCE_PROOF, INITIAL: host.JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF,
+    proof = {SUCCESSOR: host.JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF,
+             NATIONAL: host.JAPAN_NATIONAL_EXACT_SOURCE_PROOF, INITIAL: host.JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF,
              IDENTITY: host.CATALOG_IDENTITY_EXACT_SOURCE_PROOF}[new]
     previous = {'runtimeSha': new, 'imageId': 'sha256:' + '4' * 64,
                 'pricingRuntimeSha': old, 'generationId': 'gen_china_1001_1'}
@@ -48,7 +51,8 @@ class ChinaProducerTests(unittest.TestCase):
     def test_verified_adoption_only_changes_candidate_producer_and_build(self):
         self.assertEqual(host.CHINA_PRODUCER_VERSIONS, VERSIONS)
         for old, new in ((HISTORICAL, IDENTITY), (HISTORICAL, INITIAL), (IDENTITY, INITIAL),
-                         (HISTORICAL, NATIONAL), (IDENTITY, NATIONAL), (INITIAL, NATIONAL)):
+                         (HISTORICAL, NATIONAL), (IDENTITY, NATIONAL), (INITIAL, NATIONAL),
+                         (HISTORICAL, SUCCESSOR), (IDENTITY, SUCCESSOR), (INITIAL, SUCCESSOR), (NATIONAL, SUCCESSOR)):
             with self.subTest(old=old, new=new):
                 args = fixture(old, new)
                 before = copy.deepcopy(args)
@@ -59,7 +63,7 @@ class ChinaProducerTests(unittest.TestCase):
                     'AVTOCENA_BUILD_CALCULATION_VERSION': VERSIONS[new]})
 
     def test_subsequent_daily_keeps_strict_equality(self):
-        for new in (IDENTITY, INITIAL, NATIONAL):
+        for new in (IDENTITY, INITIAL, NATIONAL, SUCCESSOR):
             args = fixture(new, new)
             self.assertEqual(host.china_generation_environment(*args), args[-1])
             for index, field in ((2, 'calculationVersion'), (3, 'calculationVersion'), (4, 'AVTOCENA_BUILD_CALCULATION_VERSION')):
@@ -68,35 +72,40 @@ class ChinaProducerTests(unittest.TestCase):
                 with self.assertRaisesRegex(host.ReleaseError, 'data_only_calculation_version'):
                     host.china_generation_environment(*broken)
 
-    def test_code_only_successor_preserves_mounted_producer_and_original_image_comparison(self):
-        image = json.loads((Path(__file__).resolve().parents[1] /
-                            '.github/operations/catalog-next/china-code-serving-plan.json').read_text())
-        self.assertEqual(image['retainedRuntime'], INITIAL)
-        self.assertEqual(image['runtimeSha'], NATIONAL)
-        self.assertEqual(image['pricingRuntimeSha'], HISTORICAL)
-        for producer in (HISTORICAL, IDENTITY, INITIAL):
-            with self.subTest(producer=producer):
-                _, previous, mounted, _, env = fixture(producer, INITIAL)
-                previous['imageId'] = host.JAPAN_NATIONAL_RETAINED_IMAGE
-                mounted['queryIndex']['binding']['encyclopediaSha256'] = (
-                    '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c')
-                plan = {**image, 'mode': 'code-update', 'generationId': previous['generationId'],
-                        'pricingRuntimeSha': producer}
-                self.assertTrue(host.china_code_image_pricing_matches(plan, image, previous))
-                self.assertEqual(host.china_generation_environment(plan, previous, mounted, mounted, env), env)
-                for change in ({'runtimeSha': IDENTITY}, {'imageId': host.JAPAN_NATIONAL_INITIAL_RETAINED_IMAGE},
-                               {'pricingRuntimeSha': NATIONAL}):
-                    bad = {**previous, **change}
-                    self.assertFalse(host.china_code_image_pricing_matches(plan, image, bad))
-                    with self.assertRaises(host.ReleaseError):
-                        host.china_generation_environment(plan, bad, mounted, mounted, env)
-                for change in ({'runtimeTree': 'f' * 40}, {'pricingRuntimeSha': NATIONAL}, {'runtimeFiles': []}):
-                    self.assertFalse(host.china_code_image_pricing_matches(plan, {**image, **change}, previous))
-                for key in ('calculationVersion', 'encyclopediaSha256', 'pricingReceiptSha256'):
-                    forged = copy.deepcopy(mounted)
-                    forged['queryIndex']['binding'][key] = 'e' * 64
-                    with self.assertRaises(host.ReleaseError):
-                        host.china_generation_environment(plan, previous, forged, forged, env)
+    def test_code_only_successors_preserve_mounted_producer_and_original_image_comparison(self):
+        current = json.loads((Path(__file__).resolve().parents[1] /
+                              '.github/operations/catalog-next/china-code-serving-plan.json').read_text())
+        historical = copy.deepcopy(host.JAPAN_NATIONAL_SUCCESSOR_RETAINED_SERVING_PLAN)
+        for image, parent, runtime, accepted_image, producers in (
+                (historical, INITIAL, NATIONAL, host.JAPAN_NATIONAL_RETAINED_IMAGE, (HISTORICAL, IDENTITY, INITIAL)),
+                (current, NATIONAL, SUCCESSOR, host.JAPAN_NATIONAL_SUCCESSOR_RETAINED_IMAGE,
+                 (HISTORICAL, IDENTITY, INITIAL, NATIONAL))):
+            self.assertEqual(image['retainedRuntime'], parent)
+            self.assertEqual(image['runtimeSha'], runtime)
+            self.assertEqual(image['pricingRuntimeSha'], HISTORICAL)
+            for producer in producers:
+                with self.subTest(runtime=runtime, producer=producer):
+                    _, previous, mounted, _, env = fixture(producer, parent)
+                    previous['imageId'] = accepted_image
+                    mounted['queryIndex']['binding']['encyclopediaSha256'] = (
+                        '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c')
+                    plan = {**image, 'mode': 'code-update', 'generationId': previous['generationId'],
+                            'pricingRuntimeSha': producer}
+                    self.assertTrue(host.china_code_image_pricing_matches(plan, image, previous))
+                    self.assertEqual(host.china_generation_environment(plan, previous, mounted, mounted, env), env)
+                    for change in ({'runtimeSha': IDENTITY}, {'imageId': host.JAPAN_NATIONAL_INITIAL_RETAINED_IMAGE},
+                                   {'pricingRuntimeSha': runtime}):
+                        bad = {**previous, **change}
+                        self.assertFalse(host.china_code_image_pricing_matches(plan, image, bad))
+                        with self.assertRaises(host.ReleaseError):
+                            host.china_generation_environment(plan, bad, mounted, mounted, env)
+                    for change in ({'runtimeTree': 'f' * 40}, {'pricingRuntimeSha': runtime}, {'runtimeFiles': []}):
+                        self.assertFalse(host.china_code_image_pricing_matches(plan, {**image, **change}, previous))
+                    for key in ('calculationVersion', 'encyclopediaSha256', 'pricingReceiptSha256'):
+                        forged = copy.deepcopy(mounted)
+                        forged['queryIndex']['binding'][key] = 'e' * 64
+                        with self.assertRaises(host.ReleaseError):
+                            host.china_generation_environment(plan, previous, forged, forged, env)
 
     def test_initial_accepted_receipt_remains_valid_only_for_its_own_parent(self):
         accepted = host.JAPAN_NATIONAL_PARENT_ACCEPTANCE
@@ -153,6 +162,9 @@ class ChinaProducerTests(unittest.TestCase):
         with patch.object(host, 'japan_national_release_binding_ready', lambda: False):
             with self.assertRaises(host.ReleaseError):
                 host.china_generation_environment(*fixture())
+        with patch.object(host, 'japan_national_successor_release_binding_ready', lambda: False):
+            with self.assertRaises(host.ReleaseError):
+                host.china_generation_environment(*fixture(NATIONAL, SUCCESSOR))
         for index in (2, 3):
             for key, value in (('market', 'uae'), ('generationId', 'gen_china_999_1'),
                                ('encyclopediaSha256', '7' * 64), ('pricingReceiptSha256', '4' * 64),

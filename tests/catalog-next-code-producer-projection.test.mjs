@@ -1,9 +1,10 @@
+import {projectJapanSuccessorDailyRelease} from './helpers/japan-successor-daily-release-projection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {projectAcceptedChinaProducer} from './helpers/europe-daily-release-projection.mjs';
-const source=readFileSync(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8');
+const source=projectJapanSuccessorDailyRelease(readFileSync(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8'));
 const sha=v=>createHash('sha256').update(v).digest('hex');
 
 test('the producer compatibility bridge projects onto the exact previously reviewed daily installer',()=>{

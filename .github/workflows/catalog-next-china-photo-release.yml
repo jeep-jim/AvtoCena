@@ -358,7 +358,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved EUROPE catalog and detail with controlled real components
-        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -427,7 +427,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/catalog-brand-model-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify EUROPE live navigation request budgets with real browser
-        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -465,10 +465,10 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/korea-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify the Japan legacy redirect with real Chromium before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: JAPAN_LEGACY_REDIRECT_REPORT="$RUNNER_TEMP/japan-legacy-redirect-browser-report.json" node tests/browser/japan-legacy-redirect.mjs
       - name: Verify hydrated Japan model controls on the exact runtime before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           MODEL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -520,7 +520,7 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$LAYOUT_SHA"
           CATALOG_SHORT_LAYOUT_REPORT="$RUNNER_TEMP/catalog-short-results-layout-report.json" node tests/browser/catalog-short-results-layout.mjs
       - name: Verify bounded Japan directory retries on the exact runtime before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           DIRECTORY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -619,7 +619,7 @@ jobs:
           checkedJapanSanctionsUiFixture(JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha + '/artifacts/japan-sanctions-guide/results.json')));
           JS
       - name: Verify Japan supplier-only brand and model controls on the exact candidate
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           STABILITY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -852,10 +852,11 @@ jobs:
         if: failure() && steps.photo_scope.outputs.japan_mini_related_count_required == 'false' && steps.photo_scope.outputs.selection_social_preview_required == 'false'
         env:
           CATALOG_CODE_SCOPE: ${{ steps.photo_scope.outputs.scope }}
+          JAPAN_SUCCESSOR_REQUIRED: ${{ steps.photo_scope.outputs.successor_required }}
           REGCLOUD_S3_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           REGCLOUD_S3_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: |
-          if [[ ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && "$JAPAN_SUCCESSOR_REQUIRED" != 'true' ]]; then
             if node scripts/catalog-next/japan-usability-saved-failure-20261126.mjs --verify-active-stability-report; then
               exit 0
             fi

@@ -18,9 +18,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          RUN = 49200052867
-          HEAD = '6e52bb30dd2bbbb28586b1f95ee1512ce9681185'
-          JOB = 151355265366
+          RUN = 49200957995
+          HEAD = 'c1f5a78a00c806df32ce200bd81a1b60ab6aa745'
+          JOB = 151358173459
           WORKFLOW = '.github/workflows/catalog-next-china-photo-release.yml'
           PHASE = 'Verify exact invocation and all publication contracts before host contact'
           base = 'https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/' + str(RUN)

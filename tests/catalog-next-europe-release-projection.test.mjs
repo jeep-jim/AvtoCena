@@ -1,3 +1,4 @@
+import {projectJapanSuccessorDailyRelease} from './helpers/japan-successor-daily-release-projection.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -8,7 +9,7 @@ import {projectManagementPreparationDailyRelease,EUROPE_DAILY_RETAINED_SHA256,pr
   from './helpers/europe-daily-release-projection.mjs';
 import {projectGeorgiaDailyRelease} from './helpers/georgia-daily-release-projection.mjs';
 
-const source=await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8');
+const source=projectJapanSuccessorDailyRelease(await fs.readFile(new URL('../scripts/catalog-next/daily-release.mjs',import.meta.url),'utf8'));
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const combinedSource=projectEuropeModelSearchDailyRelease(source);
 assert.equal(hash(combinedSource),EUROPE_MODEL_SEARCH_DAILY_RETAINED_SHA256);

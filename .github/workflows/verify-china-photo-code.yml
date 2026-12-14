@@ -350,7 +350,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Prepare Chromium for the required runtime browser fixture
-        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true') || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
@@ -535,7 +535,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved EUROPE catalog and detail with controlled real components
-        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -604,7 +604,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/catalog-brand-model-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify EUROPE live navigation request budgets with real browser
-        if: (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -649,10 +649,10 @@ jobs:
           KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA" KOREA_FULLPAGE_REPORT_DIR="$RUNNER_TEMP/korea-fullpage-browser" node --import tsx tests/browser/korea-local-fullpage.mjs
       - name: Verify the Japan legacy redirect with real Chromium before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: JAPAN_LEGACY_REDIRECT_REPORT="$RUNNER_TEMP/japan-legacy-redirect-browser-report.json" node tests/browser/japan-legacy-redirect.mjs
       - name: Verify hydrated Japan model controls on the exact runtime before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           MODEL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -704,7 +704,7 @@ jobs:
           cd "$RUNNER_TEMP/china-serving-runtime-$LAYOUT_SHA"
           CATALOG_SHORT_LAYOUT_REPORT="$RUNNER_TEMP/catalog-short-results-layout-report.json" node tests/browser/catalog-short-results-layout.mjs
       - name: Verify bounded Japan directory retries on the exact runtime before host contact
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           DIRECTORY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
@@ -810,7 +810,7 @@ jobs:
           checkedJapanSanctionsUiFixture(JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha + '/artifacts/japan-sanctions-guide/results.json')));
           JS
       - name: Verify Japan supplier-only brand and model controls on the exact candidate
-        if: (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
         run: |
           set -euo pipefail
           STABILITY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
