@@ -41,7 +41,7 @@ export function verifyEuropeInvocation({root = ROOT,environment = process.env,fi
   const git = args => execFileSync('git',['--no-optional-locks',...args],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
   need(git(['rev-parse','HEAD']).trim() === environment.GITHUB_SHA,'head');
   git(['diff','--quiet','--no-ext-diff','HEAD','--']);
-  if (finalize) {
+  if (finalize || environment.GITHUB_EVENT_NAME === 'workflow_run') {
     need(environment.GITHUB_EVENT_NAME === 'workflow_run','finalize_event');
     const event = JSON.parse(execFileSync('cat',[environment.GITHUB_EVENT_PATH],{encoding:'utf8'}));
     const run = event.workflow_run;
@@ -148,7 +148,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
     }
     if (intent.value?.status === 'prepared') {
       const bootstrap = !intent.value.previous.found;
-      if (!finalize && bootstrap) {
+      if (!finalize && invocation.event !== 'workflow_run' && bootstrap) {
         report.status = 'prepared_for_code_release';
         report.generationId = intent.value.candidate.generationId;
         report.manifestSha256 = intent.value.candidate.manifestSha256;
@@ -172,7 +172,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       log({phase:'europe_host_recovery_observed',generationId:observed.pointer?.current?.generationId,
         candidateGenerationId:intent.value.candidate.generationId});
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
-        need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
+        need(!finalize && !bootstrap && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const recovery = europeStageRecovery({intent:intent.value,accepted,servingRuntimeShas,servingRuntimeSha});
         await session.close(); session = null;
         const saved = await restoreCandidate({reference:intent.value.candidate,storage,temporary});
@@ -210,7 +210,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       const decision = europeRefreshDecision({accepted:accepted.value,intent:intent.value});
       if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
-      if (bootstrap && invocation.event === 'schedule') {
+      if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;
       }
       if (intent.value?.status === 'committed') {
@@ -291,7 +291,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     need(process.argv.length === 3 && ['--verify','--checkout','--cycle','--finalize'].includes(process.argv[2]),'arguments');
     const mode = process.argv[2];
-    if (mode === '--verify') { verifyEuropeInvocation({finalize:process.env.GITHUB_EVENT_NAME === 'workflow_run'}); log({phase:'europe_invocation_verified',hostContacted:false}); }
+    if (mode === '--verify') { verifyEuropeInvocation(); log({phase:'europe_invocation_verified',hostContacted:false}); }
     else if (mode === '--checkout') { const result = await checkoutEuropeRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'europe_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
     else if (mode === '--finalize') await runEuropeCycle({finalize:true});
     else await runEuropeCycleWithReadRecovery({runCycle:options => runEuropeCycle(options),onProgress:log});

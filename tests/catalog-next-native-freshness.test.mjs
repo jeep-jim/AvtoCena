@@ -11,7 +11,7 @@ import {createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKET
 import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
 import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
   HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
-import {DETAIL_REFRESH} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
+import {DETAIL_REFRESH,parseDetailRefreshCheckpoint} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
 import {PARSER_GENERATION_FILES} from '../scripts/catalog-next/parser-market-scope.mjs';
 import {georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
 
@@ -134,13 +134,63 @@ test('Japan checkpoint status never establishes LIST or COUNT freshness',()=>{
   const input={controls:controls(),workflow:workflow('japan'),now:NOW};
   const complete=assessJapanDetailFreshness({...input,checkpoint:checkpoint()});
   assert.equal(complete.status,'not_due');assert.equal(complete.listCountFreshness,'not_observed');
-  assert.equal(complete.fullCatalogCoverageClaimed,false);
+  assert.equal(complete.currentDetailFreshness,'not_observed');assert.equal(complete.fullCatalogCoverageClaimed,false);
   assert.equal(assessJapanDetailFreshness({...input,checkpoint:null}).status,'uninitialized');
   assert.equal(assessJapanDetailFreshness({...input,checkpoint:undefined}).status,'unknown');
   const overdue=checkpoint({cycleStartedAt:iso(NOW-2*DAY),cycleCompletedAt:null,listingDone:false});
   assert.equal(assessJapanDetailFreshness({...input,checkpoint:overdue}).status,'overdue');
-  const missed=checkpoint({oldestMissedObservedAt:iso(NOW-8*DAY)});
-  assert.equal(assessJapanDetailFreshness({...input,checkpoint:missed}).failure,true);
+});
+test('a completed Japan sweep keeps archive and unconfirmed history without claiming current detail freshness',()=>{
+  for(const history of [{expired:1},{due:1,unconfirmed:1},{expired:1,due:1,unconfirmed:1},{invalid:1}]){
+    const saved=checkpoint();Object.assign(saved.cycleCounts,{listed:2,examined:2},history);
+    saved.oldestMissedObservedAt=history.expired?iso(NOW-8*DAY):history.unconfirmed?iso(NOW-6.5*DAY):null;
+    const canonical=parseDetailRefreshCheckpoint(bytes(saved));
+    const result=assessJapanDetailFreshness({checkpoint:canonical,controls:controls(),workflow:workflow('japan'),now:NOW});
+    assert.equal(result.status,'not_due');assert.equal(result.reason,'daily_sweep_completed');assert.equal(result.failure,false);
+    assert.deepEqual(result.sweep.history.counts,saved.cycleCounts);
+    assert.equal(result.sweep.history.oldestMissedObservedAt,saved.oldestMissedObservedAt);
+    assert.equal(result.sweep.history.oldestMissedAgeMs,saved.oldestMissedObservedAt===null?null:NOW-Date.parse(saved.oldestMissedObservedAt));
+    assert.equal(result.sweep.oldestMissedObservedAt,undefined);assert.equal(result.sweep.coverageComplete,false);
+    assert.equal(result.currentDetailFreshness,'not_observed');assert.equal(result.listCountFreshness,'not_observed');
+    assert.equal(result.fullCatalogCoverageClaimed,false);assert.equal(result.source,undefined);
+    assert.deepEqual(canonical,saved);
+    const summary=nativeFreshnessSummary(nativeFreshnessReport([result],{checkedAt:iso(NOW)}));
+    assert.match(summary,new RegExp(`${saved.cycleCounts.expired} expired archive records; ${saved.cycleCounts.unconfirmed} unconfirmed attempts`));
+    assert.match(summary,/cumulative observations, not current detail readbacks/);
+    assert.match(summary,/Current detail freshness is not observed/);
+  }
+});
+test('Japan archive history cannot hide missing schedules, unfinished sweeps or unknown pending ages',()=>{
+  const saved=checkpoint({cycleStartedAt:iso(NOW-2*DAY),cycleCompletedAt:null,listingDone:false,
+    pending:[DETAIL_REFRESH.detailPrefix+'pending.json'],oldestMissedObservedAt:iso(NOW-8*DAY)});
+  Object.assign(saved.cycleCounts,{listed:3,examined:2,expired:1,due:1,unconfirmed:1});
+  const input={checkpoint:parseDetailRefreshCheckpoint(bytes(saved)),controls:controls(),workflow:workflow('japan'),now:NOW};
+  const unfinished=assessJapanDetailFreshness(input);
+  assert.equal(unfinished.status,'overdue');assert.equal(unfinished.reason,'daily_sweep_unfinished');assert.equal(unfinished.failure,true);
+  assert.equal(unfinished.sweep.pendingInCurrentPage,1);assert.equal(unfinished.sweep.moreInventoryPages,true);
+  assert.equal(unfinished.sweep.unreadBacklogAge,'unknown');assert.equal(unfinished.sweep.coverageComplete,false);
+  const missing=assessJapanDetailFreshness({...input,workflow:workflow('japan',{lastScheduledAt:iso(NOW-3*HOUR)})});
+  assert.equal(missing.status,'schedule_missing');assert.equal(missing.failure,true);
+  const bounded=assessJapanDetailFreshness({...input,checkpoint:{...input.checkpoint,cycleStartedAt:iso(NOW-HOUR)}});
+  assert.equal(bounded.status,'due');assert.equal(bounded.sweep.unreadBacklogAge,'unknown');
+  const oldComplete=assessJapanDetailFreshness({...input,checkpoint:checkpoint({cycleStartedAt:iso(NOW-2*DAY),cycleCompletedAt:iso(NOW-26*HOUR)})});
+  assert.equal(oldComplete.reason,'daily_sweep_missing');assert.equal(oldComplete.failure,true);
+});
+test('a failed Japan run remains actionable until a later successful run, independently of cumulative attempts',()=>{
+  const failed=workflow('japan',{latestRun:{id:'123',status:'completed',conclusion:'failure',event:'schedule',startedAt:iso(NOW-60000)}});
+  const saved=checkpoint({cycleCompletedAt:null,listingDone:false,pending:[DETAIL_REFRESH.detailPrefix+'pending.json']});
+  const input={checkpoint:parseDetailRefreshCheckpoint(bytes(saved)),controls:controls(),workflow:failed,now:NOW};
+  const result=assessJapanDetailFreshness(input);
+  assert.equal(result.status,'blocked');assert.equal(result.reason,'last_detail_sweep_failed');assert.equal(result.failure,true);
+  const retry=assessJapanDetailFreshness({...input,checkpoint:{...input.checkpoint,holder:{runId:'456',until:iso(NOW+60000)}}});
+  assert.equal(retry.status,'busy');assert.equal(retry.failure,false);
+  const completed=checkpoint({oldestMissedObservedAt:iso(NOW-6.5*DAY)});Object.assign(completed.cycleCounts,{due:1,unconfirmed:1});
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:completed}).reason,'last_detail_sweep_failed');
+  const oldFailure=workflow('japan',{latestRun:{...failed.latestRun,startedAt:iso(NOW-HOUR)}});
+  assert.equal(assessJapanDetailFreshness({...input,checkpoint:completed,workflow:oldFailure}).failure,true);
+  const recovered=assessJapanDetailFreshness({...input,checkpoint:completed,workflow:workflow('japan')});
+  assert.equal(recovered.status,'not_due');assert.equal(recovered.failure,false);assert.equal(recovered.sweep.history.counts.unconfirmed,1);
+  assert.equal(recovered.currentDetailFreshness,'not_observed');assert.equal(recovered.sweep.coverageComplete,false);
 });
 
 const environment={YC_OBJECT_STORAGE_ENDPOINT:HEALTH_STORAGE.origin,YC_OBJECT_STORAGE_REGION:'us-east-1',

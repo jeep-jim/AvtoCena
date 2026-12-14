@@ -60,7 +60,7 @@ jobs:
           UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_RUNTIME_SHA" UAE_EXPECTED_LOGISTICS_USD=3000 node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
           UAE_FREIGHT_SHA=$(node --input-type=module -e "import {UAE_FREIGHT_PRICING} from './scripts/catalog-next/uae-logistics-reprice.mjs'; console.log(UAE_FREIGHT_PRICING)")
           UAE_TEST_RUNTIME_ROOT="$RUNNER_TEMP/uae-runtime-$UAE_FREIGHT_SHA" UAE_EXPECTED_LOGISTICS_USD=4000 node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-runtime-integration.test.mjs
-      - name: Prepare full paid DubiCars data or finalize the installed UAE generation
+      - name: Resume pending UAE publication or refresh data when due
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           JSON_STORAGE_DRIVER: object
@@ -72,11 +72,7 @@ jobs:
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
           AUTO_API_DUBICARS_KEY: ${{ secrets.AUTO_API_DUBICARS_KEY || secrets.AUTO_API_ENCAR_KEY || secrets.AUTO_API_CHE168_KEY }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
-            node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --finalize
-          else
-            node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --cycle
-          fi
+          node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --cycle
       - name: Save bounded aggregate result without private supplier data
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

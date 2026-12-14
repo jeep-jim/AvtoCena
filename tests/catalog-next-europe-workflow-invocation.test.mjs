@@ -6,6 +6,8 @@ import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {verifyEuropeInvocation} from '../scripts/catalog-next/europe-cycle-entry.mjs';
+import {verifyKoreaInvocation} from '../scripts/catalog-next/korea-cycle-entry.mjs';
+import {verifyUaeInvocation} from '../scripts/catalog-next/uae-cycle-entry.mjs';
 import {verifyEuropeRetentionInvocation} from '../scripts/catalog-next/europe-retention-entry.mjs';
 import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
 import {createEuropeSourceIdentity,EUROPE_SOURCE_SCOPE} from '../scripts/catalog-next/europe-contract.mjs';
@@ -81,6 +83,30 @@ test('scheduled and exact manual Europe entries preserve main, first attempt and
   }
   await fs.writeFile(path.join(f.root,'controller.mjs'),'export const reviewed=false;\n');
   for(const job of ['cycle','retention'])assert.throws(()=>f.check(job,f.profile(job,'schedule')));
+});
+
+test('all three release followers admit ordinary cycles only from the exact successful producer',async t=>{
+  const f=await fixture(t),release=await workflow('catalog-next-china-photo-release.yml');
+  const parent={name:release.name,path:'.github/workflows/catalog-next-china-photo-release.yml',
+    conclusion:'success',head_branch:'main',run_attempt:1,
+    head_repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}};
+  for(const [market,verify] of [['europe',verifyEuropeInvocation],['korea',verifyKoreaInvocation],['uae',verifyUaeInvocation]]){
+    const environment={...f.profile('cycle','workflow_run'),
+      GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-'+market+'-cycle.yml@refs/heads/main'};
+    await f.writeRun(parent);
+    const invocation=verify({root:f.root,environment});
+    assert.equal(invocation.event,'workflow_run');assert.equal(invocation.sourceSha,f.sha);
+    const source=(await workflow('catalog-next-'+market+'-cycle.yml')).source;
+    assert.match(source,new RegExp('node --import tsx scripts/catalog-next/'+market+'-cycle-entry\\.mjs --cycle'));
+    assert.doesNotMatch(source,/node --import tsx scripts\/catalog-next\/\w+-cycle-entry\.mjs --finalize/);
+    for(const changed of [{name:parent.name.toLowerCase()},{path:'.github/workflows/other.yml'},
+      {conclusion:'failure'},{head_branch:'other'},{run_attempt:2},
+      {head_repository:{id:1,full_name:'jeep-jim/AvtoCena'}},
+      {head_repository:{id:1289722938,full_name:'other/AvtoCena'}}]){
+      await f.writeRun({...parent,...changed});
+      assert.throws(()=>verify({root:f.root,environment}),/release_event/);
+    }
+  }
 });
 
 function expectedBootstrapSource(){
@@ -264,4 +290,155 @@ test('actual Europe cycle reuses only an explicit initial pin and never recollec
   {env,encoding:'utf8',timeout:30000,maxBuffer:1024**2});
   assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
   for(const line of ['# tests 10','# pass 10','# fail 0','# skipped 0'])assert.ok(result.stdout.split('\n').includes(line),line);
+});
+
+// Exercise the existing workflow-selected mode and real entry, cadence, lease
+// and CAS state machine. Only storage, source preparation and host I/O are fake.
+async function runtimeFollowerCycleFixture(){
+  const {default:test}=await import('node:test'),{default:assert}=await import('node:assert/strict');
+  const fs=await import('node:fs/promises'),path=await import('node:path');
+  const {pathToFileURL}=await import('node:url'),{execFileSync}=await import('node:child_process');
+  const input=JSON.parse(process.env.RUNTIME_FOLLOWER_FIXTURE);
+  const url=name=>pathToFileURL(path.join(input.root,'scripts/catalog-next',name)).href;
+  const pair=value=>value?{generationId:value.generationId,manifestSha256:value.manifestSha256}:null;
+  for(const market of ['europe','korea','uae']){
+    const cap=market[0].toUpperCase()+market.slice(1),upper=market.toUpperCase();
+    const prepare=await import(url(market+'-prepare.mjs'));
+    const actualPlans=await prepare['read'+cap+'Plans'](input.root);
+    const stateModule=await import(url(market+'-state.mjs'));
+    const keys=stateModule[upper+'_STATE_KEYS'],bytes=stateModule[market+'StateBytes'];
+    const workflow=await fs.readFile(path.join(input.root,'.github/workflows/catalog-next-'+market+'-cycle.yml'),'utf8');
+    const finalize=/node --import tsx scripts\/catalog-next\/\w+-cycle-entry\.mjs --finalize/.test(workflow);
+    for(const mode of ['prepared_predecessor','fresh','due','bootstrap_active','empty'])await test(market+' '+mode,async t=>{
+      const root=path.join(input.temporary,market+'-'+mode);await fs.mkdir(root,{recursive:true});
+      const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+      git(['init','-q','--initial-branch=main']);await fs.writeFile(path.join(root,'controller.mjs'),'export const reviewed=true;\n');
+      git(['add','.']);git(['-c','user.name=Follower fixture','-c','user.email=follower@example.invalid',
+        '-c','commit.gpgsign=false','commit','-qm','Reviewed controller']);
+      const revision=git(['rev-parse','HEAD']),eventPath=path.join(root,'event.json');
+      await fs.writeFile(eventPath,JSON.stringify({workflow_run:{name:'Publish reviewed catalog code with accepted China data',
+        path:'.github/workflows/catalog-next-china-photo-release.yml',head_branch:'main',conclusion:'success',run_attempt:1,
+        head_repository:{id:1289722938,full_name:'jeep-jim/AvtoCena'}}}));
+      const environment={RUNNER_TEMP:root,GITHUB_REPOSITORY:'jeep-jim/AvtoCena',GITHUB_REPOSITORY_ID:'1289722938',
+        GITHUB_REF:'refs/heads/main',GITHUB_RUN_ID:'90000000001',GITHUB_RUN_ATTEMPT:'1',GITHUB_SHA:revision,
+        GITHUB_EVENT_PATH:eventPath,GITHUB_EVENT_NAME:'workflow_run',GITHUB_JOB:'cycle',
+        GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-'+market+'-cycle.yml@refs/heads/main'};
+      const initial=mode==='bootstrap_active'||mode==='empty',prepared=mode==='prepared_predecessor'||mode==='bootstrap_active';
+      const plans=structuredClone(actualPlans);
+      if(initial)plans.servingRuntimeShas=[plans.plan.runtimeSha];
+      const runtime=plans.servingRuntimeShas.at(-1),now=Date.now();
+      const reference=(run,observed,runtimeSha,hash)=>({generationId:'gen_'+market+'_'+run+'_1',manifestSha256:hash.repeat(64),
+        sourceObservedAt:new Date(observed).toISOString(),pricingAsOf:new Date(observed).toISOString(),runtimeSha,
+        sourceRoot:'catalog/market-rebuild/v1/'+market+'/runs/'+run+'/1/source/',
+        sourceReceiptSha256:'1'.repeat(64),receiptSha256:'2'.repeat(64),
+        owner:{runId:run,attempt:'1',revision:run==='90000000001'?revision:'c'.repeat(40)}});
+      const old=reference('100',now-(mode==='fresh'?1:49)*3600000,runtime,'a');
+      const candidate=reference('101',now-2*3600000,plans.plan.runtimeSha,'b');
+      const documents=new Map(),writes=[];let sequence=0,executing=false;
+      const put=(key,data)=>documents.set(key,{found:true,etag:'"fixture-'+(++sequence)+'"',data:Buffer.from(data)});
+      const storage={assertPrivateBucket:async()=>({verified:true}),
+        read:async key=>{
+          assert.ok(Object.values(keys).includes(key),'unexpected state path');
+          if(executing&&key===keys.accepted)assert.equal(JSON.parse(documents.get(keys.lease).data).status,'held',
+            'freshness and predecessor state are read after acquiring the current lease');
+          const found=documents.get(key);return found?{...found,data:Buffer.from(found.data)}:{found:false,etag:null,data:null};
+        },
+        write:async(key,data,options)=>{
+          const found=documents.get(key);
+          assert.deepEqual(options,found?{ifMatch:found.etag}:{ifNoneMatch:'*'});
+          writes.push(key);put(key,data);
+        }};
+      if(!initial)put(keys.accepted,bytes({version:1,kind:market+'-accepted-v1',market,revision:1,
+        current:old,rollback:null,publicationNonce:'a'.repeat(32),acceptedAt:new Date(now-3600000).toISOString()}));
+      const state=stateModule['create'+cap+'State']({storage});let savedIntent;
+      if(prepared){
+        const lease=await state.acquireLease({previous:await state.read('lease'),owner:candidate.owner,nonce:'c'.repeat(32),
+          expiresAt:new Date(Date.now()+stateModule[upper+'_LEASE_MS']).toISOString()});
+        savedIntent=await state.reserve({lease,previousAccepted:await state.read('accepted'),candidate,nonce:'d'.repeat(32)});
+        await state.releaseLease({lease});
+      }
+      writes.length=0;
+      const calls={source:0,restore:0,install:0,verify:0,retention:0};
+      const files=['GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json','FX_RECEIPT.json',
+        'RECONCILIATION.json','DISPOSITIONS.ndjson',...(market==='korea'?['reports.sqlite']:[])];
+      const paths=Object.fromEntries(files.map(name=>[name,path.join(root,name)]));
+      const mock=async(name,exports)=>t.mock.module(url(name),{namedExports:{...await import(url(name)),...exports}});
+      await mock(market+'-reg-storage.mjs',{['create'+cap+'RegStorage']:()=>storage});
+      await mock(market+'-retention.mjs',{['enqueue'+cap+'Retention']:async()=>{calls.retention++;return {completed:true};}});
+      await mock(market+'-prepare.mjs',{['read'+cap+'Plans']:async()=>plans,
+        ['seal'+cap+'File']:async filename=>({name:path.basename(filename),bytes:1,sha256:'f'.repeat(64)}),
+        ['prepare'+cap+'Generation']:async options=>{
+          calls.source++;assert.equal(mode,'due');await options.assertAuthority();
+          assert.equal(options.owner.runId,'90000000001');assert.equal(options.owner.revision,revision);
+          assert.equal(options.sourceReference,undefined);
+          return {reference:reference(options.owner.runId,Date.now(),options.plan.runtimeSha,'e'),paths,sourceRows:1,rows:1};
+        }});
+      await mock(market+'-private-storage.mjs',{['createPrivate'+cap+'GenerationStorage']:options=>{
+        assert.deepEqual(options.owner,candidate.owner);return {};
+      }});
+      await mock(market+'-private-generation.mjs',{['restorePrivate'+cap+'Generation']:async options=>{
+        calls.restore++;assert.equal(mode,'prepared_predecessor');assert.deepEqual(options.owner,candidate.owner);
+        assert.equal(options.expectedReceiptSha256,candidate.receiptSha256);
+        return {receipt:{binding:{generationId:candidate.generationId,generationManifestSha256:candidate.manifestSha256,
+          runtimeSha:candidate.runtimeSha}},paths};
+      }});
+      if(market==='uae')await mock('uae-local-live.mjs',{verifyUaePublishedLogistics:async()=>({status:'verified'})});
+      let pointer=mode==='bootstrap_active'?{current:candidate,rollback:null}:initial?null:{current:old,rollback:null};
+      let stage,published=false;
+      const pointerHash=()=>published?'e'.repeat(64):'f'.repeat(64);
+      await mock(market+'-data-ssh.mjs',{['open'+cap+'DataSsh']:async()=>({close:async()=>{},
+        call:async(method,parameters)=>{
+          if(method==='observe'){
+            if(parameters.runtimeShas)assert.deepEqual(parameters.runtimeShas,plans.servingRuntimeShas);
+            else assert.equal(parameters.runtimeSha,runtime);
+            return {version:1,kind:market+'-host-observation-v1',runtimeSha:runtime,pointer,pointerSha256:pointerHash()};
+          }
+          if(method==='init'||method==='resume'){
+            calls.install++;stage=method==='resume'?parameters.plan:parameters;
+            assert.equal(stage.runtimeSha,runtime);assert.equal(stage.bootstrap,false);
+            if(prepared){assert.deepEqual(stage.generation,pair(candidate));assert.equal(stage.nonce,savedIntent.value.nonce);}
+            return {kind:market+'-data-stage-ready-v1',ready:true,generation:stage.generation};
+          }
+          if(method==='publish'){
+            pointer={current:stage.generation,rollback:pointer.current};published=true;return {generation:stage.generation};
+          }
+          if(method==='verify'||method==='verify_reference'){
+            calls.verify++;const proof=method==='verify'?stage:parameters;
+            assert.equal(proof.runtimeSha,runtime);assert.deepEqual(proof.generation,pair(pointer.current));
+            return {...pair(pointer.current),verified:true,nonce:proof.nonce,runtimeSha:runtime,pointerSha256:pointerHash()};
+          }
+          assert.fail('unexpected host call '+method);
+        }})});
+      const entry=await import(url(market+'-cycle-entry.mjs')+'?follower-'+mode);
+      executing=true;const result=await entry['run'+cap+'Cycle']({root,environment,finalize});executing=false;
+      assert.equal(result.completed,true);assert.equal(result.leaseReleased,true);
+      assert.equal(result.status,mode==='fresh'?'not_due':mode==='empty'?'awaiting_initial_publication':'accepted');
+      assert.equal(calls.source,mode==='due'?1:0);assert.equal(calls.restore,mode==='prepared_predecessor'?1:0);
+      assert.equal(calls.install,['due','prepared_predecessor'].includes(mode)?1:0);
+      assert.equal(writes[0],keys.lease);assert.equal(writes.at(-1),keys.lease);
+      if(['fresh','empty'].includes(mode)){
+        assert.deepEqual(writes,[keys.lease,keys.lease]);assert.equal(calls.verify,0);
+      }else{
+        assert.equal(result.published,true);assert.equal(calls.verify,1);
+        const accepted=await state.read('accepted'),intent=await state.read('intent');
+        assert.equal(intent.value.status,'committed');
+        assert.equal(accepted.value.current.generationId,mode==='due'?'gen_'+market+'_90000000001_1':candidate.generationId);
+        if(prepared)assert.deepEqual(accepted.value.current,candidate,'original source owner, date and receipt remain bound');
+        assert.ok(writes.includes(keys.accepted)&&writes.includes(keys.intent));
+      }
+    });
+  }
+}
+
+test('actual release followers resume saved generations, skip fresh sources and run a due cycle once',async t=>{
+  const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'runtime-follower-cycle-'));
+  t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
+  const filename=path.join(temporary,'cycle.test.mjs');
+  await fs.writeFile(filename,'await ('+runtimeFollowerCycleFixture.toString()+')();\n');
+  const env={...process.env,RUNTIME_FOLLOWER_FIXTURE:JSON.stringify({root:ROOT,temporary})};delete env.NODE_TEST_CONTEXT;
+  const result=spawnSync(process.execPath,['--experimental-test-module-mocks','--import',
+    path.join(ROOT,'tests/helpers/offline-fetch.mjs'),'--test','--test-reporter=tap',filename],
+  {env,encoding:'utf8',timeout:60000,maxBuffer:4*1024**2});
+  assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
+  for(const line of ['# tests 15','# pass 15','# fail 0','# skipped 0'])assert.ok(result.stdout.split('\n').includes(line),line);
 });

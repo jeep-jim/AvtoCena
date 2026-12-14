@@ -42,7 +42,7 @@ export function verifyKoreaInvocation({root = ROOT,environment = process.env,fin
   const git = args => execFileSync('git',['--no-optional-locks',...args],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
   need(git(['rev-parse','HEAD']).trim() === environment.GITHUB_SHA,'head');
   git(['diff','--quiet','--no-ext-diff','HEAD','--']);
-  if (finalize) {
+  if (finalize || environment.GITHUB_EVENT_NAME === 'workflow_run') {
     need(environment.GITHUB_EVENT_NAME === 'workflow_run','finalize_event');
     const event = JSON.parse(execFileSync('cat',[environment.GITHUB_EVENT_PATH],{encoding:'utf8'}));
     const run = event.workflow_run;
@@ -145,7 +145,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
     let replacement;
     if (isRejectedKoreaBootstrap(intent.value?.candidate)) {
       need(!finalize,'rejected_bootstrap');
-      if (invocation.event === 'schedule') {
+      if (['schedule','workflow_run'].includes(invocation.event)) {
         report.completed = true; report.status = 'awaiting_bootstrap_price_repair'; return report;
       }
       need(['push','workflow_dispatch'].includes(invocation.event),'replacement_event');
@@ -166,7 +166,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
     }
     if (intent.value?.status === 'prepared') {
       const bootstrap = !intent.value.previous.found;
-      if (!finalize && bootstrap) {
+      if (!finalize && invocation.event !== 'workflow_run' && bootstrap) {
         report.status = 'prepared_for_code_release';
         report.generationId = intent.value.candidate.generationId;
         report.manifestSha256 = intent.value.candidate.manifestSha256;
@@ -195,7 +195,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       session = await hostSession(root,temporary,environment);
       let observed = await session.call('observe',{runtimeSha:servingRuntimeSha});
       if (!samePair(observed.pointer?.current,intent.value.candidate)) {
-        need(!finalize && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
+        need(!finalize && !bootstrap && samePair(observed.pointer?.current,intent.value.previous.value?.current),'pending_host_state');
         const saved = await restoreCandidate({reference:intent.value.candidate,storage,temporary});
         await installGeneration({session,reference:intent.value.candidate,paths:saved.paths,
           previous:intent.value.previous.value,plan:hostPlan(),nonce:intent.value.nonce,bootstrap:false,assertAuthority,onProgress:log});
@@ -217,7 +217,7 @@ export async function runKoreaCycle({root = ROOT,environment = process.env,final
       const decision = koreaRefreshDecision({accepted:accepted.value,intent:intent.value});
       if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
-      if (bootstrap && invocation.event === 'schedule') {
+      if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
         report.completed = true; report.status = 'awaiting_initial_publication'; return report;
       }
       if (intent.value?.status === 'committed') {
@@ -290,7 +290,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     need(process.argv.length === 3 && ['--verify','--checkout','--cycle','--finalize'].includes(process.argv[2]),'arguments');
     const mode = process.argv[2];
-    if (mode === '--verify') { verifyKoreaInvocation({finalize:process.env.GITHUB_EVENT_NAME === 'workflow_run'}); log({phase:'korea_invocation_verified',hostContacted:false}); }
+    if (mode === '--verify') { verifyKoreaInvocation(); log({phase:'korea_invocation_verified',hostContacted:false}); }
     else if (mode === '--checkout') { const result = await checkoutKoreaRuntime({root:ROOT,runnerTemp:await fs.realpath(process.env.RUNNER_TEMP)}); log({phase:'korea_runtime_verified',runtimeSha:result.plan.runtimeSha,hostContacted:false}); }
     else if (mode === '--finalize') await runKoreaCycle({finalize:true});
     else await runKoreaCycleWithReadRecovery({runCycle:options => runKoreaCycle(options),onProgress:log});

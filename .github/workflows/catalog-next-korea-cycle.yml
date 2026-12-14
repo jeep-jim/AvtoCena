@@ -61,7 +61,7 @@ jobs:
         run: |
           KOREA_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/korea-serving-plan.json')).runtimeSha")
           KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/korea-runtime-$KOREA_RUNTIME_SHA" node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-runtime-integration.test.mjs
-      - name: Prepare full paid Encar data or finalize the installed Korea generation
+      - name: Resume pending Korea publication or refresh data when due
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           JSON_STORAGE_DRIVER: object
@@ -73,11 +73,7 @@ jobs:
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
           AUTO_API_ENCAR_KEY: ${{ secrets.AUTO_API_ENCAR_KEY || secrets.AUTO_API_DUBICARS_KEY || secrets.AUTO_API_CHE168_KEY }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
-            node --import tsx scripts/catalog-next/korea-cycle-entry.mjs --finalize
-          else
-            node --import tsx scripts/catalog-next/korea-cycle-entry.mjs --cycle
-          fi
+          node --import tsx scripts/catalog-next/korea-cycle-entry.mjs --cycle
       - name: Save bounded aggregate result without private supplier data
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

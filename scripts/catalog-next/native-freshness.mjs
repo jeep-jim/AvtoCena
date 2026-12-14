@@ -4,7 +4,6 @@ import {koreaRefreshDecision} from './korea-cadence.mjs';
 import {uaeRefreshDecision} from './uae-cadence.mjs';
 import {europeRefreshDecision} from './europe-cadence.mjs';
 import {parserMarketRefreshDecision,PARSER_REFRESH_HOURS} from './parser-market-cadence.mjs';
-import {DETAIL_REFRESH} from './japan-cached-detail-refresh.mjs';
 import {NATIVE_MARKETS} from './native-freshness-readonly.mjs';
 
 const hour=3600000,day=24*hour;
@@ -124,7 +123,7 @@ export function assessJapanDetailFreshness({checkpoint,controls,policy={},workfl
   try{
     const enabled=ownerEnabled('japan',controls,policy),lane=workflowState(workflow,NATIVE_HEALTH_WORKFLOWS.japan,now);
     const base={market:'japan',scope:'existing_detail_cache_only',status:'unknown',reason:null,failure:false,
-      observationComplete:Boolean(workflow),workflow,listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};
+      observationComplete:Boolean(workflow),workflow,currentDetailFreshness:'not_observed',listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};
     if(!enabled||lane.manualPause)return {...base,status:'paused',reason:!enabled?'owner_control_disabled':'workflow_disabled_manually',observationComplete:true};
     if(checkpoint===undefined)return {...base,...unknown('japan','checkpoint_unavailable')};
     if(checkpoint===null)return {...base,status:'uninitialized',reason:'checkpoint_missing_schedule_cannot_initialize',failure:true};
@@ -133,23 +132,29 @@ export function assessJapanDetailFreshness({checkpoint,controls,policy={},workfl
     const held=checkpoint.holder&&time(checkpoint.holder.until)>now,counts=checkpoint.cycleCounts;
     const missed=checkpoint.oldestMissedObservedAt;
     const incomplete=checkpoint.cycleCompletedAt===null;
-    base.sweep={startedAt:checkpoint.cycleStartedAt,completedAt:checkpoint.cycleCompletedAt,counts,
+    // The worker counts expired archives and removes unconfirmed attempts from
+    // pending. Both persist until the next new sweep; neither is a current
+    // detail readback, nor does oldestMissedObservedAt date the pending keys.
+    base.sweep={startedAt:checkpoint.cycleStartedAt,completedAt:checkpoint.cycleCompletedAt,
       pendingInCurrentPage:checkpoint.pending.length,moreInventoryPages:!checkpoint.listingDone,
-      oldestMissedObservedAt:missed,oldestMissedAgeMs:missed===null?null:now-time(missed),
+      history:{counts,oldestMissedObservedAt:missed,oldestMissedAgeMs:missed===null?null:now-time(missed)},
       unreadBacklogAge:checkpoint.pending.length||!checkpoint.listingDone?'unknown':null,
       leaseHeld:Boolean(held),dailySiteAttempts:checkpoint.daily.siteAttempts,
       coverageComplete:!incomplete&&['unconfirmed','expired','invalid','missing'].every(key=>counts[key]===0)};
     if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
-    if(missed&&now-time(missed)>=DETAIL_REFRESH.retentionMs||counts.unconfirmed>0)
-      return {...base,status:'overdue',reason:'detail_refresh_missed_or_unconfirmed',failure:true};
     if(held||lane.busy)return {...base,status:'busy',reason:'detail_operation_active'};
     if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
     if(incomplete&&now-time(checkpoint.cycleStartedAt)>day+hour)
       return {...base,status:'overdue',reason:'daily_sweep_unfinished',failure:true};
     if(!incomplete&&now-time(checkpoint.cycleCompletedAt)>day+hour)
       return {...base,status:'overdue',reason:'daily_sweep_missing',failure:true};
+    // A sweep can save completion before its own cleanup fails. Its timestamp
+    // cannot establish a successful workflow run; use the actual last result.
+    if(lane.lastRunFailed)
+      return {...base,status:'blocked',reason:'last_detail_sweep_failed',failure:true};
     return {...base,status:incomplete?'due':'not_due',reason:incomplete?'bounded_continuation_pending':'daily_sweep_completed'};
-  }catch{return {...unknown('japan','invalid_or_unavailable_checkpoint'),scope:'existing_detail_cache_only',listCountFreshness:'not_observed'};}
+  }catch{return {...unknown('japan','invalid_or_unavailable_checkpoint'),scope:'existing_detail_cache_only',
+    currentDetailFreshness:'not_observed',listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};}
 }
 
 export function nativeFreshnessReport(markets,{checkedAt,controllerSha,runId,transport}){
@@ -165,6 +170,10 @@ export function nativeFreshnessSummary(report){
   const date=value=>value?new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Krasnoyarsk',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'—';
   const rows=report.markets.map(row=>`| ${row.market} | ${row.status} | ${date(row.accepted?.sourceObservedAt??row.sweep?.completedAt)} | ${date(row.source?.dueAt)} | ${row.market==='georgia'?(row.sourceCoverage?.marketCoverageComplete?'complete':row.sourceCoverage?'partial':'unknown'):row.market==='japan'?'existing details only':'accepted generation'} | ${row.reason} |`);
   const georgia=report.markets.find(row=>row.market==='georgia')?.sourceCoverage;
+  const japan=report.markets.find(row=>row.market==='japan')?.sweep;
+  const detailHistory=japan?['',
+    `Japan sweep history: ${japan.history.counts.expired} expired archive records; ${japan.history.counts.unconfirmed} unconfirmed attempts. These are cumulative observations, not current detail readbacks.`,
+    `Pending in the current page: ${japan.pendingInCurrentPage}; later inventory pages: ${japan.moreInventoryPages?'yes':'no'}; unread backlog age: ${japan.unreadBacklogAge??'not applicable'}. Current detail freshness is not observed.`]:[];
   const providers=georgia?['','### Georgia source coverage','',
     '| Source | Coverage | Observed (Asia/Krasnoyarsk) | Freshness |','|---|---|---|---|',
     ...georgia.providers.map(row=>`| ${row.sourceId} | ${row.status} | ${row.sourceObservedAt?date(row.sourceObservedAt):'unknown'} | ${row.freshness} |`)]:[];
@@ -172,6 +181,6 @@ export function nativeFreshnessSummary(report){
     '', '| Market | Status | Source / completed sweep | Next due | Coverage | Reason |',
     '|---|---|---|---|---|---|',...rows,'',
     `Confirmed problems: ${report.failures.join(', ')||'none'}. Unknown observations: ${report.unknowns.join(', ')||'none'}.`,
-    ...providers,'','Georgia retained providers keep their original dates. Japan LIST/COUNT freshness is not observed by this detail-cache check.',
+    ...providers,...detailHistory,'','Georgia retained providers keep their original dates. Japan LIST/COUNT freshness is not observed by this detail-cache check.',
     'This observer cannot collect, publish, acquire a lease, dispatch a workflow, or change owner controls.',''].join('\n');
 }
