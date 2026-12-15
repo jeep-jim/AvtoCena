@@ -62,4 +62,31 @@ jobs:
           with open('/proc/meminfo') as stream:
               memory={line.split(':')[0]:int(line.split()[1])*1024 for line in stream if line.startswith(('MemTotal:','MemAvailable:'))}
           print(json.dumps({'serverMemory':memory}))
+          # Aggregate only allocated bytes. Never follow symlinks or print arbitrary paths.
+          import subprocess, os
+          def sizes(root, depth, labels):
+              try:
+                  result=subprocess.run(['nice','-n','15','du','-x','-B1','--max-depth='+str(depth),'--',root],capture_output=True,timeout=100,check=True)
+                  groups={}
+                  for line in result.stdout.decode(errors='replace').splitlines():
+                      size,sep,path=line.partition('\t')
+                      if not sep or not size.isdigit(): continue
+                      rel=os.path.relpath(path,root)
+                      if rel=='.': groups['total']=int(size)
+                      elif rel in labels: groups[rel]=int(size)
+                      elif depth==1: groups['other']=groups.get('other',0)+int(size)
+                  print(json.dumps({'allocatedBytes':groups,'root':root}))
+              except (OSError,subprocess.SubprocessError):
+                  print('::warning::Disk breakdown incomplete for '+root)
+          markets=['catalog-'+m for m in ('china','korea','europe','uae','georgia','green','japan')]
+          sizes('/opt/avtocena',1,markets+['releases','data','backups','logs','tmp','shared','runtime','uploads','storage','catalog','deployments'])
+          sizes('/var',1,['log','lib','cache','tmp','backups'])
+          sizes('/var/lib',1,['docker','containerd','postgresql','snapd'])
+          sizes('/tmp',1,[])
+          try:
+              for line in subprocess.check_output(['docker','system','df','--format','{{json .}}'],timeout=60).splitlines():
+                  row=json.loads(line)
+                  print(json.dumps({'dockerUsage':{k:row.get(k) for k in ('Type','TotalCount','Active','Size','Reclaimable')}}))
+          except (OSError,subprocess.SubprocessError,ValueError):
+              print('::warning::Docker usage unavailable')
           PY
