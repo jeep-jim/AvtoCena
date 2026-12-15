@@ -1,3 +1,4 @@
+import * as firstResults from '../scripts/catalog-next/japan-first-results-scope.mjs';
 import * as lifecycleNational from '../scripts/catalog-next/japan-lifecycle-scope.mjs';
 import * as successorNational from '../scripts/catalog-next/japan-national-successor-scope.mjs';
 import * as initialNational from '../scripts/catalog-next/japan-national-initial-scope.mjs';
@@ -165,7 +166,7 @@ async function shallowCheckout(t,market,depthOverride){
       assert.equal((await git(['rev-list','--parents','-n','1',child])).trim(),child+' '+parent);
     await parentGuard(verifyGeorgiaRecommendationsReviewedSource,recommendationsPlan,git);checked=true;
   };
-  const context={fs,path,execute,lifecycleNational,successorNational,
+  const context={fs,path,execute,firstResults,lifecycleNational,successorNational,
   checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,initialNational,isJapanNationalProfile,isCatalogIdentityProfile,isJapanDriveCompleteProfile,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isEuropeLocalProfile,
     isGreenLocalProfile:()=>false,isGeorgiaLocalProfile:()=>false,
     verifyEuropeLocalPricingProjection:market==='europe'?async()=>unchanged():verifyPublished,

@@ -73,6 +73,7 @@ export function projectPriorRemoval163(source) {
 }
 
 export function projectBoundedSshExitDailyRelease(source) {
+  source=priorResults(source,firstDaily);
   if(source.includes('retryHealthRead')) {
     for (const [after,before] of [["import {retryHealthRead} from './retry-health-read.mjs';\n",""],["    openSession: openChinaSshSession, runChild, health: sha => retryHealthRead(checkedChinaDailyReleaseHealth, sha), verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,","    openSession: openChinaSshSession, runChild, health: checkedChinaDailyReleaseHealth, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,"]]) {
       assert.equal(source.split(after).length,2,'Health transport delta must match its exact reviewed bytes');
@@ -94,10 +95,54 @@ const siteQueueDelta = {
   "after": "concurrency:\n  group: catalog-next-site-code\n  cancel-in-progress: false\n  queue: max\njobs:\n  contracts:\n    env:\n      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}\n    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 360\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\n        with:\n          node-version: '24.22.3'\n          cache: npm\n      - run: npm ci --no-audit --no-fund\n      - name: Verify publication contracts without production access\n        run: |\n          node --import tsx --input-type=module -e \"import {verifySiteContractInvocation} from './scripts/catalog-next/code-entry.mjs'; verifySiteContractInvocation();\"\n          node scripts/verify-frozen-speed-baselines.mjs\n          # The unchanged Acty reader test reconstructs this exact historical tree.\n          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338\n          git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}\n          # Completed queue/cancellation fixtures retain their exact historical reader.\n          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 78c3604cd90bf4120a1e3abc3fc99a67448c396e\n          git --no-optional-locks cat-file -e 78c3604cd90bf4120a1e3abc3fc99a67448c396e^{tree}\n          # Completed cleanup tests replay only these immutable reviewed dependencies.\n          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3\n          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}\n          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs\n          python3 -I -B tests/catalog-next-green-release-host.test.py\n          python3 -I -B tests/catalog-next-georgia-release-host.test.py\n          python3 -I -B tests/catalog-next-georgia-gallery-host.test.py\n          python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py\n          python3 -I -B tests/catalog-next-europe-release-host.test.py\n          python3 -I -B tests/catalog-next-europe-model-search-release-host.test.py\n          python3 -I -B tests/catalog-next-catalog-brand-model-host.test.py\n  release:\n    needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max\n    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 360\n    environment: regcloud-staging\n    env:\n      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\n        with:\n          node-version: '24.22.3'\n          cache: npm\n      - run: npm ci --no-audit --no-fund\n      - name: Verify exact invocation and source before host contact\n        run: |\n          node --import tsx --input-type=module -e \"import {verifyChinaCodeInvocation} from './scripts/catalog-next/code-entry.mjs'; verifyChinaCodeInvocation();\"\n          node scripts/verify-frozen-speed-baselines.mjs\n"
 };
 export function projectJapanLifecycleWorkflow(value){
-  let source=String(value);
+  let source=priorResults(value,firstWorkflow);
   if(source.includes('catalog-next-site-code')){
     assert.equal(source.split(siteQueueDelta.after).length,2,'Site queue delta must match its exact reviewed bytes');
     source=source.replace(siteQueueDelta.after,()=>siteQueueDelta.before);
   }
   return reverse(source,workflow);
 }
+
+// Apply the exact reviewed first-results registration in reverse before
+// checking the existing lifecycle, SSH and workflow byte contracts.
+function priorResults(value, changes) {
+ let source=String(value);
+ if(!source.includes('japan-first-results-')&&!source.includes('japanLifecycleFor')&&!source.includes('firstResults.'))return source;
+ for(const [after,before] of changes){
+  assert.equal(source.split(after).length,2,'Japan first results must match its exact reviewed bytes');
+  source=source.replace(after,()=>before);
+ }
+ return source;
+}
+const firstDaily = [
+  [
+    "import {japanLifecycleFor} from './japan-first-results-select.mjs';\n",
+    "import * as lifecycleNational from './japan-lifecycle-scope.mjs';\n"
+  ],
+  [
+    "    const lifecycle = codeUpdate && servingPlan.runtimeSha === japanLifecycleFor(servingPlan?.runtimeSha).JAPAN_NATIONAL_RUNTIME;\n",
+    "    const lifecycle = codeUpdate && servingPlan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME;\n"
+  ],
+  [
+    "        && (national ? (lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).japanNationalCodeProducerPassed(servingPlan, prior.current) : successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))\n",
+    "        && (national ? (lifecycle ? lifecycleNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))\n"
+  ],
+  [
+    "              && (lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).isJapanNationalProfile(servingPlan) && japanLifecycleFor(servingPlan?.runtimeSha).japanNationalReleaseBindingReady()\n",
+    "              && (lifecycle ? lifecycleNational.isJapanNationalProfile(servingPlan) && lifecycleNational.japanNationalReleaseBindingReady()\n"
+  ]
+];
+const firstWorkflow = [
+  [
+    "          import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';\n",
+    ""
+  ],
+  [
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n"
+  ],
+  [
+    "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n",
+    "            japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
+  ]
+];

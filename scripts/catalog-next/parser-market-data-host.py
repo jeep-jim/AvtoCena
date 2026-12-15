@@ -80,6 +80,7 @@ JAPAN_NATIONAL_INITIAL_RUNTIME = '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e'
 JAPAN_NATIONAL_RUNTIME = 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
 JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
 JAPAN_LIFECYCLE_RUNTIME = 'd473c3d1037ed4607bff533a5102596ba202f5ab'
+JAPAN_FIRST_RESULTS_RUNTIME = '9c045ef7a64c26c87da07f2534c66087c259b57d'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 GREEN_MODEL_SEARCH_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GREEN_CATALOG_RECOVERY_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (CATALOG_RECOVERY_RUNTIME,)
@@ -365,7 +366,7 @@ class Session:
         lifecycle_chain = national_initial_chain + (JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_SUCCESSOR_RUNTIME,JAPAN_LIFECYCLE_RUNTIME)
         japan_lifecycle = (isinstance(JAPAN_LIFECYCLE_RUNTIME,str)
                            and re.fullmatch(r'[a-f0-9]{40}',JAPAN_LIFECYCLE_RUNTIME) and JAPAN_LIFECYCLE_RUNTIME != '0'*40
-                           and len(set(lifecycle_chain)) == len(lifecycle_chain) and allowed == list(lifecycle_chain))
+                           and len(set(lifecycle_chain)) == len(lifecycle_chain) and allowed in (list(lifecycle_chain),list(lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,))))
         japan_national = japan_national or japan_lifecycle
         japan_drive_complete_chain = GEORGIA_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN
         japan_drive_complete = isinstance(JAPAN_DRIVE_COMPLETE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COMPLETE_RUNTIME) and JAPAN_DRIVE_COMPLETE_RUNTIME != '0' * 40 and allowed == list(japan_drive_complete_chain)
@@ -686,7 +687,7 @@ class Session:
             predecessor = {JAPAN_NATIONAL_INITIAL_RUNTIME:CATALOG_IDENTITY_RUNTIME,
                            JAPAN_NATIONAL_RUNTIME:JAPAN_NATIONAL_INITIAL_RUNTIME,
                            JAPAN_NATIONAL_SUCCESSOR_RUNTIME:JAPAN_NATIONAL_RUNTIME,
-                           JAPAN_LIFECYCLE_RUNTIME:JAPAN_NATIONAL_SUCCESSOR_RUNTIME}.get(plan['runtimeSha'])
+                           JAPAN_FIRST_RESULTS_RUNTIME:JAPAN_LIFECYCLE_RUNTIME,JAPAN_LIFECYCLE_RUNTIME:JAPAN_NATIONAL_SUCCESSOR_RUNTIME}.get(plan['runtimeSha'])
             if (not same_plan and not plan['bootstrap'] and previous is not None
                     and prior.get('status') in ('staging','prepared') and predecessor is not None):
                 expected = dict(plan,runtimeSha=predecessor)

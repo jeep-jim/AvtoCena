@@ -1,4 +1,4 @@
-import * as lifecycleJapan from './japan-lifecycle-scope.mjs';
+import {japanLifecycleFor} from './japan-first-results-select.mjs';
 // C6 adds a private-candidate readiness gate. It does not replace any public
 // browser acceptance or change the immutable application/source profiles.
 import {createHash} from 'node:crypto';
@@ -30,7 +30,7 @@ const listKeys = ['queryHash','rows','idsSha256','total','countSummary','hasMore
 const steps = new Set(['start_combined','read_combined','list_combined','start_base','read_base','list_base','seal']);
 
 function checkedPlan(plan) {
-  need((lifecycleJapan.japanNationalIdentity(plan) && plan.runtimeSha === lifecycleJapan.JAPAN_NATIONAL_RUNTIME
+  need((japanLifecycleFor(plan?.runtimeSha).japanNationalIdentity(plan) && plan.runtimeSha === japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_RUNTIME
     || japanNationalIdentity(plan) && plan.runtimeSha === JAPAN_NATIONAL_RUNTIME)
     && plan.mode === 'code-update' && plan.japanCandidateWarmupPolicy === JAPAN_CANDIDATE_WARMUP_POLICY
     && /^[a-f0-9]{40}$/.test(plan.controllerSha ?? '') && /^sha256:[a-f0-9]{64}$/.test(plan.imageId ?? '')

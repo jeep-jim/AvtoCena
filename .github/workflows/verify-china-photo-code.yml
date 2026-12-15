@@ -244,6 +244,7 @@ jobs:
           import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
           import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_MODE} from './scripts/catalog-next/japan-drive-complete-code-scope.mjs';
           import {isJapanNationalProfile,JAPAN_NATIONAL_MODE} from './scripts/catalog-next/japan-national-code-scope.mjs';
+          import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';
           import * as lifecycleNational from './scripts/catalog-next/japan-lifecycle-scope.mjs';
           import * as successorNational from './scripts/catalog-next/japan-national-successor-scope.mjs';
           import {isCatalogIdentityProfile,CATALOG_IDENTITY_MODE} from './scripts/catalog-next/catalog-identity-code-scope.mjs';
@@ -273,9 +274,9 @@ jobs:
           const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'knowledge_required=' + (isJapanDriveCompleteProfile(plan)&&JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only') + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'identity_required=' + (isCatalogIdentityProfile(plan)&&CATALOG_IDENTITY_MODE==='chassis-and-japan-drive') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
@@ -332,7 +333,7 @@ jobs:
         run: |
           NATIONAL_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           case "$NATIONAL_PRODUCER" in
-            japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)
+            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)
               [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'true' ]] ;;
             japan-national-runtime-evidence.mjs)
               [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'false' ]] ;;

@@ -1,4 +1,4 @@
-import * as lifecycleJapan from './japan-lifecycle-scope.mjs';
+import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorJapan from './japan-national-successor-scope.mjs';
 import {catalogRailReceipt} from './catalog-rail-code-scope.mjs';
 import {catalogBrandModelReceipt} from './catalog-brand-model-code-scope.mjs';
@@ -209,10 +209,10 @@ function hostProof(value, reference) {
   const georgiaPolicy = receipt.acceptancePolicy === GEORGIA_LOCAL_TIMING_POLICY;
   const greenPolicy = receipt.acceptancePolicy === GREEN_LOCAL_TIMING_POLICY;
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
-  if (receipt.release === lifecycleJapan.JAPAN_NATIONAL_RUNTIME
+  if (receipt.release === japanLifecycleFor(receipt?.release).JAPAN_NATIONAL_RUNTIME
     && ['transition','codeScope','acceptancePolicy','countAcceptance','previousAcceptedETag','previousAcceptedStateSha256','retainedRuntimeSha','retainedImageId']
       .some(key => Object.hasOwn(receipt,key))) {
-    need(lifecycleJapan.japanNationalReceipt(receipt), 'japan_lifecycle_code_receipt');
+    need(japanLifecycleFor(receipt?.release).japanNationalReceipt(receipt), 'japan_lifecycle_code_receipt');
     checkedEuropeLocalTarget(receipt.europeTarget);
     checkedEuropePreservedTargets(receipt);
   }
@@ -674,7 +674,7 @@ function acceptanceProof(candidate, intent, evidence) {
     && hash(Buffer.concat([evidence.browserSpeedBytes, evidence.browserDetailsBytes])) === receipt.browser.reportSha256, 'report_hashes');
   const koreaPolicy = koreaLocalReceipt(receipt);
   const uaePolicy = uaeLocalReceipt(receipt);
-  const successor = lifecycleJapan.japanNationalReceipt(receipt) || successorJapan.japanNationalReceipt(receipt);
+  const successor = japanLifecycleFor(receipt?.release).japanNationalReceipt(receipt) || successorJapan.japanNationalReceipt(receipt);
   const europePolicy = !successor && europeLocalReceipt(receipt);
   const georgiaPolicy = georgiaLocalReceipt(receipt);
   const greenPolicy = greenLocalReceipt(receipt);

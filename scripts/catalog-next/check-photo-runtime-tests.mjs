@@ -1,4 +1,4 @@
-import * as lifecycleNational from './japan-lifecycle-scope.mjs';
+import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialDrive from './japan-national-initial-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_CODE_PATHS} from './japan-national-code-scope.mjs';
@@ -335,7 +335,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
     }
     return files;
   }
-  if (codeScope === EUROPE_LOCAL_CODE_SCOPE || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) {
+  if (codeScope === EUROPE_LOCAL_CODE_SCOPE || japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) {
     need(isEuropeLocalProfile(plan), 'europe_scope');
     const files=[...new Set([...CHINA_RUNTIME_TEST_FILES,
       'tests/crm-new-section-access.test.ts','tests/crm-staff-permissions-route.test.ts',
@@ -345,13 +345,14 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...KOREA_LOCAL_CODE_PATHS.filter(name=>/^tests\/[^/]+\.test\.(?:ts|mjs)$/.test(name)),
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)?lifecycleNational.JAPAN_NATIONAL_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)?successorNational.JAPAN_NATIONAL_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)?JAPAN_NATIONAL_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)?initialDrive.JAPAN_NATIONAL_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)?CATALOG_IDENTITY_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)?JAPAN_DRIVE_COMPLETE_CODE_PATHS:[]),
-        ...(lifecycleNational.isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)||isJapanDriveSpeedProfile(plan)?JAPAN_DRIVE_SPEED_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)?japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(plan.runtimeSha === '9c045ef7a64c26c87da07f2534c66087c259b57d'?japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)?successorNational.JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)?JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)?initialDrive.JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)?CATALOG_IDENTITY_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)?JAPAN_DRIVE_COMPLETE_CODE_PATHS:[]),
+        ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)||initialDrive.isJapanNationalProfile(plan)||isCatalogIdentityProfile(plan)||isJapanDriveCompleteProfile(plan)||isJapanDriveSpeedProfile(plan)?JAPAN_DRIVE_SPEED_CODE_PATHS:[]),
         ...(isJapanDriveSpeedProfile(plan)||isCatalogAwdProfile(plan)?CATALOG_AWD_CODE_PATHS:[]),
         ...(isCatalogBrandModelProfile(plan)?[...CATALOG_RAIL_CODE_PATHS,...CATALOG_BRAND_MODEL_CODE_PATHS]:[]),
         ...(isEuropeModelSearchSpeedProfile(plan)?EUROPE_MODEL_SEARCH_SPEED_CODE_PATHS:[]),
