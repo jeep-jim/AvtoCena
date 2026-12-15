@@ -193,3 +193,46 @@ export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesC
  schedule();
  return ()=>{if(!active)return;active=false;clearTimeout(timer);detachRecovery(recovery);};
 }
+
+/** An initial search can finish after both the short stream and its
+ * ticket. Recheck only the derived result for this exact key. No LIST,
+ * supplier scalar, stale result or prior filter can satisfy this wait. */
+export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:AjesCountSummary)=>void){
+ const key=japanCountQueryKey(params);
+ const q:Record<string,string>=JSON.parse(key);
+ if(params.market&&params.market!=='japan'||q.stock||q.drive&&q.drive!=='awd'
+   ||!(q.drive==='awd'||q.powerFrom||q.powerTo||q.hideSanctioned==='1'))return;
+ const selectors=['make','model','chassis','yearFrom','yearTo','engineFrom','engineTo','auctionGrade',
+  'mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber','bodyType','fuel','transmission','color'];
+ const broad=!selectors.some(k=>q[k]);
+ if(Object.keys(q).some(k=>!selectors.includes(k)
+   &&!['market','city','drive','powerFrom','powerTo','hideSanctioned'].includes(k)))return;
+ // A cold nationwide projection can outlive the original stream. Only a
+ // validated empty same-query response permits another derived-only read.
+ const delays=broad?[750,1250,2500,5000,10000,20000,...Array(35).fill(60000)]:[1500,2500,4000,8000,15000,30000,60000];
+ let active=true,step=0,timer:ReturnType<typeof setTimeout>|undefined;
+ function next(){
+  if(active&&step<delays.length)timer=setTimeout(read,delays[step++]);
+ }
+ async function read(){
+  if(!active)return;
+  const pending=readJapanCountSummary(q,{refresh:true,derivedOnly:true});
+  try{
+   const value=await pending;
+   if(active&&exactAjesCount(value)!==undefined)receive(value);
+  }catch{
+   if(countReadEvidence.get(pending)?.recovery)next();
+  }
+ }
+ next();
+ return ()=>{active=false;clearTimeout(timer);};
+}
+
+/** Continue only an unfinished first screen. Never derive a position from COUNT. */
+export function needsJapanFirstCards(japan:boolean,first:number,total:number|null,rows:number,
+ batches:ReadonlyArray<{page:number;cursor?:string;nextCursor?:string|null;hasMore?:boolean;cleanScan?:boolean}>,history=batches){
+ const last=batches.at(-1);
+ return japan&&first>=1&&(total===null||total>0)&&rows===0&&batches.length<=8
+  &&last?.page===first+batches.length-1&&last.hasMore===true&&!!last.nextCursor
+  &&batches.every(b=>b.cleanScan===true)&&history.every(b=>b.cursor!==last.nextCursor);
+}

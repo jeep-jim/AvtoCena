@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountLabel,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 import {CatalogResultCountUpdate,useCatalogLoadedCount,useCatalogResultCount} from './CatalogSelectionContext';
 import {MarketResultCount} from './MarketResultCount';
-import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,subscribeJapanCountRenewal,type JapanCountParams} from './japan-count-request';
+import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,subscribeLateJapanCount,subscribeJapanCountRenewal,type JapanCountParams} from './japan-count-request';
 
 /** Count only the displayed membership of this query; a previous filter's
  * streamed count must never become the new selection's inventory total. */
@@ -35,6 +35,10 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
   if(skipInitialRead||serverPending||!requestKey||current&&!current.stale)return;
   return subscribeJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
  },[requestKey,serverPending,skipInitialRead,retryKey]);
+ useEffect(()=>{
+  if(!requestKey||candidate)return;
+  return subscribeLateJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
+ },[requestKey,Boolean(candidate),retryKey]);
  useEffect(()=>{
   if(!requestKey||!candidate)return;
   // serverPending describes the original SSR stream. Once it delivered an
