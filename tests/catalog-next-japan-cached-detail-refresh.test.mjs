@@ -542,3 +542,21 @@ test('workflow separates offline checks and credentials, fixed marker, hourly re
   assert(source.indexOf('--verify') < source.indexOf('REGCLOUD_S3_ACCESS_KEY_ID:'));
   assert(!source.includes('workflow_dispatch:')); assert(!/X-Real-IP|X-Forwarded-For|npm run build|docker build|dispatch.*release/.test(source));
 });
+
+test('bucket ACL retries allow 8, 16 and 32 seconds with no extra requests or writes on outage', async t => {
+  const timers = [], realTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...args) => {
+    if (ms >= P.storageMs) timers.push(ms);
+    return realTimeout(fn, 1, ...args);
+  });
+  const w = wire({response: (url, init) => {
+    if (url.pathname === '/' + P.bucket && url.searchParams.has('acl'))
+      return new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(Error('slow')), {once: true}));
+  }});
+  const result = await runJapanCachedDetailRefresh({invocation: invocation(), capabilities: w.cap, now: w.now});
+  assert.deepEqual(timers, [8000, 16000, 32000]);
+  assert.equal(result.transport.storageRequests, 3);
+  assert.equal(result.transport.checkpointPutAttempts, 0);
+  assert.equal(result.siteRequests, 0);
+  assert.equal(result.error, 'japan_detail_refresh_transport_timeout');
+});

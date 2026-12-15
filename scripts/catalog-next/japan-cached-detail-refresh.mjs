@@ -156,6 +156,10 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       : key === null ? Object.hasOwn(query, 'acl') ? 'bucket-acl' : Object.hasOwn(query, 'policy') ? 'bucket-policy' : 'inventory-list'
       : key === P.checkpointKey ? Object.hasOwn(query, 'acl') ? 'checkpoint-acl' : 'checkpoint-read'
       : Object.hasOwn(query, 'acl') ? 'detail-acl' : 'detail-read';
+    // A cold bucket ACL read can outlast the normal per-request timeout.
+    // Keep all writes and all other reads on their original deadlines.
+    const timeoutFor = attempt => method === 'GET' && operation === 'bucket-acl'
+      ? P.storageMs * (2 ** attempt) : P.storageMs;
     for (let attempt = 0; ; attempt++) {
       const signed = signRawGcS3Request({method, host: 's3.regru.cloud',
         path: '/' + P.bucket + (key === null ? '' : '/' + P.storagePrefix + key), query,
@@ -164,14 +168,14 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       try {
         return await exchange(P.endpoint + signed.canonicalPath + (signed.canonicalQuery ? '?' + signed.canonicalQuery : ''),
           {method, headers: signed.headers, ...(body === undefined ? {} : {body}), redirect: 'error', cache: 'no-store'},
-          key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, P.storageMs, false, operation);
+          key !== null && key !== P.checkpointKey && Object.keys(query).length === 0 ? P.detailBytes : P.metadataBytes, timeoutFor(attempt), false, operation);
       } catch (error) {
         const pause = (attempt + 1) * STORAGE_READ_BACKOFF_MS;
         // Only a locally observed storage GET header timeout is retryable.
         // Each attempt is charged by exchange against the unchanged budgets.
         // PUT, website GET, body/validation failures and forged errors stop.
         if (method !== 'GET' || !storageHeaderTimeouts.has(error) || attempt + 1 >= STORAGE_READ_ATTEMPTS
-          || storageRequests >= P.storageRequests || deadline - now() <= P.storageMs + pause) throw error;
+          || storageRequests >= P.storageRequests || deadline - now() <= timeoutFor(attempt + 1) + pause) throw error;
         await new Promise(resolve => setTimeout(resolve, pause));
       }
     }
