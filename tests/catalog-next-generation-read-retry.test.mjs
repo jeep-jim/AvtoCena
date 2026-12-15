@@ -13,10 +13,10 @@ const bytes = Buffer.from('complete immutable generation part');
 const hash = data => createHash('sha256').update(data).digest('hex');
 const transient = code => Object.assign(Error('private upstream exception must not be reported'), {cause: {code}});
 
-async function fixture({retryTransientReads = true, failObject, failAcl, failPut} = {}) {
+async function fixture({verifyLostPartAck = false, retryTransientReads = true, failObject, failAcl, failPut} = {}) {
   let at = Date.UTC(2026, 11, 1), reads = 0, writes = 0, objectAcls = 0;
   const calls = [], pauses = [];
-  const storage = createPrivateChinaGenerationStorage({owner, environment, retryTransientReads,
+  const storage = createPrivateChinaGenerationStorage({owner, environment, verifyLostPartAck, retryTransientReads,
     clock: () => at, pause: async ms => { pauses.push(ms); at += ms; },
     fetcher: async (url, options) => {
       const u = new URL(url);
@@ -153,4 +153,22 @@ test('generation diagnostic rejects private extras, getters, proxies and invalid
     new Proxy(valid, {getOwnPropertyDescriptor() { accessed++; throw Error('private'); }})])
     assert.throws(() => checkedChinaGenerationStorageFailure(bad), /china_generation_storage_failure_evidence/);
   assert.equal(accessed, 0);
+});
+
+test('lost part acknowledgement requires private exact readback without replay', async () => {
+  for (const mode of ['ok','bad','missing','wrongOwner','receipt','conflict','wrongHash']) {
+    const f = await fixture({verifyLostPartAck: true, failPut() {
+      if (mode === 'conflict') return new Response('', {status: 412});
+      throw Object.assign(Error('timeout'), {name:'TimeoutError'});
+    }, failAcl: () => mode === 'wrongOwner' ? new Response(ownerAcl('other')) : undefined,
+    failObject: () => mode === 'bad' ? new Response('x'.repeat(bytes.length)) :
+      mode === 'missing' ? new Response('', {status:404}) : undefined});
+    const key = mode === 'receipt' ? f.storage.root + '/complete.json' :
+      mode === 'wrongHash' ? f.key.replace(hash(bytes), '0'.repeat(64)) : f.key;
+    const write = f.storage.putBinary(key,bytes,'application/octet-stream',{ifNoneMatch:'*'});
+    if (mode === 'ok') assert.deepEqual(await write,{size:bytes.length,checksum:hash(bytes)});
+    else await assert.rejects(write,/china_generation_storage_/);
+    assert.equal(f.counts().writes,1);
+    assert.equal(f.counts().reads,['ok','bad','missing'].includes(mode)?1:0);
+  }
 });

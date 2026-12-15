@@ -58,8 +58,8 @@ export function chinaGenerationRoot(owner) {
 /** Private create-only transport for one complete China generation. Neither
  * live heads nor any other market are addressable. No list/delete capability. */
 export function createPrivateChinaGenerationStorage({owner, environment = process.env, fetcher = fetch,
-  retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
-  need(typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
+  verifyLostPartAck = false, retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+  need(typeof verifyLostPartAck === 'boolean' && typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
     && typeof clock === 'function' && typeof pause === 'function', 'capability');
   const root = chinaGenerationRoot(owner);
   for (const [key, value] of Object.entries({YC_OBJECT_STORAGE_ENDPOINT: 'https://s3.regru.cloud',
@@ -130,8 +130,21 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
   const putBinary = async (key, bytes, contentType, condition) => {
     need(privacy && valid(key) && Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= 8 * 1024 * 1024, 'write');
     need(JSON.stringify(condition) === JSON.stringify({ifNoneMatch: '*'}), 'create_only');
-    const result = await request('PUT', key, {}, bytes,
+    let result;
+    try {
+      result = await request('PUT', key, {}, bytes,
       {'content-type': contentType, 'if-none-match': '*', 'x-amz-acl': 'private'});
+    } catch (error) {
+      // Never repeat PUT. Only reconcile a content-addressed part owned by this
+      // invocation. The publication receipt must still be acknowledged directly.
+      const evidence = error.generationStorageFailure;
+      if (!verifyLostPartAck || evidence?.method !== 'PUT' || evidence.phase !== 'headers'
+        || !TRANSIENT_READ_CAUSES.has(evidence.cause) || !key.startsWith(root + '/files/')
+        || !key.endsWith('-' + hash(bytes))) throw error;
+      const stored = await getBinary(key).catch(() => null);
+      if (!stored || stored.size !== bytes.length || !stored.data.equals(bytes)) throw error;
+      return {size: stored.size, checksum: stored.checksum};
+    }
     need(result.status === 200 || result.status === 201, 'create_failed');
     return {size: bytes.length, checksum: hash(bytes)};
   };
