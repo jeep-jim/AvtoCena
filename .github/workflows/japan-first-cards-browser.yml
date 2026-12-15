@@ -1,0 +1,45 @@
+name: Japan first cards on mobile and desktop
+on:
+  push:
+    branches: ['qa/japan-first-page-1-20261215']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          git fetch --no-tags --depth=1 origin 9c045ef7a64c26c87da07f2534c66087c259b57d
+          git worktree add --detach "$RUNNER_TEMP/japan" 9c045ef7a64c26c87da07f2534c66087c259b57d
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/japan/node_modules"
+          node --test tests/catalog-next-japan-lifecycle-projection.test.mjs
+      - name: Prepare Chromium for the required runtime browser fixture
+
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Prepare Next optional tracing peer for offline page-fill browser test
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+      - run: |
+          cd "$RUNNER_TEMP/japan"
+          JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs"

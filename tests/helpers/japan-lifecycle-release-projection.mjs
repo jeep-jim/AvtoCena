@@ -133,6 +133,7 @@ const firstDaily = [
   ]
 ];
 const firstWorkflow = [
+  ["          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          elif [[ \"${{ steps.photo_scope.outputs.numeric_count_ui_required }}\" == 'true' || \"${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}\" == 'true' ]]; then", "          if [[ \"${{ steps.photo_scope.outputs.numeric_count_ui_required }}\" == 'true' || \"${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}\" == 'true' ]]; then"],
   [
     "          import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';\n",
     ""
