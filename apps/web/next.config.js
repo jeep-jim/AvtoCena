@@ -13,6 +13,15 @@ const nextConfig = {
     serverActions: { allowedOrigins: ["avtocena.com", "www.avtocena.com"] }
   },
 
+  async rewrites() {
+    // Only link fetchers need a standalone document. Keep MAX and browsers on the page.
+    return {beforeFiles: [{
+      source: "/s/:token([a-zA-Z0-9_-]{16})",
+      has: [{type: "header", key: "user-agent", value: ".*(?:TelegramBot|WhatsApp|facebookexternalhit).*"}],
+      destination: "/share-preview/:token"
+    }], afterFiles: [], fallback: []};
+  },
+
   async headers() {
     return [
       {source:"/model-directory.:hash.json",headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
