@@ -1,1 +1,5 @@
-{"version":1,"operation":"observe-native-market-freshness-v1","approvedSourceSha":"aa66df7d62ea359a3aa22496ff03f32b4ad27171"}
+{
+  "version": 1,
+  "operation": "observe-native-market-freshness-v1",
+  "approvedSourceSha": "c167c35c5af2c3b8cf16f1c7dba61c738da473e7"
+}
