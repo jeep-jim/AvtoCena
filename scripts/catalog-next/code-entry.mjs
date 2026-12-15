@@ -16,7 +16,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
-import {checkoutChinaDailyRuntimes, readChinaDailyPlans} from './daily-entry.mjs';
+import {validatedRuntimePlans,checkoutRuntimePlans} from './runtime-plan-history.mjs';
 import {buildChinaReleaseImage} from './build-release-image.mjs';
 import {verifyChinaPhotoCodeRuntime} from './photo-code-scope.mjs';
 import {JAPAN_MINI_RELATED_COUNT_EXACT_SOURCE_PROOF} from './japan-mini-related-count-code-scope.mjs';
@@ -46,20 +46,27 @@ export function verifyChinaCodeInvocation({root = ROOT, environment = process.en
     markerPath: '.github/market-runs/catalog-next-china-photo-release.json', operation: 'activate-china-photo-code'});
 }
 
+// The installer validates its own candidate and history. A broken or
+// pending China refresh plan must not select the site's checkout.
+export async function readSiteRuntimePlans(root=ROOT) {
+  const plan=JSON.parse(await fs.readFile(path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),'utf8'));
+  return validatedRuntimePlans(root,plan);
+}
+
 async function configuration(root, temporary) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
     .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
   if (isEuropeLocalProfile(servingPlan)) {
     const europeRetained=europeLocalRetainedServingPlan(servingPlan);
-    const archived=await readChinaDailyPlans(root);
+    const archived=await validatedRuntimePlans(root,servingPlan);
     need(archived.servingPlans.some(plan=>plan.runtimeSha===europeRetained.runtimeSha)
       && servingPlan.retainedRuntime===europeRetained.runtimeSha
       && servingPlan.pricingRuntimeSha===pricingPlan.runtimeSha
       && servingPlan.pricingRuntimeTree===pricingPlan.runtimeTree,'europe_plan_predecessor');
     expectedRetainedRuntime=europeRetained.runtimeSha;
   } else if (isGeorgiaLocalProfile(servingPlan)) {
-    const archived = await readChinaDailyPlans(root), retained = georgiaLocalRetainedServingPlan(servingPlan);
+    const archived = await validatedRuntimePlans(root,servingPlan), retained = georgiaLocalRetainedServingPlan(servingPlan);
     need(archived.servingPlans.some(plan => (isGreenLocalProfile(plan)||isGeorgiaLocalProfile(plan))
       && plan.runtimeSha === servingPlan.retainedRuntime)
       && servingPlan.retainedRuntime === retained.runtimeSha
@@ -67,7 +74,7 @@ async function configuration(root, temporary) {
       && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'georgia_plan_predecessor');
     expectedRetainedRuntime = retained.runtimeSha;
   } else if (isGreenLocalProfile(servingPlan)) {
-    const archived = await readChinaDailyPlans(root);
+    const archived = await validatedRuntimePlans(root,servingPlan);
     need(archived.servingPlans.some(plan => isUaeLocalProfile(plan)
       && plan.runtimeSha === servingPlan.retainedRuntime)
       && servingPlan.retainedRuntime === GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
@@ -75,7 +82,7 @@ async function configuration(root, temporary) {
       && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'green_plan_predecessor');
     expectedRetainedRuntime = GREEN_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
   } else if (isUaeLocalProfile(servingPlan)) {
-    const archived = await readChinaDailyPlans(root);
+    const archived = await validatedRuntimePlans(root,servingPlan);
     need(archived.servingPlans.some(plan => isKoreaLocalProfile(plan)
       && plan.runtimeSha === servingPlan.retainedRuntime)
       && servingPlan.retainedRuntime === UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
@@ -83,7 +90,7 @@ async function configuration(root, temporary) {
       && servingPlan.pricingRuntimeTree === pricingPlan.runtimeTree, 'uae_plan_predecessor');
     expectedRetainedRuntime = UAE_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
   } else if (isKoreaLocalProfile(servingPlan)) {
-    const archived = await readChinaDailyPlans(root);
+    const archived = await validatedRuntimePlans(root,servingPlan);
     need(archived.servingPlans.some(plan => isCatalogFilterControlsUiProfile(plan)
       && plan.runtimeSha === servingPlan.retainedRuntime)
       && servingPlan.retainedRuntime === KOREA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha
@@ -92,7 +99,7 @@ async function configuration(root, temporary) {
     expectedRetainedRuntime = KOREA_LOCAL_RETAINED_SERVING_PLAN.runtimeSha;
   } else if (isCatalogFilterControlsUiProfile(servingPlan)) {
     // Exact UI-only chain: controls -> accepted detail/filter -> public DTO -> unchanged history.
-    const archived = await readChinaDailyPlans(root);
+    const archived = await validatedRuntimePlans(root,servingPlan);
     const detailFilter = JAPAN_DETAIL_FILTER_STABILITY_EXACT_SOURCE_PROOF;
     const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
     need(archived.servingPlans.some(plan => isJapanDetailFilterStabilityProfile(plan)
@@ -118,7 +125,7 @@ async function configuration(root, temporary) {
     expectedRetainedRuntime = detailFilter.runtimeSha;
   } else if (isJapanDetailFilterStabilityProfile(servingPlan)) {
     // Exact successor chain: detail/filter -> accepted public DTO -> release94 -> unchanged history.
-    const archived = await readChinaDailyPlans(root);
+    const archived = await validatedRuntimePlans(root,servingPlan);
     const publicDto = JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PROOF;
     need(archived.servingPlans.some(plan => isJapanChassisPublicDtoProfile(plan)
       && plan.runtimeSha === servingPlan.retainedRuntime), 'plan_predecessor');
@@ -346,7 +353,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       }
     }
     else if (mode === '--checkout') {
-      await checkoutChinaDailyRuntimes({root: ROOT});
+      await checkoutRuntimePlans(await readSiteRuntimePlans(ROOT),{root: ROOT});
       log({phase: 'photo_exact_sources_checked_out', hostContacted: false});
     } else {
       verifyFrozenSpeedBaselines(ROOT);

@@ -2,6 +2,11 @@ name: Market update isolation checks
 on:
   pull_request:
     paths:
+      - 'scripts/catalog-next/*-cycle-entry.mjs'
+      - 'scripts/catalog-next/japan-cached-detail-refresh-entry.mjs'
+      - 'scripts/catalog-next/runtime-plan-history.mjs'
+      - 'scripts/catalog-next/market-code-change.mjs'
+      - 'tests/market-code-change.test.mjs'
       - '.github/workflows/catalog-next-china-daily.yml'
       - '.github/workflows/catalog-next-china-photo-release.yml'
       - 'scripts/catalog-next/daily-entry.mjs'
@@ -50,3 +55,4 @@ jobs:
       - run: npm ci --include=dev --no-audit --no-fund --ignore-scripts
       - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-name-pattern='^(China contracts |seven |a broken |Japan has)' tests/market-publication-isolation.test.mjs
       - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-native-freshness.test.mjs tests/catalog-collection-controls.test.ts
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/market-code-change.test.mjs
