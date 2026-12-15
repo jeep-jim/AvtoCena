@@ -1,4 +1,5 @@
 "use client";
+import {needsJapanFirstCards} from "./japan-count-request";
 import {catalogPageErrorMessage} from "./page-request-error";
 import Link from 'next/link';
 import {useDealerBrowsing} from "@/components/dealers/DealerBrowsingContext";
@@ -14,7 +15,7 @@ import { loadMoreCatalog, JapanCatalogRefreshRequired } from "./catalog-load-mor
 import type { JapanNavigation } from "./catalog-load-more-action";
 import type { CatalogSearchParams } from "@/lib/catalog/types";
 
-type Batch = {japanNavigation?:JapanNavigation;incomplete?:boolean;cursor?:string; nextCursor?:string|null;hasMore?:boolean;page: number; cards: ReactNode; count: number};
+type Batch = {cleanScan?:boolean;japanNavigation?:JapanNavigation;incomplete?:boolean;cursor?:string; nextCursor?:string|null;hasMore?:boolean;page: number; cards: ReactNode; count: number};
 type Saved = {batches: Batch[]; total: number|null; scrollY: number; savedAt: number};
 // Only LIST knows the position of a numbered page among locally admitted
 // rows. Never manufacture an offset from an aggregate or reuse another sort.
@@ -77,7 +78,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
   const basePath = green ? "/cars/green" : "/cars";
   const key = JSON.stringify([dealer?.id,basePath, greenQuery, Object.entries(query).sort(([a],[b])=>a.localeCompare(b)), initialPage, initialPageKey])
     +(continuousJapanGrid?JSON.stringify([initialJapanNavigation,initialIncomplete,sourceScopeComplete]):"");
-  const [batches, setBatches] = useState<Batch[]>([{incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
+  const [batches, setBatches] = useState<Batch[]>([{cleanScan:initialScanLimited&&!initialFailure,incomplete:initialIncomplete,page: initialPage, cards: initialCards, count: initialCount, hasMore:initialHasMore, cursor:query.after, nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
   const [total, setTotal] = useState(initialTotal);
   const [countSummary,setCountSummary]=useState<AjesCountSummary|null>(null);
   const [late,setLate]=useState<{key:string;source:Promise<DriveUpdate|null>;update:DriveUpdate}>();
@@ -107,7 +108,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
     // A new server page must not restore cards from an older membership of
     // the same query. The Japanese caller binds this key to its actual rows.
     if(initialPageKey!==undefined){
-      setBatches([{incomplete:initialIncomplete,page:initialPage,cards:initialCards,count:initialCount,hasMore:initialHasMore,cursor:query.after,nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
+      setBatches([{cleanScan:initialScanLimited&&!initialFailure,incomplete:initialIncomplete,page:initialPage,cards:initialCards,count:initialCount,hasMore:initialHasMore,cursor:query.after,nextCursor:initialNextCursor,japanNavigation:initialJapanNavigation}]);
       setTotal(initialTotal);setCountSummary(null);prepared.current=null;setError("");
     }
     return () => {mounted.current = false;};
@@ -208,7 +209,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
   }
   const incomplete=Boolean(batches.at(-1)!.incomplete);
   const more = batches.at(-1)!.hasMore ?? (knownTotal===null ? page<pageCount : page * 24 < knownTotal && batches[batches.length - 1].count > 0);
-  const moreLabel=continuousJapanGrid&&error?'Повторить поиск':'Показать ещё';
+  const moreLabel=continuousJapanGrid&&error?'Повторить поиск':continuousJapanGrid&&!count?'Продолжить поиск':'Показать ещё';
   function prepareNext() {
     if (prepared.current?.key === key && prepared.current.page === page + 1 && Date.now()-prepared.current.at<60_000) return prepared.current.promise;
     const promise = green ? loadMoreGreenCorner(greenQuery, page + 1) : loadMoreCatalog(query, page + 1, nextCursor);
@@ -226,6 +227,14 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
     const timer=window.setTimeout(()=>{void prepareNext().catch(()=>{});},350);
     return ()=>window.clearTimeout(timer);
   },[key,page,more]);
+  const seeking=needsJapanFirstCards(continuousJapanGrid,initialPage,knownTotal??(streamedCount?.summary?null:initialTotal),count,batches);
+  useEffect(()=>{
+    if(!seeking||busy||error||refreshRequired||query.after)return;
+    const timer=window.setTimeout(()=>{
+      if(mounted.current&&activeKey.current===key)void load();
+    },100);
+    return ()=>window.clearTimeout(timer);
+  },[key,seeking,page,nextCursor,busy,error,refreshRequired,query.after]);
   async function load(retry=false) {
     if (lock.current||refreshRequired) return;
     lock.current = true; setBusy(true); setError("");
@@ -234,7 +243,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
       const result = retry ? await loadMoreCatalog(query,last.page,last.cursor) : await prepareNext();
       if (!mounted.current || activeKey.current !== key) return;
       if(retry&&"incomplete" in result&&result.incomplete&&!result.ids.length)throw Error("incomplete_empty_retry");
-      setBatches(current => [...(retry?current.slice(0,-1):current), {incomplete:"incomplete" in result&&Boolean(result.incomplete),cursor:retry?last.cursor:nextCursor??undefined, nextCursor:"nextCursor" in result && typeof result.nextCursor === "string" ? result.nextCursor : "nextCursor" in result && result.nextCursor === null ? null : undefined, page: result.page, cards: result.cards, count: result.ids.length,
+      setBatches(current => [...(retry?current.slice(0,-1):current), {cleanScan:"cleanScan" in result&&result.cleanScan===true,incomplete:"incomplete" in result&&Boolean(result.incomplete),cursor:retry?last.cursor:nextCursor??undefined, nextCursor:"nextCursor" in result && typeof result.nextCursor === "string" ? result.nextCursor : "nextCursor" in result && result.nextCursor === null ? null : undefined, page: result.page, cards: result.cards, count: result.ids.length,
         japanNavigation:continuousJapanGrid&&"japanNavigation" in result?result.japanNavigation as JapanNavigation|undefined:undefined,
         hasMore:"hasMore" in result && typeof result.hasMore === "boolean" ? result.hasMore : undefined}]);
       setTotal(result.total);
@@ -257,7 +266,7 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
     </div> : batches.map(batch => <div key={batch.page} data-catalog-batch={batch.page} className="mb-2.5 grid min-w-0 grid-cols-2 gap-2.5 sm:mb-3 sm:gap-3 md:grid-cols-3 xl:grid-cols-4">{batch.cards}</div>)}
     <div className="mx-auto mt-7 flex w-full flex-col items-center gap-3">
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">Загружено автомобилей: {count.toLocaleString("ru-RU")}</p>
-      {!refreshRequired&&pageCount > 1 ? <CatalogPagination page={page} pageCount={pageCount} links={numberedPages.map(number=>({page:number,href:pageHref(number)}))} previousHref={page>1&&(!cursorPaging||page===2||navigation?.cursors[page-1]||batches.some(batch=>batch.page===page-1))?pageHref(page-1):undefined} nextHref={page<pageCount?pageHref(page+1):undefined}/> : null}
+      {!refreshRequired&&(!continuousJapanGrid||count>0)&&pageCount > 1 ? <CatalogPagination page={page} pageCount={pageCount} links={numberedPages.map(number=>({page:number,href:pageHref(number)}))} previousHref={page>1&&(!cursorPaging||page===2||navigation?.cursors[page-1]||batches.some(batch=>batch.page===page-1))?pageHref(page-1):undefined} nextHref={page<pageCount?pageHref(page+1):undefined}/> : null}
       {refreshRequired?null:more ? <a href={pageHref(page+1)} data-no-route-loader="true" role="button" aria-disabled={busy} aria-busy={busy} aria-label={busy ? "Загружаем варианты" : moreLabel} onClick={event => {if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); void load();}} onKeyDown={event => {if (event.key === " ") {event.preventDefault(); void load();}}} className={`ac-catalog-more ${green ? "ac-green-button" : ""} min-h-12 w-full md:w-[calc((100%_-_24px)/3*2_+_12px)] xl:w-[calc((100%_-_12px)/2)] rounded-2xl bg-red-500 px-8 py-3 text-center text-sm font-black text-white transition hover:bg-red-600 ${busy ? "cursor-wait" : ""}`} style={{color:"#fff"}}>{busy ? <><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Загружаем варианты</span></> : moreLabel}</a> : incomplete ? <div className="max-w-md text-center text-sm text-[var(--ac-muted)]">{!continuousJapanGrid&&<p role="status">Показаны сохранённые автомобили. Полный список пока недоступен.</p>}<button type="button" data-no-route-loader="true" disabled={busy} aria-busy={busy} onClick={()=>void load(true)} className="ac-catalog-more relative mt-3 rounded-2xl bg-red-500 px-8 py-3 font-black text-white">{busy?<><span className="ac-catalog-more__candy" aria-hidden="true"/><span className="ac-catalog-more__label">Обновляем список</span></>:continuousJapanGrid?"Повторить поиск":"Повторить"}</button></div> : count>0 ? <p className="text-sm text-[var(--ac-muted)]">{sourceScopeComplete===false?"Вы просмотрели эту подборку.":"Вы посмотрели все доступные предложения"}</p> : null}
       {error ? <div className="max-w-md text-center text-sm text-[var(--ac-text)]"><p role="alert" className={continuousJapanGrid?'sr-only':undefined}>{error}</p>{query.market==='japan'&&cursorPaging&&<Link href={pageHref(1)} prefetch={false} className="mt-2 inline-block font-bold underline">{continuousJapanGrid?'Обновить подборку':'Открыть первую страницу'}</Link>}</div> : null}
     </div>
