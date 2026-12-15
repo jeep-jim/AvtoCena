@@ -23,13 +23,13 @@ const active=run=>run&&['queued','in_progress','waiting','pending','requested'].
 
 function ownerEnabled(market,controls,policy,georgiaMode){
   need(controls?.version===1&&policy&&typeof policy==='object','controls_unavailable');
-  const parent=market==='green'?'japan':market,sources=[NATIVE_HEALTH_WORKFLOWS[market].source];
+  const sources=[NATIVE_HEALTH_WORKFLOWS[market].source];
   if(market==='georgia'&&georgiaMode!=='provider-preserving')sources.push('myauto_georgia_list');
   // The paid-feed collectors read pausedMarkets. Native parser cycles and AJ
   // request handling use collection controls and do not consume that old policy.
-  if(['china','korea','uae','europe'].includes(market)&&policy.pausedMarkets?.[parent]===true
-    ||controls.markets?.[parent]?.enabled===false)return false;
-  need(controls.markets?.[parent]?.enabled===true,'controls_unknown');
+  if(['china','korea','uae','europe'].includes(market)&&policy.pausedMarkets?.[market]===true
+    ||controls.markets?.[market]?.enabled===false)return false;
+  need(controls.markets?.[market]?.enabled===true,'controls_unknown');
   for(const id of sources){
     if(controls.sources?.[id]?.enabled===false)return false;
     need(controls.sources?.[id]?.enabled===true,'controls_unknown');

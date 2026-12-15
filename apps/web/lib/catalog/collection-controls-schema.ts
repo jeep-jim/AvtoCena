@@ -2,6 +2,7 @@
 export const COLLECTION_MARKETS = [
   {id:'china',label:'Китай'}, {id:'japan',label:'Япония'}, {id:'korea',label:'Корея'},
   {id:'uae',label:'ОАЭ'}, {id:'europe',label:'Европа'}, {id:'georgia',label:'Грузия'},
+  {id:'green',label:'Зелёный угол'},
 ] as const;
 export type CollectionMarket = typeof COLLECTION_MARKETS[number]['id'];
 /** Retired by the owner: AJ System supplies Japan only. These IDs cannot be re-enabled. */
@@ -26,7 +27,7 @@ export const COLLECTION_SOURCES = [
   ].map(([market,id,label,url])=>({id,market:market as CollectionMarket,label,url,kind:'parser',defaultEnabled:true,
     frequency:'Раз в 3 дня; при неполном сборе возможны ограниченные повторные попытки',description:'Сбор объявлений и характеристик с площадки. Отключение прекращает новые обращения сборщика.',
     settings:`До ${market==='korea'?300:210} минут за запуск; до 100 000 наблюдений на источник, до 2 000 страниц, до 4 карточек одновременно, до 30 фото.`})),
-  {id:'akebono_green',market:'japan',label:'Akebono · зелёный угол',url:'https://akebono.world/',kind:'parser',defaultEnabled:true,frequency:'Раз в 3 дня, окно 06:47 по Красноярску',description:'Автомобили в наличии и условия поставки.',settings:'По 50 записей на страницу; неполная выгрузка не заменяет опубликованный список.'},
+  {id:'akebono_green',market:'green',label:'Akebono · зелёный угол',url:'https://akebono.world/',kind:'parser',defaultEnabled:true,frequency:'Раз в 3 дня, окно 06:47 по Красноярску',description:'Автомобили в наличии и условия поставки.',settings:'По 50 записей на страницу; неполная выгрузка не заменяет опубликованный список.'},
 ] as const;
 export type CollectionSwitch = {enabled:boolean;enabledAt:string|null;disabledAt:string|null;changedBy:string|null};
 export type CollectionChange = {revision:number;at:string;actor:string;scope:'market'|'source';id:string;enabled:boolean};
@@ -46,7 +47,12 @@ export function collectionMarketEnabled(controls:CollectionControls,market:strin
   return COLLECTION_SOURCES.some(s=>s.market===market && collectionEnabled(controls,s.id));
 }
 
-export const COLLECTION_WORKFLOWS:Record<string,string>={china:'catalog-refresh-china.yml',korea:'catalog-refresh-korea.yml',uae:'catalog-refresh-uae.yml',europe:'catalog-refresh-europe.yml',georgia:'catalog-refresh-georgia.yml',japan:'catalog-refresh-green.yml'};
+export const COLLECTION_WORKFLOWS:Record<CollectionMarket,string>={
+  china:'catalog-next-china-daily.yml',korea:'catalog-next-korea-cycle.yml',
+  uae:'catalog-next-uae-cycle.yml',europe:'catalog-next-europe-cycle.yml',
+  georgia:'catalog-next-georgia-cycle.yml',japan:'japan-cached-detail-refresh.yml',
+  green:'catalog-next-green-cycle.yml'
+};
 
 export function collectionWorkflowEnabled(controls:CollectionControls,market:string){
   return market==='green'?collectionEnabled(controls,'akebono_green'):market==='japan'?false:COLLECTION_SOURCES.some(s=>s.market===market&&collectionEnabled(controls,s.id));

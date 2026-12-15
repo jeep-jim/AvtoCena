@@ -1,3 +1,4 @@
+import {readDataServingPlan} from './data-serving-plan.mjs';
 import {managementPreparationPlan,selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,europeLocalServingHistory,isEuropeLocalProfile} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
@@ -128,8 +129,8 @@ export async function readChinaDailyPlans(root = ROOT) {
   const [pricingPlan, servingPlan] = await Promise.all(['china-plan.json', 'china-serving-plan.json'].map(async name =>
     JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name), 'utf8'))));
   let codePlan;
-  try { codePlan = JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next/china-code-serving-plan.json'), 'utf8')); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  try { codePlan = await readDataServingPlan(root,'china'); }
+  catch (error) { if (error.code !== 'ENOENT' || error.path !== path.resolve(root,'.github/operations/catalog-next/china-code-serving-plan.json')) throw error; }
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }

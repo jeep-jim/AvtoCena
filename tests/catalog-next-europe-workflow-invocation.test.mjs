@@ -125,7 +125,7 @@ test('reviewed Europe plans pin the complete original source and reject malforme
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const plans=path.join(root,'.github/operations/catalog-next');
   await fs.mkdir(plans,{recursive:true});
-  await fs.copyFile(path.join(ROOT,'.github/operations/catalog-next/china-code-serving-plan.json'),
+  await fs.copyFile(path.join(ROOT,'.github/operations/catalog-next/data-serving/europe.json'),
     path.join(plans,'china-code-serving-plan.json'));
   const write=plan=>fs.writeFile(path.join(plans,'europe-serving-plan.json'),JSON.stringify(plan));
   const unpinned=structuredClone(actual.plan);delete unpinned.bootstrapSourceArchive;

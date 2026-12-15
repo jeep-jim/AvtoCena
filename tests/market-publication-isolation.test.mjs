@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {mkdtemp,cp,rm,readFile,writeFile,unlink,symlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {readDataServingPlan} from '../scripts/catalog-next/data-serving-plan.mjs';
+import {readChinaDailyPlans} from '../scripts/catalog-next/daily-entry.mjs';
+import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
+import {readKoreaPlans} from '../scripts/catalog-next/korea-prepare.mjs';
+import {readUaePlans} from '../scripts/catalog-next/uae-prepare.mjs';
+import {readGeorgiaCyclePlans} from '../scripts/catalog-next/georgia-cycle-entry.mjs';
+import {readGreenCyclePlans} from '../scripts/catalog-next/green-cycle-entry.mjs';
+import {verifyJapanDetailRefreshInvocation,DETAIL_REFRESH_INVOCATION as aj} from '../scripts/catalog-next/japan-cached-detail-refresh-entry.mjs';
+import {NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const dir='.github/operations/catalog-next';
+async function japan(folder) {
+  const revision='a'.repeat(40);
+  return verifyJapanDetailRefreshInvocation({root:folder,event:{schedule:aj.schedule},
+    git:args=>args[0]==='rev-parse'?revision:'',
+    environment:{GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:aj.repository,GITHUB_REPOSITORY_ID:aj.repositoryId,
+      GITHUB_REF:aj.ref,GITHUB_WORKFLOW_REF:aj.workflowRef,GITHUB_JOB:aj.job,GITHUB_RUN_ATTEMPT:'1',
+      GITHUB_RUN_ID:'123',GITHUB_SHA:revision,GITHUB_EVENT_NAME:'schedule'}});
+}
+const readers={china:readChinaDailyPlans,korea:readKoreaPlans,uae:readUaePlans,europe:readEuropePlans,
+  georgia:readGeorgiaCyclePlans,green:readGreenCyclePlans,japan};
+const markets=Object.keys(readers);
+const all=folder=>Promise.allSettled(markets.map(market=>readers[market](folder)));
+async function fixture(t){
+  const folder=await mkdtemp(path.join(tmpdir(),'isolated-serving-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  await cp(path.join(root,dir),path.join(folder,dir),{recursive:true});
+  return folder;
+}
+
+test('seven scheduled entry points have distinct queues and do not cancel running updates',async()=>{
+  const groups=new Set();
+  for(const market of markets){
+    const workflow=await readFile(path.join(root,'.github/workflows',NATIVE_HEALTH_WORKFLOWS[market].file),'utf8');
+    const group=workflow.match(/^  group: (\S+)$/m)?.[1];
+    assert.ok(group && !groups.has(group),market);
+    groups.add(group);
+    assert.match(workflow,/^  cancel-in-progress: false$/m);
+    assert.match(workflow,/^  schedule:/m);
+  }
+});
+
+test('a broken web release cannot invalidate accepted data plans',async t=>{
+  const folder=await fixture(t);
+  const baseline=await all(folder);
+  for(const [index,item] of baseline.entries())assert.equal(item.status,'fulfilled',markets[index]+': '+item.reason);
+  const pending=path.join(folder,dir,'china-code-serving-plan.json');
+  await writeFile(pending,'{unfinished');
+  assert.deepEqual(await all(folder),baseline);
+  await unlink(pending);
+  assert.deepEqual(await all(folder),baseline);
+});
+
+for(const market of markets.filter(m=>m!=='japan')){
+  test(market+' rejects its own damaged plan while all other entry points remain valid',async t=>{
+    const folder=await fixture(t);
+    const baseline=await all(folder);
+    const file=path.join(folder,dir,'data-serving',market+'.json');
+    const bytes=await readFile(file);
+    const check=async()=>{
+      const results=await all(folder);
+      for(const [i,result] of results.entries()){
+        if(markets[i]===market)assert.equal(result.status,'rejected',market);
+        else {
+          assert.equal(result.status,'fulfilled',markets[i]+': '+result.reason);
+          assert.deepEqual(result,baseline[i]);
+        }
+      }
+    };
+    await writeFile(file,'{}');
+    await check();
+    await unlink(file);
+    await check();
+    await symlink('../china-code-serving-plan.json',file);
+    await check();
+    await unlink(file);
+    await writeFile(file,bytes);
+    assert.deepEqual(await all(folder),baseline);
+  });
+}
+test('Japan has no feed-plan fallback and arbitrary paths are rejected',async()=>{
+  for(const name of ['japan','../green','constructor',''])await assert.rejects(readDataServingPlan(root,name),/unknown_data_market/);
+});

@@ -1,3 +1,4 @@
+import {readDataServingPlan} from './data-serving-plan.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
@@ -200,9 +201,7 @@ export async function readGeorgiaCyclePlans(root=ROOT){
  const preparationPlan=await readGeorgiaPreparationPlan(root),filename=path.join(root,GEORGIA_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
- const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
- need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
- const publishedServingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ const publishedServingCodePlan=await readDataServingPlan(root,'georgia');
  const {servingCodePlan,europeServingCodePlan,europeServingPlans}=unwrapEuropeServingPlan(publishedServingCodePlan);
  need(isGeorgiaLocalProfile(servingCodePlan),'serving_plan_profile');
  const inheritedRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
@@ -228,9 +227,9 @@ export async function legacyGeorgiaWriterAllowed(){return false;}
 
 export async function assertGeorgiaCollectionEnabled(storage,sourceIds=GEORGIA_PREPARATION_SOURCE_IDS){
  need(same(sourceIds,GEORGIA_PREPARATION_SOURCE_IDS)||same(sourceIds,[GEORGIA_PREPARATION_SOURCE_IDS[0]]),'collection_scope');
- const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
-  import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
- const controls=validateCollectionControls(await storage.readControls());
+ const [{marketSwitches},{collectionEnabled}]=await Promise.all([
+  import('./market-switches.mjs'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
+ const controls=marketSwitches(await storage.readControls(),'georgia');
  need(sourceIds.every(id=>collectionEnabled(controls,id)),'collection_disabled');
 }
 

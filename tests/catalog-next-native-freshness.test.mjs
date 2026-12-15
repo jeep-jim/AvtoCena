@@ -92,6 +92,12 @@ test('owner switches and explicit workflow pauses stay paused without pretending
   assert.equal(assess('korea',{workflow:workflow('korea',{state:'disabled_manually'})}).status,'paused');
   assert.equal(assess('korea',{workflow:workflow('korea',{state:'disabled_inactivity'})}).status,'blocked');
   assert.equal(assess('green',{policy:{pausedMarkets:{japan:true}}}).status,'not_due');
+  const independent=controls();
+  independent.markets.japan.enabled=false;
+  assert.equal(assess('green',{controls:independent}).status,'not_due');
+  independent.markets.japan.enabled=true;
+  independent.markets.green.enabled=false;
+  assert.equal(assess('green',{controls:independent}).status,'paused');
 });
 test('a stable prepared intent with no live lease is reconciliation pending; a held lease only proves a busy lane',()=>{
   const state=snapshot('korea');state.intent=observation({status:'prepared',preparedAt:iso(NOW-60000)});
@@ -410,4 +416,37 @@ test('observer workflow has its own lane and no release, host, provider or Actio
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
   assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
+});
+
+test('one malformed market switch cannot hide healthy neighbours or allow its own collection',async()=>{
+  for(const damaged of [...NATIVE_MARKETS,'japan']){
+    const value=controls(),objects=objectFixture();
+    value.markets[damaged].enabled='invalid';
+    objects.set(HEALTH_STORAGE.controls,bytes(value));
+    const fake=transport(objects),reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
+    const result=await reader.controls();
+    assert.equal(result.markets[damaged],undefined);
+    for(const other of [...NATIVE_MARKETS,'japan'].filter(m=>m!==damaged))
+      assert.deepEqual(result.markets[other],value.markets[other]);
+  }
+});
+test('Green and Georgia collection permissions fail closed locally and ignore unrelated corrupt switches',async()=>{
+  const {assertGreenCollectionEnabled}=await import('../scripts/catalog-next/green-cycle-entry.mjs');
+  const {assertGeorgiaCollectionEnabled}=await import('../scripts/catalog-next/georgia-cycle-entry.mjs');
+  const value=controls(),store={readControls:async()=>value};
+  value.markets.korea.enabled='invalid';
+  value.markets.japan.enabled=false;
+  await assertGreenCollectionEnabled(store);
+  await assertGeorgiaCollectionEnabled(store);
+  value.markets.green.enabled=false;
+  await assert.rejects(assertGreenCollectionEnabled(store),/collection_disabled/);
+  await assertGeorgiaCollectionEnabled(store);
+  delete value.markets.green;
+  await assert.rejects(assertGreenCollectionEnabled(store),/collection_disabled/);
+  value.markets.japan.enabled=true;
+  await assertGreenCollectionEnabled(store);
+  delete value.sources.akebono_green;
+  await assert.rejects(assertGreenCollectionEnabled(store),/invalid_collection_controls/);
+  value.markets.georgia.enabled=null;
+  await assert.rejects(assertGeorgiaCollectionEnabled(store),/invalid_collection_controls/);
 });
