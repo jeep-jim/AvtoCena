@@ -12,6 +12,8 @@ export function validateCollectionControls(value:unknown):CollectionControls {
   for(const scope of ['markets','sources'] as const){
     if(!v[scope] || typeof v[scope]!=='object')throw Error('invalid_collection_controls');
     for(const id of Object.keys(defaults[scope])){
+      // A pre-split Japan pause must not silently restart Akebono.
+      if(scope==='markets' && id==='green' && !Object.hasOwn(v.markets,'green'))continue;
       const row=v[scope][id];
       // New feed controls inherit their documented defaults without resetting saved switches or history.
       if(scope==='sources'&&['ajes_japan_feed','dubicars_feed','encar_feed','mobilede_feed'].includes(id)&&!Object.prototype.hasOwnProperty.call(v[scope],id))continue;
@@ -20,7 +22,9 @@ export function validateCollectionControls(value:unknown):CollectionControls {
   }
   const sources={...defaults.sources,...v.sources};
   for(const id of [...RETIRED_AJES_COLLECTION_SOURCES,...RETIRED_EUROPE_COLLECTION_SOURCES])delete sources[id];
-  return {...v,markets:{...defaults.markets,...v.markets},sources};
+  const markets={...defaults.markets,...v.markets};
+  if(!Object.hasOwn(v.markets,'green'))markets.green={...v.markets.japan};
+  return {...v,markets,sources};
 }
 export async function readCollectionControls(storage:JsonStorage=getJsonStorage()) {
   const meta=await storage.readJsonWithMeta<unknown>(COLLECTION_CONTROLS_KEY,null);
