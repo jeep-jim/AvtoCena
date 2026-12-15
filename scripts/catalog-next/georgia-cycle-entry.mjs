@@ -103,10 +103,16 @@ const captureCodes=new Set([
 // Only local literal diagnostics may cross the publication log boundary.
 const presentationFailures = new Map([
  ['georgia_presentation_capture_', new Set(['source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
- ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','refusal_count'])],
+ ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover','refusal_count'])],
  ['georgia_prepared_presentation_', new Set(['prepared_input_changed','source_snapshot','current_fx','gallery_census','capture_result','refusal_result','generation_result','completion_proof','gallery_refusal_result','gallery_result'])],
  ['georgia_presentation_generation_', new Set(['parent_rows','gallery_record','gallery_failure','gallery_census','retained_offer_binding','calculation_mutation','row_cardinality','details_integrity'])],
 ]);
+// Run 49503296249 verified the saved bytes, but could not establish gallery
+// continuity. Keep the archive intact and collect fresh provider data under
+// the ordinary native lease. This exception applies only after plan validation.
+export function eligibleGeorgiaReplay(selected){
+ return selected?.sourceReference.collectionSha256==='8d481fe8756e244f68c1876506f86f907d68e38a01a49087caab9a4c6f214a45'?null:selected;
+}
 export function safeGeorgiaPresentationFailure(message) {
  if(typeof message!=='string')return null;
  for(const [prefix,allowed] of presentationFailures){
@@ -390,7 +396,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     const result=await restoreSaved({reference:plan.bootstrapReference,assertAuthority});
     need(result.sourceRows===preparationPlan.bootstrapSource.sourceCount,'bootstrap_source_count');return result;
    }
-   const savedSourcePlan=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current);
+   const selected=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current);
+   const savedSourcePlan=eligibleGeorgiaReplay(selected);
    const sourceRoot=georgiaSavedSourceRoot(savedSourcePlan?.sourceReference.identity??owner),generationRoot=scope.generationRoot(owner)+'/';
    let sourceReference;
    if(savedSourcePlan){

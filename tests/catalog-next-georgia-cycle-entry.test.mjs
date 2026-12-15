@@ -497,3 +497,12 @@ test('Georgia presentation failures keep fixed stage codes and discard untrusted
  assert.equal(safe('untrusted'),null);
  assert.equal(safe({toString(){throw Error('unsafe');}}),null);
 });
+
+test('only the failed December 13 snapshot returns to ordinary provider capture',async()=>{
+ const {eligibleGeorgiaReplay}=await import('../scripts/catalog-next/georgia-cycle-entry.mjs');
+ const failed={sourceReference:{collectionSha256:'8d481fe8756e244f68c1876506f86f907d68e38a01a49087caab9a4c6f214a45'}};
+ const other={sourceReference:{collectionSha256:'a'.repeat(64)}};
+ assert.equal(eligibleGeorgiaReplay(null),null);
+ assert.equal(eligibleGeorgiaReplay(failed),null);
+ assert.equal(eligibleGeorgiaReplay(other),other);
+});

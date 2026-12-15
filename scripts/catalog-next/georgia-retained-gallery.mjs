@@ -496,8 +496,11 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
     // but dropping them is not a safe fallback either. Keep the accepted
     // catalog until a complete current gallery verifies the changed listing.
     need(previousRow&&(!observed||[401,403,404,410].includes(observed.httpStatus))
-     &&next.operational?.sourceUrl===previousRow.summary.sourceUrl&&cover
-     &&georgiaOriginalListingCover(next)===cover,'unverified_gallery_regression');
+     &&next.operational?.sourceUrl===previousRow.summary.sourceUrl,'unverified_gallery_regression_source');
+    need(cover,'unverified_gallery_regression_old_cover');
+    const nextCover=georgiaOriginalListingCover(next);
+    need(nextCover,'unverified_gallery_regression_new_cover');
+    need(nextCover===cover,'unverified_gallery_regression_changed_cover');
     const saved=await readPosition(previousRow.filename,previousRow.position);row=previousRow.wrapped?saved.observation:saved;
     gallery=parsed(row,previousRow.summary,previousRow.selection);
    }
