@@ -12,7 +12,7 @@ const codeRemote=String.raw`
 import json,os,stat,fcntl
 from pathlib import Path
 BASE=Path('/opt/avtocena/releases')
-RUNTIMES=['d536c1547c4d82a339ed68ced7d8503f09b6810b','38895e53f7f770ee68edb0b8ad53056468b928a5']
+RUNTIMES=sorted(p.name for p in BASE.iterdir() if len(p.name)==40 and all(c in '0123456789abcdef' for c in p.name) and not p.is_symlink() and p.is_dir() and (p/'china-next').is_dir())
 FILES=['GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson']
 def regular(p):
  try:
@@ -31,13 +31,7 @@ def item(directory):
          'acceptedPresent':regular(directory/'ACCEPTED.json')}
 v=os.statvfs(BASE)
 lockBusy=None
-try:
- fd=os.open('/run/lock/avtocena-runtime-change.lock',os.O_RDONLY|os.O_NOFOLLOW)
- try:
-  try: fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);lockBusy=False;fcntl.flock(fd,fcntl.LOCK_UN)
-  except BlockingIOError:lockBusy=True
- finally:os.close(fd)
-except OSError:pass
+# Do not take the deployment lock for a read-only inventory.
 results={'diskFreeBytes':v.f_bavail*v.f_frsize,'diskTotalBytes':v.f_blocks*v.f_frsize,'runtimeLockBusy':lockBusy,'runtimes':{}}
 for runtime in RUNTIMES:
  home=BASE/runtime/'china-next'
@@ -47,6 +41,7 @@ for runtime in RUNTIMES:
    if len(choices)>=30:break
    if not p.is_dir() or p.is_symlink() or len(p.name)!=32:continue
    choices.append(item(p))
+ if sum(v['bytes'] for a in choices for v in a['files'].values())<104857600:continue
  results['runtimes'][runtime]={'attemptsExamined':len(choices),'attempts':choices}
 print(json.dumps(results,separators=(',',':')))
 `;
