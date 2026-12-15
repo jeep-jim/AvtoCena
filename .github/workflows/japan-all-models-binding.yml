@@ -1,0 +1,33 @@
+name: Verify Japan all-model release candidate separately
+on:
+  push:
+    branches: ['qa/japan-all-models-binding-20261215']
+    paths: ['.github/workflows/japan-all-models-binding.yml','scripts/catalog-next/japan-first-results-*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Match release against accepted image and native count and card tests
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import * as x from './scripts/catalog-next/japan-first-results-scope.mjs';
+          const plan=JSON.parse(fs.readFileSync('scripts/catalog-next/japan-first-results-plan.json'));
+          const accepted=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json'));
+          assert.deepEqual(accepted,x.JAPAN_NATIONAL_RETAINED_SERVING_PLAN);
+          assert(x.japanNationalBindingReady()&&x.japanNationalReleaseBindingReady()&&x.isJapanNationalProfile(plan));
+          assert(x.japanNationalKnowledgeWitnessPassed(x.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,plan));
+          assert(!x.japanNationalKnowledgeWitnessPassed({...x.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,cases:0},plan));
+          assert(!x.isJapanNationalProfile({...plan,runtimeFiles:[...plan.runtimeFiles,'unrelated']}));
+          assert(!x.isJapanNationalProfile({...plan,runtimeSha:accepted.runtimeSha}));
+          NODE
