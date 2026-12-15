@@ -43,6 +43,14 @@ jobs:
           path: storage-capacity.json
           if-no-files-found: warn
           retention-days: 14
+  disk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Read server disk and memory capacity
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -80,7 +88,24 @@ jobs:
                   print('::warning::Disk breakdown incomplete for '+root)
           markets=['catalog-'+m for m in ('china','korea','europe','uae','georgia','green','japan')]
           sizes('/opt/avtocena',1,markets+['releases','data','backups','logs','tmp','shared','runtime','uploads','storage','catalog','deployments'])
-          sizes('/var',1,['log','lib','cache','tmp','backups'])
+          import time
+          def inventory(root):
+              # Emit anonymous directory sizes and their age, never filenames.
+              groups=[]
+              try:
+                  rows=subprocess.check_output(['nice','-n','15','du','-x','-B1','--max-depth=1','--null','--',root],timeout=80)
+                  for row in rows.split(b'\0'):
+                      if not row: continue
+                      size,path=row.split(b'\t',1)
+                      if os.fsdecode(path)==root: continue
+                      age=int((time.time()-os.lstat(path).st_mtime)/3600)
+                      groups.append([int(size),age])
+                  print(json.dumps({'directorySizesAndAgeHours':sorted(groups,reverse=True)[:24],'root':root,'count':len(groups)}))
+              except (OSError,subprocess.SubprocessError):
+                  print('::warning::Inventory incomplete for '+root)
+          for folder in ['releases','catalog-europe/generations','catalog-korea/generations','catalog-uae/generations']:
+              inventory('/opt/avtocena/'+folder)
+          sizes('/var',1,['log','lib','cache','tmp','backups','www','opt','spool','snap','local'])
           sizes('/var/lib',1,['docker','containerd','postgresql','snapd'])
           sizes('/tmp',1,[])
           try:
