@@ -1,0 +1,42 @@
+name: Verify Japan first cards and count evidence
+on:
+  push:
+    branches: ['qa/japan-first-cards-20261215']
+    paths: [.github/workflows/japan-narrow-proof.yml]
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 34ca55296bd15fd2b48e8cb21ab0f6816e346d46
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1941325ec99f4294e76938910dd4ce3fb26b8b5e
+          path: runtime
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+        working-directory: runtime
+      - name: Verify the five changed files against the published runtime
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          cp control/scripts/catalog-next/{japan-lifecycle-runtime-evidence,knowledge-test-reporter}.mjs evidence/
+          sed -i 's/c8781a790678f8fe0483fb57acf5b34833fcc793/d473c3d1037ed4607bff533a5102596ba202f5ab/g' evidence/japan-lifecycle-runtime-evidence.mjs
+          echo '[{"path":"apps/web/components/catalog/CatalogLoadMore.tsx","beforeMode":"100644","beforeSha256":"77d374082a348eaf976531d1aba5aea0d41efaeaff15912ffd7c815a1faa749b","afterMode":"100644","afterSha256":"2dfbfadff0116eaa59f86cfec66a77e4603907fe4737ad215c7b5f04fabc8f62"},{"path":"apps/web/components/catalog/JapanCatalogCount.tsx","beforeMode":"100644","beforeSha256":"9d63b5e254638b9e6ddb1e1d3903436bd3eed3fefd26db9b36cf9c40f0586b80","afterMode":"100644","afterSha256":"b5d0791d0dc8f43753e1f1e2dc7d412ee2cf0414b928b9a50e4e1539bf148bd1"},{"path":"apps/web/components/catalog/catalog-load-more-action.tsx","beforeMode":"100644","beforeSha256":"a8c2154f9df6bfc0048cf2d3bee723ba2d464098a2c7d27e91f9aae4466d7b21","afterMode":"100644","afterSha256":"04a183a3f021929c5833cce37c5c6c6d5ce06ded16a64f519f5df3b2daecdbaf"},{"path":"apps/web/components/catalog/japan-count-request.ts","beforeMode":"100644","beforeSha256":"9e85a18d127b4a519c15d14a527a39ecc6675c5be19b89f90825faa26a52a98a","afterMode":"100644","afterSha256":"8d8450a073dbf4c10e148ed43bca57bb31fe55252c50e7d5b697ac4bd8609bfe"},{"path":"tests/japan-count-mounted-recovery.test.ts","beforeMode":"100644","beforeSha256":"4168e730807c4f5246c1169bb0b59578c7897d8151866124beb813cb809f5e33","afterMode":"100644","afterSha256":"33c2db035fd1551814da805bd466ff00262b81082825be27a6a7bce698e87a75"}]' > evidence/files.json
+          node evidence/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 1941325ec99f4294e76938910dd4ce3fb26b8b5e --reviewed-manifest evidence/files.json --output evidence/report.json > evidence/witness.json
+          cat evidence/witness.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: japan-narrow-evidence
+          path: evidence/
+          retention-days: 14
