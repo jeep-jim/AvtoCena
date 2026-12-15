@@ -97,9 +97,26 @@ test('China contracts run outside the installation queue and only the dependent 
   assert.match(prefix,/^  group: catalog-next-china-data$/m);
   assert.match(contracts,/run-china-daily-contracts\.sh/);
   assert.doesNotMatch(contracts,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
-  assert.match(installer,/^  group: catalog-next-china$/m);
+  const [site,checks,release]=installer.split(/^  (?:contracts|release):$/m);
+  assert.match(site,/^  group: catalog-next-site-code$/m);
+  assert.match(checks,/tests\/catalog-next-\*\.test\.mjs tests\/release-speed-guard-contract\.test\.mjs/);
+  assert.doesNotMatch(checks,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
+  assert.match(release,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
+  assert.match(release,/verifyChinaCodeInvocation[\s\S]+--checkout[\s\S]+--verify[\s\S]+--build[\s\S]+SSH_PRIVATE_KEY/);
   assert.match(writer,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
   assert.match(writer,/environment: regcloud-staging/);
   assert.match(writer,/daily-entry\.mjs --run/);
   assert.doesNotMatch(writer,/run-china-daily-contracts\.sh/);
+});
+
+test('China contracts and site deployment cannot use each other’s job authority',async()=>{
+  const {verifySiteContractInvocation,verifyChinaCodeInvocation}=await import('../scripts/catalog-next/code-entry.mjs');
+  const env=job=>({environment:{GITHUB_JOB:job,
+    GITHUB_WORKFLOW_REF:'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-photo-release.yml@refs/heads/main'}});
+  for(const [verify,job] of [[verifySiteContractInvocation,'contracts'],[verifyChinaCodeInvocation,'release']]){
+    for(const other of ['contracts','refresh','release'])if(job!==other){
+      assert.throws(()=>verify(env(other)),/china_code_entry_workflow/);
+    }
+    assert.throws(()=>verify(env(job)),/readonly_invocation_repository/);
+  }
 });

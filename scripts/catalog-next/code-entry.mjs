@@ -32,6 +32,13 @@ const need = (value, code) => { if (!value) throw Error('china_code_entry_' + co
 const safeCode = error => /^china_[a-z0-9_]{1,150}$/.test(error?.message ?? '') ? error.message : 'china_code_entry_failed';
 const log = value => process.stdout.write(JSON.stringify(value) + '\n');
 
+export function verifySiteContractInvocation({root = ROOT, environment = process.env} = {}) {
+  need(environment.GITHUB_WORKFLOW_REF === 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-photo-release.yml@refs/heads/main'
+    && environment.GITHUB_JOB === 'contracts', 'workflow');
+  return verifyReadonlyInvocation({root, env: environment,
+    markerPath: '.github/market-runs/catalog-next-china-photo-release.json', operation: 'activate-china-photo-code'});
+}
+
 export function verifyChinaCodeInvocation({root = ROOT, environment = process.env} = {}) {
   need(environment.GITHUB_WORKFLOW_REF === 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-photo-release.yml@refs/heads/main'
     && environment.GITHUB_JOB === 'release', 'workflow');

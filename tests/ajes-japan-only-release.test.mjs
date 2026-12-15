@@ -13,7 +13,7 @@ import {activateTransaction,failureDetails} from '../.github/operations/ajes-jap
 import {acquireAuthority} from '../.github/operations/ajes-japan-only-20261124/release-authority.mjs';
 import {AjSshSession} from '../.github/operations/ajes-japan-only-20261124/release-ssh.mjs';
 
-const nonce='a'.repeat(32),source='b'.repeat(40),routes=verifyGates();
+const nonce='a'.repeat(32),source='b'.repeat(40),routes=verifyGates(path.join(import.meta.dirname,'fixtures','home-ui-gates-20261124'));
 const profile={...PROFILE,source,tree:'c'.repeat(40),sourceCalculationVersion:'d'.repeat(64),codeDiffSha256:'e'.repeat(64)};
 function server(phase){return {release:source,nonce,phase,exitCode:0,logSha256:'1'.repeat(64),
   baselineSha256:'32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59',

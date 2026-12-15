@@ -5,6 +5,7 @@ on:
       - '.github/workflows/catalog-next-china-daily.yml'
       - '.github/workflows/catalog-next-china-photo-release.yml'
       - 'scripts/catalog-next/daily-entry.mjs'
+      - 'scripts/catalog-next/code-entry.mjs'
       - '.github/operations/catalog-next/data-serving/**'
       - '.github/workflows/market-update-preflight.yml'
       - 'scripts/catalog-next/verify-market-update.mjs'

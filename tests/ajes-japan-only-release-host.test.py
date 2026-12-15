@@ -15,6 +15,7 @@ spec.loader.exec_module(host)
 SOURCE='b'*40
 
 
+@mock.patch.object(host, 'ROOT', ROOT / 'tests/fixtures/home-ui-gates-20261124')
 class ReleaseHostTests(unittest.TestCase):
     def test_each_fixed_http_probe_reports_timeout_without_changing_deadline_or_retrying(self):
         self.assertEqual(set(host.HTTP_PROBES.values()),{'retired-report','china-ajes',

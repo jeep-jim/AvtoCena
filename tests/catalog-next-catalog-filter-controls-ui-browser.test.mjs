@@ -88,7 +88,7 @@ test('both native workflows run and preserve the new exact offline fixture befor
   for(const [index,name]of names.entries()){
     const text=await fs.readFile(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
     const contracts=step(text,index===0?'Check publication, daily continuity, rollback and unchanged baselines':
-      'Verify exact invocation and all publication contracts before host contact');
+      'Verify publication contracts without production access');
     const historicalFetch='GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338';
     const historicalTree='git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}';
     const testCommand='node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs';
@@ -96,7 +96,13 @@ test('both native workflows run and preserve the new exact offline fixture befor
     assert(contracts.indexOf(historicalTree)>contracts.indexOf(historicalFetch));
     assert(contracts.indexOf(testCommand)>contracts.indexOf(historicalTree));
     assert(!/--unshallow|--deepen|fetch-depth: 0|git checkout|git reset/.test(contracts));
-    if(index===1)assert(contracts.indexOf('verifyChinaCodeInvocation();')<contracts.indexOf(historicalFetch));
+    if(index===1){
+      const check=contracts.indexOf('verifySiteContractInvocation();');
+      assert(check>=0 && check<contracts.indexOf(historicalFetch));
+      const release=step(text,'Verify exact invocation and source before host contact');
+      const auth=release.indexOf('verifyChinaCodeInvocation();');
+      assert(auth>=0 && auth<release.indexOf('code-entry.mjs --checkout'));
+    }
 
     const sourceModels=step(text,'Verify Japan supplier-only brand and model controls on the exact candidate');
     const suggestions='node --import tsx tests/browser/model-suggestions.mjs';
