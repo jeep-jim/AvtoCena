@@ -23,12 +23,13 @@ function envelope(call:Call,summary:any=null){
 /** Real component, request validator and shared token pool; only React effect
  * scheduling, time and HTTP responses are controlled. The loaded 48-card
  * selection belongs to context and is never replaced by a recovery payload. */
-async function fixture(t:any,respond:(call:Call)=>Promise<Response>|Response){
+async function fixture(t:any,respond:(call:Call)=>Promise<Response>|Response,grid=false){
  const mocks:Record<string,string>={
-  react:`export const useState=initial=>{const s=globalThis.__japanMountedRecovery,i=s.cursor++;if(!(i in s.slots))s.slots[i]=typeof initial==='function'?initial():initial;return [s.slots[i],value=>{if(!s.mounted){s.lateUpdates++;return;}const next=typeof value==='function'?value(s.slots[i]):value;if(!Object.is(s.slots[i],next)){s.slots[i]=next;s.dirty=true;}}];};export const useEffect=(fn,deps)=>{const s=globalThis.__japanMountedRecovery,i=s.effectCursor++,before=s.effects[i];if(!before||deps.length!==before.deps.length||deps.some((value,index)=>!Object.is(value,before.deps[index])))s.pending.push(()=>{before?.cleanup?.();s.effects[i]={deps,cleanup:fn()};});};`,
-  CatalogSelectionContext:`export const useCatalogLoadedCount=()=>{const s=globalThis.__japanMountedRecovery;return {queryKey:s.props.queryKey,count:s.props.initialCount};};export const useCatalogResultCount=key=>{const s=globalThis.__japanMountedRecovery;return s.streamed?.queryKey===key?s.streamed:null;};export const CatalogResultCountUpdate='CountUpdate';`,
+  link:"export default 'a'",DealerBrowsingContext:"export const useDealerBrowsing=()=>({id:1})","browsing-context":"export const dealerBrowsingHref=x=>x",CatalogPagination:"export const CatalogPagination='pages'",CatalogCard:"export const CatalogCard='card'","green-corner-load-more-action":"export const loadMoreGreenCorner=()=>{}",
+  react:`export function useLayoutEffect(f,d){useEffect(f,d)}export function useRef(x){return useState(()=>({current:x}))[0]}export const useState=initial=>{const s=globalThis.__japanMountedRecovery,i=s.cursor++;if(!(i in s.slots))s.slots[i]=typeof initial==='function'?initial():initial;return [s.slots[i],value=>{if(!s.mounted){s.lateUpdates++;return;}const next=typeof value==='function'?value(s.slots[i]):value;if(!Object.is(s.slots[i],next)){s.slots[i]=next;s.dirty=true;}}];};export const useEffect=(fn,deps)=>{const s=globalThis.__japanMountedRecovery,i=s.effectCursor++,before=s.effects[i];if(!before||deps.length!==before.deps.length||deps.some((value,index)=>!Object.is(value,before.deps[index])))s.pending.push(()=>{before?.cleanup?.();s.effects[i]={deps,cleanup:fn()};});};`,
+  CatalogSelectionContext:`export const CatalogLoadedCountUpdate='loaded';export const useCatalogLoadedCount=()=>{const s=globalThis.__japanMountedRecovery;return {queryKey:s.props.queryKey,count:s.props.initialCount};};export const useCatalogResultCount=key=>{const s=globalThis.__japanMountedRecovery;return s.streamed?.queryKey===key?s.streamed:null;};export const CatalogResultCountUpdate='CountUpdate';`,
  };
- const bundle=await build({entryPoints:['apps/web/components/catalog/JapanCatalogCount.tsx'],bundle:true,platform:'node',format:'cjs',
+ const bundle=await build({entryPoints:[grid?'apps/web/components/catalog/CatalogLoadMore.tsx':'apps/web/components/catalog/JapanCatalogCount.tsx'],bundle:true,platform:'node',format:'cjs',
   jsx:'automatic',write:false,packages:'external',tsconfig:'apps/web/tsconfig.json',plugins:[{name:'mounted-recovery',setup(b){
    b.onResolve({filter:/.*/},a=>{const name=a.path.split('/').at(-1)!;return mocks[name]?{path:name,namespace:'recovery'}:undefined;});
    b.onLoad({filter:/.*/,namespace:'recovery'},a=>({contents:mocks[a.path]}));
@@ -45,10 +46,10 @@ async function fixture(t:any,respond:(call:Call)=>Promise<Response>|Response){
   calls.push(call);return respond(call);
  });
  const priorWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
- Object.defineProperty(globalThis,'window',{configurable:true,value:{setTimeout:later,clearTimeout:clear}});
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{addEventListener(){},removeEventListener(){},setTimeout:later,clearTimeout:clear}});
  function render(s:any){
   (globalThis as any).__japanMountedRecovery=s;s.cursor=0;s.effectCursor=0;s.pending=[];s.dirty=false;
-  s.tree=mod.exports.JapanCatalogCount(s.props);for(const effect of s.pending)effect();s.pending=[];
+  s.tree=grid?mod.exports.CatalogLoadMore(s.props):mod.exports.JapanCatalogCount(s.props);for(const effect of s.pending)effect();s.pending=[];
  }
  async function flush(){
   for(let i=0;i<5;i++){
@@ -389,4 +390,92 @@ test('instance hints do not expand Green FWD unfiltered or unsupported selection
   assert.deepEqual(f.calls.map(c=>c.at-start),[25*minute,30*minute+1,31*minute+1]);
   assert.equal(f.view(s).total,undefined);assert.equal(f.view(s).loaded,48);
  });
+});
+
+test('late Toyota count reaches a mounted fourth filter without additional LIST or supplier reads',async t=>{
+ const f=await fixture(t,call=>{
+  assert.equal(call.url.searchParams.get('derivedOnly'),'1');
+  return json(envelope(call,call.at<start+5000?null:exact(start,13328)));
+ });
+ const s=await f.mount(props(selection,exact(start,42036)));
+ await f.update(s,props({...selection,make:'Toyota'},null,17));
+ assert.equal(f.view(s).total,undefined);
+ await f.advance(start+12000);
+ assert.equal(f.view(s).total,13328);
+ assert.equal(f.view(s).loaded,17);
+ assert.ok(f.calls.length>=2&&f.calls.every(c=>c.count&&c.url.searchParams.get('make')==='Toyota'));
+ const n=f.calls.length;await f.advance(start+3*minute);assert.equal(f.calls.length,n);
+});
+
+test('switching model cancels the old wait and accepts only a matching exact result',async t=>{
+ const f=await fixture(t,c=>json(envelope(c,c.url.searchParams.get('model')==='Vitz'?exact(start,321):null)));
+ const s=await f.mount(props({...selection,make:'Toyota'},null));
+ await f.advance(start+2000);
+ await f.update(s,props({...selection,make:'Toyota',model:'Vitz',yearFrom:'2015'},null));
+ await f.advance(start+30000);
+ assert.equal(f.view(s).total,321);
+ assert.ok(f.calls.every(c=>c.count&&c.url.searchParams.get('derivedOnly')==='1'));
+ assert.equal(f.calls.filter(c=>!c.url.searchParams.has('model')).length,1);
+});
+
+test('narrow count recovery stops on a mismatched response or exhausted retries',async t=>{
+ const f=await fixture(t,c=>json({...envelope(c),...(c.url.searchParams.has('model')?{requestedQueryHash:'0'.repeat(64)}:{})}));
+ const s=await f.mount(props({...selection,make:'Toyota',model:'Vitz'},null));
+ await f.advance(start+minute);assert.equal(f.calls.length,1);
+ await f.update(s,props({...selection,make:'Honda'},null));
+ await f.advance(start+5*minute);assert.equal(f.calls.length,8);
+ assert.equal(f.view(s).total,undefined);assert.equal(f.timers(),0);
+});
+
+import {needsJapanFirstCards} from '../apps/web/components/catalog/japan-count-request';
+test('C-HR: 532 matches, two empty windows then cards stop the search',()=>{
+ const pages=Array.from({length:4},(_,i)=>({page:i+1,cursor:i?'pos'+i:undefined,nextCursor:'pos'+(i+1),cleanScan:true,hasMore:true}));
+ const need=(n:number,rows=0)=>needsJapanFirstCards(true,1,532,rows,pages.slice(0,n));
+ assert.equal(need(1),true);assert.equal(need(2),true);assert.equal(need(3,24),false);assert.equal(need(4),true);
+ for(const change of [{cleanScan:false},{hasMore:false},{nextCursor:''},{cursor:'pos1'}])
+  assert.equal(needsJapanFirstCards(true,1,532,0,[{...pages[0],...change}]),false);
+ assert.equal(needsJapanFirstCards(true,1,null,0,pages.slice(0,1)),true);
+ assert.equal(needsJapanFirstCards(true,1,0,0,pages.slice(0,1)),false);
+ assert.equal(needsJapanFirstCards(false,1,532,0,pages.slice(0,1)),false);
+ assert.equal(needsJapanFirstCards(true,2,532,0,pages.slice(0,1)),false);
+});
+
+
+for(const mode of ['normal','partial','stale','interrupted','selectionIncomplete','limit','error'])test('Japan empty grid continuation '+mode,async t=>{
+ const prior=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{addEventListener(){},removeEventListener(){}}});
+ const f=await fixture(t,call=>{
+ const page=Number(call.url.searchParams.get('page'));
+ return Response.json({page,items:mode==='normal'&&page===3?[{id:'chr'}]:[],total:null,scanLimited:true,hasMore:true,nextCursor:'pos'+page,[mode]:true},{status:mode==='error'?503:200});
+ },true);
+ t.after(()=>{if(prior)Object.defineProperty(globalThis,"document",prior);else delete (globalThis as any).document;});
+ const s=await f.mount({query:{...selection,make:'Toyota',model:'C-HR'},initialPage:1,initialCount:0,initialTotal:532,initialCards:[],initialNextCursor:'pos1',initialScanLimited:true,initialHasMore:true,initialPageKey:'key'});
+ await f.advance(start+5000);
+ assert.deepEqual(f.calls.map(c=>c.url.searchParams.get('after')),mode==='normal'?['pos1','pos2']:mode==='limit'?Array.from({length:8},(_,i)=>'pos'+(i+1)):['pos1']);
+ assert.equal(s.tree.props['data-catalog-loaded-count'],mode==='normal'?1:0);
+});
+
+for(const query of [
+ {market:'japan',make:'Honda',model:'Fit',yearFrom:'2018',drive:'awd'},
+ {market:'japan',make:'Subaru',powerTo:'160',hideSanctioned:'1'},
+ {market:'japan',drive:'awd',fuel:'hybrid',yearTo:'2024'},
+ {market:'japan',make:'Nissan',model:'Note',after:'prior',page:'2'},
+ {market:'japan',make:'Suzuki',model:'Jimny',chassis:'JB64W'},
+])test('Japan first results without waiting for COUNT '+JSON.stringify(query),async t=>{
+ const prior=Object.getOwnPropertyDescriptor(globalThis,'document');
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{addEventListener(){},removeEventListener(){}}});
+ const first=Number(query.page||1);
+ const f=await fixture(t,call=>{
+  const page=Number(call.url.searchParams.get('page'));
+  return Response.json({page,items:page===first+5?[{id:'match'}]:[],total:null,scanLimited:true,hasMore:true,nextCursor:'pos'+page});
+ },true);
+ t.after(()=>{if(prior)Object.defineProperty(globalThis,'document',prior);else delete (globalThis as any).document;});
+ const s=await f.mount({query,initialPage:first,initialCount:0,initialTotal:null,initialCards:[],initialNextCursor:'pos'+first,initialScanLimited:true,initialHasMore:true,initialPageKey:'key'});
+ await f.advance(start+5000);
+ assert.equal(f.calls.length,5);
+ for(const [i,call] of f.calls.entries()){
+  for(const [k,v] of Object.entries(query))if(k!=='after'&&k!=='page')assert.equal(call.url.searchParams.get(k),v);
+  assert.equal(call.url.searchParams.get('after'),'pos'+(first+i));
+ }
+ assert.equal(s.tree.props['data-catalog-loaded-count'],1);
 });
