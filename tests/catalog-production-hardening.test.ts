@@ -70,10 +70,19 @@ test("catalog reindex reruns whenever the production customs calculation changes
   assert.match(reindexWorkflow, /\.github\/workflows\/catalog-reindex-vehicle-knowledge\.yml/);
 });
 
-test("each market has an isolated operator trigger in addition to its schedule", () => {
+test("China has an independent daily trigger and the Europe parser stays retired", () => {
   assert.match(v3MarketWorkflow, /group: catalog-v3-\$\{\{ inputs\.market \}\}/);
-  for (const market of ["korea", "china", "japan", "uae", "europe", "georgia"]) {
+  assert.equal(fs.existsSync(".github/workflows/catalog-v2-china.yml"),false);
+  const china = fs.readFileSync(".github/workflows/catalog-next-china-daily.yml","utf8");
+  assert.match(china,/workflow_dispatch:/);
+  assert.match(china,/catalog-next-china-daily\.json/);
+  for (const market of ["korea", "japan", "uae", "europe", "georgia"]) {
     const marketWorkflow = fs.readFileSync(new URL(`../.github/workflows/catalog-v2-${market}.yml`, import.meta.url), "utf8");
+    if(market==='europe'){
+      assert.match(marketWorkflow,/catalog-next-europe-cycle\.yml/);
+      assert.doesNotMatch(marketWorkflow,/uses:|schedule:|push:|secrets:/);
+      continue;
+    }
     assert.match(marketWorkflow, new RegExp(`\\.github/market-runs/${market}`));
     assert.match(marketWorkflow, new RegExp(`market: ${market}`));
     assert.match(marketWorkflow, /reset_cursor: \$\{\{ github\.event_name != 'schedule' \}\}/);
@@ -214,12 +223,12 @@ test("standard one-market publisher expires stale target rows, reapplies quality
   assert.match(storage, /canonicalizePublicCatalogOffers\(storedOffers, exactMarkets, protectedIds\)/);
 });
 
-test("six-market recovery is calculated, failure-tolerant and collapse-protected", () => {
+test("four-market legacy recovery is calculated, failure-tolerant and collapse-protected", () => {
   assert.doesNotMatch(sevenMarketWorkflow, /uses: \.\/\.github\/workflows\/catalog-v4-market-30k-reusable\.yml/);
-  assert.equal((sevenMarketWorkflow.match(/uses: \.\/\.github\/workflows\/catalog-v3-market-10k-reusable\.yml/g) || []).length, 6);
-  assert.equal((sevenMarketWorkflow.match(/if: \$\{\{ always\(\) && !cancelled\(\) \}\}/g) || []).length, 6);
-  assert.equal((sevenMarketWorkflow.match(/target_per_market: "30000"/g) || []).length, 6);
-  assert.match(sevenMarketWorkflow, /market: japan[\s\S]*retention_ms: "2592000000"/);
+  assert.equal((sevenMarketWorkflow.match(/uses: \.\/\.github\/workflows\/catalog-v3-market-10k-reusable\.yml/g) || []).length, 4);
+  assert.equal((sevenMarketWorkflow.match(/if: \$\{\{ always\(\) && !cancelled\(\) \}\}/g) || []).length, 4);
+  assert.equal((sevenMarketWorkflow.match(/target_per_market: "30000"/g) || []).length, 4);
+  assert.deepEqual([...sevenMarketWorkflow.matchAll(/^      market: (\w+)$/gm)].map(m=>m[1]),["korea","uae","europe","georgia"]);
   assert.match(v3MarketWorkflow, /CATALOG_PUBLISH_MAX_PER_MARKET: \$\{\{ inputs\.maximum_per_market \}\}/);
   assert.match(standardMarketPublisher, /CATALOG_MIN_PUBLIC_RETENTION_RATIO \|\| 0\.90/);
   assert.match(standardMarketPublisher, /catastrophicPublicCollapse/);

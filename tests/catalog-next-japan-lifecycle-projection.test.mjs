@@ -158,3 +158,9 @@ test('release and source CI replay the computed exact producer for R2, c878 and 
   assert.throws(()=>assertSelectedReplay(hardcoded,selectedProducer(yaml,plans[0]),plans[0]));
  }
 });
+
+test('the site queue split never masks a changed deployment gate',()=>{
+ const changed=String(workflow).replace('needs: contracts','needs: unverified');
+ assert.notEqual(changed,String(workflow));
+ assert.throws(()=>projectJapanLifecycleWorkflow(changed),/exact reviewed bytes/);
+});

@@ -17,8 +17,8 @@ function writesCatalogMarkets(source: string) {
   return /catalog-market-refresh\.yml|catalog-paid-encar-refresh\.yml|catalog-v3-market-10k-reusable\.yml|catalog-publish-(?:market|source-scale|fresh)\.mjs|catalog-rebuild-source-shard\.mjs/.test(source);
 }
 
-test("each scheduled market owns its queue and shares guarded publication through the worker", () => {
- const expected=['china','europe','georgia','korea','uae'].map(m=>`catalog-refresh-${m}.yml`).sort();
+test("legacy scheduled triggers remain limited to Georgia and Korea", () => {
+ const expected=['georgia','korea'].map(m=>`catalog-refresh-${m}.yml`).sort();
  const scheduled=fs.readdirSync(root).filter(n=>/^catalog.*\.ya?ml$/.test(n)&&hasSchedule(text(n))&&writesCatalogMarkets(text(n))).sort();
  assert.deepEqual(scheduled,expected);
  const groups=new Set<string>();
@@ -37,7 +37,7 @@ test("each scheduled market owns its queue and shares guarded publication throug
    assert.match(paid,/assertPaidEncarReportBinding\(binding/);
   }else assert.match(source,/uses: \.\/\.github\/workflows\/catalog-market-refresh\.yml/);
  }
- assert.equal(groups.size,5);
+ assert.equal(groups.size,2);
  const worker=text('catalog-market-refresh.yml');
  assert.match(worker,/CATALOG_SELLER_INVENTORY: '1'/);
  assert.match(worker,/catalog-storage-preflight/);
@@ -84,13 +84,14 @@ test("active V3 pipeline owns approved market rules", () => {
   assert.match(reusable, /CATALOG_COLLECTION_IMAGE_LIMIT: "30"/);
 });
 
-test("the five-market queue excludes Japan and stops before collection during the pause", () => {
+test("the four-market queue excludes China and Japan and stops before collection during the pause", () => {
   const queue = text("catalog-v3-sequential-queue.yml");
-  assert.doesNotMatch(queue, /^  japan:|run_japan|market: japan/m);
+  assert.doesNotMatch(queue, /^  (china|japan):|run_japan|market: (china|japan)/m);
   assert.match(queue, /CATALOG_PRODUCTION_WRITES_PAUSED/);
   assert.match(queue, /process\.exit\(1\)/);
-  assert.equal((queue.match(/needs\.plan\.result == 'success'/g) || []).length, 5);
-  assert.equal((queue.match(/retention_ms: "1209600000"/g) || []).length, 5);
+  assert.match(queue,/^  europe:\n(?:    .*\n)*?    if: \$\{\{ false \}\}/m);
+  assert.equal((queue.match(/needs\.plan\.result == 'success'/g) || []).length, 3);
+  assert.equal((queue.match(/retention_ms: "1209600000"/g) || []).length, 4);
 });
 
 test("Japan marker pushes continue accumulation while explicit dispatch remains the reset path", () => {
