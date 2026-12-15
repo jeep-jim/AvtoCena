@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "operation": "finalize-green-saved-catalog-v1",
-  "approvedSourceSha": "f6e87478769c0535cb4901c8a7970197c2e73aed"
+  "operation": "cycle-green-saved-catalog-v1",
+  "approvedSourceSha": "85ae385870bcd3f25d040d34e1ddec0a35288032"
 }
