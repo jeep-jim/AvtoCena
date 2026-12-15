@@ -1,3 +1,4 @@
+import {priorRemoval163,verificationRoot163,requireAbsent163} from './prior-removal163.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {JAPAN_CANDIDATE_WARMUP_POLICY, runJapanCandidateWarmup, checkedJapanCandidateWarmupProof,
@@ -1471,11 +1472,14 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
       need(raw.length === before.size && sameFile(before, await fs.lstat(filename)), 'app_image_policy_changed');
       directory = await fs.mkdtemp(path.join(await fs.realpath(runnerTemp), 'china-terminal-app-image-'));
       phase = 'transport'; failurePhase = 'host_prepare';
-      session = await use.openSession({root, directory, privateKey});
+      const historical = priorRemoval163(witnessSha256, intent);
+      const verificationRoot = historical ? await verificationRoot163(root, directory) : root;
+      session = await use.openSession({root: verificationRoot, directory, privateKey});
       const currentState = await authority();
       phase = 'transport'; failurePhase = 'host_prepare';
       let value = await session.call('retire_terminal_app_image', {action: 'prepare', publication, currentState,
         policySource: raw.toString('utf8'), policySourceSha256: hash(raw)});
+      if (historical) requireAbsent163(value);
       if (value?.kind === 'china-terminal-app-image-prepared-v1') {
         phase = 'proof'; failurePhase = 'prepare_binding';
         need(value.version === 1 && Object.keys(value).sort().join(',') ===
