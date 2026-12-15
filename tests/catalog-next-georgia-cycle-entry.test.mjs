@@ -486,3 +486,14 @@ test('restore rejects cross-owner provider roots even when the diagnostic archiv
   runnerTemp:f.temporary,preparationPlan:f.preparationPlan}),/georgia_cycle_native_restored_provider_roots/);
  assert.equal(f.events.some(v=>v.kind==='host'),false);assert.equal(f.deleted.length,0);
 });
+
+test('Georgia presentation failures keep fixed stage codes and discard untrusted details',()=>{
+ const safe=production.safeGeorgiaPresentationFailure;
+ for(const code of ['georgia_presentation_capture_source_deadline','georgia_retained_gallery_gallery_missing','georgia_prepared_presentation_capture_result','georgia_presentation_generation_details_integrity']){
+  assert.equal(safe(code),code);
+ }
+ assert.equal(safe('georgia_presentation_capture_untrusted_token'),'georgia_presentation_capture_failed');
+ assert.equal(safe('georgia_retained_gallery_gallery_missing\nprivate'),'georgia_retained_gallery_failed');
+ assert.equal(safe('untrusted'),null);
+ assert.equal(safe({toString(){throw Error('unsafe');}}),null);
+});

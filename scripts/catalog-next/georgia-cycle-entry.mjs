@@ -100,9 +100,24 @@ const captureCodes=new Set([
   'object_metadata','transport_failed','fx_request_failed'].map(code=>'georgia_runtime_context_'+code),
  'georgia_context_bundled_receipt','georgia_context_bundled_files','georgia_context_bundled_file','georgia_context_bundled_digest',
 ]);
+// Only local literal diagnostics may cross the publication log boundary.
+const presentationFailures = new Map([
+ ['georgia_presentation_capture_', new Set(['source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
+ ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','refusal_count'])],
+ ['georgia_prepared_presentation_', new Set(['prepared_input_changed','source_snapshot','current_fx','gallery_census','capture_result','refusal_result','generation_result','completion_proof','gallery_refusal_result','gallery_result'])],
+ ['georgia_presentation_generation_', new Set(['parent_rows','gallery_record','gallery_failure','gallery_census','retained_offer_binding','calculation_mutation','row_cardinality','details_integrity'])],
+]);
+export function safeGeorgiaPresentationFailure(message) {
+ if(typeof message!=='string')return null;
+ for(const [prefix,allowed] of presentationFailures){
+  if(message.startsWith(prefix))return allowed.has(message.slice(prefix.length))?message:prefix+'failed';
+ }
+ return null;
+}
 const safe=error=>{
  let message;try{message=Object.getOwnPropertyDescriptor(error,'message')?.value;}catch{}
  if(captureCodes.has(message))return message;
+ const stageFailure=safeGeorgiaPresentationFailure(message);if(stageFailure)return stageFailure;
  return typeof message==='string'&&/^(?:georgia_(?:cycle_native|presentation_install|field_install|gallery_install|gallery_derivative|host_source|complete_native|complete_source|saved_source|native_prepare|prepare|source_inventory|autopapa_provider|myauto_source)|parser_(?:cycle|state|retention|storage|generation|private|immutable|ssh|host)|readonly_invocation)_[a-z0-9_]{1,120}$/.test(message)
   ?message:'georgia_cycle_native_failed';
 };
