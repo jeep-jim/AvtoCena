@@ -26,3 +26,15 @@ test('163 rejects substituted host bytes',async()=>{
     await assert.rejects(verificationRoot163(dir,dir),/history_integrity/);
   } finally {await fs.rm(dir,{recursive:true,force:true});}
 });
+
+import {createHash} from 'node:crypto';
+import {projectPriorRemoval163,projectBoundedSshExitDailyRelease,projectJapanLifecycleDailyRelease,JAPAN_LIFECYCLE_DAILY_RETAINED_SHA256} from './helpers/japan-lifecycle-release-projection.mjs';
+test('163 preserves frozen installers and detects damaged guard or historical code',async()=>{
+  const sha=v=>createHash('sha256').update(v).digest('hex');
+  const daily=await fs.readFile('scripts/catalog-next/daily-release.mjs','utf8');
+  assert.equal(sha(projectBoundedSshExitDailyRelease(daily)),'2bd10d534b6ca1e039aacaf108118c993a78b0f47405cd2992abb906aaa795af');
+  assert.equal(sha(projectJapanLifecycleDailyRelease(daily)),JAPAN_LIFECYCLE_DAILY_RETAINED_SHA256);
+  assert.throws(()=>projectPriorRemoval163(daily.replace('if (historical) requireAbsent163(value);','')),/exact reviewed bytes/);
+  assert.equal(sha(await fs.readFile('scripts/catalog-next/prior-removal163.mjs')),'e7cc16757ee5928c220df40c0478d01b829437a137e532dcb3665bcf7b9af05c');
+  assert.equal(sha(await fs.readFile('scripts/catalog-next/history/release163-host.py')),'fa3ec840eabf9caff32c64a9205a5a0caafd13c9c6a220d30f19cb0aef7f607d');
+});

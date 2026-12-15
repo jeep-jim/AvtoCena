@@ -50,7 +50,30 @@ function reverse(value, changes) {
 }
 // Reverse only the reviewed local SSH shutdown call before older projections.
 // Preserve every historical digest; unrelated edits remain visible to them.
+export function projectPriorRemoval163(source) {
+  if (!source.includes('prior-removal163.mjs') && !source.includes('requireAbsent163')) return source;
+  for (const [after,before] of [
+  [
+    "import {priorRemoval163,verificationRoot163,requireAbsent163} from './prior-removal163.mjs';\n",
+    ""
+  ],
+  [
+    "      const historical = priorRemoval163(witnessSha256, intent);\n      const verificationRoot = historical ? await verificationRoot163(root, directory) : root;\n      session = await use.openSession({root: verificationRoot, directory, privateKey});\n",
+    "      session = await use.openSession({root, directory, privateKey});\n"
+  ],
+  [
+    "      if (historical) requireAbsent163(value);\n",
+    ""
+  ]
+]) {
+    assert.equal(source.split(after).length,2,'Release 163 delta must match its exact reviewed bytes');
+    source=source.replace(after,()=>before);
+  }
+  return source;
+}
+
 export function projectBoundedSshExitDailyRelease(source) {
+  source=projectPriorRemoval163(source);
   const before = '  async function stop(session) { if (!session) return; session.abort(); await session.exited; }\n';
   const after = '  async function stop(session) { if (session) await session.abort(); }\n';
   if (!source.includes(after)) return source;
