@@ -1,0 +1,1327 @@
+name: Japan exact results controller 2
+on:
+  push:
+    branches: ['qa/japan-filter-controller-2-20261215']
+permissions:
+  contents: read
+concurrency:
+  group: qa/japan-filter-controller-2-20261215
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/qa/japan-filter-controller-2-20261215'
+    runs-on: ubuntu-24.04
+    # CI 49337454188 reached the former 50-minute limit and was cancelled at 2026-12-14T17:33:34Z.
+    # Keep every required check and individual step deadline; allow the complete job to finish.
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Check publication, daily continuity, rollback and unchanged baselines
+        run: |
+          node scripts/verify-frozen-speed-baselines.mjs
+          # The unchanged Acty reader test reconstructs this exact historical tree.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
+          git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}
+          # Completed queue/cancellation fixtures retain their exact historical reader.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 78c3604cd90bf4120a1e3abc3fc99a67448c396e
+          git --no-optional-locks cat-file -e 78c3604cd90bf4120a1e3abc3fc99a67448c396e^{tree}
+          # Completed cleanup tests replay only these immutable reviewed dependencies.
+          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
+          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-*.test.mjs tests/release-speed-guard-contract.test.mjs
+          python3 -I -B tests/catalog-next-green-release-host.test.py
+          python3 -I -B tests/catalog-next-georgia-release-host.test.py
+          python3 -I -B tests/catalog-next-georgia-gallery-host.test.py
+          python3 -I -B tests/catalog-next-japan-drive-page-fill-host.test.py
+          python3 -I -B tests/catalog-next-europe-release-host.test.py
+          python3 -I -B tests/catalog-next-europe-model-search-release-host.test.py
+          python3 -I -B tests/catalog-next-catalog-brand-model-host.test.py
+      - name: Checkout and verify the exact isolated code candidate
+        run: |
+          node --import tsx scripts/catalog-next/code-entry.mjs --checkout
+          node --import tsx scripts/catalog-next/code-entry.mjs --verify
+      - name: Select the verified code scope for its required checks
+        id: photo_scope
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {checkedCatalogCodeScope} from './scripts/catalog-next/photo-code-scope.mjs';
+          import {isJapanDriveCompleteProfile,JAPAN_DRIVE_COMPLETE_MODE} from './scripts/catalog-next/japan-drive-complete-code-scope.mjs';
+          import {isJapanNationalProfile,JAPAN_NATIONAL_MODE} from './scripts/catalog-next/japan-national-code-scope.mjs';
+          import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';
+          import * as lifecycleNational from './scripts/catalog-next/japan-lifecycle-scope.mjs';
+          import * as successorNational from './scripts/catalog-next/japan-national-successor-scope.mjs';
+          import {isCatalogIdentityProfile,CATALOG_IDENTITY_MODE} from './scripts/catalog-next/catalog-identity-code-scope.mjs';
+          import {isGeorgiaGalleryProfile,isJapanSharedLinksFamilyProfile as isJapanSharedLinksProfile,isJapanDriveFamilyProfile as isJapanDriveProfile,isGeorgiaRecommendationsFamilyProfile} from './scripts/catalog-next/georgia-gallery-code-scope.mjs';
+          import {isJapanDriveCountProfile} from './scripts/catalog-next/japan-drive-count-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-family.mjs';
+          import {isPrivacyUiProfile} from './scripts/catalog-next/privacy-ui-code-scope.mjs';
+          import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
+          import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
+          import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
+          import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
+          import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
+          import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
+          import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isSelectionUsabilityFamilyProfile, isSelectionEntryFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isJapanChassisReliabilityFamilyProfile as isJapanChassisReliabilityProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isCatalogFilterControlsUiProfile} from './scripts/catalog-next/catalog-filter-controls-ui-code-scope.mjs';
+          import {isCatalogRecoveryProfile} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+          import {isCatalogRailProfile,CATALOG_RAIL_RUNTIME} from './scripts/catalog-next/catalog-rail-code-scope.mjs';
+          import {isCatalogBrandModelProfile} from './scripts/catalog-next/catalog-brand-model-code-scope.mjs';
+          import {isEuropeModelSearchProfile} from './scripts/catalog-next/europe-model-search-code-scope.mjs';
+          import {isEuropeModelSearchSpeedProfile} from './scripts/catalog-next/europe-model-search-speed-code-scope.mjs';
+          import {japanPriceSortRequired,japanExactCountRequired,japanSourceBoundedIncrementalRequired,japanSourceCountRequired,japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'knowledge_required=' + (isJapanDriveCompleteProfile(plan)&&JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'identity_required=' + (isCatalogIdentityProfile(plan)&&CATALOG_IDENTITY_MODE==='chassis-and-japan-drive') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_count_required=' + (isJapanDriveCountProfile(plan)||isJapanDrivePageFillProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_page_fill_required=' + isJapanDrivePageFillProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_recommendations_required=' + isGeorgiaRecommendationsFamilyProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'georgia_gallery_required=' + isGeorgiaGalleryProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'price_sort_required=' + japanPriceSortRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'exact_count_required=' + japanExactCountRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_count_required=' + japanSourceCountRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'a4_power160_continuation_required=' + japanA4Power160ContinuationRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'source_price_order_required=' + japanSourcePriceOrderRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_required=' + japanNumericCountRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_label_only_required=' + japanNumericLabelOnlyRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'sanctions_ui_required=' + japanSanctionsUiRequired(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_city_sharing_required=' + isSelectionCitySharingProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_mini_related_count_required=' + isJapanMiniRelatedCountProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_social_preview_required=' + isSelectionSocialPreviewProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'sharing_restoration_required=' + isSharingRestorationProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_usability_required=' + isSelectionUsabilityFamilyProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'selection_staff_entry_required=' + isSelectionEntryFamilyProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_chassis_reliability_required=' + isJapanChassisReliabilityProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_persistence_required=' + isCatalogFilterPersistenceFamilyProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'filter_controls_required=' + isCatalogFilterControlsUiProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'catalog_recovery_required=' + (isCatalogRecoveryProfile(plan)||isCatalogRailProfile(plan)||isCatalogBrandModelProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'europe_model_search_required=' + (isEuropeModelSearchProfile(plan)||isEuropeModelSearchSpeedProfile(plan)||isCatalogRecoveryProfile(plan)||isCatalogRailProfile(plan)||isCatalogBrandModelProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'catalog_brand_model_required=' + isCatalogBrandModelProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_scalar_count_required=' + isEuropeModelSearchProfile(plan) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'numeric_count_ui_required=' + (isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'privacy_ui_required=' + (isPrivacyUiProfile(plan) || isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'cookie_notice_required=' + (isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'model_coverage_required=' + (japanSourceBoundedIncrementalRequired(plan) || japanSourceCountRequired(plan)) + '\n');
+          JS
+      - name: Replay the reviewed native knowledge evidence
+        if: steps.photo_scope.outputs.knowledge_required == 'true'
+        timeout-minutes: 25
+        run: |
+          KNOWLEDGE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node scripts/catalog-next/knowledge-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$KNOWLEDGE_RUNTIME_SHA" --output "$RUNNER_TEMP/catalog-knowledge-fixture-report.json"
+      - name: Preserve the real native knowledge report
+        if: always() && steps.photo_scope.outputs.knowledge_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-knowledge-fixture-report
+          path: ${{ runner.temp }}/catalog-knowledge-fixture-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay the reviewed national Japan AWD, chassis and knowledge evidence
+        if: steps.photo_scope.outputs.national_required == 'true'
+        timeout-minutes: 25
+        env:
+          NATIONAL_PRODUCER: ${{ steps.photo_scope.outputs.national_producer }}
+          NATIONAL_SUCCESSOR_REQUIRED: ${{ steps.photo_scope.outputs.successor_required }}
+        run: |
+          NATIONAL_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          case "$NATIONAL_PRODUCER" in
+            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)
+              [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'true' ]] ;;
+            japan-national-runtime-evidence.mjs)
+              [[ "$NATIONAL_SUCCESSOR_REQUIRED" == 'false' ]] ;;
+            *) exit 1 ;;
+          esac
+          node "scripts/catalog-next/$NATIONAL_PRODUCER" --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$NATIONAL_RUNTIME_SHA" --output "$RUNNER_TEMP/japan-national-fixture-report.json"
+      - name: Preserve the real national Japan AWD, chassis and knowledge report
+        if: always() && steps.photo_scope.outputs.national_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-national-fixture-report
+          path: ${{ runner.temp }}/japan-national-fixture-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Replay the reviewed native chassis, knowledge and Japan drive evidence
+        if: steps.photo_scope.outputs.identity_required == 'true'
+        timeout-minutes: 25
+        run: |
+          IDENTITY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node scripts/catalog-next/catalog-identity-runtime-evidence.mjs --plan .github/operations/catalog-next/china-code-serving-plan.json --runtime-root "$RUNNER_TEMP/china-serving-runtime-$IDENTITY_RUNTIME_SHA" --output "$RUNNER_TEMP/catalog-identity-fixture-report.json"
+      - name: Preserve the real native chassis, knowledge and Japan drive report
+        if: always() && steps.photo_scope.outputs.identity_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-identity-fixture-report
+          path: ${{ runner.temp }}/catalog-identity-fixture-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Prepare Chromium for the required runtime browser fixture
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Verify Japan shared links and readable filter themes with real components
+        if: steps.photo_scope.outputs.japan_shared_links_required == 'true' || steps.photo_scope.outputs.georgia_recommendations_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          JAPAN_SHARED_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA"
+          node --import tsx tests/browser/japan-shared-links.mjs
+          cd "$GITHUB_WORKSPACE"
+          if [ "${{ steps.photo_scope.outputs.japan_shared_links_required }}" = 'true' ]; then
+            PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$JAPAN_SHARED_SHA" JAPAN_LIVE_PRESSURE_REPORT="$RUNNER_TEMP/japan-shared-links-live-runtime-fixture.json" node scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs
+          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanSharedLinksFixtures} from './scripts/catalog-next/japan-shared-links-code-browser.mjs';
+          import {isGeorgiaRecommendationsProfile} from './scripts/catalog-next/georgia-recommendations-code-scope.mjs';
+          import {readGeorgiaRecommendationsJapanFixtures} from './scripts/catalog-next/georgia-recommendations-japan-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const read=isGeorgiaRecommendationsProfile(plan)?readGeorgiaRecommendationsJapanFixtures:readJapanSharedLinksFixtures;
+          const proof=await read({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-shared-links-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify Japan drive classification and filter sharing with real components
+        if: steps.photo_scope.outputs.japan_drive_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          JAPAN_DRIVE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_DRIVE_SHA"
+          node --import tsx tests/browser/japan-drive.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDriveFixtures} from './scripts/catalog-next/japan-drive-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDriveFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify Japan filtered count and drivetrain icons with real components
+        if: steps.photo_scope.outputs.japan_drive_count_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          JAPAN_DRIVE_COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_DRIVE_COUNT_SHA"
+          node --import tsx tests/browser/japan-drive-count.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDriveCountFixtures} from './scripts/catalog-next/japan-drive-count-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDriveCountFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-count-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Prepare Next optional tracing peer for offline page-fill browser test
+        run: |
+          set -euo pipefail
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+      - name: Verify ordinary Japan page filling on the exact candidate before host contact
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        run: |
+          set -euo pipefail
+          PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
+          if [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' || "${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}" == 'true' ]]; then
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
+          else
+            JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-pagination.mjs"
+          fi
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanPaginationFixture} from './scripts/catalog-next/japan-pagination-fixture.mjs';
+          import {japanPowerOrderRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          import {isJapanDrivePageFillProfile} from './scripts/catalog-next/japan-drive-page-fill-code-family.mjs';
+          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          await readJapanPaginationFixture(process.env.RUNNER_TEMP + '/japan-pagination24-browser-report.json',
+            {requirePowerOrder: japanPowerOrderRequired(plan)||isJapanDrivePageFillProfile(plan)});
+          JS
+      - name: Verify Japan neutral recovery on the exact page-fill candidate
+        if: steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        run: |
+          set -euo pipefail
+          PAGE_FILL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PAGE_FILL_SHA"
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanDrivePageFillFixtures} from './scripts/catalog-next/japan-drive-page-fill-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readJapanDrivePageFillFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan,
+            paginationReportPath:process.env.RUNNER_TEMP+'/japan-pagination24-browser-report.json'});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/japan-drive-page-fill-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved Georgia recommendations with real components
+        if: steps.photo_scope.outputs.georgia_recommendations_required == 'true'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          GEORGIA_RELATED_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_RELATED_SHA"
+          node --import tsx tests/browser/georgia-related-offers.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGeorgiaRecommendationsFixtures} from './scripts/catalog-next/georgia-recommendations-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGeorgiaRecommendationsFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-recommendations-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify all saved Georgia gallery photos with real components
+        if: steps.photo_scope.outputs.georgia_gallery_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GEORGIA_GALLERY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_GALLERY_SHA"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-full-gallery.test.ts | tee "$RUNNER_TEMP/georgia-full-gallery-runtime-tests.tap"
+          node --import tsx tests/browser/georgia-full-gallery.mjs
+          install -m 600 "$RUNNER_TEMP/georgia-full-gallery-runtime-tests.tap" artifacts/georgia-full-gallery/runtime-tests.tap
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGeorgiaGalleryFixtures} from './scripts/catalog-next/georgia-gallery-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGeorgiaGalleryFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-gallery-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved Georgia catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GEORGIA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA" --market georgia | tee "$RUNNER_TEMP/georgia-prepared-layout.log"
+          GEORGIA_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-runtime-projection.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          GEORGIA_LIVE_FLOW_RUNTIME_REPORT="$RUNNER_TEMP/georgia-live-flow-runtime.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-live-flow-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          if [ "$GEORGIA_CODE_SHA" = '4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e' ] || [ "${{ steps.photo_scope.outputs.japan_shared_links_required }}" = 'true' ] || [ "${{ steps.photo_scope.outputs.georgia_recommendations_required }}" = 'true' ]; then
+            GEORGIA_FIELD_RUNTIME_REPORT="$RUNNER_TEMP/georgia-field-runtime-roundtrip.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-georgia-field-runtime.check.mjs "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          fi
+          cd "$RUNNER_TEMP/china-serving-runtime-$GEORGIA_CODE_SHA"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-reporter=tap tests/georgia-local-reader.test.ts | tee "$RUNNER_TEMP/georgia-filter-runtime-tests.tap"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-composite-reader.test.ts
+          node --import tsx tests/browser/georgia-local-reader.mjs
+          install -m 600 "$RUNNER_TEMP/georgia-filter-runtime-tests.tap" artifacts/georgia-local/runtime-tests.tap
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGeorgiaLocalFixtures} from './scripts/catalog-next/georgia-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGeorgiaLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/georgia-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved Green catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GREEN_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node tests/catalog-next-prepared-layout-runtime.check.mjs --runtime-root "$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA" --market green | tee "$RUNNER_TEMP/green-prepared-layout.log"
+          cd "$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA"
+          node --import tsx tests/browser/green-local-reader.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readGreenLocalFixtures} from './scripts/catalog-next/green-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readGreenLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved EUROPE catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_CODE_SHA"
+          node --import tsx tests/browser/europe-local-reader.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readEuropeLocalFixtures} from './scripts/catalog-next/europe-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readEuropeLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/europe-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify model family search with real filter controls
+        if: steps.photo_scope.outputs.europe_model_search_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_SEARCH_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_SEARCH_SHA"
+          node --import tsx tests/browser/catalog-model-text-search.mjs
+          node --import tsx tests/browser/model-search-controls.mjs
+      - name: Verify Japan numeric drive count through API and hydrated controls
+        if: steps.photo_scope.outputs.japan_drive_scalar_count_required == 'true'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAPAN_COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_COUNT_SHA"
+          node --import tsx tests/browser/japan-drive-scalar-count.mjs
+      - name: Verify saved vehicle parameters through reload and another save
+        if: steps.photo_scope.outputs.europe_model_search_required == 'true'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          EUROPE_SEARCH_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$EUROPE_SEARCH_SHA"
+          node --import tsx tests/browser/prepared-saved-calculation.mjs
+      - name: Verify Japan sanctioned filter and shared help with real controls
+        if: steps.photo_scope.outputs.catalog_recovery_required == 'true'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          RECOVERY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$RECOVERY_SHA"
+          node --import tsx tests/browser/japan-sanctions-filter.mjs
+      - name: Verify brand rail with real Chrome controls
+        if: steps.photo_scope.outputs.catalog_brand_model_required == 'true'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRAND_MODEL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$BRAND_MODEL_SHA"
+          node --import tsx tests/browser/catalog-brand-rail.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readCatalogBrandModelFixtures} from './scripts/catalog-next/catalog-brand-model-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readCatalogBrandModelFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/catalog-brand-model-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify EUROPE live navigation request budgets with real browser
+        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          EUROPE_LIVE_BROWSER_REPORT="$RUNNER_TEMP/europe-live-regression.json" node tests/catalog-next-europe-live-browser.check.mjs "$RUNNER_TEMP/china-serving-runtime-$EUROPE_CODE_SHA"
+      - name: Verify saved UAE catalog and detail with controlled real components
+        if: steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          UAE_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$UAE_CODE_SHA"
+          node --import tsx tests/browser/uae-local-reader.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readUaeLocalFixtures} from './scripts/catalog-next/uae-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readUaeLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/uae-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify saved Korea history on the exact mobile and desktop runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        run: |
+          set -euo pipefail
+          KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA"
+          node --import tsx tests/browser/paid-korea-report.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readKoreaLocalFixtures} from './scripts/catalog-next/korea-local-code-browser.mjs';
+          const plan=JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json'));
+          const proof=await readKoreaLocalFixtures({runtimeRoot:process.env.RUNNER_TEMP+'/china-serving-runtime-'+plan.runtimeSha,plan});
+          await fs.writeFile(process.env.RUNNER_TEMP+'/korea-local-fixtures.json',JSON.stringify(proof)+'\n');
+          JS
+      - name: Verify full Korea offer page and saved reports on the exact runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          KOREA_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          KOREA_TEST_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$KOREA_CODE_SHA" KOREA_FULLPAGE_REPORT_DIR="$RUNNER_TEMP/korea-fullpage-browser" node --import tsx tests/browser/korea-local-fullpage.mjs
+      - name: Verify the Japan legacy redirect with real Chromium before host contact
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
+        run: JAPAN_LEGACY_REDIRECT_REPORT="$RUNNER_TEMP/japan-legacy-redirect-browser-report.json" node tests/browser/japan-legacy-redirect.mjs
+      - name: Verify hydrated Japan model controls on the exact runtime before host contact
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
+        run: |
+          set -euo pipefail
+          MODEL_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$MODEL_SHA" JAPAN_MODEL_CONTROLS_READY_REPORT="$RUNNER_TEMP/japan-model-controls-ready-browser-report.json" node tests/browser/japan-model-controls-ready.mjs
+      - name: Verify Japan power then price sorting and live count on the exact runtime
+        if: steps.photo_scope.outputs.price_sort_required == 'true' && steps.photo_scope.outputs.exact_count_required != 'true'
+        env:
+          CATALOG_JAPAN_MODEL_COVERAGE_REQUIRED: ${{ steps.photo_scope.outputs.model_coverage_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_SOURCE_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.source_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: ${{ steps.photo_scope.outputs.source_price_order_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.numeric_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED: ${{ steps.photo_scope.outputs.numeric_label_only_required == 'true' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          SORT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$SORT_SHA" JAPAN_PRICE_SORT_REPORT="$RUNNER_TEMP/japan-price-sort-browser-report.json" node tests/browser/japan-price-sort.mjs
+      - name: Verify exact Japan totals and complete model selection on the exact runtime
+        if: steps.photo_scope.outputs.exact_count_required == 'true' || steps.photo_scope.outputs.model_coverage_required == 'true'
+        env:
+          CATALOG_JAPAN_SOURCE_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.source_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_SOURCE_PRICE_ORDER_REQUIRED: ${{ steps.photo_scope.outputs.source_price_order_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_COUNT_REQUIRED: ${{ steps.photo_scope.outputs.numeric_count_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_NUMERIC_LABEL_ONLY_REQUIRED: ${{ steps.photo_scope.outputs.numeric_label_only_required == 'true' && '1' || '0' }}
+          CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED: ${{ steps.photo_scope.outputs.a4_power160_continuation_required == 'true' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$COUNT_SHA" JAPAN_EXACT_COUNT_REPORT="$RUNNER_TEMP/japan-exact-count-browser-report.json" node tests/browser/japan-exact-count.mjs
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {checkedJapanExactCountBrowserFixture,checkedJapanModelCoverageBrowserFixture} from './scripts/catalog-next/japan-exact-count-browser.mjs';
+          import {checkedJapanA4Power160ContinuationBrowserFixture} from './scripts/catalog-next/japan-source-count-browser.mjs';
+          import {japanA4Power160ContinuationRequired,japanSourcePriceOrderRequired,japanNumericCountRequired,japanNumericLabelOnlyRequired,japanSanctionsUiRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
+          const helperSha256=createHash('sha256').update(fs.readFileSync('scripts/catalog-next/japan-exact-count-browser.mjs')).digest('hex');
+          const report=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/japan-exact-count-browser-report.json','utf8'));
+          const expected={runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,helperSha256,numericLabelOnly:japanNumericLabelOnlyRequired(plan)};
+          checkedJapanExactCountBrowserFixture(report,expected);
+          if (['japan-source-bounded-incremental-v1','japan-source-count-v1'].includes(plan.countAcceptance)) checkedJapanModelCoverageBrowserFixture(report,expected);
+          if (japanA4Power160ContinuationRequired(plan)) checkedJapanA4Power160ContinuationBrowserFixture(report,
+            {...expected,sourcePriceOrderRequired:japanSourcePriceOrderRequired(plan),numericCountLabel:japanNumericCountRequired(plan),helperSha256:createHash('sha256').update(fs.readFileSync('scripts/catalog-next/japan-source-count-browser.mjs')).digest('hex')});
+          JS
+      - name: Verify short Japan results layout on the exact runtime
+        if: steps.photo_scope.outputs.numeric_count_required == 'true'
+        run: |
+          set -euo pipefail
+          LAYOUT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$LAYOUT_SHA"
+          CATALOG_SHORT_LAYOUT_REPORT="$RUNNER_TEMP/catalog-short-results-layout-report.json" node tests/browser/catalog-short-results-layout.mjs
+      - name: Verify bounded Japan directory retries on the exact runtime before host contact
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
+        run: |
+          set -euo pipefail
+          DIRECTORY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$DIRECTORY_SHA" JAPAN_BRAND_DIRECTORY_RETRY_REPORT="$RUNNER_TEMP/japan-brand-directory-retry-browser-report.json" node --import tsx tests/browser/japan-brand-directory-retry.mjs
+      - name: Test the native runtime and every required check for its reviewed scope
+        env:
+          CATALOG_CODE_SCOPE: ${{ steps.photo_scope.outputs.scope }}
+        run: |
+          set -euo pipefail
+          PHOTO_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-photo-recovery-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-photo-japan-power-v1' ]]; then
+            PHOTO_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA" node tests/browser/photo-japan-recovery-clock.mjs
+          fi
+          node --import tsx scripts/catalog-next/check-photo-runtime-tests.mjs "$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA"
+          cd "$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA"
+          npm run typecheck
+          git restore --source=HEAD --worktree -- apps/web/tsconfig.tsbuildinfo
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-photo-recovery-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-photo-japan-power-v1' ]]; then
+            node --import tsx tests/browser/catalog-photo-recovery.mjs
+          fi
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-completion-v2' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-usability-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
+            JAPAN_CITY_REPORT="$RUNNER_TEMP/japan-catalog-city-report.json" node tests/browser/japan-catalog-city.mjs
+          fi
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-japan-usability-v1' ]]; then
+            JAPAN_BRAND_REPORT="$RUNNER_TEMP/japan-brand-directory-report.json" node tests/browser/japan-brand-directory.mjs
+          fi
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-china-operations-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
+            COLLECTION_CONTROLS_REPORT="$RUNNER_TEMP/china-crm-collection-controls-report.json" node --import tsx tests/browser/collection-controls.mjs
+            cd "$GITHUB_WORKSPACE"
+            node --import tsx --import ./tests/helpers/offline-fetch.mjs --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {checkedCrmChinaBrowserFixture, verifyCrmChinaMiddleware} from './scripts/catalog-next/crm-china-status-proof.mjs';
+          checkedCrmChinaBrowserFixture(JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/china-crm-collection-controls-report.json')));
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json'));
+          await verifyCrmChinaMiddleware(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha);
+          JS
+          fi
+          if [[ "$CATALOG_CODE_SCOPE" == 'catalog-crm-japan-photo-retry-v1' || "$CATALOG_CODE_SCOPE" == 'catalog-japan-pagination24-v1' || ("$CATALOG_CODE_SCOPE" == 'catalog-japan-stability-v1' && '${{ steps.photo_scope.outputs.successor_required }}' != 'true') ]]; then
+            cd "$RUNNER_TEMP/china-serving-runtime-$PHOTO_SHA"
+            JAPAN_PHOTO_RETRY_REPORT="$RUNNER_TEMP/japan-photo-retry-browser-report.json" node --import tsx tests/browser/catalog-photo-retry.mjs
+            cd "$GITHUB_WORKSPACE"
+            node --input-type=module <<'JS'
+          import {readJapanPhotoRetryFixture} from './scripts/catalog-next/japan-photo-retry-proof.mjs';
+          import fs from 'node:fs/promises';
+          import {isJapanUiPhotoProfile} from './scripts/catalog-next/japan-ui-photo-code-scope.mjs';
+          import {isCookieNoticeProfile} from './scripts/catalog-next/cookie-notice-code-scope.mjs';
+          import {isNumericCountUiProfile} from './scripts/catalog-next/numeric-count-ui-code-scope.mjs';
+          import {isStrictNumericCountUiProfile} from './scripts/catalog-next/strict-numeric-count-ui-code-scope.mjs';
+          import {isJapanSanctionsUiProfile} from './scripts/catalog-next/japan-sanctions-ui-code-scope.mjs';
+          import {isSelectionCitySharingProfile} from './scripts/catalog-next/selection-city-sharing-code-scope.mjs';
+          import {isJapanMiniRelatedCountProfile} from './scripts/catalog-next/japan-mini-related-count-code-scope.mjs';
+          import {isSelectionSocialPreviewFamilyProfile as isSelectionSocialPreviewProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {isRestoredSharingFamilyProfile as isSharingRestorationProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          await readJapanPhotoRetryFixture(process.env.RUNNER_TEMP + '/japan-photo-retry-browser-report.json',
+            {recoveryRequired: isJapanUiPhotoProfile(plan) || isCookieNoticeProfile(plan) || isNumericCountUiProfile(plan) || isStrictNumericCountUiProfile(plan) || isJapanSanctionsUiProfile(plan) || isSelectionCitySharingProfile(plan) || isJapanMiniRelatedCountProfile(plan) || isSelectionSocialPreviewProfile(plan)});
+          JS
+          fi
+      # The isolated Chromium fixture uses esbuild against Next's optional tracer.
+      # npm ci intentionally does not install that peer; add it only under the
+      # runner's ignored node_modules, never to the pinned runtime Git tree.
+      - name: Verify complete Green observer flow on the exact B4 runtime
+        if: steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          GREEN_CODE_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          GREEN_RUNTIME_ROOT="$RUNNER_TEMP/china-serving-runtime-$GREEN_CODE_SHA"
+          export TMPDIR="$RUNNER_TEMP"
+          GREEN_LIVE_RUNTIME_REPORT="$RUNNER_TEMP/green-live-runtime-flow.json" node --import tsx --import ./tests/helpers/offline-fetch.mjs tests/catalog-next-green-live-runtime.check.mjs "$GREEN_RUNTIME_ROOT"
+          node --import tsx tests/catalog-next-green-live-browser.check.mjs "$GREEN_RUNTIME_ROOT" "$RUNNER_TEMP/green-live-runtime-browser"
+      - name: Verify numeric-only count, append, home and mobile flows on the exact runtime
+        if: steps.photo_scope.outputs.numeric_count_ui_required == 'true'
+        env:
+          FILTER_BROWSER: chromium
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          NUMERIC_UI_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$NUMERIC_UI_SHA"
+          numericFixturesFailed=0
+          node tests/browser/catalog-load-more.mjs || numericFixturesFailed=1
+          node tests/browser/catalog-navigation-recovery.mjs || numericFixturesFailed=1
+          node tests/browser/home-count.mjs || numericFixturesFailed=1
+          node tests/browser/mobile-filter-overlays.mjs || numericFixturesFailed=1
+          node tests/browser/sticky-catalog.mjs || numericFixturesFailed=1
+          exit "$numericFixturesFailed"
+      - name: Verify sanctions guide and preserved power editor on the exact runtime
+        if: steps.photo_scope.outputs.sanctions_ui_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          SANCTIONS_UI_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$SANCTIONS_UI_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          node tests/browser/japan-sanctions-guide.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {checkedJapanSanctionsUiFixture} from './scripts/catalog-next/japan-sanctions-ui-browser.mjs';
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json'));
+          checkedJapanSanctionsUiFixture(JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/china-serving-runtime-' + plan.runtimeSha + '/artifacts/japan-sanctions-guide/results.json')));
+          JS
+      - name: Verify Japan supplier-only brand and model controls on the exact candidate
+        if: steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'
+        run: |
+          set -euo pipefail
+          STABILITY_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$STABILITY_SHA"
+          JAPAN_FILTER_DIRECTORY_REPORT="$RUNNER_TEMP/japan-filter-directory-browser-report.json" node --import tsx tests/browser/japan-filter-directory.mjs
+          node --import tsx tests/browser/model-suggestions.mjs
+          node --import tsx tests/browser/model-search-controls.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {readJapanFilterDirectoryFixture} from './scripts/catalog-next/japan-filter-directory-proof.mjs';
+          import {japanSourceNamesRequired, japanBrandDirectoryRequired, japanLiteralFamilyRequired} from './scripts/catalog-next/japan-stability-code-scope.mjs';
+          const plan = JSON.parse(await fs.readFile('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          await readJapanFilterDirectoryFixture(process.env.RUNNER_TEMP + '/japan-filter-directory-browser-report.json',
+            {requireSourceNames: japanSourceNamesRequired(plan), requireVisibleFallback: japanBrandDirectoryRequired(plan),
+              requireLiteralFamily: japanLiteralFamilyRequired(plan)});
+          JS
+      - name: Verify counter styling and retired analytics removal in existing browser journeys
+        if: steps.photo_scope.outputs.privacy_ui_required == 'true'
+        run: |
+          set -euo pipefail
+          PRIVACY_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$PRIVACY_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          privacyFixturesFailed=0
+          node tests/browser/catalog-sidebar-check.mjs || privacyFixturesFailed=1
+          node tests/browser/crm-mobile-layout.mjs || privacyFixturesFailed=1
+          node tests/browser/qr-gallery-preview.mjs || privacyFixturesFailed=1
+          node tests/browser/review-management.mjs || privacyFixturesFailed=1
+          node tests/browser/site-chat.mjs || privacyFixturesFailed=1
+          exit "$privacyFixturesFailed"
+      - name: Verify functional cookie notice and acknowledgement on the exact runtime
+        if: steps.photo_scope.outputs.cookie_notice_required == 'true'
+        run: |
+          set -euo pipefail
+          COOKIE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$COOKIE_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          COOKIE_NOTICE_REPORT="$RUNNER_TEMP/cookie-notice-browser-report.json" COOKIE_NOTICE_ARTIFACT_DIR="$RUNNER_TEMP/cookie-notice-browser" node tests/browser/cookie-notice.mjs
+      - name: Verify pinned selection city and URL-only sharing on the exact runtime
+        if: steps.photo_scope.outputs.selection_city_sharing_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          SELECTION_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          SELECTION_RUNTIME_TREE=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeTree")
+          cd "$RUNNER_TEMP/china-serving-runtime-$SELECTION_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          PREPARED_CHINA_CITY_RUNTIME_SHA="$SELECTION_RUNTIME_SHA" PREPARED_CHINA_CITY_RUNTIME_TREE="$SELECTION_RUNTIME_TREE" node tests/browser/prepared-china-detail-city.mjs
+          node tests/browser/dealer-selection.mjs
+          cd "$GITHUB_WORKSPACE"
+          node scripts/catalog-next/selection-city-sharing-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$SELECTION_RUNTIME_SHA" "$RUNNER_TEMP/selection-city-sharing-fixture-proof.json"
+      - name: Verify MINI, related-market count and retained R5 behavior on the exact runtime
+        if: steps.photo_scope.outputs.japan_mini_related_count_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          CORRECTIONS_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          CORRECTIONS_RUNTIME_TREE=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeTree")
+          cd "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          PREPARED_CHINA_CITY_RUNTIME_SHA="$CORRECTIONS_RUNTIME_SHA" PREPARED_CHINA_CITY_RUNTIME_TREE="$CORRECTIONS_RUNTIME_TREE" node tests/browser/prepared-china-detail-city.mjs
+          node tests/browser/dealer-selection.mjs
+          node tests/browser/japan-mini-related-count.mjs
+          cd "$GITHUB_WORKSPACE"
+          node scripts/catalog-next/japan-mini-related-count-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/japan-mini-related-count-fixture-proof.json"
+      - name: Build restored sharing pages and verify ordinary offer sharing on the exact runtime
+        if: steps.photo_scope.outputs.sharing_restoration_required == 'true'
+        env:
+          JSON_STORAGE_DRIVER: local
+          NEXT_TELEMETRY_DISABLED: '1'
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          RESTORE_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          cd "$RUNNER_TEMP/china-serving-runtime-$RESTORE_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          npm run build
+          git restore --source=HEAD --worktree -- apps/web/tsconfig.tsbuildinfo apps/web/next-env.d.ts apps/web/lib/catalog/model-search-asset.json
+          node tests/browser/offer-share.mjs
+      - name: Verify selection social previews, clipboard recovery and accepted behavior on the exact runtime
+        if: steps.photo_scope.outputs.selection_social_preview_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+        run: |
+          set -euo pipefail
+          CORRECTIONS_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          CORRECTIONS_RUNTIME_TREE=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeTree")
+          cd "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA"
+          export CHROMIUM_PATH="$CHROME_BIN"
+          PREPARED_CHINA_CITY_RUNTIME_SHA="$CORRECTIONS_RUNTIME_SHA" PREPARED_CHINA_CITY_RUNTIME_TREE="$CORRECTIONS_RUNTIME_TREE" node tests/browser/prepared-china-detail-city.mjs
+          node tests/browser/dealer-selection.mjs
+          node tests/browser/japan-mini-related-count.mjs
+          node tests/browser/selection-social-preview.mjs
+          node tests/browser/dealer-selection-share-fallback.mjs
+          if [ "${{ steps.photo_scope.outputs.selection_usability_required }}" = 'true' ]; then
+            node tests/browser/selection-navigation.mjs
+            node tests/browser/selection-filter-usability.mjs
+          fi
+          if [ "${{ steps.photo_scope.outputs.selection_staff_entry_required }}" = 'true' ]; then
+            node tests/browser/staff-selection-entry.mjs
+          fi
+          if [ "${{ steps.photo_scope.outputs.japan_chassis_reliability_required }}" = 'true' ]; then
+            node tests/browser/japan-chassis-reliability.mjs
+          fi
+          cd "$GITHUB_WORKSPACE"
+          node scripts/catalog-next/selection-social-preview-browser.mjs .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$CORRECTIONS_RUNTIME_SHA" "$RUNNER_TEMP/selection-social-preview-fixture-proof.json"
+      - name: Verify catalog filter persistence on the exact follow-up runtime
+        if: steps.photo_scope.outputs.filter_persistence_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+          FILTER_PERSISTENCE_BASELINE_SOURCE: ''
+          FILTER_PERSISTENCE_BUILD_ONLY: ''
+          FILTER_PERSISTENCE_OUT: artifacts/catalog-filter-persistence
+        run: |
+          set -euo pipefail
+          FILTER_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node --input-type=module <<'JS_FILTER_SOURCE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {isCatalogFilterPersistenceFamilyProfile} from './scripts/catalog-next/selection-usability-code-scope.mjs';
+          import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          assert(isCatalogFilterPersistenceFamilyProfile(plan));
+          verifyRuntimeTestsCheckout(path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha), plan);
+          JS_FILTER_SOURCE
+          cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+          node tests/browser/catalog-filter-persistence.mjs
+          cd "$GITHUB_WORKSPACE"
+          node --input-type=module <<'JS_FILTER_REPORT'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import {createHash} from 'node:crypto';
+          import {verifyRuntimeTestsCheckout} from './scripts/catalog-next/check-runtime-tests.mjs';
+          function verifyFilterPersistenceReport(report, plan, sourceHashes) {
+            assert.equal(report.mode, 'offline-fixture');
+            assert.equal(report.passed, true);
+            assert.equal(report.baselineCatalogFiltersSha256, null);
+            assert.equal(report.sourceSha, plan.runtimeSha);
+            assert.deepEqual(report.sourceHashes, sourceHashes);
+            assert.deepEqual(report.pageErrors, []);
+            assert.deepEqual(report.externalRequests, []);
+            assert.equal(report.cases.length, 4);
+            assert.deepEqual(report.cases.map(row => [row.width, row.dealer]), [[390, false], [390, true], [1440, false], [1440, true]]);
+            const common = ['market-change-keeps-panel', 'second-parameter-keeps-values-results-city', 'same-query-results-refresh-keeps-panel', 'streamed-replacement-gap-preserves-disclosure-history'];
+            const mobile = ['nested-model-gap-retains-outer-step-and-explicit-back', 'explicit-close-reopen-back-and-scroll', 'back-during-streamed-gap-remains-closed', 'explicit-close-wins-late-response'];
+            for (const row of report.cases) {
+              assert.equal(row.passed, true);
+              assert(Number.isSafeInteger(row.apiRequestCount) && row.apiRequestCount >= 0);
+              assert.deepEqual(row.checks, [...common, ...(row.width === 390 ? mobile : ['desktop-sidebar-and-scroll-preserved']), 'fresh-page-and-dealer-context-start-closed']);
+            }
+          }
+          const plan = JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json', 'utf8'));
+          const runtimeRoot = path.join(process.env.RUNNER_TEMP, 'china-serving-runtime-' + plan.runtimeSha);
+          verifyRuntimeTestsCheckout(runtimeRoot, plan);
+          const files = ['apps/web/app/(public)/layout.tsx', 'apps/web/components/catalog/CatalogFilterDisclosure.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/layout/OverlayBackHistory.tsx', 'tests/browser/catalog-filter-persistence-fixture.tsx', 'tests/browser/catalog-filter-persistence.mjs'];
+          const sourceHashes = Object.fromEntries(files.map(file => [file, createHash('sha256').update(fs.readFileSync(path.join(runtimeRoot, file))).digest('hex')]));
+          const out = path.join(runtimeRoot, 'artifacts/catalog-filter-persistence');
+          const report = JSON.parse(fs.readFileSync(path.join(out, 'results.json'), 'utf8'));
+          verifyFilterPersistenceReport(report, plan, sourceHashes);
+          for (const row of report.cases) {
+            const png = fs.readFileSync(path.join(out, `${row.width}-${row.dealer ? 'dealer' : 'public'}-open.png`));
+            assert(png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])));
+            assert.equal(png.readUInt32BE(16), row.width);
+            assert.equal(png.readUInt32BE(20), 900);
+          }
+          console.log(JSON.stringify({phase: 'catalog_filter_persistence_offline_passed', runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree, caseCount: report.cases.length, sourceHashes}));
+          JS_FILTER_REPORT
+      - name: Preserve exact catalog filter persistence browser evidence
+        if: always() && steps.photo_scope.outputs.filter_persistence_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-filter-persistence-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-persistence/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Verify catalog filter controls on the exact UI successor
+        if: steps.photo_scope.outputs.filter_controls_required == 'true'
+        env:
+          LIVE_ORIGIN: ''
+          FILTER_CONTROLS_BUILD_ONLY: ''
+          FILTER_CONTROLS_OUT: artifacts/catalog-filter-controls
+        run: |
+          set -euo pipefail
+          FILTER_RUNTIME_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
+          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --source .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+          cd "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+          node tests/browser/catalog-filter-controls.mjs
+          cd "$GITHUB_WORKSPACE"
+          node scripts/catalog-next/catalog-filter-controls-ui-browser.mjs --report .github/operations/catalog-next/china-code-serving-plan.json "$RUNNER_TEMP/china-serving-runtime-$FILTER_RUNTIME_SHA"
+      - name: Preserve exact catalog filter controls browser evidence
+        if: always() && steps.photo_scope.outputs.filter_controls_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-filter-controls-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-filter-controls/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve dealer-selection failure screenshots
+        if: failure() && (steps.photo_scope.outputs.japan_mini_related_count_required == 'true' || steps.photo_scope.outputs.selection_social_preview_required == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: dealer-selection-failure-screenshots
+          path: ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Preserve exact MINI and related-count preservation evidence
+        if: always() && steps.photo_scope.outputs.japan_mini_related_count_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-mini-related-count-fixtures
+          path: |
+            ${{ runner.temp }}/japan-mini-related-count-fixture-proof.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve exact selection social-preview and clipboard evidence
+        if: always() && steps.photo_scope.outputs.selection_social_preview_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: selection-social-preview-fixtures
+          path: |
+            ${{ runner.temp }}/selection-social-preview-fixture-proof.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-mini-related-count/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-social-preview/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-social-preview/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/offer-share/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/offer-share/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-navigation/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-navigation/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-filter-usability/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/selection-filter-usability/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/staff-selection-entry/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/staff-selection-entry/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-chassis-reliability/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-chassis-reliability/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection-share-fallback/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection-share-fallback/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve selection city and sharing fixture evidence
+        if: always() && steps.photo_scope.outputs.selection_city_sharing_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: selection-city-sharing-ui-fixtures
+          path: |
+            ${{ runner.temp }}/selection-city-sharing-fixture-proof.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-china-detail-city/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/dealer-selection/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve exact-runtime sanctions guide browser evidence
+        if: always() && steps.photo_scope.outputs.sanctions_ui_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-sanctions-guide-ui-fixtures
+          path: ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-guide/*
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan legacy redirect browser evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-legacy-redirect-fixture
+          path: ${{ runner.temp }}/japan-legacy-redirect-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan model controls readiness browser evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-model-controls-ready-fixture
+          path: ${{ runner.temp }}/japan-model-controls-ready-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan source directory and retry fixture evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-filter-directory-fixture
+          path: ${{ runner.temp }}/japan-filter-directory-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve bounded Japan directory retry browser evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-brand-directory-retry-fixture
+          path: |
+            ${{ runner.temp }}/japan-brand-directory-retry-browser-report.json
+            ${{ runner.temp }}/japan-brand-directory-retry-browser-report-failure.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan page-fill and continuation fixture evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-pagination24-fixture
+          path: ${{ runner.temp }}/japan-pagination24-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve China CRM controls fixture evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: china-crm-collection-controls-fixture
+          path: ${{ runner.temp }}/china-crm-collection-controls-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve bounded Japan image recovery fixture evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-photo-retry-fixture
+          path: ${{ runner.temp }}/japan-photo-retry-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan complete brand directory evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-brand-directory-fixture
+          path: ${{ runner.temp }}/japan-brand-directory-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve Japan city hydration and filter evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-catalog-city-fixture
+          path: ${{ runner.temp }}/japan-catalog-city-report.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve the browser recovery evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-photo-japan-power-v1')
+        uses: actions/upload-artifact@v4
+        with:
+          name: china-photo-recovery-fixture
+          path: ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-photo-recovery/**
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve short catalog layout proof
+        if: always() && steps.photo_scope.outputs.numeric_count_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-short-results-layout-fixture
+          path: ${{ runner.temp }}/catalog-short-results-layout-report.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Japan price sort and count fixture proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-price-sort-fixture
+          path: ${{ runner.temp }}/japan-price-sort-browser-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Preserve exact Japan count and model coverage proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-exact-count-fixture
+          path: ${{ runner.temp }}/japan-exact-count-browser-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Preserve counter and privacy browser screenshots
+        if: always() && steps.photo_scope.outputs.privacy_ui_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacy-counter-ui-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/crm-mobile/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/crm-mobile/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/qr-gallery/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/qr-gallery/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/review-management/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/site-chat/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve functional cookie notice browser evidence
+        if: always() && steps.photo_scope.outputs.cookie_notice_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-cookie-notice-fixture
+          path: |
+            ${{ runner.temp }}/cookie-notice-browser-report.json
+            ${{ runner.temp }}/cookie-notice-browser/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve numeric-only counter browser evidence
+        if: always() && steps.photo_scope.outputs.numeric_count_ui_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: numeric-only-counter-ui-fixtures
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-load-more/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-load-more/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/home-count/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/home-count/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/mobile-filter-local-chromium/*.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/sticky-catalog-local-chromium/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve Korea history fixture and live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-korea-local-v1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: korea-local-code-evidence
+          path: |
+            ${{ runner.temp }}/korea-local-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/paid-korea-report/*.png
+            ${{ runner.temp }}/korea-fullpage-browser/*.json
+            ${{ runner.temp }}/korea-fullpage-browser/*.png
+            ${{ runner.temp }}/korea-fullpage-browser/next.log
+            catalog-next-korea-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve Japan drive code evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-code-evidence
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive/*
+            ${{ runner.temp }}/japan-drive-fixtures.json
+            catalog-next-japan-drive-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Japan filtered count and icon evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_count_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-count-code-evidence
+          path: |
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive-count/*
+            ${{ runner.temp }}/japan-drive-count-fixtures.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Japan page-fill and neutral recovery evidence
+        if: always() && steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-drive-page-fill-code-evidence
+          path: |
+            ${{ runner.temp }}/japan-pagination24-browser-report.json
+            ${{ runner.temp }}/japan-drive-page-fill-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/ajes-pagination/*
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-navigation-recovery/*
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-resilience/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Japan shared-links code evidence
+        if: always() && (steps.photo_scope.outputs.japan_shared_links_required == 'true' || steps.photo_scope.outputs.georgia_recommendations_required == 'true')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: japan-shared-links-code-evidence
+          path: |
+            ${{ runner.temp }}/japan-shared-links-fixtures.json
+            ${{ runner.temp }}/japan-shared-links-live-runtime-fixture.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-shared-links/*.png
+            catalog-next-japan-shared-links-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve exact brand rail browser evidence
+        if: always() && steps.photo_scope.outputs.catalog_brand_model_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-brand-rail-code-evidence
+          path: |
+            ${{ runner.temp }}/catalog-brand-model-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-brand-rail/results.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Georgia recommendations fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.georgia_recommendations_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-recommendations-code-evidence
+          path: |
+            ${{ runner.temp }}/georgia-recommendations-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-related-offers/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-related-offers/*.png
+            catalog-next-georgia-recommendations-browser.json
+            catalog-next-georgia-recommendations/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Georgia full gallery code evidence
+        if: always() && steps.photo_scope.outputs.georgia_gallery_required == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-gallery-code-evidence
+          path: |
+            ${{ runner.temp }}/georgia-gallery-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/runtime-tests.tap
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-full-gallery/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Georgia controlled fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-local-code-evidence
+          path: |
+            ${{ runner.temp }}/georgia-local-fixtures.json
+            ${{ runner.temp }}/georgia-prepared-layout.log
+            ${{ runner.temp }}/georgia-live-runtime-projection.json
+            ${{ runner.temp }}/georgia-live-flow-runtime.json
+            ${{ runner.temp }}/georgia-field-runtime-roundtrip.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/runtime-tests.tap
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/georgia-local/*.png
+            catalog-next-georgia-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve Green controlled fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-green-local-v1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: green-local-code-evidence
+          path: |
+            ${{ runner.temp }}/green-local-fixtures.json
+            ${{ runner.temp }}/green-prepared-layout.log
+            ${{ runner.temp }}/green-live-runtime-flow.json
+            ${{ runner.temp }}/green-live-runtime-browser/report.json
+            ${{ runner.temp }}/green-live-runtime-browser/failure.log
+            ${{ runner.temp }}/green-live-runtime-browser/*-observer.json
+            ${{ runner.temp }}/green-live-runtime-browser/*-server.log
+            ${{ runner.temp }}/green-live-runtime-browser/*-before-close-*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/green-local/*.png
+            catalog-next-green-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve EUROPE controlled fixture and actual live evidence
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: europe-local-code-evidence
+          path: |
+            ${{ runner.temp }}/europe-local-fixtures.json
+            ${{ runner.temp }}/europe-live-regression.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/europe-local/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/catalog-model-text-search/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/model-controls/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-drive-scalar-count/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/prepared-saved-calculation/*.png
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-filter/results.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/japan-sanctions-filter/*.png
+            catalog-next-europe-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve UAE controlled fixture and actual live evidence
+        if: always() && steps.photo_scope.outputs.scope == 'catalog-uae-local-v1'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: uae-local-code-evidence
+          path: |
+            ${{ runner.temp }}/uae-local-fixtures.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/uae-local/report.json
+            ${{ runner.temp }}/china-serving-runtime-*/artifacts/uae-local/*.png
+            catalog-next-uae-local-browser.json
+          if-no-files-found: error
+          retention-days: 14
+  sanctions_fixture:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/qa/japan-filter-controller-2-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Select only the exact catalog recovery fixture
+        id: recovery_scope
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {isCatalogRecoveryProfile,CATALOG_RECOVERY_RUNTIME} from './scripts/catalog-next/catalog-recovery-code-scope.mjs';
+          import {isCatalogRailProfile,CATALOG_RAIL_RUNTIME} from './scripts/catalog-next/catalog-rail-code-scope.mjs';
+          import {isCatalogBrandModelProfile,CATALOG_BRAND_MODEL_RUNTIME} from './scripts/catalog-next/catalog-brand-model-code-scope.mjs';
+          const plan=JSON.parse(fs.readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'));
+          const required=isCatalogRecoveryProfile(plan)||isCatalogRailProfile(plan)||isCatalogBrandModelProfile(plan);
+          if(plan.runtimeSha===CATALOG_RECOVERY_RUNTIME&&!required)throw Error('catalog_recovery_profile');
+          if(plan.runtimeSha===CATALOG_RAIL_RUNTIME&&!isCatalogRailProfile(plan))throw Error('catalog_rail_profile');
+          if(plan.runtimeSha===CATALOG_BRAND_MODEL_RUNTIME&&!isCatalogBrandModelProfile(plan))throw Error('catalog_brand_model_profile');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'catalog_recovery_required='+required+'\n');
+          if(required){
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'runtime_sha='+plan.runtimeSha+'\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'runtime_tree='+plan.runtimeTree+'\n');
+          }
+          JS
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        with:
+          ref: ${{ steps.recovery_scope.outputs.runtime_sha }}
+          path: catalog-recovery-native
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the focused fixture checkout identity
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        env:
+          RECOVERY_RUNTIME_SHA: ${{ steps.recovery_scope.outputs.runtime_sha }}
+          RECOVERY_RUNTIME_TREE: ${{ steps.recovery_scope.outputs.runtime_tree }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git(['rev-parse','HEAD']),process.env.RECOVERY_RUNTIME_SHA);
+          assert.equal(git(['rev-parse','HEAD^{tree}']),process.env.RECOVERY_RUNTIME_TREE);
+          git(['diff','--quiet','--no-ext-diff','HEAD','--']);
+          JS
+      - name: Install the exact focused runtime dependencies
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        run: npm ci --no-audit --no-fund
+      - name: Prepare Chromium for the focused sanctions fixture
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Verify sanctions checkbox and help independently of the full gate
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        working-directory: catalog-recovery-native
+        run: |
+          set -euo pipefail
+          node --import tsx tests/browser/japan-sanctions-filter.mjs
+      - name: Verify Europe saved detail navigation independently of the full gate
+        if: steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          EUROPE_LIVE_BROWSER_REPORT="$RUNNER_TEMP/europe-live-fast-regression.json" node tests/catalog-next-europe-live-browser.check.mjs "$GITHUB_WORKSPACE/catalog-recovery-native"
+      - name: Keep focused sanctions fixture evidence
+        if: always() && steps.recovery_scope.outputs.catalog_recovery_required == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-recovery-sanctions-fast-evidence
+          path: |
+            catalog-recovery-native/artifacts/japan-sanctions-filter/results.json
+            catalog-recovery-native/artifacts/japan-sanctions-filter/*.png
+            ${{ runner.temp }}/europe-live-fast-regression.json
+          if-no-files-found: error
+          retention-days: 14
