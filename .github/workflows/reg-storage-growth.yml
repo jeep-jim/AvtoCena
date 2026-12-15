@@ -89,6 +89,32 @@ jobs:
           markets=['catalog-'+m for m in ('china','korea','europe','uae','georgia','green','japan')]
           sizes('/opt/avtocena',1,markets+['releases','data','backups','logs','tmp','shared','runtime','uploads','storage','catalog','deployments'])
           import time
+          # Anonymous release composition. A missing mount is NOT proof of safe removal.
+          def release_usage(root):
+              try:
+                  ids=subprocess.check_output(['docker','ps','-aq'],timeout=10).split()
+                  mounts=set()
+                  if ids:
+                      info=subprocess.check_output(['docker','inspect','--format','{{json .Mounts}}',*ids],timeout=15)
+                      for line in info.splitlines():
+                          for m in json.loads(line) or []:
+                              if m.get('Source'): mounts.add(os.path.realpath(m['Source']))
+                  data=subprocess.check_output(['nice','-n','15','du','-ax','-B1','--max-depth=2','--null','--',root],timeout=100)
+                  totals={}
+                  for row in data.split(b'\0'):
+                      if not row: continue
+                      size,path=row.split(b'\t',1)
+                      parts=os.path.relpath(os.fsdecode(path),root).split('/')
+                      if len(parts)!=2: continue
+                      parent=os.path.join(root,parts[0])
+                      linked=any(os.path.commonpath([parent,m]) in (parent,m) for m in mounts if os.path.isabs(m))
+                      label=next((k for k in ('china','catalog','generation','backup','image','cache','data','app','runtime','feed','snapshot','shared','storage','build','dist','public','assets') if k in parts[1].lower()),'other')
+                      group=('mounted/' if linked else 'noDirectMount/')+label
+                      totals[group]=totals.get(group,0)+int(size)
+                  print(json.dumps({'releaseChildrenBytes':totals}))
+              except (OSError,ValueError,subprocess.SubprocessError):
+                  print('::warning::Incomplete anonymous release usage')
+          release_usage('/opt/avtocena/releases')
           def inventory(root):
               # Emit anonymous directory sizes and their age, never filenames.
               groups=[]
