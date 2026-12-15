@@ -1,3 +1,4 @@
+import {readDataServingPlan} from './data-serving-plan.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
@@ -44,8 +45,10 @@ const safe = error => /^[a-z][a-z0-9_:-]{2,160}$/.test(error?.message ?? '') ? e
 const systemPath = path.dirname(process.execPath) + ':/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 
 export async function readEuropePlans(root) {
-  const [plan,publishedServingCodePlan] = await Promise.all(['europe-serving-plan.json','china-code-serving-plan.json']
-    .map(name => fs.readFile(path.join(root,'.github/operations/catalog-next',name),'utf8').then(JSON.parse)));
+  const [plan,publishedServingCodePlan] = await Promise.all([
+    fs.readFile(path.join(root,'.github/operations/catalog-next/europe-serving-plan.json'),'utf8').then(JSON.parse),
+    readDataServingPlan(root,'europe')
+  ]);
   const nationalDriveSuccessor=lifecycleNational.isJapanNationalProfile(publishedServingCodePlan)||successorNational.isJapanNationalProfile(publishedServingCodePlan)||isJapanNationalProfile(publishedServingCodePlan)||initialNational.isJapanNationalProfile(publishedServingCodePlan);
   const identityTitleSuccessor=isCatalogIdentityProfile(publishedServingCodePlan);
   const driveCompleteSuccessor=isJapanDriveCompleteProfile(publishedServingCodePlan);

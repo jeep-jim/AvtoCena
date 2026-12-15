@@ -77,13 +77,13 @@ test('missing terminal, incomplete pages, wrong census, changed receipts and mis
  await assert.rejects(verifyOwnedChinaDownload(f.storage,owner),/receipt_digest/);
 });
 
-test('published-generation verification stays mandatory for recovery, while mirrors require their own verifier',async()=>{
+test('only the independent China cycle handles recovery after accepted generation validation',async()=>{
  const {readFile}=await import('node:fs/promises');
- const yaml=await readFile(new URL('../.github/workflows/catalog-che168-verify-publication.yml',import.meta.url),'utf8');
- assert.match(yaml,/ref: \$\{\{ github\.sha \}\}/);
- assert.doesNotMatch(yaml,/ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
- assert.match(yaml,/node --import tsx scripts\/catalog-verify-owned-china\.mjs/);
- assert.match(yaml,/uses: actions\/download-artifact@v4\n\s+if: steps\.operation\.outputs\.mode == 'publication'/);
- assert.match(yaml,/name: Verify active generation and committed feed cursor\n\s+if: steps\.operation\.outputs\.mode == 'publication'/);
- assert.doesNotMatch(yaml,/continue-on-error:\s*true/);
+ const read=file=>readFile(new URL('../'+file,import.meta.url),'utf8');
+ await assert.rejects(read('.github/workflows/catalog-che168-verify-publication.yml'),{code:'ENOENT'});
+ const yaml=await read('.github/workflows/catalog-next-china-daily.yml');
+ assert.doesNotMatch(yaml,/workflow_run:|continue-on-error:\s*true|catalog-verify-owned-china/);
+ assert.match(yaml,/daily-entry\.mjs --checkout[\s\S]+daily-entry\.mjs --run/);
+ const entry=await read('scripts/catalog-next/daily-entry.mjs');
+ assert.match(entry,/await use\.verifyInvocation\([\s\S]+validateChinaGenerationReference\(accepted\.value\.current, \{requireAccepted: true\}\)[\s\S]+selectChinaDailyServingPlan\(planSet,reference\.runtimeSha\)[\s\S]+await use\.runCycle\(\{[\s\S]+recoverRelease: release\.recoverRelease/);
 });

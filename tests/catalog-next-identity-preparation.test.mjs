@@ -1,3 +1,4 @@
+import {writeMarketPlans} from './helpers/market-plan-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -73,7 +74,7 @@ test('China checks out independent producer and serving roots for both images be
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const plans=path.join(root,'.github/operations/catalog-next');
   await fs.cp(directory,plans,{recursive:true,dereference:true});
-  await fs.writeFile(path.join(plans,'china-code-serving-plan.json'),JSON.stringify(serving));
+  await writeMarketPlans(path.join(plans,'china-code-serving-plan.json'),JSON.stringify(serving));
   const planSet=await readChinaDailyPlans(root),worktrees=new Map();
   const result=await checkoutChinaDailyRuntimes({root,runnerTemp:root,git(args){
     if(args[0]==='worktree'){mkdirSync(args[3]);worktrees.set(args[3],args[4]);}

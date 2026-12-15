@@ -1,3 +1,4 @@
+import {readDataServingPlan} from './data-serving-plan.mjs';
 import {managementPreparationPlan,selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import {EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVING_PLAN,europeLocalServingHistory,isEuropeLocalProfile} from './europe-code-family.mjs';
 import {isJapanDrivePageFillProfile,JAPAN_DRIVE_PAGE_FILL_RETAINED_SERVING_PLAN} from './japan-drive-page-fill-code-scope.mjs';
@@ -100,8 +101,14 @@ export async function readChinaDailyDeadline({environment = process.env, fetcher
   const parts = []; let size = 0;
   for await (const part of response.body ?? []) { size += part.byteLength; need(size <= 512 * 1024, 'deadline_size'); parts.push(Buffer.from(part)); }
   let value; try { value = JSON.parse(Buffer.concat(parts).toString()); } catch { throw Error('china_daily_entry_deadline_json'); }
-  need(value?.total_count === 1 && Array.isArray(value.jobs) && value.jobs.length === 1, 'deadline_jobs');
-  const job = value.jobs[0], started = Date.parse(job.started_at);
+  need(value?.total_count === 2 && Array.isArray(value.jobs) && value.jobs.length === 2, 'deadline_jobs');
+  const contracts = value.jobs.find(row => row?.name === 'contracts');
+  const job = value.jobs.find(row => row?.name === 'refresh');
+  need(contracts?.status === 'completed' && contracts.conclusion === 'success'
+    && String(contracts.run_id) === environment.GITHUB_RUN_ID && contracts.head_sha === environment.GITHUB_SHA, 'deadline_contracts');
+  need(job, 'deadline_job');
+  const started = Date.parse(job.started_at);
+  need(Date.parse(contracts.completed_at) <= started, 'deadline_order');
   need(job.name === 'refresh' && String(job.run_id) === environment.GITHUB_RUN_ID && job.head_sha === environment.GITHUB_SHA
     && job.status === 'in_progress' && job.conclusion === null && Number.isFinite(started) && started <= now(), 'deadline_job');
   return new Date(started + CHINA_DAILY_JOB_TIMEOUT_MINUTES * 60000).toISOString();
@@ -128,8 +135,8 @@ export async function readChinaDailyPlans(root = ROOT) {
   const [pricingPlan, servingPlan] = await Promise.all(['china-plan.json', 'china-serving-plan.json'].map(async name =>
     JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name), 'utf8'))));
   let codePlan;
-  try { codePlan = JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next/china-code-serving-plan.json'), 'utf8')); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  try { codePlan = await readDataServingPlan(root,'china'); }
+  catch (error) { if (error.code !== 'ENOENT' || error.path !== path.resolve(root,'.github/operations/catalog-next/china-code-serving-plan.json')) throw error; }
   let retainedBytes, retainedPlan;
   try { retainedBytes = await fs.readFile(path.join(root, '.github/operations/catalog-next/china-retained-serving-plan.json')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }

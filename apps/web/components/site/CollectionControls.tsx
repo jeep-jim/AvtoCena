@@ -24,7 +24,7 @@ export function CollectionControls(){
       {data&&<div className="grid gap-4 xl:grid-cols-2">{COLLECTION_MARKETS.map(m=><section key={m.id} className="min-w-0 rounded-lg border border-[var(--ac-border)] p-3">
         <div className="flex items-center justify-between gap-3"><h3 className="font-bold">{m.label}</h3>{button('market',m.id,data.markets[m.id],`Обновление рынка ${m.label}`)}</div>
         {!data.markets[m.id].enabled&&<p className="mt-2 text-sm">Сбор всего рынка остановлен. Выбор отдельных источников сохранён.</p>}{dates(data.markets[m.id])}
-        <p className="mt-2 text-xs"><a className="underline" href={`https://github.com/jeep-jim/AvtoCena/actions/workflows/${COLLECTION_WORKFLOWS[m.id]}`} target="_blank" rel="noreferrer">Открыть ручной запуск в GitHub</a>{m.id==='japan'&&<> · <a className="underline" href="https://github.com/jeep-jim/AvtoCena/actions/workflows/catalog-refresh-green.yml" target="_blank" rel="noreferrer">Зелёный угол</a></>}</p>
+        <p className="mt-2 text-xs"><a className="underline" href={`https://github.com/jeep-jim/AvtoCena/actions/workflows/${COLLECTION_WORKFLOWS[m.id]}`} target="_blank" rel="noreferrer">{m.id==='japan'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub'}</a></p>
         {m.id==='japan'&&<AjesConnectionSettings/>}
         <div className="mt-3 divide-y divide-[var(--ac-border)]">{COLLECTION_SOURCES.filter(s=>s.market===m.id).map(s=><div key={s.id} className="py-3">
           <div className="flex items-start justify-between gap-2"><strong className="text-sm">{s.label}</strong>{button('source',s.id,data.sources[s.id],s.label)}</div>

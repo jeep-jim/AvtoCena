@@ -92,16 +92,22 @@ test('cleanup deadline comes from the exact real job start and metadata errors d
   const environment = {...env('workflow_dispatch'), GITHUB_JOB: 'refresh', GITHUB_TOKEN: 'private-gh-fixture'};
   const started = '2026-11-24T08:00:00Z', job = {name: 'refresh', run_id: Number(environment.GITHUB_RUN_ID), head_sha: sha,
     status: 'in_progress', conclusion: null, started_at: started};
+  const contracts = {...job, name:'contracts',status:'completed', conclusion:'success', completed_at:started};
   const args = {environment, now: () => Date.parse('2026-11-24T10:00:00Z'), fetcher: async (url, options) => {
     assert.equal(url, `https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/${environment.GITHUB_RUN_ID}/attempts/1/jobs?per_page=100`);
     assert.equal(options.headers.Authorization, 'Bearer private-gh-fixture'); assert.equal(options.redirect, 'error');
-    return new Response(JSON.stringify({total_count: 1, jobs: [job]}));
+    return new Response(JSON.stringify({total_count: 2, jobs: [job,contracts]}));
   }};
   assert.equal(CHINA_DAILY_JOB_TIMEOUT_MINUTES, 360);
   assert.equal(await readChinaDailyDeadline(args), '2026-11-24T14:00:00.000Z');
+  for(const changed of [{head_sha:'d'.repeat(40)},{run_id:42},{conclusion:'failure'},{name:'refresh'},
+      {completed_at:'2026-11-24T08:01:00Z'},{status:'in_progress'}]){
+    await assert.rejects(readChinaDailyDeadline({...args,fetcher:async()=>new Response(
+      JSON.stringify({total_count:2,jobs:[job,{...contracts,...changed}]}))}),/deadline_/);
+  }
   for (const changed of [{head_sha: 'b'.repeat(40)}, {run_id: 99}, {name: 'another-job'}, {status: 'completed'},
     {started_at: '2026-11-25T08:00:00Z'}, {conclusion: 'success'}])
-    await assert.rejects(readChinaDailyDeadline({...args, fetcher: async () => new Response(JSON.stringify({total_count: 1, jobs: [{...job, ...changed}]}))}), /deadline_job/);
+    await assert.rejects(readChinaDailyDeadline({...args, fetcher: async () => new Response(JSON.stringify({total_count: 2, jobs: [contracts,{...job, ...changed}]}))}), /deadline_job/);
   await assert.rejects(readChinaDailyDeadline({...args, fetcher: async () => { throw Error('private-token-must-not-escape'); }}),
     error => error.message === 'china_daily_entry_deadline_transport');
   await assert.rejects(readChinaDailyDeadline({...args, fetcher: async () => new Response('{}', {status: 403})}), /deadline_status/);

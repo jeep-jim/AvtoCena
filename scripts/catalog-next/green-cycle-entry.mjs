@@ -1,3 +1,4 @@
+import {readDataServingPlan} from './data-serving-plan.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
@@ -122,9 +123,7 @@ export async function readGreenCyclePlans(root=ROOT){
  const preparationPlan=await readGreenPreparationPlan(root),filename=path.join(root,GREEN_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGreenCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
- const servingFilename=path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),servingInfo=await fs.lstat(servingFilename);
- need(servingInfo.isFile()&&!servingInfo.isSymbolicLink(),'serving_plan_file');
- const publishedServingCodePlan=JSON.parse(await fs.readFile(servingFilename,'utf8'));
+ const publishedServingCodePlan=await readDataServingPlan(root,'green');
  const {servingCodePlan,europeServingCodePlan,europeServingPlans}=unwrapEuropeServingPlan(publishedServingCodePlan);
  const gallerySuccessor=isGeorgiaGalleryProfile(servingCodePlan);
  const drivePageFillSuccessor=isJapanDrivePageFillProfile(servingCodePlan);
@@ -159,9 +158,9 @@ export async function legacyGreenWriterAllowed({environment=process.env,createSt
 }
 
 export async function assertGreenCollectionEnabled(storage){
- const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
-  import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
- const controls=validateCollectionControls(await storage.readControls());
+ const [{marketSwitches},{collectionEnabled}]=await Promise.all([
+  import('./market-switches.mjs'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
+ const controls=marketSwitches(await storage.readControls(),'green');
  need(collectionEnabled(controls,'akebono_green'),'collection_disabled');
 }
 

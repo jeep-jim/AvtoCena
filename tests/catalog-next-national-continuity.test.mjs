@@ -1,3 +1,4 @@
+import {writeMarketPlans} from './helpers/market-plan-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -27,7 +28,7 @@ test('all five independent markets recognize both reviewed images and reject a s
   t.after(()=>fs.rm(temporary,{recursive:true,force:true}));
   await fs.cp(path.join(root,dir),path.join(temporary,dir),{recursive:true,dereference:true});
   async function plans(serving){
-    await fs.writeFile(path.join(temporary,dir,'china-code-serving-plan.json'),JSON.stringify(serving));
+    await writeMarketPlans(path.join(temporary,dir,'china-code-serving-plan.json'),JSON.stringify(serving));
     return Object.fromEntries(await Promise.all(Object.entries(readers).map(async ([market,read])=>[market,await read(temporary)])));
   }
   const before=await plans(parent);

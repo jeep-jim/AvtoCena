@@ -32,7 +32,7 @@ test('independent daily, two-day, three-day and weekly schedules cross calendar 
  const anchor = Date.parse(CATALOG_REFRESH_ANCHOR);
  for(let day=0;day<400;day++){
   const now = new Date(anchor + day*86400000);
-  for(const [market, days] of Object.entries({china:1, korea:2, uae:2, georgia:2, green:3, europe:3, japan:7}))
+  for(const [market, days] of Object.entries({china:1, korea:2, uae:2, georgia:2, green:3, europe:2, japan:7}))
    assert.equal(catalogRefreshDue(now, market), day % days === 0, market);
   assert.equal(catalogRefreshDue(now, 'unknown'), false);
  }

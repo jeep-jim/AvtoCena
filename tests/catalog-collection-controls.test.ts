@@ -51,12 +51,13 @@ test('retired AJ source updates are rejected before storage access, including st
  assert.equal(collectionEnabled(japan,'ajes_japan_feed'),true);
  assert.equal(japan.history[0].id,'ajes_japan_feed');
 });
-test('green recovery obeys its Japan parent and fresh-main retries remain bounded across run IDs',()=>{
+test('green recovery obeys its independent market switch and fresh-main retries remain bounded across run IDs',()=>{
  const controls=defaultCollectionControls();
  assert.equal(collectionWorkflowEnabled(controls,'green'),true);
  assert.equal(collectionEnabled(controls,'proauctions_japan_stat'),false);
  assert.equal(collectionWorkflowEnabled(controls,'japan'),false);assert.equal(collectionWorkflowEnabled(controls,'green'),true);
- controls.markets.japan.enabled=false;assert.equal(collectionWorkflowEnabled(controls,'green'),false);
+ controls.markets.japan.enabled=false;assert.equal(collectionWorkflowEnabled(controls,'green'),true);
+ controls.markets.green.enabled=false;assert.equal(collectionWorkflowEnabled(controls,'green'),false);
  const now=Date.now();let recovery:any={};
  for(let i=0;i<3;i++){const {allowed,...state}=failedWorkflowRetryBudget(recovery,now+i*7200000);assert.equal(allowed,true);recovery={...state,runId:String(i)};}
  assert.equal(failedWorkflowRetryBudget(recovery,now+6*3600000).allowed,false);
@@ -141,4 +142,32 @@ test('the owner can disable and enable mobile.de without changing another switch
  ]);
  assert.deepEqual(await saveCollectionSwitch({scope:'source',id:'mobile_de_open',enabled:true,revision:2},'owner',storage),enabled);
  assert.deepEqual(await readCollectionControls(storage),enabled);
+});
+
+test('legacy Japan and Green pauses are preserved until the first independent edit',async()=>{
+ for(const parent of [true,false])for(const source of [true,false]){
+  const old=defaultCollectionControls();
+  delete old.markets.green;
+  old.markets.japan.enabled=parent;
+  old.sources.akebono_green.enabled=source;
+  old.sources.ajes_japan_feed.enabled=true;
+  const original=structuredClone(old);
+  const saved=validateCollectionControls(old);
+  assert.deepEqual(old,original);
+  assert.deepEqual(saved.markets.green,saved.markets.japan);
+  assert.notEqual(saved.markets.green,saved.markets.japan);
+  assert.equal(collectionEnabled(saved,'akebono_green'),parent&&source);
+  const store=memory();
+  await store.writeJson(COLLECTION_CONTROLS_KEY,old,{ifNoneMatch:'*'});
+  const first=await saveCollectionSwitch({scope:'market',id:'japan',enabled:!parent,revision:0},'owner',store);
+  assert.equal(collectionEnabled(first,'akebono_green'),parent&&source);
+  assert.equal(collectionEnabled(first,'ajes_japan_feed'),!parent);
+  const second=await saveCollectionSwitch({scope:'market',id:'green',enabled:!parent,revision:1},'owner',store);
+  assert.equal(collectionEnabled(second,'ajes_japan_feed'),!parent);
+  assert.equal(collectionEnabled(second,'akebono_green'),!parent&&source);
+  assert.deepEqual(second.history.map(row=>row.id),['green','japan']);
+  assert.deepEqual((await readCollectionControls(store)).markets,second.markets);
+ }
+ const bad=defaultCollectionControls();
+ assert.throws(()=>validateCollectionControls({...bad,markets:{...bad.markets,green:null}}),/invalid_collection_controls/);
 });

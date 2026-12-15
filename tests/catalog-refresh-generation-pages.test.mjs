@@ -378,6 +378,17 @@ test('completed collectors prepare derivatives even when a later step failed',as
   await assert.rejects(readFile(new URL('../.github/workflows/catalog-refresh-china.yml',import.meta.url),'utf8'),{code:'ENOENT'});
   const names=await Promise.all(['korea','europe','uae','georgia','green'].map(async market=>{
     const collector=await readFile(new URL(`../.github/workflows/catalog-refresh-${market}.yml`,import.meta.url),'utf8');
+    if(market==='europe'){
+      // The old event remains inert. Neither the manual retirement notice nor
+      // the paid feed may trigger this legacy derivative builder.
+      assert.match(collector,/^name: Retired Europe parser /);
+      assert.match(collector,/^on:\n  workflow_dispatch:\npermissions:/m);
+      assert.doesNotMatch(collector,/^  (?:schedule|push|workflow_run):/m);
+      const paid=await readFile(new URL('../.github/workflows/catalog-next-europe-cycle.yml',import.meta.url),'utf8');
+      assert.match(paid,/^  schedule:/m);
+      for(const file of [collector,paid])assert.ok(!watched.includes(file.match(/^name: (.+)$/m)[1]));
+      return 'Catalog refresh europe';
+    }
     return collector.match(/^name: (.+)$/m)[1];
   }));
   assert.deepEqual(watched,['Catalog refresh china',...names]);

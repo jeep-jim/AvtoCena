@@ -14,7 +14,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
 import {georgiaSourceDescriptor} from './georgia-generation.mjs';
 import {DETAIL_REFRESH,createDetailRefreshCapabilities,parseDetailRefreshCheckpoint} from './japan-cached-detail-refresh.mjs';
-import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
+import {marketSwitches} from './market-switches.mjs';
 
 export const NATIVE_MARKETS=Object.freeze(['china','korea','uae','europe','green','georgia']);
 export const HEALTH_STORAGE=Object.freeze({origin:'https://s3.regru.cloud',bucket:'avtocena-staging-8120751',
@@ -96,7 +96,18 @@ export function createNativeFreshnessReader({environment=process.env,fetcher=fet
   return Object.freeze({stats:guard.stats,
     async controls(){
       await reader('korea');
-      return validateCollectionControls(await storage('korea').readControls());
+      const saved=await storage('korea').readControls();
+      const controls={version:1,markets:{},sources:{}};
+      for(const market of [...NATIVE_MARKETS,'japan']){
+        try{
+          const checked=marketSwitches(saved,market);
+          Object.assign(controls.markets,checked.markets);
+          Object.assign(controls.sources,checked.sources);
+        }catch{
+          // Absent switches are unknown, never an authorization to collect.
+        }
+      }
+      return controls;
     },
     async state(market){
       const read=await reader(market);

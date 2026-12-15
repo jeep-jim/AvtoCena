@@ -19,17 +19,14 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: catalog-next-china
+  group: catalog-next-china-data
   cancel-in-progress: false
   queue: max
 jobs:
-  refresh:
+  contracts:
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-    environment: regcloud-staging
-    env:
-      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -59,6 +56,29 @@ jobs:
           # pre-publication suites before any new app can be activated.
           set -euo pipefail
           bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
+  refresh:
+    needs: contracts
+    concurrency:
+      group: catalog-next-china
+      cancel-in-progress: false
+      queue: max
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install reviewed controller dependencies
+        run: npm ci --no-audit --no-fund
       - name: Checkout distinct pricing and serving revisions
         run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
       - name: Prepare Chromium for real mobile and desktop acceptance

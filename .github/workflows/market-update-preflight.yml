@@ -1,0 +1,52 @@
+name: Market update isolation checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/catalog-next-china-daily.yml'
+      - '.github/workflows/catalog-next-china-photo-release.yml'
+      - 'scripts/catalog-next/daily-entry.mjs'
+      - 'scripts/catalog-next/code-entry.mjs'
+      - '.github/operations/catalog-next/data-serving/**'
+      - '.github/workflows/market-update-preflight.yml'
+      - 'scripts/catalog-next/verify-market-update.mjs'
+      - 'scripts/catalog-next/data-serving-plan.mjs'
+      - 'scripts/catalog-next/market-switches.mjs'
+      - 'tests/market-publication-isolation.test.mjs'
+      - 'apps/web/lib/catalog/collection-controls*.ts'
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Check ${{ matrix.market }} independently
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [china, japan, korea, uae, europe, georgia, green]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --include=dev --no-audit --no-fund --ignore-scripts
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs scripts/catalog-next/verify-market-update.mjs ${{ matrix.market }}
+      - if: matrix.market != 'japan'
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-name-pattern='^${{ matrix.market }} rejects' tests/market-publication-isolation.test.mjs
+      - if: matrix.market == 'japan'
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-japan-cached-detail-refresh.test.mjs
+  isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --include=dev --no-audit --no-fund --ignore-scripts
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-name-pattern='^(China contracts |seven |a broken |Japan has)' tests/market-publication-isolation.test.mjs
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-native-freshness.test.mjs tests/catalog-collection-controls.test.ts

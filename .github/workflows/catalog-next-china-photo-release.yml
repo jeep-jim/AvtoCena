@@ -13,17 +13,16 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: catalog-next-china
+  group: catalog-next-site-code
   cancel-in-progress: false
   queue: max
 jobs:
-  release:
+  contracts:
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-    environment: regcloud-staging
-    env:
-      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,9 +33,9 @@ jobs:
           node-version: '24.22.3'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Verify exact invocation and all publication contracts before host contact
+      - name: Verify publication contracts without production access
         run: |
-          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation} from './scripts/catalog-next/code-entry.mjs'; verifyChinaCodeInvocation();"
+          node --import tsx --input-type=module -e "import {verifySiteContractInvocation} from './scripts/catalog-next/code-entry.mjs'; verifySiteContractInvocation();"
           node scripts/verify-frozen-speed-baselines.mjs
           # The unchanged Acty reader test reconstructs this exact historical tree.
           GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
@@ -55,6 +54,32 @@ jobs:
           python3 -I -B tests/catalog-next-europe-release-host.test.py
           python3 -I -B tests/catalog-next-europe-model-search-release-host.test.py
           python3 -I -B tests/catalog-next-catalog-brand-model-host.test.py
+  release:
+    needs: contracts
+    concurrency:
+      group: catalog-next-china
+      cancel-in-progress: false
+      queue: max
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    environment: regcloud-staging
+    env:
+      EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact invocation and source before host contact
+        run: |
+          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation} from './scripts/catalog-next/code-entry.mjs'; verifyChinaCodeInvocation();"
+          node scripts/verify-frozen-speed-baselines.mjs
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
           node --import tsx scripts/catalog-next/code-entry.mjs --verify
       - name: Select the verified code scope for image preparation

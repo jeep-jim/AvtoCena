@@ -27,7 +27,7 @@ test('full rebuild collects one market at a time without reducing source capacit
  assert.match(collect, /timeout-minutes: 240/);
 });
 
-test('scheduled default plan starts with China and preserves all five markets', () => {
+test('legacy scheduled plan excludes independently refreshed China', () => {
  const source = fs.readFileSync('.github/workflows/catalog-five-market-full-rebuild.yml', 'utf8');
  const script = source.match(/node --input-type=module <<'JS'\n([\s\S]*?)\n\s+JS/)![1];
  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-sequential-plan-'));
@@ -38,18 +38,18 @@ test('scheduled default plan starts with China and preserves all five markets', 
    cwd: directory, env: {...process.env, EVENT_NAME: 'schedule', GITHUB_OUTPUT: output}, encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(fs.readFileSync(output, 'utf8'), /^collect_markets=\["china","korea","uae","georgia","europe"\]$/m);
+  assert.match(fs.readFileSync(output, 'utf8'), /^collect_markets=\["korea","uae","georgia","europe"\]$/m);
  } finally { fs.rmSync(directory, {recursive: true, force: true}); }
 });
 
-test('five-market push reads its own reuse marker instead of starting another crawl', () => {
+test('legacy rebuild push reads its own reuse marker instead of starting another crawl', () => {
   const source = fs.readFileSync('.github/workflows/catalog-five-market-full-rebuild.yml', 'utf8');
   const script = source.match(/node --input-type=module <<'JS'\n([\s\S]*?)\n\s+JS/)![1];
   assert.match(script, /EVENT_NAME === 'push'/);
   assert.match(script, /readFileSync\('\.github\/market-runs\/five-market-full-rebuild\.json'/);
   assert.doesNotMatch(script, /weekly-six-market-catalog/);
   assert.match(source, /run-id: \$\{\{ needs\.plan\.outputs\.reuse_run_id \}\}/);
-  assert.match(source, /const allowed = \['china','korea','uae','georgia','europe'\]/);
+  assert.match(source, /const allowed = \['korea','uae','georgia','europe'\]/);
   assert.match(source, /fromJSON\(needs\.plan\.outputs\.collect_markets\)/);
 });
 
