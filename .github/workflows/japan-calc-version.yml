@@ -1,0 +1,16 @@
+name: Japan candidate calculation version
+on:
+  push:
+    branches: ['qa/japan-nationwide-integration-20261215']
+    paths: ['.github/workflows/japan-calc-version.yml']
+permissions:
+  contents: read
+jobs:
+  calc:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9c045ef7a64c26c87da07f2534c66087c259b57d
+          persist-credentials: false
+      - run: node scripts/catalog-calculation-version.mjs
