@@ -76,7 +76,7 @@ for(const input of inputs){
     'node:path':{default:path},'node:url':{fileURLToPath},
     '../lib/readonly-marker-invocation.mjs':{verifyReadonlyInvocation:forbidden},
     '../verify-frozen-speed-baselines.mjs':{verifyFrozenSpeedBaselines(){calls.push('baselines');}},
-    './daily-entry.mjs':{checkoutChinaDailyRuntimes:forbidden,readChinaDailyPlans:async()=>{
+    './runtime-plan-history.mjs':{checkoutRuntimePlans:forbidden,validatedRuntimePlans:async()=>{
       assert(Array.isArray(input.archivedPlans),'unexpected plan archive read');calls.push('plans');
       return {servingPlans:input.archivedPlans};
     }},

@@ -48,7 +48,7 @@ const mocks={
     assert.equal(operation,'activate-china-photo-code');calls.push('invocation');return {sourceSha:controllerSha};
   }},
   '../verify-frozen-speed-baselines.mjs':{verifyFrozenSpeedBaselines(){calls.push('baselines');}},
-  './daily-entry.mjs':{checkoutChinaDailyRuntimes(){assert.fail('checkout forbidden');},readChinaDailyPlans(){assert.fail('archive read forbidden for historical progress fixture');}},
+  './runtime-plan-history.mjs':{checkoutRuntimePlans(){assert.fail('checkout forbidden');},validatedRuntimePlans(){assert.fail('archive read forbidden for historical progress fixture');}},
   './build-release-image.mjs':{buildChinaReleaseImage(){assert.fail('build forbidden');}},
   './photo-code-scope.mjs':{verifyChinaPhotoCodeRuntime(){calls.push('scope');return {frozenHttpOracleReusable:true,retainedRuntime};}},
   './daily-release.mjs':{createChinaDailyRelease({onProgress}){calls.push('release-adapter');return {
