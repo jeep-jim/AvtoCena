@@ -73,6 +73,12 @@ export function projectPriorRemoval163(source) {
 }
 
 export function projectBoundedSshExitDailyRelease(source) {
+  if(source.includes('retryHealthRead')) {
+    for (const [after,before] of [["import {retryHealthRead} from './retry-health-read.mjs';\n",""],["    openSession: openChinaSshSession, runChild, health: sha => retryHealthRead(checkedChinaDailyReleaseHealth, sha), verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,","    openSession: openChinaSshSession, runChild, health: checkedChinaDailyReleaseHealth, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,"]]) {
+      assert.equal(source.split(after).length,2,'Health transport delta must match its exact reviewed bytes');
+      source=source.replace(after,()=>before);
+    }
+  }
   source=projectPriorRemoval163(source);
   const before = '  async function stop(session) { if (!session) return; session.abort(); await session.exited; }\n';
   const after = '  async function stop(session) { if (session) await session.abort(); }\n';

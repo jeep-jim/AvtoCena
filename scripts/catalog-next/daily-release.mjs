@@ -1,3 +1,4 @@
+import {retryHealthRead} from './retry-health-read.mjs';
 import {priorRemoval163,verificationRoot163,requireAbsent163} from './prior-removal163.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
@@ -294,7 +295,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
     verifyCodeCompatibility: verifyChinaPhotoCodeRuntime,
     generationStorage: owner => createPrivateChinaGenerationStorage({owner, environment}),
     imageStorage: options => createPrivateChinaImageStorage({...options, environment}),
-    openSession: openChinaSshSession, runChild, health: checkedChinaDailyReleaseHealth, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
+    openSession: openChinaSshSession, runChild, health: sha => retryHealthRead(checkedChinaDailyReleaseHealth, sha), verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
     async inspectSavedActiveStabilityFailure({env}) {
       const {inspectSavedActiveStabilityFailure} = await import('./japan-usability-saved-failure-20261126.mjs');
       return inspectSavedActiveStabilityFailure({env: {
