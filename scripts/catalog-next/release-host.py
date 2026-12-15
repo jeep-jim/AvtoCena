@@ -9333,7 +9333,7 @@ def management_preparation_transition(plan, reference):
     if plan.get('runtimeSha') == JAPAN_FIRST_RESULTS_RUNTIME:
         proof = JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF
         return (JAPAN_FIRST_RESULTS_MODE == 'japan-national-drive' and japan_first_results_release_binding_ready()
-                and proof['retainedRuntime'] == JAPAN_NATIONAL_SUCCESSOR_RUNTIME
+                and proof['retainedRuntime'] == JAPAN_LIFECYCLE_RUNTIME
                 and reference.get('runtimeSha') == plan.get('pricingRuntimeSha') == JAPAN_FIRST_RESULTS_RUNTIME
                 and plan.get('runtimeTree') == proof['runtimeTree']
                 and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256']
@@ -9422,7 +9422,7 @@ def china_code_image_pricing_matches(plan, image, previous):
                 and previous.get('imageId') == JAPAN_FIRST_RESULTS_RETAINED_IMAGE
                 and previous.get('pricingRuntimeSha') == plan.get('pricingRuntimeSha')
                 and plan.get('pricingRuntimeSha') in (retained['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
-                                                       JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME)
+                                                       JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME)
                 and image.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
                 and image.get('pricingRuntimeTree') == retained['pricingRuntimeTree'])
     if plan.get('runtimeSha') == JAPAN_LIFECYCLE_RUNTIME:
