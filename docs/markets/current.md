@@ -12,6 +12,12 @@
 
 [Замер диска](https://github.com/jeep-jim/AvtoCena/actions/runs/49482660903/job/152329734619) показал 64,85% занято, включая 73,55 ГиБ выпусков. [Инвентаризация](https://github.com/jeep-jim/AvtoCena/actions/runs/49482931016) нашла копии баз в нескольких выпусках. Нельзя суммировать логические размеры как освобождаемое место. Очистка автоматически не подтверждена. Даты источников ниже относятся к утру, для действий использовать свежий отчёт.
 
+## Независимый контроль 15 декабря, 14:05 (Asia/Krasnoyarsk)
+
+[Оригинальный native-market-freshness-v1, 13:31:50](https://github.com/jeep-jim/AvtoCena/actions/runs/49479900316/artifacts/16852065071): SHA-256 архива совпадает; 87 GET, ноль мутаций. На момент отчёта шесть рыночных leases released, Europe intent committed. China catch-up уже pending в общей очереди с выпуском, Georgia cycle in_progress и следующий scheduled pending; дубли не запускать. Японский [detail run](https://github.com/jeep-jim/AvtoCena/actions/runs/49479557795/artifacts/16851650597) подтвердил 2 readback, checkpoint сохранён, paused_budget; 87 pending в текущей странице, полный sweep и LIST/COUNT не подтверждены. Предыдущий [timeout](https://github.com/jeep-jim/AvtoCena/actions/runs/49479195323/artifacts/16851710003) на GET bucket-acl до lease; не повторять немедленно.
+
+Физический диск: [13:50:56](https://github.com/jeep-jim/AvtoCena/actions/runs/49482660903/job/152329734619) 161314476032/248735383552 bytes (64,85%), затем [13:52:48 read-only census](https://github.com/jeep-jim/AvtoCena/actions/runs/49482931016/job/152330629946) 73929039872 bytes свободно (68,85 GiB; 70,28% занято). Рост с 06:21 — 30,60 GiB. В 13:50 категория releases 78975827968 bytes; census обнаружил полные пары баз в нескольких выпусках, но их логические размеры не доказывают освобождаемое место. Только штатная retention после проверки ссылок/lease/current/rollback, удаления не выполнялись. Object Storage отдельно [14:01:53](https://github.com/jeep-jim/AvtoCena/actions/runs/49482660903/artifacts/16853445814) 418567875009/1000000000000 bytes (41,8568%). Независимый прямой запрос health ограничен DNS; публичная привязка поколения не подтверждена.
+
 ## Япония
 
 - Публикация финального d473 запущена: [release 49427801878](https://github.com/jeep-jim/AvtoCena/actions/runs/49427801878), marker-only `3dc92fee7a3dc9a3029ce0108f5c6a564221457c`, parent `419c390c411c4e5f30f263b159cd5cc2c753769a`. На момент запуска статус in_progress. [Source CI 49373824920](https://github.com/jeep-jim/AvtoCena/actions/runs/49373824920) success, exact d473, штатный native runtime 1641 проверка и обе workspace TypeScript проверки пройдены. Отдельный release сохраняет собственные preflight/acceptance guards. Не дублировать выпуск или объявлять принятие до receipt.
@@ -30,17 +36,17 @@
 
 ## Последние подтверждённые источники
 
-[Оригинальный native report](https://github.com/jeep-jim/AvtoCena/actions/runs/49368300133/artifacts/16796823172), проверка 15.12 в 02:06:52. В нём все 6 leases освобождены; активных циклов нет. Более новый actual report имеет приоритет. Время ниже — Asia/Krasnoyarsk.
+[Оригинальный native report](https://github.com/jeep-jim/AvtoCena/actions/runs/49479900316/artifacts/16852065071), проверка 15.12 в 13:31:50. Время ниже — Asia/Krasnoyarsk; более новый actual report имеет приоритет. Источник и срок не меняются от даты принятия.
 
 | Рынок | Принятое поколение | Исходный источник | Следующий срок | Состояние |
 |---|---|---|---|---|
-| Китай | gen_china_49021016155_1 | 13.12,04:38:05 | 13.12,21:00 | Просрочен |
-| Корея | gen_korea_49194771700_1 | 14.12,10:07:32 | 16.12,10:07:32 | Источник актуален; штатный cron 00:23 завершился not_due |
-| ОАЭ | gen_uae_49016929443_1 | 13.12,02:58:05 | 15.12,02:58:05 | На момент отчёта актуален |
-| Европа | gen_europe_48850209368_1 | 12.12,02:45:17 | 14.12,02:45:17 | Просрочен; prepared gen_europe_49233186542_1, intent сохраняется |
-| Грузия /AutoPapa | gen_georgia_48038561152_1 | 06.12,17:42:25 | 08.12,17:42:25 | Просрочен |
+| Китай | gen_china_49021016155_1 | 13.12,04:38:05 | 13.12,21:00 | Просрочен; catch-up pending |
+| Корея | gen_korea_49194771700_1 | 14.12,10:07:32 | 16.12,10:07:32 | Источник актуален; schedule_missing |
+| ОАЭ | gen_uae_49446912070_1 | 15.12,09:52:28 | 17.12,09:52:28 | Источник актуален; schedule_missing |
+| Европа | gen_europe_49233186542_1 | 14.12,15:23:24 | 16.12,15:23:24 | Источник актуален; intent committed; schedule_missing |
+| Грузия /AutoPapa | gen_georgia_48038561152_1 | 06.12,17:42:25 | 08.12,17:42:25 | Просрочен; cycle active после отчёта |
 | Грузия /MyAuto | 0, дата null | Не подтверждён | Не определён | Полнота не подтверждена |
-| Зелёный угол | gen_green_48954984594_1 | 12.12,16:01:03 | 15.12,16:01:03 | Источник актуален |
+| Зелёный угол | gen_green_48954984594_1 | 12.12,16:01:03 | 15.12,16:01:03 | Источник актуален; schedule_missing |
 
 ## Восстановление обновлений
 
