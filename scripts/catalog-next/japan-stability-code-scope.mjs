@@ -1,4 +1,4 @@
-import * as lifecycleNational from './japan-lifecycle-scope.mjs';
+import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {CATALOG_FILTER_CONTROLS_UI_CODE_PATHS, CATALOG_FILTER_CONTROLS_UI_RETAINED_RUNTIME,
   isCatalogFilterControlsUiProfile} from './catalog-filter-controls-ui-code-scope.mjs';
@@ -429,7 +429,7 @@ const reviewedProfiles = Object.freeze([JAPAN_STABILITY_CODE_PATHS, JAPAN_STABIL
   JAPAN_STABILITY_SOURCE_COUNT_CODE_PATHS, JAPAN_STABILITY_MODEL_CURSOR_CODE_PATHS, ...sourcePriceOrderProfiles]);
 
 export function japanStabilityCodePaths(plan) {
-  if (lifecycleNational.isJapanNationalProfile(plan)) return lifecycleNational.JAPAN_NATIONAL_CODE_PATHS;
+  if (japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)) return japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_CODE_PATHS;
   if (successorNational.isJapanNationalProfile(plan)) return successorNational.JAPAN_NATIONAL_CODE_PATHS;
   const files = plan?.runtimeFiles;
   if (!Array.isArray(files) || new Set(files).size !== files.length) return null;
@@ -437,7 +437,7 @@ export function japanStabilityCodePaths(plan) {
 }
 
 export function isExactJapanStabilityScope(plan) {
-  if (lifecycleNational.isJapanNationalProfile(plan)) return true;
+  if (japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)) return true;
   if (successorNational.isJapanNationalProfile(plan)) return true;
   const paths = japanStabilityCodePaths(plan);
   return JAPAN_STABILITY_CODE_PATHS.length > 0
@@ -498,7 +498,7 @@ export function isExactJapanStabilityScope(plan) {
 }
 
 export function japanObservedTimingRequired(plan) {
-  if (lifecycleNational.isJapanNationalProfile(plan)) return true;
+  if (japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)) return true;
   if (successorNational.isJapanNationalProfile(plan)) return true;
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_observed_timing_scope');
@@ -882,7 +882,7 @@ export function japanRubPriceDisplayAcceptancePassed(report) {
 /** Compatibility with the fixed pricing ancestor includes accepted B9 bytes,
  * while each new image's own runtime diff is only its reviewed delta. */
 export function japanStabilityCompatibilityPaths(plan) {
-  if (lifecycleNational.isJapanNationalProfile(plan)) return lifecycleNational.JAPAN_NATIONAL_PRICING_FILES;
+  if (japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)) return japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_PRICING_FILES;
   if (successorNational.isJapanNationalProfile(plan)) return successorNational.JAPAN_NATIONAL_PRICING_FILES;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_compatibility_scope');
   const paths = japanStabilityCodePaths(plan);
@@ -942,7 +942,7 @@ export function japanStabilityCompatibilityPaths(plan) {
 }
 
 export function japanSourceNamesRequired(plan) {
-  if (lifecycleNational.isJapanNationalProfile(plan)) return false;
+  if (japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)) return false;
   if (successorNational.isJapanNationalProfile(plan)) return false;
   if (plan?.codeScope !== JAPAN_STABILITY_CODE_SCOPE) return false;
   if (!isExactJapanStabilityScope(plan)) throw Error('japan_stability_source_names_scope');

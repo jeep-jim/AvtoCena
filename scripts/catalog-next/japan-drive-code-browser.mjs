@@ -1,4 +1,4 @@
-import * as lifecycleJapan from './japan-lifecycle-scope.mjs';
+import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import {japanNationalBindingReady,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
 import {japanNationalBindingReady as japanCombinedBindingReady,JAPAN_NATIONAL_RUNTIME as JAPAN_COMBINED_RUNTIME} from './japan-national-successor-scope.mjs';
 import {catalogIdentityBindingReady,CATALOG_IDENTITY_RUNTIME} from './catalog-identity-code-scope.mjs';
@@ -75,7 +75,7 @@ export function japanDriveScalarCountReportPassed(report){
 // Only this pinned runtime emits a redacted national count. Reconcile the
 // count endpoint with both LIST responses, the heading and the real tail.
 // Previous scalar/census and unknown-count profiles keep their own predicates.
-export const japanCombinedLive=sha=>sha===lifecycleJapan.JAPAN_NATIONAL_RUNTIME&&lifecycleJapan.japanNationalBindingReady()
+export const japanCombinedLive=sha=>sha===japanLifecycleFor(sha).JAPAN_NATIONAL_RUNTIME&&japanLifecycleFor(sha).japanNationalBindingReady()
   ||sha===JAPAN_COMBINED_RUNTIME&&japanCombinedBindingReady();
 export const japanNationalLive=sha=>sha===JAPAN_NATIONAL_RUNTIME&&japanNationalBindingReady()||japanCombinedLive(sha);
 export const japanDriveLiveLimits=sha=>japanCombinedLive(sha)?{api:34,site:320,elapsedMs:1030000}:{api:20,site:240,elapsedMs:japanNationalLive(sha)?580000:180000};

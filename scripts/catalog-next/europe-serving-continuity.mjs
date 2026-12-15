@@ -1,3 +1,4 @@
+import * as firstResults from './japan-first-results-scope.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import * as initialNational from './japan-national-initial-scope.mjs';
@@ -13,7 +14,7 @@ import {isEuropeLocalProfile,EUROPE_LOCAL_CODE_SCOPE,EUROPE_LOCAL_RETAINED_SERVI
 /** Existing markets keep their exact pricing plan. Only the reviewed Europe
  * reader successor may extend their known serving-process history. */
 export function unwrapEuropeServingPlan(publishedPlan){
-  if(publishedPlan?.codeScope!==EUROPE_LOCAL_CODE_SCOPE&&!lifecycleNational.isJapanNationalProfile(publishedPlan)&&!successorNational.isJapanNationalProfile(publishedPlan))return {servingCodePlan:publishedPlan,europeServingCodePlan:null};
+  if(publishedPlan?.codeScope!==EUROPE_LOCAL_CODE_SCOPE&&!firstResults.isJapanNationalProfile(publishedPlan)&&!lifecycleNational.isJapanNationalProfile(publishedPlan)&&!successorNational.isJapanNationalProfile(publishedPlan))return {servingCodePlan:publishedPlan,europeServingCodePlan:null};
   const predecessor=europeLocalRetainedServingPlan(publishedPlan);
   if(!isEuropeLocalProfile(publishedPlan)||publishedPlan.version!==1||publishedPlan.market!=='china'
     ||publishedPlan.minimumYear!==2014||publishedPlan.retainedRuntime!==predecessor.runtimeSha
@@ -21,7 +22,8 @@ export function unwrapEuropeServingPlan(publishedPlan){
     ||JSON.stringify(publishedPlan.encyclopedia)!==JSON.stringify(predecessor.encyclopedia))
     throw Error('europe_continuity_serving_plan_binding');
   const history=europeLocalServingHistory(publishedPlan);
-  if(lifecycleNational.isJapanNationalProfile(publishedPlan)&&history.length===13
+  if(firstResults.isJapanNationalProfile(publishedPlan)&&history.length===14
+    ||lifecycleNational.isJapanNationalProfile(publishedPlan)&&history.length===13
     ||successorNational.isJapanNationalProfile(publishedPlan)&&history.length===12
     ||isJapanNationalProfile(publishedPlan)&&history.length===11
     ||initialNational.isJapanNationalProfile(publishedPlan)&&history.length===10
@@ -30,7 +32,7 @@ export function unwrapEuropeServingPlan(publishedPlan){
     ||isJapanDriveSpeedProfile(publishedPlan)&&history.length===7
     ||isCatalogAwdProfile(publishedPlan)&&history.length===6
     ||history.length===2||history.length===3||isCatalogRailProfile(publishedPlan)&&history.length===4
-    ||!lifecycleNational.isJapanNationalProfile(publishedPlan)&&!successorNational.isJapanNationalProfile(publishedPlan)&&!isJapanNationalProfile(publishedPlan)&&!initialNational.isJapanNationalProfile(publishedPlan)&&!isCatalogIdentityProfile(publishedPlan)&&!isJapanDriveCompleteProfile(publishedPlan)&&!isJapanDriveSpeedProfile(publishedPlan)&&!isCatalogAwdProfile(publishedPlan)&&isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
+    ||!firstResults.isJapanNationalProfile(publishedPlan)&&!lifecycleNational.isJapanNationalProfile(publishedPlan)&&!successorNational.isJapanNationalProfile(publishedPlan)&&!isJapanNationalProfile(publishedPlan)&&!initialNational.isJapanNationalProfile(publishedPlan)&&!isCatalogIdentityProfile(publishedPlan)&&!isJapanDriveCompleteProfile(publishedPlan)&&!isJapanDriveSpeedProfile(publishedPlan)&&!isCatalogAwdProfile(publishedPlan)&&isCatalogBrandModelProfile(publishedPlan)&&history.length===5){
     const inherited=unwrapEuropeServingPlan(predecessor);
     return {servingCodePlan:inherited.servingCodePlan,europeServingCodePlan:publishedPlan,europeServingPlans:history};
   }
