@@ -1,3 +1,4 @@
+import {writeMarketPlans} from './helpers/market-plan-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -120,9 +121,9 @@ test('five data cycles add only a673 after575 and installer projection preserves
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'europe-speed-continuity-'));t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
  const dir='.github/operations/catalog-next';await fs.cp(path.join(ROOT,dir),path.join(tmp,dir),{recursive:true,dereference:true});
  const file=path.join(tmp,dir,'china-code-serving-plan.json'),readers={korea:readKoreaPlans,uae:readUaePlans,green:readGreenCyclePlans,georgia:readGeorgiaCyclePlans,europe:readEuropePlans};
- await fs.writeFile(file,JSON.stringify(parent));
+ await writeMarketPlans(file,JSON.stringify(parent));
  const before=Object.fromEntries(await Promise.all(Object.entries(readers).map(async([name,read])=>[name,await read(tmp)])));
- await fs.writeFile(file,JSON.stringify(plan));
+ await writeMarketPlans(file,JSON.stringify(plan));
  for(const [market,read] of Object.entries(readers)){
   const after=await read(tmp),expected=[...before[market].servingRuntimeShas,plan.runtimeSha];
   assert.deepEqual(after.plan,before[market].plan,market+' original data and pricing plan');assert.deepEqual(after.servingRuntimeShas,expected,market);

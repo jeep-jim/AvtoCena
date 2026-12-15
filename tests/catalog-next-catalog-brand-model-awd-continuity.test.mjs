@@ -1,3 +1,4 @@
+import {writeMarketPlans} from './helpers/market-plan-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -32,7 +33,7 @@ test('the AWD update preserves each data plan and UAE freight, both observers re
  assert.equal(exact.retainedRuntime,retained.runtimeSha);
  assert.ok(isCatalogAwdProfile(candidate));
  async function readPlans(plan){
-   await fs.writeFile(file,JSON.stringify(plan));
+   await writeMarketPlans(file,JSON.stringify(plan));
    return Object.fromEntries(await Promise.all(Object.entries(readers).map(async ([market,read])=>[market,await read(tmp)])));
  }
  const before=await readPlans(retained),after=await readPlans(candidate),cases={};

@@ -88,3 +88,18 @@ for(const market of markets.filter(m=>m!=='japan')){
 test('Japan has no feed-plan fallback and arbitrary paths are rejected',async()=>{
   for(const name of ['japan','../green','constructor',''])await assert.rejects(readDataServingPlan(root,name),/unknown_data_market/);
 });
+
+test('China contracts run outside the installation queue and only the dependent writer can touch production',async()=>{
+  const read=name=>readFile(path.join(root,'.github/workflows',name+'.yml'),'utf8');
+  const daily=await read('catalog-next-china-daily');
+  const installer=await read('catalog-next-china-photo-release');
+  const [prefix,contracts,writer]=daily.split(/^  (?:contracts|refresh):$/m);
+  assert.match(prefix,/^  group: catalog-next-china-data$/m);
+  assert.match(contracts,/run-china-daily-contracts\.sh/);
+  assert.doesNotMatch(contracts,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
+  assert.match(installer,/^  group: catalog-next-china$/m);
+  assert.match(writer,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
+  assert.match(writer,/environment: regcloud-staging/);
+  assert.match(writer,/daily-entry\.mjs --run/);
+  assert.doesNotMatch(writer,/run-china-daily-contracts\.sh/);
+});

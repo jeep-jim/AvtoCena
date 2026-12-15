@@ -101,8 +101,14 @@ export async function readChinaDailyDeadline({environment = process.env, fetcher
   const parts = []; let size = 0;
   for await (const part of response.body ?? []) { size += part.byteLength; need(size <= 512 * 1024, 'deadline_size'); parts.push(Buffer.from(part)); }
   let value; try { value = JSON.parse(Buffer.concat(parts).toString()); } catch { throw Error('china_daily_entry_deadline_json'); }
-  need(value?.total_count === 1 && Array.isArray(value.jobs) && value.jobs.length === 1, 'deadline_jobs');
-  const job = value.jobs[0], started = Date.parse(job.started_at);
+  need(value?.total_count === 2 && Array.isArray(value.jobs) && value.jobs.length === 2, 'deadline_jobs');
+  const contracts = value.jobs.find(row => row?.name === 'contracts');
+  const job = value.jobs.find(row => row?.name === 'refresh');
+  need(contracts?.status === 'completed' && contracts.conclusion === 'success'
+    && String(contracts.run_id) === environment.GITHUB_RUN_ID && contracts.head_sha === environment.GITHUB_SHA, 'deadline_contracts');
+  need(job, 'deadline_job');
+  const started = Date.parse(job.started_at);
+  need(Date.parse(contracts.completed_at) <= started, 'deadline_order');
   need(job.name === 'refresh' && String(job.run_id) === environment.GITHUB_RUN_ID && job.head_sha === environment.GITHUB_SHA
     && job.status === 'in_progress' && job.conclusion === null && Number.isFinite(started) && started <= now(), 'deadline_job');
   return new Date(started + CHINA_DAILY_JOB_TIMEOUT_MINUTES * 60000).toISOString();

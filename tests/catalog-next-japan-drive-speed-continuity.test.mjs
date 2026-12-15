@@ -1,3 +1,4 @@
+import {writeMarketPlans} from './helpers/market-plan-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -33,7 +34,7 @@ test('the Japan speed update preserves each data plan and UAE freight, both obse
  assert.equal(exact.retainedRuntime,retained.runtimeSha);
  assert.ok(isJapanDriveSpeedProfile(candidate));
  async function readPlans(plan){
-   await fs.writeFile(file,JSON.stringify(plan));
+   await writeMarketPlans(file,JSON.stringify(plan));
    return Object.fromEntries(await Promise.all(Object.entries(readers).map(async ([market,read])=>[market,await read(tmp)])));
  }
  const before=await readPlans(retained),priorDaily=await readChinaDailyPlans(tmp);
