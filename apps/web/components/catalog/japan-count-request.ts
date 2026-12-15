@@ -193,3 +193,34 @@ export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesC
  schedule();
  return ()=>{if(!active)return;active=false;clearTimeout(timer);detachRecovery(recovery);};
 }
+
+/** A narrow first search can finish after both the short stream and its
+ * ticket. Recheck only the derived result for this exact key. No LIST,
+ * supplier scalar, stale result or prior filter can satisfy this wait. */
+export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:AjesCountSummary)=>void){
+ const key=japanCountQueryKey(params);
+ const q:Record<string,string>=JSON.parse(key);
+ if(params.market&&params.market!=='japan'||q.stock||q.drive&&q.drive!=='awd'
+   ||!(q.drive==='awd'||q.powerFrom||q.powerTo||q.hideSanctioned==='1'))return;
+ const selectors=['make','model','chassis','yearFrom','yearTo','engineFrom','engineTo','auctionGrade',
+  'mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber','bodyType','fuel','transmission','color'];
+ if(!selectors.some(k=>q[k])||Object.keys(q).some(k=>!selectors.includes(k)
+   &&!['market','city','drive','powerFrom','powerTo','hideSanctioned'].includes(k)))return;
+ const delays=[1500,2500,4000,8000,15000,30000,60000];
+ let active=true,step=0,timer:ReturnType<typeof setTimeout>|undefined;
+ function next(){
+  if(active&&step<delays.length)timer=setTimeout(read,delays[step++]);
+ }
+ async function read(){
+  if(!active)return;
+  const pending=readJapanCountSummary(q,{refresh:true,derivedOnly:true});
+  try{
+   const value=await pending;
+   if(active&&exactAjesCount(value)!==undefined)receive(value);
+  }catch{
+   if(countReadEvidence.get(pending)?.recovery)next();
+  }
+ }
+ next();
+ return ()=>{active=false;clearTimeout(timer);};
+}

@@ -390,3 +390,38 @@ test('instance hints do not expand Green FWD unfiltered or unsupported selection
   assert.equal(f.view(s).total,undefined);assert.equal(f.view(s).loaded,48);
  });
 });
+
+test('late Toyota count reaches a mounted fourth filter without additional LIST or supplier reads',async t=>{
+ const f=await fixture(t,call=>{
+  assert.equal(call.url.searchParams.get('derivedOnly'),'1');
+  return json(envelope(call,call.at<start+5000?null:exact(start,13328)));
+ });
+ const s=await f.mount(props(selection,exact(start,42036)));
+ await f.update(s,props({...selection,make:'Toyota'},null,17));
+ assert.equal(f.view(s).total,undefined);
+ await f.advance(start+12000);
+ assert.equal(f.view(s).total,13328);
+ assert.equal(f.view(s).loaded,17);
+ assert.ok(f.calls.length>=2&&f.calls.every(c=>c.count&&c.url.searchParams.get('make')==='Toyota'));
+ const n=f.calls.length;await f.advance(start+3*minute);assert.equal(f.calls.length,n);
+});
+
+test('switching model cancels the old wait and accepts only a matching exact result',async t=>{
+ const f=await fixture(t,c=>json(envelope(c,c.url.searchParams.get('model')==='Vitz'?exact(start,321):null)));
+ const s=await f.mount(props({...selection,make:'Toyota'},null));
+ await f.advance(start+2000);
+ await f.update(s,props({...selection,make:'Toyota',model:'Vitz',yearFrom:'2015'},null));
+ await f.advance(start+30000);
+ assert.equal(f.view(s).total,321);
+ assert.ok(f.calls.every(c=>c.count&&c.url.searchParams.get('derivedOnly')==='1'));
+ assert.equal(f.calls.filter(c=>!c.url.searchParams.has('model')).length,1);
+});
+
+test('narrow count recovery stops on a mismatched response or exhausted retries',async t=>{
+ const f=await fixture(t,c=>json({...envelope(c),...(c.url.searchParams.has('model')?{requestedQueryHash:'0'.repeat(64)}:{})}));
+ const s=await f.mount(props({...selection,make:'Toyota',model:'Vitz'},null));
+ await f.advance(start+minute);assert.equal(f.calls.length,1);
+ await f.update(s,props({...selection,make:'Honda'},null));
+ await f.advance(start+5*minute);assert.equal(f.calls.length,8);
+ assert.equal(f.view(s).total,undefined);assert.equal(f.timers(),0);
+});
