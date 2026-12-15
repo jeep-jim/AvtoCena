@@ -46,7 +46,7 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?21:22)&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?22:23)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
  if(choices.at(-1)===firstResults.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){

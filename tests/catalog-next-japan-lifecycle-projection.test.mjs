@@ -63,11 +63,11 @@ test('the exact lifecycle registration reverses to the accepted M6 installer and
 
 test('lifecycle admission requires its own producer and retains private warm, proof-linked switch and both post-switch live gates',()=>{
  for(const part of [
-  'const lifecycle = codeUpdate && servingPlan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME;',
+  'const lifecycle = codeUpdate && servingPlan.runtimeSha === japanLifecycleFor(servingPlan?.runtimeSha).JAPAN_NATIONAL_RUNTIME;',
   'const successor = lifecycle || codeUpdate && servingPlan.runtimeSha === successorNational.JAPAN_NATIONAL_RUNTIME;',
-  'lifecycle ? lifecycleNational.japanNationalCodeProducerPassed(servingPlan, prior.current)',
-  'lifecycleNational.isJapanNationalProfile(servingPlan)',
-  'lifecycleNational.japanNationalReleaseBindingReady()',
+  'lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).japanNationalCodeProducerPassed(servingPlan, prior.current)',
+  'japanLifecycleFor(servingPlan?.runtimeSha).isJapanNationalProfile(servingPlan)',
+  'japanLifecycleFor(servingPlan?.runtimeSha).japanNationalReleaseBindingReady()',
   'japanCandidateWarmup = await runJapanCandidateWarmup({session,plan,assertAuthority:guard,onProgress});',
   'japanCandidateWarmupProofSha256(checkedJapanCandidateWarmupProof(japanCandidateWarmup,plan))',
   "session.call('switch',warmSwitch)",
@@ -79,10 +79,10 @@ test('lifecycle admission requires its own producer and retains private warm, pr
 });
 
 test('a changed lifecycle source, producer or live admission byte cannot be hidden by the exact inverse projection',()=>{
- for(const part of ["import * as lifecycleNational from './japan-lifecycle-scope.mjs';",
-  'const lifecycle = codeUpdate && servingPlan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME;',
-  'lifecycle ? lifecycleNational.japanNationalCodeProducerPassed(servingPlan, prior.current)',
-  'lifecycleNational.japanNationalReleaseBindingReady()']){
+ for(const part of ["import {japanLifecycleFor} from './japan-first-results-select.mjs';",
+  'const lifecycle = codeUpdate && servingPlan.runtimeSha === japanLifecycleFor(servingPlan?.runtimeSha).JAPAN_NATIONAL_RUNTIME;',
+  'lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).japanNationalCodeProducerPassed(servingPlan, prior.current)',
+  'japanLifecycleFor(servingPlan?.runtimeSha).japanNationalReleaseBindingReady()']){
   assert.ok(daily.includes(part),part);
   assert.throws(()=>projectJapanLifecycleDailyRelease(daily.replace(part,'unreviewed')),/must match its exact reviewed bytes/);
  }
