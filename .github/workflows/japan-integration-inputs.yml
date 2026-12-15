@@ -1,0 +1,22 @@
+name: Check Japan release compatibility inputs
+on:
+  push:
+    branches: ['qa/japan-filter-controller-1-20261215']
+    paths: ['.github/workflows/japan-integration-inputs.yml']
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          git ls-files 'scripts/catalog-next/*.mjs' 'scripts/catalog-next/*.py' 'tests/catalog-next-*.mjs' 'tests/catalog-next-*.py' '.github/operations/catalog-next/*.json' '.github/workflows/*china*.yml' > inputs.txt
+          tar -czf inputs.tar.gz -T inputs.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: japan-controller-inputs
+          path: inputs.tar.gz
+          retention-days: 1
