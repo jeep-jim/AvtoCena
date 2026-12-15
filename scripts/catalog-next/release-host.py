@@ -10000,13 +10000,28 @@ def validate_terminal_rollback_plan(plan, image_receipt_raw=None, *, terminal_in
 def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, terminal_national=False):
     if 'japanCandidateWarmupPolicy' in plan:
         need(japan_candidate_policy(plan), 'japan_candidate_policy_scope')
-    if plan.get('runtimeSha') == JAPAN_FIRST_RESULTS_RUNTIME:
+    # Daily data refresh retains the authenticated running image. Only a
+    # code installation may name the preceding image or attach code proofs.
+    if generation_update(plan) and plan.get('runtimeSha') in (JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_LIFECYCLE_RUNTIME):
+        proof, ready = ((JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF, japan_first_results_release_binding_ready)
+                        if plan['runtimeSha'] == JAPAN_FIRST_RESULTS_RUNTIME else
+                        (JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF, japan_lifecycle_release_binding_ready))
+        need(ready() and plan.get('retainedRuntime') == proof['runtimeSha']
+             and all(plan.get(key) == proof[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256'))
+             and not any(key in plan for key in ('codeScope','acceptancePolicy','countAcceptance',
+                 'codeSourcePlanSha256','codeSourceOracleSha256','codeImageStorageProof','japanCandidateWarmupPolicy',
+                 'europeTarget','koreaTarget','uaeTarget','greenTarget','georgiaTarget','preservedKoreaTarget',
+                 'preservedUaeTarget','preservedGreenTarget','preservedGeorgiaTarget','preservedEuropeTarget')),
+             'japan_retained_generation_identity')
+        # The common accepted_predecessor check below authenticates the exact
+        # image, producer transition, new generation and host receipt.
+    elif plan.get('runtimeSha') == JAPAN_FIRST_RESULTS_RUNTIME:
         need(code_update(plan) and japan_first_results_identity(plan) and japan_first_results_release_binding_ready(),
              'japan_first_results_identity')
         prior=plan.get('previousAcceptedState',{}).get('current',{})
         need(prior.get('runtimeSha') == JAPAN_FIRST_RESULTS_RETAINED_RUNTIME
              and prior.get('imageId') == JAPAN_FIRST_RESULTS_RETAINED_IMAGE,'japan_first_results_parent')
-    if plan.get('runtimeSha') == JAPAN_LIFECYCLE_RUNTIME:
+    elif plan.get('runtimeSha') == JAPAN_LIFECYCLE_RUNTIME:
         need(code_update(plan) and japan_lifecycle_identity(plan) and japan_lifecycle_release_binding_ready(),
              'japan_lifecycle_identity')
         prior=plan.get('previousAcceptedState',{}).get('current',{})

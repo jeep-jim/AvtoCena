@@ -52,6 +52,31 @@ def fixture(old=HISTORICAL, new=NATIONAL):
 
 
 class ChinaProducerTests(unittest.TestCase):
+    def test_retained_japan_image_accepts_data_only_and_authenticates_previous_receipt(self):
+        from unittest.mock import patch
+        for runtime in (LIFECYCLE, FIRST):
+            plan, prior, *_ = fixture(HISTORICAL, runtime)
+            state = dict(version=1, kind='china-accepted-state-v1', market='china', revision=2, pending=None,
+                         current=prior, commit=dict(nonce='a'*32, acceptedAt='fixture'))
+            plan.update(version=1, servingCalculationVersion=host.CALCULATION, controllerSha='b'*40, nonce='c'*32,
+                        privateGenerationReceiptSha256='d'*64, sourceDescriptorSha256='e'*64,
+                        previousAcceptedETag='"fixture"', previousAcceptedState=state,
+                        previousAcceptedStateSha256=host.canonical_sha(state), generationManifestSha256='f'*64)
+            plan['files']=[dict(name=name, bytes=1, compressedBytes=1, compressedSha256='c'*64,
+                sha256=plan['generationManifestSha256'] if name=='GENERATION.json' else
+                '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59' if name=='accepted-speed-baseline.json'
+                else 'b'*64) for name in host.described_files(plan)]
+            with patch.object(host,'accepted_reference_receipt',return_value=(state['commit'],b'')) as receipt:
+                host.validate_plan(plan)
+                receipt.assert_called_once_with(prior)
+                for key,bad in (('runtimeTree','a'*40),('runtimeDiffSha256','a'*64),('imageId','sha256:'+'b'*64),
+                                ('retainedRuntime',HISTORICAL),('pricingRuntimeSha','f'*40),('mode','code-update'),
+                                ('generationId',prior['generationId']),('codeScope',host.JAPAN_STABILITY_CODE_SCOPE),
+                                ('acceptancePolicy','unreviewed'),('codeImageStorageProof',{}),
+                                ('previousAcceptedStateSha256','0'*64),('japanCandidateWarmupPolicy','unknown')):
+                    with self.subTest(runtime=runtime,key=key), self.assertRaises(host.ReleaseError):
+                        host.validate_plan({**plan,key:bad})
+
     def test_verified_adoption_only_changes_candidate_producer_and_build(self):
         self.assertEqual(host.CHINA_PRODUCER_VERSIONS, VERSIONS)
         for old, new in ((HISTORICAL, IDENTITY), (HISTORICAL, INITIAL), (IDENTITY, INITIAL),
