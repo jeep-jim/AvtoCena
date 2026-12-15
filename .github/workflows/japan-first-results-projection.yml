@@ -1,0 +1,34 @@
+name: Verify Japan first results source and pricing projection
+on:
+  push:
+    branches: ['qa/japan-national-price-20261215']
+    paths: ['.github/workflows/japan-first-results-projection.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9c045ef7a64c26c87da07f2534c66087c259b57d
+          fetch-depth: 2
+      - name: Verify accepted parent and compute complete projection
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = d473c3d1037ed4607bff533a5102596ba202f5ab
+          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          git rev-parse HEAD^{tree} > "$RUNNER_TEMP/tree"
+          for rev in d473c3d1037ed4607bff533a5102596ba202f5ab 64c6338e0db23c8999096bceefbf113c0136fe15; do
+            git diff --binary --full-index --no-ext-diff --no-renames "$rev" HEAD | sha256sum > "$RUNNER_TEMP/$rev.sha256"
+            git diff --name-only -z --no-renames "$rev" HEAD > "$RUNNER_TEMP/$rev.files"
+          done
+          cat "$RUNNER_TEMP/tree" "$RUNNER_TEMP/"*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: japan-first-results-projection
+          path: |
+            ${{ runner.temp }}/tree
+            ${{ runner.temp }}/*.sha256
+            ${{ runner.temp }}/*.files
