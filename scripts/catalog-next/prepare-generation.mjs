@@ -224,8 +224,35 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       sourceObservedAt: selection.generation.sourceObservedAt};
     await checkControl(true);
     const client = await capabilitiesForRun.createProviderClient();
-    const refreshed = await step('refresh_complete_source', () => refreshChinaSource({source,
-      outputDirectory: path.join(scratch, 'fresh-source'), client, checkControl, onProgress, now: capabilitiesForRun.now}));
+    const refreshed = await step('refresh_complete_source', async () => {
+      const {openJournal62,matchesJournalParent}=await import('./china-journal-62.mjs');
+      let journalReader;
+      const cacheDir=path.join(scratch,'journal-62');
+      if(matchesJournalParent(report.sourceInput)){
+        // An optional historical cache cannot replace the authenticated source.
+        // If unavailable, discard it before any supplier request and use the
+        // original live path with fresh owner/lease checks.
+        try {
+          journalReader=await openJournal62({input:report.sourceInput,source,outputDirectory:cacheDir,
+            storageFor:capabilitiesForRun.generationStorage,checkControl,onProgress});
+        } catch(error) {
+          if(readChinaDailyFailureDiagnostic(error))throw error;
+          await checkControl(true);
+          await onProgress({phase:'china_journal_62_unavailable'});
+          report.journal62={status:'unavailable',pages:0};
+        }
+      }
+      try {
+        if(journalReader)await onProgress({phase:'china_journal_62_verified'});
+        const result=await refreshChinaSource({source,journalReader,
+          outputDirectory:path.join(scratch,'fresh-source'),client,checkControl,onProgress,now:capabilitiesForRun.now});
+        if(journalReader)report.journal62={status:'replayed',pages:journalReader.count(),liveTerminal:true};
+        return result;
+      } finally {
+        journalReader?.close();
+        if(matchesJournalParent(report.sourceInput))await fs.rm(cacheDir,{recursive:true,force:true});
+      }
+    });
     report.source = {sourceObservedAt: refreshed.manifest.sourceObservedAt,
       sourceCursor: refreshed.manifest.source.cursor, supplierLatestVerified: refreshed.manifest.supplierLatestVerified,
       sourceDescriptorSha256: refreshed.descriptorSha256, reconciliation: refreshed.reconciliation};

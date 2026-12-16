@@ -158,7 +158,7 @@ function journalSummary(db, initialCursor) {
  * accepted here. The caller provides the existing Auto API client and a fresh
  * China-only owner-switch check. Output is a private immutable full source;
  * preliminary year counters never filter offers() or replace final admission. */
-export async function refreshChinaSource({source, outputDirectory, client, checkControl, onProgress = () => {}, now = () => new Date().toISOString()}) {
+export async function refreshChinaSource({source, outputDirectory, client, journalReader, checkControl, onProgress = () => {}, now = () => new Date().toISOString()}) {
   need(source?.complete === true && typeof source.offers === 'function' && source.manifest?.market === 'china' &&
     source.manifest.sourceId === SOURCE && integer(source.manifest.source?.cursor) &&
     HASH.test(source.manifest.source.snapshotBinding ?? '') && instant(source.manifest.sourceObservedAt) &&
@@ -226,9 +226,11 @@ export async function refreshChinaSource({source, outputDirectory, client, check
       if (endpoint === 'changes') need(params.change_id === nextRequestCursor && terminalObservedAt === null && !transaction, 'request_cursor');
       else { need(ID.test(String(params.inner_id)) && transaction, 'request_detail'); logicalDetailRequests++; }
       await check(); let payload;
-      try { payload = await client(endpoint, params); } catch (error) { throw safeError(error); }
+      const cached = endpoint==='changes' && journalReader ? journalReader.read(params.change_id) : null;
+      if (cached) need(cached.payload?.result?.length>0 && instant(cached.observedAt),'cached_nonterminal_only');
+      try { payload = cached ? cached.payload : await client(endpoint, params); } catch (error) { throw safeError(error); }
       if (endpoint === 'offer') return payload;
-      const receivedAt = now(); need(instant(receivedAt) && Date.parse(receivedAt) >= Date.parse(source.manifest.sourceObservedAt), 'source_clock');
+      const receivedAt = cached ? cached.observedAt : now(); need(instant(receivedAt) && Date.parse(receivedAt) >= Date.parse(source.manifest.sourceObservedAt), 'source_clock');
       const next = changePage(payload, params.change_id), serialized = JSON.stringify(payload);
       db.exec('BEGIN'); transaction = true;
       db.prepare('INSERT INTO change_pages VALUES(?,?,?,?,?,?)').run(sequence++, params.change_id, next, receivedAt, serialized, hash(serialized));

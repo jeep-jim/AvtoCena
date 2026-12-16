@@ -34,7 +34,7 @@ async function fixture({verifyLostPartAck = false, retryTransientReads = true, r
       if (options.method === 'PUT') {
         writes++; assert.equal(options.headers['if-none-match'], '*');
         assert.equal(options.headers['x-amz-acl'], 'private');
-        const response = await failPut?.({attempt: writes});
+        const response = await failPut?.({attempt: writes,signal:options.signal});
         return response ?? new Response('', {status: 200});
       }
       reads++;
@@ -225,4 +225,17 @@ test('the China readback window cannot replay a PUT or turn a failed HTTP respon
   await assert.rejects(f.storage.putBinary(f.key,bytes,'application/octet-stream',{ifNoneMatch:'*'}),/incomplete/);
   await assert.rejects(f.storage.getBinary(f.key),/incomplete/);
   assert.deepEqual(f.counts(),{reads:1,writes:1,objectAcls:1});
+});
+
+test('China 61 and 63 give a single hash-bound part PUT time to finish and leave the final receipt deadline alone',async t=>{
+  const times=new WeakMap(), seen=[];
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const signal=new AbortController().signal;times.set(signal,ms);return signal;
+  });
+  const f=await fixture({verifyLostPartAck:true,retryTimedOutObjects:true,failPut:({signal})=>{seen.push(times.get(signal));}});
+  for(const key of [f.key,f.storage.root+'/complete.json']){
+    await f.storage.putBinary(key,bytes,'application/octet-stream',{ifNoneMatch:'*'});
+  }
+  assert.deepEqual(seen,[120000,60000]);
+  assert.equal(f.counts().writes,2);
 });

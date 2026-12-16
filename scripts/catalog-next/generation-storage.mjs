@@ -80,16 +80,20 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
     // generation GETs only, reserve a full minute for each remaining attempt.
     // The caller still verifies the complete bytes against the original hash.
     const independentReads = retryTimedOutObjects && method === 'GET' && part === 'object' && key !== null;
+    // Runs 61 and 63 lost the upload acknowledgement at 60s. Give only
+    // a content-addressed part a longer single PUT. Never issue a second PUT.
+    const requestLimit = method === 'PUT' && verifyLostPartAck && key?.startsWith(root + '/files/')
+      && key.endsWith('-' + hash(body)) ? 120000 : REQUEST_BUDGET_MS;
     const budget = independentReads
       ? REQUEST_BUDGET_MS * maxAttempts + READ_RETRY_DELAY_MS * (maxAttempts - 1)
-      : REQUEST_BUDGET_MS;
+      : requestLimit;
     const deadline = clock() + budget;
     for (let attempts = 1; ; attempts++) {
       const at = clock(), remaining = deadline - at;
       need(Number.isSafeInteger(at) && remaining > 0 && remaining <= budget, 'clock');
       const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: target, query, body: body ?? '', headers,
         region: 'us-east-1', accessKeyId, secretAccessKey, at});
-      const signal = AbortSignal.timeout(Math.min(remaining, REQUEST_BUDGET_MS));
+      const signal = AbortSignal.timeout(Math.min(remaining, requestLimit));
       let phase = 'headers', responseStatus;
       try {
         const response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath +
