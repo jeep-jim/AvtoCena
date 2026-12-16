@@ -468,10 +468,8 @@ function validate(name, value) {
 const TRANSIENT_READ_CAUSES = new Set(['TIME_LIMIT', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN',
   'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT',
   'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET']);
-const READ_ATTEMPTS = 2, REQUEST_TIMEOUT_MS = 30_000, READ_BUDGET_MS = 45_000, READ_RETRY_DELAY_MS = 250;
+const REQUEST_TIMEOUT_MS = 30_000, READ_BUDGET_MS = 45_000, READ_RETRY_DELAY_MS = 250;
 const STATE_READ_ATTEMPTS = 3, STATE_READ_TIMEOUT_MS = 15_000;
-const readAttempts = (target, part) => (Object.hasOwn(CHINA_STATE_KEYS, target) && part === 'document')
-  || (part === 'acl' && (target === 'lease' || target === null || target === 'bucket')) ? STATE_READ_ATTEMPTS : READ_ATTEMPTS;
 
 /** Only typed, bounded transport facts may accompany a public release report.
  * URLs, credentials, response bodies and exception text never enter evidence. */
@@ -494,7 +492,7 @@ export function checkedChinaStateStorageFailure(value) {
     && ['acl', 'policy', 'document'].includes(result.part)
     && ['headers', 'body'].includes(result.phase)
     && Number.isSafeInteger(result.attempts) && result.attempts >= 1
-    && result.attempts <= (result.method === 'GET' ? readAttempts(result.target, result.part) : 1)
+    && result.attempts <= (result.method === 'GET' ? STATE_READ_ATTEMPTS : 1)
     && (result.cause === 'UNKNOWN' || TRANSIENT_READ_CAUSES.has(result.cause)), 'storage_failure_evidence');
   need(result.method !== 'PUT' || result.target !== 'bucket' && result.part === 'document', 'storage_failure_evidence');
   need(result.part !== 'policy' || result.target === 'bucket', 'storage_failure_evidence');
@@ -510,9 +508,9 @@ function transportCause(error, signal) {
 /** REG capability with exactly three private keys. There are no lists, deletes,
  * unconditional or retried PUTs, generic prefixes or neighbour-state access.
  * Transient GET transport failures have bounded, freshly signed retries.
- * State documents, lease ACL and bucket ACL split each existing 45-second GET budget across
+ * All opted-in reads including ACL and policy split each existing 45-second GET budget across
  * up to three attempts, so two stalled connections leave one recovery chance.
- * Other ACL/GET budgets, fresh ownership/expiry checks and every PUT stay intact.
+ * Fresh ownership/expiry checks and every PUT stay intact.
  * A lost PUT reply remains the state machine's exact-readback responsibility. */
 export function createChinaStateStorage({environment = process.env, fetcher = fetch,
   retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
@@ -530,7 +528,7 @@ export function createChinaStateStorage({environment = process.env, fetcher = fe
     need(name === null || Object.hasOwn(CHINA_STATE_KEYS, name), 'key');
     const target = '/avtocena-staging-8120751' + (name === null ? '' : '/migration-staging/full-20261011/' + CHINA_STATE_KEYS[name]);
     const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'document';
-    const maxAttempts = method === 'GET' && retryTransientReads ? readAttempts(name, part) : 1;
+    const maxAttempts = method === 'GET' && retryTransientReads ? STATE_READ_ATTEMPTS : 1;
     const attemptTimeoutMs = maxAttempts === STATE_READ_ATTEMPTS ? STATE_READ_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
     const deadline = clock() + (maxAttempts > 1 ? READ_BUDGET_MS : REQUEST_TIMEOUT_MS);
     for (let attempts = 1; ; attempts++) {

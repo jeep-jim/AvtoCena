@@ -828,14 +828,14 @@ test('a third lease ACL response cannot bypass private grants, size limits or a 
   });
 });
 
-test('accepted and intent documents recover after two timeouts without changing the observation or adding a write', async t => {
-  for (const target of ['accepted', 'intent']) await t.test(target, async t => {
+test('accepted and intent documents and ACLs recover after two timeouts without changing the observation or adding a write', async t => {
+  for (const target of ['accepted', 'intent']) for (const acl of [false, true]) await t.test(target + (acl ? '-acl' : '-document'), async t => {
     const clock = controlledReadTimeouts(t), fake = transportFixture(), attempts = [], pauses = [];
     let armed = false;
     const transport = createChinaStateStorage({environment, retryTransientReads: true, clock: clock.now,
       pause: async ms => { pauses.push(ms); clock.advance(ms); }, fetcher: async (url, options) => {
         const parsed = new URL(url);
-        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/' + target + '.json') && !parsed.search) {
+        if (armed && options.method === 'GET' && parsed.pathname.endsWith('/' + target + '.json') && (acl ? parsed.searchParams.has('acl') : !parsed.search)) {
           attempts.push({url, options, limit: clock.limit(options.signal)});
           if (attempts.length < 3) clock.expire(options.signal);
         }
@@ -939,7 +939,7 @@ test('lease recovery cannot start another attempt after the total deadline is co
   });
 });
 
-test('the extra state and bucket ACL recovery attempt does not extend other ACL or bucket policy GETs', async t => {
+test('China 66: ACL and policy recovery stays inside the existing 45 second window', async t => {
   const clock = controlledReadTimeouts(t);
   for (const target of ['accepted-acl', 'intent-acl', 'bucket-policy']) {
     const fake = transportFixture(), attempts = []; let armed = false;
@@ -959,8 +959,8 @@ test('the extra state and bucket ACL recovery attempt does not extend other ACL 
     armed = true; const started = clock.now();
     const name = target.split('-')[0];
     await assert.rejects(name === 'bucket' ? transport.assertPrivateBucket() : state.read(name),
-      error => error.stateStorageFailure.attempts === 2);
-    assert.deepEqual(attempts, [30_000, 14_750], target);
+      error => error.stateStorageFailure.attempts === 3);
+    assert.deepEqual(attempts, [15_000, 15_000, 14_500], target);
     assert.equal(clock.now() - started, 45_000, target);
   }
 });
@@ -1009,9 +1009,9 @@ test('failure evidence rejects extra fields, unknown operations, PUT retries and
   assert.deepEqual(checkedChinaStateStorageFailure({...base, target: 'bucket', part: 'acl', attempts: 3}),
     {...base, target: 'bucket', part: 'acl', attempts: 3});
   for (const change of [{url: 'private://secret'}, {method: 'DELETE'}, {target: 'catalog/raw/private'}, {cause: 'secret'},
-    {attempts: 4}, {attempts: 4, part: 'acl'}, {attempts: 3, target: 'accepted', part: 'acl'},
-    {attempts: 3, target: 'intent', part: 'acl'}, {attempts: 4, target: 'bucket', part: 'acl'},
-    {attempts: 3, target: 'bucket', part: 'policy'}, {method: 'PUT'}, {part: 'policy'}])
+    {attempts: 4}, {attempts: 4, part: 'acl'}, {attempts: 4, target: 'accepted', part: 'acl'},
+    {attempts: 4, target: 'intent', part: 'acl'}, {attempts: 4, target: 'bucket', part: 'acl'},
+    {attempts: 4, target: 'bucket', part: 'policy'}, {method: 'PUT'}, {part: 'policy'}])
     assert.throws(() => checkedChinaStateStorageFailure({...base, ...change}), /storage_failure_evidence/);
 });
 
