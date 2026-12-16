@@ -262,3 +262,54 @@ test('supplier secrets are not reflected through thrown errors and no partial de
   })), error => error.message === 'china_refresh_failed' && !error.stack.includes('secret-cannot-escape'));
   await assert.rejects(fs.stat(fixture.outputDirectory), {code: 'ENOENT'});
 });
+
+test('replay only non-empty historical pages, then require live changes, live terminal and normal reconciliation',async t=>{
+  const {verifiedPageReader}=await import('../scripts/catalog-next/china-journal-62.mjs');
+  const first=await setup(t),input=source();
+  const history=page(100,101,[event(100,1,'removed')]);
+  const saved=await refreshChinaSource(options(first,input,client({100:history,101:page(101,null)})));
+  const reader=verifiedPageReader(input,saved);
+  t.after(()=>reader.close());
+  const calls=[];
+  const next=page(101,102,[event(101,2,'removed')]);
+  const latest=page(102,null),times='2026-12-16T06:00:00.000Z';
+  const result=await refreshChinaSource(options(await setup(t),input,async(endpoint,params)=>{
+    assert.equal(endpoint,'changes');calls.push(params.change_id);
+    return params.change_id===101?next:latest;
+  },{journalReader:reader,now:()=>times}));
+  assert.deepEqual(calls,[101,102]);
+  assert.equal(reader.count(),1);
+  assert.equal(result.manifest.sourceObservedAt,times);
+  assert.equal(result.manifest.source.cursor,102);
+  assert.equal(result.lineage.inputPrivateReceiptSha256,input.receiptSha256);
+  assert.equal(result.lineage.rawEvents,2);
+  assert.deepEqual((await collect(result.offers())).map(row=>row.sourceOfferId),['3']);
+  const fresh=await refreshChinaSource(options(await setup(t),input,client({100:history,101:next,102:latest}),{now:()=>times}));
+  assert.deepEqual(result.reconciliation,fresh.reconciliation);
+  assert.throws(()=>verifiedPageReader({...input,receiptSha256:'c'.repeat(64)},saved),/journal_62_identity/);
+  const wrong=verifiedPageReader(input,saved);
+  try{assert.throws(()=>wrong.read(101),/journal_62_identity/);}finally{wrong.close();}
+});
+
+test('an archived terminal cannot stand in for a live supplier response',async t=>{
+  const input=source();
+  await assert.rejects(refreshChinaSource(options(await setup(t),input,async()=>{throw Error('offline')},{
+    journalReader:{read:()=>({payload:page(100,null),observedAt:after})}
+  })),/cached_nonterminal_only/);
+});
+
+test('journal 62 is inaccessible after a new accepted China generation or on an initial collection',async()=>{
+  const {matchesJournalParent,openJournal62}=await import('../scripts/catalog-next/china-journal-62.mjs');
+  const base={kind:'accepted-generation',generationId:'gen_china_49021016155_1',
+    owner:{runId:'49021016155',attempt:'1',revision:'c0b9beeb2b74229700187fa87619dc35b20a6daf'},
+    receiptSha256:'ad7ea821405033258ba2b480bab97e42a5b5016c45e2b57896e4fdcb0cb42326',
+    sourceDescriptorSha256:'fb5f95281991be8482feea9401099b7900da24d4fffb37d02ee15e5b230debed',
+    sourceCursor:13778205,sourceObservedAt:'2026-12-12T21:38:05.153Z'};
+  assert(matchesJournalParent(base));
+  for(const key of Object.keys(base)){
+    const input={...base,[key]:null};
+    assert.equal(await openJournal62({input,storageFor:()=>assert.fail('storage forbidden')}),null);
+  }
+  await assert.rejects(openJournal62({input:base,checkControl:()=>{throw Error('disabled');},
+    storageFor:()=>assert.fail('storage forbidden')}),/disabled/);
+});
