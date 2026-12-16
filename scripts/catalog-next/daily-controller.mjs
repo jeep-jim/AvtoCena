@@ -126,12 +126,27 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       catch (error) { throw chinaDailyFailureError(error, 'lease-renewal'); }
     }
   }
-  const assertAuthority = () => serial(async () => {
+  const checkAuthority = async () => {
     await verifyLease();
     if (expected) {
       const current = await readPair();
       try { need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed'); }
       catch (error) { throw chinaDailyFailureError(error, 'publication-state-validation'); }
+    }
+  };
+  const assertAuthority = () => serial(async () => {
+    try { await checkAuthority(); }
+    catch (error) {
+      // Runs 66/67: a whole series of connections failed before headers.
+      // Pause work once, then revalidate the complete original observation.
+      // No supplier call, mutation, renewal failure or denied ACL is retried.
+      const d = error.dailyFailureDiagnostic, f = d?.stateStorageFailure;
+      if (authorityFailure || d?.code !== 'china_state_storage_transport'
+        || !['foreground-lease-read', 'publication-state-read'].includes(d.phase)
+        || f?.method !== 'GET' || f.phase !== 'headers' || f.cause !== 'UND_ERR_CONNECT_TIMEOUT'
+        || f.attempts !== 3 || !lease || time(lease.value.expiresAt) - time(at()) <= 120000) throw error;
+      await new Promise(resolve => setTimeout(resolve, 30000));
+      await checkAuthority();
     }
   });
   const assertLeaseOnly = () => serial(() => verifyLease());

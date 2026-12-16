@@ -910,3 +910,39 @@ test('daily initial publication with no displaced rollback has no application-im
   assert.equal(result.status, 'accepted'); assert.equal(result.appImageCleanup, undefined);
   assert.equal(result.appImageCleanupBeforeReserve, undefined);
 });
+
+test('China 67: suspend and recheck authority once after a sustained connection outage', async t => {
+  for (const mode of ['recover', 'intent', 'outage', 'changed', 'expired', 'denied']) await t.test(mode, async t => {
+    const f = await fixture(), prepare = f.args.prepare, read = f.storage.read.bind(f.storage);
+    let armed = false, pauses = 0, failures = 0;
+    const before = publicationWrites(f);
+    f.storage.read = async name => {
+      if (armed && name === (mode === 'intent' ? 'intent' : 'lease')) {
+        failures++;
+        armed = mode === 'outage';
+        throw dailyHeartbeatFailure(dailyHeartbeatFacts({target:name, part:'acl', cause:'UND_ERR_CONNECT_TIMEOUT'}),
+          mode === 'denied' ? 'china_state_object_acl' : 'china_state_storage_transport');
+      }
+      return read(name);
+    };
+    f.args.prepare = async input => {
+      const timer = t.mock.method(globalThis, 'setTimeout', (resolve, ms) => {
+        assert.equal(ms, 30000); pauses++;
+        const observed = f.storage.objects.get('lease');
+        if (mode === 'changed') f.storage.objects.set('lease', {...observed, etag:'"foreign"'});
+        if (mode === 'expired') f.clock(new Date(Date.parse(observed.value.expiresAt)+1).toISOString());
+        resolve();
+      });
+      armed = true;
+      try { await input.assertAuthority(); } finally { timer.mock.restore(); armed = false; }
+      return prepare(input);
+    };
+    if (['recover','intent'].includes(mode)) assert.equal((await runChinaDailyCycle(f.args)).status,'accepted');
+    else {
+      await assert.rejects(runChinaDailyCycle(f.args));
+      assert.equal(publicationWrites(f), before);
+    }
+    assert.equal(pauses, mode === 'denied' ? 0 : 1);
+    assert.equal(failures, mode === 'outage' ? 2 : 1);
+  });
+});
