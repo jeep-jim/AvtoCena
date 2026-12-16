@@ -946,3 +946,20 @@ test('China 67: suspend and recheck authority once after a sustained connection 
     assert.equal(failures, mode === 'outage' ? 2 : 1);
   });
 });
+
+test('68 can stage only against the pinned predecessor, pricing plan and original daily window', async () => {
+  const {china68ForWindow} = await import('../scripts/catalog-next/daily-controller.mjs');
+  const {default:r} = await import('../scripts/catalog-next/china-prepared-68.json', {with:{type:'json'}});
+  const at = '2026-12-16T18:00:00.000Z';
+  const current = {...r.sourceInput, imageId: 'sha256:' + '4'.repeat(64)}; delete current.kind;
+  const candidate = china68ForWindow(current, r.runtime, at);
+  assert.equal(candidate.privateGeneration.generationId, 'gen_china_49798671540_1');
+  assert.equal(candidate.published, false);
+  for (const key of ['generationId','receiptSha256','runtimeSha'])
+    assert.equal(china68ForWindow({...current,[key]:'other'},r.runtime,at), null);
+  for (const key of Object.keys(r.runtime))
+    assert.equal(china68ForWindow(current,{...r.runtime,[key]:'other'},at), null);
+  for (const when of ['2026-12-16T16:00:00.000Z','2026-12-17T14:00:00.000Z'])
+    assert.equal(china68ForWindow(current,r.runtime,when), null);
+  assert.throws(() => china68ForWindow({...current,sourceCursor:0},r.runtime,at), /source_predecessor/);
+});

@@ -1,5 +1,6 @@
 import {chinaPreparationReferenceCompatible} from './management-preparation-runtime.mjs';
-import {randomBytes} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {createHash, randomBytes} from 'node:crypto';
 import {prepareChinaGeneration} from './prepare-generation.mjs';
 import {chinaGenerationRoot} from './generation-storage.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference,
@@ -34,6 +35,23 @@ export function chinaDailyIsDue(reference, at) {
   // snapshot does not make its source fresh; both clock guards remain mandatory.
   need(time(at) >= time(accepted.sourceObservedAt), 'clock_before_source');
   return dailyWindow(at) !== dailyWindow(accepted.sourceObservedAt);
+}
+
+// Verified Actions artifact 17025708369, run 49798671540. The old report
+// supplies only a candidate. Stage restores and checks the private receipt,
+// file hashes, source, runtime and manifest before any reservation.
+export function china68ForWindow(current, plan, at) {
+  if (current.generationId !== 'gen_china_49021016155_1'
+    || dailyWindow(at) !== dailyWindow('2026-12-16T15:20:33.590Z')) return null;
+  const raw = readFileSync(new URL('./china-prepared-68.json', import.meta.url));
+  need(createHash('sha256').update(raw).digest('hex') ===
+    'a860b624b51e3db3d1fdd5b17f4786120a14352c49c1aac8625b6aad4144cc7d', 'resume_report');
+  const r = JSON.parse(raw);
+  if (time(at) < time(r.finishedAt) || current.receiptSha256 !== r.sourceInput.receiptSha256
+    || current.runtimeSha !== r.sourceInput.runtimeSha
+    || !Object.entries(r.runtime).every(([key, value]) => plan[key] === value)) return null;
+  preparedReference(r, r.privateGeneration.owner, current, plan);
+  return r;
 }
 
 function preparedReference(prepared, owner, previous, plan) {
@@ -321,9 +339,14 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     await cleanupTerminalAppImage(true);
     await assertAuthority();
     await onProgress({phase: 'daily_prepare', market: 'china', published: false});
-    const prepared = await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
+    const saved = (onlyIfDue || trigger === 'schedule') ? china68ForWindow(current, plan, at()) : null;
+    if (saved) {
+      report.resumedPreparationRun = saved.privateGeneration.owner.runId;
+      await onProgress({phase: 'resume_verified_china_68', market: 'china', published: false});
+    }
+    const prepared = saved ?? await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
       sourceSelection: {kind: 'accepted-generation', generation: current}, assertAuthority, onProgress});
-    const candidate = preparedReference(prepared, owner, current, plan);
+    const candidate = preparedReference(prepared, saved?.privateGeneration.owner ?? owner, current, plan);
     report.sourcePrepared = true; report.preparedGenerationId = candidate.generationId;
     await assertAuthority();
     staged = await stageRelease({prepared, candidate, previous: expected.accepted, nonce, assertAuthority});

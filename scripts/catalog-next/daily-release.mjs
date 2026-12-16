@@ -293,7 +293,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
   environment = process.env, capabilities = {}, onProgress = () => {}}) {
   const defaults = {verifyCompatibility: verifyServingCompatibility, verifyBaselines: verifyFrozenSpeedBaselines,
     verifyCodeCompatibility: verifyChinaPhotoCodeRuntime,
-    generationStorage: owner => createPrivateChinaGenerationStorage({owner, environment}),
+    generationStorage: owner => createPrivateChinaGenerationStorage({owner, environment, retryTransientReads: true, retryTimedOutObjects: true}),
     imageStorage: options => createPrivateChinaImageStorage({...options, environment}),
     openSession: openChinaSshSession, runChild, health: sha => retryHealthRead(checkedChinaDailyReleaseHealth, sha), verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,
     async inspectSavedActiveStabilityFailure({env}) {
