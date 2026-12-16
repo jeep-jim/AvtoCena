@@ -25,7 +25,7 @@ async function fixture({verifyLostPartAck = false, retryTransientReads = true, r
       if (u.searchParams.has('acl')) {
         if (u.pathname.includes('/generation/')) {
           objectAcls++;
-          const response = await failAcl?.({attempt: objectAcls});
+          const response = await failAcl?.({attempt: objectAcls, signal: options.signal, advance: ms => {at += ms;}});
           if (response) return response;
         }
         return new Response(ownerAcl('verified-owner'));
@@ -239,3 +239,25 @@ test('China 61 and 63 give a single hash-bound part PUT time to finish and leave
   assert.deepEqual(seen,[120000,60000]);
   assert.equal(f.counts().writes,2);
 });
+
+for (const outcome of ['ok', 'denied', 'timeout']) {
+  test('China 65 ACL header timeout followed by ' + outcome, async t => {
+    const expire = timeoutFixture(t);
+    const f = await fixture({retryTimedOutObjects: true, failAcl: ({attempt, signal, advance}) => {
+      if (attempt === 1 || outcome === 'timeout') {
+        expire(signal, advance);
+        signal.throwIfAborted();
+      }
+      if (outcome === 'denied') return new Response('', {status: 403});
+    }});
+    const read = f.storage.getBinary(f.key);
+    if (outcome === 'ok') assert.deepEqual((await read).data, bytes);
+    else if (outcome === 'denied') await assert.rejects(read, /storage_object_acl/);
+    else await assert.rejects(read, e => {
+      const d = e.generationStorageFailure;
+      return d?.attempts === 3 && d.part === 'acl' && d.phase === 'headers' && d.cause === 'TIME_LIMIT';
+    });
+    assert.equal(f.counts().objectAcls, outcome === 'timeout' ? 3 : 2);
+    assert.equal(f.counts().writes, 0);
+  });
+}

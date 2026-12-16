@@ -76,10 +76,9 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
     const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'object';
     const maxAttempts = method === 'GET' && retryTransientReads ? READ_ATTEMPTS : 1;
-    // A stalled body can consume the whole first minute. For opted-in immutable
-    // generation GETs only, reserve a full minute for each remaining attempt.
-    // The caller still verifies the complete bytes against the original hash.
-    const independentReads = retryTimedOutObjects && method === 'GET' && part === 'object' && key !== null;
+    // Run 65 stalled reading ACL headers. Reserve a fresh minute for each
+    // opted-in GET including privacy checks. Never retry a denied response.
+    const independentReads = retryTimedOutObjects && method === 'GET';
     // Runs 61 and 63 lost the upload acknowledgement at 60s. Give only
     // a content-addressed part a longer single PUT. Never issue a second PUT.
     const requestLimit = method === 'PUT' && verifyLostPartAck && key?.startsWith(root + '/files/')
