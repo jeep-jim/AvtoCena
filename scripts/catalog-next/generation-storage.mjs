@@ -58,8 +58,9 @@ export function chinaGenerationRoot(owner) {
 /** Private create-only transport for one complete China generation. Neither
  * live heads nor any other market are addressable. No list/delete capability. */
 export function createPrivateChinaGenerationStorage({owner, environment = process.env, fetcher = fetch,
-  verifyLostPartAck = false, retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
-  need(typeof verifyLostPartAck === 'boolean' && typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
+  verifyLostPartAck = false, retryTransientReads = false, retryTimedOutObjects = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
+  need(typeof retryTimedOutObjects === 'boolean' && (!retryTimedOutObjects || retryTransientReads === true)
+    && typeof verifyLostPartAck === 'boolean' && typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
     && typeof clock === 'function' && typeof pause === 'function', 'capability');
   const root = chinaGenerationRoot(owner);
   for (const [key, value] of Object.entries({YC_OBJECT_STORAGE_ENDPOINT: 'https://s3.regru.cloud',
@@ -75,13 +76,20 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
     const target = '/avtocena-staging-8120751' + (key === null ? '' : '/migration-staging/full-20261011/' + key);
     const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'object';
     const maxAttempts = method === 'GET' && retryTransientReads ? READ_ATTEMPTS : 1;
-    const deadline = clock() + REQUEST_BUDGET_MS;
+    // A stalled body can consume the whole first minute. For opted-in immutable
+    // generation GETs only, reserve a full minute for each remaining attempt.
+    // The caller still verifies the complete bytes against the original hash.
+    const independentReads = retryTimedOutObjects && method === 'GET' && part === 'object' && key !== null;
+    const budget = independentReads
+      ? REQUEST_BUDGET_MS * maxAttempts + READ_RETRY_DELAY_MS * (maxAttempts - 1)
+      : REQUEST_BUDGET_MS;
+    const deadline = clock() + budget;
     for (let attempts = 1; ; attempts++) {
       const at = clock(), remaining = deadline - at;
-      need(Number.isSafeInteger(at) && remaining > 0 && remaining <= REQUEST_BUDGET_MS, 'clock');
+      need(Number.isSafeInteger(at) && remaining > 0 && remaining <= budget, 'clock');
       const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: target, query, body: body ?? '', headers,
         region: 'us-east-1', accessKeyId, secretAccessKey, at});
-      const signal = AbortSignal.timeout(remaining);
+      const signal = AbortSignal.timeout(Math.min(remaining, REQUEST_BUDGET_MS));
       let phase = 'headers', responseStatus;
       try {
         const response = await fetcher('https://s3.regru.cloud' + signed.canonicalPath +
@@ -92,6 +100,7 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
         for await (const chunk of response.body ?? []) {
           bytes += chunk.byteLength; need(bytes <= limit, 'response_size'); chunks.push(Buffer.from(chunk));
         }
+        if (independentReads) signal.throwIfAborted();
         return {status: response.status, data: Buffer.concat(chunks, bytes)};
       } catch (error) {
         const cause = transportCause(error, signal);
@@ -99,12 +108,11 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
         failure.generationStorageFailure = checkedChinaGenerationStorageFailure({version: 1,
           kind: 'china-generation-storage-failure-v1', method, target: key === null ? 'bucket' : 'generation',
           part, phase, attempts, cause});
-        // Retry only known transient GET transport failures inside the original
-        // one-minute budget. Partial bodies are discarded; immutable receipt,
+        // Retry only known transient GET failures inside the bounded window. Partial bodies are discarded; immutable receipt,
         // ACL, size and checksum validation remain in their original callers.
         // A PUT is never replayed, including when its acknowledgement is lost.
         if (method !== 'GET' || attempts >= maxAttempts || !TRANSIENT_READ_CAUSES.has(cause)
-          || responseStatus !== undefined && ![200, 404].includes(responseStatus)
+          || responseStatus !== undefined && !(responseStatus === 200 || part === 'policy' && responseStatus === 404)
           || deadline - clock() <= READ_RETRY_DELAY_MS) throw failure;
         await pause(READ_RETRY_DELAY_MS);
         if (clock() >= deadline) throw failure;

@@ -149,7 +149,7 @@ function preparationCapabilities(overrides) {
       readObject: createChinaRuntimeReader({credentials: {accessKeyId: process.env.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
         secretAccessKey: process.env.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})}),
     initialSourceStorage: owner => createPrivateChinaStorage({root: chinaSourceOutputRoot(owner)}),
-    generationStorage: owner => createPrivateChinaGenerationStorage({owner, retryTransientReads: true, verifyLostPartAck: true}),
+    generationStorage: owner => createPrivateChinaGenerationStorage({owner, retryTransientReads: true, retryTimedOutObjects: true, verifyLostPartAck: true}),
     async createProviderClient() {
       const {autoApiChe168Client} = await import('../lib/auto-api-che168-client.mjs');
       return autoApiChe168Client({apiKey: process.env.AUTO_API_CHE168_KEY, platform: 'che168',

@@ -13,10 +13,10 @@ const bytes = Buffer.from('complete immutable generation part');
 const hash = data => createHash('sha256').update(data).digest('hex');
 const transient = code => Object.assign(Error('private upstream exception must not be reported'), {cause: {code}});
 
-async function fixture({verifyLostPartAck = false, retryTransientReads = true, failObject, failAcl, failPut} = {}) {
+async function fixture({verifyLostPartAck = false, retryTransientReads = true, retryTimedOutObjects = false, failObject, failAcl, failPut} = {}) {
   let at = Date.UTC(2026, 11, 1), reads = 0, writes = 0, objectAcls = 0;
   const calls = [], pauses = [];
-  const storage = createPrivateChinaGenerationStorage({owner, environment, verifyLostPartAck, retryTransientReads,
+  const storage = createPrivateChinaGenerationStorage({owner, environment, verifyLostPartAck, retryTransientReads, retryTimedOutObjects,
     clock: () => at, pause: async ms => { pauses.push(ms); at += ms; },
     fetcher: async (url, options) => {
       const u = new URL(url);
@@ -38,7 +38,7 @@ async function fixture({verifyLostPartAck = false, retryTransientReads = true, f
         return response ?? new Response('', {status: 200});
       }
       reads++;
-      const response = await failObject?.({attempt: reads, advance: ms => { at += ms; }});
+      const response = await failObject?.({attempt: reads, signal: options.signal, advance: ms => { at += ms; }});
       return response ?? new Response(bytes);
     }});
   await storage.assertPrivateBucket();
@@ -171,4 +171,58 @@ test('lost part acknowledgement requires private exact readback without replay',
     assert.equal(f.counts().writes,1);
     assert.equal(f.counts().reads,['ok','bad','missing'].includes(mode)?1:0);
   }
+});
+
+function timeoutFixture(t) {
+  const deadlines = new WeakMap();
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    const controller = new AbortController();
+    deadlines.set(controller.signal, {controller, ms});
+    return controller.signal;
+  });
+  return (signal, advance) => {
+    const {controller,ms}=deadlines.get(signal);
+    assert.equal(ms,60000);
+    advance(ms);
+    controller.abort(new DOMException('timeout','TimeoutError'));
+    signal.throwIfAborted();
+  };
+}
+
+test('China #64: a full minute lost mid-body still permits a fresh signed read without another PUT', async t => {
+  const expire=timeoutFixture(t);
+  const signals = [];
+  const f = await fixture({retryTimedOutObjects: true, failObject: ({attempt, advance, signal}) => {
+    signals.push(signal);
+    if (attempt < 3) return {status: 200, body: (async function* () {
+      yield bytes.subarray(0, 3);
+      expire(signal,advance);
+    })()};
+  }});
+  await f.storage.putBinary(f.key, bytes, 'application/octet-stream', {ifNoneMatch:'*'});
+  assert.deepEqual(await f.storage.getBinary(f.key), {data:bytes,size:bytes.length,checksum:hash(bytes)});
+  assert.deepEqual(f.counts(), {reads:3,writes:1,objectAcls:1});
+  assert.equal(new Set(signals).size,3);
+  assert.equal(new Set(f.calls.filter(c=>c.method==='GET'&&!c.query).map(c=>c.signedAt)).size,3);
+  assert.deepEqual(f.pauses,[250,250]);
+});
+
+test('China generation stalls terminate after three attempts with no partial payload',async t=>{
+  const expire=timeoutFixture(t);
+  const f=await fixture({retryTimedOutObjects:true,failObject:({advance,signal})=>({status:200,
+    body:(async function*(){yield bytes; expire(signal,advance);})()})});
+  await assert.rejects(f.storage.getBinary(f.key),error=>{
+    const diagnostic=error.generationStorageFailure;
+    return diagnostic?.cause==='TIME_LIMIT' && diagnostic.phase==='body' && diagnostic.attempts===3;
+  });
+  assert.deepEqual(f.counts(),{reads:3,writes:0,objectAcls:1});
+  assert.deepEqual(f.pauses,[250,250]);
+});
+
+test('the China readback window cannot replay a PUT or turn a failed HTTP response into success',async()=>{
+  const stalled=status=>({status,body:(async function*(){throw new DOMException('timeout','TimeoutError');})()});
+  const f=await fixture({retryTimedOutObjects:true,failPut:()=>stalled(200),failObject:()=>stalled(404)});
+  await assert.rejects(f.storage.putBinary(f.key,bytes,'application/octet-stream',{ifNoneMatch:'*'}),/incomplete/);
+  await assert.rejects(f.storage.getBinary(f.key),/incomplete/);
+  assert.deepEqual(f.counts(),{reads:1,writes:1,objectAcls:1});
 });
