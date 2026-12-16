@@ -1,5 +1,17 @@
 # Текущее состояние АвтоЦены
 
+## Независимый контроль 17 декабря, 01:05 (Asia/Krasnoyarsk)
+
+[Оригинальный native freshness 17.12 00:14:41](https://github.com/jeep-jim/AvtoCena/actions/runs/49856299680/artifacts/17028105750), ZIP SHA-256 ef9e47241e185ef73cb14d1f3fa260e24c759946c4fa8b04e5612f32c5ba4a31 совпадает; kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций, 6 intents committed. Плановый observer возобновился в 00:13:38, отчёт младше 75 минут, дополнительный marker не нужен. Отдельная история workflow недоступна; общая история и 5 active statuses прочитаны.
+
+China gen_china_49021016155_1 source 13.12 04:38:05 / due 13.12 21:00; новый [штатный cron 49856276867](https://github.com/jeep-jim/AvtoCena/actions/runs/49856276867) с 00:13:31 выполняет refresh, принятия нет. Georgia [49824583803](https://github.com/jeep-jim/AvtoCena/actions/runs/49824583803) ещё in_progress; последняя подтверждённая lease до 00:27:23, последующее продление неизвестно. AutoPapa gen_georgia_48038561152_1 source 06.12 17:42:25 / due 08.12 17:42:25, 14600; MyAuto retained 0/null unknown. Дополнительных запусков при неподтверждённой совместимости не было.
+
+Korea gen_korea_49710459422_1 source 16.12 11:50:37 / due 18.12 11:50:37; [cron 49865507392](https://github.com/jeep-jim/AvtoCena/actions/runs/49865507392) возобновился 00:56:54, in_progress, источник not_due. Europe gen_europe_49792620961_1 source 16.12 20:16:39 / due 18.12 20:16:39; UAE gen_uae_49446912070_1 source 15.12 09:52:28 / due 17.12 09:52:28; Green gen_green_49503245166_1 source 15.12 16:06:11 / due 18.12 16:06:11; все три not_due/schedule_missing. [Europe retention 00:40:14](https://github.com/jeep-jim/AvtoCena/actions/runs/49861837156/artifacts/17029083253) повторил europe_retention_protected, pending=1, deletedBytes=0, leaseReleased=true; digest совпадает. Защиту не обходить.
+
+Japan detail 3091/3100, 9 pending, moreInventoryPages=true, coverageComplete=false; LIST/COUNT not_observed. [Release171 receipt](https://github.com/jeep-jim/AvtoCena/actions/runs/49604513923/artifacts/16958683200) digest совпадает, published=true/runtime 9c045ef; прямой health и Toyota/C-HR недоступны. Публичное web-представление: главная 108687 Europe, каталог 107537; точное время ответов и причина расхождения не установлены.
+
+REG [disk 16.12 23:16:23](https://github.com/jeep-jim/AvtoCena/actions/runs/49843640651/job/153583616701) 176835047424/248735383552 bytes (71.09%), free 71883558912; [Object Storage 23:28:10](https://github.com/jeep-jim/AvtoCena/actions/runs/49843640651/artifacts/17023426458) 432259645056/1000000000000 (43.226%), ZIP прочитан. Нового полного замера нет, возраст менее суток. Никаких удалений, изменений кода, прав, lease/intent/checkpoint или повторных циклов.
+
 ## Независимый контроль 17 декабря, 00:07 (Asia/Krasnoyarsk)
 
 [Native freshness 00:07:01](https://github.com/jeep-jim/AvtoCena/actions/runs/49854621669/artifacts/17025667578), ZIP SHA-256 db7e0ddac0f805427bfcf7c506733d370afee1df8eb11cf5bc4a087fb280f2c0 совпадает, kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций, 6 intents committed. Отчёт 22:30:50 был старше 75 минут; отдельный marker-only 2c56a18ed64138a0645007687f56ba85eb186b44, CAS без force успешен. Cron observer последний 16.12 12:56:28; отдельный endpoint истории недоступен, общая история проверена.
