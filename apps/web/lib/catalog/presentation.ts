@@ -593,13 +593,20 @@ function collapseAdjacentRepeatedPhrases(value: string) {
 type PresentationOptions = {sourceIdentity?: boolean};
 
 export function catalogOfferTitle(offer: any, options: PresentationOptions = {}) {
-  if(typeof offer?.editorialTitle === "string" && offer.editorialTitle.trim())return offer.editorialTitle.trim().slice(0,200);
+  const scoped = /^(?:europe|japan)$/i.test(safeCatalogText(offer?.market));
+  const placeholder = (value:string) => scoped && /^(?:other|unknown|другое|прочее|n\/?a)$/i.test(value.trim());
+  if(typeof offer?.editorialTitle === "string" && offer.editorialTitle.trim() && !placeholder(offer.editorialTitle))return offer.editorialTitle.trim().slice(0,200);
   const china = isChinaOffer(offer);
   const market = safeCatalogText(offer?.market).toLowerCase();
   const mini = options.sourceIdentity ? null : japanMiniPresentation(offer);
-  const make = mini ? mini.make : china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
+  const originalMake = mini ? mini.make : china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
+  const make = placeholder(originalMake) ? "" : originalMake;
   const canonicalModel = mini ? publicJapanMiniModel(offer, mini.model, market) : china ? publicChinaModel(offer) : publicMarketIdentity(offer?.model, market);
-  const model = mini || china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
+  const resolved = mini || china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
+  const model = placeholder(resolved) ? "" : resolved;
+  if (scoped && !model && !mini && (placeholder(originalMake) || placeholder(resolved) || placeholder(safeCatalogText(offer?.editorialTitle)))) {
+    return make ? make + " · модель уточняется" : "Марка и модель уточняются";
+  }
   const rawBase = model && make && normalizedIdentity(model).startsWith(`${normalizedIdentity(make)} `)
     ? model
     : [make, model].filter(Boolean).join(" ").trim();
