@@ -304,6 +304,38 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
  }catch(error){for(const directory of cleanupDirectories.reverse())await fs.rm(directory,{recursive:true,force:true}).catch(()=>{});throw error;}
 }
 
+// Keep only bounded counters from validated host progress. Transport loss
+// can occur before a final report exists. Never infer publication from progress.
+export function georgiaCaptureCounters(){
+ const seen={sourceRequests:0,providerSessions:0,cycleLeaseChecks:0,sshSessions:0};
+ let last;
+ return {
+  observe(row){
+   if(row?.phase!=='georgia_source_progress'&&row?.phase!=='georgia_source_verification')return;
+   if(row.executionMode!=='reg-host-worker-v1')return;
+   for(const key of Object.keys(seen))if(natural(row[key]))seen[key]=Math.max(seen[key],row[key]);
+   seen.sshSessions=Math.max(1,seen.sshSessions);
+   if(row.phase==='georgia_source_progress'&&natural(row.pageNumber)){
+    const timing=row.timing;
+    last={pageNumber:row.pageNumber};
+    if(GEORGIA_PREPARATION_SOURCE_IDS.includes(row.sourceId))last.sourceId=row.sourceId;
+    for(const [name,value] of Object.entries({elapsedMs:timing?.elapsedMs,nativeMs:timing?.nativeChecks?.totalMs,
+     storageMs:timing?.reg?.totalMs,providerMs:timing?.source?.[last.sourceId]?.totalMs}))
+     if(natural(value))last[name]=value;
+   }
+  },
+  apply(report,final){
+   const count=key=>Math.max(seen[key],natural(final?.[key])?final[key]:0);
+   report.sourceRequests+=count('sourceRequests');
+   report.sourceSshSessions+=count('sshSessions');
+   report.hostSessions+=Math.max(count('sshSessions'),natural(final?.hostSessions)?final.hostSessions:0);
+   report.sourceProviderSessions+=count('providerSessions');
+   report.sourceLeaseChecks+=count('cycleLeaseChecks');
+   if(last)report.lastSourceProgress={...last};
+  }
+ };
+}
+
 const progressFields=['sourceRows','rows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
  'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows','receivedBytes','expectedBytes','bytes','parts','totalParts',
  'sourceRequests','galleryRequests','historicalFxRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
@@ -459,16 +491,13 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
      expectedCollectionSha256:prior.sourceReceiptSha256});
     await unchanged();await assertAuthority();
    }
+   const counters=georgiaCaptureCounters();
    let captured;
    try{captured=await capture({root,directory:sourceDirectory,privateKey:environment.SSH_PRIVATE_KEY,identity:owner,
     invocation,cycleLease,...(preserving?{sourceMode:'provider-preserving'}:{}),storageCredentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
      secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY},assertNativeAuthority,
-    storage:sourceStorage,createProviderStorage,assertAuthority,now:clock,onProgress:progress});}catch(error){
-    if(natural(error?.report?.sourceRequests))report.sourceRequests+=error.report.sourceRequests;
-    if(natural(error?.report?.sshSessions)){report.sourceSshSessions+=error.report.sshSessions;report.hostSessions+=error.report.sshSessions;}
-    else if(natural(error?.report?.hostSessions))report.hostSessions+=error.report.hostSessions;
-    if(natural(error?.report?.providerSessions))report.sourceProviderSessions+=error.report.providerSessions;
-    if(natural(error?.report?.cycleLeaseChecks))report.sourceLeaseChecks+=error.report.cycleLeaseChecks;
+    storage:sourceStorage,createProviderStorage,assertAuthority,now:clock,onProgress:async row=>{counters.observe(row);return progress(row);}});}catch(error){
+    counters.apply(report,error?.report);
     const storageDiagnostic=safeGeorgiaSourceStorageDiagnostic(error?.storageDiagnostic)
       ??safeGeorgiaSourceStorageDiagnostic(error?.report?.storageDiagnostic);
     const immutableDiagnostic=safeGeorgiaSourceImmutableDiagnostic(error?.immutableDiagnostic)
