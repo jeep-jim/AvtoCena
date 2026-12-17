@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {verifyFrozenSpeedBaselines} from '../verify-frozen-speed-baselines.mjs';
 import {verifyServingCompatibility} from './serving-compatibility.mjs';
-import {createChinaStateStorage, createChinaState, validateChinaGenerationReference, inspectChinaPublicationState} from './china-state.mjs';
+import {createChinaPreparationStorage,createChinaStateStorage, createChinaState, validateChinaGenerationReference, inspectChinaPublicationState} from './china-state.mjs';
 import {createChinaDailyRelease,checkedChinaDailyReleaseHealth} from './daily-release.mjs';
 import {runChinaDailyCycle} from './daily-controller.mjs';
 import {REG_RETENTION_COLLECTION_POLICY} from './china-generation-gc.mjs';
@@ -68,14 +68,18 @@ export async function readChinaDailyDeadline({environment = process.env, fetcher
   const parts = []; let size = 0;
   for await (const part of response.body ?? []) { size += part.byteLength; need(size <= 512 * 1024, 'deadline_size'); parts.push(Buffer.from(part)); }
   let value; try { value = JSON.parse(Buffer.concat(parts).toString()); } catch { throw Error('china_daily_entry_deadline_json'); }
-  need(value?.total_count === 2 && Array.isArray(value.jobs) && value.jobs.length === 2, 'deadline_jobs');
+  const count = environment.CHINA_PREPARATION_HANDOFF ? 3 : 2;
+  need(value?.total_count === count && Array.isArray(value.jobs) && value.jobs.length === count, 'deadline_jobs');
+  const worker = value.jobs.find(row => row?.name === 'prepare');
+  if (count === 3) need(worker?.status === 'completed' && worker.conclusion === 'success'
+    && String(worker.run_id) === environment.GITHUB_RUN_ID && worker.head_sha === environment.GITHUB_SHA,'deadline_worker');
   const contracts = value.jobs.find(row => row?.name === 'contracts');
   const job = value.jobs.find(row => row?.name === 'refresh');
   need(contracts?.status === 'completed' && contracts.conclusion === 'success'
     && String(contracts.run_id) === environment.GITHUB_RUN_ID && contracts.head_sha === environment.GITHUB_SHA, 'deadline_contracts');
   need(job, 'deadline_job');
   const started = Date.parse(job.started_at);
-  need(Date.parse(contracts.completed_at) <= started, 'deadline_order');
+  need(Date.parse(contracts.completed_at) <= started && (count === 2 || (Date.parse(worker.completed_at) <= started && Date.parse(contracts.completed_at) <= Date.parse(worker.started_at))), 'deadline_order');
   need(job.name === 'refresh' && String(job.run_id) === environment.GITHUB_RUN_ID && job.head_sha === environment.GITHUB_SHA
     && job.status === 'in_progress' && job.conclusion === null && Number.isFinite(started) && started <= now(), 'deadline_job');
   return new Date(started + CHINA_DAILY_JOB_TIMEOUT_MINUTES * 60000).toISOString();
@@ -106,10 +110,11 @@ export async function checkoutChinaDailyRuntimes(options={}) {
 /** Callable production entry. Only root-controlled dependency functions can be
  * replaced by local tests; no callback paths or source receipts come from CLI. */
 export async function runChinaDailyEntry({root = ROOT, environment = process.env, capabilities = {}, log = () => {}} = {}) {
+  const preparationOnly = environment.GITHUB_JOB === 'prepare';
   const defaults = {verifyInvocation: verifyChinaDailyInvocation, verifyCompatibility: verifyServingCompatibility,
     verifyServingHealth: checkedChinaDailyReleaseHealth,
     verifyBaselines: verifyFrozenSpeedBaselines, runtimeGit: gitAt,
-    createStorage: () => createChinaStateStorage({environment, retryTransientReads: true}), createRelease: createChinaDailyRelease, runCycle: runChinaDailyCycle,
+    createStorage: () => (preparationOnly ? createChinaPreparationStorage : createChinaStateStorage)({environment, retryTransientReads: true}), createRelease: createChinaDailyRelease, runCycle: runChinaDailyCycle,
     readDeadline: readChinaDailyDeadline,
     collectRetired: args => import('./china-generation-gc-queue.mjs').then(module => module.maintainChinaGenerationGcQueue(args))};
   need(capabilities && Object.keys(capabilities).every(key => Object.hasOwn(defaults, key) && typeof capabilities[key] === 'function'), 'capabilities');
@@ -164,7 +169,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       need(['stageRelease', 'recoverRelease', 'retireHost', 'retireTerminalAppImage'].every(key => typeof release?.[key] === 'function'), 'retirement_hook');
       releases.set(runtimeSha, release); return release;
     }
-    await releaseFor(reference.runtimeSha);
+    if (!preparationOnly) await releaseFor(reference.runtimeSha);
     const release = {
       async stageRelease(args) {
         const retained = validateChinaGenerationReference(args.previous?.value?.current, {requireAccepted: true});
@@ -204,11 +209,19 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       },
     };
     let deadlineAt = null;
-    try { deadlineAt = await use.readDeadline({environment}); }
+    try { if (!preparationOnly) deadlineAt = await use.readDeadline({environment}); }
     catch { progress({phase: 'daily_cleanup_deadline_unavailable'}); }
     const notDueDeadlineAt = deadlineAt ? chinaNotDueCleanupDeadline(deadlineAt) : null;
     let cleanupMode = null, cleanupDeadlineAt = null;
-    const report = await use.runCycle({runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
+    let handoff;
+    if (environment.GITHUB_JOB === 'refresh') {
+      const encoded = environment.CHINA_PREPARATION_HANDOFF;
+      need(typeof encoded === 'string' && /^[A-Za-z0-9_-]{1,32768}$/.test(encoded), 'handoff_missing');
+      handoff = JSON.parse(Buffer.from(encoded,'base64url').toString('utf8'));
+      need(handoff?.run === environment.GITHUB_RUN_ID && handoff.revision === invocation.sourceSha
+        && handoff.attempt === environment.GITHUB_RUN_ATTEMPT, 'handoff_identity');
+    }
+    const report = await use.runCycle({preparationOnly,handoff,runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
       trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', onlyIfDue: invocation.onlyIfDue === true, storage,
@@ -236,6 +249,25 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
           acceptedPublication: {accepted, intent}, readState, assertAuthority, environment,
           onProgress: progress});
       }});
+    if (preparationOnly) {
+      need(report.leaseReleased && ['not_due','needs_reconciliation','prepared'].includes(report.status), 'worker_unresolved');
+      const packet = {status:report.status,run:environment.GITHUB_RUN_ID,revision:invocation.sourceSha,
+        attempt:environment.GITHUB_RUN_ATTEMPT,parentAccepted:report.parentAccepted,parentIntent:report.parentIntent};
+      if (report.status === 'prepared') {
+        const p = JSON.parse(await fs.readFile(path.join(root,'catalog-next-china-daily-generation-report.json'),'utf8'));
+        const {completed,published,liveCatalogWrites,encyclopediaWrites,calculatorFormulaChanges,deletions,
+          sourceInput,privateGeneration} = p;
+        const {sourceCursor,sourceObservedAt,sourceDescriptorSha256,supplierLatestVerified}=p.source;
+        const {generationManifestSha256,runtimeSha,generationId}=p.pricing;
+        packet.prepared = {completed,published,liveCatalogWrites,encyclopediaWrites,calculatorFormulaChanges,deletions,
+          sourceInput,privateGeneration,runtime:{runtimeSha:p.runtime.runtimeSha},
+          source:{sourceCursor,sourceObservedAt,sourceDescriptorSha256,supplierLatestVerified},
+          pricing:{generationManifestSha256,runtimeSha,generationId,sourceDescriptorSha256:p.pricing.sourceDescriptorSha256}};
+      }
+      const encoded=Buffer.from(JSON.stringify(packet)).toString('base64url');
+      need(encoded.length <= 32768,'handoff_size');
+      await fs.appendFile(environment.GITHUB_OUTPUT,'handoff='+encoded+'\n');
+    }
     report.cleanupMode = cleanupMode;
     report.cleanupDeadlineAt = cleanupDeadlineAt;
     await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', {mode: 0o600}); log(report); return report;

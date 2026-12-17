@@ -963,3 +963,42 @@ test('68 can stage only against the pinned predecessor, pricing plan and origina
     assert.equal(china68ForWindow(current,r.runtime,when), null);
   assert.throws(() => china68ForWindow({...current,sourceCursor:0},r.runtime,at), /source_predecessor/);
 });
+
+test('separate preparation cannot publish, switch host, or repeat collection in the activation queue',async()=>{
+  const f=await fixture(), prep=memoryStorage();
+  const storage={assertPrivateBucket:f.storage.assertPrivateBucket,
+    read:k=>k==='lease'?prep.read(k):f.storage.read(k),
+    compareAndSwap:(k,...args)=>{assert.equal(k,'lease');return prep.compareAndSwap(k,...args);}};
+  const prior=await f.storage.read('lease');
+  const result=await runChinaDailyCycle({...f.args,storage,preparationOnly:true});
+  assert.equal(result.status,'prepared');assert.equal(result.published,false);
+  assert.equal(result.leaseReleased,true);
+  assert.deepEqual(await f.storage.read('lease'),prior);
+  assert.deepEqual(f.events,['prepare']);
+  const handoff={...result,prepared:prepared(f.first.accepted.value.current)};
+  const accepted=await runChinaDailyCycle({...f.args,handoff,prepare:async()=>assert.fail('second collection')});
+  assert.equal(accepted.status,'accepted');
+  assert.deepEqual(f.events,['prepare','stage','activate','close']);
+});
+
+test('a changed publication or a mismatched preparation cannot be activated',async()=>{
+  for(const bad of ['parentAccepted','parentIntent','owner']){
+    const f=await fixture();
+    const handoff={status:'prepared',parentAccepted:f.first.accepted.sha256,parentIntent:f.first.intent.sha256,
+      prepared:prepared(f.first.accepted.value.current)};
+    if(bad==='owner')handoff.prepared.privateGeneration.owner=owner(3);
+    else handoff[bad]='e'.repeat(64);
+    await assert.rejects(runChinaDailyCycle({...f.args,handoff}),/prepared_parent_changed|prepared_binding/);
+    assert.deepEqual(f.events,[]);
+    assert.deepEqual(await f.storage.read('accepted'),f.first.accepted);
+  }
+});
+
+test('preparation error never reconciles host state or triggers retirement',async()=>{
+  const f=await fixture();
+  await assert.rejects(runChinaDailyCycle({...f.args,preparationOnly:true,
+    prepare:async()=>{throw Error('china_prepare_fixture');},
+    retirePreviousHost:async()=>assert.fail('retirement in preparation')}),/china_prepare_fixture/);
+  assert.deepEqual(f.events,[]);
+  assert.deepEqual(await f.storage.read('accepted'),f.first.accepted);
+});
