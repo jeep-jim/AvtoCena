@@ -93,7 +93,15 @@ test('China contracts run outside the installation queue and only the dependent 
   const read=name=>readFile(path.join(root,'.github/workflows',name+'.yml'),'utf8');
   const daily=await read('catalog-next-china-daily');
   const installer=await read('catalog-next-china-photo-release');
-  const [prefix,contracts,writer]=daily.split(/^  (?:contracts|refresh):$/m);
+  const [prefix,contracts,prepare,writer]=daily.split(/^  (?:contracts|prepare|refresh):$/m);
+  assert.deepEqual([...daily.matchAll(/^  (contracts|prepare|refresh):$/gm)].map(m=>m[1]),['contracts','prepare','refresh']);
+  assert.match(prepare,/needs: contracts/);
+  assert.match(prepare,/handoff: .*steps\.source\.outputs\.handoff/);
+  assert.match(prepare,/AUTO_API_CHE168_KEY:/);
+  assert.doesNotMatch(prepare,/SSH_PRIVATE_KEY|REGCLOUD_SSH_KEY|continue-on-error|concurrency:/);
+  assert.match(writer,/CHINA_PREPARATION_HANDOFF: .*needs\.prepare\.outputs\.handoff/);
+  assert.match(writer,/SSH_PRIVATE_KEY:/);
+  assert.doesNotMatch(writer,/AUTO_API_CHE168_KEY|continue-on-error/);
   assert.match(prefix,/^  group: catalog-next-china-data$/m);
   assert.match(contracts,/run-china-daily-contracts\.sh/);
   assert.doesNotMatch(contracts,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
@@ -103,7 +111,7 @@ test('China contracts run outside the installation queue and only the dependent 
   assert.doesNotMatch(checks,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
   assert.match(release,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
   assert.match(release,/verifyChinaCodeInvocation[\s\S]+--checkout[\s\S]+--verify[\s\S]+--build[\s\S]+SSH_PRIVATE_KEY/);
-  assert.match(writer,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
+  assert.match(writer,/needs: prepare\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
   assert.match(writer,/environment: regcloud-staging/);
   assert.match(writer,/daily-entry\.mjs --run/);
   assert.doesNotMatch(writer,/run-china-daily-contracts\.sh/);
