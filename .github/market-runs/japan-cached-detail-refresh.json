@@ -1,1 +1,5 @@
-{"version":1,"operation":"japan-cached-detail-refresh-v1","approvedSourceSha":"5fdfb4f2214f2204081739c97403606fadadf694"}
+{
+  "version": 1,
+  "operation": "japan-cached-detail-refresh-v1",
+  "approvedSourceSha": "edb501342690da06cbb84ac5ece82b08ab6f39ea"
+}
