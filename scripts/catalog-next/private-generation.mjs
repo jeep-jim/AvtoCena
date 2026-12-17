@@ -5,7 +5,7 @@ import {constants, createReadStream} from 'node:fs';
 import path from 'node:path';
 import {gzip, gunzipSync} from 'node:zlib';
 import {promisify} from 'node:util';
-import {CHINA_GENERATION_FILES, chinaGenerationRoot} from './generation-storage.mjs';
+import {CHINA_GENERATION_FILES, chinaGenerationRoot, canResumeGenerationRead} from './generation-storage.mjs';
 
 const compress = promisify(gzip), PART = 8 * 1024 * 1024;
 const SHA = /^[a-f0-9]{64}$/;
@@ -38,13 +38,46 @@ async function parallel(count, task) {
 /** Store the actual complete generation, including the next refresh's source.
  * Each immutable part is optionally compressed, but BOTH encoded and decoded
  * hashes are checked after a private readback. No pointer is published here. */
-export async function savePrivateChinaGeneration({storage, owner, files, binding, onProgress = () => {}, assertAuthority = () => {}}) {
+export async function savePrivateChinaGeneration({storage, owner, files, binding, checkpointDirectory, onProgress = () => {}, assertAuthority = () => {}}) {
   const root = chinaGenerationRoot(owner), names = Object.keys(files ?? {}).sort();
   need(names.length > 0 && names.every(name => CHINA_GENERATION_FILES.includes(name)) && required.every(name => names.includes(name)), 'file_set');
   need(binding?.market === 'china' && /^gen_[a-zA-Z0-9_-]{1,180}$/.test(binding.generationId ?? '') &&
     /^[a-f0-9]{40}$/.test(binding.runtimeSha ?? '') && SHA.test(binding.sourceDescriptorSha256 ?? '') &&
     SHA.test(binding.generationManifestSha256 ?? ''), 'binding');
   need((await storage.assertPrivateBucket())?.verified === true, 'privacy'); await assertAuthority();
+  // A marker only avoids a second create. Never trust it as proof of contents.
+  // Recompute bytes from the original input and require a fresh private read.
+  const checkpoint = checkpointDirectory && path.join(checkpointDirectory,
+    hash(JSON.stringify([owner.runId, owner.attempt, owner.revision, binding])));
+  if (checkpoint) {
+    need(path.isAbsolute(checkpoint), 'checkpoint_path');
+    await fs.mkdir(checkpoint, {recursive: true, mode: 0o700});
+    need(await fs.realpath(checkpoint) === checkpoint, 'checkpoint_path');
+  }
+  let recoveries = 0;
+  async function saveAndVerify(key, bytes, type) {
+    const marker = checkpoint && path.join(checkpoint, hash(key + ':' + hash(bytes)));
+    let existing = false;
+    if (marker) {
+      try { existing = (await fs.lstat(marker)).isFile(); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    if (!existing) {
+      await storage.putBinary(key, bytes, type, {ifNoneMatch: '*'});
+      if (marker) await fs.writeFile(marker, '', {flag: 'wx', mode: 0o600});
+    }
+    try { return await storage.getBinary(key); }
+    catch (error) {
+      // Only the transport can mark an exhausted, retryable read. A denied
+      // response, content mismatch or ambiguous write must never enter here.
+      if (!checkpoint || !canResumeGenerationRead(error) || recoveries >= 4) throw error;
+      recoveries++;
+      await assertAuthority();
+      need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
+      await assertAuthority();
+      return storage.getBinary(key);
+    }
+  }
   const records = [];
   for (const name of names) {
     const filename = files[name];
@@ -65,8 +98,7 @@ export async function savePrivateChinaGeneration({storage, owner, files, binding
         const packed = await compress(raw, {level: 6});
         const encoding = packed.length < raw.length ? 'gzip' : 'identity', bytes = encoding === 'gzip' ? packed : raw;
         const sha256 = hash(bytes), rawSha256 = hash(raw), key = `${root}/files/${name}/${index}-${sha256}`;
-        await storage.putBinary(key, bytes, 'application/octet-stream', {ifNoneMatch: '*'});
-        const readback = await storage.getBinary(key);
+        const readback = await saveAndVerify(key, bytes, 'application/octet-stream');
         need(Buffer.isBuffer(readback?.data) && readback.data.length === bytes.length && hash(readback.data) === sha256, 'part_readback');
         const decoded = encoding === 'gzip' ? gunzipSync(readback.data, {maxOutputLength: PART}) : readback.data;
         need(decoded.length === raw.length && hash(decoded) === rawSha256, 'part_decoded_readback');
@@ -90,8 +122,7 @@ export async function savePrivateChinaGeneration({storage, owner, files, binding
     published: false, liveCatalogWrites: 0, deletions: 0};
   const body = Buffer.from(JSON.stringify(receipt)), receiptSha256 = hash(body);
   need(body.length <= PART, 'receipt_size');
-  await storage.putBinary(root + '/complete.json', body, 'application/json', {ifNoneMatch: '*'});
-  const checked = await storage.getBinary(root + '/complete.json');
+  const checked = await saveAndVerify(root + '/complete.json', body, 'application/json');
   need(Buffer.isBuffer(checked?.data) && hash(checked.data) === receiptSha256, 'receipt_readback');
   await assertAuthority(); need((await storage.assertPrivateBucket())?.verified === true, 'privacy');
   return {receipt, receiptSha256};
