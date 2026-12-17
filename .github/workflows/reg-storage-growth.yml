@@ -136,6 +136,40 @@ jobs:
                       bucket['entries']+=1
                       for key,value in entry.items(): bucket[key]+=value
                   print(json.dumps({'chinaBundleUsage':summary}))
+                  # Compare only approved metadata fields. Do not log names, IDs or paths.
+                  import stat,hashlib,re
+                  def metadata(base,name):
+                      with open(os.path.join(base,name),'rb',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW|os.O_NONBLOCK)) as stream:
+                          st=os.fstat(stream.fileno())
+                          if not stat.S_ISREG(st.st_mode) or st.st_size>262144: raise ValueError()
+                          data=stream.read(262145)
+                          if len(data)!=st.st_size: raise ValueError()
+                          return json.loads(data)
+                  audit=[]
+                  for base,row in bundles.items():
+                      if not (row['details'] or row['query']): continue
+                      try:
+                          plan=metadata(base,'PLAN.json')
+                          if plan['nonce']!=os.path.basename(base) or plan['runtimeSha']!=os.path.basename(os.path.dirname(os.path.dirname(base))): raise ValueError()
+                          refs=[]
+                          for name in ('details.sqlite','query.sqlite'):
+                              desc,=[item for item in plan['files'] if item['name']==name]
+                              st=os.lstat(os.path.join(base,'generation',name))
+                              if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size!=desc['bytes'] or not re.fullmatch('[a-f0-9]{64}',desc['sha256']): raise ValueError()
+                              refs.append(desc['sha256'])
+                          linked=any(os.path.commonpath([base,m]) in (base,m) for m in mounts if os.path.isabs(m))
+                          status='accepted' if row['accepted'] else 'unknown'
+                          if row['rolledBack']:
+                              proof=metadata(base,'ROLLED_BACK.json')
+                              if row['accepted'] or proof['kind']!='china-host-rollback-v1' or proof['release']!=plan['runtimeSha'] or not all(proof[k]==plan[k] for k in ('nonce','generationId','generationManifestSha256','privateGenerationReceiptSha256','previousAcceptedStateSha256','imageId')) or not all(proof[k] is True for k in ('candidateRemoved','ingressRestored','retainedRunning')): raise ValueError()
+                              status='rollbackBound'
+                          audit.append((status,linked,tuple(refs),row['details']+row['query']))
+                      except (OSError,TypeError,ValueError,KeyError,IndexError):
+                          audit.append(('unverified',None,None,0))
+                  print(json.dumps({'chinaPlanComparison':[{'status':s,'mounted':m,'sqliteBytes':b,
+                      'samePlanPairs':sum(1 for _,_,k,_ in audit if k==key)-1 if key else None,
+                      'matchesMountedPlan':any(k==key and active for _,active,k,_ in audit) if key else None}
+                      for s,m,key,b in audit]}))
               except (OSError,ValueError,subprocess.SubprocessError):
                   print('::warning::Incomplete anonymous release usage')
           release_usage('/opt/avtocena/releases')
