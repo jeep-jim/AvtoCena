@@ -2,13 +2,13 @@
 
 Контроль 17.12.2026, 16:07 Asia/Krasnoyarsk. Все даты местные. [Предыдущий контроль 15:07](https://github.com/jeep-jim/AvtoCena/blob/f6e45ee9d6098fea37f1b5238d8c5186c2949151/docs/markets/current.md). AGENTS.md: independent native cycles, lease/CAS, no legacy.
 
-[Native freshness 15:55:42](https://github.com/jeep-jim/AvtoCena/actions/runs/50014837956/artifacts/17097156936): оригинальный ZIP SHA256 c6dd4629d663df742137b344332ab2b31bdfa851bdb77e3053f8d38a4842b79f совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций; все шесть intents committed/resolved, UAE lease held на момент наблюдения, остальные released. Cron самого observer последний 12:51:20, пропуски; новые отчёты от workflow_run, включая 15:32 и 15:55. [Follower после UAE 50016968759](https://github.com/jeep-jim/AvtoCena/actions/runs/50016968759) уже in_progress; не дублировать.
+[Native freshness 15:55:42](https://github.com/jeep-jim/AvtoCena/actions/runs/50014837956/artifacts/17097156936): оригинальный ZIP SHA256 c6dd4629d663df742137b344332ab2b31bdfa851bdb77e3053f8d38a4842b79f совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций; все шесть intents committed/resolved, UAE lease held на момент наблюдения, остальные released. Cron самого observer последний 12:51:20, пропуски; новые отчёты от workflow_run, включая 15:32 и 15:55. [Follower после UAE 16:07:54](https://github.com/jeep-jim/AvtoCena/actions/runs/50016968759/artifacts/17098726425) прочитан: оригинальный ZIP SHA256 90aaff3ae7f52ec37db87b6478106e54f659427c0331005159cb08a68113aa49 совпал, 87 GET, ноль мутаций; accepted UAE source 17.12 15:57:56, due 19.12 15:57:56, intent committed/lease released; штатный UAE и Japan ещё in_progress. Failures Korea/Europe/Georgia.
 
 | Рынок | Принятое поколение | Source | Due | Состояние |
 |---|---|---|---|---|
 | Китай | gen_china_49798671540_1 | 16.12 22:20:33 | 17.12 21:00 | not_due |
 | Корея | gen_korea_49710459422_1 | 16.12 11:50:37 | 18.12 11:50:37 | schedule_missing; source not_due |
-| ОАЭ | gen_uae_50011048235_1 | 17.12 15:57:56 | 19.12 15:57:56 | accepted по cycle receipt 16:06:50, follower pending |
+| ОАЭ | gen_uae_50011048235_1 | 17.12 15:57:56 | 19.12 15:57:56 | accepted по cycle receipt и follower 16:07:54 |
 | Европа | gen_europe_49792620961_1 | 16.12 20:16:39 | 18.12 20:16:39 | schedule_missing; source not_due |
 | AutoPapa | gen_georgia_48038561152_1 | 06.12 17:42:25 | 08.12 17:42:25 | overdue, повторный отказ |
 | MyAuto | retained 0/null | неизвестно | неизвестно | incomplete |
