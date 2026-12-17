@@ -57,6 +57,9 @@ export function chinaGenerationRoot(owner) {
 
 /** Private create-only transport for one complete China generation. Neither
  * live heads nor any other market are addressable. No list/delete capability. */
+const resumableReads = new WeakSet();
+export const canResumeGenerationRead = error => resumableReads.has(error);
+
 export function createPrivateChinaGenerationStorage({owner, environment = process.env, fetcher = fetch,
   verifyLostPartAck = false, retryTransientReads = false, retryTimedOutObjects = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
   need(typeof retryTimedOutObjects === 'boolean' && (!retryTimedOutObjects || retryTransientReads === true)
@@ -114,9 +117,12 @@ export function createPrivateChinaGenerationStorage({owner, environment = proces
         // Retry only known transient GET failures inside the bounded window. Partial bodies are discarded; immutable receipt,
         // ACL, size and checksum validation remain in their original callers.
         // A PUT is never replayed, including when its acknowledgement is lost.
-        if (method !== 'GET' || attempts >= maxAttempts || !TRANSIENT_READ_CAUSES.has(cause)
-          || responseStatus !== undefined && !(responseStatus === 200 || part === 'policy' && responseStatus === 404)
-          || deadline - clock() <= READ_RETRY_DELAY_MS) throw failure;
+        if (method !== 'GET' || !TRANSIENT_READ_CAUSES.has(cause)
+          || responseStatus !== undefined && !(responseStatus === 200 || part === 'policy' && responseStatus === 404)) throw failure;
+        if (attempts >= maxAttempts || deadline - clock() <= READ_RETRY_DELAY_MS) {
+          if (independentReads && key !== null && attempts === READ_ATTEMPTS) resumableReads.add(failure);
+          throw failure;
+        }
         await pause(READ_RETRY_DELAY_MS);
         if (clock() >= deadline) throw failure;
       }

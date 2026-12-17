@@ -281,6 +281,7 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
     const managementArchive = await managementArchiveInputs(context);
     Object.assign(files, managementArchive.files);
     const durable = await step('save_complete_private_generation', () => savePrivateChinaGeneration({storage: generationStorage,
+      checkpointDirectory: path.join(scratch, 'generation-checkpoints'),
       owner, files, binding: {market: 'china', generationId, runtimeSha: plan.runtimeSha,
         sourceDescriptorSha256: refreshed.descriptorSha256, generationManifestSha256: pricing.generationManifestSha256},
       onProgress, assertAuthority: () => checkControl()}));
