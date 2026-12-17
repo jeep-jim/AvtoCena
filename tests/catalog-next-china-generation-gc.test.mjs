@@ -213,3 +213,14 @@ test('the native REG capability deletes exact fenced keys without assuming condi
   await assert.rejects(scoped.deleteExact({key: f.root + '/RETIREMENT.json', etag: '"opaque"', size: 1}, {expectedETag: '"opaque"'}), /delete_scope/);
   assert.equal(wire.length, before);
 });
+
+test('bounded China cleanup stops before delete when only verification reserve remains',async t=>{
+ const f=await fixture(t);
+ f.storage.deletionMode='fenced-immutable-reg-v1';
+ let calls=0;
+ f.storage.deleteExactBatch=f.storage.deleteIfMatch=async()=>{calls++;throw Error('unexpected deletion');};
+ await assert.rejects(collectRetiredChinaGeneration({...f.options,collectionPolicy:'reg-retention-bounded-v1',
+  deadlineAt:new Date(Date.parse(clock)+45000).toISOString()}),/china_gc_deadline/);
+ assert.equal(calls,0);
+ assert.ok(f.storage.objects.has(f.completeKey));
+});
