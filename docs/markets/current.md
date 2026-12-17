@@ -1,5 +1,27 @@
 # Текущее состояние АвтоЦены
 
+## Контроль 18.12.2026, 03:05 Asia/Krasnoyarsk
+
+[Native freshness 02:56:36](https://github.com/jeep-jim/AvtoCena/actions/runs/50143910542/artifacts/17159115558): ZIP SHA256 d6e8db17e4571c60c36c6241f2e16b5b1d45f6108b0b53c501028cf3081d1d99 совпал; kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций. Последний cron observer 01:26:27; свежий follower, дубликат не нужен. Accepted source не изменился. China intent aborted/resolved, остальные пять committed/resolved.
+
+| Рынок | Accepted source (местное время) | Due | Состояние |
+|---|---|---|---|
+| China | 16.12 22:20:33 | 17.12 21:00 | overdue, busy |
+| Korea | 16.12 11:50:37 | 18.12 11:50:37 | not_due |
+| UAE | 17.12 15:57:56 | 19.12 15:57:56 | schedule_missing, not_due |
+| Europe | 16.12 20:16:39 | 18.12 20:16:39 | schedule_missing, not_due |
+| AutoPapa | 06.12 17:42:25, 14600 | 08.12 17:42:25 | overdue |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 15.12 16:06:11 | 18.12 16:06:11 | schedule_missing, not_due |
+
+China [#74 итог](https://github.com/jeep-jim/AvtoCena/actions/runs/50100874907/artifacts/17157614720), SHA256 07e4acb25a0022fa9f7cd2d267198253d16dda08c62088015da90959f33f91a9 совпал. Подготовленный source 18.12 00:39:23, 272897 admitted, transfer проверен по [job](https://github.com/jeep-jim/AvtoCena/actions/runs/50100874907/job/154584106739): query.sqlite 902406602 bytes received/complete в 02:34:22, acceptance.json complete 02:34:40, release_starting 02:34:46, functional check 02:42:44, timing observation 02:43:08. В 02:55:06 rolled_back/recovered=true, published=false, error china_daily_release_browser_speed_failed, leaseReleased=true; конкретный проваленный замер не экспортирован в итог. [50131117723](https://github.com/jeep-jim/AvtoCena/actions/runs/50131117723) prepare in_progress, [50141725526](https://github.com/jeep-jim/AvtoCena/actions/runs/50141725526) pending, не дублировать. Retention resume remembered, pending=2, deleted=0; follower 50143910681 skipped. Host cleanup freedBytes=0. Terminal app image cleanup removed=1, measured free +1196703744 bytes (68556197888 → 69752901632), это локальный замер перед публикацией, не текущая общая занятость. PR1894 merged 00:05:49 feb67b9a, #74 старый controller; проверять следующую попытку, не удалять rollback вручную.
+
+Georgia [50031876314](https://github.com/jeep-jim/AvtoCena/actions/runs/50031876314) in_progress, 50106860012 pending; последняя lease до 03:03:05 на момент observer (тогда не истекла), более позднее продление не наблюдалось. Активный job logs 404 BlobNotFound, lastSourceProgress/timings не доступны. Не дублировать. Europe снова schedule_missing, последний cron 17.12 23:57:00. UAE/Green пропуски без новой причины.
+
+Japan detail sweep incomplete, 3673 examined / 105 freshReadback / 4 unconfirmed, pending=27, leaseHeld=false, последний cron 00:14:41; LIST/COUNT not_observed. [Compaction](https://github.com/jeep-jim/AvtoCena/actions/runs/50144008365/artifacts/17158881432) 02:56:56 deferred, japan_cache_compaction_entry_publication_unresolved, zero deletions/writes, текущая реализация требует committed China intent, наблюдался aborted. Не повторять compaction. Независимый обычный detail-refresh (не compaction, не proof): workflow и entry/core проверены, собственный CAS checkpoint, обычный бюджет, без host/publication, marker-only 8a0f98143748e1e0b84b278086333f7829a65224, parent c27927bd, diff один файл, CAS force=false успешен, [run 50146193123](https://github.com/jeep-jim/AvtoCena/actions/runs/50146193123) queued. Результат пока не подтверждён. Главная HTML показывает China 275179, Green 512, Korea 120800, Japan загрузка, сообщение о недоступности; три точных URL japan.md недоступны web-клиенту. COUNT и карточки после отката не подтверждены.
+
+REG [50102387864](https://github.com/jeep-jim/AvtoCena/actions/runs/50102387864/job/154477145833) 17.12 23:33:58 повторно прочитан: 180155727872/248735383552 (72.43%), free 68562878464; 4 rollbackBound generation-update sqlite bundles 49887690752 bytes, 1 unknown code-update 12654657536 bytes, заявленная пара совпадает с mounted plan; не разрешение удаления. Новый полный замер не получен, возраст менее суток; нужно измерить после rollback. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/50046412115/artifacts/17113385134) 433305086444/1e12 bytes, ZIP digest совпал. [Release171 receipt](https://github.com/jeep-jim/AvtoCena/actions/runs/49604513923/artifacts/16958683200) ZIP digest совпал; observer подтверждает retained runtime 9c045ef7, нового code release нет. Код и guards не менялись, ручных удалений нет. Следующее: диагностика speed gate, принятый источник China и фактический диск, Georgia progress, Japan detail result и точный COUNT, обычный cron.
+
 ## Контроль 18.12.2026, 02:05 Asia/Krasnoyarsk
 
 [Native freshness 01:34:30](https://github.com/jeep-jim/AvtoCena/actions/runs/50127484658/artifacts/17149832391), оригинал ZIP SHA256 0578f3f4af113053d8a6a0c500bc6a92ee24a8101f2cc5cf79ae26d3314b851b совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций. [Cron 01:27:25](https://github.com/jeep-jim/AvtoCena/actions/runs/50126014497/artifacts/17148488373) также проверен по ZIP, cron возобновился, причина прежних пропусков неизвестна. Новый observer не требуется. Все шесть intents committed/resolved. Источники принятых поколений не изменились:
