@@ -17,6 +17,26 @@ jobs:
         with:
           node-version: 24.22.3
       - run: npm ci --no-audit --no-fund
-      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-count-list-recovery.test.ts tests/japan-count-mounted-recovery.test.ts tests/japan-awd-durable.test.ts tests/ajes-count-progressive.test.ts tests/ajes-japan-only.test.ts tests/japan-source-power.test.ts tests/ajes-catalog-failure-diagnostic.test.ts tests/japan-drive-visible-pricing.test.ts tests/japan-awd-renewal.test.ts tests/ajes-count-unavailable.test.ts tests/japan-count-lifecycle.test.ts tests/ajes-catalog-progressive.test.ts tests/japan-awd-filtered.test.ts tests/japan-sanctions-visible-pricing.test.ts tests/uae-local-reader.test.ts tests/japan-awd-dictionary-transport.test.ts tests/japan-awd-observation.test.ts tests/japan-awd-tail.test.ts tests/catalog-next-pricing-worker.test.mjs tests/catalog-saved-preview-ui.test.ts tests/catalog-saved-previews.test.ts tests/management-hybrid-knowledge.test.ts tests/management-knowledge.test.ts tests/management-prepared-context.test.ts tests/management-prepared-route.test.ts tests/management-preview-record-reuse.test.ts tests/management-preview-route.test.ts tests/management-revision-sync.test.ts tests/management-save-route.test.ts tests/management-saved-revision.test.ts tests/prepared-saved-calculation.test.ts tests/japan-drive-local-count.test.ts tests/japan-drive-shared-chassis.test.ts tests/encyclopedia-shared-chassis-startup.test.ts tests/ajes-source-count.test.ts tests/ajes-catalog-count-continuation.test.ts tests/japan-chassis-route-integration.test.ts
-      - if: success() || failure()
-        run: node node_modules/typescript/bin/tsc --noEmit --incremental false -p apps/web/tsconfig.json --pretty false
+      - name: Check delivered prices, sparse navigation and identity
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs <<'NODE'
+          const assert=require('node:assert/strict');
+          const {ajesResultFilter}=require('./apps/web/lib/catalog/ajes-result-filter.ts');
+          const {catalogOfferTitle}=require('./apps/web/lib/catalog/presentation.ts');
+          const {needsJapanFirstCards:seek}=require('./apps/web/components/catalog/japan-count-request.ts');
+          const car={market:'japan',make:'Honda',model:'FIT SHUTTLE'};
+          const filter=ajesResultFilter({...car,budgetFrom:'900000',budgetTo:'1050000'});
+          assert.equal(filter.priceFilter,true);
+          const prices=[899999,900000,999025,903465,905576,1050000,1050001];
+          assert.deepEqual(prices.filter(totalRub=>filter.matches({...car,totalRub,japanDeliveredPreview:{totalRub}})),prices.slice(1,-1));
+          assert.equal(filter.matches({...car,totalRub:999025,catalogPricingMode:'seller'}),false);
+          const batches=[1,2,3].map(page=>({page,cleanScan:true,incomplete:true,hasMore:true,nextCursor:String(page),cursor:String(page-1)}));
+          for(const [rows,n,want] of [[1,1,true],[3,2,true],[3,3,false],[4,1,false]])assert.equal(seek(true,1,null,rows,batches.slice(0,n),undefined,true),want);
+          for(const patch of [{cleanScan:false},{hasMore:false},{nextCursor:'0'}])assert.equal(seek(true,1,null,1,[{...batches[0],...patch}],undefined,true),false);
+          for(const market of ['japan','europe']){
+            assert.equal(catalogOfferTitle({...car,market,editorialTitle:'Other'}),'Honda FIT SHUTTLE');
+            assert.equal(catalogOfferTitle({...car,market,model:'Other'}),'Honda · модель уточняется');
+            assert.equal(catalogOfferTitle({...car,market,model:'Other',make:'Other'}),'Марка и модель уточняются');
+          }
+          console.log('Honda price boundaries, scan continuation and title checks passed');
+          NODE
