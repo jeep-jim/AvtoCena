@@ -345,7 +345,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       await onProgress({phase: 'resume_verified_china_68', market: 'china', published: false});
     }
     const prepared = saved ?? await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
-      sourceSelection: {kind: 'accepted-generation', generation: current}, assertAuthority, onProgress});
+      useChangeCheckpoint: prepare === prepareChinaGeneration, sourceSelection: {kind: 'accepted-generation', generation: current}, assertAuthority, onProgress});
     const candidate = preparedReference(prepared, saved?.privateGeneration.owner ?? owner, current, plan);
     report.sourcePrepared = true; report.preparedGenerationId = candidate.generationId;
     await assertAuthority();

@@ -158,7 +158,7 @@ function journalSummary(db, initialCursor) {
  * accepted here. The caller provides the existing Auto API client and a fresh
  * China-only owner-switch check. Output is a private immutable full source;
  * preliminary year counters never filter offers() or replace final admission. */
-export async function refreshChinaSource({source, outputDirectory, client, journalReader, checkControl, onProgress = () => {}, now = () => new Date().toISOString()}) {
+export async function refreshChinaSource({source, outputDirectory, client, journalReader, checkpointStorage, checkControl, onProgress = () => {}, now = () => new Date().toISOString()}) {
   need(source?.complete === true && typeof source.offers === 'function' && source.manifest?.market === 'china' &&
     source.manifest.sourceId === SOURCE && integer(source.manifest.source?.cursor) &&
     HASH.test(source.manifest.source.snapshotBinding ?? '') && instant(source.manifest.sourceObservedAt) &&
@@ -221,12 +221,18 @@ export async function refreshChinaSource({source, outputDirectory, client, journ
         'applied_event_identity');
       db.prepare('INSERT INTO applied_events VALUES(?,?)').run(change.id, kind);
     };
+    const checkpoint = checkpointStorage && !journalReader
+      ? (await import('./china-change-checkpoint.mjs')).changeCheckpoint({
+          source, storage:checkpointStorage, checkControl:check, onProgress, validatePage:changePage})
+      : null;
+    let pendingCheckpoint;
     const request = async (endpoint, params) => {
       need(endpoint === 'changes' || endpoint === 'offer', 'request_scope');
       if (endpoint === 'changes') need(params.change_id === nextRequestCursor && terminalObservedAt === null && !transaction, 'request_cursor');
       else { need(ID.test(String(params.inner_id)) && transaction, 'request_detail'); logicalDetailRequests++; }
       await check(); let payload;
-      const cached = endpoint==='changes' && journalReader ? journalReader.read(params.change_id) : null;
+      const cached = endpoint !== 'changes' ? null : journalReader
+        ? journalReader.read(params.change_id) : await checkpoint?.read(params.change_id);
       if (cached) need(cached.payload?.result?.length>0 && instant(cached.observedAt),'cached_nonterminal_only');
       try { payload = cached ? cached.payload : await client(endpoint, params); } catch (error) { throw safeError(error); }
       if (endpoint === 'offer') return payload;
@@ -241,6 +247,10 @@ export async function refreshChinaSource({source, outputDirectory, client, journ
       }
       if (next === null) { terminalObservedAt = receivedAt; db.exec('COMMIT'); transaction = false; }
       else nextRequestCursor = next;
+      if (checkpoint && !cached) {
+        if (next === null) await checkpoint.append(payload,receivedAt);
+        else pendingCheckpoint = {payload:JSON.parse(serialized),receivedAt};
+      }
       return payload;
     };
     const completed = await collectAutoApiChe168({request, yearFrom: undefined,
@@ -290,6 +300,10 @@ export async function refreshChinaSource({source, outputDirectory, client, journ
       onProgress: async progress => {
         need(transaction && progress.cursor === nextRequestCursor, 'page_commit');
         db.exec('COMMIT'); transaction = false;
+        if (pendingCheckpoint) {
+          await checkpoint.append(pendingCheckpoint.payload,pendingCheckpoint.receivedAt);
+          pendingCheckpoint = null;
+        }
         await onProgress({phase: 'china_source_delta', pages: sequence, changes: progress.changes, cursor: progress.cursor, logicalDetailRequests});
       },
     });
