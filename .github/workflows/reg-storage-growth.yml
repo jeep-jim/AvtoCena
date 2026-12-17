@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   inventory:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: regcloud-staging
@@ -108,9 +109,11 @@ jobs:
                       parts=os.path.relpath(os.fsdecode(path),root).split('/')
                       if 3<=len(parts)<=5 and parts[1]=='china-next':
                           bundle=os.path.join(root,*parts[:3])
-                          entry=bundles.setdefault(bundle,{'bytes':0,'details':0,'query':0,'image':0,'plan':0})
+                          entry=bundles.setdefault(bundle,{'bytes':0,'details':0,'query':0,'image':0,'plan':0,'accepted':0,'rolledBack':0})
                           if len(parts)==3: entry['bytes']=int(size)
                           elif parts[3:]==['PLAN.json']: entry['plan']=1
+                          elif parts[3:]==['ACCEPTED.json']: entry['accepted']=1
+                          elif parts[3:]==['ROLLED_BACK.json']: entry['rolledBack']=1
                           elif parts[3:]==['image.tar']: entry['image']=int(size)
                           elif parts[3:]==['generation','details.sqlite']: entry['details']=int(size)
                           elif parts[3:]==['generation','query.sqlite']: entry['query']=int(size)
@@ -126,7 +129,10 @@ jobs:
                   for bundle,entry in bundles.items():
                       linked=any(os.path.commonpath([bundle,m]) in (bundle,m) for m in mounts if os.path.isabs(m))
                       group='mountOverlap' if linked else 'noMountOverlap'
-                      bucket=summary.setdefault(group,{'entries':0,'bytes':0,'details':0,'query':0,'image':0,'plan':0})
+                      markers=('both' if entry['accepted'] and entry['rolledBack'] else
+                               'acceptedMarker' if entry['accepted'] else 'rollbackMarker' if entry['rolledBack'] else 'noMarker')
+                      group+='/'+markers+('/sqlite' if entry['details'] or entry['query'] else '/noSqlite')
+                      bucket=summary.setdefault(group,dict.fromkeys(['entries',*entry],0))
                       bucket['entries']+=1
                       for key,value in entry.items(): bucket[key]+=value
                   print(json.dumps({'chinaBundleUsage':summary}))
