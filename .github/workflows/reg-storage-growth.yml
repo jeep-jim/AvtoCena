@@ -99,12 +99,21 @@ jobs:
                       for line in info.splitlines():
                           for m in json.loads(line) or []:
                               if m.get('Source'): mounts.add(os.path.realpath(m['Source']))
-                  data=subprocess.check_output(['nice','-n','15','du','-ax','-B1','--max-depth=2','--null','--',root],timeout=100)
+                  data=subprocess.check_output(['nice','-n','15','du','-ax','-B1','--max-depth=5','--null','--',root],timeout=100)
                   totals={}
+                  bundles={}
                   for row in data.split(b'\0'):
                       if not row: continue
                       size,path=row.split(b'\t',1)
                       parts=os.path.relpath(os.fsdecode(path),root).split('/')
+                      if 3<=len(parts)<=5 and parts[1]=='china-next':
+                          bundle=os.path.join(root,*parts[:3])
+                          entry=bundles.setdefault(bundle,{'bytes':0,'details':0,'query':0,'image':0,'plan':0})
+                          if len(parts)==3: entry['bytes']=int(size)
+                          elif parts[3:]==['PLAN.json']: entry['plan']=1
+                          elif parts[3:]==['image.tar']: entry['image']=int(size)
+                          elif parts[3:]==['generation','details.sqlite']: entry['details']=int(size)
+                          elif parts[3:]==['generation','query.sqlite']: entry['query']=int(size)
                       if len(parts)!=2: continue
                       parent=os.path.join(root,parts[0])
                       linked=any(os.path.commonpath([parent,m]) in (parent,m) for m in mounts if os.path.isabs(m))
@@ -112,6 +121,15 @@ jobs:
                       group=('mounted/' if linked else 'noDirectMount/')+label
                       totals[group]=totals.get(group,0)+int(size)
                   print(json.dumps({'releaseChildrenBytes':totals}))
+                  # Anonymous observations only. Neither a plan nor a mount proves retention eligibility.
+                  summary={}
+                  for bundle,entry in bundles.items():
+                      linked=any(os.path.commonpath([bundle,m]) in (bundle,m) for m in mounts if os.path.isabs(m))
+                      group='mountOverlap' if linked else 'noMountOverlap'
+                      bucket=summary.setdefault(group,{'entries':0,'bytes':0,'details':0,'query':0,'image':0,'plan':0})
+                      bucket['entries']+=1
+                      for key,value in entry.items(): bucket[key]+=value
+                  print(json.dumps({'chinaBundleUsage':summary}))
               except (OSError,ValueError,subprocess.SubprocessError):
                   print('::warning::Incomplete anonymous release usage')
           release_usage('/opt/avtocena/releases')
