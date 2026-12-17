@@ -500,7 +500,12 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
     need(cover,'unverified_gallery_regression_old_cover');
     const nextCover=georgiaOriginalListingCover(next);
     need(nextCover,'unverified_gallery_regression_new_cover');
-    need(nextCover===cover,'unverified_gallery_regression_changed_cover');
+    // The batch can stop on another listing. Distinguish an unvisited
+    // detail from a confirmed refusal or disappearance of this exact ID.
+    need(nextCover===cover,!observed?'unverified_gallery_regression_changed_cover_unattempted':
+     observed.httpStatus===401?'unverified_gallery_regression_changed_cover_401':
+     observed.httpStatus===403?'unverified_gallery_regression_changed_cover_403':
+     observed.httpStatus===404?'unverified_gallery_regression_changed_cover_404':'unverified_gallery_regression_changed_cover_410');
     const saved=await readPosition(previousRow.filename,previousRow.position);row=previousRow.wrapped?saved.observation:saved;
     gallery=parsed(row,previousRow.summary,previousRow.selection);
    }

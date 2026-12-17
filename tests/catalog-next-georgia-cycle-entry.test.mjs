@@ -489,6 +489,11 @@ test('restore rejects cross-owner provider roots even when the diagnostic archiv
 
 test('Georgia presentation failures keep fixed stage codes and discard untrusted details',()=>{
  const safe=production.safeGeorgiaPresentationFailure;
+ for(const status of ['unattempted','401','403','404','410']){
+  const code='georgia_retained_gallery_unverified_gallery_regression_changed_cover_'+status;
+  assert.equal(safe(code),code);
+  assert.equal(safe(code+' private'),'georgia_retained_gallery_failed');
+ }
  for(const code of ['georgia_presentation_capture_source_deadline','georgia_retained_gallery_gallery_missing','georgia_prepared_presentation_capture_result','georgia_presentation_generation_details_integrity']){
   assert.equal(safe(code),code);
  }
