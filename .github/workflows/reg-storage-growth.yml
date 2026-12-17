@@ -146,6 +146,7 @@ jobs:
                           if len(data)!=st.st_size: raise ValueError()
                           return json.loads(data)
                   audit=[]
+                  evidence=[]
                   for base,row in bundles.items():
                       if not (row['details'] or row['query']): continue
                       try:
@@ -163,9 +164,17 @@ jobs:
                               proof=metadata(base,'ROLLED_BACK.json')
                               if row['accepted'] or proof['kind']!='china-host-rollback-v1' or proof['release']!=plan['runtimeSha'] or not all(proof[k]==plan[k] for k in ('nonce','generationId','generationManifestSha256','privateGenerationReceiptSha256','previousAcceptedStateSha256','imageId')) or not all(proof[k] is True for k in ('candidateRemoved','ingressRestored','retainedRunning')): raise ValueError()
                               status='rollbackBound'
+                          mode=plan.get('mode')
+                          if mode not in ('generation-update','code-update'): mode='other'
+                          token=lambda data:hashlib.sha256(data.encode()).hexdigest() if isinstance(data,str) else None
+                          evidence.append({'mode':mode,'status':status,'mounted':linked,
+                              'cut':token(plan['runtimeSha']+plan['nonce']),
+                              'generation':token(plan['generationId']),
+                              'ageHours':int((time.time()-os.lstat(os.path.join(base,'PLAN.json')).st_mtime)/3600)})
                           audit.append((status,linked,tuple(refs),row['details']+row['query']))
                       except (OSError,TypeError,ValueError,KeyError,IndexError):
                           audit.append(('unverified',None,None,0))
+                  print(json.dumps({'chinaPlanAge':evidence}))
                   print(json.dumps({'chinaPlanComparison':[{'status':s,'mounted':m,'sqliteBytes':b,
                       'samePlanPairs':sum(1 for _,_,k,_ in audit if k==key)-1 if key else None,
                       'matchesMountedPlan':any(k==key and active for _,active,k,_ in audit) if key else None}
