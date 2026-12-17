@@ -105,7 +105,12 @@ const captureCodes=new Set([
 // Only local literal diagnostics may cross the publication log boundary.
 const presentationFailures = new Map([
  ['georgia_presentation_capture_', new Set(['source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
- ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover','refusal_count'])],
+ ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover',
+  'unverified_gallery_regression_changed_cover_unattempted',
+  'unverified_gallery_regression_changed_cover_401',
+  'unverified_gallery_regression_changed_cover_403',
+  'unverified_gallery_regression_changed_cover_404',
+  'unverified_gallery_regression_changed_cover_410','refusal_count'])],
  ['georgia_prepared_presentation_', new Set(['prepared_input_changed','source_snapshot','current_fx','gallery_census','capture_result','refusal_result','generation_result','completion_proof','gallery_refusal_result','gallery_result'])],
  ['georgia_presentation_generation_', new Set(['parent_rows','gallery_record','gallery_failure','gallery_census','retained_offer_binding','calculation_mutation','row_cardinality','details_integrity'])],
 ]);
