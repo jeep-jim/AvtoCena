@@ -168,7 +168,7 @@ function preparationCapabilities(overrides) {
  * no GitHub event fields are rewritten here. A daily caller must reconcile its
  * pending state first and can check/renew its market lease via assertAuthority.
  * Capabilities are in-process dependencies, never CLI/env-controlled switches. */
-export async function prepareChinaGeneration({runtimeRoot, plan, invocation, owner, sourceSelection,
+export async function prepareChinaGeneration({runtimeRoot, plan, invocation, owner, sourceSelection, useChangeCheckpoint = false,
   runnerTemp = process.env.RUNNER_TEMP ?? '/tmp', reportPath, capabilities = {},
   assertAuthority = async () => {}, onProgress = () => {}}) {
   const report = freshReport(); let phase = 'invocation';
@@ -244,7 +244,13 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       }
       try {
         if(journalReader)await onProgress({phase:'china_journal_62_verified'});
-        const result=await refreshChinaSource({source,journalReader,
+        let checkpointStorage;
+        if (useChangeCheckpoint && !journalReader && selection.kind === 'accepted-generation') {
+          const {privateChangeSlots} = await import('./china-change-checkpoint.mjs');
+          try { checkpointStorage = privateChangeSlots(); }
+          catch { await onProgress({phase:'china_change_cache_bypassed'}); }
+        }
+        const result=await refreshChinaSource({source,journalReader,checkpointStorage,
           outputDirectory:path.join(scratch,'fresh-source'),client,checkControl,onProgress,now:capabilitiesForRun.now});
         if(journalReader)report.journal62={status:'replayed',pages:journalReader.count(),liveTerminal:true};
         return result;
