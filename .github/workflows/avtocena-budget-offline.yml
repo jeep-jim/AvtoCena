@@ -1,0 +1,36 @@
+name: Offline catalog budget verification
+on:
+  push:
+    branches: ['audit/recovery-profile-20261217']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/catalog-next
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Verify recovery bindings and fail closed without publication authority
+        run: |
+          node --input-type=module <<'NODE'
+          import * as current from './scripts/catalog-next/japan-first-results-scope.mjs';
+          import * as next from './scripts/catalog-next/catalog-recovery-scope.mjs';
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const plan=JSON.parse(fs.readFileSync('scripts/catalog-next/recovery/candidate.json'));
+          assert.ok(current.isJapanNationalProfile(next.JAPAN_NATIONAL_RETAINED_SERVING_PLAN),'installed profile');
+          assert.ok(next.japanNationalBindingReady(),'scope');
+          assert.ok(next.isJapanNationalProfile(plan),'plan');
+          assert.ok(next.japanNationalKnowledgeWitnessPassed(next.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,plan),'fixture evidence');
+          assert.equal(next.japanNationalReleaseBindingReady(),false);
+          assert.equal(next.isJapanNationalProfile({...plan,runtimeFiles:plan.runtimeFiles.slice(1)}),false);
+          assert.equal(next.isJapanNationalProfile({...plan,runtimeTree:'0'.repeat(40)}),false);
+          assert.equal(next.japanNationalKnowledgeWitnessPassed({...next.JAPAN_NATIONAL_KNOWLEDGE_WITNESS,cases:397},plan),false);
+          NODE
