@@ -230,12 +230,12 @@ export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:A
 
 /** Continue only an unfinished first screen. Never derive a position from COUNT. */
 export function needsJapanFirstCards(japan:boolean,first:number,total:number|null,rows:number,
- batches:ReadonlyArray<{page:number;cursor?:string;nextCursor?:string|null;hasMore?:boolean;cleanScan?:boolean;incomplete?:boolean}>,history=batches,priced=false){
+ batches:ReadonlyArray<{page:number;cursor?:string;nextCursor?:string|null;hasMore?:boolean;cleanScan?:boolean}>,history=batches,priced=false){
  const last=batches.at(-1);
  // Budget matching runs after pricing. Allow at most two additional clean
  // continuations for a sparse first screen, never a background full scan.
  const sparse=priced&&first===1&&rows>0&&rows<4&&batches.length<=2;
  return japan&&first>=1&&(total===null||total>rows)&&(rows===0||sparse)&&batches.length<=8
   &&last?.page===first+batches.length-1&&last.hasMore===true&&!!last.nextCursor
-  &&batches.every(b=>b.cleanScan===true&&!b.incomplete)&&history.every(b=>b.cursor!==last.nextCursor);
+  &&batches.every(b=>b.cleanScan===true)&&history.every(b=>b.cursor!==last.nextCursor);
 }
