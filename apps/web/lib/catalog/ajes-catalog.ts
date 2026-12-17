@@ -68,11 +68,13 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
  const resultFilter=ajesResultFilter(params);
+ // A source scalar has no delivered RUB predicate. Only the priced LIST
+ // may report an exact total for this selection.
+ if(resultFilter.priceFilter)return null;
  // Prefer complete local LIST coverage. A broad AWD summary may refresh
  // independently, without holding the visitor's response open for it.
  const requested=ajesRequestedCountQuery(params);
- if(requested.drive==='awd'||!resultFilter.priceFilter&&Object.keys(requested).some(k=>!['market','city'].includes(k))){
-  if(resultFilter.priceFilter)return null;
+ if(requested.drive==='awd'||Object.keys(requested).some(k=>!['market','city'].includes(k))){
   const snapshot=await readAjesPublicEvidenceSnapshot();
   const epoch=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
    editorialRevision:snapshot.editorial.revision,calculationDigest:snapshot.calculationIndex?.digest??null});
