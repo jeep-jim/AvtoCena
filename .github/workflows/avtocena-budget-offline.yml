@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a96d23dfd71f2a58dec2463eec8bd4cfc1aed1c2
+          ref: 7e6451498f10d66e9cb763adb54ec135635defb4
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -40,3 +40,6 @@ jobs:
           }
           console.log('Honda price boundaries, scan continuation and title checks passed');
           NODE
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/japan-count-list-recovery.test.ts tests/japan-count-mounted-recovery.test.ts tests/japan-awd-durable.test.ts tests/ajes-count-progressive.test.ts tests/ajes-japan-only.test.ts tests/japan-source-power.test.ts tests/ajes-catalog-failure-diagnostic.test.ts tests/japan-drive-visible-pricing.test.ts tests/japan-awd-renewal.test.ts tests/ajes-count-unavailable.test.ts tests/japan-count-lifecycle.test.ts tests/ajes-catalog-progressive.test.ts tests/japan-awd-filtered.test.ts tests/japan-sanctions-visible-pricing.test.ts tests/uae-local-reader.test.ts tests/japan-awd-dictionary-transport.test.ts tests/japan-awd-observation.test.ts tests/japan-awd-tail.test.ts tests/catalog-next-pricing-worker.test.mjs tests/catalog-saved-preview-ui.test.ts tests/catalog-saved-previews.test.ts tests/management-hybrid-knowledge.test.ts tests/management-knowledge.test.ts tests/management-prepared-context.test.ts tests/management-prepared-route.test.ts tests/management-preview-record-reuse.test.ts tests/management-preview-route.test.ts tests/management-revision-sync.test.ts tests/management-save-route.test.ts tests/management-saved-revision.test.ts tests/prepared-saved-calculation.test.ts tests/japan-drive-local-count.test.ts tests/japan-drive-shared-chassis.test.ts tests/encyclopedia-shared-chassis-startup.test.ts tests/ajes-source-count.test.ts tests/ajes-catalog-count-continuation.test.ts tests/japan-chassis-route-integration.test.ts
+      - if: success() || failure()
+        run: node node_modules/typescript/bin/tsc --noEmit --incremental false -p apps/web/tsconfig.json --pretty false
