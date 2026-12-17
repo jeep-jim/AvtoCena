@@ -253,6 +253,11 @@ export async function collectRetiredChinaGeneration({previousAccepted, acceptedP
   collectionPolicy, deadlineAt}) {
   need([readState, assertAuthority, now, onProgress].every(value => typeof value === 'function'), 'capabilities');
   const bounded = collectionMode(collectionPolicy), admit = readAdmission(bounded, deadlineAt, now);
+  // Leave time for the 30s transport timeout and the subsequent absence reads.
+  // Stop before invoking a destructive capability, outside the uncertainty handler.
+  const admitDelete = () => {
+    if (bounded) need(Date.parse(deadlineAt) - Date.parse(now()) > 45000, 'deadline');
+  };
   const reference = previousReference(previousAccepted);
   const report = {version: 1, kind: 'china-generation-gc-v1', market: 'china', completed: false, status: 'starting',
     deletedObjects: 0, deletedBytes: 0, alreadyAbsentObjects: 0, tombstonesWritten: 0,
@@ -347,6 +352,7 @@ export async function collectRetiredChinaGeneration({previousAccepted, acceptedP
       else {
         need(before.etag === object.etag && before.size === object.size, 'object_changed');
         await fence();
+        admitDelete();
         let result;
         try {
           result = typeof storage.deleteIfMatch === 'function'
@@ -391,6 +397,7 @@ export async function collectRetiredChinaGeneration({previousAccepted, acceptedP
         report.alreadyAbsentObjects += batch.length - present.length; checked();
         if (present.length) {
           await fence();
+          admitDelete();
           try {
             // The native capability rechecks every exact part and then invokes
             // this same live/seal/completion fence immediately before one POST.
