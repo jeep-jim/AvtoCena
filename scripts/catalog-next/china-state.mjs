@@ -512,8 +512,14 @@ function transportCause(error, signal) {
  * up to three attempts, so two stalled connections leave one recovery chance.
  * Fresh ownership/expiry checks and every PUT stay intact.
  * A lost PUT reply remains the state machine's exact-readback responsibility. */
-export function createChinaStateStorage({environment = process.env, fetcher = fetch,
-  retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
+export function createChinaPreparationStorage(options) {
+  return openChinaStorage(options, true);
+}
+export function createChinaStateStorage(options) {
+  return openChinaStorage(options, false);
+}
+function openChinaStorage({environment = process.env, fetcher = fetch,
+  retryTransientReads = false, clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}, preparationOnly) {
   need(typeof fetcher === 'function' && typeof retryTransientReads === 'boolean'
     && typeof clock === 'function' && typeof pause === 'function', 'storage_capability');
   for (const [key, value] of Object.entries({YC_OBJECT_STORAGE_ENDPOINT: 'https://s3.regru.cloud',
@@ -526,7 +532,10 @@ export function createChinaStateStorage({environment = process.env, fetcher = fe
   let privacy;
   const request = async (method, name, query = {}, body, headers = {}) => {
     need(name === null || Object.hasOwn(CHINA_STATE_KEYS, name), 'key');
-    const target = '/avtocena-staging-8120751' + (name === null ? '' : '/migration-staging/full-20261011/' + CHINA_STATE_KEYS[name]);
+    need(!preparationOnly || method === 'GET' || name === 'lease', 'preparation_read_only');
+    const key = preparationOnly && name === 'lease'
+      ? 'catalog/market-rebuild/v1/china/preparation-lease.json' : CHINA_STATE_KEYS[name];
+    const target = '/avtocena-staging-8120751' + (name === null ? '' : '/migration-staging/full-20261011/' + key);
     const part = Object.hasOwn(query, 'acl') ? 'acl' : Object.hasOwn(query, 'policy') ? 'policy' : 'document';
     const maxAttempts = method === 'GET' && retryTransientReads ? STATE_READ_ATTEMPTS : 1;
     const attemptTimeoutMs = maxAttempts === STATE_READ_ATTEMPTS ? STATE_READ_TIMEOUT_MS : REQUEST_TIMEOUT_MS;

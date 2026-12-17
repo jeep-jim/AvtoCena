@@ -93,7 +93,7 @@ function preparedReference(prepared, owner, previous, plan) {
  * No receipt implementation is supplied or fabricated here. */
 export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, runnerTemp, prepareReportPath,
   trigger = 'schedule', onlyIfDue = false, nonce = randomBytes(16).toString('hex'), storage,
-  prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
+  preparationOnly = false, handoff, prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
   now = () => new Date().toISOString(), scheduleHeartbeat = defaultHeartbeat,
   leaseMs = 15 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
   need(invocation?.version === 1 && REVISION.test(invocation.sourceSha ?? '') && owner?.revision === invocation.sourceSha, 'invocation');
@@ -106,6 +106,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     && (retirePreviousHost === undefined || typeof retirePreviousHost === 'function')
     && (retireTerminalAppImage === undefined || typeof retireTerminalAppImage === 'function'), 'retention_capability');
   need(Number.isSafeInteger(leaseMs) && Number.isSafeInteger(heartbeatMs) && heartbeatMs > 0 && leaseMs > heartbeatMs * 2, 'lease_timing');
+  need(typeof preparationOnly === 'boolean' && (!preparationOnly || storage), 'preparation_scope');
   storage ??= createChinaStateStorage();
   need(typeof storage.assertPrivateBucket === 'function' && (await storage.assertPrivateBucket())?.verified === true, 'privacy');
   const state = createChinaState({storage, now});
@@ -314,6 +315,27 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       }).finally(() => { heartbeatPending = false; });
     }, heartbeatMs);
     need(typeof stopHeartbeat === 'function', 'heartbeat');
+    if (preparationOnly) {
+      // Separate lease. The worker may never reconcile, retire, reserve, stage or activate.
+      expected = await readPair();
+      const status = inspectChinaPublicationState(expected).status;
+      if (status !== 'resolved') return complete('needs_reconciliation',false,null);
+      const base = expected.accepted.value.current;
+      validateChinaGenerationReference(base,{requireAccepted:true});
+      need(chinaPreparationReferenceCompatible(base,plan),'pricing_runtime_changed');
+      if ((trigger === 'schedule' || onlyIfDue) && !chinaDailyIsDue(base,at())) return complete('not_due',false);
+      await assertAuthority();
+      const prepared = await prepare({runtimeRoot,plan,invocation,owner,runnerTemp,reportPath:prepareReportPath,
+        useChangeCheckpoint:prepare === prepareChinaGeneration,
+        sourceSelection:{kind:'accepted-generation',generation:base},assertAuthority,onProgress});
+      const candidate = preparedReference(prepared,owner,base,plan);
+      await assertAuthority();
+      report.sourcePrepared = true;
+      report.preparedGenerationId = candidate.generationId;
+      report.parentAccepted = expected.accepted.sha256;
+      report.parentIntent = expected.intent.sha256;
+      return complete('prepared',false);
+    }
     const recovered = await reconcile();
     need(recovered.kind !== 'unresolved', 'pending_host_outcome');
     const current = expected.accepted.value?.current;
@@ -335,16 +357,21 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
         && expected.intent.value?.status === 'committed') await retainAccepted(expected, 'not_due');
       return complete('not_due', false);
     }
+    if (handoff) {
+      need(handoff.status === 'prepared' && handoff.parentAccepted === expected.accepted.sha256
+        && handoff.parentIntent === expected.intent.sha256, 'prepared_parent_changed');
+      preparedReference(handoff.prepared,owner,current,plan);
+    }
     await preservePreviousHost();
     await cleanupTerminalAppImage(true);
     await assertAuthority();
     await onProgress({phase: 'daily_prepare', market: 'china', published: false});
-    const saved = (onlyIfDue || trigger === 'schedule') ? china68ForWindow(current, plan, at()) : null;
+    const saved = !handoff && (onlyIfDue || trigger === 'schedule') ? china68ForWindow(current, plan, at()) : null;
     if (saved) {
       report.resumedPreparationRun = saved.privateGeneration.owner.runId;
       await onProgress({phase: 'resume_verified_china_68', market: 'china', published: false});
     }
-    const prepared = saved ?? await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
+    const prepared = handoff?.prepared ?? saved ?? await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
       useChangeCheckpoint: prepare === prepareChinaGeneration, sourceSelection: {kind: 'accepted-generation', generation: current}, assertAuthority, onProgress});
     const candidate = preparedReference(prepared, saved?.privateGeneration.owner ?? owner, current, plan);
     report.sourcePrepared = true; report.preparedGenerationId = candidate.generationId;
@@ -380,7 +407,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
   } catch (error) {
     originalFailure = safeCode(error);
     try { await closeStage(); } catch { /* A missing outcome is reconciled, never guessed. */ }
-    if (lease && !authorityFailure) {
+    if (!preparationOnly && lease && !authorityFailure) {
       try {
         const result = await reconcile();
         if (result.kind === 'accepted' || result.kind === 'stable' && report.preparedGenerationId
