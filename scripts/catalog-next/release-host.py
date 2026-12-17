@@ -14850,13 +14850,16 @@ class Host:
                                 {self.candidate, self.retained['Id']}, self.verify_candidate)
 
     def cleanup_failed_code_files(self):
-        """Remove only this never-accepted code attempt's verified local copies.
+        """Remove only this never-accepted attempt's verified local copies.
 
         The caller still owns the runtime lock and has restored the retained
         application. Historical proofs, manifests, images in Docker and every
         current/rollback deployment are preserved. This is not a general GC.
         """
-        need(code_update(self.plan) and not self.accepted and not self.switched and self.candidate is None
+        data_attempt = generation_update(self.plan)
+        if data_attempt:
+            need(self.uploaded == expected_files(self.plan), 'generation_cleanup_incomplete')
+        need(accepted_update(self.plan) and not self.accepted and not self.switched and self.candidate is None
              and self.lock is not None and self.retained is not None, 'code_cleanup_phase')
         plan, plan_raw = diagnosis_json(self.directory / 'PLAN.json')
         need(plan == self.plan, 'code_cleanup_plan')
@@ -14943,11 +14946,12 @@ class Host:
             finally:
                 os.close(descriptor)
         fence()
-        result = {'version': 1, 'kind': 'china-failed-code-bulk-cleanup-v1', 'runtimeSha': plan['runtimeSha'],
+        kind = 'china-failed-generation-bulk-cleanup-v1' if data_attempt else 'china-failed-code-bulk-cleanup-v1'
+        result = {'version': 1, 'kind': kind, 'runtimeSha': plan['runtimeSha'],
                   'nonce': plan['nonce'], 'planSha256': sha(plan_raw), 'rollbackSha256': sha(rollback_raw),
                   'filesDeleted': deleted, 'logicalBytesDeleted': freed, 'completed': True,
                   'imagesDeleted': 0, 'directoriesDeleted': 0, 'protectedDeploymentsPreserved': True}
-        receipt = self.directory / 'FAILED_CODE_CLEANUP.json'
+        receipt = self.directory / ('FAILED_GENERATION_CLEANUP.json' if data_attempt else 'FAILED_CODE_CLEANUP.json')
         if not receipt.exists():
             new_file(receipt, json_bytes(result))
             receipt_directory = os.open(self.directory, os.O_RDONLY | os.O_DIRECTORY)
@@ -14961,7 +14965,10 @@ class Host:
                  ('version', 'kind', 'runtimeSha', 'nonce', 'planSha256', 'rollbackSha256', 'completed',
                   'imagesDeleted', 'directoriesDeleted', 'protectedDeploymentsPreserved')), 'code_cleanup_receipt_changed')
             result = saved
-        self.code_failed_cleanup = result
+        if data_attempt:
+            self.generation_failed_cleanup = result
+        else:
+            self.code_failed_cleanup = result
         return result
 
     def cleanup(self):
@@ -15005,7 +15012,7 @@ class Host:
                      'ingressRestored': True, 'candidateRemoved': True}
             if not (self.directory / 'ROLLED_BACK.json').exists():
                 new_file(self.directory / 'ROLLED_BACK.json', json_bytes(proof))
-            if code_update(self.plan):
+            if code_update(self.plan) or (generation_update(self.plan) and self.uploaded == expected_files(self.plan)):
                 self.cleanup_failed_code_files()
 
 
