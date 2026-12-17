@@ -511,3 +511,18 @@ test('only the failed December 13 snapshot returns to ordinary provider capture'
  assert.equal(eligibleGeorgiaReplay(failed),null);
  assert.equal(eligibleGeorgiaReplay(other),other);
 });
+
+test('transport loss retains observed counters without counting a partial report twice',async t=>{
+ const f=await georgiaEntryFixture(t,{ageHours:49});await f.seed();
+ const before=(await f.state.read('accepted')).sha256;
+ f.hooks.capture=async({onProgress})=>{
+  await onProgress({phase:'georgia_source_verification',executionMode:'reg-host-worker-v1',
+   sourceRequests:1190,cycleLeaseChecks:3575,providerSessions:1});
+  throw Object.assign(Error('georgia_host_source_ssh_input'),{report:{sourceRequests:1190,sshSessions:1}});
+ };
+ const report=await run(f);
+ assert.equal(report.completed,false);assert.equal(report.sourceRequests,1190);
+ assert.equal(report.sourceLeaseChecks,3575);assert.equal(report.sourceSshSessions,1);
+ assert.equal(report.sourceProviderSessions,1);assert.equal(report.published,false);
+ assert.equal((await f.state.read('accepted')).sha256,before);
+});
