@@ -20,13 +20,35 @@ jobs:
           path: control
           persist-credentials: false
           sparse-checkout: scripts/catalog-next/recovery
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 64c6338e0db23c8999096bceefbf113c0136fe15
+          path: pricing
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: edb501342690da06cbb84ac5ece82b08ab6f39ea
+          path: control
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.22.3
-      - run: npm ci --no-audit --no-fund
-        working-directory: runtime
-      - name: Build exact catalog runtime without production credentials
-        working-directory: runtime
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
-        run: npm run build
+      - name: Compare protected entries and pricing lineage
+        run: |
+          export GIT_ALTERNATE_OBJECT_DIRECTORIES="$PWD/pricing/.git/objects"
+          node --input-type=module <<'NODE'
+          import {JAPAN_NATIONAL_PRICING_ORIGINALS as originals} from './control/scripts/catalog-next/japan-lifecycle-scope.mjs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const git=(...args)=>execFileSync('git',args,{cwd:'runtime',maxBuffer:256*1024*1024});
+          const protectedEntries={"data":"040000 tree e6978ab0091db9feaba07001059bb6ca7f708d04\tdata\u0000","packages/engine":"040000 tree 3490486d73a298014d8ecfcddc34fa303aea0607\tpackages/engine\u0000","packages/config":"040000 tree 1b286383d1f201c1f36acb51aad70aae13c889c5\tpackages/config\u0000","apps/web/lib/encyclopedia/japan-chassis-drive":"040000 tree 8b92b82f1c79cf574402567896c36487aedb3eda\tapps/web/lib/encyclopedia/japan-chassis-drive\u0000","apps/web/lib/encyclopedia/astra-power30.ts":"100644 blob 748910d782906d8c97fdbd1be9384ad5bd259fb3\tapps/web/lib/encyclopedia/astra-power30.ts\u0000","apps/web/lib/encyclopedia/astra-power30-evidence.ts":"100644 blob 6b74377c951d4b23bc8129054633285a88558e2e\tapps/web/lib/encyclopedia/astra-power30-evidence.ts\u0000","apps/web/lib/encyclopedia/japan-fuel-reference.ts":"100644 blob 5a8c0158751f0dff27f0cf1c92724676f91ad5ec\tapps/web/lib/encyclopedia/japan-fuel-reference.ts\u0000"};
+          for(const [path,expected] of Object.entries(protectedEntries))for(const rev of ['HEAD^','HEAD'])assert.equal(git('ls-tree','-z',rev,'--',path).toString(),expected);
+          for(const path of Object.keys(originals))assert.ok(git('show','HEAD^:'+path).equals(git('show','HEAD:'+path)),path);
+          console.log('PROTECTED_OK',Object.keys(protectedEntries).length,Object.keys(originals).length);
+          const base='64c6338e0db23c8999096bceefbf113c0136fe15';
+          assert.equal(git('rev-parse',base+'^{tree}').toString().trim(),'d2fc1f171316bfb0dc76f09e90409d4d7336f6b3');
+          const diff=ref=>createHash('sha256').update(git('diff','--binary','--full-index','--no-ext-diff','--no-renames',base,ref)).digest('hex');
+          assert.equal(diff('HEAD^'),'b4ecfd3bef10c583843cf09c5626c487dbd9a765bf6f04ea601e178608514aa6');
+          console.log('PRICING_DIFF',diff('HEAD'));
+          NODE
