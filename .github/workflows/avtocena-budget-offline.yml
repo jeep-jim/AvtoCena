@@ -11,8 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 7e6451498f10d66e9cb763adb54ec135635defb4
+          ref: 235c875321ab170b654853073639b19bd4c1d6bc
+          fetch-depth: 2
           persist-credentials: false
+      - name: Verify installed parent, exact six-file scope and hashes
+        run: |
+          test "$(git rev-parse HEAD^)" = "9c045ef7a64c26c87da07f2534c66087c259b57d"
+          node <<'NODE'
+          const git=(...args)=>require('node:child_process').execFileSync('git',args,{maxBuffer:10000000});
+          const hash=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+          const paths=git('diff','--name-only','--no-renames','HEAD^','HEAD').toString().trim().split('\n').sort();
+          require('node:assert/strict').deepEqual(paths,["apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/presentation.ts"]);
+          const rows=paths.map(path=>({path,beforeMode:git('ls-tree','HEAD^','--',path).toString().slice(0,6),beforeSha256:hash(git('show','HEAD^:'+path)),afterMode:git('ls-tree','HEAD','--',path).toString().slice(0,6),afterSha256:hash(git('show','HEAD:'+path))}));
+          console.log('CATALOG_SCOPE='+JSON.stringify({runtimeSha:git('rev-parse','HEAD').toString().trim(),runtimeTree:git('rev-parse','HEAD^{tree}').toString().trim(),runtimeDiffSha256:hash(git('diff','--binary','--full-index','--no-ext-diff','--no-renames','HEAD^','HEAD')),files:rows}));
+          NODE
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.22.3
