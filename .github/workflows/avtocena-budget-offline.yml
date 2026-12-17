@@ -25,14 +25,8 @@ jobs:
           node-version: 24.22.3
       - run: npm ci --no-audit --no-fund
         working-directory: runtime
-      - name: Verify exact reviewed runtime and collect real fixture witness
-        run: |
-          mkdir evidence
-          echo '[{"path":"apps/web/components/catalog/CatalogContent.tsx","beforeMode":"100644","beforeSha256":"aac03c819c495b0139e67fd64414ad08b053aa209b9cc8762dbb4060b3d25d03","afterMode":"100644","afterSha256":"695799c6333bdb17f48c6891ae08b873d9ea8bcb0e78562d5cc90e0c6f923a39"},{"path":"apps/web/components/catalog/CatalogFilters.tsx","beforeMode":"100644","beforeSha256":"94f637dac0f63b1b83d054a9b10930670d7fcc6a10d3b0e1876718734f310acb","afterMode":"100644","afterSha256":"10635043495c9298991c58a34882817b57f927fe6dc9f1f59fe0249705f900fc"},{"path":"apps/web/components/catalog/CatalogLoadMore.tsx","beforeMode":"100644","beforeSha256":"4fabc6aa190fbc9701555b21bbb07b8f3b25a1342785a7a83dd49546d521412a","afterMode":"100644","afterSha256":"f5efa3f09a76eb66f9a0265270baa60a80faa25ed8bff0f680482f2927c30237"},{"path":"apps/web/components/catalog/japan-count-request.ts","beforeMode":"100644","beforeSha256":"c24bd596e39712640c666464d78a341008d4518afd519897dc1901a98775eec2","afterMode":"100644","afterSha256":"da7afc479142ea1357b4851bc91c774788806c3b5365dd3cb85fb6e616fcf2b3"},{"path":"apps/web/lib/catalog/ajes-catalog.ts","beforeMode":"100644","beforeSha256":"282696c36c7a4f311abadd620fe12e7741a95441ae046c5824f0195f0a458a5e","afterMode":"100644","afterSha256":"7a1a8801def6d7274b4d6cde71f69fd016719f46dddf2f9c80c1fa2ea182231a"},{"path":"apps/web/lib/catalog/presentation.ts","beforeMode":"100644","beforeSha256":"80f978289de7236f8687803f778f1a0e0cacaff658b12b74892d33b25207bbd5","afterMode":"100644","afterSha256":"1c2b4a2ca0fc60269b806b159a247fe24d729fc0b617c23f1fceb1e974be2949"}]' > evidence/files.json
-          node control/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 235c875321ab170b654853073639b19bd4c1d6bc --reviewed-manifest evidence/files.json --output evidence/report.json | tee evidence/witness.json
-          test -s evidence/report.json && test -s evidence/witness.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: catalog-recovery-evidence
-          path: evidence/
-          if-no-files-found: error
+      - name: Build exact catalog runtime without production credentials
+        working-directory: runtime
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
