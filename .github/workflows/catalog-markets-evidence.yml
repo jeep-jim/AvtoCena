@@ -113,7 +113,9 @@ jobs:
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/tracing" --no-package-lock --ignore-scripts @opentelemetry/api@1.9.1
-          export NODE_PATH="$RUNNER_TEMP/tracing/node_modules"
+          mkdir -p node_modules/@opentelemetry
+          ln -s "$RUNNER_TEMP/tracing/node_modules/@opentelemetry/api" node_modules/@opentelemetry/api
+          node -e "require.resolve('@opentelemetry/api')"
           for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count; do
             node --import tsx "tests/browser/$test.mjs"
           done
