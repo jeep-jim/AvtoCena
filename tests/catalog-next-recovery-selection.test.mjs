@@ -15,7 +15,14 @@ test('catalog candidate is isolated from the current and historical serving plan
   assert(prior.isJapanNationalProfile(recovery.JAPAN_NATIONAL_RETAINED_SERVING_PLAN));
   assert(!prior.isJapanNationalProfile(plan));
   assert(!recovery.isJapanNationalProfile(recovery.JAPAN_NATIONAL_RETAINED_SERVING_PLAN));
-  assert(!recovery.japanNationalReleaseBindingReady());
+  assert(recovery.japanNationalReleaseBindingReady());
+  const receipt={release:plan.runtimeSha, transition:'code-update',codeScope:plan.codeScope,
+    acceptancePolicy:plan.acceptancePolicy, retainedRuntimeSha:plan.retainedRuntime,
+    retainedImageId:recovery.JAPAN_NATIONAL_RETAINED_IMAGE};
+  assert(recovery.japanNationalReceipt(receipt));
+  for(const patch of [{release:plan.retainedRuntime},{retainedRuntimeSha:plan.runtimeSha},
+    {retainedImageId:'sha256:'+'0'.repeat(64)},{countAcceptance:'partial'},{transition:'data-update'}])
+    assert(!recovery.japanNationalReceipt({...receipt,...patch}));
 });
 test('catalog candidate rejects substituted source, timings, files and replay counts',()=>{
   assert(recovery.japanNationalBindingReady());
