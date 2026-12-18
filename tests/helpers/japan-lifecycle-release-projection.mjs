@@ -105,7 +105,40 @@ export function projectJapanLifecycleWorkflow(value){
 
 // Apply the exact reviewed first-results registration in reverse before
 // checking the existing lifecycle, SSH and workflow byte contracts.
+const recoveryWorkflow = [
+  ["            if [[ \"$PAGINATION_SHA\" == '67722031d6ca953d2b5c214172a3bafa2304e88f' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi\n",""],
+  [
+    "          import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';\n",
+    ""
+  ],
+  [
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (recoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n"
+  ],
+  [
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (recoveryNational.isJapanNationalProfile(plan) ? 'recovery/japan-lifecycle-runtime-evidence.mjs' : firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n"
+  ],
+  [
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (recoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n"
+  ],
+  [
+    "            recovery/japan-lifecycle-runtime-evidence.mjs|first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n",
+    "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
+  ],
+  [
+    "          if [[ \"$PAGINATION_SHA\" == '67722031d6ca953d2b5c214172a3bafa2304e88f' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
+    "          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n"
+  ]
+];
 function priorResults(value, changes) {
+ if(value.includes("import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';")){
+  for(const [after,before] of recoveryWorkflow){
+   assert.equal(value.split(after).length,2,'Catalog recovery must match its exact reviewed bytes');
+   value=value.replace(after,()=>before);
+  }
+ }
  let source=String(value);
  if(!source.includes('japan-first-results-')&&!source.includes('japanLifecycleFor')&&!source.includes('firstResults.'))return source;
  for(const [after,before] of changes){

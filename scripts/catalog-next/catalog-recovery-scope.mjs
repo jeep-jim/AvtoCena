@@ -1,6 +1,6 @@
 // Additive lifecycle successor. Accepted 9c045ef and all older profiles retain their exact source contracts.
 import {createHash} from 'node:crypto';
-export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-recovery-v1';
+export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-japan-stability-v1';
 export const JAPAN_SUCCESSOR_TIMING_POLICY='japan-functional-observed-timing-v1';
 import * as initial from './japan-first-results-scope.mjs';
 import * as lifecycle from './japan-lifecycle-scope.mjs';

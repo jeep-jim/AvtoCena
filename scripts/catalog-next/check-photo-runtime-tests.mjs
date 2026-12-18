@@ -346,6 +346,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
         ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)?japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(plan.runtimeSha === '67722031d6ca953d2b5c214172a3bafa2304e88f'?[...japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_CODE_PATHS,...japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS]:[]),
         ...(plan.runtimeSha === '9c045ef7a64c26c87da07f2534c66087c259b57d'?japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS:[]),
         ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)?successorNational.JAPAN_NATIONAL_CODE_PATHS:[]),
         ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)||isJapanNationalProfile(plan)?JAPAN_NATIONAL_CODE_PATHS:[]),

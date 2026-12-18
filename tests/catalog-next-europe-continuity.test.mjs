@@ -1,3 +1,4 @@
+import * as recoveryNational from '../scripts/catalog-next/catalog-recovery-scope.mjs';
 import * as firstResults from '../scripts/catalog-next/japan-first-results-scope.mjs';
 import * as lifecycleNational from '../scripts/catalog-next/japan-lifecycle-scope.mjs';
 import * as successorNational from '../scripts/catalog-next/japan-national-successor-scope.mjs';
@@ -168,7 +169,7 @@ for(const market of ['korea','uae'])test(market+' checkout verifies the Europe s
   }
   return {stdout:command(options.cwd,mapped)};
  };
- const context={fs,path,execute,firstResults,lifecycleNational,successorNational,
+ const context={fs,path,execute,recoveryNational,firstResults,lifecycleNational,successorNational,
   checkoutManagementPreparation:async options=>{const value=await checkoutManagementPreparation(options);assert.equal(value,null,'historical checkout must not activate a new producer');return value;},systemPath:process.env.PATH,initialNational,isJapanNationalProfile,isCatalogIdentityProfile,isJapanDriveCompleteProfile,isJapanDriveSpeedProfile,isCatalogAwdProfile,isCatalogBrandModelProfile,isCatalogRailProfile,isCatalogRecoveryProfile,isEuropeModelSearchSpeedProfile,isEuropeModelSearchProfile,isJapanDrivePageFillEuropeProfile,isJapanDrivePageFillProfile,isJapanDriveCountProfile,isJapanDriveProfile,isGeorgiaGalleryProfile,isGeorgiaLocalProfile,
   isGreenLocalProfile:()=>false,isEuropeLocalProfile:value=>value===published,
   verifyGeorgiaLocalPricingProjection:async({plan})=>{assert.equal(plan,retained);unchanged();verified.push('retained');},
