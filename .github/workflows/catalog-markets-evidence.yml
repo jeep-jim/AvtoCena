@@ -12,13 +12,15 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: controller
-          sparse-checkout: scripts/catalog-next
+          sparse-checkout: |
+            scripts/catalog-next
+            .github/operations/catalog-next
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: runtime
           ref: 67722031d6ca953d2b5c214172a3bafa2304e88f
-          fetch-depth: 24
+          fetch-depth: 64
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -79,9 +81,18 @@ jobs:
           const git=args=>execFileSync('git',args,{cwd:'runtime',maxBuffer:128*1024*1024})
           await n.verifyJapanNationalProtectedPricingBytes({git,plan})
           await n.verifyJapanNationalPreservedData({git,plan})
+          const {japanLifecycleFor}=await import('./controller/scripts/catalog-next/japan-first-results-select.mjs')
+          assert.equal(japanLifecycleFor(plan.runtimeSha),n)
+          assert.equal(japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_RUNTIME,plan.retainedRuntime)
+          assert(japanLifecycleFor(plan.retainedRuntime).japanNationalReleaseBindingReady())
+          const {verifyServingCompatibility,servingPricingCompatibilityPassed}=await import('./controller/scripts/catalog-next/serving-compatibility.mjs')
+          const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
+          const verification=await verifyServingCompatibility({runtimeRoot:'runtime',servingPlan:plan,pricingPlan})
+          assert(servingPricingCompatibilityPassed(verification,plan))
+          assert(!servingPricingCompatibilityPassed({...verification,pricingToServingDiffSha256:'0'.repeat(64)},plan))
           const source=await n.verifyJapanNationalReviewedSource({git,plan})
           assert(n.japanNationalSourceProofPassed(source,plan))
-          const projection=await n.verifyJapanNationalPricingProjection({git,plan})
+          const projection=verification.europeLocalPricingProjection
           assert(projection.formulasUnchanged && projection.engineConfigBytesPreserved)
           fs.writeFileSync('proof/lineage.json',JSON.stringify({source,projection}))
           NODE
