@@ -437,6 +437,39 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
 }
 
+// Scheduling hint only. Read the accepted listing snapshot, never old photo
+// bodies. The existing gallery verifier alone authorizes photo inheritance.
+export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority}){
+ const reference=model.validateReference(previous.reference);
+ const root=parserGenerationRoot('georgia',reference.owner);
+ const guard=async()=>need(await assertAuthority()!==false,'authority');
+ const storage=createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage:{
+  market:'georgia',assertPrivateBucket:async()=>{await guard();return previous.storage.assertPrivateBucket();},
+  read:async(key,options)=>{
+   need(key===root+'/complete.json'||key.startsWith(root+'/files/NORMALIZED.json/'),'read_scope');
+   await guard();return previous.storage.read(key,options);
+  }}});
+ await guard();
+ const restored=await restorePrivateParserGeneration({market:'georgia',storage,owner:reference.owner,
+  expectedReceiptSha256:reference.receiptSha256,outputDirectory:directory,names:['NORMALIZED.json']});
+ const pin=restored.receipt.files.find(file=>file.name==='NORMALIZED.json');
+ need(pin&&restored.receipt.binding.generationManifestSha256===reference.manifestSha256,'manifest_binding');
+ const saved=await checkedJson(restored.paths[pin.name],pin);
+ need(saved.kind==='georgia-normalized-source-v1'&&saved.market==='georgia'
+  &&saved.sourceCollectionSha===reference.sourceReceiptSha256&&saved.snapshot.updatedAt===reference.sourceObservedAt
+  &&digest(saved.snapshot)===saved.sourceSnapshotSha256,'normalized_binding');
+ const prior=new Map(saved.snapshot.items.filter(row=>row.sourceId===AUTO).map(row=>[row.id,row]));
+ const urgent=[],ordinary=[];
+ for(const row of snapshot.items){
+  const old=prior.get(row.id);
+  const changed=row.sourceId===AUTO&&old&&old.sourceOfferId===row.sourceOfferId
+   &&georgiaOriginalListingCover(old)!==georgiaOriginalListingCover(row);
+  (changed?urgent:ordinary).push(row);
+ }
+ await guard();
+ return [...urgent,...ordinary];
+}
+
 /** A current 200 response with incomplete markup, or 404/410, cannot erase an
  * accepted gallery. Stream verified records to the builder, then reject a
  * regression before it writes its output. The accepted catalog stays current;

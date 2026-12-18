@@ -477,3 +477,39 @@ test('a complete current gallery in a refused batch may verify a changed listing
   assert.equal(proof.records[0].listingCoverUrl,cover);assert.equal(proof.records[0].observedAt,'2026-12-08T11:40:00.000Z');
   assert.equal(detail(result.generation,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18);
 });
+
+test('changed cover beyond the first batch gets fresh proof before unrelated denial, never stale photos',async t=>{
+  const prior=await acceptedGallery(t);
+  for(const refused of [false,true]){
+    const f=await fixture(t,{owner:{...owner,runId:refused?'95':'94'},objects:prior.f.objects,
+      inputOptions:{count:5,rawId:'900406',rawUrl:sourceUrl.replace('900410','900406'),cover:medium.replace('1749760374','1749760375')},
+      galleryStatus:row=>!refused&&row.sourceOfferId===sourceOfferId?200:403,now:'2026-12-08T11:40:00.000Z'});
+    const run=completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{...prior.previousGeneration,prioritizeChangedCovers:true}});
+    if(refused)await assert.rejects(run,/changed_cover_403/);
+    else{
+      const result=await run;
+      const proof=result.generation.presentation.retainedGalleries;
+      assert.equal(proof.retainedRows,0);
+      assert.equal(proof.currentCaptureRows,1);
+      assert.equal(proof.records[0].sourceOfferId,sourceOfferId);
+      assert.equal(proof.records[0].mode,'current_capture');
+    }
+    const urls=f.requests.map(r=>r.url).filter(url=>url!==f.historical.requestUrl);
+    assert.equal(urls.length,4);
+    assert.ok(urls.includes(sourceUrl));
+  }
+});
+
+test('scheduled cover priority reads only listing metadata on a complete refresh',async t=>{
+  const prior=await acceptedGallery(t),keys=[];
+  const f=await fixture(t,{owner:{...owner,runId:'96'},objects:prior.f.objects,
+    inputOptions:{count:5},now:'2026-12-08T11:40:00.000Z'});
+  const previous=prior.previousGeneration;
+  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{...previous,
+    prioritizeChangedCovers:true,storage:{...previous.storage,read:async(key,...args)=>{
+      keys.push(key);return previous.storage.read(key,...args);
+    }}}});
+  assert.equal(result.galleryRequests,5);
+  assert.ok(keys.some(key=>key.includes('/files/NORMALIZED.json/')));
+  assert.ok(keys.every(key=>key.endsWith('/complete.json')||key.includes('/files/NORMALIZED.json/')));
+});

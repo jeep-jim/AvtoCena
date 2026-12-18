@@ -3,11 +3,11 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal}
+import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
-import {retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
+import {prioritizeGeorgiaCovers,retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -76,8 +76,11 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   await check();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   await fs.mkdir(captureDirectory,{mode:0o700});
   try{
+    const offers=previousGeneration?.prioritizeChangedCovers===true&&targets.length>GEORGIA_GALLERY_CONCURRENCY
+      ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,
+        directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
-    try{captured=await capture({offers:snapshot.items,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+    try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
       refusal=georgiaSavedGalleryAccessRefusal(error);if(!refusal)throw error;
