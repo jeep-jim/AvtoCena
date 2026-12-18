@@ -171,7 +171,19 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   else if(nationalReview) await verifyJapanNationalPricingProjection({git,plan});
   const chassisReview = europeLocalReviewedSource && isCatalogIdentityProfile(plan);
   if(chassisReview) await verifyCatalogIdentityPricingProjection({git,plan});
-  const exceptions = nationalReview ? JAPAN_NATIONAL_PROJECTED_PRICING_PATHS : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
+  // This exact release changes only the workflow label and the Green URL.
+  // Check the whole file against its direct parent before allowing this one path.
+  const reviewedPanel = [];
+  if (lifecycleReview && plan.runtimeSha === '67722031d6ca953d2b5c214172a3bafa2304e88f') {
+    const file = 'apps/web/components/site/CollectionControls.tsx';
+    const before = await git(['show', plan.retainedRuntime + ':' + file]);
+    const after = await git(['show', plan.runtimeSha + ':' + file]);
+    const expected = String(before).replace("m.id==='china'?'Запуски и обновление в GitHub':'Открыть ручной запуск в GitHub'", "m.id==='japan'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub'")
+      .replace('catalog-refresh-green.yml','catalog-next-green-cycle.yml');
+    need(Buffer.from(expected).equals(after) && !before.equals(after), 'collection_link_projection');
+    reviewedPanel.push(file);
+  }
+  const exceptions = nationalReview ? [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel] : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
@@ -195,7 +207,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(nationalReview ? {protectedPathExceptions: [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS]}
+    ...(nationalReview ? {protectedPathExceptions: [...exceptions]}
       : chassisReview ? {protectedPathExceptions: [...CATALOG_IDENTITY_PROJECTED_PRICING_PATHS]}
       : georgiaLocalReviewedSource ? {protectedPathExceptions: [...georgiaLocalProtectedExceptions(plan)]}
       : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}

@@ -123,13 +123,14 @@ jobs:
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: |
           node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
-          import {buildChinaReleaseImage} from './controller/scripts/catalog-next/build-release-image.mjs'
+          import {buildChinaReleaseImage,executeImageCommand} from './controller/scripts/catalog-next/build-release-image.mjs'
           import fs from 'node:fs'
           const read=p=>JSON.parse(fs.readFileSync(p))
           const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
           const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
           const receipt=await buildChinaReleaseImage({runtimeRoot:fs.realpathSync('runtime'),plan,pricingPlan,
             runnerTemp:process.env.RUNNER_TEMP,dockerHost:process.env.CHINA_BUILD_DOCKER_HOST,
+            execute:async(cmd,args,opts)=>{try{return await executeImageCommand(cmd,args,opts)}catch(e){console.error(cmd,args.slice(0,4));throw e}},
             onProgress:row=>console.log(row.phase)})
           fs.writeFileSync('proof/roundtrip.json',JSON.stringify(receipt))
           NODE
