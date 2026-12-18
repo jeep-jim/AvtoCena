@@ -13,7 +13,7 @@ jobs:
         with:
           path: controller
           sparse-checkout: |
-            scripts/catalog-next
+            scripts
             .github/operations/catalog-next
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD^{tree})" = '54fd3f124d5bf3d0b4af0ff81df1aacbc5452400'
           test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          git merge-base --is-ancestor 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD || git fetch --deepen=128 --no-tags origin 67722031d6ca953d2b5c214172a3bafa2304e88f
           git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
           mkdir ../proof
           python3 - <<'PY'
@@ -61,7 +62,8 @@ jobs:
           node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 67722031d6ca953d2b5c214172a3bafa2304e88f --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
       - name: Replay pinned evidence and reject drift
         run: |
-          node --input-type=module <<'NODE'
+          ln -s "$PWD/runtime/node_modules" controller/node_modules
+          node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
           import * as n from './controller/scripts/catalog-next/catalog-recovery-scope.mjs'
           import assert from 'node:assert/strict'
           import fs from 'node:fs'
