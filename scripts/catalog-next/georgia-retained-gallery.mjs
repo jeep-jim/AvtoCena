@@ -437,19 +437,41 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
 }
 
+// A denial stops the census after its current batch. Request changed
+// covers first because those rows cannot safely inherit the accepted photos.
+// Keep the verified archive private and reuse it only for this snapshot.
+export async function planGeorgiaGalleryRefresh(options){
+ const {snapshot}=options;
+ const archive=await openAcceptedGeorgiaGalleryArchive(options);
+ const urgent=[],ordinary=[];
+ for(const row of snapshot.items){
+  const saved=archive?.prior.get(row.id);
+  const changed=row.sourceId===AUTO&&saved&&saved.cover!==georgiaOriginalListingCover(row);
+  (changed?urgent:ordinary).push(row);
+ }
+ return {
+  offers:[...urgent,...ordinary],
+  retain:refusal=>retainFromArchive({...options,refusal},archive),
+  records:gallerySourceFile=>recordsFromArchive({...options,gallerySourceFile},archive)
+ };
+}
+
 /** A current 200 response with incomplete markup, or 404/410, cannot erase an
  * accepted gallery. Stream verified records to the builder, then reject a
  * regression before it writes its output. The accepted catalog stays current;
  * no unavailable response is relabelled as a fresh complete gallery. Complete
  * authoritative galleries still replace older photos without an archive read. */
-export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snapshot,directory,assertAuthority,gallerySourceFile}={}){
+export async function* checkedGeorgiaRefreshGalleryRecords(options={}){
+ yield* recordsFromArchive(options);
+}
+async function* recordsFromArchive({previous,owner,snapshot,directory,assertAuthority,gallerySourceFile},opened){
  const incomplete=[];
  for await(const record of verifiedGeorgiaGalleryRecords(gallerySourceFile)){
   if(!record.gallery)incomplete.push(record.offerId);
   yield record;
  }
  if(!incomplete.length||previous===undefined||previous===null)return;
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=opened??await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return;
  for(const id of incomplete)need(!archive.prior.has(id),'unverified_gallery_regression');
  await archive.verifyUnchanged();
@@ -459,9 +481,12 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
  * Complete current responses retain their own dates; accepted originals keep
  * theirs. All verified galleries are copied
  * into this generation's own immutable archive, so future cleanup is safe. */
-export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,snapshot,directory,assertAuthority}={}){
+export async function retainAcceptedGeorgiaGalleries(options={}){
+ return retainFromArchive(options);
+}
+async function retainFromArchive({previous,refusal,owner,snapshot,directory,assertAuthority},opened){
  need(isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&typeof assertAuthority==='function','refusal_authority');
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=opened??await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return null;
  const {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged}=archive;
  const current=new Map();
