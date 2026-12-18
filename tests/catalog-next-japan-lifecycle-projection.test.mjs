@@ -1,3 +1,4 @@
+import * as recoveryNational from '../scripts/catalog-next/catalog-recovery-scope.mjs';
 import * as firstResults from '../scripts/catalog-next/japan-first-results-scope.mjs';
 import {spawnSync} from 'node:child_process';
 import {runInNewContext} from 'node:vm';
@@ -97,7 +98,7 @@ function selectedProducer(yaml,plan){
  const selected={};
  const statements=yaml.split('\n').filter(line=>line.includes("'national_producer='")||line.includes("'successor_required='"));
  assert.equal(statements.length,2);
- runInNewContext(statements.join('\n'),{plan,firstResults,lifecycleNational,successorNational,
+ runInNewContext(statements.join('\n'),{plan,recoveryNational,firstResults,lifecycleNational,successorNational,
   fs:{appendFileSync:(_path,row)=>{const [key,value]=row.trim().split('=');selected[key]=value;}},
   process:{env:{GITHUB_OUTPUT:'fixture-only'}}});
  return selected;
@@ -137,15 +138,15 @@ function assertSelectedReplay(run,selected,plan){
 
 test('release and source CI replay the computed exact producer for R2, c878 and e0f and refuse unrelated scripts',()=>{
  const plans=[JSON.parse(read('.github/operations/catalog-next/china-code-serving-plan.json')),
-  firstResults.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,lifecycleNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,successorNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN];
- const expected=['first-results/japan-lifecycle-runtime-evidence.mjs','japan-lifecycle-runtime-evidence.mjs','japan-national-successor-runtime-evidence.mjs','japan-national-runtime-evidence.mjs'];
+  recoveryNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,firstResults.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,lifecycleNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,successorNational.JAPAN_NATIONAL_RETAINED_SERVING_PLAN];
+ const expected=['recovery/japan-lifecycle-runtime-evidence.mjs','first-results/japan-lifecycle-runtime-evidence.mjs','japan-lifecycle-runtime-evidence.mjs','japan-national-successor-runtime-evidence.mjs','japan-national-runtime-evidence.mjs'];
  for(const filename of ['.github/workflows/catalog-next-china-photo-release.yml','.github/workflows/verify-china-photo-code.yml']){
   const yaml=read(filename),run=nationalReplay(yaml);
   for(let i=0;i<plans.length;i++){
    const selected=selectedProducer(yaml,plans[i]);
-   assert.deepEqual(selected,{national_producer:expected[i],successor_required:i<3?'true':'false'});
+   assert.deepEqual(selected,{national_producer:expected[i],successor_required:i<4?'true':'false'});
    assertSelectedReplay(run,selected,plans[i]);
-   const mismatch=recordedReplay(run,{...selected,successor_required:i<3?'false':'true'},plans[i].runtimeSha);
+   const mismatch=recordedReplay(run,{...selected,successor_required:i<4?'false':'true'},plans[i].runtimeSha);
    assert.notEqual(mismatch.status,0);assert.equal(mismatch.stdout,'');
   }
   for(const bad of ['', 'unreviewed.mjs','../../unreviewed.mjs','japan-lifecycle-runtime-evidence.mjs --unsafe']){

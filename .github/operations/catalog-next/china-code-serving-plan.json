@@ -811,6 +811,6 @@
     "tests/yandex-direct-feed.test.ts",
     "tests/yandex-metrika.test.ts"
   ],
-  "codeScope": "catalog-recovery-v1",
+  "codeScope": "catalog-japan-stability-v1",
   "acceptancePolicy": "japan-functional-observed-timing-v1"
 }
