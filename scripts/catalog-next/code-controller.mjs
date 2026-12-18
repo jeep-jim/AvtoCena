@@ -1,3 +1,4 @@
+import {acquirePublicationLease} from './publication-lease.mjs';
 import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,japanNationalReleaseBindingReady,japanNationalCodeProducerPassed,JAPAN_NATIONAL_RUNTIME} from './japan-national-code-scope.mjs';
@@ -66,7 +67,7 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
   stageCodeRelease, recoverRelease, preserveRetention, retirePreviousHost, retireTerminalAppImage,
   nonce = randomBytes(16).toString('hex'),
   now = () => new Date().toISOString(), scheduleHeartbeat = defaultHeartbeat,
-  leaseMs = 20 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
+  publicationWaitMs = 0, leaseMs = 20 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
   need(plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014
     && [plan.runtimeSha, plan.retainedRuntime, plan.pricingRuntimeSha].every(value => /^[a-f0-9]{40}$/.test(value ?? ''))
     && plan.runtimeSha !== plan.retainedRuntime && /^sha256:[a-f0-9]{64}$/.test(imageId ?? ''), 'plan');
@@ -312,10 +313,9 @@ export async function runChinaCodeCycle({plan, imageId, invocation, owner, stora
     return report;
   }
   try {
-    const previousLease = await state.read('lease'), clock = Date.parse(at());
-    if (previousLease.value?.status === 'held' && Date.parse(previousLease.value.expiresAt) > clock)
-      return complete('lease_busy', false);
-    lease = await state.acquireLease({previous: previousLease, owner, nonce, expiresAt: new Date(clock + leaseMs).toISOString()});
+    lease = await acquirePublicationLease({state, owner, nonce, leaseMs, now: () => Date.parse(at()),
+      waitMs: publicationWaitMs, onWait: () => onProgress({phase: 'waiting_for_publication', market: 'china'})});
+    if (!lease) return complete('lease_busy', false);
     stopHeartbeat = scheduleHeartbeat(() => {
       // Coalesce before enqueueing: a bounded read can outlast one timer tick.
       if (heartbeatPending || authorityFailure) return;

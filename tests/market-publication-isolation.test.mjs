@@ -109,7 +109,7 @@ test('China contracts run outside the installation queue and only the dependent 
   assert.match(site,/^  group: catalog-next-site-code$/m);
   assert.match(checks,/tests\/catalog-next-\*\.test\.mjs tests\/release-speed-guard-contract\.test\.mjs/);
   assert.doesNotMatch(checks,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
-  assert.match(release,/needs: contracts\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
+  assert.match(release,/needs: contracts\n    concurrency:\n      group: catalog-next-site-install\n      cancel-in-progress: false\n      queue: max/);
   assert.match(release,/verifyChinaCodeInvocation[\s\S]+--checkout[\s\S]+--verify[\s\S]+--build[\s\S]+SSH_PRIVATE_KEY/);
   assert.match(writer,/needs: prepare\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
   assert.match(writer,/environment: regcloud-staging/);
