@@ -257,7 +257,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(sharedCursor&&!shareDriveWindow)throw new AjesCursorRefreshRequired();
  const sourcePageSize=query.drive||shareDriveWindow?48:query.pageSize||24;
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
- const sourceQuery=query.drive||shareDriveWindow?{...query,pageSize:sourcePageSize}:query;
+ // Keep the landing window and unfiltered drive reads on one raw order.
+ // Other source readers retain the legacy wire format. The public parser
+ // never accepts this internal ordering option from a URL.
+ const broadSource=Object.entries(query).every(([key,value])=>value==null||value===''
+   ||['table','page','pageSize','drive','sort'].includes(key));
+ const sourceQuery={...query,...(query.drive||shareDriveWindow?{pageSize:sourcePageSize}:{}),
+   ...(broadSource&&!parseCatalogSort(query.sort)?.length?{sourceTruckTail:true as const}:{})};
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  // The sanctions badge and power phase use admitted specifications. When
  // prices cannot affect membership, price only the requested visible rows,

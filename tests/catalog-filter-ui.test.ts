@@ -71,6 +71,6 @@ test("cards show documented power labels and only allow qualified unpriced state
   const card = fs.readFileSync("apps/web/components/catalog/CatalogCard.tsx", "utf8");
   assert.match(card, /catalogPowerDisplay\(normalizedOffer\)/);
   assert.match(card, /powerDisplay\.thirtyMinuteLabel/);
-  assert.match(card, /if \(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(normalizedOffer\)\) return null/);
+  assert.match(card, /if \(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(normalizedOffer\) && !isPriceOnRequestMobiledeOffer\(normalizedOffer\) && !europeCut && !greenCut && !georgiaCut\) return null/);
   assert.match(card, /hasModificationSelection\(offer\)/);
 });
