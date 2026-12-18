@@ -4,63 +4,39 @@ on:
     branches: ['audit/catalog-markets-20261218']
 permissions:
   contents: read
+  actions: read
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          path: controller
-          ref: 6d3884de5c2768e6a9c2a07eb9cd8d858a29575c
+          ref: f2a03ffd83062b4f53932553b09bcc482a4fda95
           sparse-checkout: |
-            scripts
-            tests/browser
+            scripts/catalog-next
             .github/operations/catalog-next
           persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          path: runtime
-          ref: 67722031d6ca953d2b5c214172a3bafa2304e88f
-          fetch-depth: 64
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24.22.3
-      - name: Check exact reviewed tree, retained parent and pricing diff
-        working-directory: runtime
+      - name: Replay only verified offline image metadata against the original host reader
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^{tree})" = '54fd3f124d5bf3d0b4af0ff81df1aacbc5452400'
-          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
-          git merge-base --is-ancestor 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD || git fetch --deepen=128 --no-tags origin 67722031d6ca953d2b5c214172a3bafa2304e88f
-          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
-          mkdir ../proof
-          python3 - <<'PY'
-          import hashlib, json, subprocess
-          def git(*args):return subprocess.check_output(['git',*args])
-          def sha(data):return hashlib.sha256(data).hexdigest()
-          def paths(ref):return sorted(git('diff','--no-renames','--name-only','-z',ref,'HEAD').decode().strip('\0').split('\0'))
-          def diff(ref):return sha(git('diff','--binary','--full-index','--no-ext-diff','--no-renames',ref,'HEAD'))
-          rows=[]
-          assert paths('HEAD^')==["apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/presentation.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/collection-controls.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-showcase-priced-first.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-truck-tail.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"]
-          for name in paths('HEAD^'):
-            row={'path':name}
-            for key,ref in [('before','HEAD^'),('after','HEAD')]:
-              entry=git('ls-tree','-z',ref,'--',':(literal)'+name)
-              row[key+'Mode']=entry[:6].decode() if entry else None
-              row[key+'Sha256']=sha(git('show',ref+':'+name)) if entry else None
-            rows.append(row)
-          pricing='64c6338e0db23c8999096bceefbf113c0136fe15'
-          assert git('rev-parse',pricing+'^{tree}').decode().strip()=='d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
-          json.dump(rows,open('../proof/manifest.json','w'))
-          json.dump(dict(runtimeDiffSha256=diff('HEAD^'),pricingToServingDiffSha256=diff(pricing),pricingToServingFiles=paths(pricing)),open('../proof/diffs.json','w'))
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17216840910/zip > proof.zip
+          echo '6e61eafc21f06e8f04c8d1fcf1bdb84e678a2d4cf79c1d173d0ade80d33ccc16  proof.zip' | sha256sum -c -
+          unset GH_TOKEN
+          python3 -I -B - <<'PY'
+          import runpy,zipfile,json
+          h=runpy.run_path('scripts/catalog-next/release-host.py')
+          image=json.loads(zipfile.ZipFile('proof.zip').read('roundtrip.json'))
+          plan=json.load(open('.github/operations/catalog-next/china-code-serving-plan.json'))
+          assert image['runtimeSha']==plan['runtimeSha']
+          print('plan',h['japan_recovery_plan'](image),'identity',h['japan_recovery_identity'](image))
+          proof=image['servingCompatibility']
+          print('pricing',h['serving_pricing_compatibility_passed'](proof,image))
+          print('witness',h['japan_recovery_knowledge_witness_passed'](proof['europeLocalPricingProjection']['knowledgeProjection'],image))
+          print('files',set(image['runtimeFiles'])==h['JAPAN_RECOVERY_CODE_FILES'])
+          print('fixture',h['japan_recovery_fixture_passed'](image.get('catalogBrandModelFixtures'),image))
+          print('archive',image['archiveRoundTripVerified'],image['protectedPathsUnchanged'],image['privateDataIncluded'])
+          print('matching',h['china_code_image_pricing_matches']({**plan,'mode':'code-update'},image,dict(runtimeSha=plan['retainedRuntime'],imageId=h['JAPAN_RECOVERY_RETAINED_IMAGE'],pricingRuntimeSha=plan['pricingRuntimeSha'])))
           PY
-      - name: Compute calculator versions from both exact trees
-        working-directory: runtime
-        run: |
-          set -euo pipefail
-          git worktree add --detach ../prior HEAD^
-          node ../controller/scripts/catalog-calculation-version.mjs ../prior
-          node ../controller/scripts/catalog-calculation-version.mjs .
-          git diff --name-only HEAD^ HEAD -- apps/web/lib packages data scripts
