@@ -7,7 +7,7 @@ import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeo
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
-import {planGeorgiaGalleryRefresh,retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
+import {prioritizeGeorgiaCovers,retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -76,11 +76,11 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   await check();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   await fs.mkdir(captureDirectory,{mode:0o700});
   try{
-    const refresh=previousGeneration&&targets.length>GEORGIA_GALLERY_CONCURRENCY
-      ?await planGeorgiaGalleryRefresh({previous:previousGeneration,owner,snapshot,
-        directory:path.join(directory,'retained-galleries'),assertAuthority:check}):null;
+    const offers=previousGeneration?.prioritizeChangedCovers===true&&targets.length>GEORGIA_GALLERY_CONCURRENCY
+      ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,
+        directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
-    try{captured=await capture({offers:refresh?.offers??snapshot.items,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+    try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
       refusal=georgiaSavedGalleryAccessRefusal(error);if(!refusal)throw error;
@@ -92,11 +92,11 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       &&refusal.unattemptedRows===targets.length-attempts.size&&counts.galleryRequests>=attempts.size,'refusal_result');
     else need(attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
     await check();await verifyUnchanged();
-    const retained=refusal?refresh?await refresh.retain(refusal):await retainAcceptedGeorgiaGalleries({previous:previousGeneration,refusal,owner,snapshot,
+    const retained=refusal?await retainAcceptedGeorgiaGalleries({previous:previousGeneration,refusal,owner,snapshot,
       directory:path.join(directory,'retained-galleries'),assertAuthority:check}):null;
     const generation=refusal?await buildComparison({...input,outputDirectory,historicalFx:captured.historicalFx,
       galleryAccessRefusal:refusal,...(retained?{retainedGalleries:retained}:{}),onProgress}):await build({...input,outputDirectory,
-      galleryRecords:refresh?refresh.records(captured.gallerySourceFile):checkedGeorgiaRefreshGalleryRecords({previous:previousGeneration,owner,snapshot,
+      galleryRecords:checkedGeorgiaRefreshGalleryRecords({previous:previousGeneration,owner,snapshot,
         directory:path.join(directory,'previous-gallery-check'),assertAuthority:check,gallerySourceFile:captured.gallerySourceFile}),
       gallerySourceFile:captured.gallerySourceFile,
       historicalFx:captured.historicalFx,onProgress});
