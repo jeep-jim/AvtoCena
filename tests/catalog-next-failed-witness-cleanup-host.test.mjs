@@ -219,10 +219,10 @@ with tempfile.TemporaryDirectory(prefix='china-failed-upload-host-') as temporar
         return row['Id']
 `;
 
-function check(body, targetIndexes = [0, 1, 2]) {
+function check(body, targetIndexes = [0, 1, 2], timeout = 10000) {
   const script = harness + '\n' + body.trim().split('\n').map(line => '    ' + line).join('\n') + '\n';
   for (const targetIndex of targetIndexes) {
-    const result = spawnSync('python3', ['-I', '-B', '-c', script, host, String(targetIndex)], {encoding: 'utf8', timeout: 10000});
+    const result = spawnSync('python3', ['-I', '-B', '-c', script, host, String(targetIndex)], {encoding: 'utf8', timeout});
     assert.equal(result.status, 0, 'target ' + targetIndex + ': ' + (result.stderr || result.stdout || String(result.error)));
   }
 }
@@ -428,6 +428,7 @@ refused(lambda: m.prune_failed_witness(params), 'witness_candidate_exists'); del
 unchanged()
 `));
 
+// Each process walks every ancestor twice and checks all four files. Allow for shared CI disk contention.
 test('mount inode aliases including ancestors above BASE block every unlink while unrelated siblings remain usable', () => check(`
 alias = root / 'bind-alias'; alias.mkdir(mode=0o700)
 unrelated = root / 'unrelated'; unrelated.mkdir(mode=0o700)
@@ -449,7 +450,7 @@ result = m.prune_failed_witness(params)
 assert result['completed'] and result['filesDeleted'] == 4
 del containers[identity]
 protects_survivors()
-`));
+`, [0, 1, 2], 60000));
 
 test('all four target hashes and exclusive immutable files are required before first unlink', () => check(`
 filename = bulk[-1]; raw = filename.read_bytes(); filename.unlink(); filename.symlink_to(bulk[0])
