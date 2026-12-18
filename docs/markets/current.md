@@ -1,5 +1,25 @@
 # Текущее состояние АвтоЦены
 
+## Контроль 18.12.2026, 14:05 Asia/Krasnoyarsk
+
+[Native freshness 14:05:05](https://github.com/jeep-jim/AvtoCena/actions/runs/50245057073/artifacts/17203033697), оригинальный ZIP SHA256 0f3889be29f1d772632733c6815740c06e9ac0cab00af05857df99f653ca4dcb совпал; kind native-market-freshness-v1, 87 GET, 0 mutations, exit1. Новый наблюдатель не требуется. Последний cron в просмотренной истории 09:18:53, отчёт follower. Причина пропуска неизвестна.
+
+| Рынок | Accepted source (Asia/Krasnoyarsk) | Due | Состояние |
+|---|---|---|---|
+| China | 18.12 03:56:04 | 18.12 21:00 | schedule_missing, not_due |
+| Korea | 16.12 11:50:37 | 18.12 11:50:37 | due, prepared |
+| UAE | 17.12 15:57:56 | 19.12 15:57:56 | not_due, cron восстановлен |
+| Europe | 16.12 20:16:39 | 18.12 20:16:39 | schedule_missing, not_due |
+| AutoPapa | 06.12 17:42:25 (14600) | 08.12 17:42:25 | overdue |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 15.12 16:06:11 | 18.12 16:06:11 | schedule_missing, not_due |
+
+Korea [50227699062](https://github.com/jeep-jim/AvtoCena/actions/runs/50227699062) in_progress, prepared с 13:55:17, lease held до 14:16:04 на момент наблюдения. Нового accepted нет. Georgia [50162040724](https://github.com/jeep-jim/AvtoCena/actions/runs/50162040724) in_progress, [50197122624](https://github.com/jeep-jim/AvtoCena/actions/runs/50197122624) pending, оба до e2d7e54; lease held до 14:16:35, не гарантия продления. Логи обоих активных jobs (Корея/Грузия) 404 BlobNotFound, timings и lastSourceProgress неизвестны. Остальные intents committed/resolved, leases released на момент отчёта. UAE [50244181292](https://github.com/jeep-jim/AvtoCena/actions/runs/50244181292/artifacts/17203103326) cron 13:57:53, not_due, не новая публикация; retention [50245057044](https://github.com/jeep-jim/AvtoCena/actions/runs/50245057044/artifacts/17203626074), Europe 50236359785, Green 50236241095 pending=0; ZIP digest совпали. China последний cron 07:34:27, первый cycle после 2790a5f не обнаружен; CI 50224176618 success, не установка.
+
+Japan [50241162842](https://github.com/jeep-jim/AvtoCena/actions/runs/50241162842/artifacts/17202101886) в 13:35:56 stopped_unconfirmed / japan_detail_refresh_fresh_readback_missing, 5 examined, 1 site request, 0 freshReadback, 1 unconfirmed, checkpointVerified/leaseReleased. Cumulative 4141 examined / 113 freshReadback / 6 unconfirmed, pending=59, incomplete, LIST/COUNT not_observed. ZIP digest совпал. Не делать немедленный повтор. [Compaction](https://github.com/jeep-jim/AvtoCena/actions/runs/50235478956/artifacts/17199143770) 19 expired entries, checkpoint saved, current/rollback verified, ZIP digest совпал. Главная China 272919, Korea 120800, Green 512; Georgia 14600 и 24 карточки в HTML, фотографии и новое поколение не подтверждены. Три URL japan.md недоступны web-клиенту, интерактивный COUNT не доказан.
+
+REG [50217590877](https://github.com/jeep-jim/AvtoCena/actions/runs/50217590877/job/154877076841) оригинальный лог 10:30:35 перечитан, used 129392013312/248735383552 (52.02%), free 119326593024, rollbackSqliteBundleBytes=0; два mounted accepted 24546926592 bytes, unknown code-update 12654657536 bytes matchesMountedPlan=false, не удалять. Нового физического замера в просмотренных runs нет. Уточнение: более поздний полный [Object Storage 17.12 20:31:15](https://github.com/jeep-jim/AvtoCena/actions/runs/50062279237/artifacts/17120248843) 433377006320 bytes (43.3377%), digest совпал; отдельная метрика, не текущий замер после очистки. [China GC](https://github.com/jeep-jim/AvtoCena/actions/runs/50058948406/artifacts/17123625844) needs_reconciliation pending=2, [follower](https://github.com/jeep-jim/AvtoCena/actions/runs/50200426312/artifacts/17184415351) superseded, оба digest совпали, закрытие не доказано. [Release171 receipt](https://github.com/jeep-jim/AvtoCena/actions/runs/49604513923/artifacts/16958683200) digest совпал, runtime 9c045ef7, нет нового release в просмотренных runs. Не дублировать активные операции, разовую очистку не повторять. Новых accepted поколений нет. Код/guards/lease/checkpoint/права/лимиты не изменялись, запусков и ручных удалений нет. Далее: Korea prepared -> accepted, первый Georgia e2d7e54+, Japan диагностировать readback и COUNT, Green 16:06, Europe 20:16, China 21:00.
+
 ## Контроль 18.12.2026, 12:05 Asia/Krasnoyarsk
 
 [Native freshness 11:54:49](https://github.com/jeep-jim/AvtoCena/actions/runs/50228076399/artifacts/17196387308), исходный ZIP SHA256 a8305879ac3661d314a827239a53fdf8b718bd596c047bd75db9adba7c86b705 совпал; kind native-market-freshness-v1, 87 GET, 0 mutations, exit1. Также перечитан [11:24:27](https://github.com/jeep-jim/AvtoCena/actions/runs/50224316015/artifacts/17194297971), digest совпал. Последний observer cron 09:18:53, два интервала пропущены; свежие push/follower отчёты не доказывают cron. Причина неизвестна. Дополнительный запуск не нужен. Все шесть intents committed/resolved, подготовленных pending нет. Georgia lease held до 12:04:36 на момент отчёта; дальнейшее продление неизвестно. Остальные released на момент отчёта, не гарантия текущей lease.
