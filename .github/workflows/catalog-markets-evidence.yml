@@ -1,0 +1,64 @@
+name: Verify offline catalog source and Japan execution evidence
+on:
+  push:
+    branches: ['audit/catalog-markets-20261218']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          sparse-checkout: scripts/catalog-next/recovery
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: 67722031d6ca953d2b5c214172a3bafa2304e88f
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Check exact reviewed tree, retained parent and pricing diff
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = '54fd3f124d5bf3d0b4af0ff81df1aacbc5452400'
+          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          mkdir ../proof
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          def git(*args):return subprocess.check_output(['git',*args])
+          def sha(data):return hashlib.sha256(data).hexdigest()
+          def paths(ref):return sorted(git('diff','--no-renames','--name-only','-z',ref,'HEAD').decode().strip('\0').split('\0'))
+          def diff(ref):return sha(git('diff','--binary','--full-index','--no-ext-diff','--no-renames',ref,'HEAD'))
+          rows=[]
+          assert paths('HEAD^')==["apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/presentation.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/collection-controls.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-showcase-priced-first.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-truck-tail.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"]
+          for name in paths('HEAD^'):
+            row={'path':name}
+            for key,ref in [('before','HEAD^'),('after','HEAD')]:
+              entry=git('ls-tree','-z',ref,'--',':(literal)'+name)
+              row[key+'Mode']=entry[:6].decode() if entry else None
+              row[key+'Sha256']=sha(git('show',ref+':'+name)) if entry else None
+            rows.append(row)
+          pricing='64c6338e0db23c8999096bceefbf113c0136fe15'
+          assert git('rev-parse',pricing+'^{tree}').decode().strip()=='d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+          json.dump(rows,open('../proof/manifest.json','w'))
+          json.dump(dict(runtimeDiffSha256=diff('HEAD^'),pricingToServingDiffSha256=diff(pricing),pricingToServingFiles=paths(pricing)),open('../proof/diffs.json','w'))
+          PY
+      - run: npm ci --no-audit --no-fund
+        working-directory: runtime
+      - name: Run reviewed fixtures and typecheck without host access
+        run: |
+          set -euo pipefail
+          node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 67722031d6ca953d2b5c214172a3bafa2304e88f --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-catalog-source
+          path: proof/
+          if-no-files-found: error
