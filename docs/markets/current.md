@@ -1,5 +1,25 @@
 # Текущее состояние АвтоЦены
 
+## Контроль 19.12.2026, 01:13 Asia/Krasnoyarsk
+
+[Native freshness 01:07:44](https://github.com/jeep-jim/AvtoCena/actions/runs/50356804122/artifacts/17253807757): оригинальный ZIP SHA256 4eb1558b62301146620845194558a8b38b7787ef4871bde9e07684e6f52f80c4 совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 mutations. Новый наблюдатель не нужен. Последний видимый cron observer 18.12 23:14:50, новый отчёт push; прямой workflow runs endpoint отклонён, общий список main и отчёт проверены. Все шесть intents committed/resolved; Georgia held до 01:16:11 на момент отчёта, остальные released.
+
+| Рынок | Accepted source (местное время) | Due | Состояние |
+|---|---|---|---|
+| China | 18.12 03:56:04 | 18.12 21:00 | overdue, catch-up active, cron pending |
+| Korea | 18.12 13:04:13 | 20.12 13:04:13 | not_due |
+| UAE | 17.12 15:57:56 | 19.12 15:57:56 | schedule_missing, not_due |
+| Europe | 18.12 22:16:16 | 20.12 22:16:16 | schedule_missing, not_due, public count confirmed |
+| AutoPapa | 06.12 17:42:25, 14600 | 08.12 17:42:25 | overdue, active |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 18.12 16:39:16, 527 | 21.12 16:39:16 | schedule_missing, not_due |
+
+Europe gen_europe_50311753193_1 sourceObservedAt 2026-12-18T15:16:16.511Z, accepted 23:22:53, публичная главная теперь 109831 и карточки, отдельный URL /cars/europe недоступен web-клиенту. Новый пропуск cron Europe, причина неизвестна. China [50337859446](https://github.com/jeep-jim/AvtoCena/actions/runs/50337859446) private prepare in_progress, новый плановый [50352408668](https://github.com/jeep-jim/AvtoCena/actions/runs/50352408668) pending с 00:42:54; accepted не изменился, не дублировать. Georgia [50245836211](https://github.com/jeep-jim/AvtoCena/actions/runs/50245836211) active, 50314452250 pending, lease на момент отчёта действующая; логи обоих активных China/Georgia jobs 404 BlobNotFound, lastSourceProgress/timings не получены. Новый внешний [release 50351477997](https://github.com/jeep-jim/AvtoCena/actions/runs/50351477997) in_progress с 00:37:51, receipt отсутствует, не дублировать. [Georgia CI](https://github.com/jeep-jim/AvtoCena/actions/runs/50351464461/job/155329554900) 00:57:48 failed: 921 tests, 920 passed, 1 cancelled (test timed out after 20000ms, tests/catalog-next-georgia-source-dependency-gc.test.mjs:120). Это offline проверка, не доказательство нового сбоя источника. Причина тайм-аута неизвестна.
+
+Japan снова schedule_missing, последний cron 18.12 22:49:50; sweep 4330 examined/118 freshReadback/8 unconfirmed, pending=70, incomplete, LIST/COUNT not_observed. Последний batch paused_budget, не аварийный обрыв; текущий release активен, отдельный запуск не делался. Workflow/entry перечитаны, три URL из japan.md недоступны web-клиенту. Публичная главная China 272919, Korea 122318, UAE 28280, Europe 109831, Georgia 14600, Green 527; Japan загрузка и отдельные карточки, не подтверждает точный COUNT.
+
+REG [18.12 18:34:06](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/job/155106176409) оригинальный лог перечитан: 138846433280/248735383552 bytes, free 109872173056, 55.82%, +9454419968 к 10:30. chinaPlanAge/Comparison/BundleUsage: rollbackSqliteBundleBytes=0, unknown code-update 12654657536, matchesMountedPlan=false, не удалять. Последний известный [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/artifacts/17223126028) 437447642668 bytes на 18:42:21, нового полного замера в истории не найдено; прежняя сверка двух China GC задач не закрыта доказательствами. Код, guards, lease, intent, checkpoint, права, бюджеты не менялись; дополнительных запусков и удалений нет. Следующее: China prepare/accepted и Japan COUNT после restart, Georgia accepted и timings, receipt нового выпуска, штатная сверка retention.
+
 ## Контроль 19.12.2026, 00:05 Asia/Krasnoyarsk
 
 [Native freshness 18.12 23:29:56](https://github.com/jeep-jim/AvtoCena/actions/runs/50338473729/artifacts/17244907527): оригинальный ZIP SHA256 39e6e8cc17af4a6ca610313a605bec3bc85d344d5bf4da46ae00b162d1d72edf совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 mutations. Возраст около 35 минут, новый observer не нужен. Плановый observer 50335667725 от 23:14:50, Korea 50335514531 от 23:14:03 — расписание возобновилось. Прямой endpoint workflow runs отклонён, общий список main проверен.
