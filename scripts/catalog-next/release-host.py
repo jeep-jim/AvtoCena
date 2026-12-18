@@ -5415,7 +5415,7 @@ def japan_recovery_knowledge_witness_passed(value,plan):
             and isinstance(value.get('testFiles'),list) and len(value['testFiles']) == 37 and len(set(value['testFiles'])) == 37 \
             and isinstance(value.get('testInputHashes'),dict) and len(value['testInputHashes']) == 42 \
             and all(digest(sha) for sha in value['testInputHashes'].values()) and all(file in value['testInputHashes'] for file in value['testFiles']) \
-            and isinstance(value.get('producerHashes'),dict) and set(value['producerHashes']) == {'scripts/catalog-next/japan-first_results-runtime-evidence.mjs','scripts/catalog-next/knowledge-test-reporter.mjs'} \
+            and isinstance(value.get('producerHashes'),dict) and set(value['producerHashes']) == {'scripts/catalog-next/japan-lifecycle-runtime-evidence.mjs','scripts/catalog-next/knowledge-test-reporter.mjs'} \
             and all(digest(sha) for sha in value['producerHashes'].values())
     except (KeyError,TypeError,AttributeError):return False
 
