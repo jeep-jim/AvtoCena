@@ -57,6 +57,11 @@ class ChinaProducerTests(unittest.TestCase):
     def test_recovery_host_requires_exact_evidence_producer_and_all_cases(self):
         plan = json.loads((Path(__file__).resolve().parents[1] /
                            'scripts/catalog-next/recovery/candidate.json').read_text())
+        panel = 'apps/web/components/site/CollectionControls.tsx'
+        self.assertEqual(host.japan_combined_panel_paths(plan), [panel])
+        self.assertEqual(host.japan_combined_panel_paths(host.JAPAN_RECOVERY_RETAINED_SERVING_PLAN), [])
+        self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeTree': '0'*40}), [])
+        self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeDiffSha256': '0'*64}), [])
         witness = copy.deepcopy(host.JAPAN_RECOVERY_KNOWLEDGE_WITNESS)
         check = host.japan_recovery_knowledge_witness_passed
         self.assertTrue(check(witness, plan))
