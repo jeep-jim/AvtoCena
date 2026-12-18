@@ -648,6 +648,14 @@ export function inspectChinaPublicationState({accepted, intent}) {
   return {status: 'conflict'};
 }
 
+// Only the original, resolved publication can attest the worker's source.
+export function chinaPreparationCommit(pair) {
+  const intent = pair.intent.value;
+  if (intent?.status !== 'committed' || inspectChinaPublicationState(pair).status !== 'resolved'
+    || !committedMatches(pair.accepted.value, intent)) return null;
+  return pair.accepted.value.commit.intentSha256;
+}
+
 // Only a verified code switch can preserve an in-flight data preparation.
 export function committedChinaCodeParent(pair) {
   const intent = pair.intent.value;
