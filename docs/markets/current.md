@@ -1,5 +1,23 @@
 # Текущее состояние АвтоЦены
 
+## Контроль 18.12.2026, 20:08 Asia/Krasnoyarsk
+
+[Native freshness 20:07:31](https://github.com/jeep-jim/AvtoCena/actions/runs/50301466057/artifacts/17229122415): оригинальный ZIP SHA256 328373fb1e36f8a5549591783cb0f7cfc0b12dfc4ddbdffee8bf80a2f5285681 совпал, kind native-market-freshness-v1, 87 GET, 0 mutations, exit1 (состояние рынков, не сбой наблюдателя). Предыдущий отчёт 18:41:41 перечитан, возраст >75 минут, последнего cron 16:34:38 более двух часовых интервалов. После проверки всех активных статусов и совпадения workflow/entry/readonly/guard/test с прошлым отчётом выполнен только [marker-only d0ce912](https://github.com/jeep-jim/AvtoCena/commit/d0ce912c80a86f07a8923960808cfd62e669c6cc), parent 88eea803, CAS force=false. Новый cron не подтверждён; дополнительных наблюдателей не запускать. Шесть intents committed/resolved. Georgia lease held до 20:21:30 на момент отчёта, остальные released.
+
+| Рынок | Accepted source (местное время) | Due | Статус |
+|---|---|---|---|
+| China | 18.12 03:56:04 | 18.12 21:00 | not_due, прежняя ошибка цикла |
+| Korea | 18.12 13:04:13 | 20.12 13:04:13 | schedule_missing, not_due |
+| UAE | 17.12 15:57:56 | 19.12 15:57:56 | schedule_missing, not_due |
+| Europe | 16.12 20:16:39 | 18.12 20:16:39 | schedule_missing, not_due |
+| AutoPapa | 06.12 17:42:25, 14600 | 08.12 17:42:25 | overdue |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 18.12 16:39:16, 527 | 21.12 16:39:16 | schedule_missing, not_due |
+
+[Новый выпуск 50292694365](https://github.com/jeep-jim/AvtoCena/actions/runs/50292694365) старт 19:12:11, exact invocation прошёл, release job155142685597 build in_progress, публикация ещё не подтверждена. [CI 50292682420](https://github.com/jeep-jim/AvtoCena/actions/runs/50292682420/job/155126533239) failed: spawnSync python3 ETIMEDOUT, это отдельная проверка; не считать доказательством установки или её отказа. Release171 receipt 49604513923 оригинал перечитан, ZIP digest совпал, runtime 9c045ef7. Не дублировать, перед наступлением due Europe/China проверить конфликтующий выпуск и followers. Georgia 50197122624 active на старом коде, 50245836211 pending на новом; log job155012902618 404 BlobNotFound, lastSourceProgress/timings недоступны. Lease продлена относительно 18:41. Japan 50256780083 оригинал перечитан, digest совпал, fresh_readback_missing, sweep 4239 examined/113 freshReadback/8 unconfirmed, pending=61, incomplete, LIST/COUNT not_observed; три URL japan.md недоступны web-клиенту. Не повторять прежний сбой без диагностики. HTML главной: China 272919, Korea 122318, UAE 28280, Europe 108687, Georgia 14600, Green 527; /cars/green 527 и 24 карточки, Japan загрузка, не доказательство точного COUNT.
+
+REG: [10:30:35](https://github.com/jeep-jim/AvtoCena/actions/runs/50217590877/job/154877076841) и [18:34:06](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/job/155106176409) оригинальные логи сравнены: used 129392013312 -> 138846433280 (+9454419968), free 109872173056, 55.82%. Категории allocated: catalog-korea +6068875264, catalog-green +19918848, /var/www +1668415488; прочий рост не установлен. Releases и chinaBundleUsage не изменились; rollbackSqliteBundleBytes=0, mounted accepted 24546926592, unknown code-update 12654657536 matchesMountedPlan=false, не удалять. Object Storage [18:42:21](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/artifacts/17223126028) ZIP digest совпал, 437447642668 bytes отдельно; China GC 50200426312 digest совпал, superseded, закрытие двух задач не доказано. Новых полных замеров нет. Код, права, lease/intent/checkpoint, бюджеты не менялись, данные не удалялись.
+
 ## Контроль 18.12.2026, 19:05 Asia/Krasnoyarsk
 
 [Native freshness 18:41:41](https://github.com/jeep-jim/AvtoCena/actions/runs/50287778513/artifacts/17221654027): оригинальный ZIP SHA256 22c033f479ce80ab1566c9c19923f57c3f30850a18c91700b6eaec23266fb03c совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 мутаций. Возраст 23 минуты, повтор не нужен. Последний cron 16:34:38, новый follower не доказывает cron. История общего списка main и отчёт прочитаны; прямой workflow runs endpoint недоступен. Шесть intents committed/resolved; Georgia lease held до 18:50:38 на момент отчёта, остальные released; продление после отчёта неизвестно.
