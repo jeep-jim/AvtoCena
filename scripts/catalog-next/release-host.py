@@ -13630,7 +13630,7 @@ class Host:
         if catalog_rail_identity(self.plan):
             need(catalog_rail_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_rail_image_binding')
         elif japan_recovery_identity(self.plan):
-            need(image.get('protectedPathExceptions') == list(JAPAN_RECOVERY_PROJECTED_PRICING_PATHS)
+            need(image.get('protectedPathExceptions') == [*JAPAN_RECOVERY_PROJECTED_PRICING_PATHS, 'apps/web/components/site/CollectionControls.tsx']
                  and japan_recovery_fixture_passed(image.get('catalogBrandModelFixtures'),image),'japan_recovery_image_binding')
         elif japan_first_results_identity(self.plan):
             need(image.get('protectedPathExceptions') == list(JAPAN_FIRST_RESULTS_PROJECTED_PRICING_PATHS)
