@@ -256,7 +256,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   let runtimeSha=args['runtime-sha'],reviewedManifest,expectedWitness;
   if(args.plan){
    need(!runtimeSha&&!args['reviewed-manifest'],'arguments');
-   const binding=await import('../catalog-budget-recovery-binding.mjs'),plan=JSON.parse(await fs.readFile(args.plan));
+   const binding=await import('./japan-lifecycle-binding.mjs'),plan=JSON.parse(await fs.readFile(args.plan));
    need(binding.JAPAN_NATIONAL_MODE==='japan-national-drive'&&plan.runtimeSha===binding.JAPAN_NATIONAL_RUNTIME,'plan');
    runtimeSha=plan.runtimeSha;reviewedManifest=binding.JAPAN_NATIONAL_REVIEWED_FILES;
    expectedWitness=binding.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;need(expectedWitness,'witness_unbound');
