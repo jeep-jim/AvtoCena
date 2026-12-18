@@ -11,7 +11,7 @@ concurrency:
   queue: max
 jobs:
   audit:
-    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    if: false && github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     environment: regcloud-staging
@@ -23,9 +23,9 @@ jobs:
         with:
           node-version: 24.22.3
       - run: npm ci --no-audit --no-fund
-      - name: Retire only five verified failed data copies
+      - name: Verify historical retirement without deletion
         env:
-          DISK_MODE: apply
+          DISK_MODE: verify
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           JSON_STORAGE_DRIVER: object
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
