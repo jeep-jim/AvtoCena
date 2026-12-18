@@ -5468,6 +5468,14 @@ def japan_recovery_fixture_passed(value,plan):
     except (KeyError,TypeError,AttributeError):return False
 
 
+def japan_combined_panel_paths(plan):
+    # Only the exact reviewed image may include the verified collection
+    # controls substitutions. All previous images still require an empty list.
+    if japan_recovery_identity(plan):
+        return [*JAPAN_RECOVERY_PROJECTED_PRICING_PATHS, 'apps/web/components/site/CollectionControls.tsx']
+    return []
+
+
 def japan_combined_identity(plan):
     return japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
 
@@ -13631,7 +13639,7 @@ class Host:
         if catalog_rail_identity(self.plan):
             need(catalog_rail_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_rail_image_binding')
         elif japan_recovery_identity(self.plan):
-            need(image.get('protectedPathExceptions') == [*JAPAN_RECOVERY_PROJECTED_PRICING_PATHS, 'apps/web/components/site/CollectionControls.tsx']
+            need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
                  and japan_recovery_fixture_passed(image.get('catalogBrandModelFixtures'),image),'japan_recovery_image_binding')
         elif japan_first_results_identity(self.plan):
             need(image.get('protectedPathExceptions') == list(JAPAN_FIRST_RESULTS_PROJECTED_PRICING_PATHS)
@@ -13753,7 +13761,7 @@ class Host:
                  selection_social_preview_fixture_proof_passed(image.get('selectionSocialPreviewFixtures'), image),
                  'code_selection_social_preview_image_scope')
         elif japan_combined_identity(self.plan):
-            need(image.get('protectedPathExceptions') == [] and all(key not in image for key in
+            need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan) and all(key not in image for key in
                  ('privacyUiReviewedSource','japanUiPhotoReviewedSource','cookieNoticeReviewedSource',
                   'numericCountUiReviewedSource','strictNumericCountUiReviewedSource')),'japan_national_successor_protected_image')
         elif scope in (JAPAN_PAGINATION_CODE_SCOPE, JAPAN_STABILITY_CODE_SCOPE):
