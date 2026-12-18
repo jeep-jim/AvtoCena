@@ -1,3 +1,4 @@
+import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 // Closed diagnostic schema. Neither partial counts nor resource observations
 // grant authority or replace the candidate/public functional acceptance.
@@ -73,7 +74,7 @@ export function checkedJapanCandidateFailure(value,plan){
   need(keys(value,['version','kind','policy','runtimeSha','controllerSha','imageId','nonceSha256','candidateSha256',
     'step','failedAt','elapsedMs','errorCode','ingressSwitched','samples'])&&value.version===1
     &&value.kind==='japan-candidate-failure-v1'&&value.policy===POLICY
-    &&(value.runtimeSha===RUNTIME||value.runtimeSha===firstResults.JAPAN_NATIONAL_RUNTIME&&firstResults.japanNationalBindingReady()||value.runtimeSha===LIFECYCLE_RUNTIME&&lifecycleBindingReady())
+    &&(value.runtimeSha===RUNTIME||value.runtimeSha===recoveryNational.JAPAN_NATIONAL_RUNTIME&&recoveryNational.japanNationalBindingReady()||value.runtimeSha===firstResults.JAPAN_NATIONAL_RUNTIME&&firstResults.japanNationalBindingReady()||value.runtimeSha===LIFECYCLE_RUNTIME&&lifecycleBindingReady())
     &&typeof value.controllerSha==='string'&&/^[a-f0-9]{40}$/.test(value.controllerSha)
     &&typeof value.imageId==='string'&&/^sha256:[a-f0-9]{64}$/.test(value.imageId)
     &&digest(value.nonceSha256)&&(value.candidateSha256===null||digest(value.candidateSha256))
