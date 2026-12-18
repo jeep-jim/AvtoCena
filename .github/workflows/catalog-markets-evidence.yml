@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: controller
-          ref: f9cb38e81ef5c1a4a5136d210560207e577131e8
+          ref: c5b44e0cd6c0b2512ec14c29875838be239b900f
           sparse-checkout: |
             scripts
             tests/browser
@@ -79,7 +79,7 @@ jobs:
           for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count; do
             node --import tsx "tests/browser/$test.mjs"
           done
-          node --import tsx ../controller/tests/browser/ajes-first-results.mjs
+          JAPAN_TRUCK_TAIL_FIXTURE=1 node --import tsx ../controller/tests/browser/ajes-first-results.mjs
           node --import tsx tests/browser/catalog-navigation-recovery.mjs
           node --import tsx tests/browser/catalog-resilience.mjs
       - name: Run reviewed fixtures and typecheck without host access
