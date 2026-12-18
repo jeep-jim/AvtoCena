@@ -597,3 +597,10 @@ test('the exact terminal-image RPC preserves only its safe pending receipt on a 
     assert.deepEqual(error.appImageCleanup, pending); assert.equal(Object.hasOwn(error, 'unrelated'), false); return true;
   });
 });
+
+test('cleanup distinguishes controller bootstrap from a host prepare timeout without exposing arbitrary details', () => {
+  for (const code of ['china_ssh_bootstrap_timeout','china_ssh_retire_terminal_app_image_timeout']) {
+    assert.equal(terminalAppImageCleanupFailureDiagnostic(Error(code),'host_prepare').code,code);
+    assert.equal(terminalAppImageCleanupFailureDiagnostic(Error(code+' private detail'),'host_prepare').code,'operation_failed');
+  }
+});
