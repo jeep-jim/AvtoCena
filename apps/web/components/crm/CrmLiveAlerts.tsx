@@ -1,4 +1,5 @@
 "use client";
+import {openAlerts,showOpenAlert} from './open-crm-alerts';
 import {StaffToolsStyles} from './StaffToolsStyles';
 import Link from 'next/link';
 import {OPEN_SELECTION_PANEL} from '@/lib/dealers/selection-share';
@@ -47,7 +48,7 @@ export function CrmLiveAlerts({userId, role="manager", displayName="Кабине
   const unreadNotices=notifications.filter(n=>n.unread);
   const [birthdays,setBirthdays]=useState<Birthday[]>([]);
   async function refreshNotices(){try{const r=await fetch(`${apiBase}/notifications`,{cache:'no-store'});if(r.ok){const d=await r.json();setNotifications(d.notifications||[]);setReminders(d.reminders||[]);if(crm)setBirthdays(d.birthdayCelebrations||[]);}}catch{}}
-  useEffect(()=>{let busy=false;const poll=async()=>{if(busy||document.visibilityState!=='visible')return;busy=true;try{await refreshNotices();}finally{busy=false;}};void poll();const timer=setInterval(poll,20000);window.addEventListener('avtocena:reminders',poll);window.addEventListener('avtocena:crm-change',poll);document.addEventListener('visibilitychange',poll);return()=>{clearInterval(timer);window.removeEventListener('avtocena:reminders',poll);window.removeEventListener('avtocena:crm-change',poll);document.removeEventListener('visibilitychange',poll);};},[userId]);
+  useEffect(()=>{let busy=false;const poll=async()=>{if(busy||(document.visibilityState!=='visible'&&!(crm&&openAlerts(userId))))return;busy=true;try{await refreshNotices();}finally{busy=false;}};void poll();const timer=setInterval(poll,20000);window.addEventListener('avtocena:reminders',poll);window.addEventListener('avtocena:crm-change',poll);document.addEventListener('visibilitychange',poll);return()=>{clearInterval(timer);window.removeEventListener('avtocena:reminders',poll);window.removeEventListener('avtocena:crm-change',poll);document.removeEventListener('visibilitychange',poll);};},[userId]);
   async function readNotices(ids:string[]){if(!ids.length)return;try{const r=await fetch(`${apiBase}/notifications`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids})});if(!r.ok)throw Error();setNotifications(rows=>rows.map(n=>ids.includes(n.id)?{...n,unread:false}:n));}catch{setAckError('Не удалось отметить уведомления прочитанными.');}}
   const dismissKey=`avtocena_crm_dismissed_${userId}`;
   const [dismissed,setDismissed]=useState<Set<string>>(new Set());
@@ -55,6 +56,10 @@ export function CrmLiveAlerts({userId, role="manager", displayName="Кабине
   const noticeKey=(notice:CrmNotice)=>`notice:${notice.id}:${notice.createdAt}`;
   const alertKeys=[...pending.map(leadKey),...unreadNotices.map(noticeKey)];
   const alertKeysRef=useRef(alertKeys);alertKeysRef.current=alertKeys;
+  useEffect(()=>{
+    if(!crm||!authorized||document.visibilityState==='visible'&&document.hasFocus())return;
+    showOpenAlert(userId,alertKeys.filter(k=>!dismissed.has(k)),()=>setNotificationsOpen(true));
+  },[crm,authorized,userId,pending,notifications,dismissed]);
   const hasAlert=alertKeys.some(key=>!dismissed.has(key));
   useEffect(()=>{
     const sync=()=>{const next=dismissedEvents(dismissKey);setDismissed(next);if(!alertKeysRef.current.some(key=>!next.has(key)))stopBeep();};
@@ -109,7 +114,7 @@ export function CrmLiveAlerts({userId, role="manager", displayName="Кабине
     if(noticesOnly)return;
     let active=true,busy=false;
     const poll=async()=>{
-      if(busy||document.visibilityState!=="visible")return;busy=true;
+      if(busy||(document.visibilityState!=="visible"&&!(crm&&openAlerts(userId))))return;busy=true;
       try {
         const response=await fetch("/api/crm/inbox",{cache:"no-store"});
         if(response.status===401 || response.status===403){if(active){setAuthorized(false);setPending([]);}return;}
@@ -148,7 +153,7 @@ export function CrmLiveAlerts({userId, role="manager", displayName="Кабине
       const newest=pending.find(lead=>!dismissedNow.has(leadKey(lead)));
       if(!newest)return;
       const eventKey=`${newest.id}:${newest.eventKey}`;
-      if(document.visibilityState!=="visible" && notifiedRef.current!==eventKey && "Notification" in window && Notification.permission==="granted"){
+      if(!openAlerts(userId) && document.visibilityState!=="visible" && notifiedRef.current!==eventKey && "Notification" in window && Notification.permission==="granted"){
         notifiedRef.current=eventKey;
         try{const notice=new Notification("Новые заявки · АвтоЦена",{body:newest.assignmentUnread?"Вам назначена заявка":"Непросмотренных заявок: "+pending.length,tag:`avtocena-${userId}-${eventKey}`,icon:"/logo/avtocena-mark-light.svg",requireInteraction:true});notice.onclick=()=>{window.focus();location.assign(`/crm/leads?id=${encodeURIComponent(newest.id)}`);notice.close();};}catch{}
       }
@@ -230,3 +235,4 @@ export function CrmLiveAlerts({userId, role="manager", displayName="Кабине
     <StaffToolsStyles/>
   </div>;
 }
+
