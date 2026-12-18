@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {ajesQuery,ajesSourceCacheSql} from '../apps/web/lib/catalog/ajes-query.ts';
+import {ajesQuery,ajesSourceCacheSql} from '../apps/web/lib/catalog/ajes-query';
 
 test('Japan default ranking puts admitted truck aliases after passenger cars across pages',()=>{
  const db=new DatabaseSync(':memory:');
@@ -29,7 +29,7 @@ test('Japan default ranking puts admitted truck aliases after passenger cars acr
 
 test('Japan ranking leaves explicit sorts and count predicates alone',()=>{
  const list=ajesQuery({}).sql;
- const filter=sql=>sql.split(' where ')[1].split(' order by ')[0];
+ const filter=(sql:string)=>sql.split(' where ')[1].split(' order by ')[0];
  assert.equal(filter(list),filter(ajesQuery({aggregate:'count'}).sql));
  for(const sort of ['auctionDateDesc','year','mileage','totalRub','totalRubDesc']){
   const sql=ajesQuery({sort}).sql;
