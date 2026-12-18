@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: controller
+          ref: f9cb38e81ef5c1a4a5136d210560207e577131e8
           sparse-checkout: |
             scripts
             tests/browser
@@ -96,7 +97,8 @@ jobs:
           const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
           const w=read('proof/witness.json')
           assert(n.japanNationalBindingReady() && n.isJapanNationalProfile(plan))
-          assert(!n.japanNationalReleaseBindingReady())
+          assert(n.japanNationalReleaseBindingReady())
+          assert.deepEqual(plan,read('controller/.github/operations/catalog-next/china-code-serving-plan.json'))
           assert.deepEqual(w,n.JAPAN_NATIONAL_KNOWLEDGE_WITNESS)
           assert.deepEqual(read('proof/manifest.json'),n.JAPAN_NATIONAL_REVIEWED_FILES)
           for(const [key,value] of Object.entries(read('proof/diffs.json'))) assert.deepEqual(plan[key],value)
