@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: controller
-          ref: c5b44e0cd6c0b2512ec14c29875838be239b900f
+          ref: 80adfd1380c59615534025a554218b2cbe62d049
           sparse-checkout: |
             scripts
             tests/browser
