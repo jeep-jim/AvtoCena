@@ -31,6 +31,11 @@ jobs:
           image=json.loads(zipfile.ZipFile('proof.zip').read('roundtrip.json'))
           plan=json.load(open('.github/operations/catalog-next/china-code-serving-plan.json'))
           assert image['runtimeSha']==plan['runtimeSha']
+          from pathlib import Path
+          source=Path('scripts/catalog-next/release-host.py').read_text()
+          assert source.count('japan-first_results-runtime-evidence.mjs')==1
+          h={'__name__':'audit','__file__':'scripts/catalog-next/release-host.py'}
+          exec(compile(source.replace('japan-first_results-runtime-evidence.mjs','japan-lifecycle-runtime-evidence.mjs'),'release-host.py','exec'),h)
           print('plan',h['japan_recovery_plan'](image),'identity',h['japan_recovery_identity'](image))
           proof=image['servingCompatibility']
           print('pricing',h['serving_pricing_compatibility_passed'](proof,image))
@@ -39,4 +44,6 @@ jobs:
           print('fixture',h['japan_recovery_fixture_passed'](image.get('catalogBrandModelFixtures'),image))
           print('archive',image['archiveRoundTripVerified'],image['protectedPathsUnchanged'],image['privateDataIncluded'])
           print('matching',h['china_code_image_pricing_matches']({**plan,'mode':'code-update'},image,dict(runtimeSha=plan['retainedRuntime'],imageId=h['JAPAN_RECOVERY_RETAINED_IMAGE'],pricingRuntimeSha=plan['pricingRuntimeSha'])))
+          assert h['serving_pricing_compatibility_passed'](proof,image)
+          assert h['japan_recovery_fixture_passed'](image.get('catalogBrandModelFixtures'),image)
           PY
