@@ -76,10 +76,13 @@ test('both required workflows run exact native page-fill and neutral recovery be
   assert.match(fill,/cd "\$RUNNER_TEMP\/china-serving-runtime-\$PAGINATION_SHA"/);
   // The automatic first page changes exactly one interaction. Pin both
   // the new test and its inverse against the candidate's original fixture.
-  const automaticBranch="          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          el";
+  const automaticBranch="          if [[ \"$PAGINATION_SHA\" == '67722031d6ca953d2b5c214172a3bafa2304e88f' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            if [[ \"$PAGINATION_SHA\" == '67722031d6ca953d2b5c214172a3bafa2304e88f' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          el";
   assert.equal(fill.split(automaticBranch).length,2);
   assert(fill.indexOf(automaticBranch)>fill.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"'));
-  const automatic=await read('tests/browser/ajes-first-results.mjs');
+  const current=await read('tests/browser/ajes-first-results.mjs');
+  const truckOrdering="   assert.equal(query.sourceTruckTail,process.env.JAPAN_TRUCK_TAIL_FIXTURE==='1'?true:undefined,'ordinary 48-row landing must order trucks after passenger vehicles');\n   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||(key==='sourceTruckTail'&&value===true)||['table','page','pageSize'].includes(key)),";
+  assert.equal(current.split(truckOrdering).length,2);
+  const automatic=current.replace(truckOrdering,"   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||['table','page','pageSize'].includes(key)),");
   const digest=text=>createHash('sha256').update(text).digest('hex');
   assert.equal(digest(automatic),'2bc6adce4dd93437aa7eed0427351fd23fba32609c4da63ffffff7e0c375afc9');
   const from=automatic.indexOf(" fixturePhase='japan_empty_known_continuation';");
