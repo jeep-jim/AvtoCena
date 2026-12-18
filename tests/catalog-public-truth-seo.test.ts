@@ -187,12 +187,15 @@ test("offer detail keeps one compact specification surface without a duplicated 
 });
 
 test("vehicle JSON-LD uses the same safe power contract", () => {
-  assert.match(layout, /publicCatalogPowerHp\(offer\)/);
-  assert.match(layout, /"@type": "EngineSpecification"/);
-  assert.match(layout, /engineDisplacement/);
-  assert.match(layout, /enginePower/);
-  assert.match(layout, /bodyType:/);
-  assert.match(layout, /driveWheelConfiguration:/);
+  assert.match(layout, /offerStructuredData\(offer\)/);
+  assert.match(layout, /safeJsonLd\(structuredData\)/);
+  const structuredData = fs.readFileSync(new URL("../apps/web/lib/catalog/offer-structured-data.ts", import.meta.url), "utf8");
+  assert.match(structuredData, /publicCatalogPowerHp\(offer\)/);
+  assert.match(structuredData, /"@type": "EngineSpecification"/);
+  assert.match(structuredData, /engineDisplacement/);
+  assert.match(structuredData, /enginePower/);
+  assert.match(structuredData, /bodyType:/);
+  assert.match(structuredData, /driveWheelConfiguration:/);
 });
 
 test("post-publish audit blocks any asserted market that still contains suspicious horsepower", () => {
