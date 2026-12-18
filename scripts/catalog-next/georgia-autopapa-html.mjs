@@ -255,7 +255,7 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous,shortListings=false
     if(rel.includes('next'))next.push(page.page);
   }
   need(unique(current).length===1&&current[0]===requested.page,'current_page_binding');
-  need(unique(next).length<=1,'next_conflict');const nextPage=next.length?next[0]:null;
+  need(unique(next).length<=1,'next_conflict');let nextPage=next.length?next[0]:null;
   if(nextPage!==null)need(nextPage===requested.page+1,'next_sequence');
   else need(linked.length>0&&linked.every(page=>page<=requested.page),'terminal_unproven');
   if(sparse||short){
@@ -268,9 +268,17 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous,shortListings=false
     if(nextPage===null)need(requested.page===prior.highest&&linked.every(n=>n<=requested.page),'empty_terminal');
     else need(unique(next).length===1&&requested.page<prior.highest&&linked.includes(prior.highest),'empty_next');
   }
+  // Inventory can shrink by one page during a multi-hour walk. Follow
+  // only a final link observed in the immediately preceding verified pager.
+  // The extra response must still independently prove its page and contents.
+  const priorFinalLink=shortListings && !sparse && !short && nextPage===null
+    && prior?.highest===requested.page+1 && prior.linkedFinal===prior.highest
+    && linked.includes(requested.page-1) && !prior.followedFinal;
+  if(priorFinalLink)nextPage=prior.highest;
   const pagination={version:1,kind:'autopapa-observed-pager-v1',requestedPage:requested.page,currentPage:current[0],
     nextPage,nextUrl:nextPage===null?null:autoPapaSourceUrl(nextPage),linkedPages:unique(linked).sort((a,b)=>a-b),
     fixedQueryScope:true,pagerCount:1,disabledPlaceholderLinks:disabledLinks,terminal:nextPage===null,declaredPageCount:null,declaredInventoryTotal:null};
+  if(priorFinalLink)pagination.finalLinkEvidence={version:1,observedOn:prior.page,page:prior.highest};
   if(sparse)pagination.emptyEvidence={version:1,previousPage:prior.page,lastNonemptyPage:prior.lastListing,
     highestAdvertisedPage:prior.highest,sharedScriptSha256:shared.id};
   if(short)pagination.shortListingEvidence={version:1,previousPage:prior.page,priorMaxRows:prior.maxRows,
@@ -281,7 +289,7 @@ function parseObservedPage(bytes,requestedUrl,cycle,previous,shortListings=false
     const highest=linked.reduce((maximum,n)=>Math.max(maximum,n),previous?.highest??1);
     const scripts=sparse||short?[shared.id]:unique(resources.map(item=>item.id));
     Object.defineProperty(result,'continuation',{value:Object.freeze({page:requested.page,nextPage,highest,
-      ...(shortListings?{maxRows:Math.max(previous?.maxRows??0,items.length)}:{}),
+      ...(shortListings?{linkedFinal:linked.includes(highest)?highest:null,followedFinal:Boolean(priorFinalLink),maxRows:Math.max(previous?.maxRows??0,items.length)}:{}),
       lastListing:sparse?prior.lastListing:requested.page,scripts:Object.freeze(scripts)})});
   }
   return result;

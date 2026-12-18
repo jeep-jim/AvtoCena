@@ -222,3 +222,21 @@ test('only a complete, adjacent, unambiguous short article list may reference th
   assert.deepEqual(f.calls,[1,2]);assert(!f.storage.objects.has(f.storage.root+'collection.json'));
  }
 });
+
+test('a shrinking listing follows the previously linked last page and requires exact replay',async()=>{
+ const f=cycleFixture([listing(1,3),listing(2,2),empty(3,3)]);
+ const saved=await collectAutoPapaCycleProviderSource(f.args);
+ assert.deepEqual(f.calls,[1,2,3]);
+ assert.equal(saved.providers[0].paginationProof.terminalPage,3);
+ const restored=await openAutoPapaProviderSource({...f.args,expectedCollectionSha256:saved.collection.sha256});
+ const pages=[];for await(const page of restored.pages)pages.push(page.items.length);
+ assert.deepEqual(pages,[1,1,0]);
+ for(const bad of [listing(2,2),empty(3,3).replace('No results found','Access denied')]){
+  const rejected=cycleFixture([listing(1,3),listing(2,2),bad]);
+  await assert.rejects(collectAutoPapaCycleProviderSource(rejected.args));
+  assert.deepEqual(rejected.calls,[1,2,3]);
+ }
+ const gap=cycleFixture([listing(1,4),listing(2,2)]);
+ await assert.rejects(collectAutoPapaCycleProviderSource(gap.args),/terminal_before_advertised_page/);
+ assert.deepEqual(gap.calls,[1,2]);
+});
