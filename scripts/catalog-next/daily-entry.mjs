@@ -252,7 +252,8 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     if (preparationOnly) {
       need(report.leaseReleased && ['not_due','needs_reconciliation','prepared'].includes(report.status), 'worker_unresolved');
       const packet = {status:report.status,run:environment.GITHUB_RUN_ID,revision:invocation.sourceSha,
-        attempt:environment.GITHUB_RUN_ATTEMPT,parentAccepted:report.parentAccepted,parentIntent:report.parentIntent};
+        attempt:environment.GITHUB_RUN_ATTEMPT,parentAccepted:report.parentAccepted,parentIntent:report.parentIntent,
+        sourceParentAccepted:report.sourceParentAccepted};
       if (report.status === 'prepared') {
         const p = JSON.parse(await fs.readFile(path.join(root,'catalog-next-china-daily-generation-report.json'),'utf8'));
         const {completed,published,liveCatalogWrites,encyclopediaWrites,calculatorFormulaChanges,deletions,
