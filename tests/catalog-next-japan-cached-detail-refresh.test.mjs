@@ -77,6 +77,28 @@ test('only a due retained existing detail triggers GET; expired records are miss
   assert(!JSON.stringify(r).includes('"sourcePower"')); assert(!JSON.stringify(r).includes(key('due')));
 });
 
+test('late website persistence is confirmed without another request or extra storage read', async () => {
+  const h = harness([['A', 6 * DAY]], {onRequest: async () => ({status:308})});
+  const read=h.cap.readDetail;
+  h.cap.readDetail=async name=>{
+    if(h.now()-AT>=15000) h.objects.set(name,record('A',h.now()));
+    return read(name);
+  };
+  const r=await h.run();
+  assert.equal(r.counts.freshReadback,1);
+  assert.deepEqual(r.lastReadback,{reads:4,status:'fresh',change:'newer'});
+  assert.equal(h.calls.reads.length,5);
+  assert.deepEqual(h.calls.requests,['A']);
+});
+test('low remaining time keeps the original read window and checkpoint',async()=>{
+  const h=harness([['A',6*DAY]],{onRequest:async()=>({status:308})});
+  h.cap.budget=()=>({remainingMs:60000,storageRemaining:100});
+  const r=await h.run();
+  assert.equal(h.now()-AT,10000);
+  assert.deepEqual(r.lastReadback,{reads:4,status:'due',change:'unchanged'});
+  assert.equal(r.leaseReleased,true);
+});
+
 test('308 with unchanged retained response stops the batch, never retries the site or replaces source dates', async () => {
   const h = harness([['A', 6 * DAY], ['B', 6 * DAY]], {onRequest: async () => ({status: 308})});
   const before = Buffer.from(h.objects.get(key('A'))), r = await h.run();
