@@ -14,6 +14,7 @@ jobs:
           path: controller
           sparse-checkout: |
             scripts
+            tests/browser
             .github/operations/catalog-next
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -109,7 +110,16 @@ jobs:
           JS
       - name: Exercise browser fixtures on exact runtime
         working-directory: runtime
-        run: node --import tsx tests/browser/europe-local-reader.mjs
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/tracing" --no-package-lock --ignore-scripts @opentelemetry/api@1.9.1
+          export NODE_PATH="$RUNNER_TEMP/tracing/node_modules"
+          for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count; do
+            node --import tsx "tests/browser/$test.mjs"
+          done
+          node --import tsx ../controller/tests/browser/ajes-first-results.mjs
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
       - name: Match the proven production Docker image store
         id: photo_docker
         uses: docker/setup-docker-action@7ec28a010822b4626af4874f9448a4b05ac6f3e5
