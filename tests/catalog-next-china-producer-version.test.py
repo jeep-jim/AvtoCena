@@ -16,10 +16,12 @@ IDENTITY = host.CATALOG_IDENTITY_RUNTIME
 INITIAL = host.JAPAN_NATIONAL_INITIAL_RUNTIME
 NATIONAL = host.JAPAN_NATIONAL_RUNTIME
 SUCCESSOR = host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME
+RECOVERY = host.JAPAN_RECOVERY_RUNTIME
 FIRST = host.JAPAN_FIRST_RESULTS_RUNTIME
 LIFECYCLE = host.JAPAN_LIFECYCLE_RUNTIME
 # Reproduce in detached checkouts with node scripts/catalog-calculation-version.mjs
 VERSIONS = {
+    RECOVERY: '7c7765131cb02866dfbd90922edf8d735f235d3a8329b81c2772216630d11e08',
     HISTORICAL: 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     IDENTITY: '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
     INITIAL: '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
@@ -31,7 +33,7 @@ VERSIONS = {
 
 
 def fixture(old=HISTORICAL, new=NATIONAL):
-    proof = {FIRST: host.JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF, LIFECYCLE: host.JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF, SUCCESSOR: host.JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF,
+    proof = {RECOVERY: host.JAPAN_RECOVERY_EXACT_SOURCE_PROOF, FIRST: host.JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF, LIFECYCLE: host.JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF, SUCCESSOR: host.JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF,
              NATIONAL: host.JAPAN_NATIONAL_EXACT_SOURCE_PROOF, INITIAL: host.JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF,
              IDENTITY: host.CATALOG_IDENTITY_EXACT_SOURCE_PROOF}[new]
     previous = {'runtimeSha': new, 'imageId': 'sha256:' + '4' * 64,
@@ -54,7 +56,7 @@ def fixture(old=HISTORICAL, new=NATIONAL):
 class ChinaProducerTests(unittest.TestCase):
     def test_retained_japan_image_accepts_data_only_and_authenticates_previous_receipt(self):
         from unittest.mock import patch
-        for runtime in (LIFECYCLE, FIRST):
+        for runtime in (LIFECYCLE, FIRST, RECOVERY):
             plan, prior, *_ = fixture(HISTORICAL, runtime)
             state = dict(version=1, kind='china-accepted-state-v1', market='china', revision=2, pending=None,
                          current=prior, commit=dict(nonce='a'*32, acceptedAt='fixture'))
@@ -83,7 +85,7 @@ class ChinaProducerTests(unittest.TestCase):
                          (HISTORICAL, NATIONAL), (IDENTITY, NATIONAL), (INITIAL, NATIONAL),
                          (HISTORICAL, SUCCESSOR), (IDENTITY, SUCCESSOR), (INITIAL, SUCCESSOR), (NATIONAL, SUCCESSOR),
                          (HISTORICAL, LIFECYCLE), (IDENTITY, LIFECYCLE), (INITIAL, LIFECYCLE),
-                         (NATIONAL, LIFECYCLE), (SUCCESSOR, LIFECYCLE), (LIFECYCLE, FIRST), (HISTORICAL, FIRST)):
+                         (NATIONAL, LIFECYCLE), (SUCCESSOR, LIFECYCLE), (LIFECYCLE, FIRST), (HISTORICAL, FIRST), (FIRST, RECOVERY), (HISTORICAL, RECOVERY)):
             with self.subTest(old=old, new=new):
                 args = fixture(old, new)
                 before = copy.deepcopy(args)
