@@ -136,6 +136,9 @@ jobs:
                       bucket['entries']+=1
                       for key,value in entry.items(): bucket[key]+=value
                   print(json.dumps({'chinaBundleUsage':summary}))
+                  residual=summary.get('noMountOverlap/rollbackMarker/sqlite',{}).get('bytes',0)
+                  print(json.dumps({'rollbackSqliteBundleBytes':residual}))
+                  if residual: print('::warning::Review unmounted China rollback data using native retention proofs')
                   # Compare only approved metadata fields. Do not log names, IDs or paths.
                   import stat,hashlib,re
                   def metadata(base,name):
