@@ -56,6 +56,18 @@ function name(value: unknown) {
   if (typeof value !== 'string' || !/^[\p{L}\p{N} .+()&/-]{1,80}$/u.test(value.trim())) throw new AjesInputError();
   return value.trim().toUpperCase();
 }
+// The supplier also labels commercial models under passenger makes.
+// Rank only known aliases, without admitting excluded vehicles or using
+// displacement (Atlas can be 1990 cc). Never interpolate request values.
+const japanTruckTail = [
+  {makes:['NISSAN','NISSAN DIESEL','UD','UD TRUCKS'],models:['ATLAS','CONDOR','UD SERIES']},
+  {makes:['MITSUBISHI','MITSUBISHI FUSO','FUSO'],models:['FUSO FIGHTER','FIGHTER']},
+].map(({makes,models})=>{
+  const families=models.flatMap(model=>[`model_name='${model}'`,
+    ...[' ','-','/'].map(separator=>`model_name like '${model}${separator}%'`)]);
+  return `(marka_name in ('${makes.join("','")}') and (${families.join(' or ')}))`;
+}).join(' or ');
+
 export function ajesQuery(input: unknown,_driveIndex:CalculationIndex|null=null) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k=>!keys.has(k))) throw new AjesInputError();
   const q = input as AjesQuery;
@@ -241,7 +253,15 @@ export function ajesQuery(input: unknown,_driveIndex:CalculationIndex|null=null)
   const terms=parseCatalogSort(sort);if(!terms)throw new AjesInputError();
   const fields={auctionDateAsc:'auction_date asc',auctionDateDesc:'auction_date desc',mileage:'mileage asc',mileageDesc:'mileage desc',year:'year desc',yearAsc:'year asc',totalRub:'finish asc',totalRubDesc:'finish desc'};
   const order=terms.length?terms.map(term=>fields[term]).join(', ')+(terms.some(t=>t.startsWith('auctionDate'))||terms[0].startsWith('mileage')?'':', auction_date desc'):'auction_date desc';
-  return {table,empty,kind:'list' as const,sql:`select * from ${table} where ${where.join(' and ')} order by ${bodyPriorityOrder}${order}, id asc limit ${(page-1)*pageSize},${pageSize}`,page,pageSize,...(q.powerFrom!==undefined?{powerFrom:q.powerFrom}:{}),...(q.powerTo!==undefined?{powerTo:q.powerTo}:{})};
+  const listPrefix=`select * from ${table} where ${where.join(' and ')} order by `;
+  let priority=bodyPriorityOrder;
+  if(!terms.length&&!priority&&!q.sourceSelection&&!q.sourceBodyPartition&&!q.drive&&!q.pickup&&!q.lotNumber&&!q.frameNumber){
+    const tail=`case when ${japanTruckTail} then 1 else 0 end, `;
+    // Budget with the maximum offset so every page uses exactly the same order.
+    const longest=listPrefix+tail+order+', id asc limit 47999952,48';
+    if(new URLSearchParams({sql:longest}).toString().length<=6000)priority=tail;
+  }
+  return {table,empty,kind:'list' as const,sql:`${listPrefix}${priority}${order}, id asc limit ${(page-1)*pageSize},${pageSize}`,page,pageSize,...(q.powerFrom!==undefined?{powerFrom:q.powerFrom}:{}),...(q.powerTo!==undefined?{powerTo:q.powerTo}:{})};
 }
 
 /** Provider uses &w=320 even when no question mark is present. Never download images here. */
