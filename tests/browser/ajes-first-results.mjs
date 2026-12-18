@@ -45,7 +45,8 @@ const fixture={queries:[],counts:0,independentCounts:0,ssrRenders:0,sequence:0,m
   assert.ok(sourceWidth===24||sourceWidth===48,'the fixture supports only the two bounded source windows');
   if(sourceWidth===48){
    assert.equal(fixture.mode,'normal');
-   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||['table','page','pageSize'].includes(key)),
+   assert.equal(query.sourceTruckTail,true,'ordinary 48-row landing must order trucks after passenger vehicles');
+   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||(key==='sourceTruckTail'&&value===true)||['table','page','pageSize'].includes(key)),
     'only the ordinary shared entry window uses 48 raw rows in this fixture');
   }
   const sourceReceipt={version:1,requestId:'12345678-1234-4234-8234-'+String(++fixture.sequence).padStart(12,'0'),
