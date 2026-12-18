@@ -59,6 +59,7 @@ jobs:
         working-directory: runtime
       - name: Prepare real mobile and desktop browser acceptance
         run: |
+          ln -s "$PWD/runtime/node_modules" controller/node_modules
           npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
           node --input-type=module <<'JS'
           import fs from 'node:fs';
@@ -86,7 +87,6 @@ jobs:
           node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 67722031d6ca953d2b5c214172a3bafa2304e88f --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
       - name: Replay pinned evidence and reject drift
         run: |
-          ln -s "$PWD/runtime/node_modules" controller/node_modules
           node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
           import * as n from './controller/scripts/catalog-next/catalog-recovery-scope.mjs'
           import assert from 'node:assert/strict'
