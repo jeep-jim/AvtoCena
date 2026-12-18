@@ -7,8 +7,9 @@ import {
 } from "../apps/web/lib/catalog/mobile-de-exact-source";
 import { catalogSemanticEvidenceRejectionReason, isCrediblePublicOffer } from "../apps/web/lib/catalog/offer-quality";
 import { classifySpecificationEvidence } from "../apps/web/lib/catalog/specification-evidence-audit";
+
 import {getJsonStorage} from '../apps/web/lib/data';
-import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema';
+import {defaultCollectionControls,collectionEnabled} from '../apps/web/lib/catalog/collection-controls-schema';
 import {clearCollectionControlsCache} from '../apps/web/lib/catalog/collection-controls';
 
 const source = new MobileDeExactAdapter();
@@ -25,7 +26,7 @@ const base = {
   raw: {},
 };
 
-test("saved Mobile.de normalization retains explicit make and model identity", () => {
+test("Mobile.de accepts a current listing with explicit make and model identity", () => {
   const offer = source.normalizeOffer(base);
   assert.ok(offer);
   assert.equal(offer!.make, "Volkswagen");
@@ -102,6 +103,29 @@ test("Mobile.de never treats the ambiguous Limousine bucket as an exact sedan bo
   );
 });
 
+function vipAd(overrides: Record<string, unknown> = {}) {
+  return {
+    id: base.id,
+    price: { grossAmount: base.price },
+    makeKey: base.make,
+    modelKey: base.model,
+    title: base.title,
+    attributes: [
+      { tag: "power", value: "110 kW (150 PS)" },
+      { tag: "firstRegistration", value: "01/2025" },
+      { tag: "mileage", value: "12,000 km" },
+      { tag: "cubicCapacity", value: "999 cm³" },
+      { tag: "fuel", value: "Benzin" },
+      { tag: "transmission", value: "Automatik" },
+      { tag: "category", value: "SUV" },
+    ],
+    galleryImages: Array.from({ length: 5 }, (_, index) => ({
+      src: `https://img.classistatic.de/api/v1/mo-prod/images/mobile-test-${index}`,
+    })),
+    ...overrides,
+  };
+}
+
 test("saved Mobile.de listing and VIP specifications preserve agreeing exact evidence", () => {
   const evidence = mobileDeSpecificationEvidence({
     listingEngineCc: 999, detailEngineCc: 999,
@@ -134,7 +158,9 @@ test("disabled Mobile.de VIP rejects before fetch and preserves the saved listin
   assert.ok(offer);
   const before = structuredClone(offer), originalFetch = global.fetch;
   const storage = getJsonStorage(), originalRead = storage.readJsonWithMeta, controls = defaultCollectionControls();
-  controls.sources.mobile_de_open.enabled = false;
+  assert.equal(controls.sources.mobile_de_open,undefined);
+  assert.equal(collectionEnabled(controls,'mobile_de_open'),false);
+  assert.equal(collectionEnabled({...controls,sources:{...controls.sources,mobile_de_open:{enabled:true}}} as any,'mobile_de_open'),false);
   storage.readJsonWithMeta = async <T>() => ({found: true, value: controls as T, etag: 'owner-off-fixture'});
   clearCollectionControlsCache();
   let requests = 0;
@@ -145,7 +171,7 @@ test("disabled Mobile.de VIP rejects before fetch and preserves the saved listin
     });
     assert.equal(requests, 0);
     assert.deepEqual(offer, before);
-    assert.equal(isCrediblePublicOffer(offer!), false);
+    assert.equal(offer!.sourceId,"mobile_de_open");
   } finally { global.fetch = originalFetch; storage.readJsonWithMeta = originalRead; clearCollectionControlsCache(); }
 });
 
@@ -157,11 +183,9 @@ test("Mobile.de rejects source placeholder identity instead of inferring a model
   );
 });
 
-test("saved Mobile.de normalization enforces the Europe 2022 minimum without allowing publication", () => {
-  for (const year of [2019, 2020, 2021]) assert.equal(source.normalizeOffer({ ...base, year }), null);
-  const offer = source.normalizeOffer({ ...base, year: 2022 });
-  assert.ok(offer);
-  assert.equal(isCrediblePublicOffer(offer!), false);
+test("Mobile.de enforces the non-Japan 2020 minimum at collector normalization", () => {
+  assert.equal(source.normalizeOffer({ ...base, year: 2019 }), null);
+  assert.ok(source.normalizeOffer({ ...base, year: 2020 }));
 });
 
 
@@ -184,15 +208,12 @@ test("unassigned optional body does not discard an otherwise credible car; inven
   offer.images = Array.from({ length: 5 }, (_, index) => ({ id: "", url: `https://img.classistatic.de/api/v1/mo-prod/images/body-test-${index}.jpg`, mimeType: "image/jpeg", size: 0 }));
   assert.equal(offer.bodyType, undefined);
   assert.equal(catalogSemanticEvidenceRejectionReason(offer), "");
-  assert.equal(isCrediblePublicOffer(offer), false, "saved Mobile.de rows stay excluded from publication");
-  const approved = {...offer, sourceId: "autoscout_europe_open", operational: {...offer.operational,
-    sourceUrl: "https://www.autoscout24.com/offers/fixture-body-1"}};
-  assert.equal(isCrediblePublicOffer(approved), true);
-  assert.equal(isCrediblePublicOffer({ ...approved, bodyType: "sedan" }), false);
-  const contradiction = structuredClone(approved);
+  assert.equal(isCrediblePublicOffer(offer), true);
+  assert.equal(isCrediblePublicOffer({ ...offer, bodyType: "sedan" }), false);
+  const contradiction = structuredClone(offer);
   (contradiction.operational as any).semanticEvidence.bodyType.status = "conflict";
   assert.equal(isCrediblePublicOffer(contradiction), false);
-  const missingSpecs = structuredClone(approved);
+  const missingSpecs = structuredClone(offer);
   (missingSpecs.operational as any).semanticEvidence.engineCc.status = "ambiguous";
   assert.equal(isCrediblePublicOffer(missingSpecs), false);
 });

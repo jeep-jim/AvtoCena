@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MobileDeExactAdapter} from '../apps/web/lib/catalog/mobile-de-exact-source';
 import {getJsonStorage} from '../apps/web/lib/data';
-import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema';
+import {defaultCollectionControls,collectionEnabled} from '../apps/web/lib/catalog/collection-controls-schema';
 import {clearCollectionControlsCache} from '../apps/web/lib/catalog/collection-controls';
 
 test('disabled mobile.de refuses initial and continued pagination before any network request',async()=>{
  const original=globalThis.fetch;
  const storage=getJsonStorage(),originalRead=storage.readJsonWithMeta,controls=defaultCollectionControls();
- controls.sources.mobile_de_open.enabled=false;
+ assert.equal(controls.sources.mobile_de_open,undefined);
+  assert.equal(collectionEnabled(controls,'mobile_de_open'),false);
+  assert.equal(collectionEnabled({...controls,sources:{...controls.sources,mobile_de_open:{enabled:true}}} as any,'mobile_de_open'),false);
  storage.readJsonWithMeta=async <T>()=>({found:true,value:controls as T,etag:'owner-off-fixture'});
  clearCollectionControlsCache();
  let requests=0;

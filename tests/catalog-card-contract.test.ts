@@ -20,7 +20,7 @@ test("catalog card never bypasses the validated public ruble price", () => {
   assert.doesNotMatch(card, /Расчёт под ключ уточняется/);
   assert.doesNotMatch(card, /Расчёт таможни/);
   assert.doesNotMatch(card, /ориентир под ключ/);
-  assert.match(offerPage, /const visibleRub = modificationRub \|\| customerScenarioRub \|\| catalogOfferVisibleRub\(raw\)/);
+  assert.ok(offerPage.includes("const visibleRub = modificationRub || customerScenarioRub || (detail.prepared&&offer.market==='georgia'?Number(raw.preparedGeorgiaCalculation?.calculation.totalRub)||0:detail.prepared&&isGreenCornerOffer(offer)?Number(raw.preparedGreenCalculation?.calculation.totalRub)||0:catalogOfferVisibleRub(raw));"));
   assert.match(offerPage, /conditionalModificationRub\(/);
   assert.ok(offerPage.includes("if (!preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer"));
   assert.doesNotMatch(offerPage, /exactTotalRub\s*\|\|/);
