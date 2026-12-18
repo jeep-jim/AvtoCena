@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: controller
-          sparse-checkout: scripts/catalog-next/recovery
+          sparse-checkout: scripts/catalog-next
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -57,6 +57,29 @@ jobs:
         run: |
           set -euo pipefail
           node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 67722031d6ca953d2b5c214172a3bafa2304e88f --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+      - name: Replay pinned evidence and reject drift
+        run: |
+          node --input-type=module <<'NODE'
+          import * as n from './controller/scripts/catalog-next/catalog-recovery-scope.mjs'
+          import assert from 'node:assert/strict'
+          import fs from 'node:fs'
+          import {execFileSync} from 'node:child_process'
+          const read=p=>JSON.parse(fs.readFileSync(p))
+          const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
+          const w=read('proof/witness.json')
+          assert(n.japanNationalBindingReady() && n.isJapanNationalProfile(plan))
+          assert(!n.japanNationalReleaseBindingReady())
+          assert.deepEqual(w,n.JAPAN_NATIONAL_KNOWLEDGE_WITNESS)
+          assert.deepEqual(read('proof/manifest.json'),n.JAPAN_NATIONAL_REVIEWED_FILES)
+          for(const [key,value] of Object.entries(read('proof/diffs.json'))) assert.deepEqual(plan[key],value)
+          assert(n.japanNationalKnowledgeWitnessPassed(w,plan))
+          assert(!n.japanNationalKnowledgeWitnessPassed({...w,cases:398},plan))
+          assert(!n.isJapanNationalProfile({...plan,runtimeTree:plan.retainedRuntime}))
+          assert(!n.isJapanNationalProfile({...plan,runtimeFiles:plan.runtimeFiles.slice(1)}))
+          const git=args=>execFileSync('git',args,{cwd:'runtime',maxBuffer:128*1024*1024})
+          await n.verifyJapanNationalProtectedPricingBytes({git,plan})
+          await n.verifyJapanNationalPreservedData({git,plan})
+          NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: verified-catalog-source

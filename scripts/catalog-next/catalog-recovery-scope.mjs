@@ -49,7 +49,7 @@ export function japanNationalBindingReady(){
     &&same(rows.filter(row=>Object.hasOwn(initial.JAPAN_NATIONAL_PRICING_ORIGINALS,row.path)).map(row=>row.path),
       [])
     &&same(JAPAN_NATIONAL_PRICING_FILES,[...new Set([...retained.pricingToServingFiles,...JAPAN_NATIONAL_CODE_PATHS])].sort())
-    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/presentation.ts"])
+    &&same(JAPAN_NATIONAL_CODE_PATHS,["apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/presentation.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/collection-controls.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-showcase-priced-first.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-truck-tail.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"])
     &&sameRecord(JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,Object.fromEntries(Object.entries(initial.JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES)
       .map(([file,before])=>[file,rows.find(row=>row.path===file)?.afterSha256??before])))
     &&digest(JAPAN_NATIONAL_PRICING_DIFF);
@@ -155,7 +155,7 @@ export function japanNationalKnowledgeWitnessPassed(value,plan){
     &&value.runtimeSha===plan.runtimeSha&&value.runtimeTree===plan.runtimeTree
     &&value.reviewedManifestSha256===JAPAN_NATIONAL_EXACT_SOURCE_PROOF.manifestSha256
     &&value.passed===true&&digest(value.reportSha256)
-    &&Number.isSafeInteger(value.cases)&&value.cases===398
+    &&Number.isSafeInteger(value.cases)&&value.cases===399
     &&sameRecord(value.sourceHashes,Object.fromEntries(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>[row.path,row.afterSha256])))
     &&Array.isArray(value.testFiles)&&value.testFiles.length===37&&new Set(value.testFiles).size===37
     &&object(value.testInputHashes)&&Object.keys(value.testInputHashes).length===42
