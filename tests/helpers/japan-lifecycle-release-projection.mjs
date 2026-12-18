@@ -106,6 +106,7 @@ export function projectJapanLifecycleWorkflow(value){
 // Apply the exact reviewed first-results registration in reverse before
 // checking the existing lifecycle, SSH and workflow byte contracts.
 const recoveryWorkflow = [
+  ["            if [[ \"$PAGINATION_SHA\" == '67722031d6ca953d2b5c214172a3bafa2304e88f' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi\n",""],
   [
     "          import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';\n",
     ""
