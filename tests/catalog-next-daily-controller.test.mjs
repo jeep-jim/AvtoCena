@@ -1002,3 +1002,43 @@ test('preparation error never reconciles host state or triggers retirement',asyn
   assert.deepEqual(f.events,[]);
   assert.deepEqual(await f.storage.read('accepted'),f.first.accepted);
 });
+
+test('private collection survives a verified site-only switch and stages on the installed image',async()=>{
+  const f=await fixture(), prep=memoryStorage(), original=f.first.accepted.value.current;
+  const storage={assertPrivateBucket:f.storage.assertPrivateBucket,
+    read:k=>k==='lease'?prep.read(k):f.storage.read(k),
+    compareAndSwap:(k,...args)=>{assert.equal(k,'lease');return prep.compareAndSwap(k,...args);}};
+  const code={...candidate(),runtimeSha:'7'.repeat(40),imageId:'sha256:'+'8'.repeat(64)};
+  const result=await runChinaDailyCycle({...f.args,storage,preparationOnly:true,async prepare({assertAuthority}){
+    const state=createChinaState({storage:f.storage,now:()=>nextAt}),nonce='c'.repeat(32);
+    const lease=await state.acquireLease({previous:await state.read('lease'),owner:owner(3),nonce,expiresAt:'2026-11-24T13:00:00Z'});
+    const reservation=await state.reserve({lease,previous:f.first.accepted,previousIntent:f.first.intent,candidate:code,transition:'code-update'});
+    await assertAuthority();
+    const evidence=acceptance(code,nonce,nextAt);
+    const raw=Buffer.from(JSON.stringify({...JSON.parse(Buffer.from(evidence.hostReceiptBase64,'base64')),
+      transition:'code-update',previousAcceptedETag:f.first.accepted.etag,previousAcceptedStateSha256:f.first.accepted.sha256,
+      retainedRuntimeSha:original.runtimeSha,retainedImageId:original.imageId}));
+    await state.commit({lease,...reservation,evidence:{...evidence,hostReceiptBase64:raw.toString('base64'),hostReceiptSha256:hash(raw)}});
+    await state.releaseLease({lease});
+    await assertAuthority();
+    return prepared(original);
+  }});
+  assert.equal(result.parentAccepted,(await f.storage.read('accepted')).sha256);
+  const handoff={...result,prepared:prepared(original)};
+  assert.equal(result.sourceParentAccepted,f.first.accepted.sha256);
+  for(const sourceParentAccepted of [undefined,hash("wrong")]){
+    await assert.rejects(runChinaDailyCycle({...f.args,handoff:{...handoff,sourceParentAccepted}}),/source_predecessor/);
+    assert.deepEqual(f.events,[]);
+  }
+  const installed=await runChinaDailyCycle({...f.args,handoff,prepare:async()=>assert.fail('recollection'),
+    stageRelease:async({candidate:next})=>{
+      assert.deepEqual(next,{...candidate(2),runtimeSha:code.runtimeSha,imageId:code.imageId});
+      return {candidate:next,async activate({assertAuthority}){
+        await assertAuthority();return {kind:'accepted',evidence:acceptance(next,nextNonce,nextAt)};
+      },async close(){}};
+    }});
+  assert.equal(installed.status,'accepted');
+  const accepted=(await f.storage.read('accepted')).value;
+  assert.equal(accepted.current.runtimeSha,code.runtimeSha);
+  assert.equal(accepted.rollback.imageId,code.imageId);
+});
