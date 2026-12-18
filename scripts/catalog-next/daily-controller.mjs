@@ -4,7 +4,7 @@ import {createHash, randomBytes} from 'node:crypto';
 import {prepareChinaGeneration} from './prepare-generation.mjs';
 import {chinaGenerationRoot} from './generation-storage.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference,
-  committedChinaCodeParent, inspectChinaPublicationState, protectedChinaGenerations} from './china-state.mjs';
+  chinaPreparationCommit, committedChinaCodeParent, inspectChinaPublicationState, protectedChinaGenerations} from './china-state.mjs';
 import {checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending} from './release-ssh.mjs';
 import {chinaDailyFailureDiagnostic, chinaDailyFailureError, transientChinaDailyHeartbeatReadFailure}
   from './daily-failure-diagnostic.mjs';
@@ -52,6 +52,16 @@ export function china68ForWindow(current, plan, at) {
     || !Object.entries(r.runtime).every(([key, value]) => plan[key] === value)) return null;
   preparedReference(r, r.privateGeneration.owner, current, plan);
   return r;
+}
+
+// The worker and writer share a trusted Actions output. Bind its original
+// resolved observation to the exact prior commit in the site's host proof.
+// No raw host receipts, ETags or private state are exported.
+function preparationStamp(parent, intentSha, revision, commit, owner, receipt, pendingNonce) {
+  return createHash('sha256').update(JSON.stringify([
+    'china-private-preparation-v1',parent.sha256,parent.etag,intentSha,revision,commit,
+    owner.runId,owner.attempt,owner.revision,receipt,pendingNonce ?? null
+  ])).digest('hex');
 }
 
 function preparedReference(prepared, owner, previous, plan, sourceParent = previous) {
@@ -347,11 +357,23 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       await assertAuthority();
       report.sourcePrepared = true;
       report.preparedGenerationId = candidate.generationId;
+      const originalCommit = chinaPreparationCommit(expected);
       if (siteIntent) {
         const installed = await serial(async () => { await verifyLease(); return readPair(); });
-        need(followsSiteInstall(installed) && committedChinaCodeParent(installed), 'state_changed');
-        report.sourceParentAccepted = expected.accepted.sha256;
-        expected = installed;
+        need(followsSiteInstall(installed), 'state_changed');
+        if (committedChinaCodeParent(installed)) {
+          report.sourceParentAccepted = expected.accepted.sha256;
+          expected = installed;
+        } else {
+          // This worker has no host access. Only the queued writer may
+          // reconcile the pending switch and verify its actual outcome.
+          need(originalCommit, 'state_changed');
+          report.awaitingSiteCommit = true;
+        }
+      }
+      if (!report.sourceParentAccepted && originalCommit) {
+        report.preparationStamp = preparationStamp(expected.accepted,expected.intent.sha256,
+          expected.intent.value.revision,originalCommit,owner,candidate.receiptSha256,siteIntent);
       }
       report.parentAccepted = expected.accepted.sha256;
       report.parentIntent = expected.intent.sha256;
@@ -380,9 +402,20 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     }
     let sourceParent = current;
     if (handoff) {
-      need(handoff.status === 'prepared' && handoff.parentAccepted === expected.accepted.sha256
-        && handoff.parentIntent === expected.intent.sha256, 'prepared_parent_changed');
-      if (handoff.sourceParentAccepted !== undefined) {
+      need(handoff.status === 'prepared', 'prepared_parent_changed');
+      const unchanged = handoff.parentAccepted === expected.accepted.sha256
+        && handoff.parentIntent === expected.intent.sha256;
+      if (!unchanged || handoff.awaitingSiteCommit === true) {
+        const parent = committedChinaCodeParent(expected);
+        const intent = expected.intent.value;
+        need(parent && !unchanged && handoff.sourceParentAccepted === undefined
+          && handoff.parentAccepted === parent.sha256 && HASH.test(handoff.parentIntent ?? '')
+          && handoff.preparationStamp === preparationStamp(parent,handoff.parentIntent,intent.revision - 1,
+            parent.value.commit.intentSha256,owner,handoff.prepared?.privateGeneration?.receiptSha256,
+            handoff.awaitingSiteCommit === true ? intent.nonce : undefined)
+          && chinaPreparationReferenceCompatible(parent.value.current,plan),'prepared_parent_changed');
+        sourceParent = parent.value.current;
+      } else if (handoff.sourceParentAccepted !== undefined) {
         const parent = committedChinaCodeParent(expected);
         need(parent && parent.sha256 === handoff.sourceParentAccepted && chinaPreparationReferenceCompatible(parent.value.current,plan),'source_predecessor');
         sourceParent = parent.value.current;
