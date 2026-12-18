@@ -54,6 +54,18 @@ def fixture(old=HISTORICAL, new=NATIONAL):
 
 
 class ChinaProducerTests(unittest.TestCase):
+    def test_recovery_host_requires_exact_evidence_producer_and_all_cases(self):
+        plan = json.loads((Path(__file__).resolve().parents[1] /
+                           'scripts/catalog-next/recovery/candidate.json').read_text())
+        witness = copy.deepcopy(host.JAPAN_RECOVERY_KNOWLEDGE_WITNESS)
+        check = host.japan_recovery_knowledge_witness_passed
+        self.assertTrue(check(witness, plan))
+        self.assertFalse(check({**witness, 'cases': 398}, plan))
+        producers = witness['producerHashes']
+        producers['scripts/catalog-next/japan-first_results-runtime-evidence.mjs'] = producers.pop(
+            'scripts/catalog-next/japan-lifecycle-runtime-evidence.mjs')
+        self.assertFalse(check(witness, plan))
+
     def test_retained_japan_image_accepts_data_only_and_authenticates_previous_receipt(self):
         from unittest.mock import patch
         for runtime in (LIFECYCLE, FIRST, RECOVERY):
