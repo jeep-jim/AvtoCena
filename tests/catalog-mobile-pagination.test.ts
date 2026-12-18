@@ -1,26 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MobileDeExactAdapter} from '../apps/web/lib/catalog/mobile-de-exact-source';
+import {getJsonStorage} from '../apps/web/lib/data';
+import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema';
+import {clearCollectionControlsCache} from '../apps/web/lib/catalog/collection-controls';
 
-test('mobile.de follows advertised pages beyond 25 and prioritizes low-power years',async()=>{
+test('disabled mobile.de refuses initial and continued pagination before any network request',async()=>{
  const original=globalThis.fetch;
- const requested:URL[]=[];
- let numPages=100;
- globalThis.fetch=(async input=>{
-  const api=new URL(String(input));requested.push(new URL(api.searchParams.get('url')!));
-  return new Response(JSON.stringify({searchResults:{items:[],numPages,numResultsTotal:2000}}),{status:200,headers:{'content-type':'application/json'}});
- }) as typeof fetch;
+ const storage=getJsonStorage(),originalRead=storage.readJsonWithMeta,controls=defaultCollectionControls();
+ controls.sources.mobile_de_open.enabled=false;
+ storage.readJsonWithMeta=async <T>()=>({found:true,value:controls as T,etag:'owner-off-fixture'});
+ clearCollectionControlsCache();
+ let requests=0;
+ globalThis.fetch=async()=>{requests++;throw new Error('unexpected_mobile_de_request');};
  try{
   const adapter=new MobileDeExactAdapter();
-  const next=await adapter.fetchPage(JSON.stringify({shard:0,page:25}));
-  assert.deepEqual(JSON.parse(next.nextCursor!),{shard:0,page:26});assert.equal(next.finished,false);
-  const end=await adapter.fetchPage(JSON.stringify({shard:0,page:100}));
-  assert.deepEqual(JSON.parse(end.nextCursor!),{shard:1,page:1});
-  await adapter.fetchPage(end.nextCursor);
-  assert.equal(requested.at(-1)!.searchParams.get('pw'),'1:85');
-  const year=new Date().getUTCFullYear()-1;
-  assert.equal(requested.at(-1)!.searchParams.get('fr'),`${year}:${year}`);
-  numPages=-1;
-  await assert.rejects(adapter.fetchPage(null),/invalid_page_count/);
- }finally{globalThis.fetch=original;}
+  for(const cursor of [null,JSON.stringify({shard:0,page:25}),JSON.stringify({shard:0,page:100}),JSON.stringify({shard:1,page:1})]){
+   await assert.rejects(adapter.fetchPage(cursor),{
+    name:'CollectionDisabledError',message:'collection_disabled_by_owner:mobile_de_open',
+   });
+  }
+  assert.equal(requests,0);
+ }finally{globalThis.fetch=original;storage.readJsonWithMeta=originalRead;clearCollectionControlsCache();}
 });

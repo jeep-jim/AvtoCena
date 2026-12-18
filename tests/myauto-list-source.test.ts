@@ -7,7 +7,7 @@ const markup = `
 <section>
   <a href="/en/pr/122724917/bmw-x5"><img src="https://static.tnet.ge/myauto/photos/1/2/3/4/5/thumbs/122724917_1.jpg?v=4" alt="BMW X5"></a>
   <a href="/en/pr/122724917/bmw-x5">BMW X5</a>
-  <div>2019 year · Jeep · Petrol · Tbilisi · 88 000 km · 65 000</div>
+  <div>2014 year · Jeep · Petrol · Tbilisi · 88 000 km · 65 000</div>
   <a href="/en/pr/122433509/toyota-camry"><img data-src="https://static.tnet.ge/myauto/photos/9/8/7/6/5/thumbs/122433509_1.jpg?v=7" alt="Toyota Camry"></a>
   <a href="/en/pr/122433509/toyota-camry">Toyota Camry</a>
   <div>2021 year · Sedan · Hybrid · Rustavi Car Market · 42 000 km · 72 500</div>
@@ -19,10 +19,12 @@ const markup = `
   <div>2024 year · Sedan · Petrol · Tbilisi · 500 km · 9 000</div>
 </section>`;
 
-test("MyAuto listing parser hard-rejects pre-2020, commercial and rental listings", () => {
+test("MyAuto listing parser hard-rejects pre-2015, commercial and rental listings", () => {
   const rows = parseMyAutoListingMarkup(markup, "https://www.myauto.ge/en/main?page=1");
-  assert.equal(rows.length, 1, "pre-2020, commercial and rental listings must be excluded at collection");
+  assert.equal(rows.length, 1, "pre-2015, commercial and rental listings must be excluded at collection");
   assert.deepEqual(rows.map((row) => `${row.make} ${row.model}`), ["Toyota Camry"]);
+  const boundary=parseMyAutoListingMarkup(markup.replace('2014 year','2015 year'),"https://www.myauto.ge/en/main?page=1");
+  assert.ok(boundary.some(row=>row.year===2015&&row.make==='BMW'));
   assert.equal(rows[0].year, 2021);
   assert.equal(rows[0].price, 72_500);
   assert.equal(rows[0].images[0], "https://static.tnet.ge/myauto/photos/9/8/7/6/5/thumbs/122433509_1.jpg?v=7");
@@ -42,7 +44,7 @@ test("MyAuto canonical list routes try current no-query and both host variants b
   ]);
 });
 
-test("MyAuto normalized offer is 2020+ and ready for knowledge enrichment and exact calculation", () => {
+test("MyAuto normalized offer is 2015+ and ready for knowledge enrichment and exact calculation", () => {
   const adapter = new MyAutoListAdapter();
   const row = parseMyAutoListingMarkup(markup, "https://www.myauto.ge/en/main?page=1")[0];
   const offer = adapter.normalizeOffer(row);
@@ -85,15 +87,15 @@ test("MyAuto listing evidence rejects unknown fuel and never treats model number
   assert.equal(myAutoListingSpecificationEvidence({ year: 2024, fuel: "Petrol" }).fuel.value, "petrol");
 });
 
-test("MyAuto normalization rejects a pre-2020 row even if it bypasses the list parser", () => {
+test("MyAuto normalization rejects a pre-2015 row even if it bypasses the list parser", () => {
   const adapter = new MyAutoListAdapter();
   const offer = adapter.normalizeOffer({
-    id: "legacy-2019",
-    detailUrl: "https://www.myauto.ge/en/pr/legacy-2019/test",
+    id: "legacy-2014",
+    detailUrl: "https://www.myauto.ge/en/pr/legacy-2014/test",
     title: "Toyota Camry",
     make: "Toyota",
     model: "Camry",
-    year: 2019,
+    year: 2014,
     price: 50_000,
     currency: "GEL",
     images: [],

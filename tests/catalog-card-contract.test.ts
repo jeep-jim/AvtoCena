@@ -13,7 +13,7 @@ test("catalog card never bypasses the validated public ruble price", () => {
   assert.doesNotMatch(card, /exactTotalRub\s*\|\|/);
   assert.doesNotMatch(card, /Number\(o\.totalRub\s*\|\|\s*0\)/);
   assert.match(card, /totalRub: visibleRub \|\| null/);
-  assert.match(card, /if \(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(normalizedOffer\)\) return null/);
+  assert.ok(card.includes("if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null"));
   assert.doesNotMatch(card, /function sourceMoney/);
   assert.doesNotMatch(card, /Цена в объявлении/);
   assert.doesNotMatch(card, /Цена торгов/);
@@ -22,7 +22,7 @@ test("catalog card never bypasses the validated public ruble price", () => {
   assert.doesNotMatch(card, /ориентир под ключ/);
   assert.match(offerPage, /const visibleRub = modificationRub \|\| customerScenarioRub \|\| catalogOfferVisibleRub\(raw\)/);
   assert.match(offerPage, /conditionalModificationRub\(/);
-  assert.match(offerPage, /if \(!retro && !directScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\)\) return <UnavailableOffer/);
+  assert.ok(offerPage.includes("if (!preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer"));
   assert.doesNotMatch(offerPage, /exactTotalRub\s*\|\|/);
 });
 
