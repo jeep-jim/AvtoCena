@@ -9577,6 +9577,7 @@ def management_preparation_transition(plan, reference):
 # scripts and committed data (scripts/catalog-calculation-version.mjs).
 # Even a reviewed producer change needs BOTH independently derived digests.
 CHINA_PRODUCER_VERSIONS = {
+    '67722031d6ca953d2b5c214172a3bafa2304e88f': '7c7765131cb02866dfbd90922edf8d735f235d3a8329b81c2772216630d11e08',
     '64c6338e0db23c8999096bceefbf113c0136fe15': 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     'a10b2aed9dc8f2c60e80c7004515a24b66ed441d': '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
     '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e': '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
