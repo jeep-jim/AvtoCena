@@ -68,11 +68,13 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
  const resultFilter=ajesResultFilter(params);
+ // A source scalar has no delivered RUB predicate. Only the priced LIST
+ // may report an exact total for this selection.
+ if(resultFilter.priceFilter)return null;
  // Prefer complete local LIST coverage. A broad AWD summary may refresh
  // independently, without holding the visitor's response open for it.
  const requested=ajesRequestedCountQuery(params);
- if(requested.drive==='awd'||!resultFilter.priceFilter&&Object.keys(requested).some(k=>!['market','city'].includes(k))){
-  if(resultFilter.priceFilter)return null;
+ if(requested.drive==='awd'||Object.keys(requested).some(k=>!['market','city'].includes(k))){
   const snapshot=await readAjesPublicEvidenceSnapshot();
   const epoch=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
    editorialRevision:snapshot.editorial.revision,calculationDigest:snapshot.calculationIndex?.digest??null});
@@ -255,7 +257,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(sharedCursor&&!shareDriveWindow)throw new AjesCursorRefreshRequired();
  const sourcePageSize=query.drive||shareDriveWindow?48:query.pageSize||24;
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
- const sourceQuery=query.drive||shareDriveWindow?{...query,pageSize:sourcePageSize}:query;
+ // Keep the landing window and unfiltered drive reads on one raw order.
+ // Other source readers retain the legacy wire format. The public parser
+ // never accepts this internal ordering option from a URL.
+ const broadSource=Object.entries(query).every(([key,value])=>value==null||value===''
+   ||['table','page','pageSize','drive','sort'].includes(key));
+ const sourceQuery={...query,...(query.drive||shareDriveWindow?{pageSize:sourcePageSize}:{}),
+   ...(broadSource&&!parseCatalogSort(query.sort)?.length?{sourceTruckTail:true as const}:{})};
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  // The sanctions badge and power phase use admitted specifications. When
  // prices cannot affect membership, price only the requested visible rows,
