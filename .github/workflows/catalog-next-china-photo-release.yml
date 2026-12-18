@@ -57,7 +57,7 @@ jobs:
   release:
     needs: contracts
     concurrency:
-      group: catalog-next-china
+      group: catalog-next-site-install
       cancel-in-progress: false
       queue: max
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'

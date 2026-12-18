@@ -305,7 +305,7 @@ export async function runChinaPhotoCodeEntry({root = ROOT, environment = process
     runnerTemp, environment, onProgress: progress});
   const reportPath = path.join(root, 'catalog-next-china-photo-release-report.json');
   try {
-    const report = await runChinaCodeCycle({plan: servingPlan, imageId: image.imageId, invocation,
+    const report = await runChinaCodeCycle({plan: servingPlan, publicationWaitMs: 3600000,  imageId: image.imageId, invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       storage: createChinaStateStorage({environment, retryTransientReads: true}), stageCodeRelease: release.stageCodeRelease,
       recoverRelease: release.recoverRelease, retirePreviousHost: release.retireHost,

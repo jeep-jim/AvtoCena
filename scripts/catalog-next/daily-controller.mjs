@@ -1,3 +1,4 @@
+import {acquirePublicationLease} from './publication-lease.mjs';
 import {chinaPreparationReferenceCompatible} from './management-preparation-runtime.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash, randomBytes} from 'node:crypto';
@@ -105,7 +106,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
   trigger = 'schedule', onlyIfDue = false, nonce = randomBytes(16).toString('hex'), storage,
   preparationOnly = false, handoff, prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
   now = () => new Date().toISOString(), scheduleHeartbeat = defaultHeartbeat,
-  leaseMs = 15 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
+  publicationWaitMs = 0, leaseMs = 15 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
   need(invocation?.version === 1 && REVISION.test(invocation.sourceSha ?? '') && owner?.revision === invocation.sourceSha, 'invocation');
   chinaGenerationRoot(owner);
   need(plan?.version === 1 && plan.market === 'china' && plan.minimumYear === 2014 && REVISION.test(plan.runtimeSha ?? ''), 'plan');
@@ -327,10 +328,9 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
   };
   let originalFailure;
   try {
-    const previousLease = await state.read('lease'), clock = time(at());
-    if (previousLease.value?.status === 'held' && time(previousLease.value.expiresAt) > clock)
-      return complete('lease_busy', false, null);
-    lease = await state.acquireLease({previous: previousLease, owner, nonce, expiresAt: new Date(clock + leaseMs).toISOString()});
+    lease = await acquirePublicationLease({state, owner, nonce, leaseMs, now: () => Date.parse(at()),
+      waitMs: publicationWaitMs, onWait: () => onProgress({phase: 'waiting_for_publication', market: 'china'})});
+    if (!lease) return complete('lease_busy', false, null);
     stopHeartbeat = scheduleHeartbeat(() => {
       // Coalesce before enqueueing: bounded reads may outlast a timer tick.
       if (heartbeatPending || authorityFailure) return;

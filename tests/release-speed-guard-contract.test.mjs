@@ -161,7 +161,14 @@ test('code-only photo activation preserves the independent China fence and compl
  assert.match(selector,/checkedCatalogCodeScope\(plan\)/);
  assert.match(selector,/\.github\/operations\/catalog-next\/china-code-serving-plan\.json/);
  assert.ok(workflow.indexOf(selector)>sourceVerification && workflow.indexOf(selector)<build);
- assert.match(workflow,/group: catalog-next-china\n\s+cancel-in-progress: false/);
+ assert.match(workflow,/group: catalog-next-site-install\n\s+cancel-in-progress: false\n\s+queue: max/);
+ assert.doesNotMatch(workflow,/group: catalog-next-china$/m);
+ for(const type of ['code','daily']){
+  const controller=fs.readFileSync(path.join(root,'scripts/catalog-next',type+'-controller.mjs'),'utf8');
+  assert.match(controller,/lease = await acquirePublicationLease\(/);
+  assert.match(controller,/if \(!lease\) return complete\('lease_busy'/);
+  assert.ok(controller.indexOf('lease = await acquirePublicationLease(')<controller.indexOf('stopHeartbeat = scheduleHeartbeat('));
+ }
  assert.match(workflow,/paths: \[\.github\/market-runs\/catalog-next-china-photo-release\.json\]/);
  assert.doesNotMatch(workflow,/AUTO_API_CHE168_KEY|schedule:|release\.mjs --/);
  const entry=fs.readFileSync(path.join(root,'scripts/catalog-next/code-entry.mjs'),'utf8');
