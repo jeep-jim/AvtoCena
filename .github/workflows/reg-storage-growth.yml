@@ -169,6 +169,8 @@ jobs:
                           token=lambda data:hashlib.sha256(data.encode()).hexdigest() if isinstance(data,str) else None
                           evidence.append({'mode':mode,'status':status,'mounted':linked,
                               'cut':token(plan['runtimeSha']+plan['nonce']),
+                              'planDigest':token(json.dumps(plan,sort_keys=True,separators=(',',':'))),
+                              'receiptDigest':token(json.dumps(proof,sort_keys=True,separators=(',',':'))) if status=='rollbackBound' else None,
                               'generation':token(plan['generationId']),
                               'ageHours':int((time.time()-os.lstat(os.path.join(base,'PLAN.json')).st_mtime)/3600)})
                           audit.append((status,linked,tuple(refs),row['details']+row['query']))
