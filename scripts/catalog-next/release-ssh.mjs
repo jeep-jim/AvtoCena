@@ -43,7 +43,7 @@ const APP_IMAGE_FAILURE_CODES = new Set([
     app_image_policy app_image_policy_changed app_image_prepare_binding app_image_close`.split(/\s+/)
     .map(code => 'china_daily_release_' + code),
   ...`app_image_report host_pin key_missing transport closed input output_bound protocol protocol_version
-    reply_id remote_error request_order retire_terminal_app_image_timeout exit exit_timeout reply_kind aborted`.split(/\s+/)
+    reply_id remote_error request_order bootstrap_timeout start_timeout retire_terminal_app_image_timeout exit exit_timeout reply_kind aborted`.split(/\s+/)
     .map(code => 'china_ssh_' + code),
   ...`app_image_absence app_image_authority_changed app_image_bulk_cleanup app_image_candidate app_image_changed
     app_image_container_changed app_image_container_identity app_image_containers app_image_delete_not_confirmed
@@ -587,7 +587,9 @@ export async function openChinaSshSession({root, directory, privateKey = process
     'root@151.248.113.177', command];
   const child = spawnImpl('/usr/bin/ssh', args, {env: {PATH: '/usr/bin:/bin', LANG: 'C.UTF-8'}, stdio: ['pipe', 'pipe', 'pipe']});
   const session = new ChinaSshSession(child);
-  const timeout = setTimeout(() => session.abort(Error('china_ssh_start_timeout')), 30000);
+  // Bound transfer and startup of the verified controller separately from
+  // the connection and each RPC. No command is retried on timeout.
+  const timeout = setTimeout(() => session.abort(Error('china_ssh_bootstrap_timeout')), 120000);
   try { await session.write(program); await session.ready; return session; }
   catch (error) { session.abort(error); throw error; }
   finally { clearTimeout(timeout); await fs.rm(key, {force: true}); }
