@@ -18,7 +18,7 @@ jobs:
         with:
           path: runtime
           ref: 67722031d6ca953d2b5c214172a3bafa2304e88f
-          fetch-depth: 2
+          fetch-depth: 24
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -79,6 +79,11 @@ jobs:
           const git=args=>execFileSync('git',args,{cwd:'runtime',maxBuffer:128*1024*1024})
           await n.verifyJapanNationalProtectedPricingBytes({git,plan})
           await n.verifyJapanNationalPreservedData({git,plan})
+          const source=await n.verifyJapanNationalReviewedSource({git,plan})
+          assert(n.japanNationalSourceProofPassed(source,plan))
+          const projection=await n.verifyJapanNationalPricingProjection({git,plan})
+          assert(projection.formulasUnchanged && projection.engineConfigBytesPreserved)
+          fs.writeFileSync('proof/lineage.json',JSON.stringify({source,projection}))
           NODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
