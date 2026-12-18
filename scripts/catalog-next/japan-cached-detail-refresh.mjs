@@ -325,11 +325,21 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
       state.daily.siteAttempts++; await save(); guard(); report.siteRequests++;
       let confirmed = false, failure;
       try {
+        delete report.lastReadback;
         await cap.requestExistingDetail(detail.id);
-        for (const milliseconds of P.readbackDelays) {
+        // The website persists asynchronously. Allow a late write on the
+        // final existing read only, reserving time for checkpoint and release.
+        let reads = 0;
+        for (const baseDelay of P.readbackDelays) {
+          const spare = cap.budget?.()?.remainingMs;
+          const milliseconds = reads === P.readbackDelays.length - 1 && spare >= 90000
+            ? baseDelay + 10000 : baseDelay;
           if (milliseconds) { guard(); await delay(milliseconds); }
           guard(); const observed = await cap.readDetail(key);
           const next = observed.found ? inspectExistingJapanDetail(observed.bytes, key, now()) : {status: 'missing'};
+          reads++;
+          report.lastReadback = {reads, status: next.status, change: !Number.isFinite(next.observedMs) ? 'unknown'
+            : next.observedMs === detail.observedMs ? 'unchanged' : next.observedMs > detail.observedMs ? 'newer' : 'older'};
           if (next.status === 'fresh' && next.observedMs > detail.observedMs) { confirmed = true; break; }
         }
         if (!confirmed) fail('fresh_readback_missing');
