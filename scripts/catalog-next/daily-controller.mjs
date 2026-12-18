@@ -4,7 +4,7 @@ import {createHash, randomBytes} from 'node:crypto';
 import {prepareChinaGeneration} from './prepare-generation.mjs';
 import {chinaGenerationRoot} from './generation-storage.mjs';
 import {createChinaStateStorage, createChinaState, validateChinaGenerationReference,
-  inspectChinaPublicationState, protectedChinaGenerations} from './china-state.mjs';
+  committedChinaCodeParent, inspectChinaPublicationState, protectedChinaGenerations} from './china-state.mjs';
 import {checkedTerminalAppImageCleanupReport, terminalAppImageCleanupPending} from './release-ssh.mjs';
 import {chinaDailyFailureDiagnostic, chinaDailyFailureError, transientChinaDailyHeartbeatReadFailure}
   from './daily-failure-diagnostic.mjs';
@@ -54,13 +54,13 @@ export function china68ForWindow(current, plan, at) {
   return r;
 }
 
-function preparedReference(prepared, owner, previous, plan) {
+function preparedReference(prepared, owner, previous, plan, sourceParent = previous) {
   const stored = prepared?.privateGeneration, source = prepared?.source, input = prepared?.sourceInput;
   need(prepared?.completed === true && prepared.published === false && prepared.liveCatalogWrites === 0
     && prepared.encyclopediaWrites === 0 && prepared.calculatorFormulaChanges === 0 && prepared.deletions === 0, 'prepared_result');
   need(input?.kind === 'accepted-generation' && same(input.owner, previous.owner) && input.generationId === previous.generationId
     && input.receiptSha256 === previous.receiptSha256 && input.sourceDescriptorSha256 === previous.sourceDescriptorSha256
-    && input.runtimeSha === previous.runtimeSha && input.pricingRuntimeSha === previous.pricingRuntimeSha
+    && input.runtimeSha === sourceParent.runtimeSha && input.pricingRuntimeSha === previous.pricingRuntimeSha
     && input.sourceCursor === previous.sourceCursor && input.sourceObservedAt === previous.sourceObservedAt, 'source_predecessor');
   need(stored && same(stored.owner, owner) && stored.generationId === `gen_china_${owner.runId}_${owner.attempt}`
     && HASH.test(stored.receiptSha256 ?? '') && HASH.test(stored.sourceDescriptorSha256 ?? '')
@@ -145,11 +145,26 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       catch (error) { throw chinaDailyFailureError(error, 'lease-renewal'); }
     }
   }
+  // Private preparation owns no host. Follow at most one site installation
+  // rooted at the exact original pair. Never relax the writer's observations.
+  let siteIntent;
+  const followsSiteInstall = pair => {
+    const intent = pair.intent.value;
+    if (!preparationOnly || intent?.transition !== 'code-update'
+      || !sameObservation(intent.previous, expected.accepted)
+      || intent.revision !== expected.intent.value.revision + 1
+      || (siteIntent && siteIntent !== intent.nonce)) return false;
+    const status = inspectChinaPublicationState(pair).status;
+    if (!['unreserved','reserved','accepted_needs_finalization'].includes(status)
+      && !committedChinaCodeParent(pair)) return false;
+    siteIntent = intent.nonce;
+    return true;
+  };
   const checkAuthority = async () => {
     await verifyLease();
     if (expected) {
       const current = await readPair();
-      try { need(sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent), 'state_changed'); }
+      try { need((sameObservation(current.accepted, expected.accepted) && sameObservation(current.intent, expected.intent)) || followsSiteInstall(current), 'state_changed'); }
       catch (error) { throw chinaDailyFailureError(error, 'publication-state-validation'); }
     }
   };
@@ -332,6 +347,12 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       await assertAuthority();
       report.sourcePrepared = true;
       report.preparedGenerationId = candidate.generationId;
+      if (siteIntent) {
+        const installed = await serial(async () => { await verifyLease(); return readPair(); });
+        need(followsSiteInstall(installed) && committedChinaCodeParent(installed), 'state_changed');
+        report.sourceParentAccepted = expected.accepted.sha256;
+        expected = installed;
+      }
       report.parentAccepted = expected.accepted.sha256;
       report.parentIntent = expected.intent.sha256;
       return complete('prepared',false);
@@ -357,10 +378,16 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
         && expected.intent.value?.status === 'committed') await retainAccepted(expected, 'not_due');
       return complete('not_due', false);
     }
+    let sourceParent = current;
     if (handoff) {
       need(handoff.status === 'prepared' && handoff.parentAccepted === expected.accepted.sha256
         && handoff.parentIntent === expected.intent.sha256, 'prepared_parent_changed');
-      preparedReference(handoff.prepared,owner,current,plan);
+      if (handoff.sourceParentAccepted !== undefined) {
+        const parent = committedChinaCodeParent(expected);
+        need(parent && parent.sha256 === handoff.sourceParentAccepted && chinaPreparationReferenceCompatible(parent.value.current,plan),'source_predecessor');
+        sourceParent = parent.value.current;
+      }
+      preparedReference(handoff.prepared,owner,current,plan,sourceParent);
     }
     await preservePreviousHost();
     await cleanupTerminalAppImage(true);
@@ -373,7 +400,7 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
     }
     const prepared = handoff?.prepared ?? saved ?? await prepare({runtimeRoot, plan, invocation, owner, runnerTemp, reportPath: prepareReportPath,
       useChangeCheckpoint: prepare === prepareChinaGeneration, sourceSelection: {kind: 'accepted-generation', generation: current}, assertAuthority, onProgress});
-    const candidate = preparedReference(prepared, saved?.privateGeneration.owner ?? owner, current, plan);
+    const candidate = preparedReference(prepared, saved?.privateGeneration.owner ?? owner, current, plan, sourceParent);
     report.sourcePrepared = true; report.preparedGenerationId = candidate.generationId;
     await assertAuthority();
     staged = await stageRelease({prepared, candidate, previous: expected.accepted, nonce, assertAuthority});
