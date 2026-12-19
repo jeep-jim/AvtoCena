@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal}
+import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
@@ -89,6 +89,14 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
     try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
+      // Report the journal outcome before retention can replace the error with
+      // a changed-cover guard. Never log the journal, response or target.
+      const stopped=georgiaGalleryCaptureFailure(error);
+      if(stopped){
+        const {attemptedRows,refusedRows,unattemptedRows,challengeRows,httpStatuses}=stopped;
+        await onProgress({phase:'georgia_gallery_stopped',attemptedRows,refusedRows,unattemptedRows,challengeRows,
+          http401:httpStatuses[401]??0,http403:httpStatuses[403]??0,http429:httpStatuses[429]??0});
+      }
       refusal=georgiaSavedGalleryAccessRefusal(error);if(!refusal)throw error;
       captured=refusal;
     }finally{

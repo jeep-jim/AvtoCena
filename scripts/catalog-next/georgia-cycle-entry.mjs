@@ -365,8 +365,11 @@ export function georgiaCaptureCounters(){
 const progressFields=['sourceRows','rows','processedRows','admittedRows','excludedRows','pricedRows','sellerOnlyRows','unpricedRows',
  'unknownYearRows','missingPhotoRows','missingMakeModelRows','cityCount','cityPriceRows','receivedBytes','expectedBytes','bytes','parts','totalParts',
  'sourceRequests','galleryRequests','historicalFxRequests','sourceCount','providerSessions','cycleLeaseChecks','sequence','pageNumber','pageCount','rawRows','canonicalRows'];
+const galleryStopFields=['attemptedRows','refusedRows','unattemptedRows','challengeRows','http401','http403','http429'];
 export function georgiaCycleProgress(value){
  const phase=typeof value?.phase==='string'&&/^(?:georgia_|parser_host_|generation_)[a-z_]{1,80}$/.test(value.phase)?value.phase:'georgia_cycle_progress';
+ if(phase==='georgia_gallery_stopped')
+  return {phase,...Object.fromEntries(galleryStopFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]]))};
  const source=phase==='georgia_source_progress'?georgiaHostProgress(value):{};
  return {phase,...Object.fromEntries(progressFields.filter(key=>natural(value?.[key])).map(key=>[key,value[key]])),
   ...(source.httpStatus>=100&&source.httpStatus<=599?{httpStatus:source.httpStatus}:{}),
