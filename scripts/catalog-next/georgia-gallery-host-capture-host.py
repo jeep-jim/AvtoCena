@@ -44,11 +44,34 @@ def exact(value, fields):
     return type(value) is dict and set(value) == set(fields)
 
 
+def live_parent(binding):
+    pin = globals().get("LIVE_PARENT_SHA256")
+    parent = binding["parent"]
+    fields = ["kind", "generationId", "manifestSha256", "receiptSha256",
+              "runId", "revision", "collectionSha256", "providerSha256", "census", "targetsSha256"]
+    if type(parent) is not dict:
+        return False
+    if parent.get("kind") == "georgia-replay-gallery-v1":
+        fields += ["sourceDescriptorSha256", "sourceRunId", "sourceRevision"]
+        if (not exact(parent, fields) or any(type(parent[key]) is not str for key in fields[-3:])
+                or parent["sourceRunId"] == parent["runId"]
+                or not re.fullmatch(r"[1-9][0-9]*", parent["sourceRunId"])
+                or not re.fullmatch(r"[a-f0-9]{40}", parent["sourceRevision"])
+                or not re.fullmatch(r"[a-f0-9]{64}", parent["sourceDescriptorSha256"])):
+            return False
+    elif parent.get("kind") != "georgia-live-gallery-v1":
+        return False
+    return (type(pin) is str and exact(parent, fields)
+            and parent["census"] == binding["census"] and parent["targetsSha256"] == binding["targetBindingsSha256"]
+            and hashlib.sha256(json.dumps(parent, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest() == pin)
+
+
 def checked_binding(binding):
     need(exact(binding, ["version", "kind", "parent", "census", "targetBindingsSha256", "workerIndex", "workers", "targets"])
          and type(binding["version"]) is int and binding["version"] == 1
          and binding["kind"] == "georgia-gallery-host-capture-targets-v1"
-         and binding["parent"] == PARENT and type(binding["workers"]) is int and binding["workers"] == WORKERS
+         and (live_parent(binding) or binding["parent"] == PARENT)
+         and type(binding["workers"]) is int and binding["workers"] == WORKERS
          and type(binding["workerIndex"]) is int and 0 <= binding["workerIndex"] < WORKERS, "binding")
     targets = binding["targets"]
     need(type(targets) is list and type(binding["census"]) is int and binding["census"] > 0
