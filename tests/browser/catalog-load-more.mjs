@@ -63,7 +63,7 @@ try{
   assert.equal(await page.locator('article').count(),24);assert.equal(await page.locator('article').first().innerText(),'Автомобиль 25');
   assert.match(page.url(),/page=2/);
   await page.getByRole('button',{name:'Показать ещё'}).click();await page.getByRole('alert').waitFor();
-  await page.getByRole('button',{name:'Показать ещё'}).click();await waitLoaded(36);
+  await page.getByRole('button',{name:'Повторить поиск',exact:true}).click();await waitLoaded(36);
   assert.equal(await page.locator('article').count(),36);
   assert.deepEqual(errors,[]);await page.close();
  }
