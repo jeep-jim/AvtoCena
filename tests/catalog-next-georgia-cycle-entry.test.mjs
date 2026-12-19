@@ -494,7 +494,8 @@ test('Georgia presentation failures keep fixed stage codes and discard untrusted
   assert.equal(safe(code),code);
   assert.equal(safe(code+' private'),'georgia_retained_gallery_failed');
  }
- for(const code of ['georgia_presentation_capture_source_deadline','georgia_retained_gallery_gallery_missing','georgia_prepared_presentation_capture_result','georgia_presentation_generation_details_integrity']){
+ for(const code of ['georgia_presentation_capture_challenge','georgia_presentation_capture_http_status','georgia_presentation_capture_transport',
+  'georgia_presentation_capture_source_deadline','georgia_retained_gallery_gallery_missing','georgia_prepared_presentation_capture_result','georgia_presentation_generation_details_integrity']){
   assert.equal(safe(code),code);
  }
  assert.equal(safe('georgia_presentation_capture_untrusted_token'),'georgia_presentation_capture_failed');
