@@ -593,13 +593,20 @@ function collapseAdjacentRepeatedPhrases(value: string) {
 type PresentationOptions = {sourceIdentity?: boolean};
 
 export function catalogOfferTitle(offer: any, options: PresentationOptions = {}) {
-  if(typeof offer?.editorialTitle === "string" && offer.editorialTitle.trim())return offer.editorialTitle.trim().slice(0,200);
+  const scoped = /^(?:europe|japan)$/i.test(safeCatalogText(offer?.market));
+  const placeholder = (value:string) => scoped && /^(?:other|unknown|другое|прочее|n\/?a)$/i.test(value.trim());
+  if(typeof offer?.editorialTitle === "string" && offer.editorialTitle.trim() && !placeholder(offer.editorialTitle))return offer.editorialTitle.trim().slice(0,200);
   const china = isChinaOffer(offer);
   const market = safeCatalogText(offer?.market).toLowerCase();
   const mini = options.sourceIdentity ? null : japanMiniPresentation(offer);
-  const make = mini ? mini.make : china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
+  const originalMake = mini ? mini.make : china ? publicChinaMake(offer) : publicMarketIdentity(offer?.make, market);
+  const make = placeholder(originalMake) ? "" : originalMake;
   const canonicalModel = mini ? publicJapanMiniModel(offer, mini.model, market) : china ? publicChinaModel(offer) : publicMarketIdentity(offer?.model, market);
-  const model = mini || china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
+  const resolved = mini || china ? canonicalModel : publicResolvedModelLabel(offer, canonicalModel);
+  const model = placeholder(resolved) ? "" : resolved;
+  if (scoped && !model && !mini && (placeholder(originalMake) || placeholder(resolved) || placeholder(safeCatalogText(offer?.editorialTitle)))) {
+    return make ? make + " · модель уточняется" : "Марка и модель уточняются";
+  }
   const rawBase = model && make && normalizedIdentity(model).startsWith(`${normalizedIdentity(make)} `)
     ? model
     : [make, model].filter(Boolean).join(" ").trim();
@@ -609,6 +616,22 @@ export function catalogOfferTitle(offer: any, options: PresentationOptions = {})
   if (/^(?:other|другое|прочее|прочий|unknown|n\/?a)$/i.test(trim)) trim = "";
   trim = removeLeadingPhrase(trim, base);
   trim = removeLeadingPhrase(trim, make);
+  // The source title and the annual model may split the same name
+  // differently. Compare whole leading words, never a partial model code.
+  if (market === "georgia" && model && trim) {
+    const key = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[\s-]+/g, "");
+    const expected = key(model);
+    const words = trim.split(/\s+/);
+    let prefix = "";
+    for (const [i, word] of words.entries()) {
+      prefix += key(word);
+      if (!expected.startsWith(prefix)) break;
+      if (prefix === expected && prefix.length >= 3) {
+        trim = words.slice(i + 1).join(" ");
+        break;
+      }
+    }
+  }
   trim = removeLeadingPhrase(trim, model);
   if (trim && base && trim.toLocaleLowerCase("en-US").includes(base.toLocaleLowerCase("en-US"))) {
     trim = trim.slice(0, trim.toLocaleLowerCase("en-US").indexOf(base.toLocaleLowerCase("en-US"))).trim();
@@ -649,4 +672,13 @@ export function presentCatalogOffer(offer: any, options: PresentationOptions = {
     driveLabel: catalogDriveName(offer?.drive),
     images,
   };
+}
+
+// An explicitly reported 0 km must survive the trip from preview to detail.
+// Never turn null, blank strings or a missing source field into a new car.
+export function detailMileageKm(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const km = Number(value);
+  return Number.isFinite(km) && km > 0 ? km : null;
 }

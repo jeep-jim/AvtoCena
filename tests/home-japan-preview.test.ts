@@ -86,7 +86,7 @@ test('filtered Japan preview makes one user query, retains supplier count metada
  assert.equal(result.items.length,6);assert.deepEqual(result.count,count);assert.equal(result.hasMore,true);
 });
 
-test('a changed Japanese preview aborts the obsolete request and retains previous cards with an honest notice',async t=>{
+test('a changed Japanese preview aborts the obsolete request and hides obsolete cards without a technical notice',async t=>{
  const f=await fixture(t,'preview'),requests:Array<{signal:AbortSignal;resolve:(value:Response)=>void}>=[];
  t.mock.method(globalThis,'fetch',async(_input,options)=>new Promise<Response>(resolve=>requests.push({signal:options!.signal as AbortSignal,resolve})));
  const p={city:'Казань',fuel:'electric'};
@@ -99,15 +99,15 @@ test('a changed Japanese preview aborts the obsolete request and retains previou
  assert.deepEqual(tree.props.count.props,{queryKey:JSON.stringify(p),summary:count,initialCount:1,request:p,retryKey:0});
  tree=f.render(f.api.HomeJapanFilteredRail,{params:{...p,make:'Nissan'}});f.effects();
  assert.equal(requests[0].signal.aborted,true);assert.equal(requests.length,2);
- assert.equal(nodes(tree).find(node=>node.type==='CatalogCard').props.offer.id,'original-japan-car');
- assert(nodes(tree).some(node=>String(node.props?.children).includes('Новые условия ещё не применены')));
+ assert.equal(nodes(tree).some(node=>node.type==='CatalogCard'),false);
+ assert(!nodes(tree).some(node=>String(node.props?.children).includes('Новые условия ещё не применены')));
  assert.equal(tree.props.count.props.summary,null,'the next query cannot inherit the previous selection count');
  assert.equal(tree.props.count.props.initialCount,undefined,'retained old cards are not the new query count');
  assert.deepEqual(tree.props.count.props.request,{...p,make:'Nissan'},'the independent counter receives the new full filter, not the retained cards query');
  requests[1].resolve(new Response('{}',{status:503}));await turn();
  tree=f.render(f.api.HomeJapanFilteredRail,{params:{...p,make:'Nissan'}});
- assert(nodes(tree).some(node=>node.type==='button'&&node.props.children==='Повторить'));
- assert.equal(nodes(tree).find(node=>node.type==='CatalogCard').props.offer.id,'original-japan-car');
+ assert(nodes(tree).some(node=>node.type==='button'&&node.props['aria-label']==='Обновить автомобили'));
+ assert.equal(nodes(tree).some(node=>node.type==='CatalogCard'),false);
 });
 
 test('an explicitly disabled owner source hides a filtered Japanese preview without retrying',async t=>{
@@ -126,5 +126,5 @@ test('a generic settings failure remains a visible unavailable preview, never an
  f.render(f.api.HomeJapanFilteredRail,props);f.effects();await turn();
  const tree=f.render(f.api.HomeJapanFilteredRail,props);
  assert(tree);assert.equal(tree.props.status,'unavailable');
- assert(nodes(tree).some(node=>node.type==='button'&&node.props.children==='Повторить'));
+ assert(nodes(tree).some(node=>node.type==='button'&&node.props['aria-label']==='Обновить автомобили'));
 });

@@ -35,7 +35,7 @@ const results=[];let current={};
 const save=()=>fs.writeFileSync(`${out}/results.json`,JSON.stringify(results,null,2));
 async function contextFor(width){const c=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024,serviceWorkers:'block'});
  if(!live)await c.route('**/api/catalog/**',r=>r.fulfill({json:r.request().url().includes('brand-counts')?{counts:{Toyota:10,BMW:8,Mazda:5},modelCounts:{Toyota:4,BMW:3,Mazda:2}}:{facets,items:[{id:'corolla',make:'Toyota',model:'Corolla',label:'Toyota Corolla'}]}}));return c;}
-async function openSheet(page){await page.getByRole('button',{name:'Открыть фильтры',exact:true}).click();const sheet=page.locator('.ac-mobile-filter-sheet');await sheet.waitFor();if(!live){assert.equal(await sheet.evaluate(el=>el.parentElement.parentElement===document.body),true,'filter must escape dealer stacking contexts');assert.equal(await page.evaluate(()=>[20,innerHeight-20].every(y=>document.elementFromPoint(innerWidth/2,y)?.closest('.ac-mobile-filter-backdrop'))),true,'filter overlay must cover header and bottom dock');}await page.waitForTimeout(350);const headingColor=await sheet.locator('.ac-mobile-filter-header [role="status"]').evaluate(el=>getComputedStyle(el).color);if(await page.evaluate(()=>document.documentElement.dataset.theme==='light'))assert.notEqual(headingColor,'rgb(255, 255, 255)','light filter heading must remain readable outside page wrapper');if(!page.url().includes('baseline=1'))assert.equal(await page.locator('.ac-notice-stack').isVisible(),false,'notices must not cover the modal filter controls');return sheet;}
+async function openSheet(page){await page.getByRole('button',{name:'Открыть фильтры',exact:true}).click();const sheet=page.locator('.ac-mobile-filter-sheet:visible');await sheet.waitFor();assert.equal(await sheet.count(),1,'only one mobile filter dialog is visible');if(!live){assert.equal(await sheet.evaluate(el=>el.parentElement.parentElement===document.body),true,'filter must escape dealer stacking contexts');assert.equal(await page.evaluate(()=>[20,innerHeight-20].every(y=>document.elementFromPoint(innerWidth/2,y)?.closest('.ac-mobile-filter-backdrop'))),true,'filter overlay must cover header and bottom dock');}await page.waitForTimeout(350);const headingColor=await sheet.locator('.ac-mobile-filter-header [role="status"]').evaluate(el=>getComputedStyle(el).color);if(await page.evaluate(()=>document.documentElement.dataset.theme==='light'))assert.notEqual(headingColor,'rgb(255, 255, 255)','light filter heading must remain readable outside page wrapper');if(!page.url().includes('baseline=1'))assert.equal(await page.locator('.ac-notice-stack').isVisible(),false,'notices must not cover the modal filter controls');return sheet;}
 async function positions(scope){return scope.locator('.ac-filter-control,.ac-sort-control,.ac-range-card').evaluateAll(els=>els.filter(el=>el.getClientRects().length>0).map(el=>{const s=el.closest('.ac-mobile-filter-sheet')?.querySelector(':scope > .ac-hide-scrollbar');const r=el.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y+(s?.scrollTop||0)),Math.round(r.width),Math.round(r.height)];}));}
 async function menuGeometry(page,root,menu,expectedWidth){const r=await root.boundingBox(),m=await menu.boundingBox();assert.ok(r&&m);assert.equal(await menu.evaluate(el=>getComputedStyle(el).position),'absolute');assert.ok(Math.abs(m.width-expectedWidth)<3,`width ${JSON.stringify({r,m,expectedWidth})}`);assert.ok(m.x>=-1&&m.x+m.width<=page.viewportSize().width+1);assert.ok(m.y>=r.y+r.height&&m.y-r.y-r.height<=13);return {width:m.width,height:m.height,gap:m.y-r.y-r.height};}
 async function verifyBrandSelection(page,scope){
@@ -81,16 +81,16 @@ async function verifyControls(page,scope){
   await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
   const help=await scope.locator('.ac-power-help').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,border:s.borderTopWidth,width:el.getBoundingClientRect().width};});
   assert.equal(help.background,'rgba(0, 0, 0, 0)',theme+' help has no circular backdrop');assert.equal(help.border,'0px');assert.equal(help.width,32);
-  const inset=await scope.locator('.ac-power-limit').evaluate(el=>el.querySelector('input').getBoundingClientRect().left-el.getBoundingClientRect().left);
+  const inset=await scope.locator('.ac-power-limit:has(input[name="powerTo"])').evaluate(el=>el.querySelector('input').getBoundingClientRect().left-el.getBoundingClientRect().left);
   assert.ok(Math.abs(inset-8)<=1,theme+' checkbox has the requested balanced inset');
-  const fields=await scope.locator('.ac-power-limit,.ac-sort-select > button').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,background:s.backgroundColor,border:s.borderTopWidth==='0px'?'none':s.borderTopColor,borderWidth:s.borderTopWidth,height:el.getBoundingClientRect().height};}));
+  const fields=await scope.locator('.ac-power-limit:has(input[name="powerTo"]),.ac-sort-select > button').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,background:s.backgroundColor,border:s.borderTopWidth==='0px'?'none':s.borderTopColor,borderWidth:s.borderTopWidth,height:el.getBoundingClientRect().height};}));
   assert.deepEqual(fields[0],fields[1],theme+' quick fields match');
   assert.equal(fields.length,2);
-  const checks=await scope.locator('.ac-power-limit input[type=checkbox]').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,border:s.border,background:s.backgroundColor,radius:s.borderRadius};}));
+  const checks=await scope.locator('.ac-power-limit input[name="powerTo"]').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,border:s.border,background:s.backgroundColor,radius:s.borderRadius};}));
   const copy=await scope.locator('.ac-power-copy').evaluate(el=>{const r=el.getBoundingClientRect(),label=el.closest('label').getBoundingClientRect();return {width:r.width,bottom:r.bottom,labelBottom:label.bottom,color:getComputedStyle(el).color};});
   assert.ok(copy.width>80,'power label must not inherit the old fake checkbox width');assert.ok(copy.bottom<=copy.labelBottom+1,'power text stays within its field');assert.notEqual(copy.color,'rgba(0, 0, 0, 0)');
   assert.equal(checks.length,1);
-  const power=scope.locator('.ac-power-limit input[type=checkbox]');await power.check();
+  const power=scope.locator('.ac-power-limit input[name="powerTo"]');await power.check();
   assert.equal(await scope.locator('.ac-power-copy').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)',theme+' checked power must not paint its text as a checkbox');
   await power.uncheck();
  }
@@ -141,7 +141,7 @@ try{
   const context=await contextFor(width),page=await context.newPage();
   await page.goto(origin+'/cars?market=japan');
   const scope=width<1024?await openSheet(page):page.locator('.ac-catalog-sidebar');
-  const power=scope.locator('.ac-power-limit input[type=checkbox]');
+  const power=scope.locator('.ac-power-limit input[name="powerTo"]');
   await power.check();await page.waitForTimeout(350);
   if(width<1024)await page.getByRole('button',{name:/Показать/}).last().click();
   await page.waitForTimeout(400);

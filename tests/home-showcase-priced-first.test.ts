@@ -14,5 +14,5 @@ test("homepage prefers safe delivered-price projections before pending inventory
 
 test("unqualified pending inventory is not rendered as a public card", () => {
   assert.match(card, /const visibleRub = retro \? 0 : savedCalculationPreviewRub\(savedPreview\) \|\| catalogOfferVisibleRub\(normalizedOffer\)/);
-  assert.match(card, /if \(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(normalizedOffer\)\) return null/);
+  assert.ok(card.includes("if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null"));
 });
