@@ -1,0 +1,61 @@
+name: Audit pinned Georgia 43 local pricing without publication
+on:
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/georgia-43-pricing-readonly.json']
+permissions:
+  contents: read
+concurrency:
+  group: georgia-43-pricing-readonly
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 125
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Check out the exact reviewed normalization and pricing candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c77c443a140fa08424cd9b8bfdb5bd7fbe803063
+          path: pricing-candidate
+          persist-credentials: false
+      - name: Verify offline scope and the pinned pricing runtime before credentials
+        working-directory: pricing-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c77c443a140fa08424cd9b8bfdb5bd7fbe803063"
+          test "$(git rev-parse HEAD^{tree})" = "b35b889676309095b74254a3f16e8b58379dfe66"
+          npm ci --include=dev --no-audit --no-fund
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,technical-evidence,detail-specs,native-prepare}.test.mjs
+          node --import ../tests/helpers/offline-fetch.mjs --test ../tests/catalog-next-inspect-georgia-43-pricing.test.mjs
+          node --import tsx ../scripts/catalog-next/inspect-georgia-43-pricing.mjs --checkout
+      - name: Read verified source and gallery evidence and price in runner temporary storage
+        working-directory: pricing-candidate
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node --import tsx ../scripts/catalog-next/inspect-georgia-43-pricing.mjs --inspect > "$RUNNER_TEMP/georgia-43-pricing-readonly.json"
+      - name: Preserve sanitized source replay proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: georgia-43-pricing-readonly
+          path: ${{ runner.temp }}/georgia-43-pricing-readonly.json
+          if-no-files-found: error
+          retention-days: 14
