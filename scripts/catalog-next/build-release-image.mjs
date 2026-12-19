@@ -56,6 +56,14 @@ const systemPath = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 const protectedPaths = ['packages/engine', 'apps/web/lib/encyclopedia', 'apps/web/app/(crm)',
   'apps/web/components/site', 'data', 'apps/web/lib/business-settings.ts'];
 
+export function japanNationalProtectedPathExceptions(plan, {lifecycleReview = false, reviewedPanel = []} = {}) {
+  const reviewedSourceEvidence = lifecycleReview
+    ? japanLifecycleFor(plan.runtimeSha).JAPAN_NATIONAL_REVIEWED_FILES
+      .filter(row => row.path.startsWith('apps/web/lib/encyclopedia/')).map(row => row.path)
+    : [];
+  return [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS, ...reviewedSourceEvidence, ...reviewedPanel];
+}
+
 // No inherited storage credentials, Docker context, proxy/build arguments or
 // user-selected daemon are passed to a child. Build output contains public
 // committed sources only; all other commands return bounded stdout separately
@@ -183,7 +191,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     need(Buffer.from(expected).equals(after) && !before.equals(after), 'collection_link_projection');
     reviewedPanel.push(file);
   }
-  const exceptions = nationalReview ? [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel] : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
+  const exceptions = nationalReview ? japanNationalProtectedPathExceptions(plan,{lifecycleReview,reviewedPanel}) : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
