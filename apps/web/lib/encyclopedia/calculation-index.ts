@@ -4,7 +4,7 @@ import {georgiaPreparedOfferGuard} from '../catalog/georgia-prepared-guard';
 import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
 import {isOwnerConfirmedEvidence} from './owner-evidence.mjs';
-import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity} from './calculation-evidence';
+import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity,conflictingVehicleEvidence,compatibleAutoPapaVolume} from './calculation-evidence';
 export {hasEncyclopediaCalculationEvidence} from './calculation-evidence';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,8 @@ import {retainedReferenceSources} from './reference-evidence';
 export const CALCULATION_INDEX_PATH='knowledge/encyclopedia/calculation-v1.json';
 export const factFields=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','power30MinKw','transmission','drive','bodyType','engineCode','grossVehicleWeightKg'] as const;
 type Field=typeof factFields[number];
-type Source={kind:'manufacturer'|'official_registry'|'manual'|'owner_reference';url?:string;batchId?:string;markets?:string[]};
+type Source={kind:'manufacturer'|'official_registry'|'manual'|'owner_reference';url?:string;batchId?:string;markets?:string[];
+ reusedFromIndex?:string;modelId?:string;variantId?:string;revision?:string};
 const evidenceMarkets=new Set(['japan','china','korea','uae','europe','georgia']);
 export type CalculationFact={make?:string;model?:string;chassisDriveComplete?:boolean;modelId:string;variantId:string;revision:string;year:number;trims:string[];constraints:Record<string,any>;values:Partial<Record<Field,any>>;sources:Partial<Record<Field,Source>>};
 export type CalculationIndex={version:1;digest:string;manifestDigest:string;createdAt:string;models:Record<string,CalculationFact[]>};
@@ -153,16 +154,78 @@ function resolvesRoundedAutoPapaVolume(offer:any,evidence:any,entries:Calculatio
    return entries.every(c=>Math.abs(Number(c.values.engineCc)-cc)<=rounding);
   });
 }
+// Negative checks only. A decimal listing label cannot prove displacement.
+// Compare metric hp with kW only for the same conventional engine. Hybrid
+// system output, certified 30-minute output and ICE-only power are distinct.
+function compatibleEngineFacts(row:Record<string,any>,v:CalculationFact){
+ if(!compatibleAutoPapaVolume(row,v.constraints.engineCc??v.values.engineCc))return false;
+ const kind=row.powertrainKind??v.constraints.powertrainKind;
+ const ordinary=exists(kind)?normalized('powertrainKind',kind)==='combustion'
+  :['petrol','diesel','lpg','cng'].includes(normalized('fuel',row.fuel??v.constraints.fuel));
+ if(!ordinary)return true;
+ const hp=[row.powerHp,v.constraints.powerHp??v.values.powerHp].filter(exists);
+ const kw=[row.powerKw,v.constraints.powerKw??v.values.powerKw].filter(exists);
+ return hp.every(h=>kw.every(k=>Math.abs(Number(h)*0.73549875-Number(k))<=0.5));
+}
+
+// A recipient rebuilt by planReferenceReuse can appear alongside its donor.
+// Collapse only fully attributed copies of a single, still present original.
+function singleModification(rows:CalculationFact[]){
+ if(rows.length===1)return Boolean(rows[0].modelId&&rows[0].variantId);
+ const originals=rows.filter(row=>!Object.values(row.sources).some(source=>source?.reusedFromIndex));
+ if(originals.length!==1)return false;
+ const [original]=originals;
+ if(!original.modelId||!original.variantId||!original.revision)return false;
+ return rows.every(row=>{
+  if(row===original)return true;
+  // Saving a reused record creates a new revision for every variant,
+  // including the unchanged donor. The proof refers to its prior revision.
+  const origin=Object.values(row.sources)[0];
+  return !!origin?.revision&&(
+  row.modelId===original.modelId&&row.revision===original.revision&&row.year===original.year
+  &&row.trims.some(trim=>original.trims.includes(trim))
+  &&Object.keys(row.constraints).length===Object.keys(original.constraints).length
+  &&Object.entries(row.constraints).every(([field,value])=>value===original.constraints[field])
+  &&factFields.every(field=>{
+   if(row.values[field]!==original.values[field])return false;
+   if(!exists(row.values[field]))return true;
+   const source=row.sources[field];
+   return !!source&&/^[a-f0-9]{64}$/.test(source.reusedFromIndex??'')&&source.modelId===original.modelId
+    &&source.variantId===original.variantId&&source.revision===origin.revision
+    &&source.reusedFromIndex===origin.reusedFromIndex;
+  })
+  );
+ });
+}
+
 /** Exact modification/year, hard constraints, and per-field unanimity. No score winner. */
 function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:T,index=readCalculationIndex(),options:{technicalIdentity?:boolean;specificationIdentity?:boolean;ordinarySpecificationIdentity?:boolean}={technicalIdentity:true,specificationIdentity:true}):T{
  if(!index||!offer.make||!offer.model||!Number.isInteger(offer.year)||(!offer.trim&&!options.technicalIdentity&&!options.specificationIdentity))return offer;
  if(/customer_input|manual/i.test(offer.powerDataSource||'')||offer.calculationSnapshot?.modificationScenario)return offer;
- if(hasEncyclopediaCalculationEvidence(offer)){
-  const previous=offer.operational?.encyclopediaCalculation||offer.encyclopediaCalculation;
-  if(previous.indexDigest===index.digest)return offer;
+ const previous=offer.operational?.encyclopediaCalculation||offer.encyclopediaCalculation;
+ // A source correction invalidates the match even when the annual index did
+ // not change. An invalid match cannot certify anything, but we still need
+ // its field list to retire remaining inferred siblings before rematching.
+ const intact=hasEncyclopediaCalculationEvidence(offer);
+ if(intact&&previous.indexDigest===index.digest)return offer;
+ const tracked=previous?.version===1&&typeof offer.id==='string'&&offer.id.length>0
+  &&previous.sourceIdentity===calculationSourceIdentity(offer)&&typeof previous.indexDigest==='string'&&previous.indexDigest.length>0
+  &&previous.values&&Object.keys(previous.values).length>0&&Object.keys(previous.values).every(k=>factFields.includes(k as Field))
+  &&Array.isArray(previous.filledFields??[])&&(previous.filledFields??[]).every((k:unknown)=>typeof k==='string'&&Object.hasOwn(previous.values,k));
+ if(tracked){
   // Retire only values inserted by the previous index, never later manual edits.
   const fresh:any={...offer,operational:{...offer.operational,semanticEvidence:{...offer.operational?.semanticEvidence}}};
-  for(const field of previous.filledFields||[])delete fresh[field];
+  for(const field of previous.filledFields||[]){
+   if(fresh[field]!==previous.values[field])continue;
+   const fact=fresh.operational.semanticEvidence[field];
+   // A later supplier observation may confirm the same value. Keep only
+   // independently attributed facts, never a copy of the retired index.
+   const direct=typeof fact?.source==='string'&&fact.source.length>0&&!fact.source.startsWith('permanent_encyclopedia:')
+    &&(fact.source===offer.sourceId||offer.sourceId==='autopapa_georgia_open'&&fact.source==='autopapa_saved_detail');
+   if(direct&&['exact','verified'].includes(fact.status)&&fact.value===fresh[field]&&exists(fact.value)
+     &&Array.isArray(fact.rawValues)&&fact.rawValues.length>0)continue;
+   delete fresh[field];
+  }
   const refinement=offer.operational?.encyclopediaPowertrainRefinement;
   if(refinement?.indexDigest===previous.indexDigest&&refinement.sourceIdentity===calculationSourceIdentity(offer)&&offer.powertrainKind===refinement.kind){
    fresh.powertrainKind=refinement.originalKind;
@@ -170,14 +233,27 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   }
   for(const field of Object.keys(previous.values))if(fresh.operational.semanticEvidence[field]?.source===`permanent_encyclopedia:${previous.indexDigest}`){
    const original=fresh.operational.semanticEvidence[field].resolvedSourceEvidence;
-   if(original)fresh.operational.semanticEvidence[field]=original;else delete fresh.operational.semanticEvidence[field];
+   if(original&&fresh[field]==null)fresh.operational.semanticEvidence[field]=original;else delete fresh.operational.semanticEvidence[field];
   }
   if(refinement?.indexDigest===previous.indexDigest&&refinement.sourceIdentity===calculationSourceIdentity(offer)&&refinement.originalFuelEvidence&&!fresh.operational.semanticEvidence.fuel)fresh.operational.semanticEvidence.fuel=refinement.originalFuelEvidence;
   delete fresh.operational.encyclopediaCalculation;delete fresh.encyclopediaCalculation;
-  if(previous.filledFields?.some((f:string)=>['engineCc','powerHp','powerKw','icePowerKw','power30MinKw','fuel','powertrainKind','grossVehicleWeightKg'].includes(f))){fresh.totalRub=null;fresh.publicVisibleRub=undefined;fresh.publicSpecificationVerified=false;fresh.calculationSnapshot=undefined;fresh.catalogPricingMode='seller';}
+  const priceInputs=['engineCc','powerHp','powerKw','icePowerKw','power30MinKw','fuel','powertrainKind','grossVehicleWeightKg'];
+  if(!intact||previous.filledFields?.some((f:string)=>priceInputs.includes(f))){
+   // A retired variant must also lose its in-memory overlay. Otherwise
+   // calculatedCatalogPrice falls back to the old total and the card can
+   // restore the old engine, drive and exchange rate over supplier facts.
+   fresh.savedCalculationPreview=undefined;
+   fresh.previousTotalRub=null;fresh.priceDeltaRub=null;fresh.priceChangedAt=undefined;
+   fresh.totalRub=null;fresh.publicVisibleRub=undefined;fresh.publicSpecificationVerified=false;
+   fresh.calculationSnapshot=undefined;fresh.catalogPricingMode='seller';
+   fresh.deliveredCalculationPreview=undefined;
+   fresh.japanDeliveredPreview=undefined;
+   fresh.calculationStatus='needs_data';
+  }
   if(fresh.powerDataSource===`permanent_encyclopedia:${previous.indexDigest}`){delete fresh.powerDataSource;delete fresh.powerDataConfidence;}
   offer=fresh;
  }
+ if(conflictingVehicleEvidence(offer))return offer;
  const refinementBase=offer;if(options.specificationIdentity)offer=refineUnattestedHybridKind(offer,index);const kindRefined=offer!==refinementBase;
  const trim=token(offer.trim);
  const identity={...offer,chassisCode:offer.chassisCode||offer.operational?.chassisCode};
@@ -185,7 +261,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  const roundedJapanVolume=(v:CalculationFact,f:string,value:any)=>options.technicalIdentity&&f==='engineCc'&&offer.market==='japan'
   &&exists(identity.chassisCode)&&same('chassisCode',identity.chassisCode,v.constraints.chassisCode)
   &&Number(identity.engineCc)%100===0&&Math.abs(Number(identity.engineCc)-Number(value))<=25;
- const nonConflicting=(v:CalculationFact)=>Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||same(f,identity[f],value)||roundedJapanVolume(v,f,value));
+ const nonConflicting=(v:CalculationFact)=>compatibleEngineFacts(identity,v)&&Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||same(f,identity[f],value)||roundedJapanVolume(v,f,value));
  const compatible=(v:CalculationFact)=>nonConflicting(v)
   &&['generation','chassisCode','engineCode'].every(f=>!exists(identity[f])||exists(v.constraints[f])&&same(f,identity[f],v.constraints[f]));
  const exact=annual.filter(v=>v.trims.includes(trim));
@@ -245,7 +321,9 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
    candidates=pool;specificationMatch=true;ordinarySpecificationMatch=true;
   }
  }
- if(!candidates.length)return refinementBase;
+ // Matching trim and even identical output values do not select one
+ // modification. Check identity before supplementing any individual field.
+ if(!singleModification(candidates))return refinementBase;
  const next:any={...offer},applied:any={},provenance:any={},filledFields:string[]=[],semantic={...offer.operational?.semanticEvidence};
  for(const field of factFields){
   if(field==='drive'){
@@ -276,20 +354,37 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(entries.length!==candidates.length)continue;
   const value=entries[0].values[field];
   if(!entries.every(c=>same(field,c.values[field],value)))continue;
+  // Matching tolerances do not authorize reporting a rounded sibling as exact.
+  if(['powerHp','powerKw','icePowerKw'].includes(field)&&entries.some(c=>Number(c.values[field])!==Number(value)))continue;
   const ambiguous=semantic[field]?.status==='ambiguous';
   if(ambiguous&&!(field==='bodyType'&&resolvesCoarseMobileBody(offer,semantic[field],entries))&&!(field==='engineCc'&&resolvesRoundedAutoPapaVolume(offer,semantic[field],entries)))continue;
   if(exists(next[field])&&!same(field,next[field],value))continue;
+  // Matching a pre-existing measurement must not create a new supplier
+  // attestation. In particular, unconfirmed legacy power remains unconfirmed.
+  const existingPower=(field==='powerHp'||field==='powerKw')&&exists(offer[field]);
+  if(existingPower&&Number(offer[field])!==Number(value))continue;
   if(!exists(next[field])){next[field]=['fuel','powertrainKind','drive','transmission','bodyType'].includes(field)?normalized(field,value):value;filledFields.push(field);}
   applied[field]=next[field];provenance[field]=entries.map(c=>({modelId:c.modelId,variantId:c.variantId,revision:c.revision,...c.sources[field]}));
+  // A matching annual record corroborates a measurement. Keep the supplier's
+  // evidence in place so retiring the index cannot erase the original proof.
+  const fact=semantic[field];
+  if(existingPower||(exists(offer[field])&&['exact','verified'].includes(fact?.status)&&fact.value===offer[field]))continue;
   semantic[field]={status:'exact',value:next[field],source:`permanent_encyclopedia:${index.digest}`,provenance:provenance[field],
    ...(ambiguous?{resolvedSourceEvidence:semantic[field]}:{})};
  }
  if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind))return refinementBase;
  if(kindRefined&&!filledFields.includes('powertrainKind'))filledFields.push('powertrainKind');
- if(applied.powerHp||applied.powerKw){next.powerDataSource=`permanent_encyclopedia:${index.digest}`;next.powerDataConfidence=Object.values(provenance).flat().some((s:any)=>s.kind==='owner_reference')?'source_exact':'documented';}
- next.operational={...offer.operational,semanticEvidence:semantic,encyclopediaCalculation:{version:1,indexDigest:index.digest,
+ // The public power guard relies on the original provenance, including
+ // rejected K Car and legacy scenario labels. Adding the other unit must
+ // never silently certify a pre-existing horsepower measurement.
+ const priorPower=exists(offer.powerHp)||exists(offer.powerKw);
+ if((applied.powerHp||applied.powerKw)&&!priorPower&&!offer.powerDataSource){next.powerDataSource=`permanent_encyclopedia:${index.digest}`;next.powerDataConfidence=Object.values(provenance).flat().some((s:any)=>s.kind==='owner_reference')?'source_exact':'documented';}
+ // A provider-owned drive (especially AJ) can veto a match even when
+ // this index is forbidden to assign or attest the drive itself.
+ const driveBinding=!applied.drive&&['awd','fwd','rwd'].includes(offer.drive)?{sourceDrive:offer.drive}:{};
+ next.operational={...offer.operational,semanticEvidence:semantic,encyclopediaCalculation:{version:1,indexDigest:index.digest,...driveBinding,
   sourceIdentity:calculationSourceIdentity(offer),values:applied,provenance,filledFields,matchMethod:specificationMatch?'specification_consensus':technicalMatch?'technical_identity':'exact_trim'}};
- next.encyclopediaCalculation={version:1,indexDigest:index.digest,sourceIdentity:calculationSourceIdentity(offer),
+ next.encyclopediaCalculation={version:1,indexDigest:index.digest,...driveBinding,sourceIdentity:calculationSourceIdentity(offer),
   values:applied,filledFields};
  return next;
 }
