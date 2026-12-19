@@ -121,6 +121,14 @@ export function audit(prepared){
   need(rows===ref.sourceCount,'census');return {rows,supplemented,encyclopedia,counts,samples};
  }finally{db.close();}
 }
+export async function readPinnedPredecessor(storage){
+ need((await storage.assertPrivateBucket())?.verified===true,'privacy');
+ const state=model.createState({storage:{read:key=>{need(key===model.keys.accepted,'state');return storage.read(key);},
+  write:()=>{throw Error('georgia_dry_readonly');}}});
+ const row=await state.read('accepted');
+ need(row.found&&model.digest(row.value.current)===model.digest(pin.previous),'predecessor');
+ return row.sha256;
+}
 async function run(mode,report){
  const invocation=verify();report.invocation=invocation;
  const load=name=>import(pathToFileURL(path.join(candidate,'scripts/catalog-next',name+'.mjs')).href);
@@ -138,13 +146,7 @@ async function run(mode,report){
   report.reads++;return fetch(url,init);
  };
  const storage=createParserMarketRegStorage({market:'georgia',fetcher});
- const state=model.createState({storage:{read:key=>{need(key===model.keys.accepted,'state');return storage.read(key);},
-  write:()=>{throw Error('georgia_dry_readonly');}}});
- const current=async()=>{
-  const row=await state.read('accepted');
-  need(row.found&&model.digest(row.value.current)===model.digest(pin.previous),'predecessor');
-  return row.sha256;
- };
+ const current=()=>readPinnedPredecessor(storage);
  report.phase='accepted';const accepted=await current();
  const assertPrivateBucket=()=>storage.assertPrivateBucket();
  const reader=root=>({root,assertPrivateBucket,async read(key){
