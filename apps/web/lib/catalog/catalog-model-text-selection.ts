@@ -1,3 +1,4 @@
+import {isMercedesGFamily,isMercedesGBadge} from './mercedes-g-discovery';
 import {canonicalCatalogBrand} from './brands';
 import {suggestionKey} from './model-suggestion-search';
 
@@ -14,7 +15,9 @@ export function catalogTypedModelSelection(query:string, items:ModelOption[], mu
   const models=names.map(name=>{
     if(selectedModels.includes(name)){allResolved=false;return name;}
     const key=suggestionKey(name),compact=key.replace(/\s/g,''),tokens=key.split(' ').filter(Boolean);
-    const matches=items.filter(item=>[item.model,...(item.aliases||[])].some(value=>{
+    const badge=isMercedesGBadge(name);
+    const matches=items.filter(item=>!(badge&&isMercedesGFamily(item.make,item.model))
+      &&[item.model,...(item.aliases||[])].some(value=>{
       const alias=suggestionKey(value);
       return key&&(alias.includes(key)||alias.replace(/\s/g,'')===compact
         ||tokens.length>1&&tokens.every(token=>alias.split(' ').some(word=>word.startsWith(token))));
