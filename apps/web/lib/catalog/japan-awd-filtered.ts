@@ -63,7 +63,7 @@ export function createFilteredDriveObservation<T>(d:{
  // Keep a short bounded queue for foreground filters only. Counting clients
  // still read cached observations only. Neither timers nor retries start IO.
  const waiting=new Map<string,{id:string;promise:Promise<void>}>();
- const pending=new Map<string,Promise<void>>(),latest=new Map<string,string>();
+ const pending=new Map<string,{finished:Promise<void>;readable:Promise<void>}>(),latest=new Map<string,string>();
  const restoring=new Map<string,{id:string;promise:Promise<void>}>();
  function get(input:Params,epoch:string,resolved?:AjesQuery):AjesDriveSummary|null{
   try{
@@ -128,7 +128,8 @@ export function createFilteredDriveObservation<T>(d:{
    if(waiting.get(s.key)?.id!==id)waiting.delete(s.key);
    if(latest.get(s.key)!==id)latest.delete(s.key);
    if(ready.has(s.key)&&ready.get(s.key)?.source!==bound.source){ready.delete(s.key);d.renewal?.cancel('filtered:'+s.key,epoch);}
-   if(pending.has(id)){latest.set(s.key,id);return pending.get(id);}
+   const active=pending.get(id);
+   if(active){latest.set(s.key,id);return automatic?active.finished:active.readable;}
    const current=get(input,epoch,resolved),requested=now();
    if(current)remember(input,epoch,snapshot,ip,resolved,s.key,current.observedAt);
    if(current&&requested-Date.parse(current.observedAt)<AWD_SOURCE_WINDOW/2
@@ -139,7 +140,7 @@ export function createFilteredDriveObservation<T>(d:{
     if(automatic||current||waiting.size>=4)return;
     const drain=async()=>{
      while(pending.size>=2){
-      await Promise.race(pending.values());
+      await Promise.race([...pending.values()].map(entry=>entry.finished));
       if(waiting.get(s.key)?.promise!==promise)return;
       if(now()-requested>10_000||d.renewal&&!d.renewal.current(epoch)){
        waiting.delete(s.key);return;
@@ -155,17 +156,34 @@ export function createFilteredDriveObservation<T>(d:{
    }
    latest.set(s.key,id);
    let success=false,refused=false;
+   let notify!:()=>void;
+   const published=new Promise<void>(resolve=>{notify=resolve;});
    const task=Promise.resolve().then(()=>d.observe(epoch,snapshot,ip,bound.query,s.base,automatic)).then(async result=>{
     if(d.renewal&&!d.renewal.current(epoch)||latest.get(s.key)!==id||!result||!valid(result,now())||Date.parse(result.sourceObservedAt)<requested
      ||normalizeQuery(s.base,bound.query)?.source!==bound.source)return;
     const scalar=d.source(bound.source);
     if(scalar!==undefined&&scalar!==result.sourceTotal)return;
-    try{await d.persistence?.save(epoch,snapshot,bound.query,result);}catch{}
-    if(d.renewal&&!d.renewal.current(epoch)||latest.get(s.key)!==id||!valid(result,now()))return;
+    // A shared-cache restore can finish while the grouped query runs.
+    // Prefer an equally recent or newer restore with its own renewal date.
+    const found=ready.get(s.key);
+    if(found?.epoch===epoch&&found.source===bound.source&&valid(found.result,now())
+     &&Date.parse(found.result.sourceObservedAt)>=Date.parse(result.sourceObservedAt)){
+     if(!get(input,epoch,resolved))return;
+     success=true;
+     remember(input,epoch,snapshot,ip,resolved,s.key,found.result.sourceObservedAt);
+     return;
+    }
     ready.delete(s.key);ready.set(s.key,{...bound,epoch,result});
     while(ready.size>8){const key=ready.keys().next().value!;ready.delete(key);d.renewal?.cancel('filtered:'+key);}
     success=true;
     remember(input,epoch,snapshot,ip,resolved,s.key,result.sourceObservedAt);
+    // The collector has already checked current authority after its last
+    // group. Keep the slot until persistence settles, without delaying local
+    // reads or reinstalling an older proof on completion.
+    if(d.persistence){
+     notify();
+     try{await d.persistence.save(epoch,snapshot,bound.query,result);}catch{}
+    }
    }).catch(error=>{
     // The native client enforces its own per-address cooldown.
     refused=error instanceof AjesUnavailable&&error.reason==='visitor_restricted';
@@ -177,8 +195,11 @@ export function createFilteredDriveObservation<T>(d:{
     if(!success&&!refused)blocked.set(s.key,now()+5*60_000);
     while(blocked.size>32)blocked.delete(blocked.keys().next().value!);
    });
-   pending.set(id,task);
-   return task;
+   // Readers always revalidate the proof. Only the complete task frees a
+   // worker slot or finishes an automatic renewal, even on a failed save.
+   const readable=Promise.race([task,published]);
+   pending.set(id,{finished:task,readable});
+   return automatic?task:readable;
   }catch{return;}
  }
  const needsRenewal=(input:Params,epoch:string,resolved?:AjesQuery)=>{
