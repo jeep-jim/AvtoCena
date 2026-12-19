@@ -441,8 +441,8 @@ jobs:
           set -euo pipefail
           PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
-          if [[ "$PAGINATION_SHA" == 'fd6f3efb8aab42784b608cf2eacc06f75da5d81d' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
-            if [[ "$PAGINATION_SHA" == 'fd6f3efb8aab42784b608cf2eacc06f75da5d81d' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi
+          if [[ "$PAGINATION_SHA" == '860c0cf9ddda8c40e043bc1dac346bf4618e8401' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
+            if [[ "$PAGINATION_SHA" == '860c0cf9ddda8c40e043bc1dac346bf4618e8401' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs"
           elif [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' || "${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}" == 'true' ]]; then
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
