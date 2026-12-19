@@ -147,7 +147,10 @@ export async function openGeorgiaProviderPreservingSource(args){const opened=awa
 export async function openGeorgiaProviderPreservingBaseline(args){const opened=await openGeorgiaProviderPreservingContext({...args,baselineOnly:true});
  return opened.retained;}
 export async function enumerateGeorgiaProviderPreservingObjects(args){const opened=await openGeorgiaProviderPreservingContext(args);
- await opened.fresh.saved.pages.return?.();return {version:2,kind:'georgia-provider-preserving-inventory-v2',
+ await opened.fresh.saved.pages.return?.();
+ // Only expose the validated AutoPapa IDs locally, never in the inventory report.
+ args.onVerifiedAutoPapaIds?.(Object.freeze([...opened.fresh.saved.canonicalSourceIds]));
+ return {version:2,kind:'georgia-provider-preserving-inventory-v2',
   identity:structuredClone(args.identity),sourceRoot:opened.source.sourceRoot,collectionSha256:opened.source.collection.sha256,
   sourceDescriptorSha256:digest(opened.source),
   sourceCount:opened.source.sourceCount,sourceObservedAt:opened.source.sourceObservedAt,assemblyComplete:true,captureComplete:false,
