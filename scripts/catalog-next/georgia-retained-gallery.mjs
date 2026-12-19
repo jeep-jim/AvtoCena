@@ -8,7 +8,7 @@ import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-pric
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createPrivateParserGenerationStorage,parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
-import {isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
+import {GEORGIA_GALLERY_CONCURRENCY,isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from './georgia-gallery-derivative.mjs';
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
@@ -470,13 +470,6 @@ export function orderGeorgiaGalleryChecks(items,prior){
 
 // Ownerless callers retain the listing-only scheduling hint.
 export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority,owner}){
- if(owner){
-  // Schedule only verified prior galleries first. Never authorize reuse here.
-  const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
-  await archive.verifyUnchanged();
-  scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
-  return orderGeorgiaGalleryChecks(snapshot.items,archive.prior);
- }
  const reference=model.validateReference(previous.reference);
  const root=parserGenerationRoot('georgia',reference.owner);
  const guard=async()=>need(await assertAuthority()!==false,'authority');
@@ -504,6 +497,14 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
   (changed?urgent:ordinary).push(row);
  }
  await guard();
+ // Listing metadata alone suffices when all changed covers fit in batch one.
+ if(owner&&urgent.length>GEORGIA_GALLERY_CONCURRENCY){
+  const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,
+   directory:path.join(directory,'verified-priority'),assertAuthority});
+  await archive.verifyUnchanged();
+  scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
+  return [...orderGeorgiaGalleryChecks(urgent,archive.prior),...ordinary];
+ }
  return [...urgent,...ordinary];
 }
 
