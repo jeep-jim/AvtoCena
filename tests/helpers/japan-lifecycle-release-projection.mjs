@@ -124,7 +124,7 @@ export function projectJapanLifecycleWorkflow(value){
 // Apply the exact reviewed first-results registration in reverse before
 // checking the existing lifecycle, SSH and workflow byte contracts.
 const recoveryWorkflow = [
-  ["            if [[ \"$PAGINATION_SHA\" == '7a1f1d79f08a40b98fb4332130d19e6789c6fc0c' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi\n",""],
+  ["            if [[ \"$PAGINATION_SHA\" == '07f0acb8c479e5b4c540bb323ad2a00b4a0823be' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi\n",""],
   [
     "          import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';\n",
     ""
@@ -146,7 +146,7 @@ const recoveryWorkflow = [
     "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
   ],
   [
-    "          if [[ \"$PAGINATION_SHA\" == '7a1f1d79f08a40b98fb4332130d19e6789c6fc0c' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
+    "          if [[ \"$PAGINATION_SHA\" == '07f0acb8c479e5b4c540bb323ad2a00b4a0823be' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
     "          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n"
   ]
 ];
