@@ -1,5 +1,25 @@
-// Called only on a reverified gallery body. Never inspect prices, free text,
-// equipment, recommendations or other cars. The original date stays explicit.
+// Called only on a reverified gallery body. The only equipment label used
+// here is the supplier's explicit Gearbox field in its own section.
+function readGearbox(clean,data){
+ const sections=[...clean.matchAll(/<section\s+class="box"\s+aria-labelledby="h-equip"\s*>([\s\S]*?)<\/section>/gi)];
+ // Unrelated equipment markup cannot invalidate verified specifications.
+ if(!sections.some(section=>/gearbox\s*:/i.test(section[1])))return true;
+ if(sections.length!==1||sections[0][1].length>16384)return false;
+ const block=/^\s*<h2 id="h-equip">Equipment<\/h2>\s*<div class="chips">([\s\S]*)<\/div>\s*$/i.exec(sections[0][1]);
+ if(!block)return false;
+ const labels=[];
+ const remaining=block[1].replace(/<span>([^<>]{1,256})<\/span>/gi,(_,text)=>{
+  const match=/^gearbox\s*:\s*(.*)$/i.exec(text.trim());
+  if(match)labels.push(match[1].toLowerCase());
+  return '';
+ });
+ if(remaining.trim()||labels.length>1)return false;
+ if(!labels.length)return true;
+ const [value]=labels;
+ if(!['automatic','manual','dct','cvt'].includes(value)||data.has('Transmission')&&data.get('Transmission')!==value)return false;
+ data.set('Transmission',value);
+ return true;
+}
 const readSpecs=html=>{
  const clean=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
  const sections=[...clean.matchAll(/<section\s+class="box"\s+aria-labelledby="h-specs"\s*>([\s\S]*?)<\/section>/gi)];
@@ -13,7 +33,7 @@ const readSpecs=html=>{
    if(data.has(key))return 'duplicate';
    data.set(key,value.trim().toLowerCase());return '';
   });
- return remaining.trim()?null:data;
+ return remaining.trim()||!readGearbox(clean,data)?null:data;
 };
 const volume=token=>{
  if(typeof token!=='string')return null;

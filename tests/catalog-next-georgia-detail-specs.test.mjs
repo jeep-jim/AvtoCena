@@ -77,3 +77,37 @@ test('an empty or malformed nominal constraint cannot authorize archive suppleme
   assert.equal(supplementAutoPapaSpecs(row,section(mazda),origin),row);
  }
 });
+
+const equipment=(...labels)=>'<section class="box" aria-labelledby="h-equip">\n<h2 id="h-equip">Equipment</h2>\n<div class="chips">\n'+
+ labels.map(label=>'<span>'+label+'</span>').join('\n')+'\n</div>\n</section>';
+test('AutoPapa uses a Gearbox chip in Equipment, including both Trailblazers and zero-mile CX-5',()=>{
+ const {Power,...base}=mazda;
+ for(const [id,year,price,km,miles] of [['900410',2022,16500,20800,'13 000'],['913483',2022,15200,32000,'20 000'],['951653',2026,34500,0,'0']]){
+  const source={...offer,sourceOfferId:id,year,sourcePrice:price,mileageKm:km};
+  const values=year===2026?mazda:{...base,Year:String(year),'Engine Vol':'1.3 l',
+   Mileage:km.toLocaleString('en-US').replace(',',' ')+' K. km <i>· '+miles+' Miles</i>'};
+  const html=section(values)+equipment('sunroof','Gearbox: automatic','Steering wheel: left')+'<p>Gearbox: manual</p>';
+  const row=supplementAutoPapaSpecs(source,html,origin);
+  assert.equal(row.transmission,'automatic',id);
+  assert.equal(row.operational.semanticEvidence.transmission.bodySha256,origin.bodySha256);
+  assert.equal(row.drive,'awd');assert.equal(row.mileageKm,km);assert.equal(row.sourcePrice,price);
+  assert.equal(row.engineCc,undefined);assert.equal(row.powerHp,year===2026?156:undefined);
+  assert.equal(source.transmission,undefined);
+ }
+});
+test('a conflicting archived gearbox cannot authorize importing drive and horsepower',()=>{
+ const current={...offer,transmission:'manual'};
+ assert.equal(supplementAutoPapaSpecs(current,section(mazda)+equipment('Gearbox: automatic'),origin),current);
+ for(const html of [section({...mazda,Transmission:'manual'})+equipment('Gearbox: automatic'),
+  section(mazda)+equipment('Gearbox: manual','Gearbox: automatic'),section(mazda)+equipment('Gearbox: automatic / manual'),
+  section(mazda)+equipment('Gearbox: automatic')+equipment('Gearbox: automatic')])
+  assert.equal(supplementAutoPapaSpecs(offer,html,origin),offer);
+});
+test('foreign, hidden or unstructured equipment cannot supply a gearbox',()=>{
+ const chip=equipment('Gearbox: automatic');
+ for(const extra of ['<p>Gearbox: automatic</p>',chip.replace('h-equip','other'),'<!--'+chip+'-->',
+  '<script>'+chip+'</script>',equipment('Gearbox oil: automatic'),equipment('<b>Gearbox: automatic</b>')]){
+  const row=supplementAutoPapaSpecs(offer,section(mazda)+extra,origin);
+  assert.equal(row.transmission,undefined);
+ }
+});
