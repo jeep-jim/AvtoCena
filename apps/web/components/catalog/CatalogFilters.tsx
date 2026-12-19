@@ -426,6 +426,24 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     setSortDirection(nextSort.direction);
   }, [formKey]);
 
+  // A stored delivery city can appear after hydration. Re-run the priced
+  // selection at its origin before using any city-free continuation cursor.
+  const budgetCityNavigation = useRef("");
+  useEffect(() => {
+    if(initial.market!=="japan" || initial.stock==="green" || initial.city || !selectedCity ||
+      !(initial.budgetFrom || initial.budgetTo || initial.budget || initial.hasPrice) ||
+      submitted.current!==null || catalogQuery(draft,sortKey,sortDirection)!==acknowledgedQuery.current)return;
+    const url=new URL(window.location.href);
+    if(url.searchParams.has("city") || url.searchParams.get("selection")==="1" ||
+      japanCatalogCity(url.pathname,"city="+encodeURIComponent(selectedCity))!==selectedCity)return;
+    url.searchParams.set("city",selectedCity);
+    for(const param of ["page","after","marketPage"])url.searchParams.delete(param);
+    const target=url.pathname+url.search+url.hash;
+    if(budgetCityNavigation.current===target)return;
+    budgetCityNavigation.current=target;
+    startTransition(()=>router.replace(target,{scroll:false}));
+  },[initial,selectedCity,draft,sortKey,sortDirection,router]);
+
   useEffect(() => {
     // Apply the current selection without a second confirmation on mobile.
     const nextInitial = draftFromInitial(initial);
@@ -676,4 +694,3 @@ function CatalogCityFilter({city,onChange}:{city:string;onChange:(city:string)=>
  const [open,setOpen]=useState(false);
  return <div className="ac-catalog-city-filter min-w-0"><button type="button" className="ac-filter-control flex h-13 w-full min-w-0 items-center justify-between gap-2 rounded-[15px] px-4 text-left text-sm font-black" aria-label={`Выбрать город. Сейчас: ${city || "не выбран"}`} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><span className="truncate">{city || "Выбрать город"}</span><LocationIcon className="ac-filter-location h-[18px] w-[18px] shrink-0 text-[#ff353d]"/></button>{open&&<CityPickerDialog persistSelection={false} onChange={onChange} onClose={()=>setOpen(false)}/>}</div>;
 }
-
