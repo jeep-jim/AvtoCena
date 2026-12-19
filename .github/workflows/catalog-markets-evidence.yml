@@ -1,7 +1,7 @@
 name: Verify offline catalog source and Japan execution evidence
 on:
   push:
-    branches: ['audit/catalog-roundtrip-fd6f3efb']
+    branches: ['audit/catalog-confirm-fd6f3efb']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24.22.3
+      - name: Identify remaining controller bindings
+        run: |
+          git -C controller grep -l '67722031d6ca953d2b5c214172a3bafa2304e88f' HEAD -- scripts tests .github || test $? = 1
       - name: Check exact reviewed tree, retained parent and pricing diff
         working-directory: runtime
         run: |
