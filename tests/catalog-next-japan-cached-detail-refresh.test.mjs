@@ -582,3 +582,14 @@ test('bucket ACL retries allow 8, 16 and 32 seconds with no extra requests or wr
   assert.equal(result.siteRequests, 0);
   assert.equal(result.error, 'japan_detail_refresh_transport_timeout');
 });
+
+test('site age is bounded diagnostic data and cannot replace storage verification', async () => {
+  for (const observation of ['recent', 'retained', 'arbitrary value', undefined]) {
+    const h = harness([['A', 6 * DAY]], {onRequest: async () => ({status: 308, observation})});
+    const r = await h.run();
+    assert.equal(r.lastSiteObservation, ['recent', 'retained'].includes(observation) ? observation : 'unknown');
+    assert.equal(r.status, 'stopped_unconfirmed');
+    assert.equal(r.counts.freshReadback, 0);
+    assert.deepEqual(h.calls.requests, ['A']);
+  }
+});
