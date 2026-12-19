@@ -44,7 +44,7 @@ export function rememberJapanCountSummary(key:string,summary?:AjesCountSummary|n
  * A failed read neither removes a useful count nor renews its source date. */
 export function readJapanCountSummary(params:JapanCountParams,{refresh=false,derivedOnly=false}:{refresh?:boolean;derivedOnly?:boolean}={}):Promise<AjesCountSummary> {
  const key=japanCountQueryKey(params),retained=rememberJapanCountSummary(key);
- if(!refresh&&retained&&exactAjesCount(retained)!==undefined)return Promise.resolve(retained);
+ if(!refresh&&retained&&!retained.stale)return Promise.resolve(retained);
  const readKey=JSON.stringify([key,derivedOnly]);
  const pending=countReads.get(readKey);if(pending)return pending;
  const evidence:CountReadEvidence={recovery:false};
@@ -209,7 +209,7 @@ export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:A
    &&!['market','city','drive','powerFrom','powerTo','hideSanctioned'].includes(k)))return;
  // A cold nationwide projection can outlive the original stream. Only a
  // validated empty same-query response permits another derived-only read.
- const delays=[350,650,1200,2500,5000,10000,20000,40000,60000];
+ const delays=broad?[350,1650,2500,5000,10000,20000,...Array(35).fill(60000)]:[350,1700,4000,8000,15000,30000,60000];
  let active=true,step=0,timer:ReturnType<typeof setTimeout>|undefined;
  function next(){
   if(active&&step<delays.length)timer=setTimeout(read,delays[step++]);

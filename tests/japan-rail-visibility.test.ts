@@ -46,8 +46,8 @@ test('enabled empty Japanese preview keeps its title, independently known count 
  const markup=await html(await api.AjesRail({params}));
  assert.match(markup,/aria-label="Япония"/);assert.match(markup,/660\s?813|660&#x27;813/);
  assert.match(markup,/data-catalog-market-count="660813"/);assert.match(markup,/data-japan-count-status="exact"/);
- assert.match(markup,/В этой подборке автомобили пока не отображаются/);
- assert.doesNotMatch(markup,/По выбранным параметрам автомобили не найдены/);
+ assert.match(markup,/aria-label="Открыть каталог Японии"/);
+ assert.doesNotMatch(markup,/По выбранным параметрам автомобилей нет/);
  const href=new URL(api.japanRailHref(params),'https://avtocena.com');
  assert.equal(href.pathname,'/cars/japan');assert.equal(href.searchParams.get('powerTo'),'160');
  assert.equal(href.searchParams.get('city'),'Новокузнецк');assert.equal(href.searchParams.get('make'),'Toyota');
@@ -62,7 +62,7 @@ test('an unreadable collection switch stays fail-closed and visibly unavailable 
  const data=await api.readAjesRailData('japan');
  assert.equal(data.disabled,false);assert.equal(data.unavailable,true);
  const markup=await html(await api.AjesRail({prepared:Promise.resolve(data)}));
- assert.match(markup,/aria-label="Япония"/);assert.match(markup,/Не удалось загрузить автомобили/);
+ assert.match(markup,/aria-label="Япония"/);assert.doesNotMatch(markup,/Не удалось загрузить автомобили/);assert.match(markup,/aria-label="Открыть каталог Японии"/);
  assert.match(markup,/data-status="unavailable"/);assert.match(markup,/data-japan-count-status="pending"/);
  assert.match(markup,/data-japan-loaded-count="0"/);
  assert.match(markup,/data-japan-count-label="true"[^>]*><\/span>/);
@@ -78,15 +78,17 @@ test('an explicitly disabled Japanese source is still hidden without supplier pa
  assert.equal(state.pageReads.length,0);assert.equal(state.countReads.length,0);
 });
 
-test('partial and stale Japanese previews keep their cards and expose the saved or partial status',async t=>{
+test('partial and stale Japanese previews keep their cards without technical notices or false zeros',async t=>{
  const {state,api,html}=await fixture(t);
  state.page={...state.page,items:[{id:'auction-1'}],partial:true,stale:true};
  const markup=await html(await api.AjesRail());
- assert.match(markup,/data-car-id="auction-1"/);assert.match(markup,/Показана сохранённая подборка от 26\.11\.2026, 11:30/);
+ assert.match(markup,/data-car-id="auction-1"/);assert.doesNotMatch(markup,/Показана сохранённая подборка|Показана доступная часть/);
  state.page={...state.page,items:[],stale:false};
- assert.match(await html(await api.AjesRail()),/В загруженной подборке совпадений нет/);
+ const partial=await html(await api.AjesRail());
+ assert.match(partial,/aria-label="Открыть каталог Японии"/);
+ assert.doesNotMatch(partial,/совпадений нет|автомобилей нет/);
  state.page={...state.page,partial:false,countSummary:{...state.count,total:0}};
- assert.match(await html(await api.AjesRail()),/По выбранным параметрам автомобили не найдены/);
+ assert.match(await html(await api.AjesRail()),/По выбранным параметрам автомобилей нет/);
 });
 
 test('the streamed Japanese fallback has the same accessible title and preserves the selected city and filters',async t=>{

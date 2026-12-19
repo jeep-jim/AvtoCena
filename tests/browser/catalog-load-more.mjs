@@ -50,7 +50,7 @@ try{
   await page.screenshot({path:out+'/'+width+'-loading.png'});
   await waitLoaded(48);assert.equal(await page.locator('article').count(),48);assert.equal(await pages.locator('[aria-current=page]').innerText(),'2');
   await page.getByRole('button',{name:'Показать ещё'}).click();await page.getByRole('alert').waitFor();assert.equal(await page.locator('article').count(),48);
-  await page.getByRole('button',{name:'Показать ещё'}).click();await waitLoaded(60);assert.equal(await page.locator('article').count(),60);
+  await page.getByRole('button',{name:'Повторить поиск',exact:true}).click();await waitLoaded(60);assert.equal(await page.locator('article').count(),60);
   await page.getByText('Автомобиль 48',{exact:true}).scrollIntoViewIfNeeded();const before=await page.evaluate(()=>scrollY);
   await page.getByText('Автомобиль 48',{exact:true}).click();await page.getByRole('button',{name:'Назад'}).click();
   await waitLoaded(60);await page.waitForFunction(y=>Math.abs(scrollY-y)<5,before);

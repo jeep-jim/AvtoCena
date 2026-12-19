@@ -29,7 +29,14 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  }
  const shown=loaded?.queryKey===queryKey?loaded.count:initialCount;
  const count=ajesVisibleCount(current,shown);
- const confirmed=count.total!==undefined;
+ // The unfiltered heading already exposes the supplier's complete market
+ // size. Never propagate that figure as a filtered or paginatable total.
+ const marketOnly=!!requestKey&&Object.keys(JSON.parse(requestKey)).every(key=>key==='market'||key==='city');
+ const showMarketSize=marketOnly&&count.status==='bounded'&&!current?.stale;
+ const label=count.total!==undefined||showMarketSize?count.text:'';
+ const confirmed=count.total!==undefined||showMarketSize;
+ // An expired admitted observation already has its own renewal timer.
+ const needsProjection=!candidate||candidate.upperBound&&!showMarketSize;
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);
  useEffect(()=>{
@@ -39,9 +46,9 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
   return subscribeJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
  },[requestKey,serverPending,skipInitialRead,retryKey]);
  useEffect(()=>{
-  if(!requestKey||confirmed)return;
+  if(!requestKey||!needsProjection)return;
   return subscribeLateJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
- },[requestKey,confirmed,retryKey]);
+ },[requestKey,needsProjection,retryKey]);
  useEffect(()=>{
   if(!requestKey||!candidate)return;
   // serverPending describes the original SSR stream. Once it delivered an
@@ -58,7 +65,7 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
  },[queryKey,current?.observedAt,current?.stale]);
  return <span className="contents" data-japan-count-status={count.status} data-japan-loaded-count={count.loadedCount} data-japan-source-total={count.status==='bounded'||count.status==='source'?current?.total:undefined} data-japan-count-proof={count.total!==undefined?current?.countProof?.kind:current?.sourceCountProof?.kind} data-japan-count-query-hash={count.total!==undefined?current?.countProof?.requestedQueryHash:current?.sourceCountProof?.requestedQueryHash} data-japan-count-observed-at={current?.observedAt}>
   {/* Notify pagination of expiry as well, so a stale last-page link disappears. */}
-  {candidate&&<CatalogResultCountUpdate queryKey={queryKey} summary={candidate} text={count.total===undefined?'':count.text} total={count.total}/>}
-  <MarketResultCount total={count.total}><span aria-live="polite"><span data-japan-count-label>{count.total===undefined?'':count.text}</span></span></MarketResultCount>
+  {candidate&&<CatalogResultCountUpdate queryKey={queryKey} summary={candidate} text={label} total={count.total}/>}
+  <MarketResultCount total={count.total}><span aria-live="polite"><span data-japan-count-label>{label}</span></span></MarketResultCount>
  </span>;
 }
