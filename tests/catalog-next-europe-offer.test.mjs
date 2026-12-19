@@ -139,3 +139,22 @@ test('paid feed drive disagreements cannot be resolved by option order or a titl
  assert.equal(normalize({drive_type:'Передний',options:['Front-wheel drive']}).drive,'fwd');
  assert.equal(normalize({drive_type:'AWD',options:'["Four-wheel drive"]'}).drive,'awd');
 });
+
+test('decorated 2WD and typographic 4×2 do not turn into front drive or a title-based AWD claim',()=>{
+ for(const drive_type of ['2WD (4x2)','2WD (standard)','4×2','2-WD','两驱版']){
+  const row=normalize({drive_type,options:[],title:'4MATIC'});
+  assert.equal(row.drive,undefined,drive_type);
+  assert.equal(row.operational.semanticEvidence.drive.status,'ambiguous',drive_type);
+ }
+ assert.equal(normalize({drive_type:'2WD (rear wheel drive)',options:[]}).drive,'rwd');
+});
+
+test('drive alternatives inside one option and structured labels cannot hide an axle conflict',()=>{
+ for(const [drive_type,options] of [['', ['FWD / AWD']],['AWD (rear wheel drive)',[]],
+  ['2WD (standard)',['Four-wheel drive']],['后驱',['Front wheel drive']],['', '["Rear wheel drive / AWD"]']]){
+  const row=normalize({drive_type,options,title:'quattro'});
+  assert.equal(row.drive,undefined,JSON.stringify([drive_type,options]));
+  assert.equal(row.operational.semanticEvidence.drive.status,'conflict');
+ }
+ assert.equal(normalize({drive_type:'rwd',options:['All-wheel steering','AWD warning light']}).drive,'rwd');
+});
