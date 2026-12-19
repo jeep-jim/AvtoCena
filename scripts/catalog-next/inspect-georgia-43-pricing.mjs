@@ -11,7 +11,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserSourceRoot} from './parser-source-storage.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
-const revision='314ee9fbb7b3dd0a66ea4aa4bd544d2ff0e4bd60',tree='17aebdf4986f537bc212628354b04a9333ccdb02';
+const revision='db22d06150fafa73fad08a31bbfae77a508b81c7',tree='1be2ce0b0db182a1a83c380d44cd5bf62edc8928';
 const pin={
   "version": 1,
   "kind": "georgia-cycle-saved-source-plan-v1",
@@ -72,7 +72,7 @@ function verify(){
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-43-evidence-314ee9fb'});
+  operation:'inspect-georgia-43-labels-db22d061'});
  const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
@@ -119,6 +119,33 @@ export function checkedInventory(index,digest){
  return index.models;
 }
 const token=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
+// Count only predefined categories. Never emit raw labels, rejection messages
+// or index records. These observations cannot provide calculator inputs.
+export function labelCoverage(row,full,preview){
+ const declaration=full.sourceFuelDeclaration;
+ need(declaration===preview.sourceFuelDeclaration,'fuel_parity');
+ const blocked=full.operational?.fuelDefaultBlocked===true&&row.fuel!=null;
+ const proof=row.operational?.semanticEvidence?.fuel;
+ const dual=row.fuel==='petrol/gas';
+ if(declaration!==undefined)need(declaration==='petrol_gas'&&row.sourceId==='autopapa_georgia_open'
+  &&blocked&&dual&&full.fuel==null&&preview.fuel==null&&proof?.status==='exact'&&proof.value===row.fuel
+  &&Array.isArray(proof.rawValues)&&proof.rawValues.length>0&&proof.rawValues.length<=4
+  &&proof.rawValues.every(v=>typeof v==='string'&&v.trim().toLowerCase()==='petrol/gas'),'fuel_label');
+ const sanity=full.operational?.powerSanity;
+ const rejected=sanity?.rejected===true&&row.powerHp!=null&&full.powerHp==null;
+ const reasons=['unproven_exact_100_hp','powertrain_identity_conflict','unverified_power_evidence',
+  'absolute_power_outlier','large_engine_low_power_requires_review','combustion_power_density_outlier',
+  'unverified_combustion_power_outlier','unconfirmed_power_scenario','electrified_power_scenario'];
+ const label=row.operational?.semanticEvidence?.engineCc;
+ const omitted=label?.source==='autopapa_listing_card_engine'&&label.status==='ambiguous'&&full.sourceEngineLitres===undefined;
+ const exact=full.engineCc!=null;
+ const electric=full.fuel==='electric'||full.powertrainKind==='electric';
+ return {dual,dualDeclared:declaration!==undefined,blockedWithoutLabel:blocked&&declaration===undefined,
+  blockedDual:blocked&&dual,blockedLpg:blocked&&row.fuel==='lpg',blockedCng:blocked&&row.fuel==='cng',
+  volumeOmittedExact:omitted&&exact,volumeOmittedElectric:omitted&&!exact&&electric,
+  volumeOmittedOther:omitted&&!exact&&!electric,powerRejectedOther:rejected&&!reasons.includes(sanity.reason),
+  ...Object.fromEntries(reasons.map(reason=>['rejected_'+reason,rejected&&sanity.reason===reason]))};
+}
 export function evidenceCoverage(row,full,preview,models){
  const key=token(row.make)+':'+token(row.model);
  const entries=Object.hasOwn(models,key)?models[key]:[];
@@ -141,7 +168,14 @@ export function evidenceCoverage(row,full,preview,models){
    &&row.sourceId==='autopapa_georgia_open'&&row.engineCc==null&&full.engineCc==null&&preview.engineCc==null,'volume_label');
  const alias=row.operational?.semanticEvidence?.fuel?.sourceLabel;
  const plug=typeof alias==='string'&&alias.toLowerCase()==='plug-in hybrid';
- return {literalModel:entries.length>0,annualModel:year.length>0,annualFactoryPair:technical.length>0,
+ const pairKey=v=>JSON.stringify([v.values.engineCc,v.values.powerHp??null,v.values.powerKw??null]);
+ const distinct=new Set(within.map(pairKey));
+ const anchored=within.filter(v=>['fuel','transmission','drive'].every(k=>row[k]!=null&&row[k]===v.values[k]));
+ return {...labelCoverage(row,full,preview),literalModel:entries.length>0,annualModel:year.length>0,annualFactoryPair:technical.length>0,
+  singlePairInRange:distinct.size===1,singleVariantInRange:within.length===1,
+  multiplePairsInRange:distinct.size>1,oneAnchoredVariant:anchored.length===1,
+  annualCc:year.some(v=>v.values?.engineCc>0),annualPower:year.some(v=>v.values?.powerHp>0||v.values?.powerKw>0),
+  annualBoth:year.some(v=>v.values?.engineCc>0&&(v.values?.powerHp>0||v.values?.powerKw>0)),
   nominal:listing,factoryPairInRange:within.length>0,multipleInRange:within.length>1,
   displayedLitres:label!==undefined,plug,plugPreserved:plug&&row.fuel==='hybrid'&&full.fuel==='hybrid'&&preview.fuel==='hybrid',
   fuelBlocked:full.operational?.fuelDefaultBlocked===true&&row.fuel!=null,
@@ -163,6 +197,7 @@ export function audit(prepared,models){
    need(item&&hash(item.full_json)===item.full_sha256&&hash(item.projection_json)===item.projection_sha256,'detail');
    const full=JSON.parse(item.full_json),preview=JSON.parse(item.projection_json);
    need(full.id===original.id&&preview.id===original.id&&full.sourceId===original.sourceId&&full.sourceOfferId===original.sourceOfferId,'identity');
+   need(preview.sourceId===original.sourceId&&preview.sourceOfferId===original.sourceOfferId,'preview_identity');
    rows++;
    const review=reviewFields(full);
    for(const [stage,keys] of Object.entries(review)){
@@ -191,6 +226,7 @@ export function audit(prepared,models){
    need(typeof route==='string'&&Object.hasOwn(paths,route)&&(!stored||route!=='none')&&
     (stored?quote.calculation.totalRub===ledger.baseRub:ledger.baseRub===null)&&
     Object.hasOwn(ledger.values,'Новокузнецк')&&(stored?ledger.values['Новокузнецк']>0:ledger.values['Новокузнецк']===null),'quote');
+   need(full.sourceFuelDeclaration===undefined||route==='none','declared_fuel_quote');
    paths[route]++;
    const inventory=evidenceCoverage(original,full,preview,models);
    for(const [key,present] of Object.entries(inventory))coverage[key]=(coverage[key]??0)+Number(present);

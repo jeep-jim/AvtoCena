@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {checkedInventory,evidenceCoverage,galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
+import {labelCoverage,checkedInventory,evidenceCoverage,galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
 const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
@@ -68,8 +68,36 @@ test('diagnostics bind the inventory and only count matching annual manufacturer
  assert.equal(JSON.stringify(result).includes('private'),false);
  assert.equal(row.engineCc,undefined);
  assert.equal(evidenceCoverage({...row,year:2019},full,full,models).annualModel,false);
- assert.equal(evidenceCoverage(row,full,full,{[key]:[variant,variant]}).multipleInRange,true);
+ const duplicates=evidenceCoverage(row,full,full,{[key]:[variant,variant]});
+ assert.ok(duplicates.multipleInRange&&duplicates.singlePairInRange&&!duplicates.singleVariantInRange);
+ const distinct=evidenceCoverage(row,full,full,{[key]:[variant,{...variant,values:{engineCc:1297,powerHp:160}}]});
+ assert.ok(distinct.multiplePairsInRange&&!distinct.singlePairInRange);
  assert.throws(()=>evidenceCoverage(row,full,{},models),/volume_parity/);
  for(const change of [{sourceEngineLitres:'1.4'},{sourceEngineLitres:'1.3 l'},{...full,engineCc:1300}])
   assert.throws(()=>evidenceCoverage(row,change,change,models),/volume_label/);
+});
+
+test('dual fuel must be bound to an exact AutoPapa label in both views without becoming a fuel input',()=>{
+ const row={sourceId:'autopapa_georgia_open',fuel:'petrol/gas',operational:{semanticEvidence:{
+  fuel:{status:'exact',value:'petrol/gas',rawValues:['Petrol/Gas']}}}};
+ const full={sourceFuelDeclaration:'petrol_gas',operational:{fuelDefaultBlocked:true}};
+ const preview={sourceFuelDeclaration:'petrol_gas'};
+ const result=labelCoverage(row,full,preview);
+ assert.ok(result.dualDeclared&&result.blockedDual&&!result.blockedWithoutLabel);
+ assert.throws(()=>labelCoverage(row,full,{}),/fuel_parity/);
+ for(const patch of [{fuel:'petrol'},{sourceFuelDeclaration:'other'},{operational:{}}])
+  assert.throws(()=>labelCoverage(row,{...full,...patch},{...preview,...patch}),/fuel_label/);
+ assert.throws(()=>labelCoverage({...row,sourceId:'other'},full,preview),/fuel_label/);
+ assert.throws(()=>labelCoverage({...row,operational:{}},full,preview),/fuel_label/);
+});
+test('rejections and missing nominal labels stay in fixed non-identifying buckets',()=>{
+ const row={fuel:'lpg',powerHp:100,operational:{semanticEvidence:{engineCc:{source:'autopapa_listing_card_engine',status:'ambiguous'}}}};
+ const full={operational:{powerSanity:{rejected:true,reason:'private'},fuelDefaultBlocked:true}};
+ const result=labelCoverage(row,full,{});
+ assert.ok(result.volumeOmittedOther&&result.powerRejectedOther&&result.blockedLpg&&result.blockedWithoutLabel);
+ assert.equal(JSON.stringify(result).includes('private'),false);
+ assert.ok(labelCoverage(row,{...full,engineCc:1297},{}).volumeOmittedExact);
+ assert.ok(labelCoverage(row,{...full,fuel:'electric'},{}).volumeOmittedElectric);
+ full.operational.powerSanity.reason='unproven_exact_100_hp';
+ assert.ok(labelCoverage(row,full,{}).rejected_unproven_exact_100_hp);
 });
