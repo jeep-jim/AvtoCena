@@ -96,6 +96,35 @@ const names = Object.freeze(['GENERATION.json', 'details.sqlite', 'query.sqlite'
 const need = (value, code) => { if (!value) throw Error('china_daily_release_' + code); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
+// A failed child never supplies acceptance evidence. Narrow its local report
+// to a closed phase name before the temporary browser directory is removed.
+const chinaBrowserStages = new Set(['homepage', 'homepage_api', 'general_power_catalog', 'model_city_catalog',
+  'model_city_detail', 'back_to_filters', 'release_after']);
+const chinaBrowserReasons = new Set(['check_failed', 'release_changed', 'home_response', 'section_ambiguous',
+  'section_count', 'section_ids', 'card_context', 'card_price', 'filtered_power', 'visible_power_hp',
+  'visible_power_kw', 'visible_certified_power', 'home_duplicate_id', 'home_api_response', 'home_api_authority',
+  'home_api_ids', 'home_api_generation', 'home_api_price', 'general_response', 'general_power_control',
+  'model_city_response', 'priced_detail_sample', 'detail_city_context', 'detail_id', 'detail_price',
+  'visible_detail_price', 'back_url', 'back_filter_make', 'back_filter_model', 'back_filter_city']);
+
+async function observeChinaBrowserFailure(file, candidate, nonce, speedRaw, progress) {
+  try {
+    const result = JSON.parse(await readBoundedRegularFile(file, 256 * 1024));
+    const {checks, error} = result;
+    if (result.version !== 1 || result.kind !== 'china-browser-details-v1' || result.passed !== false
+      || result.phase !== 'after_existing_speed_gate' || result.explicitMutationActions !== 0 || result.explicitSupplierRequests !== 0
+      || result.release !== candidate.runtimeSha || result.nonce !== nonce
+      || result.generationManifestSha256 !== candidate.generationManifestSha256 || result.precedingSpeedReportSha256 !== hash(speedRaw)
+      || !Array.isArray(checks) || ![1, 2].includes(checks.length) || checks[0]?.width !== 390
+      || (checks.length === 2 && (checks[0].releaseAfterMatched !== true || checks[1]?.width !== 1280))
+      || checks.at(-1).releaseAfterMatched === true || !chinaBrowserStages.has(error?.stage)
+      || typeof error.timeout !== 'boolean' || typeof error.code !== 'string' || !error.code.startsWith('china_browser_')) return;
+    const reason = error.code.slice('china_browser_'.length);
+    if (!chinaBrowserReasons.has(reason)) return;
+    await progress('release_browser_' + checks.at(-1).width + '_' + error.stage + '_' + (error.timeout ? 'timeout' : reason));
+  } catch { /* Missing, malformed or unreadable diagnostics cannot alter rollback. */ }
+}
+
 async function readBoundedRegularFile(file, limit) {
   const handle = await fs.open(file, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
   try {
@@ -787,9 +816,11 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           need(speedRaw.length <= 256 * 1024 && browser.release === candidate.runtimeSha && browser.passed === true
             && browser.browserPassed === true && browser.speedGuard?.passed === true, 'browser_speed_binding');
           await activeGuard();
-          need(await use.runChild({root, script: path.join(root, 'scripts/catalog-next/browser-acceptance.mjs'), args: [], cwd: browserDirectory,
+          const detailsExit = await use.runChild({root, script: path.join(root, 'scripts/catalog-next/browser-acceptance.mjs'), args: [], cwd: browserDirectory,
             env: {...browserEnv, ORACLE_PATH: oraclePath, CHINA_RELEASE_SHA: candidate.runtimeSha, VERIFICATION_NONCE: nonce,
-              OWNER_FILTER_BROWSER_REPORT: speedPath, CHINA_BROWSER_DETAILS_OUTPUT: detailsPath}}) === 0, 'browser_details_failed');
+              OWNER_FILTER_BROWSER_REPORT: speedPath, CHINA_BROWSER_DETAILS_OUTPUT: detailsPath}});
+          if (detailsExit !== 0) await observeChinaBrowserFailure(detailsPath, candidate, nonce, speedRaw, progress);
+          need(detailsExit === 0, 'browser_details_failed');
           detailsRaw = await fs.readFile(detailsPath);
           details = JSON.parse(detailsRaw);
           need(detailsRaw.length <= 256 * 1024 && details.kind === 'china-browser-details-v1' && details.passed === true

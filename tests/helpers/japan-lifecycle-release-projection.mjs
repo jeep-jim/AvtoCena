@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 // Only the additive lifecycle registration is reversed. Accepted M6 and older
 // installer digests remain unchanged; each hunk must occur exactly once.
@@ -72,7 +73,24 @@ export function projectPriorRemoval163(source) {
   return source;
 }
 
+// Only the two exact additions for the failed China browser child are
+// reversible. No historical installer digest or admission rule changes.
+export function projectChinaBrowserDiagnostic(source) {
+  const marker='// A failed child never supplies acceptance evidence.';
+  if (!source.includes(marker) && !source.includes('observeChinaBrowserFailure') && !source.includes('const detailsExit =')) return source;
+  const message='China browser diagnostic must match its exact reviewed bytes';
+  assert.equal(source.split(marker).length,2,message);
+  const start=source.indexOf(marker), end=source.indexOf('async function readBoundedRegularFile(',start);
+  assert.ok(end>start,message);
+  assert.equal(createHash('sha256').update(source.slice(start,end)).digest('hex'),'324ab9e89cd5d1d39b53898ee519251e8ba00f167ea3fe1d23896263e1b86658',message);
+  const after="          const detailsExit = await use.runChild({root, script: path.join(root, 'scripts/catalog-next/browser-acceptance.mjs'), args: [], cwd: browserDirectory,\n            env: {...browserEnv, ORACLE_PATH: oraclePath, CHINA_RELEASE_SHA: candidate.runtimeSha, VERIFICATION_NONCE: nonce,\n              OWNER_FILTER_BROWSER_REPORT: speedPath, CHINA_BROWSER_DETAILS_OUTPUT: detailsPath}});\n          if (detailsExit !== 0) await observeChinaBrowserFailure(detailsPath, candidate, nonce, speedRaw, progress);\n          need(detailsExit === 0, 'browser_details_failed');\n";
+  const before="          need(await use.runChild({root, script: path.join(root, 'scripts/catalog-next/browser-acceptance.mjs'), args: [], cwd: browserDirectory,\n            env: {...browserEnv, ORACLE_PATH: oraclePath, CHINA_RELEASE_SHA: candidate.runtimeSha, VERIFICATION_NONCE: nonce,\n              OWNER_FILTER_BROWSER_REPORT: speedPath, CHINA_BROWSER_DETAILS_OUTPUT: detailsPath}}) === 0, 'browser_details_failed');\n";
+  assert.equal(source.split(after).length,2,message);
+  return (source.slice(0,start)+source.slice(end)).replace(after,()=>before);
+}
+
 export function projectBoundedSshExitDailyRelease(source) {
+  source=projectChinaBrowserDiagnostic(source);
   source=priorResults(source,firstDaily);
   if(source.includes('retryHealthRead')) {
     for (const [after,before] of [["import {retryHealthRead} from './retry-health-read.mjs';\n",""],["    openSession: openChinaSshSession, runChild, health: sha => retryHealthRead(checkedChinaDailyReleaseHealth, sha), verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,","    openSession: openChinaSshSession, runChild, health: checkedChinaDailyReleaseHealth, verifyCrmAccess: verifyCrmChinaUnauthorizedAccess,"]]) {

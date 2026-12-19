@@ -35,15 +35,36 @@ function europeDrive(data) {
   if (typeof options === 'string') {
     try { options = JSON.parse(options); } catch { options = [options]; }
   }
-  const labels = new Map([['four-wheel drive','awd'],['front wheel drive','fwd'],['rear wheel drive','rwd']]);
-  const drives = new Set((Array.isArray(options) ? options : [])
-    .map(item => labels.get(text(item).toLowerCase())).filter(Boolean));
-  if (drives.size > 1) return undefined;
-  if (drives.size) return drives.values().next().value;
-  const explicit = canonicalizeSemanticSourceFields({drive:text(data.drive_type)}).drive;
-  if (explicit) return explicit;
+  // A generic two-wheel designation cannot distinguish front from rear.
+  // Reconcile the two structured supplier fields before considering a badge.
+  const labels = new Map([
+    ['four wheel drive','awd'],['all wheel drive','awd'],['front wheel drive','fwd'],['rear wheel drive','rwd'],
+    ['передний','fwd'],['задний','rwd'],['полный','awd'],['передний привод','fwd'],['задний привод','rwd'],['полный привод','awd'],
+    ['awd','awd'],['4wd','awd'],['4x4','awd'],['fwd','fwd'],['rwd','rwd'],
+    ['四驱','awd'],['前驱','fwd'],['后驱','rwd'],['전륜','fwd'],['후륜','rwd'],['사륜','awd'],['4륜','awd']
+  ]);
+  const key=value=>text(value).toLowerCase().replace(/×/g,'x').replace(/[ -]+/g,' ');
+  const stated=key(data.drive_type);
+  const alternatives=stated.split(/\s*[/,;|+]\s*/).filter(Boolean);
+  // Options can include steering or equipment descriptions. Match entire
+  // option labels only. Parse qualifiers separately in the drive field.
+  const choices=[...alternatives,...(Array.isArray(options)?options:[]).flatMap(option=>key(option).split(/\s*[/,;|+]\s*/))];
+  const drives=new Set(choices.map(value=>labels.get(value)).filter(Boolean));
+  if(/\b(?:awd|4wd|4x4|(?:four|all) ?wheel drive)\b|四驱|полный привод/u.test(stated))drives.add('awd');
+  if(/\b(?:fwd|front ?wheel drive)\b|前驱|передний привод/u.test(stated))drives.add('fwd');
+  if(/\b(?:rwd|rear ?wheel drive)\b|后驱|задний привод/u.test(stated))drives.add('rwd');
+  const twoWheel=/\b(?:2 ?wd|two wheel drive|4x2)\b|两驱/u.test(stated)
+    ||choices.some(value=>['2wd','2 wd','two wheel drive','4x2','两驱'].includes(value));
+  if(drives.size>1||twoWheel&&drives.has('awd'))
+    return {source:'auto_api_mobilede:drive',status:'conflict',value:null};
+  if(drives.size)return evidence('drive',drives.values().next().value);
+  if(twoWheel)return {source:'auto_api_mobilede:drive_type',status:'ambiguous',value:null};
+  if(alternatives.length>1)return {source:'auto_api_mobilede:drive_type',status:'ambiguous',value:null};
+  const fallback=canonicalizeSemanticSourceFields({drive:text(data.drive_type)}).drive;
+  if(fallback)return evidence('drive_type',fallback);
   const title = [data.title,data.model,data.sub_title].map(text).join(' ');
-  return /\b(?:4x4|quattro|xdrive(?:\d{2}[ide]?)?|4matic|4motion)\b/i.test(title) ? 'awd' : undefined;
+  return /\b(?:4x4|quattro|xdrive(?:\d{2}[ide]?)?|4matic|4motion)\b/i.test(title)
+    ?{source:'auto_api_mobilede:badge',status:'inferred',value:'awd'}:evidence('drive',undefined);
 }
 
 function gallery(value) {
@@ -76,8 +97,9 @@ export function normalizeSavedEuropeOffer(row, observedAt) {
   const suppliedYear = positive(data.year);
   const year = Number.isSafeInteger(suppliedYear) && suppliedYear >= 1886
     && suppliedYear <= new Date(observedAt).getUTCFullYear() + 1 ? suppliedYear : undefined;
+  const drive=europeDrive(data);
   const fields = canonicalizeSemanticSourceFields({fuel:text(data.full_fuel_type) || text(data.engine_type),
-    bodyType:text(data.body_type),transmission:text(data.transmission),drive:europeDrive(data)});
+    bodyType:text(data.body_type),transmission:text(data.transmission),drive:drive.value});
   const powertrainKind = fields.fuel === 'electric' ? 'electric' : fields.fuel === 'hybrid' ? 'other_hybrid' : fields.fuel ? 'combustion' : 'unknown';
   const originalCc = positive(data.displacement_orig), litres = positive(data.displacement);
   const statedCc = Number.isSafeInteger(originalCc) ? originalCc : !text(data.displacement_orig) && litres !== undefined
@@ -102,7 +124,7 @@ export function normalizeSavedEuropeOffer(row, observedAt) {
       exactDetail:true,detailIdentityVerified:true,fieldIdentityVerified:true,photoIdentityVerified:images.length > 0,
       exactPhotos:images.length > 0,galleryVerified:images.length > 0,galleryImageCount:images.length,
       galleryStoredAs:'json_urls',lastSeenAt:observedAt,
-      semanticEvidence:{year:evidence('year',year),fuel:evidence('full_fuel_type',fields.fuel),
+      semanticEvidence:{drive,year:evidence('year',year),fuel:evidence('full_fuel_type',fields.fuel),
         engineCc:evidence(text(data.displacement_orig) ? 'displacement_orig' : 'displacement_litres',engineCc),
         powerHp:evidence('horse_power',powerHp),certifiedPower:evidence('certified_30min_power',undefined)}}};
 }

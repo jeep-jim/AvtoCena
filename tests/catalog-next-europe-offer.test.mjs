@@ -124,3 +124,37 @@ test('the new section route does not conceal subsequent currency, observed-time 
   assert.throws(()=>normalize({url,inner_id:'2'}),/^Error: europe_offer_identity$/);
   assert.equal(normalize({url,currency:'EUR',price_eur:'14995'}).sourcePrice,14995);
 });
+
+test('paid feed drive disagreements cannot be resolved by option order or a title badge',()=>{
+ const mixed=normalize({drive_type:'Rear-wheel drive',options:['Four-wheel drive'],title:'quattro'});
+ assert.equal(mixed.drive,undefined);
+ assert.equal(normalize({drive_type:'FWD / AWD',options:[]}).operational.semanticEvidence.drive.status,'conflict');
+ assert.equal(normalize({drive_type:'2WD',options:['RWD']}).drive,'rwd');
+ assert.equal(mixed.operational.semanticEvidence.drive.status,'conflict');
+ assert.equal(normalize({drive_type:'2WD',options:[],title:'xDrive'}).drive,undefined);
+ assert.equal(normalize({drive_type:'2WD',options:['Rear wheel drive']}).drive,'rwd');
+ assert.equal(normalize({drive_type:'2WD',options:['Four-wheel drive']}).drive,undefined);
+ assert.equal(normalize({drive_type:'',options:['Front wheel drive','Rear wheel drive']}).drive,undefined);
+ assert.equal(normalize({drive_type:'Задний',options:[]}).drive,'rwd');
+ assert.equal(normalize({drive_type:'Передний',options:['Front-wheel drive']}).drive,'fwd');
+ assert.equal(normalize({drive_type:'AWD',options:'["Four-wheel drive"]'}).drive,'awd');
+});
+
+test('decorated 2WD and typographic 4×2 do not turn into front drive or a title-based AWD claim',()=>{
+ for(const drive_type of ['2WD (4x2)','2WD (standard)','4×2','2-WD','两驱版']){
+  const row=normalize({drive_type,options:[],title:'4MATIC'});
+  assert.equal(row.drive,undefined,drive_type);
+  assert.equal(row.operational.semanticEvidence.drive.status,'ambiguous',drive_type);
+ }
+ assert.equal(normalize({drive_type:'2WD (rear wheel drive)',options:[]}).drive,'rwd');
+});
+
+test('drive alternatives inside one option and structured labels cannot hide an axle conflict',()=>{
+ for(const [drive_type,options] of [['', ['FWD / AWD']],['AWD (rear wheel drive)',[]],
+  ['2WD (standard)',['Four-wheel drive']],['后驱',['Front wheel drive']],['', '["Rear wheel drive / AWD"]']]){
+  const row=normalize({drive_type,options,title:'quattro'});
+  assert.equal(row.drive,undefined,JSON.stringify([drive_type,options]));
+  assert.equal(row.operational.semanticEvidence.drive.status,'conflict');
+ }
+ assert.equal(normalize({drive_type:'rwd',options:['All-wheel steering','AWD warning light']}).drive,'rwd');
+});

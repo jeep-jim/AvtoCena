@@ -184,7 +184,9 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
     },
   });
   const servingRoot = path.join(directory, 'actual-serving-checkout'); await fs.mkdir(servingRoot);
+  const progress = [];
   const release = createChinaDailyRelease({root, servingRoot, servingPlan, pricingPlan, runnerTemp: directory, controllerSha: revision,
+    onProgress: row => progress.push(row),
     environment: {PATH: process.env.PATH, SSH_PRIVATE_KEY: 'private-ssh-fixture', AUTO_API_CHE168_KEY: 'private-supplier-fixture'},
     capabilities: {
       verifyCompatibility: async args => { assert.equal(args.runtimeRoot, servingRoot); assert.deepEqual(args.pricingPlan, pricingPlan);
@@ -217,6 +219,16 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
         } else {
           assert.ok(args.script.endsWith('/browser-acceptance.mjs'));
           const raw = await fs.readFile(args.env.OWNER_FILTER_BROWSER_REPORT);
+          if (flags.detailFailure) {
+            const failed = {version: 1, kind: 'china-browser-details-v1', passed: false,
+              release: servingPlan.runtimeSha, nonce: args.env.VERIFICATION_NONCE,
+              generationManifestSha256: candidate.generationManifestSha256, precedingSpeedReportSha256: hash(raw),
+              phase: 'after_existing_speed_gate', explicitMutationActions: 0, explicitSupplierRequests: 0,
+              checks: [{width: 390}], error: {stage: 'model_city_detail', code: 'china_browser_visible_detail_price',
+                timeout: false, priceComparison: {private: 'exclude'}}, ...flags.detailFailure};
+            await fs.writeFile(args.env.CHINA_BROWSER_DETAILS_OUTPUT, JSON.stringify(failed));
+            return 1;
+          }
           await fs.writeFile(args.env.CHINA_BROWSER_DETAILS_OUTPUT, JSON.stringify({kind: 'china-browser-details-v1', passed: true,
             release: servingPlan.runtimeSha, nonce: args.env.VERIFICATION_NONCE, generationManifestSha256: candidate.generationManifestSha256,
             precedingSpeedReportSha256: hash(raw)}));
@@ -231,7 +243,7 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
       assert.equal(input.runtimeRoot, path.join(directory, 'different-pricing-checkout'));
       assert.deepEqual(input.sourceSelection.generation, first.accepted.value.current); return prepared;
     }, ...release};
-  return {directory, old, candidate, first, storage, release, args, flags, calls, childCalls, reads, writes, initialWrites, uploaded,
+  return {directory, old, candidate, first, storage, release, args, flags, calls, childCalls, reads, writes, initialWrites, uploaded, progress,
     servingPlan, hostPlan: () => copy(hostPlan), hostVerdict: () => copy(hostVerdict)};
 }
 
@@ -326,6 +338,30 @@ test('failed real browser gate closes the host and reconciles only its actual ro
   assert.ok(f.calls.indexOf('recover') > f.calls.indexOf('close'));
   assert.deepEqual((await f.storage.read('accepted')).value.current, f.first.accepted.value.current);
   assert.equal((await f.storage.read('intent')).value.resolution.kind, 'rolled_back');
+});
+
+test('China browser failure identifies only the bound viewport, stage and reason and still rolls back', async t => {
+  for (const [failure, expected] of [
+    [{}, 'release_browser_390_model_city_detail_visible_detail_price'],
+    [{checks: [{width: 390, releaseAfterMatched: true}, {width: 1280}],
+      error: {stage: 'back_to_filters', code: 'china_browser_check_failed', timeout: true}},
+      'release_browser_1280_back_to_filters_timeout'],
+    [{nonce: '0'.repeat(32)}, null],
+    [{precedingSpeedReportSha256: '0'.repeat(64)}, null],
+    [{generationManifestSha256: '0'.repeat(64)}, null],
+    [{error: {stage: 'homepage', code: 'china_browser_private', timeout: false}}, null],
+    [{checks: [{width: 1280}]}, null],
+    [{passed: true}, null],
+  ]) {
+    const f = await fixture(t);
+    f.flags.detailFailure = failure;
+    await assert.rejects(runChinaDailyCycle(f.args), error => error.report.status === 'rolled_back'
+      && error.report.errorCode === 'china_daily_release_browser_details_failed' && error.report.published === false);
+    assert.deepEqual(f.progress.filter(row => row.phase.startsWith('release_browser_')),
+      expected ? [{phase: expected, market: 'china', applicationBuilds: 0}] : []);
+    assert.ok(!f.calls.includes('accept') && !f.calls.includes('retire') && !f.calls.includes('browser_evidence'));
+    assert.deepEqual((await f.storage.read('accepted')).value.current, f.first.accepted.value.current);
+  }
 });
 
 test('lost SSH accept reply recovers exact durable host and browser bytes without repeating activation', async t => {
