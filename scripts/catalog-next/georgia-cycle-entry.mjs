@@ -437,7 +437,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const selected=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current,clock());
    const savedSourcePlan=eligibleGeorgiaReplay(selected);
    const sourceRoot=georgiaSavedSourceRoot(savedSourcePlan?.sourceReference.identity??owner),generationRoot=scope.generationRoot(owner)+'/';
-   let sourceReference;
+   let sourceReference,freshIds;
    if(savedSourcePlan){
     report.sourceExecutionMode='saved-source-replay-v1';
     const replay=await replayGeorgiaCycleSavedSource({plan:savedSourcePlan,
@@ -534,7 +534,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     saved=await assembleGeorgiaProviderPreservingSource({identity:owner,storage:sourceStorage,autoPapaReference,openProviderStorage,
      retainedCapture,assertAuthority,now:clock});
     const inventory=await enumerateGeorgiaProviderPreservingObjects({identity:owner,storage:sourceStorage,
-     expectedCollectionSha256:saved.collection.sha256,openProviderStorage});
+     expectedCollectionSha256:saved.collection.sha256,openProviderStorage,onVerifiedAutoPapaIds:ids=>{freshIds=ids;}});
     need(inventory.assemblyComplete===true&&inventory.captureComplete===false&&inventory.marketCoverageComplete===false
      &&inventory.sourceDescriptorSha256===hash(JSON.stringify(saved))
      &&inventory.sourceCount===saved.sourceCount&&inventory.sourceObservedAt===saved.sourceObservedAt
@@ -567,12 +567,17 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const previousReference=Object.freeze(structuredClone(accepted.value.current));
    // Bind the reviewed native transport before any gallery requests.
    // Never retry a refusal via another route. FX stays on its own capability.
-   const openReplayGalleries=savedSourcePlan&&sourceReference.collectionSha256==='3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a'?async targets=>{
+   const freshReg=preserving&&!savedSourcePlan&&capture===collectGeorgiaCycleSourceOnHost;
+   const openReplayGalleries=freshReg||savedSourcePlan&&sourceReference.collectionSha256==='3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a'?async targets=>{
     await unchanged();await assertAuthority();
-    need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
-    const parent={generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,
+    const live=await parserMarketStateModel('georgia').createState({storage}).read('accepted');
+    await assertAuthority();
+    need(live.found&&same(live.value,accepted.value)&&report.galleryRequests===0,'gallery_parent_changed');
+    const {openGeorgiaGalleryHostCaptureSsh,bindFreshGeorgiaGallery}=await import('./georgia-gallery-host-capture-ssh.mjs');
+    if(!freshReg)need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
+    const parent=freshReg?bindFreshGeorgiaGallery({owner,previous:previousReference,source:sourceReference,
+     ids:freshIds,targets,now:clock(),mode:report.sourceExecutionMode}):{generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,
      collectionSha256:sourceReference.collectionSha256};
-    const {openGeorgiaGalleryHostCaptureSsh}=await import('./georgia-gallery-host-capture-ssh.mjs');
     const directory=await fs.mkdtemp(path.join(runnerTemp,'georgia-replay-gallery-'));temporaryDirectories.push(directory);
     const pool=await openGeorgiaGalleryHostCaptureSsh({root,directory,targets,parent,privateKey:environment.SSH_PRIVATE_KEY,
      onSessionStarted:()=>{report.hostSessions++;}});

@@ -22,8 +22,33 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const quote=value=>"'"+value.replaceAll("'","'\\''")+"'";
 
 const REPLAY_PARENT=Object.freeze({"generationId":"gen_georgia_48038561152_1","manifestSha256":"c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6","collectionSha256":"3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a"});
+// Fresh capture is a separate capability. A JSON copy of a valid parent is
+// insufficient, and neither of the historical recovery profiles can use it.
+const freshParents=new WeakSet();
+export function bindFreshGeorgiaGallery({owner,previous,source,ids,targets,now,mode}){
+ const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+ const provider=source?.providerReferences?.[0];
+ const age=Date.parse(now)-Date.parse(source?.sourceObservedAt);
+ need(mode==='reg-host-worker-v1'&&source?.kind==='georgia-provider-preserving-reference-v2'
+  &&owner?.attempt==='1'&&/^[1-9]\d+$/.test(owner.runId)&&/^[a-f0-9]{40}$/.test(owner.revision)
+  &&same(source.identity,owner)&&source.providerReferences?.length===1&&same(provider?.identity,owner)
+  &&provider.sourceId==='autopapa_georgia_open'&&sha(provider.collectionSha256)&&sha(source.collectionSha256)
+  &&age>=0&&age<48*3600000&&Date.parse(source.sourceObservedAt)>Date.parse(previous?.sourceObservedAt)
+  &&sha(previous.manifestSha256)&&sha(previous.receiptSha256)
+  &&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(previous.generationId)
+  &&previous.generationId!=='gen_georgia_'+owner.runId+'_'+owner.attempt,'fresh_source');
+ const census=new Set(ids);
+ need(Array.isArray(ids)&&ids.length>0&&ids.length===census.size&&ids.length<=source.sourceCount
+  &&targets.length===ids.length&&targets.every(t=>census.delete(t.sourceOfferId))&&census.size===0,'fresh_census');
+ const parent=Object.freeze({kind:'georgia-live-gallery-v1',generationId:previous.generationId,
+  manifestSha256:previous.manifestSha256,receiptSha256:previous.receiptSha256,
+  runId:owner.runId,revision:owner.revision,collectionSha256:source.collectionSha256,
+  providerSha256:provider.collectionSha256,census:targets.length,targetsSha256:hash(JSON.stringify(targets))});
+ freshParents.add(parent);return parent;
+}
 export function galleryHostCaptureBinding(targets,workerIndex=0,parent=PARENT){
- need(same(parent,PARENT)||same(parent,REPLAY_PARENT)&&targets?.length===14558,'parent');
+ const fresh=freshParents.has(parent)&&targets?.length===parent.census&&hash(JSON.stringify(targets))===parent.targetsSha256;
+ need(fresh||same(parent,PARENT)||same(parent,REPLAY_PARENT)&&targets?.length===14558,'parent');
  need(Array.isArray(targets)&&targets.length>0&&Number.isSafeInteger(workerIndex)
   &&workerIndex>=0&&workerIndex<GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,'targets');
  const rows=targets.map(row=>{
@@ -34,7 +59,7 @@ export function galleryHostCaptureBinding(targets,workerIndex=0,parent=PARENT){
  });
  need(new Set(rows.map(row=>row.offerId)).size===rows.length&&new Set(rows.map(row=>row.sourceUrl)).size===rows.length,'targets');
  return Object.freeze({version:1,kind:'georgia-gallery-host-capture-targets-v1',
-  parent:same(parent,PARENT)?PARENT:REPLAY_PARENT,census:rows.length,targetBindingsSha256:hash(JSON.stringify(rows)),workerIndex,workers:GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,targets:Object.freeze(rows)});
+  parent:fresh?parent:same(parent,PARENT)?PARENT:REPLAY_PARENT,census:rows.length,targetBindingsSha256:hash(JSON.stringify(rows)),workerIndex,workers:GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,targets:Object.freeze(rows)});
 }
 function checkedMetadata(value,targets){
  const target=targets.get(value?.offerId);
@@ -186,6 +211,7 @@ export async function openGalleryHostCaptureWorker({root,directory,targets,worke
    +';bound=sys.stdin.buffer.read('+bound.length+');assert len(bound)=='+bound.length
    +';assert hashlib.sha256(bound).hexdigest()=='+quote(hash(bound))
    +';scope={"__name__":"__main__","BOUND_CAPTURE":json.loads(bound),"BOUND_CAPTURE_SHA256":'+quote(hash(bound))
+   +(freshParents.has(binding.parent)?',"LIVE_PARENT_SHA256":'+quote(hash(JSON.stringify(binding.parent))):'')
    +'};exec(compile(raw,"<exact-georgia-gallery-capture>","exec"),scope)';
   const command='/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c '+quote(bootstrap);
   const args=['-F','/dev/null','-T','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','ForwardAgent=no',
