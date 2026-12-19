@@ -5,7 +5,7 @@ import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 import {MYAUTO_ENUM_EVIDENCE} from '../scripts/catalog-next/georgia-myauto-enums.mjs';
 import {myAutoSourceUrl,parseMyAutoSavedPage} from '../scripts/catalog-next/georgia-myauto-json.mjs';
 import {normalizeGeorgiaSavedRow} from '../scripts/catalog-next/georgia-normalized-source-v2.mjs';
-import {georgiaQuoteConflicts} from '../scripts/catalog-next/georgia-pricing-input.mjs';
+import {georgiaSourceLabels,georgiaDeclaredFuel,georgiaQuoteConflicts} from '../scripts/catalog-next/georgia-pricing-input.mjs';
 
 function myAuto(fuel_type_id,app_data_version=MYAUTO_ENUM_EVIDENCE.listingAppDataVersion){
  const payload={statusCode:1,statusMessage:'statusSuccess',versioning:{app_data_version},
@@ -49,4 +49,36 @@ test('no reduction of dual-fuel listings to a guessed single fuel and no inferre
   assert.equal(row.fuel,raw.facts.fuel.value);
   assert.equal(row.totalRub,null);
  }
+});
+
+test('blocked fuel preserves a provider-bound declaration without a guessed calculator value',()=>{
+ for(const [raw,label] of [[myAuto(5),'petrol_gas'],[myAuto(12),'hydrogen'],[autoPapa('2.5 l petrol/gas'),'petrol_gas']]){
+  const row=normalize(raw),before=structuredClone(row);
+  const blocked={...row,fuel:undefined,powertrainKind:undefined,operational:{...row.operational,fuelDefaultBlocked:true}};
+  assert.equal(georgiaDeclaredFuel(row,blocked),label);
+  assert.deepEqual(row,before);assert.equal(blocked.fuel,undefined);assert.equal(blocked.powertrainKind,undefined);
+  assert.ok(georgiaQuoteConflicts(row,blocked,blocked).includes('fuel'));
+  for(const patch of [{id:'other'},{sourceOfferId:'other'},{updatedAt:null},{fuel:'petrol'},{operational:{}}])
+   assert.equal(georgiaDeclaredFuel(row,{...blocked,...patch}),undefined);
+  for(const patch of [{status:'conflict'},{value:'diesel'},{rawValues:[]},{rawValues:['<script>']},
+    {rawValues:['fuel_type_id=5;appdata_sha256='+'0'.repeat(64)]}]){
+   const other=structuredClone(row);Object.assign(other.operational.semanticEvidence.fuel,patch);
+   assert.equal(georgiaDeclaredFuel(other,blocked),undefined);
+  }
+ }
+ const unknown=normalize(myAuto(5,'unverified'));
+ assert.equal(georgiaDeclaredFuel(unknown,unknown),undefined);
+});
+
+test('only freshly derived display labels survive reuse of a card',()=>{
+ const original=normalize(autoPapa('2.5 l petrol/gas'));
+ const card={...original,fuel:undefined,operational:{...original.operational,fuelDefaultBlocked:true},
+  sourceEngineLitres:'8.5',sourceFuelDeclaration:'hydrogen'};
+ const annotated=georgiaSourceLabels(original,card);
+ assert.equal(annotated.sourceFuelDeclaration,'petrol_gas');
+ assert.equal(annotated.sourceEngineLitres,'2.5');
+ const rebound=georgiaSourceLabels(original,{...card,id:'other'});
+ assert.equal(rebound.sourceEngineLitres,undefined);assert.equal(rebound.sourceFuelDeclaration,undefined);
+ assert.equal(annotated.fuel,undefined);assert.equal(annotated.engineCc,undefined);
+ assert.equal(annotated.totalRub,null);assert.equal(annotated.sourcePrice,16500);
 });

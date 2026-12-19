@@ -1,4 +1,4 @@
-import {georgiaDisplayVolume,clearDerivedPrices,georgiaManagementInput,georgiaScenarioAllowed,changedGeorgiaFacts,georgiaQuoteConflicts} from './georgia-pricing-input.mjs';
+import {georgiaSourceLabels,clearDerivedPrices,georgiaManagementInput,georgiaScenarioAllowed,changedGeorgiaFacts,georgiaQuoteConflicts} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -236,8 +236,7 @@ async function openWorker(input,{persistent=false}={}){
    // otherwise an earlier automatic total can override the manager's total in
    // calculatedCatalogPrice and disagree with filters/cards. Source evidence
    // remains unchanged in the separately sealed normalized snapshot.
-   const sourceEngineLitres=georgiaDisplayVolume(original,publicCard);
-   offers.push(sourceEngineLitres?{...publicCard,sourceEngineLitres}:publicCard);
+   offers.push(georgiaSourceLabels(original,publicCard));
   }
  }));
  need(networkAttempts===0&&storageWrites===0&&unsealedReads===0,'unexpected_io');phase='reopen';
