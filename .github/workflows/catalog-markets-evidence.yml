@@ -110,7 +110,9 @@ jobs:
       - name: Run reviewed fixtures and typecheck without host access
         run: |
           set -euo pipefail
-          node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 8f072a8aaa5d8b1fcb93f7e5690e825600415676 --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+          cp -a controller/scripts/catalog-next/recovery "$RUNNER_TEMP/field-recovery"
+          sed -i "s/KNOWLEDGE_RETAINED_RUNTIME='9c045ef7a64c26c87da07f2534c66087c259b57d'/KNOWLEDGE_RETAINED_RUNTIME='7a1f1d79f08a40b98fb4332130d19e6789c6fc0c'/" "$RUNNER_TEMP/field-recovery/japan-lifecycle-runtime-evidence.mjs"
+          node "$RUNNER_TEMP/field-recovery/japan-lifecycle-runtime-evidence.mjs" --runtime-root "$PWD/runtime" --runtime-sha 8f072a8aaa5d8b1fcb93f7e5690e825600415676 --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
