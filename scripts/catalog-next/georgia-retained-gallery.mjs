@@ -437,6 +437,25 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
 }
 
+// The preparation creates a fresh authority callback for each cycle. Consume
+// the verified archive once, only within that same capture and generation.
+const scheduledArchives=new WeakMap();
+async function acceptedAfterCapture(options){
+ const {previous,owner,snapshot,directory,assertAuthority}=options;
+ const saved=scheduledArchives.get(assertAuthority);
+ scheduledArchives.delete(assertAuthority);
+ if(!saved||saved.previous!==previous||saved.owner!==owner||saved.snapshot!==snapshot)
+  return openAcceptedGeorgiaGalleryArchive(options);
+ const {archive}=saved;
+ await archive.guard();
+ need(same(archive.reference,model.validateReference(previous.reference))
+  &&archive.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt,'reference');
+ await archive.verifyUnchanged();
+ need(path.isAbsolute(directory)&&path.normalize(directory)===directory&&await fs.realpath(path.dirname(directory))===path.dirname(directory),'directory');
+ await fs.mkdir(directory,{mode:0o700});
+ return archive;
+}
+
 export function orderGeorgiaGalleryChecks(items,prior){
  const urgent=[],ordinary=[];
  for(const row of items){
@@ -455,6 +474,7 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
   // Schedule only verified prior galleries first. Never authorize reuse here.
   const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
   await archive.verifyUnchanged();
+  scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
   return orderGeorgiaGalleryChecks(snapshot.items,archive.prior);
  }
  const reference=model.validateReference(previous.reference);
@@ -499,7 +519,7 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
   yield record;
  }
  if(!incomplete.length||previous===undefined||previous===null)return;
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=await acceptedAfterCapture({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return;
  for(const id of incomplete)need(!archive.prior.has(id),'unverified_gallery_regression');
  await archive.verifyUnchanged();
@@ -511,7 +531,7 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
  * into this generation's own immutable archive, so future cleanup is safe. */
 export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,snapshot,directory,assertAuthority}={}){
  need(isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&typeof assertAuthority==='function','refusal_authority');
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=await acceptedAfterCapture({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return null;
  const {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged}=archive;
  const current=new Map();
