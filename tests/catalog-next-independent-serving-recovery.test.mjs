@@ -7,6 +7,7 @@ import {readGreenCyclePlans} from '../scripts/catalog-next/green-cycle-entry.mjs
 import {readKoreaPlans} from '../scripts/catalog-next/korea-prepare.mjs';
 import {readUaePlans} from '../scripts/catalog-next/uae-prepare.mjs';
 import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
+import {japanNationalProtectedPathExceptions} from '../scripts/catalog-next/build-release-image.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
@@ -48,6 +49,11 @@ test('only the verified interface and source-evidence tree is eligible with its 
   ['apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts']);
  assert.ok(plan.runtimeFiles.includes('tests/encyclopedia-power-volume-consistency.test.ts'));
  assert.equal(witness.cases,402);
+ assert.deepEqual(japanNationalProtectedPathExceptions(plan,{lifecycleReview:true,
+   reviewedPanel:['apps/web/components/site/CollectionControls.tsx']}),[
+   'apps/web/lib/encyclopedia/calculation-evidence.ts',
+   'apps/web/lib/encyclopedia/calculation-index.ts',
+   'apps/web/components/site/CollectionControls.tsx']);
  for(const patch of [{cases:401},{cases:400},{runtimeSha:previous},{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'}])
   assert.equal(scope.japanNationalKnowledgeWitnessPassed({...witness,...patch},plan),false);
  for(const patch of [{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'},

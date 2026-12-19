@@ -58,7 +58,9 @@ class ChinaProducerTests(unittest.TestCase):
         plan = json.loads((Path(__file__).resolve().parents[1] /
                            'scripts/catalog-next/recovery/candidate.json').read_text())
         panel = 'apps/web/components/site/CollectionControls.tsx'
-        self.assertEqual(host.japan_combined_panel_paths(plan), [panel])
+        self.assertEqual(host.japan_combined_panel_paths(plan), [
+            'apps/web/lib/encyclopedia/calculation-evidence.ts',
+            'apps/web/lib/encyclopedia/calculation-index.ts', panel])
         self.assertEqual(host.japan_combined_panel_paths(host.JAPAN_RECOVERY_RETAINED_SERVING_PLAN), [])
         self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeTree': '0'*40}), [])
         self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeDiffSha256': '0'*64}), [])
