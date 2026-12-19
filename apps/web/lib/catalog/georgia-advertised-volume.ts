@@ -7,3 +7,13 @@ export function georgiaAdvertisedVolume(row:unknown){
    ||Number(sourceEngineLitres)<=0)return;
  return sourceEngineLitres.replace('.',',')+' л';
 }
+
+/** Text for the listing only, independent of the customer fuel selector. */
+export function georgiaAdvertisedFuel(row:unknown){
+ if(!row||typeof row!=='object')return;
+ const {market,sourceId,fuel,powertrainKind,sourceFuelDeclaration}=row as Record<string,unknown>;
+ if(market!=='georgia'||fuel!=null||powertrainKind==='electric')return;
+ if(sourceFuelDeclaration==='petrol_gas'&&(sourceId==='autopapa_georgia_open'||sourceId==='myauto_georgia_list'))
+  return 'Бензин / газ';
+ if(sourceFuelDeclaration==='hydrogen'&&sourceId==='myauto_georgia_list')return 'Водород';
+}

@@ -1,5 +1,5 @@
 "use client";
-import {georgiaAdvertisedVolume} from '@/lib/catalog/georgia-advertised-volume';
+import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
 import {useObserveJapanChassis} from './CatalogChassisContext';
 import {japanPowerEstimateLabel} from "@/lib/catalog/ajes-power-estimate";
 import {isAjesJapanOffer,japanSupplierPowerLabel,japanUnknownPower} from "@/lib/catalog/japan-source-power";
@@ -156,7 +156,8 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const priceLabel = o.year ? `${o.year} г.` : "Год уточняется";
   const previewEngineCc = o.engineCc || offer.japanDeliveredPreview?.engineCc;
   const advertisedVolume=georgiaCut&&!previewEngineCc&&!isElectric?georgiaAdvertisedVolume(offer):undefined;
-  const engineLabel = previewEngineCc ? `${previewEngineCc} см³` : isElectric ? "Электромотор" :
+  const advertisedFuel=georgiaCut&&!isElectric&&!normalizedOffer.fuel?georgiaAdvertisedFuel(offer):undefined;
+  const engineLabel = advertisedFuel ? [previewEngineCc ? `${previewEngineCc} см³` : advertisedVolume ? `≈ ${advertisedVolume}` : '',`${advertisedFuel} по объявлению`].filter(Boolean).join(' · ') : previewEngineCc ? `${previewEngineCc} см³` : isElectric ? "Электромотор" :
     advertisedVolume ? ["≈ "+advertisedVolume,o.fuelLabel].filter(Boolean).join(" · ") : o.fuelLabel;
   const japanDriveLabel = normalizedOffer.market === "japan" && o.driveLabel && o.driveLabel !== "уточняется" ? o.driveLabel : null;
   const auctionPriceJpy=normalizedOffer.market==='japan'&&offer.japanCatalogPriceOrder==='auction'
