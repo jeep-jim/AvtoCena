@@ -488,14 +488,8 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
  need(saved.kind==='georgia-normalized-source-v1'&&saved.market==='georgia'
   &&saved.sourceCollectionSha===reference.sourceReceiptSha256&&saved.snapshot.updatedAt===reference.sourceObservedAt
   &&digest(saved.snapshot)===saved.sourceSnapshotSha256,'normalized_binding');
- const prior=new Map(saved.snapshot.items.filter(row=>row.sourceId===AUTO).map(row=>[row.id,row]));
- const urgent=[],ordinary=[];
- for(const row of snapshot.items){
-  const old=prior.get(row.id);
-  const changed=row.sourceId===AUTO&&old&&old.sourceOfferId===row.sourceOfferId
-   &&georgiaOriginalListingCover(old)!==georgiaOriginalListingCover(row);
-  (changed?urgent:ordinary).push(row);
- }
+ const {changed:urgent,fresh,unchanged}=partitionGeorgiaGalleryRefresh(saved.snapshot.items,snapshot.items);
+ const ordinary=[...fresh,...unchanged];
  await guard();
  // Listing metadata alone suffices when all changed covers fit in batch one.
  if(owner&&urgent.length>GEORGIA_GALLERY_CONCURRENCY){
@@ -506,6 +500,27 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
   return [...orderGeorgiaGalleryChecks(urgent,archive.prior),...ordinary];
  }
  return [...urgent,...ordinary];
+}
+
+// Keep the entire census. Only the order changes, never reuse authority.
+function partitionGeorgiaGalleryRefresh(previous,items){
+ const prior=new Map(previous.filter(row=>row.sourceId===AUTO).map(row=>[row.id,row]));
+ const changed=[],fresh=[],unchanged=[];
+ for(const row of items){
+  const old=prior.get(row.id);
+  if(row.sourceId!==AUTO){unchanged.push(row);continue;}
+  if(!old||old.sourceOfferId!==row.sourceOfferId){fresh.push(row);continue;}
+  const cover=georgiaOriginalListingCover(row);
+  if(!cover||cover!==georgiaOriginalListingCover(old)||row.operational?.sourceUrl!==old.operational?.sourceUrl)
+   changed.push(row);
+  else unchanged.push(row);
+ }
+ return {changed,fresh,unchanged};
+}
+
+export function orderGeorgiaGalleryRefresh(previous,items){
+ const {changed,fresh,unchanged}=partitionGeorgiaGalleryRefresh(previous,items);
+ return [...changed,...fresh,...unchanged];
 }
 
 /** A current 200 response with incomplete markup, or 404/410, cannot erase an
