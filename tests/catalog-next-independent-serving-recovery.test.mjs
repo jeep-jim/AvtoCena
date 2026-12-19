@@ -10,12 +10,12 @@ import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
-const candidate='7a1f1d79f08a40b98fb4332130d19e6789c6fc0c';
+const candidate='d6a64a4166812becb5c979a062b5aa39feb78329';
 const readers={georgia:readGeorgiaCyclePlans,green:readGreenCyclePlans,korea:readKoreaPlans,
  uae:readUaePlans,europe:readEuropePlans};
 
 for(const [market,read] of Object.entries(readers)){
- test(market+' independent data plan accepts the reviewed 9c045ef7 to 7a1f1d79 transition',async()=>{
+ test(market+' independent data plan accepts the reviewed 9c045ef7 to d6a64a41 transition',async()=>{
   const {servingRuntimeShas:history}=await read(root);
   const at=history.indexOf(previous);
   assert.ok(at>=0);
@@ -36,15 +36,17 @@ test('China daily selection retains the live pricing binding across the catalog 
  assert.deepEqual(selectChinaDailyServingPlan(plans,previous),old);
 });
 
-test('only the verified interface tree is eligible, without calculator changes or a partial AJ witness',async()=>{
+test('only the verified interface and source-evidence tree is eligible with its complete AJ witness',async()=>{
  const scope=await import('../scripts/catalog-next/catalog-recovery-scope.mjs');
  const plan=selectChinaDailyServingPlan(await readChinaDailyPlans(root),candidate);
  const witness=scope.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
  assert.equal(scope.japanNationalReleaseBindingReady(),true);
  assert.equal(scope.japanNationalKnowledgeWitnessPassed(witness,plan),true);
- assert.equal(plan.runtimeTree,'46038bd80181c93b686746033e0a018e799cd167');
- assert.equal(plan.runtimeFiles.length,83);
- assert.equal(plan.runtimeFiles.some(p=>p.startsWith('apps/web/lib/encyclopedia/')),false);
+ assert.equal(plan.runtimeTree,'20ff11afec90cda7739f4f3797459afece71c0a8');
+ assert.equal(plan.runtimeFiles.length,87);
+ assert.deepEqual(plan.runtimeFiles.filter(p=>p.startsWith('apps/web/lib/encyclopedia/')),
+  ['apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts']);
+ assert.ok(plan.runtimeFiles.includes('tests/encyclopedia-power-volume-consistency.test.ts'));
  assert.equal(witness.cases,402);
  for(const patch of [{cases:401},{cases:400},{runtimeSha:previous},{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'}])
   assert.equal(scope.japanNationalKnowledgeWitnessPassed({...witness,...patch},plan),false);
