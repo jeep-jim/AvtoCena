@@ -311,7 +311,11 @@ export async function* verifiedGeorgiaGalleryRecords(gallerySourceFile,{outcomeP
     need(record.version===1&&record.body&&(bestEffort?Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
       &&![401,403,429].includes(record.httpStatus)&&record.errorCode===undefined:[200,404,410].includes(record.httpStatus)),'record');
     const raw=checkedRawBody(record);let gallery=null,errorCode=null;
-    if(record.httpStatus===200){
+    // An incomplete capture may be inspected, never upgraded to verified
+    // photos just because the access page also contains valid listing HTML.
+    if(record.httpStatus===200&&(record.errorCode==='gallery_access_challenge'||isGeorgiaGalleryAccessChallenge(raw))){
+      errorCode='georgia_autopapa_gallery_challenge';
+    }else if(record.httpStatus===200){
       try{gallery=parseAutoPapaSavedGallery({...record,bytes:raw,expectedBytes:raw.length,expectedSha256:record.body.sha256});}
       catch(error){errorCode=safe(error);}
     }else errorCode=[404,410].includes(record.httpStatus)?'gallery_source_unavailable':'gallery_http_unverified';
