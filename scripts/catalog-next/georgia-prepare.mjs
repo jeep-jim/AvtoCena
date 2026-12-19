@@ -34,6 +34,7 @@ export async function georgiaNormalizerPins(sourceMode){
  const pins=[];
  for(const file of [...controllerDependencies,...(['complete','preserving'].includes(sourceMode)?completeDependencies:[]),
   ...(sourceMode==='preserving'?['scripts/catalog-next/georgia-provider-preserving-source.mjs','scripts/catalog-next/georgia-provider-preserving-schema.mjs',
+   'scripts/catalog-next/georgia-detail-specs.mjs','scripts/catalog-next/georgia-retained-gallery.mjs',
    'scripts/catalog-next/georgia-retained-provider.mjs']:[])].sort()){
   const filename=path.join(ROOT,file),before=await fs.lstat(filename);
   need(before.isFile()&&!before.isSymbolicLink()&&before.nlink===1&&await fs.realpath(filename)===filename,'normalizer_file');
@@ -92,7 +93,7 @@ export async function discoverGeorgiaModelYears({directory,runtimeRoot,runtimeSh
 export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorage,sourceCollectionSha,openProviderStorage,
  runtimeRoot,runtimeSha=GEORGIA_PRICING_RUNTIME_SHA,runtimeTree=GEORGIA_PRICING_RUNTIME_TREE,encyclopedia,outputDirectory,
  generationId,readObject,bundledInputs,requestFx=globalThis.fetch,now=()=>new Date().toISOString(),assertAuthority=async()=>{},
- onProgress=async()=>{},pricingTimeoutMs=300000,pricingBatchSize=256,sourceMode='complete'}={}){
+ onProgress=async()=>{},pricingTimeoutMs=300000,pricingBatchSize=256,sourceMode='complete',acceptedDetails}={}){
  need(runtimeSha===GEORGIA_PRICING_RUNTIME_SHA&&runtimeTree===GEORGIA_PRICING_RUNTIME_TREE,'accepted_runtime');
  need(typeof assertAuthority==='function'&&typeof onProgress==='function'&&typeof readObject==='function'&&typeof requestFx==='function'
   &&['complete','provider','preserving'].includes(sourceMode)&&(!['complete','preserving'].includes(sourceMode)||typeof openProviderStorage==='function')
@@ -141,6 +142,15 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
  need(normalization.normalizationComplete===true&&normalization.rows===source.sourceCount&&items.length===source.sourceCount
   &&same(items.map(row=>row.id).sort(),[...ids].sort())&&normalization.collectionSha256===sourceCollectionSha,'normalization_reconciliation');
  const snapshot={version:1,updatedAt:source.sourceObservedAt,sourceCount:source.sourceCount,items};
+ if(acceptedDetails){
+  need(preserving&&generationId==='gen_georgia_'+acceptedDetails.owner.runId+'_'+acceptedDetails.owner.attempt,'accepted_details');
+  const {supplementAcceptedGeorgiaSpecs}=await import('./georgia-retained-gallery.mjs');
+  const directory=path.join(outputDirectory,'technical-evidence');
+  const enriched=await supplementAcceptedGeorgiaSpecs({previous:acceptedDetails.previous,owner:acceptedDetails.owner,
+   snapshot,directory,assertAuthority});
+  need(enriched.length===items.length&&enriched.every((row,i)=>row.id===items[i].id),'technical_identity');
+  for(const [i,offer] of enriched.entries())items[i]=offer;
+ }
  const requiredCurrencies=new Set(materialized.requiredCurrencies);
  for(const row of items)if(typeof row.sourcePrice==='number'&&Number.isFinite(row.sourcePrice)&&row.sourcePrice>0){
   need(typeof row.sourceCurrency==='string'&&/^[A-Z]{3}$/.test(row.sourceCurrency),'source_currency');requiredCurrencies.add(row.sourceCurrency);

@@ -1,3 +1,4 @@
+import {supplementAutoPapaSpecs} from './georgia-detail-specs.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -434,7 +435,36 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
    need(pin&&same(await seal(filename),{name,bytes:pin.bytes,sha256:pin.sha256}),'repair_file_changed');}
   await guard();need(digest(snapshot)===sourceSnapshotSha256&&digest(suppliedSnapshot)===sourceSnapshotSha256,'snapshot_changed');
  };
- return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
+ return {reference,generationId,sourceSnapshotSha256,currentRows,prior,oldRows,guard,verifyUnchanged};
+}
+
+// Read only the accepted generation, under exactly the gallery inheritance
+// fences. A stale/missing identity cannot supply technical facts. Nothing here
+// authorizes carrying a photo or skipping a new capture.
+export async function supplementAcceptedGeorgiaSpecs({previous,owner,snapshot,directory,assertAuthority}){
+ const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ if(!archive)return snapshot.items;
+ const {reference,prior,oldRows,guard,verifyUnchanged}=archive;
+ const items=[];
+ for(const [index,next] of snapshot.items.entries()){
+  if(index%64===0)await guard();
+  const saved=prior.get(next.id),old=oldRows?.get(next.id);
+  if(!saved||!old||next.sourceId!==AUTO||!next.make||!next.model||next.status!=='active'
+    ||!['sourceId','sourceOfferId','make','model','year'].every(k=>old[k]===next[k])
+    ||old.trim!==next.trim||!saved.cover||saved.cover!==georgiaOriginalListingCover(next)
+    ||saved.summary.sourceUrl!==next.operational.sourceUrl
+    ||saved.summary.observedAt>next.updatedAt||!iso(next.updatedAt)){
+   items.push(next);continue;
+  }
+  const stored=await readPosition(saved.filename,saved.position);
+  const row=saved.wrapped?stored.observation:stored;
+  need(row.offerId===next.id&&row.sourceOfferId===next.sourceOfferId,'old_identity');
+  parsed(row,saved.summary,saved.selection);
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(rawBody(row));
+  items.push(supplementAutoPapaSpecs(next,html,{generationId:reference.generationId,
+   manifestSha256:reference.manifestSha256,bodySha256:row.body.sha256,observedAt:row.observedAt}));
+ }
+ await verifyUnchanged();return items;
 }
 
 // Scheduling hint only. Read the accepted listing snapshot, never old photo

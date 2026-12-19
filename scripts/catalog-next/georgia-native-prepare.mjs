@@ -164,6 +164,7 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
   sourceCollectionSha:sourceReference.collectionSha256,openProviderStorage,runtimeRoot,runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   encyclopedia:plan.encyclopedia,outputDirectory:path.join(runnerTemp,'georgia-prepared-'+owner.runId+'-'+owner.attempt),
   generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,readObject:readObject??createGeorgiaRuntimeReader({environment}),
+  ...(preserving&&previousGeneration?{acceptedDetails:{owner,previous:previousGeneration}}:{}),
   requestFx,now,assertAuthority,onProgress,sourceMode:preserving?'preserving':'complete'});
  need(prepared.source.sourceObservedAt===sourceReference.sourceObservedAt&&prepared.source.sourceCount===sourceReference.sourceCount
   &&georgiaSourceMatchesReference(prepared.source,sourceReference)
