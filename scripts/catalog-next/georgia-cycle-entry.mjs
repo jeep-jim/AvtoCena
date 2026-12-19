@@ -204,11 +204,17 @@ export function validateGeorgiaCyclePlan(plan,preparationPlan){
  }
  return plan;
 }
-export async function readGeorgiaCyclePlans(root=ROOT){
+async function readGeorgiaPlanInputs(root){
  const preparationPlan=await readGeorgiaPreparationPlan(root),filename=path.join(root,GEORGIA_CYCLE_PLAN),info=await fs.lstat(filename);
  need(info.isFile()&&!info.isSymbolicLink(),'plan_file');
  const plan=validateGeorgiaCyclePlan(JSON.parse(await fs.readFile(filename,'utf8')),preparationPlan);
  const publishedServingCodePlan=await readDataServingPlan(root,'georgia');
+ const savedSourcePlan=await readGeorgiaCycleSavedSourcePlan(root);
+ need(savedSourcePlan===null||preparationPlan.sourceMode==='provider-preserving','saved_source_mode');
+ return {plan,preparationPlan,publishedServingCodePlan,savedSourcePlan};
+}
+
+function verifyGeorgiaPlanInputs({plan,preparationPlan,publishedServingCodePlan,savedSourcePlan}){
  const {servingCodePlan,europeServingCodePlan,europeServingPlans}=unwrapEuropeServingPlan(publishedServingCodePlan);
  need(isGeorgiaLocalProfile(servingCodePlan),'serving_plan_profile');
  const inheritedRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,
@@ -222,9 +228,26 @@ export async function readGeorgiaCyclePlans(root=ROOT){
    :georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,europeServingCodePlan?[...inheritedRuntimeShas,...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha)]:inheritedRuntimeShas);
- const savedSourcePlan=await readGeorgiaCycleSavedSourcePlan(root);
- need(savedSourcePlan===null||preparationPlan.sourceMode==='provider-preserving','saved_source_mode');
  return {plan,preparationPlan,servingRuntimeShas,savedSourcePlan};
+}
+
+export async function readGeorgiaCyclePlans(root=ROOT){
+ return verifyGeorgiaPlanInputs(await readGeorgiaPlanInputs(root));
+}
+
+// A proof is private to this invocation. A source ACK or gallery read still
+// opens all four plans. Only the pure serving-history derivation is reused for
+// identical inputs. Never cache Git, control, lease, host or provider state.
+export async function openGeorgiaPlanGuard(root=ROOT){
+ const inputs=await readGeorgiaPlanInputs(root);
+ const sealedInputs=JSON.stringify(inputs);
+ const plans=verifyGeorgiaPlanInputs(inputs);
+ const sealedPlans=JSON.stringify(plans);
+ const verify=async()=>{
+  const current=await readGeorgiaPlanInputs(root);
+  need(JSON.stringify(current)===sealedInputs&&JSON.stringify(plans)===sealedPlans,'plan_changed');
+ };
+ return Object.freeze({plans,verify});
 }
 
 /** Legacy publication is retired before staging the native pointer. Keeping an
@@ -358,7 +381,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  openHost=openParserMarketDataSsh,restore=restorePrivateParserGeneration,prepare=prepareGeorgiaPrivateGeneration,
  capture=collectGeorgiaCycleSourceOnHost,createInputReader=createGeorgiaRuntimeReader,
  assertEnabled=assertGeorgiaCollectionEnabled,request=globalThis.fetch,onProgress=async()=>{}}={}){
- const invocation=verifyGeorgiaCycleInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
+ const invocation=verifyGeorgiaCycleInvocation({root,environment}),guard=await openGeorgiaPlanGuard(root),{plans}=guard;
  const {plan,preparationPlan,servingRuntimeShas}=plans,owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const readReplacement=invocation.action==='install-presentation'?readGeorgiaPresentationInstallPlan
   :invocation.action==='install-fields'?readGeorgiaFieldInstallPlan
@@ -378,6 +401,11 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  // Queue each fresh verification with the lease heartbeat so a concurrent
  // lease read never mistakes that temporary closure for loss of authority.
  const verifyPrivateBucket=(...args)=>sourceLeaseManager.run(()=>storage.assertPrivateBucket(...args));
+ const unchangedForRead=async()=>{
+  need(invocation.action==='cycle'&&!replacement,'read_scope');
+  need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
+  await guard.verify();
+ };
  const unchanged=async()=>{
   need(same(invocation,verifyGeorgiaCycleInvocation({root,environment})),'invocation_changed');
   need(same(plans,await readGeorgiaCyclePlans(root)),'plan_changed');
@@ -437,7 +465,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const selected=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current,clock());
    const savedSourcePlan=eligibleGeorgiaReplay(selected);
    const sourceRoot=georgiaSavedSourceRoot(savedSourcePlan?.sourceReference.identity??owner),generationRoot=scope.generationRoot(owner)+'/';
-   let sourceReference;
+   let sourceReference,freshIds;
    if(savedSourcePlan){
     report.sourceExecutionMode='saved-source-replay-v1';
     const replay=await replayGeorgiaCycleSavedSource({plan:savedSourcePlan,
@@ -473,7 +501,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     &&/^[a-f0-9]{32}$/.test(held.nonce??''),'source_lease');
    const cycleLease=Object.freeze({owner:Object.freeze(structuredClone(held.owner)),epoch:held.epoch,nonce:held.nonce});
    const assertNativeAuthority=async()=>{
-    await unchanged();need(sourceLeaseManager&&sourceLeaseManager.failure===null,'source_lease_failed');
+    await unchangedForRead();need(sourceLeaseManager&&sourceLeaseManager.failure===null,'source_lease_failed');
     const live=sourceLeaseManager.lease.value;
     need(live.status==='held'&&same(live.owner,cycleLease.owner)&&live.epoch===cycleLease.epoch&&live.nonce===cycleLease.nonce,'source_lease_changed');
     return invocation;
@@ -534,7 +562,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     saved=await assembleGeorgiaProviderPreservingSource({identity:owner,storage:sourceStorage,autoPapaReference,openProviderStorage,
      retainedCapture,assertAuthority,now:clock});
     const inventory=await enumerateGeorgiaProviderPreservingObjects({identity:owner,storage:sourceStorage,
-     expectedCollectionSha256:saved.collection.sha256,openProviderStorage});
+     expectedCollectionSha256:saved.collection.sha256,openProviderStorage,onVerifiedAutoPapaIds:ids=>{freshIds=ids;}});
     need(inventory.assemblyComplete===true&&inventory.captureComplete===false&&inventory.marketCoverageComplete===false
      &&inventory.sourceDescriptorSha256===hash(JSON.stringify(saved))
      &&inventory.sourceCount===saved.sourceCount&&inventory.sourceObservedAt===saved.sourceObservedAt
@@ -560,24 +588,31 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     const headers=new Headers(options.headers);need(!['authorization','cookie','proxy-authorization'].some(key=>headers.has(key)),'official_credentials');
     await assertAuthority();report.officialFxRequests++;return request(url,{...options,redirect:'error',credentials:'omit'});
    };
-   const requestPresentation=createGeorgiaCyclePresentationRequest({request,unchanged,assertAuthority,report,sourceCount:sourceReference.sourceCount});
+   const requestPresentation=createGeorgiaCyclePresentationRequest({request,unchanged:unchangedForRead,assertAuthority,report,sourceCount:sourceReference.sourceCount});
    // The optional predecessor capability is read-only and fixed to the actual
    // accepted reference observed under this cycle's lease. It cannot read old
    // source roots, other generations, settings or state, and has no PUT API.
    const previousReference=Object.freeze(structuredClone(accepted.value.current));
    // Bind the reviewed native transport before any gallery requests.
    // Never retry a refusal via another route. FX stays on its own capability.
-   const openReplayGalleries=savedSourcePlan&&sourceReference.collectionSha256==='3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a'?async targets=>{
+   const freshReg=preserving&&!savedSourcePlan&&capture===collectGeorgiaCycleSourceOnHost;
+   const openReplayGalleries=freshReg||savedSourcePlan&&sourceReference.collectionSha256==='3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a'?async targets=>{
     await unchanged();await assertAuthority();
-    need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
-    need(selectGeorgiaCycleSavedSource(savedSourcePlan,previousReference,clock())===savedSourcePlan,'gallery_replay_expired');
-    const parent={generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,
+    const live=await parserMarketStateModel('georgia').createState({storage}).read('accepted');
+    await assertAuthority();
+    need(live.found&&same(live.value,accepted.value)&&report.galleryRequests===0,'gallery_parent_changed');
+    const {openGeorgiaGalleryHostCaptureSsh,bindFreshGeorgiaGallery,georgiaGallerySourceGuard}=await import('./georgia-gallery-host-capture-ssh.mjs');
+    if(!freshReg)need(selectGeorgiaCycleSavedSource(savedSourcePlan,previousReference,clock())===savedSourcePlan,'gallery_replay_expired');
+    if(!freshReg)need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
+    const parent=freshReg?bindFreshGeorgiaGallery({owner,previous:previousReference,source:sourceReference,
+     ids:freshIds,targets,now:clock(),mode:report.sourceExecutionMode}):{generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,
      collectionSha256:sourceReference.collectionSha256};
-    const {openGeorgiaGalleryHostCaptureSsh}=await import('./georgia-gallery-host-capture-ssh.mjs');
     const directory=await fs.mkdtemp(path.join(runnerTemp,'georgia-replay-gallery-'));temporaryDirectories.push(directory);
+    const checkSource=georgiaGallerySourceGuard(sourceReference.sourceObservedAt,clock);
+    checkSource();
     const pool=await openGeorgiaGalleryHostCaptureSsh({root,directory,targets,parent,privateKey:environment.SSH_PRIVATE_KEY,
-     onSessionStarted:()=>{report.hostSessions++;}});
-    return {request:createGeorgiaCyclePresentationRequest({request:pool.request,unchanged,assertAuthority,report,
+     onSourceRequest:checkSource,onSessionStarted:()=>{report.hostSessions++;}});
+    return {request:createGeorgiaCyclePresentationRequest({request:pool.request,unchanged:unchangedForRead,assertAuthority,report,
      sourceCount:targets.length}),close:pool.close};
    }:undefined;
    if(previousReference.owner)Object.freeze(previousReference.owner);
@@ -585,7 +620,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const readPrevious=files=>async(key,...args)=>{
     scope.key(key);need(key===previousRoot+'/complete.json'
      ||files.some(name=>key.startsWith(previousRoot+'/files/'+name+'/')),'presentation_previous_read_scope');
-    await unchanged();await assertAuthority();return storage.read(key,...args);
+    await unchangedForRead();await assertAuthority();return storage.read(key,...args);
    };
    const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
     Object.freeze({reference:previousReference,prioritizeChangedCovers:true,storage:Object.freeze({market:'georgia',
