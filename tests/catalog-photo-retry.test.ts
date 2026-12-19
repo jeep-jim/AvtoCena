@@ -53,14 +53,14 @@ test('allowlisted AJ images keep the exact rendition, duplicate-error guard, jit
     assert.equal(retryProtectedPhotoImage(img.element), true);
     assert.equal(retryProtectedPhotoImage(img.element), true, 'duplicate error queues no second timer');
   }
-  t.mock.timers.tick(16_499);
+  t.mock.timers.tick(1_049);
   for (const img of images) assert.equal(img.writes(), 0);
   t.mock.timers.tick(1);
   for (const img of images) {
     assert.equal(img.writes(), 1);
     assert.equal(retryProtectedPhotoImage(img.element), true);
   }
-  t.mock.timers.tick(36_499);
+  t.mock.timers.tick(4_249);
   for (const img of images) assert.equal(img.writes(), 1);
   t.mock.timers.tick(1);
   images.forEach((img, index) => {
