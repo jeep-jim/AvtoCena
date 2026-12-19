@@ -11,7 +11,7 @@ import {parserRetentionFailure} from './parser-market-retention-diagnostics.mjs'
 import {safeParserStorageDiagnostic,safeParserImmutableDiagnostic} from './parser-market-immutable-write.mjs';
 import {openParserMarketDataSsh} from './parser-market-data-ssh.mjs';
 import {georgiaSavedSourceInventory} from './georgia-source-inventory.mjs';
-import {readGeorgiaCyclePlans,verifyGeorgiaNativeHead} from './georgia-cycle-entry.mjs';
+import {openGeorgiaPlanGuard,readGeorgiaCyclePlans,verifyGeorgiaNativeHead} from './georgia-cycle-entry.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 export const GEORGIA_RETENTION_WORKFLOW='jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-retention.yml@refs/heads/main';
@@ -79,7 +79,7 @@ export async function runGeorgiaNativeRetention({root=ROOT,environment=process.e
  createStorage=createParserMarketRegStorage,createManager=createParserMarketLeaseManager,openHost=openParserMarketDataSsh,
  retention=parserMarketRetentionModel('georgia'),collector=parserMarketGenerationCollector('georgia'),
  readSourceInventory=georgiaSavedSourceInventory,onProgress=async()=>{}}={}){
- const invocation=await verifyGeorgiaRetentionInvocation({root,environment}),plans=await readGeorgiaCyclePlans(root);
+ const invocation=await verifyGeorgiaRetentionInvocation({root,environment}),guard=await openGeorgiaPlanGuard(root),plans=guard.plans;
  const {servingRuntimeShas}=plans,storage=createStorage({market:'georgia',environment});
  const owner={runId:environment.GITHUB_RUN_ID,attempt:environment.GITHUB_RUN_ATTEMPT,revision:invocation.sourceSha};
  const report={version:1,kind:'georgia-native-retention-report-v1',market:'georgia',invocation,owner,
@@ -89,7 +89,13 @@ export async function runGeorgiaNativeRetention({root=ROOT,environment=process.e
  const unchanged=async()=>{
   const current=await verifyGeorgiaRetentionInvocation({root,environment});
   need(JSON.stringify(current)===JSON.stringify(invocation),'invocation_changed');
-  need(parserMarketStateModel('georgia').digest(await readGeorgiaCyclePlans(root))===parserMarketStateModel('georgia').digest(plans),'plan_changed');
+  // Reopen the exact plan inputs at each fence. Only the pure derivation of
+  // the serving history is shared within this invocation.
+  try{await guard.verify();}
+  catch(error){
+   if(error?.message==='georgia_cycle_native_plan_changed')throw Error('georgia_retention_native_plan_changed');
+   throw error;
+  }
  };
  try{
   need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');

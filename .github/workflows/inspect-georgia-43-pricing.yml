@@ -22,18 +22,32 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.3'
+      - name: Check out the original controller for offline comparison
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: eaffc925be7d57a8a8afd1260b19aeb5da351005
+          path: pricing-baseline
+          persist-credentials: false
+      - name: Verify original controller without storage access
+        working-directory: pricing-baseline
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "eaffc925be7d57a8a8afd1260b19aeb5da351005"
+          test "$(git rev-parse HEAD^{tree})" = "0811b7bc644e2696292568f88a362b966608c7fc"
+          npm ci --include=dev --no-audit --no-fund
+          node --import tsx --import ../tests/helpers/offline-fetch.mjs --input-type=module -e "await import('./scripts/catalog-next/georgia-prepare.mjs')"
       - name: Check out the exact reviewed normalization and pricing candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: b2d14f4006b9b585c61e9d14472e7b4a98b1d6c1
+          ref: 660511c53e2a852145ff22c4c411dbf371c441bf
           path: pricing-candidate
           persist-credentials: false
       - name: Verify offline scope and the pinned pricing runtime before credentials
         working-directory: pricing-candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "b2d14f4006b9b585c61e9d14472e7b4a98b1d6c1"
-          test "$(git rev-parse HEAD^{tree})" = "a68ace271124824b8f303f83bf0fe43fc411b36d"
+          test "$(git rev-parse HEAD)" = "660511c53e2a852145ff22c4c411dbf371c441bf"
+          test "$(git rev-parse HEAD^{tree})" = "bf71606d70e096baf13fad64dcd85fc5a45e5d2f"
           npm ci --include=dev --no-audit --no-fund
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,fuel-binding,technical-evidence,detail-specs,native-prepare}.test.mjs
           node --import ../tests/helpers/offline-fetch.mjs --test ../tests/catalog-next-inspect-georgia-43-pricing.test.mjs
