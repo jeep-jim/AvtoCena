@@ -136,7 +136,17 @@ export async function maintainUaeRetention({state,lease,storage,collectGeneratio
         const pinned=await (completionPins?readCompletionPinnedGenerations:readPinnedGenerations)();
         need(accepted.found&&accepted.value.revision>=witness.publication.accepted.value.revision,'state_older');
         const protectedState=protectedUaeReferences({accepted,intent,pinned});
-        need(!protectedState.generationIds.includes(item.reference.generationId),'protected');
+        const generationId=item.reference.generationId;
+        if(protectedState.generationIds.includes(generationId)){
+          // Explain a refusal using only this exact observation. Never reread,
+          // evict readers, change the checkpoint or expose a storage key.
+          report.protection={generationId,completionPins,
+            current:accepted.value.current?.generationId===generationId,
+            rollback:accepted.value.rollback?.generationId===generationId,
+            prepared:protectedUaeReferences({intent}).generationIds.includes(generationId),
+            reader:pinned.some(pin=>(typeof pin==='string'?pin:pin.generationId)===generationId)};
+        }
+        need(!protectedState.generationIds.includes(generationId),'protected');
         // State reads and reader-pin observations may take time. Every next
         // delete, receipt or queue CAS requires authority after those reads.
         await state.assertLease(lease);
