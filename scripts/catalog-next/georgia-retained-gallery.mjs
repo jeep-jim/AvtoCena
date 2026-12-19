@@ -437,9 +437,26 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
 }
 
-// Scheduling hint only. Read the accepted listing snapshot, never old photo
-// bodies. The existing gallery verifier alone authorizes photo inheritance.
-export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority}){
+export function orderGeorgiaGalleryChecks(items,prior){
+ const urgent=[],ordinary=[];
+ for(const row of items){
+  const known=row.sourceId===AUTO&&prior.get(row.id);
+  const changed=known&&known.summary.sourceOfferId===row.sourceOfferId
+   &&known.summary.sourceUrl===row.operational?.sourceUrl
+   &&known.cover!==georgiaOriginalListingCover(row);
+  (changed?urgent:ordinary).push(row);
+ }
+ return [...urgent,...ordinary];
+}
+
+// Ownerless callers retain the listing-only scheduling hint.
+export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority,owner}){
+ if(owner){
+  // Schedule only verified prior galleries first. Never authorize reuse here.
+  const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+  await archive.verifyUnchanged();
+  return orderGeorgiaGalleryChecks(snapshot.items,archive.prior);
+ }
  const reference=model.validateReference(previous.reference);
  const root=parserGenerationRoot('georgia',reference.owner);
  const guard=async()=>need(await assertAuthority()!==false,'authority');
