@@ -1,0 +1,189 @@
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {DatabaseSync} from 'node:sqlite';
+import {gunzipSync} from 'node:zlib';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import path from 'node:path';
+import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
+import {allowedKey} from './inspect-georgia-43-replay.mjs';
+import {parserMarketStateModel} from './parser-market-state.mjs';
+import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
+import {parserSourceRoot} from './parser-source-storage.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
+const revision='c77c443a140fa08424cd9b8bfdb5bd7fbe803063',tree='b35b889676309095b74254a3f16e8b58379dfe66';
+const pin={
+  "version": 1,
+  "kind": "georgia-cycle-saved-source-plan-v1",
+  "market": "georgia",
+  "previous": {
+    "generationId": "gen_georgia_48038561152_1",
+    "manifestSha256": "c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6",
+    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
+    "pricingAsOf": "2026-12-06T11:22:14.100Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
+    "receiptSha256": "4b55615887e4b3443a86cf1688b6a1ff2028e9a675da9eaabeda43e7896515b6",
+    "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
+    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "owner": {
+      "runId": "48038561152",
+      "attempt": "1",
+      "revision": "d627684cbd97a77ddfdad5239044a8259223b6db"
+    }
+  },
+  "sourceReference": {
+    "version": 2,
+    "kind": "georgia-provider-preserving-reference-v2",
+    "identity": {
+      "runId": "50369168866",
+      "attempt": "1",
+      "revision": "eaffc925be7d57a8a8afd1260b19aeb5da351005"
+    },
+    "collectionSha256": "3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a",
+    "sourceObservedAt": "2026-12-19T06:03:54.634Z",
+    "sourceCount": 14558,
+    "providerReferences": [
+      {
+        "sourceId": "autopapa_georgia_open",
+        "identity": {
+          "runId": "50369168866",
+          "attempt": "1",
+          "revision": "eaffc925be7d57a8a8afd1260b19aeb5da351005"
+        },
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50369168866/1/source/providers/autopapa_georgia_open/",
+        "collectionSha256": "17287d36d352cadae95ae2a4de100792996afc482f69a6ad1b16f6fafc07c6b4"
+      }
+    ]
+  },
+  "sourceDescriptorSha256": "d633bbc3ddcf26159599890a878d928e29f700520e5c49a3e4931723dd552d07"
+};
+const model=parserMarketStateModel('georgia'),ref=pin.sourceReference,provider=ref.providerReferences[0];
+const gen=model.generationRoot(pin.previous),source=parserSourceRoot('georgia',ref.identity);
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const need=(ok,code)=>{if(!ok)throw Error('georgia_dry_'+code);};
+function verify(){
+ const env=process.env;
+ need(env.GITHUB_ACTIONS==='true'&&env.GITHUB_EVENT_NAME==='push'&&env.GITHUB_JOB==='inspect'
+  &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
+  &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
+ const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
+  operation:'inspect-georgia-pricing-50369168866'});
+ const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
+  {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
+ git(['diff','--quiet','--no-ext-diff','--no-textconv','HEAD','--']);
+ return invocation;
+}
+export function galleryKey(key,files){
+ return key===gen+'complete.json'||files.some(name=>key.startsWith(gen+'files/'+name+'/')
+  &&/^[0-9]+-[a-f0-9]{64}$/.test(key.slice((gen+'files/'+name+'/').length)));
+}
+export function facts(row){
+ const result={};
+ for(const k of ['year','sourcePrice','sellerPriceRub','mileageKm','engineCc','powerHp','powerKw','drive','transmission','fuel','bodyType']){
+  const v=row?.[k];
+  result[k]=Number.isFinite(v)||typeof v==='string'&&/^(?:petrol|diesel|gasoline|hybrid|electric|automatic|manual|cvt|dct|awd|fwd|rwd|4wd|suv)$/i.test(v)?v:null;
+ }
+ return {...result,usd:row?.sourceCurrency==='USD',images:row?.images?.length??0};
+}
+export function audit(prepared){
+ const db=new DatabaseSync(prepared.generation.paths.details,{readOnly:true,allowExtension:false});
+ try{
+  const q=db.prepare('SELECT full_json,full_sha256,projection_json,projection_sha256,prices_gzip,sha256 FROM offers JOIN city_ledgers USING(id) WHERE id=?');
+  const samples={},fields=['powerHp','powerKw','drive','engineCc','mileageKm','fuel','transmission','sourcePrice'];
+  const counts=Object.fromEntries(fields.map(k=>[k,{source:0,full:0,preview:0,changedFull:0,changedPreview:0}]));
+  let supplemented=0,encyclopedia=0,rows=0;
+  for(const original of prepared.normalizedSnapshot.items){
+   const item=q.get(original.id);
+   need(item&&hash(item.full_json)===item.full_sha256&&hash(item.projection_json)===item.projection_sha256,'detail');
+   const full=JSON.parse(item.full_json),preview=JSON.parse(item.projection_json);
+   need(full.id===original.id&&preview.id===original.id&&full.sourceId===original.sourceId&&full.sourceOfferId===original.sourceOfferId,'identity');
+   rows++;
+   if(original.operational?.savedTechnicalEvidence)supplemented++;
+   if(full.operational?.encyclopediaCalculation?.filledFields?.length)encyclopedia++;
+   for(const k of fields){
+    const c=counts[k];
+    if(full[k]!=null)c.full++;
+    if(preview[k]!=null)c.preview++;
+    if(original[k]==null)continue;
+    c.source++;
+    if(full[k]!==original[k])c.changedFull++;
+    if(preview[k]!==original[k])c.changedPreview++;
+   }
+   if(original.sourceId!=='autopapa_georgia_open'||!['900410','951653'].includes(original.sourceOfferId))continue;
+   const bytes=gunzipSync(item.prices_gzip);need(hash(bytes)===item.sha256,'ledger');
+   const ledger=JSON.parse(bytes);
+   samples[original.sourceOfferId]={normalized:facts(original),full:facts(full),preview:facts(preview),
+    nominal:original.operational?.semanticEvidence?.engineCc?.source==='autopapa_listing_card_engine',
+    fromSavedDetail:!!original.operational?.savedTechnicalEvidence,
+    fromEncyclopedia:fields.filter(k=>full.operational?.encyclopediaCalculation?.filledFields?.includes(k)),
+    cityCovered:Object.hasOwn(ledger.values,'Новокузнецк'),novokuznetskRub:ledger.values['Новокузнецк']??null,baseRub:ledger.baseRub};
+  }
+  need(rows===ref.sourceCount,'census');return {rows,supplemented,encyclopedia,counts,samples};
+ }finally{db.close();}
+}
+async function run(mode,report){
+ const invocation=verify();report.invocation=invocation;
+ const load=name=>import(pathToFileURL(path.join(candidate,'scripts/catalog-next',name+'.mjs')).href);
+ const native=await load('georgia-native-prepare'),runnerTemp=process.env.RUNNER_TEMP;
+ if(mode==='--checkout'){await native.checkoutGeorgiaPricingRuntime({root:candidate,runnerTemp});return;}
+ need(mode==='--inspect','mode');
+ const {prepareGeorgiaSavedGeneration}=await load('georgia-prepare');
+ const {createGeorgiaRuntimeReader}=await load('georgia-runtime-context');
+ const gallery=await load('georgia-retained-gallery');
+ const started=Date.now();
+ const check=()=>{need(Date.now()-started<105*60000&&report.reads<18000,'budget');return true;};
+ const fetcher=(url,init)=>{
+  check();need(['GET','HEAD'].includes(init.method)&&init.redirect==='error'&&init.body===undefined
+   &&url.startsWith('https://s3.regru.cloud/avtocena-staging-8120751')&&new URL(url).hostname==='s3.regru.cloud','transport');
+  report.reads++;return fetch(url,init);
+ };
+ const storage=createParserMarketRegStorage({market:'georgia',fetcher});
+ const state=model.createState({storage:{read:key=>{need(key===model.keys.accepted,'state');return storage.read(key);},
+  write:()=>{throw Error('georgia_dry_readonly');}}});
+ const current=async()=>{
+  const row=await state.read('accepted');
+  need(row.found&&model.digest(row.value.current)===model.digest(pin.previous),'predecessor');
+  return row.sha256;
+ };
+ report.phase='accepted';const accepted=await current();
+ const assertPrivateBucket=()=>storage.assertPrivateBucket();
+ const reader=root=>({root,assertPrivateBucket,async read(key){
+  need(allowedKey(key)&&key.startsWith(root),'source_scope');
+  const row=await storage.read(key);need(row.found,'source_missing');return row.data;
+ }});
+ const read=files=>(key,...args)=>{need(galleryKey(key,files),'gallery_scope');return storage.read(key,...args);};
+ const previous={reference:pin.previous,storage:{market:'georgia',assertPrivateBucket,
+  read:read(gallery.RETAINED_GALLERY_READ_FILES),readGalleryRepair:read(gallery.RETAINED_GALLERY_REPAIR_READ_FILES)}};
+ const owner={runId:process.env.GITHUB_RUN_ID,attempt:'1',revision:invocation.sourceSha};
+ const plan=await native.readGeorgiaPreparationPlan(candidate);
+ report.phase='replay';
+ const prepared=await prepareGeorgiaSavedGeneration({sourceIdentity:ref.identity,sourceStorage:reader(source),
+  sourceCollectionSha:ref.collectionSha256,sourceMode:'preserving',openProviderStorage:async p=>{
+   need(model.digest(p)===model.digest(provider),'provider');return reader(provider.sourceRoot);},
+  runtimeRoot:native.georgiaPricingRuntimeDirectory(runnerTemp),runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
+  encyclopedia:plan.encyclopedia,outputDirectory:path.join(runnerTemp,'georgia-dry-'+owner.runId),
+  generationId:'gen_georgia_'+owner.runId+'_1',acceptedDetails:{previous,owner},
+  assertAuthority:check,readObject:createGeorgiaRuntimeReader({fetcher}),
+  requestFx:(url,options)=>{check();need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options.method==='GET'
+   &&options.redirect==='error'&&options.credentials==='omit'&&report.fxRequests===0,'fx');report.fxRequests++;return fetch(url,options);},
+  onProgress:async row=>{if(/^georgia_[a-z_]+$/.test(row.phase))report.phase=row.phase;}
+ });
+ need(prepared.sourceRequests===0&&prepared.storageWrites===0&&prepared.published===false&&prepared.officialFxRequests===1
+  &&hash(JSON.stringify(prepared.source))===pin.sourceDescriptorSha256&&prepared.generation.manifest.activationAuthorized===false,'result');
+ report.phase='audit';
+ const counts=prepared.generation.reconciliation;
+ report.pricing={priced:counts.pricedRows,sellerOnly:counts.sellerOnlyRows,unpriced:counts.unpricedRows,
+  excluded:counts.excludedRows,pricingAsOf:counts.pricingAsOf,retainedMyAuto:counts.retainedInputRows};
+ report.audit=audit(prepared);
+ need(await current()===accepted&&model.digest(verify())===model.digest(invocation),'changed');
+ report.elapsedMs=Date.now()-started;report.phase='complete';report.completed=true;
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+ const report={kind:'georgia-43-local-pricing-audit-v1',revision,tree,completed:false,phase:'verify',reads:0,
+  published:false,publicationAuthority:false,fxRequests:0,storageWrites:0,providerRequests:0};
+ try{await run(process.argv[2],report);}catch(error){
+  report.error=/^(?:georgia|parser)_[a-z_]{1,100}$/.test(error.message)?error.message:'unverified';
+  process.exitCode=1;
+ }
+ process.stdout.write(JSON.stringify(report)+'\n');
+}
