@@ -53,3 +53,44 @@ test('MyAuto preserves an exact volume but cannot replace a fresh ambiguous labe
  const next=normalize(raw,old);assert.equal(next.engineCc,undefined);
  assert.equal(next.operational.semanticEvidence.engineCc.status,'ambiguous');
 });
+
+const currentCard=(values,gear='Automatic')=>fixture([],'petrol</p><ul>'+
+ values.map(v=>'<li>'+v+' K. km</li>').join('')+'<li>'+gear+'</li></ul><p>');
+test('current AutoPapa km, including zero, take precedence over an older exact odometer',()=>{
+ const old=normalizeGeorgiaSavedRow(currentCard(['19 000']),'2026-12-06T10:42:25.698Z').offer;
+ assert.equal(old.mileageKm,19000);
+ for(const value of [20800,0]){
+  const raw=currentCard([String(value)]),before=JSON.stringify(raw);
+  const {offer,preservation}=normalizeGeorgiaSavedRow(raw,at,{baselineOffer:old});
+  assert.equal(offer.mileageKm,value);
+  assert.equal(offer.operational.semanticEvidence.mileageKm.savedCardSha256,raw.rawCard.sha256);
+  assert.equal(preservation.fields.includes('mileageKm'),false);
+  assert.equal(offer.firstSeenAt,old.firstSeenAt);
+  assert.equal(JSON.stringify(raw),before);
+ }
+});
+test('conflicting current odometers cannot be hidden by a previous value',()=>{
+ const old=normalize(currentCard(['19 000']));
+ const current=normalize(currentCard(['20 800','21 200']),old);
+ assert.equal(current.mileageKm,undefined);
+ assert.equal(current.operational.semanticEvidence.mileageKm.status,'conflict');
+ const missing=normalize(fixture(),old);
+ assert.equal(missing.mileageKm,19000);
+});
+test('current transmission blocks inheritance of an incompatible historical engine',()=>{
+ const old=structuredClone(normalize(currentCard(['19 000'],'Manual')));
+ old.powerHp=155;old.engineCc=1332;
+ Object.assign(old.operational.semanticEvidence,{powerHp:exact(155),engineCc:exact(1332)});
+ const current=normalize(currentCard(['20 800']),old);
+ assert.equal(current.transmission,'automatic');
+ assert.equal(current.powerHp,undefined);
+ assert.equal(current.engineCc,undefined);
+});
+test('the existing structured measurement stays primary and ambiguous new markup cannot revive archived km',()=>{
+ const old=normalize(currentCard(['19 000']));
+ const raw=currentCard(['20 800']);raw.facts.mileageKm=exact(21000);
+ assert.equal(normalize(raw,old).mileageKm,21000);
+ const uncertain=normalize(currentCard(['not-a-number']),old);
+ assert.equal(uncertain.mileageKm,undefined);
+ assert.equal(uncertain.operational.semanticEvidence.mileageKm.status,'ambiguous');
+});
