@@ -484,17 +484,17 @@ async function runJapanCases(page,width){
  fixturePhase='japan_empty_known_continuation';
  fixture.queries.length=0;responses.length=0;
  await page.goto(origin+'/cars/japan?fixture=refill&case=empty-known&powerTo=160&fuel=petrol&city='+encodeURIComponent('Новокузнецк'));
- await page.getByRole('link',{name:'Страница 2',exact:true}).waitFor();
- assert.equal(await page.locator('#root article').count(),0);
+ // An empty known phase now continues automatically. Verify the original
+ // bounded server scan and the one continuation actually sent by the browser.
+ await waitCards(24);
  assert.equal(await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).count(),0);
- assert.equal(await page.getByText(/По выбранным параметрам автомобили не найдены/).count(),0);
- await warningAbsent();assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'true');
- assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8],'an empty known phase consumes only the bounded visitor budget');
+ assert.equal(await page.getByText(/По выбранным параметрам (?:автомобили не найдены|автомобилей нет)/).count(),0);
+ await warningAbsent();
+ assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'false');
  assert.deepEqual((await ssrEvidence(1)).receipts.map(row=>row.page),[1,2,3,4,5,6,7,8]);
- const emptyCursor=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin).searchParams.get('after');
- assert.match(emptyCursor,/^j2\.k\.9\.0\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
- await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(24);
- assert.equal(await page.evaluate(()=>window.calls[0].after),emptyCursor);
+ const continuations=await page.evaluate(()=>window.calls.map(x=>[x.page,x.after]));
+ assert.equal(continuations.length,1);assert.equal(continuations[0][0],2);
+ assert.match(continuations[0][1],/^j2\.k\.9\.0\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
  const laterKnown=Array.from({length:24},(_,i)=>'ajes-stats-refill-9-'+i);
  assert.deepEqual(await cardIds(),laterKnown);assert.deepEqual(await orderedPower(),Array(24).fill('known'));
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8,9]);
