@@ -1,3 +1,4 @@
+import {isMercedesGFamily,isMercedesGBadge,mercedesGFamilyMember} from './mercedes-g-discovery';
 import {matchesCatalogModel} from './model-filter';
 import {suggestionKey} from './model-suggestion-search';
 
@@ -17,6 +18,7 @@ export function matchesCatalogDiscoveryModel(value:unknown,query:unknown,make?:u
   const name=suggestionKey(clean(value)),words=name.split(' ');
   if(!name)return false;
   return selections(query).some(selection=>{
+    if(mercedesGFamilyMember(clean(make),clean(value),selection))return true;
     if(matchesCatalogModel(value,selection,make))return true;
     const requested=suggestionKey(selection);
     if(!requested)return false;
@@ -44,7 +46,11 @@ export function catalogDiscoveryCandidates(models:readonly DiscoveryDirectoryMod
   for(const row of models){
     if(requestedMakes.size&&![row.make,...(row.makeAliases||[])].some(make=>requestedMakes.has(makeKey(make))))continue;
     const names=[row.model,...(row.aliases||[])];
-    if(!names.some(name=>matchesCatalogDiscoveryModel(name,query,row.make)))continue;
+    // A shared directory entry is a family, not an equivalence between badges.
+    // Exclude only the badge terms for this entry, preserving other selections.
+    const term=isMercedesGFamily(row.make,row.model)
+      ?selections(query).filter(value=>!isMercedesGBadge(value)).join('|'):query;
+    if(!term||!names.some(name=>matchesCatalogDiscoveryModel(name,term,row.make)))continue;
     for(const model of names)result.set(JSON.stringify([lower(row.make),model]),{make:row.make,model});
   }
   return [...result.values()];

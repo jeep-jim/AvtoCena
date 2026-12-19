@@ -527,6 +527,8 @@ export function createAjesClient(deps:Dependencies) {
             // No visitor IP, request URL, password, INFO or frame number is copied.
             const sourceEvidence={id:query.id,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))};
             if(Buffer.byteLength(JSON.stringify(sourceEvidence))<=4096)(result as any).sourceEvidence=sourceEvidence;
+            // Reserve the available write slot for the validated detail before optional evidence.
+            if(deps.saveDetail)persist(()=>deps.saveDetail!(query.table,query.id!,result));
             if(deps.saveEvidence&&Buffer.byteLength(JSON.stringify(evidence))<=64*1024)persist(()=>deps.saveEvidence!(query.table,evidence));
           }
           if(query.kind==='list'){
@@ -536,8 +538,6 @@ export function createAjesClient(deps:Dependencies) {
             const sourceEvidenceById=Object.fromEntries(rows.filter(row=>accepted.has(row.ID)).map(row=>[row.ID,{id:row.ID,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))}]));
             if(Buffer.byteLength(JSON.stringify(sourceEvidenceById))<=32*1024)(result as any).sourceEvidenceById=sourceEvidenceById;
           }
-          // A cache storage outage must not discard a successful provider response.
-          if(query.kind==='detail'&&items.length===1&&deps.saveDetail)persist(()=>deps.saveDetail!(query.table,query.id!,result));
           if(query.kind==='list'&&deps.saveQuery)persist(()=>deps.saveQuery!(cacheSql,result));
 
           return query.kind==='list'?remember(result):result;

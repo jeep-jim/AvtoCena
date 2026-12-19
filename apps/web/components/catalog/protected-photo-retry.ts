@@ -36,7 +36,7 @@ export function retryProtectedPhotoImage(image: HTMLImageElement) {
     if (!image.isConnected || image.getAttribute("src") !== src || (image.complete && image.naturalWidth > 0)) return;
     attempts.set(image, {src, count: count + 1});
     image.src = src;
-  }, (count === 0 ? 15_000 : 35_000) + Math.random() * 3000);
+  }, src.startsWith("/api/catalog/photo/") ? (count === 0 ? 15_000 : 35_000) + Math.random() * 3000 : (count === 0 ? 800 : 4000) + Math.random() * 500);
   pending.set(image, timer);
   return true;
 }

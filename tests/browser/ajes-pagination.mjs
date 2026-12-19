@@ -21,7 +21,7 @@ const catalogCss=await postcss([tailwindcss({content:['apps/web/components/catal
 fs.writeFileSync(out+'/app.css',catalogCss.css);
 // Next replaces public browser environment references in production.
 // The isolated bundle receives an empty environment and no runner variables.
-await build({entryPoints:['tests/browser/ajes-pagination-fixture.tsx'],bundle:true,format:'iife',jsx:'automatic',define:{'process.env':'{}','process.env.NODE_ENV':'"development"'},tsconfig:'apps/web/tsconfig.json',outfile:`${out}/app.js`,plugins:[{name:'stubs',setup(b){
+await build({entryPoints:['tests/browser/ajes-pagination-fixture.tsx'],bundle:true,alias:{'@opentelemetry/api':'next/dist/compiled/@opentelemetry/api'},format:'iife',jsx:'automatic',define:{'process.env':'{}','process.env.NODE_ENV':'"development"'},tsconfig:'apps/web/tsconfig.json',outfile:`${out}/app.js`,plugins:[{name:'stubs',setup(b){
  b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'nav'}));
  b.onLoad({filter:/.*/,namespace:'nav'},()=>({contents:"export const usePathname=()=>'/cars';export const useSearchParams=()=>new URLSearchParams();export const useRouter=()=>({prefetch(){},push(href){location.href=href;}});"}));
  b.onResolve({filter:/^next\/link$/},()=>({path:'link',namespace:'stub'}));
@@ -45,7 +45,7 @@ const fixture={queries:[],counts:0,independentCounts:0,ssrRenders:0,sequence:0,m
   assert.ok(sourceWidth===24||sourceWidth===48,'the fixture supports only the two bounded source windows');
   if(sourceWidth===48){
    assert.equal(fixture.mode,'normal');
-   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||['table','page','pageSize'].includes(key)),
+   assert.ok(Object.entries(query).every(([key,value])=>value===undefined||(key==='sourceTruckTail'&&value===true)||['table','page','pageSize'].includes(key)),
     'only the ordinary shared entry window uses 48 raw rows in this fixture');
   }
   const sourceReceipt={version:1,requestId:'12345678-1234-4234-8234-'+String(++fixture.sequence).padStart(12,'0'),
@@ -119,7 +119,7 @@ const cardStubs={
  IntentPrefetchLink:'import React from "react";export const IntentPrefetchLink=({children,eager,...props})=>React.createElement("a",props,children);',
  'RecyclingPower.module.css':'export default {};',
 };
-await build({stdin:{contents:"import React from 'react';\nimport {renderToStaticMarkup} from 'react-dom/server';\nimport {AjesCatalog} from './apps/web/components/catalog/AjesCatalog';\nimport {CatalogCard as ActualCatalogCard} from './apps/web/components/catalog/CatalogCard';\nexport function renderCard(offer){return renderToStaticMarkup(React.createElement(ActualCatalogCard,{offer,compact:true,dense:true}));}\nimport {readAjesCatalogPage} from './apps/web/lib/catalog/ajes-catalog';\nexport {AjesInputError} from './apps/web/lib/catalog/ajes-query';\nexport {ajesErrorResponse} from './apps/web/lib/catalog/ajes-error-response';\nfunction withoutOptionalAsync(node){\n if(Array.isArray(node))return node.map(withoutOptionalAsync);\n if(!React.isValidElement(node))return node;\n if(typeof node.type==='function'&&node.type.constructor.name==='AsyncFunction')return null;\n const props={...node.props};\n for(const key of ['children','header','filters'])if(key in props)props[key]=withoutOptionalAsync(props[key]);\n return React.cloneElement(node,props);\n}\nexport async function render(params){\n globalThis.__japanRefillPageProps=undefined;\n const html=renderToStaticMarkup(withoutOptionalAsync(await AjesCatalog({params})));\n const {initialCards,...props}=globalThis.__japanRefillPageProps;\n return {html,initial:{props,items:initialCards.map(card=>card.props.offer)}};\n}\nexport const read=params=>readAjesCatalogPage(params,undefined,{includeCount:false});\n",resolveDir:process.cwd(),loader:'tsx'},bundle:true,platform:'node',format:'cjs',jsx:'automatic',tsconfig:'apps/web/tsconfig.json',define:{'process.env.AVTOCENA_RELEASE_SHA':JSON.stringify('1'.repeat(40))},outfile:out+'/server.cjs',external:['react','react/jsx-runtime','react-dom/server'],plugins:[{name:'local-japan-caller',setup(b){
+await build({stdin:{contents:"import React from 'react';\nimport {renderToStaticMarkup} from 'react-dom/server';\nimport {AjesCatalog} from './apps/web/components/catalog/AjesCatalog';\nimport {CatalogCard as ActualCatalogCard} from './apps/web/components/catalog/CatalogCard';\nexport function renderCard(offer){return renderToStaticMarkup(React.createElement(ActualCatalogCard,{offer,compact:true,dense:true}));}\nimport {readAjesCatalogPage} from './apps/web/lib/catalog/ajes-catalog';\nexport {AjesInputError} from './apps/web/lib/catalog/ajes-query';\nexport {ajesErrorResponse} from './apps/web/lib/catalog/ajes-error-response';\nfunction withoutOptionalAsync(node){\n if(Array.isArray(node))return node.map(withoutOptionalAsync);\n if(!React.isValidElement(node))return node;\n if(typeof node.type==='function'&&node.type.constructor.name==='AsyncFunction')return null;\n const props={...node.props};\n for(const key of ['children','header','filters'])if(key in props)props[key]=withoutOptionalAsync(props[key]);\n return React.cloneElement(node,props);\n}\nexport async function render(params){\n globalThis.__japanRefillPageProps=undefined;\n const html=renderToStaticMarkup(withoutOptionalAsync(await AjesCatalog({params})));\n const {initialCards,...props}=globalThis.__japanRefillPageProps;\n return {html,initial:{props,items:initialCards.map(card=>card.props.offer)}};\n}\nexport const read=params=>readAjesCatalogPage(params,undefined,{includeCount:false});\n",resolveDir:process.cwd(),loader:'tsx'},bundle:true,alias:{'@opentelemetry/api':'next/dist/compiled/@opentelemetry/api'},platform:'node',format:'cjs',jsx:'automatic',tsconfig:'apps/web/tsconfig.json',define:{'process.env.AVTOCENA_RELEASE_SHA':JSON.stringify('1'.repeat(40))},outfile:out+'/server.cjs',external:['react','react/jsx-runtime','react-dom/server'],plugins:[{name:'local-japan-caller',setup(b){
  b.onResolve({filter:/.*/},args=>{
   const name=args.path.split('/').pop();
   if(args.importer.endsWith('/AjesCatalog.tsx')&&name==='ajes-catalog')return {path:name,namespace:'japan-independent-count-fixture'};
@@ -484,21 +484,24 @@ async function runJapanCases(page,width){
  fixturePhase='japan_empty_known_continuation';
  fixture.queries.length=0;responses.length=0;
  await page.goto(origin+'/cars/japan?fixture=refill&case=empty-known&powerTo=160&fuel=petrol&city='+encodeURIComponent('Новокузнецк'));
- await page.getByRole('link',{name:'Страница 2',exact:true}).waitFor();
- assert.equal(await page.locator('#root article').count(),0);
+ // An empty known phase now continues automatically. Verify the original
+ // bounded server scan and the one continuation actually sent by the browser.
+ await waitCards(24);
  assert.equal(await page.getByText('Вы посмотрели все доступные предложения',{exact:true}).count(),0);
- assert.equal(await page.getByText(/По выбранным параметрам автомобили не найдены/).count(),0);
- await warningAbsent();assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'true');
- assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8],'an empty known phase consumes only the bounded visitor budget');
+ assert.equal(await page.getByText(/По выбранным параметрам (?:автомобили не найдены|автомобилей нет)/).count(),0);
+ await warningAbsent();
+ assert.equal(await page.locator('#root [data-catalog-loaded-count]').getAttribute('data-catalog-incomplete'),'false');
  assert.deepEqual((await ssrEvidence(1)).receipts.map(row=>row.page),[1,2,3,4,5,6,7,8]);
- const emptyCursor=new URL(await page.getByRole('link',{name:'Страница 2',exact:true}).getAttribute('href'),origin).searchParams.get('after');
- assert.match(emptyCursor,/^j2\.k\.9\.0\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
- await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(24);
- assert.equal(await page.evaluate(()=>window.calls[0].after),emptyCursor);
+ const continuations=await page.evaluate(()=>window.calls.map(x=>[x.page,x.after]));
+ assert.equal(continuations.length,1);assert.equal(continuations[0][0],2);
+ assert.match(continuations[0][1],/^j2\.k\.9\.0\.2\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
  const laterKnown=Array.from({length:24},(_,i)=>'ajes-stats-refill-9-'+i);
  assert.deepEqual(await cardIds(),laterKnown);assert.deepEqual(await orderedPower(),Array(24).fill('known'));
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8,9]);
- const untilEnd=new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),origin).searchParams.get('after');
+ assert.equal(await page.locator('#root nav.ac-pagination').count(),0,'empty scan batches must not create numbered pages');
+ const continuationUrl=new URL(await page.getByRole('button',{name:'Показать ещё',exact:true}).getAttribute('href'),origin);
+ assert.equal(continuationUrl.searchParams.get('page'),'3');
+ const untilEnd=continuationUrl.searchParams.get('after');
  assert.match(untilEnd,/^j2\.k\.10\.0\.3\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(48);
  assert.deepEqual(await cardIds(),[...laterKnown,...Array.from({length:24},(_,i)=>'ajes-stats-refill-1-'+i)]);

@@ -1,3 +1,5 @@
+import {trackJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
+import {ajesRequestedCountQueryHash} from '../apps/web/lib/catalog/ajes-census';
 import './helpers/server-only-hook.mjs';
 import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,7 +98,7 @@ function nativePage(source:string,readSource?:(q:query.AjesQuery)=>Promise<any>)
  const start=source.indexOf('export async function readAjesCatalogPage('),end=source.indexOf('/** Add once to totals',start);
  assert.ok(start>=0&&end>start);
  const body=stripTypeScriptTypes(source.slice(start,end).replace(/^export /,''),{mode:'transform'});
- const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
+ const bindings={trackJapanProjection,ajesRequestedCountQueryHash,normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
   restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
   assertAjesJapanMarket:(market:string)=>assert.equal(market,'japan'),parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>state.changedEpoch?{...snapshot,editorial:{...editorial,revision:'changed'}}:snapshot,
@@ -191,8 +193,16 @@ const ids=(page:number,start:number,count:number)=>Array.from({length:count},(_,
 const firstIds=[...ids(1,0,10),...ids(2,0,14)],appendIds=[...ids(2,14,6),...ids(3,0,17),...ids(4,0,1)];
 const firstPrices=[3001500,3001515,3001530,3001545,3001560,3001575,3001590,3001605,3001620,3001635,3003000,3003015,3003030,3003045,3003060,3003075,3003090,3003105,3003120,3003135,3003150,3003165,3003180,3003195];
 const appendPrices=[3003210,3003225,3003240,3003255,3003270,3003285,3004500,3004515,3004530,3004545,3004560,3004575,3004590,3004605,3004620,3004635,3004650,3004665,3004680,3004695,3004710,3004725,3004740,3006000];
-const firstCursor="j1.2.14.2.cb1c84f30aebc52ee517fdf09f5f7a1b21bcdb50f91277c81eedbb2af910402d.2325c95cb5e70b5dafb9cab964457cfebf600ccf090ef4944f0a8460db31013e";
-const appendCursor="j1.4.1.3.cb1c84f30aebc52ee517fdf09f5f7a1b21bcdb50f91277c81eedbb2af910402d.de5c35ea56a3d3e57dce14561aa015cd88413d09c833d56f6e52f594bfe39800";
+// sourceTruckTail changes the query fingerprint only. Raw positions, IDs,
+// membership digests, page lengths and prices stay pinned to the same fixture.
+test('the old Japan sort cursor cannot silently skip rows in the new ordering',async t=>{
+ fixture(t);
+ const candidate=nativePage(after);
+ await assert.rejects(candidate({...params,page:'2',marketPage:'1',after:'j1.2.14.2.cb1c84f30aebc52ee517fdf09f5f7a1b21bcdb50f91277c81eedbb2af910402d.2325c95cb5e70b5dafb9cab964457cfebf600ccf090ef4944f0a8460db31013e'},undefined,options),query.AjesCursorRefreshRequired);
+ assert.deepEqual(state.pricingBatches,[]);
+});
+const firstCursor="j1.2.14.2.2f668d5312a2c7da2b75c921ef541d6275481e1a7c17e0005cd824165c12e1c4.2325c95cb5e70b5dafb9cab964457cfebf600ccf090ef4944f0a8460db31013e";
+const appendCursor="j1.4.1.3.2f668d5312a2c7da2b75c921ef541d6275481e1a7c17e0005cd824165c12e1c4.de5c35ea56a3d3e57dce14561aa015cd88413d09c833d56f6e52f594bfe39800";
 
 test('real pipeline prices only the emitted24 once and preserves fixed prices, IDs, cursor and consumed prefix/tail',async t=>{
  const f=fixture(t),candidate=nativePage(after);
@@ -225,7 +235,7 @@ test('later source refusal keeps usable partial cards and the exact retry cursor
  assert.deepEqual(current.items.map((row:any)=>row.sellerPriceRub),firstPrices.slice(0,10));
  assert.equal(current.interrupted,true);assert.equal(current.partial,true);assert.equal(current.hasMore,true);
  assert.equal(current.total,null);assert.equal(current.countSummary,null);assert.equal(current.reads,1);
- assert.equal(current.nextCursor,"j1.2.0.2.cb1c84f30aebc52ee517fdf09f5f7a1b21bcdb50f91277c81eedbb2af910402d.-");assert.deepEqual(state.sourcePages,[1,2]);
+ assert.equal(current.nextCursor,"j1.2.0.2.2f668d5312a2c7da2b75c921ef541d6275481e1a7c17e0005cd824165c12e1c4.-");assert.deepEqual(state.sourcePages,[1,2]);
  assert.deepEqual(state.pricingBatches,[ids(1,0,10)]);
 });
 

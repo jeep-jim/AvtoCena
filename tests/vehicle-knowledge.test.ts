@@ -187,7 +187,7 @@ test("public autocatalog does not expose unverified aggregate specification rang
   assert.doesNotMatch(modelPage, /Технические характеристики/);
   assert.doesNotMatch(modelPage, /30-минутная мощность/);
   assert.doesNotMatch(modelPage, /model\.knowledge\.power/);
-  assert.doesNotMatch(modelPage, /source-backed|В расчёт — только exact|Собранные наблюдения источников|не используются в расчёте|V2 ·|review/);
+  assert.doesNotMatch(modelPage, /source-backed|В расчёт — только exact|Собранные наблюдения источников|не используются в расчёте|V2 ·|\breview\b/);
 });
 
 

@@ -164,8 +164,8 @@ function BrandLogoRailContent({
   const japanDirectoryState=retrying?'loading':sourceDirectoryState||'unavailable';
   const directoryNotice=japaneseAuctions&&japanDirectoryState!=='ready'
     ?japanDirectoryState==='loading'
-      ?<div role="status" className="px-4 py-6 text-sm font-bold text-[var(--ac-muted)]">Загружаем марки…</div>
-      :<button type="button" className="min-h-11 px-4 py-3 text-sm font-bold" onClick={()=>retryDirectory(()=>router.refresh())}>Не удалось загрузить марки. Повторить</button>
+      ?<div role="status" className="px-4 py-6 text-sm font-bold text-[var(--ac-muted)]"><span aria-label="Марки" aria-busy="true">…</span></div>
+      :<button type="button" className="min-h-11 px-4 py-3 text-sm font-bold" onClick={()=>retryDirectory(()=>router.refresh())}>↻ Обновить марки</button>
     :null;
   // Source aliases are expanded by the reader, not shown as extra selections.
   const selectionValues=(names:string[])=>catalogBrandSelections(names);
@@ -382,7 +382,7 @@ function BrandLogoRailContent({
         {railBrands.map((brand) => <BrandTile key={brand.toLocaleLowerCase("en-US")} brand={brand} href={hrefForBrand(brand)} selected={selectedBrandKeys.has(brand.toLocaleLowerCase("en-US"))} onClick={handleBrandClick(brand)} />)}
         {!railBrands.length&&!directoryNotice ? <div className="px-4 py-6 text-sm font-bold text-[var(--ac-muted)]">Марка не найдена</div> : null}
       </div>
-      {directoryNotice}
+      {!railBrands.length && directoryNotice}
       <button type="button" onClick={() => setOpen(true)} className="absolute right-2 top-1/2 flex h-12 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-[var(--ac-surface-2)] text-xl font-black text-red-500" aria-label="Показать все марки">›</button>
     </section>
 
@@ -395,7 +395,7 @@ function BrandLogoRailContent({
         <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-3 lg:gap-y-1.5">
           {filtered.map((brand) => <BrandDirectoryTile key={brand} brand={brand} href={hrefForBrand(brand)} countLabel={countLabelForBrand(brand)} selected={!homeBrandDirectory && selectedBrandKeys.has(brand.toLocaleLowerCase("en-US"))} onPointerEnter={homeBrandDirectory ? () => router.prefetch(hrefForBrand(brand)) : undefined} onClick={handleBrandClick(brand, true)} />)}
         </div>
-        {directoryNotice||(!filtered.length ? <div className="py-12 text-center font-bold text-[var(--ac-muted)]">Марка не найдена</div> : null)}
+        {!filtered.length && (directoryNotice|| <div className="py-12 text-center font-bold text-[var(--ac-muted)]">Марка не найдена</div>)}
       </div>
     </PublicSheet> : null}
   </>;
