@@ -17,9 +17,10 @@ const readSpecs=html=>{
 };
 const volume=token=>{
  const m=/^(\d{1,2})[.,](\d{1,2})\s*l$/.exec(token);
- return m?{cc:Number(m[1]+'.'+m[2])*1000,tolerance:500/10**m[2].length}:null;
+ return m&&Number(m[1]+'.'+m[2])>0?{cc:Number(m[1]+'.'+m[2])*1000,tolerance:500/10**m[2].length}:null;
 };
 export function supplementAutoPapaSpecs(offer,html,origin){
+ if(offer.sourceId!=='autopapa_georgia_open')return offer;
  const fields=readSpecs(html);
  if(!fields||!Number.isInteger(offer.year)||String(offer.year)!==fields.get('Year'))return offer;
  const facts=offer.operational.semanticEvidence;
@@ -35,6 +36,11 @@ export function supplementAutoPapaSpecs(offer,html,origin){
  if(previous?.status==='conflict'||previous?.status==='ambiguous'&&
     (previous.source!=='autopapa_listing_card_engine'||!previous.rawValues.every(v=>volume(v)?.cc===cc)))return offer;
  const incoming={fuel,drive:drives.get(drive)};
+ const transmission=fields.get('Transmission');
+ if(transmission!==undefined){
+  if(!['manual','automatic','cvt','dct'].includes(transmission))return offer;
+  incoming.transmission=transmission;
+ }
  if(power!==undefined)incoming.powerHp=Number.parseInt(power,10);
  if(offer.powerKw!=null||offer.powertrainKind&&!['combustion','unknown'].includes(offer.powertrainKind))return offer;
  for(const [key,value] of Object.entries(incoming)){
@@ -46,9 +52,14 @@ export function supplementAutoPapaSpecs(offer,html,origin){
  for(const [key,value] of Object.entries(incoming)){
   if(offer[key]!=null||facts[key]?.status==='exact')continue;
   next[key]=value;filled.push(key);
-  evidence[key]={status:'exact',value,rawValues:[{drive,fuel,powerHp:power}[key]],source:'autopapa_saved_detail',...origin};
+  evidence[key]={status:'exact',value,rawValues:[{drive,fuel,transmission,powerHp:power}[key]],source:'autopapa_saved_detail',...origin};
   if(key==='fuel'){next.powertrainKind='combustion';delete next.operational.fuelDefaultBlocked;}
   if(key==='powerHp'){next.powerDataConfidence='source_exact';next.powerDataSource=offer.sourceId;}
+ }
+ // A decimal label is a constraint for manufacturer matching only.
+ if(offer.engineCc==null&&(!previous||previous.status==='missing')){
+  evidence.engineCc={status:'ambiguous',value:null,rawValues:[litres],source:'autopapa_listing_card_engine',...origin};
+  filled.push('nominalLitresLabel');
  }
  if(!filled.length)return offer;
  next.operational.savedTechnicalEvidence={...origin,filled,nominalLitresLabel:litres};

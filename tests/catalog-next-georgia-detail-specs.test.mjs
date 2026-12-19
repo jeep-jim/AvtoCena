@@ -35,3 +35,17 @@ test('conflicts, duplicate sections and hidden or foreign content cannot fill sp
    section({...mazda,Drive:'front-wheel drive'}),section({...mazda,'Engine Type':'hybrid'})])
   assert.equal(supplementAutoPapaSpecs(offer,invalid,origin),offer);
 });
+
+test('saved transmission and nominal litres constrain matching without overwriting fresh fields',()=>{
+ const html=section({...mazda,Transmission:'automatic'});
+ const next=supplementAutoPapaSpecs(offer,html,origin);
+ assert.equal(next.transmission,'automatic');
+ assert.equal(next.engineCc,undefined);
+ assert.deepEqual(next.operational.semanticEvidence.engineCc,{status:'ambiguous',value:null,rawValues:['2.0 l'],
+  source:'autopapa_listing_card_engine',...origin});
+ for(const change of [{transmission:'manual'},{sourceId:'myauto_georgia_list'}]){
+  const row={...offer,...change};assert.equal(supplementAutoPapaSpecs(row,html,origin),row);
+ }
+ const exact={...offer,engineCc:1998};
+ assert.equal(supplementAutoPapaSpecs(exact,html,origin).engineCc,1998);
+});
