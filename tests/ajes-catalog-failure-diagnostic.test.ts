@@ -1,3 +1,4 @@
+import {trackJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
 import './helpers/server-only-hook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,7 +61,7 @@ function fixture(sourceScopeSupportsExactCount:(query:any)=>boolean=()=>true){
   applyAjesLotAdmission:(lot:any)=>{calls.admission++;return hooks.admission(lot);},
  },'readAjesPublic');
  const readPage=loadFunction('apps/web/lib/catalog/ajes-catalog.ts','export async function readAjesCatalogPage(', '/** Add once to totals',{
-  restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
+  trackJapanProjection,restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
   normalizeJapanCatalogParams,ajesRequestedCountQueryHash,ajesQuery,ajesClient:{localAwd},
   ...errors,assertAjesJapanMarket:(value:unknown)=>assert.equal(value,'japan'),
   ajesResultFilter,

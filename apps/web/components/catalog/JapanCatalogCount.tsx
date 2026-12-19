@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountLabel,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
+import {AJES_COUNT_FRESH_MS,ajesVisibleCount,ajesCountForSelection,latestAjesCountSummary,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 import {CatalogResultCountUpdate,useCatalogLoadedCount,useCatalogResultCount} from './CatalogSelectionContext';
 import {MarketResultCount} from './MarketResultCount';
 import {cachedJapanCountSummary,japanCountQueryKey,rememberJapanCountSummary,subscribeJapanCount,subscribeLateJapanCount,subscribeJapanCountRenewal,type JapanCountParams} from './japan-count-request';
@@ -27,18 +27,28 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
    if(q?.drive||q?.hideSanctioned==='1')current=null;
   }catch{/* Opaque keys outside the catalogue keep the existing display. */}
  }
+ const shown=loaded?.queryKey===queryKey?loaded.count:initialCount;
+ const count=ajesVisibleCount(current,shown);
+ // The unfiltered heading already exposes the supplier's complete market
+ // size. Never propagate that figure as a filtered or paginatable total.
+ const marketOnly=!!requestKey&&Object.keys(JSON.parse(requestKey)).every(key=>key==='market'||key==='city');
+ const showMarketSize=marketOnly&&count.status==='bounded'&&!current?.stale;
+ const label=count.total!==undefined||showMarketSize?count.text:'';
+ const confirmed=count.total!==undefined||showMarketSize;
+ // An expired admitted observation already has its own renewal timer.
+ const needsProjection=!candidate||candidate.upperBound&&!showMarketSize;
  const currentKey=JSON.stringify(current);
  useEffect(()=>{if(requestKey&&current)rememberJapanCountSummary(requestKey,current);},[requestKey,currentKey]);
  useEffect(()=>{
   // Keep a same-filter cached count during SSR, without duplicating its pending
   // scalar. A completed null result gets one client recovery, never a LIST.
-  if(skipInitialRead||serverPending||!requestKey||current&&!current.stale)return;
+  if(skipInitialRead||serverPending||!requestKey||confirmed)return;
   return subscribeJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
  },[requestKey,serverPending,skipInitialRead,retryKey]);
  useEffect(()=>{
-  if(!requestKey||candidate)return;
+  if(!requestKey||!needsProjection)return;
   return subscribeLateJapanCount(JSON.parse(requestKey),value=>setReceived({key:requestKey,summary:value}));
- },[requestKey,Boolean(candidate),retryKey]);
+ },[requestKey,needsProjection,retryKey]);
  useEffect(()=>{
   if(!requestKey||!candidate)return;
   // serverPending describes the original SSR stream. Once it delivered an
@@ -53,11 +63,9 @@ export function JapanCatalogCount({queryKey,summary,initialCount,request,serverP
   const timer=window.setTimeout(()=>refreshClock(value=>value+1),Math.max(1,expiresAt-Date.now()+1));
   return()=>window.clearTimeout(timer);
  },[queryKey,current?.observedAt,current?.stale]);
- const shown=loaded?.queryKey===queryKey?loaded.count:initialCount;
- const count=ajesVisibleCount(current,shown);
  return <span className="contents" data-japan-count-status={count.status} data-japan-loaded-count={count.loadedCount} data-japan-source-total={count.status==='bounded'||count.status==='source'?current?.total:undefined} data-japan-count-proof={count.total!==undefined?current?.countProof?.kind:current?.sourceCountProof?.kind} data-japan-count-query-hash={count.total!==undefined?current?.countProof?.requestedQueryHash:current?.sourceCountProof?.requestedQueryHash} data-japan-count-observed-at={current?.observedAt}>
   {/* Notify pagination of expiry as well, so a stale last-page link disappears. */}
-  {candidate&&<CatalogResultCountUpdate queryKey={queryKey} summary={candidate} text={count.text} total={count.total}/>}
-  <MarketResultCount total={count.total}><span aria-live="polite"><span data-japan-count-label>{ajesCountLabel(current,shown)}</span></span></MarketResultCount>
+  {candidate&&<CatalogResultCountUpdate queryKey={queryKey} summary={candidate} text={label} total={count.total}/>}
+  <MarketResultCount total={count.total}><span aria-live="polite"><span data-japan-count-label>{label}</span></span></MarketResultCount>
  </span>;
 }

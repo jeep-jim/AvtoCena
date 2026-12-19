@@ -1,3 +1,4 @@
+import {trackJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,7 +23,7 @@ function fixture(tracked?:{scalar:{total:number;observedAt:string};omitId?:boole
   pricingDigest:'price-1',source:async(page:number,_size=24):Promise<Page>=>({items:rows(page),received:24,observedAt:new Date().toISOString()})};
  const query=(params:Record<string,unknown>)=>({table:'stats',make:'AUDI',model:'A4',page:Number(params.page||1),pageSize:24,
   ...(params.powerTo?{powerTo:Number(params.powerTo)}:{}),...(params.sort?{sort:String(params.sort)}:{}),...(params.drive?{drive:String(params.drive)}:{})});
- const bindings={
+ const bindings={trackJapanProjection,
   createJapanAwdTail,restoreJapanAwdSummary:async()=>state.needsRearm,getJapanAwdSummary:()=>state.driveSummary,headers:async()=>new Map([['x-real-ip','127.0.0.1']]),
   scheduleJapanAwdSummary:(_params:unknown,_epoch:string,_snapshot:unknown,ip:string)=>{
    assert.equal(ip,'127.0.0.1');state.schedules++;return state.pending;

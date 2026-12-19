@@ -1,3 +1,4 @@
+import {trackJapanProjection,waitForJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
 import './helpers/server-only-hook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,7 +69,7 @@ function fixture(){
  },'{getJapanAwdSummary,restoreJapanAwdSummary,scheduleJapanAwdSummary}');
  const client={localAwd:createJapanAwdCoverage(()=>undefined),peekScalar:()=>undefined,
   read:async()=>{calls.scalar++;if(state.refused)throw new AjesUnavailable('visitor_restricted');throw Error('unexpected scalar');}};
- const common={...census,...sourceCounts,...errors,...coordinator,normalizeJapanCatalogParams,assertAjesJapanMarket,
+ const common={trackJapanProjection,waitForJapanProjection,...census,...sourceCounts,...errors,...coordinator,normalizeJapanCatalogParams,assertAjesJapanMarket,
   ajesResultFilter,ajesCatalogQuery,ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,
   process:{env:{AVTOCENA_RELEASE_SHA:'b'.repeat(40)}},
   readAjesPublicEvidenceSnapshot:async()=>snapshot(),headers:async()=>new Map([['x-real-ip',state.ip]]),
@@ -302,4 +303,24 @@ test('clean COUNT exposes one opaque serving-instance hint while restoring the o
  assert.equal(noCount.value.ok,false);assert.equal(noCount.value.reason,'visitor_restricted');
  assert.equal(noCount.response.headers.get('X-Japan-Count-Instance'),null);assert.equal(refused.calls.scalar,1);
  assert.deepEqual([refused.calls.list,refused.calls.group,refused.calls.writes,refused.timers.size],[0,0,0,0]);
+});
+
+test('derived COUNT already in flight consumes the matching LIST projection without another supplier request',async()=>{
+ const f=fixture();
+ let finish!:()=>void;
+ f.state.hold=new Promise<void>(resolve=>{finish=resolve;});
+ const first=await f.read();await tick();
+ assert.equal(first.response.status,200);
+ assert.equal(first.value.items.length,24);
+ assert.equal(first.value.total,null);
+ const pending=f.read({...triple,derivedOnly:'1'},true);
+ try{
+  await tick();
+  assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar],[1,1,0]);
+ }finally{finish();}
+ const ready=await pending;
+ assert.equal(ready.response.status,200);
+ assert.equal(ready.value.total,60);
+ assert.equal(ready.value.requestedQueryHash,census.ajesRequestedCountQueryHash(triple));
+ assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar],[1,1,0]);
 });
