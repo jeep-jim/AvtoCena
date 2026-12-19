@@ -1,3 +1,4 @@
+import {catalogPowerSanity} from '../apps/web/lib/catalog/power-sanity';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {applyEncyclopediaCalculation,compileModelFacts,checksum,modelKey,type CalculationIndex} from '../apps/web/lib/encyclopedia/calculation-index';
@@ -53,4 +54,53 @@ test('the combustion veto does not compare a hybrid system rating with ICE-only 
  const row={...original,fuel:'hybrid',powertrainKind:'other_hybrid',powerHp:204,icePowerKw:110};
  const result:any=applyEncyclopediaCalculation(row,index([hybrid]));
  assert.deepEqual([result.engineCc,result.powerHp,result.powerKw,result.icePowerKw,result.power30MinKw],[1968,204,150,110,undefined]);
+});
+
+for(const [market,sourceId] of inputs)test(sourceId+' keeps confirmed field provenance through index replacement',()=>{
+ const semanticEvidence=Object.fromEntries(Object.entries({fuel:'diesel',drive:'fwd',powerHp:204,transmission:'dct'}).map(([field,value])=>
+  [field,{source:sourceId,status:'exact',value,rawValues:[String(value)]}]));
+ const row={...original,market,sourceId,powerHp:204,powerDataSource:sourceId,powerDataConfidence:'source_exact',
+  operational:{semanticEvidence}};
+ const before=structuredClone(row);
+ const enriched:any=applyEncyclopediaCalculation(row,index([variant]));
+ assert.equal(enriched.engineCc,1968);
+ assert.equal(enriched.powerKw,150);
+ assert.ok(enriched.operational.encyclopediaCalculation.filledFields.includes('powerKw'));
+ const retired:any=applyEncyclopediaCalculation(enriched,index([]));
+ for(const data of [enriched,retired]){
+  for(const key of Object.keys(semanticEvidence))assert.deepEqual(data.operational.semanticEvidence[key],semanticEvidence[key],key);
+  assert.equal(data.powerHp,204);assert.equal(data.powerDataSource,sourceId);
+  assert.equal(data.powerDataConfidence,'source_exact');
+  assert.deepEqual([data.sourcePrice,data.sourceCurrency,data.mileageKm],[16500,'USD',20800]);
+ }
+ assert.equal(retired.engineCc,undefined);assert.equal(retired.powerKw,undefined);
+ assert.deepEqual(row,before);
+});
+
+test('a coincident annual value must not make rejected supplier power pass the publication guard',()=>{
+ for(const powerDataSource of ['kcar_exact_detail_rvo_hrspow','power_scenario:source_peak_estimate','vehicle-knowledge:unconfirmed']){
+  const row:any={...original,market:'korea',sourceId:'kcar_korea_open',powerDataSource,powerHp:204};
+  const denied=catalogPowerSanity(row);
+  assert.equal(denied.suspicious,true);
+  const enriched=applyEncyclopediaCalculation(row,index([variant]));
+  assert.deepEqual(catalogPowerSanity(enriched),denied);
+  assert.equal(enriched.powerDataSource,powerDataSource);
+ }
+});
+
+test('later independent confirmation of a previously inferred value survives retirement',()=>{
+ const earlier:any=applyEncyclopediaCalculation(original,index([variant]));
+ const evidence={source:'autopapa_saved_detail',status:'exact',value:204,rawValues:['204 hp']};
+ const current={...earlier,powerDataSource:original.sourceId,powerDataConfidence:'source_exact',
+  operational:{...earlier.operational,semanticEvidence:{...earlier.operational.semanticEvidence,powerHp:evidence}}};
+ const retired:any=applyEncyclopediaCalculation(current,index([]));
+ assert.equal(retired.powerHp,204);
+ assert.deepEqual(retired.operational.semanticEvidence.powerHp,evidence);
+ assert.equal(retired.powerKw,undefined);
+ assert.equal(retired.engineCc,undefined);
+ for(const change of [{value:203},{status:'conflict'},{source:'permanent_encyclopedia:old'}]){
+  const invalid=structuredClone(current);
+  Object.assign(invalid.operational.semanticEvidence.powerHp,change);
+  assert.equal(applyEncyclopediaCalculation(invalid,index([])).powerHp,undefined);
+ }
 });

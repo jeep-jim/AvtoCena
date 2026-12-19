@@ -188,7 +188,16 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(previous.indexDigest===index.digest)return offer;
   // Retire only values inserted by the previous index, never later manual edits.
   const fresh:any={...offer,operational:{...offer.operational,semanticEvidence:{...offer.operational?.semanticEvidence}}};
-  for(const field of previous.filledFields||[])delete fresh[field];
+  for(const field of previous.filledFields||[]){
+   const fact=fresh.operational.semanticEvidence[field];
+   // A later supplier observation may confirm the same value. Keep only
+   // independently attributed facts, never a copy of the retired index.
+   const direct=typeof fact?.source==='string'&&fact.source.length>0&&!fact.source.startsWith('permanent_encyclopedia:')
+    &&(fact.source===offer.sourceId||offer.sourceId==='autopapa_georgia_open'&&fact.source==='autopapa_saved_detail');
+   if(direct&&['exact','verified'].includes(fact.status)&&fact.value===fresh[field]&&exists(fact.value)
+     &&Array.isArray(fact.rawValues)&&fact.rawValues.length>0)continue;
+   delete fresh[field];
+  }
   const refinement=offer.operational?.encyclopediaPowertrainRefinement;
   if(refinement?.indexDigest===previous.indexDigest&&refinement.sourceIdentity===calculationSourceIdentity(offer)&&offer.powertrainKind===refinement.kind){
    fresh.powertrainKind=refinement.originalKind;
@@ -307,14 +316,26 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   const ambiguous=semantic[field]?.status==='ambiguous';
   if(ambiguous&&!(field==='bodyType'&&resolvesCoarseMobileBody(offer,semantic[field],entries))&&!(field==='engineCc'&&resolvesRoundedAutoPapaVolume(offer,semantic[field],entries)))continue;
   if(exists(next[field])&&!same(field,next[field],value))continue;
+  // Matching a pre-existing measurement must not create a new supplier
+  // attestation. In particular, unconfirmed legacy power remains unconfirmed.
+  const existingPower=(field==='powerHp'||field==='powerKw')&&exists(offer[field]);
+  if(existingPower&&Number(offer[field])!==Number(value))continue;
   if(!exists(next[field])){next[field]=['fuel','powertrainKind','drive','transmission','bodyType'].includes(field)?normalized(field,value):value;filledFields.push(field);}
   applied[field]=next[field];provenance[field]=entries.map(c=>({modelId:c.modelId,variantId:c.variantId,revision:c.revision,...c.sources[field]}));
+  // A matching annual record corroborates a measurement. Keep the supplier's
+  // evidence in place so retiring the index cannot erase the original proof.
+  const fact=semantic[field];
+  if(existingPower||(exists(offer[field])&&['exact','verified'].includes(fact?.status)&&fact.value===offer[field]))continue;
   semantic[field]={status:'exact',value:next[field],source:`permanent_encyclopedia:${index.digest}`,provenance:provenance[field],
    ...(ambiguous?{resolvedSourceEvidence:semantic[field]}:{})};
  }
  if(!Object.keys(applied).length||(kindRefined&&!applied.powertrainKind))return refinementBase;
  if(kindRefined&&!filledFields.includes('powertrainKind'))filledFields.push('powertrainKind');
- if(applied.powerHp||applied.powerKw){next.powerDataSource=`permanent_encyclopedia:${index.digest}`;next.powerDataConfidence=Object.values(provenance).flat().some((s:any)=>s.kind==='owner_reference')?'source_exact':'documented';}
+ // The public power guard relies on the original provenance, including
+ // rejected K Car and legacy scenario labels. Adding the other unit must
+ // never silently certify a pre-existing horsepower measurement.
+ const priorPower=exists(offer.powerHp)||exists(offer.powerKw);
+ if((applied.powerHp||applied.powerKw)&&!priorPower&&!offer.powerDataSource){next.powerDataSource=`permanent_encyclopedia:${index.digest}`;next.powerDataConfidence=Object.values(provenance).flat().some((s:any)=>s.kind==='owner_reference')?'source_exact':'documented';}
  next.operational={...offer.operational,semanticEvidence:semantic,encyclopediaCalculation:{version:1,indexDigest:index.digest,
   sourceIdentity:calculationSourceIdentity(offer),values:applied,provenance,filledFields,matchMethod:specificationMatch?'specification_consensus':technicalMatch?'technical_identity':'exact_trim'}};
  next.encyclopediaCalculation={version:1,indexDigest:index.digest,sourceIdentity:calculationSourceIdentity(offer),
