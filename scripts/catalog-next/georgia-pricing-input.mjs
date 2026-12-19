@@ -1,3 +1,5 @@
+import {MYAUTO_ENUM_EVIDENCE} from './georgia-myauto-enums.mjs';
+
 export function clearDerivedPrices(input){return {...input,totalRub:null,previousTotalRub:null,priceDeltaRub:null,priceChangedAt:undefined,
  publicVisibleRub:undefined,publicSpecificationVerified:false,calculationSnapshot:undefined,sellerPriceRub:undefined,catalogPricingMode:'seller',
  calculationStatus:'needs_data',deliveryCity:undefined,savedCalculationPreview:undefined,deliveredCalculationPreview:undefined,japanDeliveredPreview:undefined};}
@@ -110,4 +112,29 @@ export function georgiaDisplayVolume(original,card){
   label=token;
  }
  return label;
+}
+
+// Preserve only a closed display label when pricing deliberately cleared fuel.
+// The normalized provider evidence, including MyAuto's versioned dictionary,
+// remains private. No fuel category, powertrain or conversion is inferred.
+export function georgiaDeclaredFuel(original,card){
+ if(original.market!=='georgia'||card?.fuel!=null||card?.operational?.fuelDefaultBlocked!==true||
+   ['market','id','sourceId','sourceOfferId','year','updatedAt'].some(k=>!known(original[k])||original[k]!==card[k]))return;
+ const fact=original.operational?.semanticEvidence?.fuel;
+ if(fact?.status!=='exact'||fact.value!==original.fuel||!Array.isArray(fact.rawValues)||
+   !fact.rawValues.length||fact.rawValues.length>4)return;
+ if(original.sourceId==='autopapa_georgia_open'&&fact.value==='petrol/gas'&&
+   fact.rawValues.every(token=>typeof token==='string'&&token.trim().toLowerCase()==='petrol/gas'))return 'petrol_gas';
+ if(original.sourceId!=='myauto_georgia_list'||fact.rawValues.length!==1)return;
+ const id=fact.value==='Gas/Petrol'?5:fact.value==='Hydrogen'?12:null;
+ if(id&&typeof fact.rawValues[0]==='string'&&fact.rawValues[0]==='fuel_type_id='+id+';appdata_sha256='+MYAUTO_ENUM_EVIDENCE.sha256)
+  return id===5?'petrol_gas':'hydrogen';
+}
+
+// Discard any cached display annotations before deriving this generation.
+export function georgiaSourceLabels(original,card){
+ const {sourceEngineLitres:_litres,sourceFuelDeclaration:_fuel,...clean}=card;
+ const sourceEngineLitres=georgiaDisplayVolume(original,clean);
+ const sourceFuelDeclaration=georgiaDeclaredFuel(original,clean);
+ return {...clean,...(sourceEngineLitres?{sourceEngineLitres}:{}),...(sourceFuelDeclaration?{sourceFuelDeclaration}:{})};
 }
