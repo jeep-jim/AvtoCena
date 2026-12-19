@@ -32,7 +32,7 @@ import { formatCatalogCount } from "@/lib/catalog/count-format";
 import {DealerLink as Link} from "@/components/dealers/DealerBrowsingContext";
 import type {DealerBrowsingContext} from "@/lib/dealers/browsing-context";
 import { redirect } from "next/navigation";
-import { readCatalogFacets, readCatalogNavigationFacets, searchOffers } from "@/lib/catalog/storage";
+import { publicOffer, readCatalogFacets, readCatalogNavigationFacets, searchOffers } from "@/lib/catalog/storage";
 import {CatalogSectionLoading} from "./CatalogLoading";
 import { readPublicCatalogOverview } from "@/lib/catalog/editorial-overview";
 import { PublicHeader } from "@/components/layout/PublicHeader";
@@ -151,7 +151,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   };
   const aggregateGeorgiaSection=async(market:{id:string;label:string})=>{
     const current=(await searchLocalGeorgia({...common,market:'georgia',page:1,pageSize:OVERVIEW_CARDS}))!;
-    return {...market,items:current.items,total:current.total,page:1,pageSize:OVERVIEW_CARDS};
+    return {...market,items:current.items.map(publicOffer),total:current.total,page:1,pageSize:OVERVIEW_CARDS};
   };
   const liveMarket=(id:string)=>id==='china'&&liveChina||id==='korea'&&liveKorea;
   if(!chinaCut&&(!dealer||dealer.markets.includes(first(params.market) as any))&&await usesAjesMarket(first(params.market),first(params.source)))

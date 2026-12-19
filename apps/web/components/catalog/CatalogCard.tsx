@@ -1,4 +1,5 @@
 "use client";
+import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
 import {useObserveJapanChassis} from './CatalogChassisContext';
 import {japanPowerEstimateLabel} from "@/lib/catalog/ajes-power-estimate";
 import {isAjesJapanOffer,japanSupplierPowerLabel,japanUnknownPower} from "@/lib/catalog/japan-source-power";
@@ -154,7 +155,10 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const tagClass = dense ? "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/[0.05] px-1.5 py-1 sm:gap-1.5 sm:px-2.5 sm:py-1.5" : "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.05] px-2.5 py-1.5";
   const priceLabel = o.year ? `${o.year} г.` : "Год уточняется";
   const previewEngineCc = o.engineCc || offer.japanDeliveredPreview?.engineCc;
-  const engineLabel = previewEngineCc ? `${previewEngineCc} см³` : isElectric ? "Электромотор" : o.fuelLabel;
+  const advertisedVolume=georgiaCut&&!previewEngineCc&&!isElectric?georgiaAdvertisedVolume(offer):undefined;
+  const advertisedFuel=georgiaCut&&!isElectric&&!normalizedOffer.fuel?georgiaAdvertisedFuel(offer):undefined;
+  const engineLabel = advertisedFuel ? [previewEngineCc ? `${previewEngineCc} см³` : advertisedVolume ? `≈ ${advertisedVolume}` : '',`${advertisedFuel} по объявлению`].filter(Boolean).join(' · ') : previewEngineCc ? `${previewEngineCc} см³` : isElectric ? "Электромотор" :
+    advertisedVolume ? ["≈ "+advertisedVolume,o.fuelLabel].filter(Boolean).join(" · ") : o.fuelLabel;
   const japanDriveLabel = normalizedOffer.market === "japan" && o.driveLabel && o.driveLabel !== "уточняется" ? o.driveLabel : null;
   const auctionPriceJpy=normalizedOffer.market==='japan'&&offer.japanCatalogPriceOrder==='auction'
     &&Number.isFinite(offer.japanAuctionPriceJpy)&&offer.japanAuctionPriceJpy>0?offer.japanAuctionPriceJpy:null;
@@ -174,7 +178,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     <article data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer) ? "true" : undefined} className="ac-catalog-card group relative min-w-0 overflow-visible rounded-[1.35rem] bg-white/[0.045]">
       <IntentPrefetchLink href={href} eager={eagerPrefetch} className="block overflow-hidden rounded-[1.35rem]">
         <div className={`relative overflow-hidden bg-white/[0.04] ${mediaHeight}`}>
-          {imageUrl ? <CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact={dense} /> : <div className="flex h-full items-center justify-center text-xs font-black text-white/35 sm:text-sm">Фото загружается</div>}
+          {imageUrl ? <CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact={dense} /> : <div className="flex h-full items-center justify-center text-xs font-black text-white/35 sm:text-sm">{normalizedOffer.market==='europe'?'Нет фото':'Фото загружается'}</div>}
           {retro&&<span className="absolute right-3 top-3 z-10 rounded-full bg-[#20242c] px-3 py-1 text-xs font-bold text-white" data-retro-badge>Ретро</span>}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/42 to-transparent sm:h-24" />
           <div className={`ac-on-image absolute font-black normal-case tracking-normal text-white/90 ${dense ? "left-2 top-2 text-[8px] sm:left-3 sm:top-3 sm:text-[10px]" : "left-3 top-3 text-[10px]"}`}><span className="md:hidden">{isGreenCornerOffer(offer) ? "Зелёный угол" : o.marketLabel}</span><span className="hidden items-center gap-2 md:inline-flex"><CatalogMarketFlag market={normalizedOffer.market} className="h-4 w-6" /><span>{isGreenCornerOffer(offer) ? "Зелёный угол" : o.marketLabel}</span></span></div>
