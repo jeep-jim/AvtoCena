@@ -2,13 +2,31 @@
 
 ## 19.12.2026 — передача работы по семи рынкам
 
-Рынки разделены по циклам обновления. У каждого проверять собственные источник, срок и результат приёмки. Общая публикация кода и конфликты ресурсов остаются отдельной проверкой. Не перекачивать соседние рынки при изменении одного. Сводка ниже привязана к замеру 13:43, сроки не гарантируют запуск.
+Рынки разделены по циклам обновления. У каждого проверять собственные источник, срок и результат приёмки. Общая публикация кода и конфликты ресурсов остаются отдельной проверкой. Не перекачивать соседние рынки при изменении одного. Сводка ниже привязана к замеру 15:07, сроки не гарантируют запуск.
 
 - Китай и Корея — принятые данные в пределах срока. ОАЭ, Европа и Зелёный угол — проверить расписания (schedule_missing). Япония — сохранить принятый точный счётчик, отдельно разобраться с fresh_readback_missing.
 - Европа — по сообщению владельца ограничение до 160 л.с. на стороне поставщика. Владелец запросил снятие. Дождаться следующей загрузки, проверить наличие машин с 2022 года мощнее 160 л.с. в исходных данных и выдаче без фильтра, отдельно проверить пользовательский фильтр до 160. Снятие ограничения пока не подтверждено.
 - Грузия — приоритет. [PR 1916](https://github.com/jeep-jim/AvtoCena/pull/1916) в main, установку проверять отдельно. [Цикл](https://github.com/jeep-jim/AvtoCena/actions/runs/50384321263) на момент проверки выполнял шаг 8. Не дублировать. В #43 после четырёх запросов осталась непроверенная смена обложки. Приоритет изменённых обложек уже есть в коде, но учитывает и объявления без сохранённой галереи. Проверять в первую очередь машины с подтверждённой галереей. Не подменять фото, не обходить отказ источника. После приёмки сверить дату, превью, все фото, пробег и пересчёт цены. MyAuto проверять отдельно от AutoPapa.
 
 [PR 1921](https://github.com/jeep-jim/AvtoCena/pull/1921) — порядок проверки обложек, версия 8115e9e8. Проверять SHA самого запуска. Цикл 50384321263 начался раньше. [База сравнения от 08.12](georgia.md) — 14 577 полных галерей на 14 600 машин. Сравнивать по сохранившимся идентификаторам, учитывать выбывшие и новые объявления. При повторном отказе после первой группы запросов проверить, сколько смен обложки осталось без проверки. Порядок запросов сам по себе доступ к источнику не гарантирует.
+
+## Контроль 19.12.2026, 15:07 Asia/Krasnoyarsk
+
+Предыдущий [отчёт 13:43:46](https://github.com/jeep-jim/AvtoCena/actions/runs/50455845566/artifacts/17297066178) прочитан из оригинального ZIP, digest совпал, возраст >75 минут. После проверки истории/active runs, exact main 0395da1971a4bd166ddd6dab0ca72bba50452ebe и tree, неизменности workflow/entry/reader/assessment/tests/marker guard/policy/Georgia plan создан [отдельный marker-only b10c1a1e](https://github.com/jeep-jim/AvtoCena/commit/b10c1a1e2c1e51d2fb42710cd2a2d60530466472); один parent, один файл, CAS force=false successful. [Новый native freshness 15:07:06](https://github.com/jeep-jim/AvtoCena/actions/runs/50463321871/artifacts/17299009926), ZIP SHA256 539f3fc48f8abbef6e69569d6016db6e4ce74e326478f28664c26dccc844e04a совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 mutations. Последний cron наблюдателя 13:11:51, push не доказывает восстановление cron. Шесть intents committed/resolved, Georgia held до 15:14:19, остальные released.
+
+| Рынок | Accepted source (местное время) | Due | Состояние |
+|---|---|---|---|
+| China | 19.12 00:40:44 | 19.12 21:00 | not_due |
+| Korea | 18.12 13:04:13 | 20.12 13:04:13 | not_due |
+| UAE | 17.12 15:57:56 | 19.12 15:57:56 | schedule_missing, not_due |
+| Europe | 18.12 22:16:16 | 20.12 22:16:16 | schedule_missing, not_due |
+| AutoPapa | 06.12 17:42:25, 14600 | 08.12 17:42:25 | overdue |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 18.12 16:39:16 | 21.12 16:39:16 | schedule_missing, not_due |
+
+Принятые generation IDs и статусы неизменны. Georgia [50384321263](https://github.com/jeep-jim/AvtoCena/actions/runs/50384321263) active, два pending, step 8, job155684091390 log 404 BlobNotFound; lastSourceProgress/timings не подтверждены. [Checkpoint 50456056987](https://github.com/jeep-jim/AvtoCena/actions/runs/50456056987/artifacts/17296837191) 19.12 13:03:54 / 14558 AutoPapa, metadataVerified=true, rawReplayVerified=false, publicationAuthority=false; не принят. Последний failure [50369168866](https://github.com/jeep-jim/AvtoCena/actions/runs/50369168866/artifacts/17297190464) unchanged. Japan [50454231849](https://github.com/jeep-jim/AvtoCena/actions/runs/50454231849/artifacts/17296117164) stopped_unconfirmed, fresh_readback_missing; sweep 4571 examined, 127 freshReadback, 11 unconfirmed, pending=29, completedAt=null, leaseHeld=false; LIST/COUNT not_observed. Повтор без диагностики не запускать. Главная HTML China272445, Korea122318, Green527; Japan загрузка, сообщение о временной недоступности; /cars и три Japan URL недоступны web-клиенту. Это не проверка точности COUNT.
+
+China [50447375860](https://github.com/jeep-jim/AvtoCena/actions/runs/50447375860/artifacts/17294993382) retention complete pending=0, not_due. Последний [release 50409835441](https://github.com/jeep-jim/AvtoCena/actions/runs/50409835441/artifacts/17280918611) failed, published=false, ingressSwitched=false; новые CI не установка, нового выпуска в доступной истории не обнаружено. Все восемь перечитанных ZIP digest совпали. REG [18.12 18:34:06](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/job/155106176409) лог перечитан: 138846433280/248735383552 bytes used (55.82%), free109872173056; +9454419968 к 50217590877; unknown code-update noMarker/sqlite 12654657536 bytes, matchesMountedPlan=false, rollbackSqliteBundleBytes=0. Не удалять. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/artifacts/17223126028) 437447642668 bytes 18.12 18:42:21, отдельный namespace. Новых полных замеров не найдено, <24h. Прямые workflow runs endpoints отклонены, использован общий список main/schedule/active. Код, guards, lease/intent/checkpoint, права, лимиты не менялись, market runs не дублировались, ручных удалений нет. Далее UAE due 15:57:56, Georgia terminal, Japan readback diagnosis, REG новый замер после 18:34.
 
 ## Контроль 19.12.2026, 14:05 Asia/Krasnoyarsk
 
