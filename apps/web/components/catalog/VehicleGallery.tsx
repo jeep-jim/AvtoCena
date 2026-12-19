@@ -138,7 +138,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
   }, [helpOpen]);
 
   if (!cleanImages.length) {
-    return <div className="flex h-[360px] min-w-0 max-w-full items-center justify-center overflow-hidden rounded-[2rem] bg-white/[0.045] text-sm font-black text-white/35 md:h-[520px]">Фото загружается</div>;
+    return <div className="flex h-[360px] min-w-0 max-w-full items-center justify-center overflow-hidden rounded-[2rem] bg-white/[0.045] text-sm font-black text-white/35 md:h-[520px]">{preserveAllImages?'Нет фото':'Фото загружается'}</div>;
   }
 
   function previous() {
