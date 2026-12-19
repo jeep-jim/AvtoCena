@@ -229,7 +229,8 @@ export function CatalogLoadMore({query, pendingDrive, driveTicket, initialPage, 
   },[key,page,more]);
   const [resumeIndex,setResumeIndex]=useState(0);
   const offset=resumeIndex<batches.length?resumeIndex:0;
-  const seeking=needsJapanFirstCards(continuousJapanGrid,initialPage+offset,knownTotal??(streamedCount?.summary?null:initialTotal),count,batches.slice(offset),batches);
+  const seeking=needsJapanFirstCards(continuousJapanGrid,initialPage+offset,knownTotal??(streamedCount?.summary?null:initialTotal),count,batches.slice(offset),batches,
+    query.budgetFrom!=null||query.budgetTo!=null||!!query.hasPrice);
   useEffect(()=>{
     if(!seeking||busy||error||refreshRequired)return;
     // Only fill the requested screen. Pause when the tab is hidden.

@@ -1,4 +1,5 @@
 "use client";
+import {europeCoverRetry} from '../../lib/catalog/europe-cover';
 
 import {useEffect, useRef, useState, type ImgHTMLAttributes, type KeyboardEvent, type MouseEvent} from "react";
 import {ajesImageUrl} from "@/lib/catalog/ajes-query";
@@ -19,8 +20,10 @@ function sameAjesPhoto(first: string, second: string) {
   return Boolean(original && original === ajesImageUrl(second, "original"));
 }
 
-export function RecoverablePhoto({src, decodedFallbackSrc, naturalHeight = false, compact = false,
+export function RecoverablePhoto({src:originalSrc, decodedFallbackSrc, naturalHeight = false, compact = false,
   onDecoded, onExhausted, alt = "", style, ...imageProps}: Props) {
+  const [smallerFor,setSmallerFor]=useState("");
+  const src=smallerFor===originalSrc?(europeCoverRetry(originalSrc)||originalSrc):originalSrc;
   const imageRef = useRef<HTMLImageElement>(null);
   const callbacks = useRef({onDecoded, onExhausted});
   callbacks.current = {onDecoded, onExhausted};
@@ -43,6 +46,7 @@ export function RecoverablePhoto({src, decodedFallbackSrc, naturalHeight = false
 
   function failedImage(image: HTMLImageElement) {
     if (image.getAttribute("src") !== src) return;
+    if(src===originalSrc&&europeCoverRetry(src)){setSmallerFor(src);return;}
     const retrying = retryProtectedPhotoImage(image);
     setFailure({src, retrying});
     if (!retrying) callbacks.current.onExhausted?.();
@@ -61,6 +65,7 @@ export function RecoverablePhoto({src, decodedFallbackSrc, naturalHeight = false
   function retry(event: MouseEvent<HTMLSpanElement> | KeyboardEvent<HTMLSpanElement>) {
     event.preventDefault();
     event.stopPropagation();
+    if(src!==originalSrc){setSmallerFor("");return;}
     const image = imageRef.current;
     if (image?.getAttribute("src") === src && retryPhotoManually(image)) setFailure({src, retrying: true});
   }

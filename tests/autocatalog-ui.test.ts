@@ -74,7 +74,7 @@ test("brand and model pages use Autocatalog copy, saved previews and no aggregat
 test("removed offers explain availability and offer catalog navigation", () => {
   const offerPage = source("apps/web/app/(public)/cars/offer/[id]/page.tsx");
   assert.match(offerPage, /if \(!storedOffer\) return <UnavailableOffer/);
-  assert.match(offerPage, /if \(!retro && !directScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(raw\)\) return <UnavailableOffer/);
+  assert.ok(offerPage.includes("if (!preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer"));
   assert.doesNotMatch(offerPage, /notFound\(\)/);
   assert.doesNotMatch(offerPage, /!offer \|\| !isCrediblePublicOffer\(offer\)/);
   assert.doesNotMatch(offerPage, /function MissingOffer/);

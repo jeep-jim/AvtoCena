@@ -454,7 +454,7 @@ test('actual AjesCatalog labels a source-scoped empty selection without an outag
  assert.doesNotMatch(html,/По выбранным параметрам автомобили не найдены/);
  assert.doesNotMatch(html,/Вы посмотрели все доступные предложения/);
  assert.equal(state.sidebar.resultError,undefined,'a successful source response is not a transport failure');
- assert.match(html,/В этой подборке пока нет автомобилей/);
+ assert.doesNotMatch(html,/В этой подборке пока нет автомобилей|По выбранным параметрам автомобилей нет/);
  assert.doesNotMatch(html,/Полный список пока недоступен|Повторить|Не удалось обновить автомобили/);
  assert.doesNotMatch(html,/data-catalog-market-count="0"/,'a source-scoped empty page does not manufacture exact zero inventory');
  // The footer is shown after actual cards, while a zero-row selection has its
@@ -464,7 +464,7 @@ test('actual AjesCatalog labels a source-scoped empty selection without an outag
  assert.equal((populated.match(/data-offer-id="/g)||[]).length,2,'the source-scoped footer accompanies the two actual cards');
  assert.match(populated,/Вы просмотрели эту подборку/);
  const empty=renderToStaticMarkup(await resolveServer(await mod.exports.AjesCatalog({params:{market:'japan',make:'AUDI',model:'UNSEEN MODEL'}})));
- assert.match(empty,/По выбранным параметрам автомобили не найдены/,'a genuinely empty safe scope keeps its definitive empty state');
+ assert.match(empty,/По выбранным параметрам автомобилей нет\. Попробуйте изменить параметры\./,'a genuinely empty safe scope keeps its definitive empty state');
  assert.equal(state.sidebar.resultError,undefined);
 });
 

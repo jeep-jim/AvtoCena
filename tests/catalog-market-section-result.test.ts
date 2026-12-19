@@ -22,7 +22,9 @@ test('framework redirects and not-found signals are not swallowed by section rec
 test('unavailable groups stay visible, aggregate counts stay incomplete and empty-state is suppressed',()=>{
  const source=fs.readFileSync('apps/web/components/catalog/CatalogContent.tsx','utf8');
  assert.match(source,/market.unavailable \|\| market.total > 0/);
- assert.match(source,/countIncomplete:localIncomplete/);
+ assert.ok(source.includes('const incomplete=localIncomplete || (showGreen && !green) || counts.some(c=>c.incomplete);'));
+ assert.match(source,/countIncomplete:incomplete/);
+ assert.ok(source.includes('countIncomplete=localIncomplete || railReads.size>0 || (showGreen && !green)'));
  assert.match(source,/!selectedMarket&&!localIncomplete/);
  assert.match(source,/market.unavailable\?undefined:market.total/);
  assert.match(source,/Не удалось загрузить автомобили этого направления/);

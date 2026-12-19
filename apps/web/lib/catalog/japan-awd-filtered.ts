@@ -60,6 +60,9 @@ export function createFilteredDriveObservation<T>(d:{
  source:(sql:string)=>number|undefined;now?:()=>number;renewal?:JapanAwdRenewal;persistence?:JapanAwdPersistence<T>;
 }){
  const now=d.now??Date.now,ready=new Map<string,Cached>(),blocked=new Map<string,number>();
+ // Keep a short bounded queue for foreground filters only. Counting clients
+ // still read cached observations only. Neither timers nor retries start IO.
+ const waiting=new Map<string,{id:string;promise:Promise<void>}>();
  const pending=new Map<string,Promise<void>>(),latest=new Map<string,string>();
  const restoring=new Map<string,{id:string;promise:Promise<void>}>();
  function get(input:Params,epoch:string,resolved?:AjesQuery):AjesDriveSummary|null{
@@ -122,13 +125,34 @@ export function createFilteredDriveObservation<T>(d:{
    const id=digest([epoch,s.key,bound.source]);
    // A new alias set supersedes even an older in-flight lookup. A late
    // completion must not overwrite the binding read by count-only clients.
+   if(waiting.get(s.key)?.id!==id)waiting.delete(s.key);
    if(latest.get(s.key)!==id)latest.delete(s.key);
    if(ready.has(s.key)&&ready.get(s.key)?.source!==bound.source){ready.delete(s.key);d.renewal?.cancel('filtered:'+s.key,epoch);}
    if(pending.has(id)){latest.set(s.key,id);return pending.get(id);}
    const current=get(input,epoch,resolved),requested=now();
    if(current)remember(input,epoch,snapshot,ip,resolved,s.key,current.observedAt);
    if(current&&requested-Date.parse(current.observedAt)<AWD_SOURCE_WINDOW/2
-    ||pending.size>=2||requested<(blocked.get(s.key)??0))return;
+    ||requested<(blocked.get(s.key)??0))return;
+   const queued=waiting.get(s.key);
+   if(queued)return queued.promise;
+   if(pending.size>=2){
+    if(automatic||current||waiting.size>=4)return;
+    const drain=async()=>{
+     while(pending.size>=2){
+      await Promise.race(pending.values());
+      if(waiting.get(s.key)?.promise!==promise)return;
+      if(now()-requested>10_000||d.renewal&&!d.renewal.current(epoch)){
+       waiting.delete(s.key);return;
+      }
+     }
+     waiting.delete(s.key);
+     // Revalidate the query, source cooldown and epoch after the slot opens.
+     await schedule(input,epoch,snapshot,ip,resolved,false);
+    };
+    const promise:Promise<void>=drain();
+    waiting.set(s.key,{id,promise});
+    return promise;
+   }
    latest.set(s.key,id);
    let success=false,refused=false;
    const task=Promise.resolve().then(()=>d.observe(epoch,snapshot,ip,bound.query,s.base,automatic)).then(async result=>{

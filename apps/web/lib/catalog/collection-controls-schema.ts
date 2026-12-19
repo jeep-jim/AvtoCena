@@ -46,7 +46,7 @@ export function collectionMarketEnabled(controls:CollectionControls,market:strin
   return COLLECTION_SOURCES.some(s=>s.market===market && collectionEnabled(controls,s.id));
 }
 
-export const COLLECTION_WORKFLOWS:Record<string,string>={china:'catalog-next-china-daily.yml',korea:'catalog-refresh-korea.yml',uae:'catalog-refresh-uae.yml',europe:'catalog-next-europe-cycle.yml',georgia:'catalog-refresh-georgia.yml',japan:'catalog-refresh-green.yml'};
+export const COLLECTION_WORKFLOWS:Record<string,string>={china:'catalog-next-china-daily.yml',korea:'catalog-next-korea-cycle.yml',uae:'catalog-next-uae-cycle.yml',europe:'catalog-next-europe-cycle.yml',georgia:'catalog-next-georgia-cycle.yml',japan:'japan-cached-detail-refresh.yml'};
 
 export function collectionWorkflowEnabled(controls:CollectionControls,market:string){
   return market==='green'?collectionEnabled(controls,'akebono_green'):market==='japan'?false:COLLECTION_SOURCES.some(s=>s.market===market&&collectionEnabled(controls,s.id));
