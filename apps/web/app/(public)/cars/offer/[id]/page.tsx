@@ -1,3 +1,4 @@
+import {georgiaAdvertisedVolume} from '@/lib/catalog/georgia-advertised-volume';
 import {getPreparedManagementCalculation} from '@/lib/catalog/prepared-management-calculation';
 import {readPreparedEditorialIndex,matchingDetailEditorial,editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import {preparedEuropeDetailPresentation} from '@/lib/catalog/prepared-europe-detail-city';
@@ -348,6 +349,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
     ? { label: "30-минутная мощность", value: powerDisplay.thirtyMinuteLabel, icon: "thirtyMinute" as const, info: thirtyMinuteInfo }
     : null;
 
+  const advertisedVolume=preparedGeorgia&&!isElectric&&!o.engineCc?georgiaAdvertisedVolume(storedOffer):undefined;
   const specs = (isElectric ? [
     { label: "Год", value: `${o.year} г.`, icon: "year" as const },
     mileageTile,
@@ -361,6 +363,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
     { label: "Год", value: `${o.year} г.`, icon: "year" as const },
     mileageTile,
     o.engineCc ? { label: "Двигатель", value: `${money(o.engineCc)} см³`, icon: "engine" as const } : null,
+    advertisedVolume ? { label: "Заявленный объём", value: advertisedVolume, icon: "engine" as const } : null,
     fuelValue ? { label: "Топливо", value: fuelValue, icon: "fuel" as const } : null,
     peakPowerTile,
     powerTile,
