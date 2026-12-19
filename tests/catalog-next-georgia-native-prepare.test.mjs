@@ -29,7 +29,7 @@ test('every source mode pins the actual saved-field extractor bytes alongside al
   'georgia-source-immutable-write.mjs','georgia-autopapa-provider-source.mjs','georgia-myauto-json.mjs',
   'georgia-myauto-enums.mjs','georgia-myauto-saved-source.mjs'].map(file=>'scripts/catalog-next/'+file);
  const preserving=['georgia-provider-preserving-source.mjs','georgia-provider-preserving-schema.mjs',
-  'georgia-retained-provider.mjs'].map(file=>'scripts/catalog-next/'+file);
+  'georgia-detail-specs.mjs','georgia-retained-gallery.mjs','georgia-retained-provider.mjs'].map(file=>'scripts/catalog-next/'+file);
  const helper='scripts/catalog-next/georgia-saved-field-values.mjs';
  const helperBytes=await fs.readFile(path.join(root,helper));
  for(const [mode,expected]of [['provider',common],['complete',[...common,...complete]],

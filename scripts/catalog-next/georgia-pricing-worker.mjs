@@ -1,4 +1,4 @@
-import {clearDerivedPrices,georgiaManagementInput} from './georgia-pricing-input.mjs';
+import {clearDerivedPrices,georgiaManagementInput,georgiaScenarioAllowed} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -118,9 +118,10 @@ async function openWorker(input,{persistent=false}={}){
   need(fresh.every(row=>!positive(row.sourcePrice)||rateSupported(row)),'offer_currency_scope');
   // The accepted verified-specification route prepares source-complete rows;
   // incomplete rows remain seller offers for the same saved/customer previews.
-  const prepared=[];
+  const prepared=[],evidenceById=new Map();
   for(const row of fresh){
    const enriched=encyclopedia.applyEncyclopediaCalculation(row);
+   evidenceById.set(row.id,enriched);
    if(rateSupported(enriched)&&positive(enriched.sourcePrice)&&specifications.specificationEvidenceComplete(enriched))
     prepared.push(await customs.calculateOfferWithVerifiedSpecifications({...enriched,catalogPricingMode:undefined,
      modificationSelection:undefined,recoveryQualification:undefined}));
@@ -135,15 +136,17 @@ async function openWorker(input,{persistent=false}={}){
    need(readable.has(dependency.file),'linked_input_missing');
   for(let index=0;index<identified.length;index++){
    const original=input.offers[index];let offer=identified[index],selected=null,selectedParameters=null,selectedOffer=offer,selectedPath=null,missing=[];
+   const evidence=evidenceById.get(original.id);
    if(visiblePrice.calculatedCatalogPrice(offer)>0){selected=calculationFromFull(offer);selectedPath='active_business';}
    if(Object.hasOwn(previewIndex.entries,offer.id)&&positive(offer.sourcePrice)&&rateSupported(offer)){
     const record=await savedRuntime.getSavedOfferCalculation(offer,undefined,managementIndex),entry=record&&savedPreviews.savedPreviewEntry(record,offer);
-    if(entry){offer={...offer,savedCalculationPreview:entry.preview};selected=record.calculation;
+    if(entry&&georgiaScenarioAllowed(evidence,offer,entry.preview.parameters,entry.preview.currencyRate)){offer={...offer,savedCalculationPreview:entry.preview};selected=record.calculation;
      selectedParameters=customerParameters.validateCustomerParameters(record.draft);selectedPath='saved_scenario';assertCalculation(selected);}
    }
    if(!selected&&offer.catalogPricingMode==='seller'){
     let parameters;try{parameters=customerParameters.validateCustomerParameters(precedent.offerPrecedentParameterDraft(offer));}
     catch{missing=['validated_seller_preview_parameters'];}
+    if(parameters&&!georgiaScenarioAllowed(evidence,offer,parameters)){parameters=null;missing=['seller_scenario_evidence'];}
     if(parameters){const quote=await calculate(offer,parameters);if(quote.ok){selected=quote.calculation;selectedParameters=parameters;selectedPath='seller_preview';
       offer={...offer,deliveredCalculationPreview:{totalRub:selected.totalRub,currencyRate:selected.currencyRate,
        deliveryPricingBasis:selected.deliveryPricingBasis,power30Precedent:selected.power30Precedent}};
@@ -155,6 +158,7 @@ async function openWorker(input,{persistent=false}={}){
     let parameters;try{parameters={...customerParameters.validateCustomerParameters(precedent.offerPrecedentParameterDraft(detail)),
      ...Object.fromEntries(Object.entries(detail.operational?.managementKnowledge?.parameters||{}).filter(([key])=>['drive','bodyType','transmission'].includes(key)))};}
     catch{missing=['validated_management_parameters'];}
+    if(parameters&&!georgiaScenarioAllowed(evidence,detail,parameters)){parameters=null;missing=['management_scenario_evidence'];}
     const quote=parameters?await calculate(detail,parameters):null;
     if(quote?.ok){selected=quote.calculation;selectedParameters=parameters;selectedOffer=detail;selectedPath='management_scenario';
      offer={...offer,savedCalculationPreview:{version:'management:'+learned.revision,managementLearned:true,totalRub:selected.totalRub,parameters,
