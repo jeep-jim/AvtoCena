@@ -1,0 +1,115 @@
+name: Verify d6a64a41 catalog image and release evidence
+on:
+  push:
+    branches: ['audit/catalog-roundtrip-d6a64a41']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: d6a64a4166812becb5c979a062b5aa39feb78329
+          fetch-depth: 64
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Install the exact runtime dependencies
+        working-directory: runtime
+        run: npm ci --no-audit --no-fund
+      - name: Verify exact lineage, reviewed bytes and release binding
+        run: |
+          set -euo pipefail
+          mkdir proof
+          node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
+          import * as n from './controller/scripts/catalog-next/catalog-recovery-scope.mjs'
+          import assert from 'node:assert/strict'
+          import crypto from 'node:crypto'
+          import fs from 'node:fs'
+          import {execFileSync} from 'node:child_process'
+          const read=p=>JSON.parse(fs.readFileSync(p))
+          const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
+          const git=args=>execFileSync('git',args,{cwd:'runtime',maxBuffer:128*1024*1024})
+          const out=args=>git(args).toString().trim()
+          assert.equal(out(['rev-parse','HEAD']),'d6a64a4166812becb5c979a062b5aa39feb78329')
+          assert.equal(out(['rev-parse','HEAD^{tree}']),'20ff11afec90cda7739f4f3797459afece71c0a8')
+          assert.equal(out(['rev-parse','HEAD^']),'9c045ef7a64c26c87da07f2534c66087c259b57d')
+          assert.equal(plan.runtimeSha,out(['rev-parse','HEAD']))
+          assert.equal(plan.runtimeTree,out(['rev-parse','HEAD^{tree}']))
+          assert.equal(plan.retainedRuntime,out(['rev-parse','HEAD^']))
+          const paths=out(['diff','--no-renames','--name-only','HEAD^','HEAD']).split('\n').sort()
+          assert.deepEqual(paths,[...plan.runtimeFiles].sort())
+          const diff=git(['diff','--binary','--full-index','--no-ext-diff','--no-renames','HEAD^','HEAD'])
+          assert.equal(crypto.createHash('sha256').update(diff).digest('hex'),plan.runtimeDiffSha256)
+          assert(n.japanNationalBindingReady())
+          assert(n.japanNationalReleaseBindingReady())
+          assert(n.isJapanNationalProfile(plan))
+          assert.deepEqual(paths,n.JAPAN_NATIONAL_REVIEWED_FILES.map(row=>row.path).sort())
+          const source=await n.verifyJapanNationalReviewedSource({git,plan})
+          assert(n.japanNationalSourceProofPassed(source,plan))
+          await n.verifyJapanNationalProtectedPricingBytes({git,plan})
+          await n.verifyJapanNationalPreservedData({git,plan})
+          fs.writeFileSync('proof/manifest.json',JSON.stringify(n.JAPAN_NATIONAL_REVIEWED_FILES))
+          fs.writeFileSync('proof/source.json',JSON.stringify(source))
+          NODE
+      - name: Run independent evidence and regression fixtures
+        run: |
+          set -euo pipefail
+          node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha d6a64a4166812becb5c979a062b5aa39feb78329 --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+          cd runtime
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/encyclopedia-*.test.ts tests/japan-projection-ready.test.ts tests/georgia-advertised-volume.test.ts tests/georgia-model-title.test.ts tests/japan-count-list-recovery.test.ts tests/japan-filtered-observation-publication.test.ts tests/japan-drive-visible-pricing.test.ts tests/japan-truck-tail.test.ts tests/mercedes-g-discovery.test.ts
+      - name: Exercise desktop and mobile browser fixtures
+        run: |
+          set -euo pipefail
+          ln -s "$PWD/runtime/node_modules" controller/node_modules
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          npm install --prefix "$RUNNER_TEMP/tracing" --no-package-lock --ignore-scripts @opentelemetry/api@1.9.1
+          mkdir -p runtime/node_modules/@opentelemetry
+          ln -s "$RUNNER_TEMP/tracing/node_modules/@opentelemetry/api" runtime/node_modules/@opentelemetry/api
+          chrome="$(realpath "$(command -v google-chrome)")"
+          export CHROME_BIN="$chrome"
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/photo-browser/node_modules/playwright/index.mjs"
+          cd runtime
+          for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count catalog-sidebar-check; do
+            node --import tsx "tests/browser/$test.mjs"
+          done
+          node --import tsx ../controller/tests/browser/ajes-first-results.mjs
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
+      - name: Verify the proven production image store roundtrip
+        id: photo_docker
+        uses: docker/setup-docker-action@7ec28a010822b4626af4874f9448a4b05ac6f3e5
+        with:
+          version: v29.1.3
+          runtime-basedir: ${{ runner.temp }}/photo-docker
+          daemon-config: |
+            {"features":{"containerd-snapshotter":true}}
+      - name: Build and reload the exact release image
+        env:
+          CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
+        run: |
+          node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
+          import {buildChinaReleaseImage,executeImageCommand} from './controller/scripts/catalog-next/build-release-image.mjs'
+          import fs from 'node:fs'
+          const read=p=>JSON.parse(fs.readFileSync(p))
+          const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
+          const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
+          const receipt=await buildChinaReleaseImage({runtimeRoot:fs.realpathSync('runtime'),plan,pricingPlan,
+            runnerTemp:process.env.RUNNER_TEMP,dockerHost:process.env.CHINA_BUILD_DOCKER_HOST,
+            execute:async(cmd,args,opts)=>await executeImageCommand(cmd,args,opts),
+            onProgress:row=>console.log(row.phase)})
+          fs.writeFileSync('proof/roundtrip.json',JSON.stringify(receipt))
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-image-d6a64a41
+          path: proof/
+          if-no-files-found: error
