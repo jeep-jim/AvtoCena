@@ -168,3 +168,65 @@ test('a supplier power correction also invalidates a quote when the index only c
   [150,110,1968,null,undefined]);
  assert.equal(result.encyclopediaCalculation,undefined);
 });
+
+for(const [market,sourceId] of inputs)test(sourceId+' never substitutes another engine when a direct fact is lost or disputed',()=>{
+ for(const [field,value] of [['drive','awd'],['engineCc',2448],['powerHp',156],['powerKw',110]] as const){
+  for(const status of ['conflict','exact','verified']){
+   const proof={source:sourceId,status,value:status==='conflict'?null:value,rawValues:[String(value)]};
+   const row:any={...original,market,sourceId,[field]:undefined,operational:{semanticEvidence:{[field]:proof}}};
+   const before=structuredClone(row);
+   const result=applyEncyclopediaCalculation(row,index([variant]));
+   assert.deepEqual(row,before);
+   assert.deepEqual(result,before,field+' '+status);
+  }
+ }
+});
+
+test('new conflicting evidence retires derived specifications and price even without an index change',()=>{
+ const i=index([variant]),prior:any=applyEncyclopediaCalculation(original,i);
+ assert.equal(prior.powerHp,204);
+ const conflict={source:original.sourceId,status:'conflict',value:null,rawValues:['204','156']};
+ const row={...prior,totalRub:900000,calculationSnapshot:{totalRub:900000},deliveredCalculationPreview:{totalRub:900000},
+  operational:{...prior.operational,semanticEvidence:{...prior.operational.semanticEvidence,powerHp:conflict}}};
+ const result:any=applyEncyclopediaCalculation(row,i);
+ assert.deepEqual([result.engineCc,result.powerHp,result.powerKw,result.totalRub,result.calculationSnapshot,result.deliveredCalculationPreview],
+   [undefined,undefined,undefined,null,undefined,undefined]);
+ assert.deepEqual(result.operational.semanticEvidence.powerHp,conflict);
+ assert.deepEqual([result.drive,result.sourcePrice,result.sourceCurrency,result.mileageKm],['fwd',16500,'USD',20800]);
+});
+
+test('same annual label and engine figures on two distinct variants cannot identify a modification',()=>{
+ const twin={...variant,id:'other',drive:'awd'};
+ for(const [market,sourceId] of inputs){
+  const missingDrive={...original,market,sourceId,drive:undefined};
+  for(const choices of [[variant,twin],[twin,variant],[variant,{...variant,id:'other'}]]){
+   const row:any=applyEncyclopediaCalculation(missingDrive,index(choices));
+   assert.deepEqual([row.drive,row.engineCc,row.powerHp,row.powerKw,row.sourcePrice,row.sourceCurrency,row.mileageKm],
+    [undefined,undefined,undefined,undefined,16500,'USD',20800],sourceId);
+  }
+  const established:any=applyEncyclopediaCalculation({...original,market,sourceId},index([variant,twin]));
+  assert.deepEqual([established.drive,established.engineCc,established.powerHp,established.powerKw],['fwd',1968,204,150]);
+ }
+});
+
+test('only a fully attributed reference copy can accompany the original modification',()=>{
+ const makePair=()=>{
+  const i=index([variant,{...variant,id:'copy'}]);
+  const [donor,row]=i.models[modelKey('Audi','A6')];
+  for(const source of Object.values(row.sources))Object.assign(source!,{modelId:donor.modelId,variantId:donor.variantId,
+   revision:donor.revision,reusedFromIndex:'a'.repeat(64)});
+  return {i,row};
+ };
+ for(const reverse of [true,false]){
+  for(const patch of [null,{variantId:'other'},{revision:'old'},{reusedFromIndex:''},{modelId:'other'}]){
+   const {i,row}=makePair();
+   if(patch)Object.assign(row.sources.powerHp!,patch);
+   if(reverse)i.models[modelKey('Audi','A6')].reverse();
+   i.digest=checksum(i.models);
+   const result:any=applyEncyclopediaCalculation(original,i);
+   assert.equal(result.engineCc,patch?undefined:1968);
+   assert.equal(result.powerHp,patch?undefined:204);
+   assert.equal(result.sourcePrice,16500);
+  }
+ }
+});

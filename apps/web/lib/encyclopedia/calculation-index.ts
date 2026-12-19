@@ -4,7 +4,7 @@ import {georgiaPreparedOfferGuard} from '../catalog/georgia-prepared-guard';
 import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
 import {isOwnerConfirmedEvidence} from './owner-evidence.mjs';
-import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity} from './calculation-evidence';
+import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity,conflictingVehicleEvidence} from './calculation-evidence';
 export {hasEncyclopediaCalculationEvidence} from './calculation-evidence';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,8 @@ import {retainedReferenceSources} from './reference-evidence';
 export const CALCULATION_INDEX_PATH='knowledge/encyclopedia/calculation-v1.json';
 export const factFields=['fuel','powertrainKind','engineCc','powerHp','powerKw','icePowerKw','power30MinKw','transmission','drive','bodyType','engineCode','grossVehicleWeightKg'] as const;
 type Field=typeof factFields[number];
-type Source={kind:'manufacturer'|'official_registry'|'manual'|'owner_reference';url?:string;batchId?:string;markets?:string[]};
+type Source={kind:'manufacturer'|'official_registry'|'manual'|'owner_reference';url?:string;batchId?:string;markets?:string[];
+ reusedFromIndex?:string;modelId?:string;variantId?:string;revision?:string};
 const evidenceMarkets=new Set(['japan','china','korea','uae','europe','georgia']);
 export type CalculationFact={make?:string;model?:string;chassisDriveComplete?:boolean;modelId:string;variantId:string;revision:string;year:number;trims:string[];constraints:Record<string,any>;values:Partial<Record<Field,any>>;sources:Partial<Record<Field,Source>>};
 export type CalculationIndex={version:1;digest:string;manifestDigest:string;createdAt:string;models:Record<string,CalculationFact[]>};
@@ -179,6 +180,29 @@ function compatibleEngineFacts(row:Record<string,any>,v:CalculationFact){
  return hp.every(h=>kw.every(k=>Math.abs(Number(h)*0.73549875-Number(k))<=0.5));
 }
 
+// A recipient rebuilt by planReferenceReuse can appear alongside its donor.
+// Collapse only fully attributed copies of a single, still present original.
+function singleModification(rows:CalculationFact[]){
+ if(rows.length===1)return Boolean(rows[0].modelId&&rows[0].variantId);
+ const originals=rows.filter(row=>!Object.values(row.sources).some(source=>source?.reusedFromIndex));
+ if(originals.length!==1)return false;
+ const [original]=originals;
+ if(!original.modelId||!original.variantId||!original.revision)return false;
+ return rows.every(row=>row===original||(
+  row.modelId===original.modelId&&row.revision===original.revision&&row.year===original.year
+  &&row.trims.some(trim=>original.trims.includes(trim))
+  &&Object.keys(row.constraints).length===Object.keys(original.constraints).length
+  &&Object.entries(row.constraints).every(([field,value])=>value===original.constraints[field])
+  &&factFields.every(field=>{
+   if(row.values[field]!==original.values[field])return false;
+   if(!exists(row.values[field]))return true;
+   const source=row.sources[field];
+   return !!source&&/^[a-f0-9]{64}$/.test(source.reusedFromIndex??'')&&source.modelId===original.modelId
+    &&source.variantId===original.variantId&&source.revision===original.revision;
+  })
+ ));
+}
+
 /** Exact modification/year, hard constraints, and per-field unanimity. No score winner. */
 function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:T,index=readCalculationIndex(),options:{technicalIdentity?:boolean;specificationIdentity?:boolean;ordinarySpecificationIdentity?:boolean}={technicalIdentity:true,specificationIdentity:true}):T{
  if(!index||!offer.make||!offer.model||!Number.isInteger(offer.year)||(!offer.trim&&!options.technicalIdentity&&!options.specificationIdentity))return offer;
@@ -219,7 +243,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(refinement?.indexDigest===previous.indexDigest&&refinement.sourceIdentity===calculationSourceIdentity(offer)&&refinement.originalFuelEvidence&&!fresh.operational.semanticEvidence.fuel)fresh.operational.semanticEvidence.fuel=refinement.originalFuelEvidence;
   delete fresh.operational.encyclopediaCalculation;delete fresh.encyclopediaCalculation;
   const priceInputs=['engineCc','powerHp','powerKw','icePowerKw','power30MinKw','fuel','powertrainKind','grossVehicleWeightKg'];
-  if(previous.filledFields?.some((f:string)=>priceInputs.includes(f))||
+  if(conflictingVehicleEvidence(offer)||previous.filledFields?.some((f:string)=>priceInputs.includes(f))||
     !intact&&priceInputs.some(f=>Object.hasOwn(previous.values,f)&&previous.values[f]!==offer[f])){
    fresh.totalRub=null;fresh.publicVisibleRub=undefined;fresh.publicSpecificationVerified=false;
    fresh.calculationSnapshot=undefined;fresh.catalogPricingMode='seller';
@@ -230,6 +254,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(fresh.powerDataSource===`permanent_encyclopedia:${previous.indexDigest}`){delete fresh.powerDataSource;delete fresh.powerDataConfidence;}
   offer=fresh;
  }
+ if(conflictingVehicleEvidence(offer))return offer;
  const refinementBase=offer;if(options.specificationIdentity)offer=refineUnattestedHybridKind(offer,index);const kindRefined=offer!==refinementBase;
  const trim=token(offer.trim);
  const identity={...offer,chassisCode:offer.chassisCode||offer.operational?.chassisCode};
@@ -297,7 +322,9 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
    candidates=pool;specificationMatch=true;ordinarySpecificationMatch=true;
   }
  }
- if(!candidates.length)return refinementBase;
+ // Matching trim and even identical output values do not select one
+ // modification. Check identity before supplementing any individual field.
+ if(!singleModification(candidates))return refinementBase;
  const next:any={...offer},applied:any={},provenance:any={},filledFields:string[]=[],semantic={...offer.operational?.semanticEvidence};
  for(const field of factFields){
   if(field==='drive'){
