@@ -1,5 +1,7 @@
-import {readFileSync} from 'node:fs';
+import {captureInputs,offlineInputs,compareDatabase} from './georgia-pricing-comparison.mjs';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {gunzipSync} from 'node:zlib';
@@ -11,7 +13,8 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserSourceRoot} from './parser-source-storage.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
-const revision='b2d14f4006b9b585c61e9d14472e7b4a98b1d6c1',tree='a68ace271124824b8f303f83bf0fe43fc411b36d';
+const revision='660511c53e2a852145ff22c4c411dbf371c441bf',tree='bf71606d70e096baf13fad64dcd85fc5a45e5d2f';
+const baseline=path.join(root,'pricing-baseline'),baselineTree='0811b7bc644e2696292568f88a362b966608c7fc';
 const pin={
   "version": 1,
   "kind": "georgia-cycle-saved-source-plan-v1",
@@ -72,12 +75,16 @@ function verify(){
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-43-siblings-b2d14f40'});
- const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
-  {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
- need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
- git(['diff','--quiet','--no-ext-diff','--no-textconv','HEAD','--']);
+  operation:'inspect-georgia-43-paired-660511c5'});
+ verifyCheckout(candidate,revision,tree);
+ verifyCheckout(baseline,ref.identity.revision,baselineTree);
  return invocation;
+}
+function verifyCheckout(dir,sha,expected){
+ const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',dir,...args],
+  {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ need(git(['rev-parse','HEAD'])===sha&&git(['rev-parse','HEAD^{tree}'])===expected,'candidate');
+ git(['diff','--quiet','--no-ext-diff','--no-textconv','HEAD','--']);
 }
 export function galleryKey(key,files){
  return key===gen+'complete.json'||files.some(name=>key.startsWith(gen+'files/'+name+'/')
@@ -227,7 +234,7 @@ export function evidenceCoverage(row,full,preview,models){
   missingCc:full.engineCc==null,missingPower:full.powerHp==null&&full.powerKw==null,
   missingBoth:full.engineCc==null&&full.powerHp==null&&full.powerKw==null};
 }
-export function audit(prepared,models){
+export function audit(prepared,models,compare){
  const coverage={};
  const db=new DatabaseSync(prepared.generation.paths.details,{readOnly:true,allowExtension:false});
  try{
@@ -273,6 +280,7 @@ export function audit(prepared,models){
     Object.hasOwn(ledger.values,'Новокузнецк')&&(stored?ledger.values['Новокузнецк']>0:ledger.values['Новокузнецк']===null),'quote');
    need(full.sourceFuelDeclaration===undefined||route==='none','declared_fuel_quote');
    paths[route]++;
+   compare?.(original,route,ledger,review);
    const inventory=evidenceCoverage(original,full,preview,models);
    for(const [key,present] of Object.entries(inventory))coverage[key]=(coverage[key]??0)+Number(present);
    if(original.sourceId!=='autopapa_georgia_open'||!['900410','951653','913483'].includes(original.sourceOfferId))continue;
@@ -293,6 +301,45 @@ export async function readPinnedPredecessor(storage){
  need(row.found&&model.digest(row.value.current)===model.digest(pin.previous),'predecessor');
  return row.sha256;
 }
+const runtimeKey=({key,method,maxBytes})=>['runtime',key,method,maxBytes];
+const fxUrl='https://www.cbr.ru/scripts/XML_daily.asp';
+function validFx(url,options){
+ return url===fxUrl&&options.method==='GET'&&options.redirect==='error'&&options.credentials==='omit';
+}
+// Runs in a distinct process, with no inherited Actions or storage credentials.
+// All data is read locally. A missing dependency stops the comparison.
+async function control(){
+ const {dir,entries,runnerTemp,started,pricingAsOf,generationId}=JSON.parse(readFileSync(0,'utf8'));
+ need(process.cwd()===baseline&&path.dirname(dir)===runnerTemp&&path.basename(dir).startsWith('georgia-compare-'),'offline');
+ verifyCheckout(baseline,ref.identity.revision,baselineTree);
+ const check=()=>{need(freshSource(Date.now())&&Date.now()-started<105*60000,'expired');return true;};
+ check();
+ const read=offlineInputs(dir,entries);
+ const reader=root=>({root,assertPrivateBucket:async()=>read(['privacy']),read:async key=>{
+  need(allowedKey(key)&&key.startsWith(root),'offline_key');return read(['source',key]);
+ }});
+ const load=name=>import(pathToFileURL(path.join(baseline,'scripts/catalog-next',name+'.mjs')).href);
+ const native=await load('georgia-native-prepare'),{prepareGeorgiaSavedGeneration}=await load('georgia-prepare');
+ const plan=await native.readGeorgiaPreparationPlan(baseline);
+ need(hash(readFileSync(path.join(baseline,'.github/operations/catalog-next/georgia-preparation-plan.json')))===
+  hash(readFileSync(path.join(candidate,'.github/operations/catalog-next/georgia-preparation-plan.json'))),'runtime_plan');
+ let fx=0;
+ const prepared=await prepareGeorgiaSavedGeneration({sourceIdentity:ref.identity,sourceStorage:reader(source),
+  sourceCollectionSha:ref.collectionSha256,sourceMode:'preserving',openProviderStorage:async p=>{
+   need(model.digest(p)===model.digest(provider),'offline_provider');return reader(provider.sourceRoot);},
+  runtimeRoot:native.georgiaPricingRuntimeDirectory(runnerTemp),runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
+  encyclopedia:plan.encyclopedia,outputDirectory:path.join(dir,'control'),generationId,
+  assertAuthority:check,readObject:async input=>read(runtimeKey(input)),now:()=>pricingAsOf,
+  requestFx:async(url,options)=>{
+   need(validFx(url,options)&&++fx===1,'offline_fx');
+   const {body,contentType}=read(['fx']);
+   return new Response(body,{status:200,headers:contentType?{'content-type':contentType}:{}});
+  }});
+ check();
+ need(prepared.sourceRequests===0&&prepared.storageWrites===0&&prepared.published===false&&fx===1&&
+  prepared.generation.reconciliation.pricingAsOf===pricingAsOf&&prepared.generation.reconciliation.excludedRows===0&&
+  hash(JSON.stringify(prepared.source))===pin.sourceDescriptorSha256&&prepared.generation.manifest.activationAuthorized===false,'offline_result');
+}
 async function run(mode,report){
  const invocation=verify();report.invocation=invocation;
  const load=name=>import(pathToFileURL(path.join(candidate,'scripts/catalog-next',name+'.mjs')).href);
@@ -312,10 +359,13 @@ async function run(mode,report){
  const storage=createParserMarketRegStorage({market:'georgia',fetcher});
  const current=()=>readPinnedPredecessor(storage);
  report.phase='accepted';const accepted=await current();
- const assertPrivateBucket=()=>storage.assertPrivateBucket();
+ const dir=mkdtempSync(path.join(runnerTemp,'georgia-compare-'));
+ try{
+ const inputs=captureInputs(dir),live=createGeorgiaRuntimeReader({fetcher});
+ const assertPrivateBucket=async()=>inputs.save(['privacy'],await storage.assertPrivateBucket());
  const reader=root=>({root,assertPrivateBucket,async read(key){
   need(allowedKey(key)&&key.startsWith(root),'source_scope');
-  const row=await storage.read(key);need(row.found,'source_missing');return row.data;
+  const row=await storage.read(key);need(row.found,'source_missing');return inputs.save(['source',key],row.data);
  }});
  const read=files=>(key,...args)=>{need(galleryKey(key,files),'gallery_scope');return storage.read(key,...args);};
  const previous={reference:pin.previous,storage:{market:'georgia',assertPrivateBucket,
@@ -329,9 +379,14 @@ async function run(mode,report){
   runtimeRoot:native.georgiaPricingRuntimeDirectory(runnerTemp),runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   encyclopedia:plan.encyclopedia,outputDirectory:path.join(runnerTemp,'georgia-dry-'+owner.runId),
   generationId:'gen_georgia_'+owner.runId+'_1',acceptedDetails:{previous,owner},
-  assertAuthority:check,readObject:createGeorgiaRuntimeReader({fetcher}),
-  requestFx:(url,options)=>{check();need(url==='https://www.cbr.ru/scripts/XML_daily.asp'&&options.method==='GET'
-   &&options.redirect==='error'&&options.credentials==='omit'&&report.fxRequests===0,'fx');report.fxRequests++;return fetch(url,options);},
+  assertAuthority:check,readObject:async input=>inputs.save(runtimeKey(input),await live(input)),
+  requestFx:async(url,options)=>{
+   check();need(validFx(url,options)&&report.fxRequests===0,'fx');report.fxRequests++;
+   const response=await fetch(url,options);
+   need(response.status===200&&!response.redirected&&response.url===fxUrl,'fx_binding');
+   inputs.save(['fx'],{body:Buffer.from(await response.clone().arrayBuffer()),contentType:response.headers.get('content-type')});
+   return response;
+  },
   onProgress:async row=>{if(/^georgia_[a-z_]+$/.test(row.phase))report.phase=row.phase;}
  });
  need(prepared.sourceRequests===0&&prepared.storageWrites===0&&prepared.published===false&&prepared.officialFxRequests===1
@@ -343,11 +398,34 @@ async function run(mode,report){
  check();
  const index=JSON.parse(readFileSync(path.join(prepared.paths.pricingContext,'data','knowledge','encyclopedia','calculation-v1.json'),'utf8'));
  const models=checkedInventory(index,plan.encyclopedia.expectedIndexDigest);
- report.audit=audit(prepared,models);
+ report.phase='control';
+ need(await current()===accepted&&model.digest(verify())===model.digest(invocation),'before_control');
+ check();
+ const loader=createRequire(path.join(baseline,'package.json')).resolve('tsx');
+ const output=execFileSync(process.execPath,['--import',pathToFileURL(loader).href,'--import',
+  pathToFileURL(path.join(root,'tests/helpers/offline-fetch.mjs')).href,fileURLToPath(import.meta.url),'--control'],{
+   cwd:baseline,env:{PATH:path.dirname(process.execPath)+':/usr/bin:/bin'},
+   stdio:['pipe','pipe','ignore'],maxBuffer:1024,input:JSON.stringify({dir,entries:inputs.seal(),runnerTemp,started,
+    pricingAsOf:counts.pricingAsOf,generationId:prepared.generation.manifest.generationId})});
+ if(output.toString()!=='verified'){
+  const code=output.toString();
+  throw Error(/^(?:georgia|parser)_[a-z_]{1,90}$/.test(code)?code:'georgia_dry_control_failed');
+ }
+ check();report.phase='comparison';
+ report.baselineRevision=ref.identity.revision;
+ report.comparison=compareDatabase(path.join(dir,'control/generation/details.sqlite'),ref.sourceCount,counts.pricedRows,
+  visit=>{report.audit=audit(prepared,models,visit);});
+ check();
  need(await current()===accepted&&model.digest(verify())===model.digest(invocation),'changed');
+ check();
+ }finally{rmSync(dir,{force:true,recursive:true});}
  report.elapsedMs=Date.now()-started;report.phase='complete';report.completed=true;
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)){
+if(process.argv[1]===fileURLToPath(import.meta.url)&&process.argv[2]==='--control'){
+ try{await control();process.stdout.write('verified');}catch(error){
+  process.stdout.write(/^(?:georgia|parser)_[a-z_]{1,90}$/.test(error.message)?error.message:'georgia_dry_offline_failed');
+ }
+}else if(process.argv[1]===fileURLToPath(import.meta.url)){
  const report={kind:'georgia-43-local-pricing-audit-v1',revision,tree,completed:false,phase:'verify',reads:0,
   published:false,publicationAuthority:false,fxRequests:0,storageWrites:0,providerRequests:0};
  try{await run(process.argv[2],report);}catch(error){

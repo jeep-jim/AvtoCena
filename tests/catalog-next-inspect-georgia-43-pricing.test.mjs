@@ -135,3 +135,77 @@ test('omission buckets separate zero, malformed, conflicting and valid decimal t
    assert.equal(siblingCoverage(row,full,[])[key],false);
  }
 });
+
+import {mkdtempSync,rmSync,readdirSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {gzipSync} from 'node:zlib';
+import {captureInputs,offlineInputs,compareDatabase,pairTotals} from '../scripts/catalog-next/georgia-pricing-comparison.mjs';
+
+function scratch(t){
+ const dir=mkdtempSync(join(tmpdir(),'geo-control-test-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ return dir;
+}
+test('offline replay is byte-bound, allows no new dependency and never puts a key in a filename',t=>{
+ const dir=scratch(t),inputs=captureInputs(dir),key=['source','private'];
+ const raw=Buffer.from([0,45,255,17]);
+ inputs.save(key,raw);inputs.save(key,Buffer.from(raw));
+ assert.throws(()=>inputs.save(key,Buffer.from('changed')),/pair_changed/);
+ const files=readdirSync(dir);
+ assert.equal(files.length,1);assert.match(files[0],/^[a-f0-9]{64}$/);
+ const arg=['runtime','private','GET',1024],meta={etag:'example',body:raw};
+ inputs.save(arg,meta);inputs.save(['absent'],null);
+ const read=offlineInputs(dir,inputs.seal());
+ raw.fill(1);
+ assert.deepEqual(read(key),Buffer.from([0,45,255,17]));
+ assert.deepEqual(read(arg).body,read(key));assert.equal(read(['absent']),null);
+ assert.throws(()=>read(['runtime','private','HEAD',1024]),/pair_uncaptured/);
+ assert.throws(()=>read(['source','other']),/pair_uncaptured/);
+ writeFileSync(join(dir,files[0]),Buffer.from('changed'));
+ assert.throws(()=>read(key),/pair_digest/);
+});
+const identity={market:'georgia',sourceId:'autopapa_georgia_open',sourceOfferId:'900410',id:'internal'};
+const example={source:{...identity,drive:'awd',mileageKm:20800,sourcePrice:16500,sourceCurrency:'USD',
+ operational:{semanticEvidence:{engineCc:{status:'ambiguous'}}}},
+ previous:{...identity,drive:'fwd',engineCc:1300,mileageKm:19000},parameters:{drive:'fwd'},rate:{currency:'EUR',sourcePrice:5000},
+ oldRoute:'management_scenario',oldBase:111,oldCity:113,newRoute:'none',newBase:null,newCity:null,
+ review:{knowledge:['scenarioEvidence','engineCc','private'],unknown:['secret']}};
+test('pairing separates losses, additions, price changes and missing quotes without publishing a draft',()=>{
+ const p=pairTotals();
+ p.record(example);
+ p.record({...example,source:{...example.source,sourceOfferId:'unlisted'},previous:{...example.previous,sourceOfferId:'unlisted'},
+  newRoute:'active_business',newBase:111,newCity:115});
+ const missing={...example,source:{...example.source,sourceOfferId:'other'},previous:{...example.previous,sourceOfferId:'other'},
+  oldRoute:'none',oldBase:null,oldCity:null};
+ p.record(missing);p.record({...missing,newRoute:'saved_scenario',newBase:555,newCity:551});
+ const r=p.result;
+ assert.deepEqual([r.rows,r.oldPriced,r.newPriced,r.both,r.gained,r.lost,r.neither,r.changedBase,r.changedCity],[4,2,2,1,1,1,1,0,1]);
+ assert.equal(r.samples['900410'].state,'lost');assert.equal(r.lostByRoute.management_scenario,1);
+ for(const reason of ['ratePriceConflict','rateCurrencyConflict','parameter_drive','changed_mileageKm','changed_drive','nominalWithPriorCc'])
+  assert.equal(r.lostEvidence[reason],1);
+ assert.equal(r.lostByReview.knowledge_engineCc,1);
+ assert.doesNotMatch(JSON.stringify(r),/unknown|secret|private|other|unlisted|internal|16500|20800/);
+ for(const change of [{previous:{...identity,sourceOfferId:'other'}},{oldRoute:'private'},{newCity:9},{oldCity:0}]){
+  assert.throws(()=>p.record({...example,...change}),/pair_identity|pair_quote/);
+ }
+});
+test('control database checks ledger, quote, identity, unique coverage and both price counts',t=>{
+ const file=join(scratch(t),'control.sqlite');
+ const db=new DatabaseSync(file);
+ db.exec('CREATE TABLE offers(id TEXT,full_json TEXT,full_sha256 TEXT);CREATE TABLE calculations(id TEXT,json TEXT,sha256 TEXT);CREATE TABLE city_ledgers(id TEXT,prices_gzip BLOB,sha256 TEXT)');
+ const full=JSON.stringify(example.previous),ledger=Buffer.from(JSON.stringify({baseRub:111,values:{'Новокузнецк':113}}));
+ const quote=JSON.stringify({path:example.oldRoute,parameters:example.parameters,calculation:{totalRub:111,currencyRate:example.rate}});
+ const digest=b=>createHash('sha256').update(b).digest('hex');
+ db.prepare('INSERT INTO offers VALUES(?,?,?)').run(identity.id,full,digest(full));
+ db.prepare('INSERT INTO city_ledgers VALUES(?,?,?)').run(identity.id,gzipSync(ledger),digest(ledger));
+ db.prepare('INSERT INTO calculations VALUES(?,?,?)').run(identity.id,quote,digest(quote));
+ const visit=callback=>callback(example.source,'none',{baseRub:null,values:{'Новокузнецк':null}},example.review);
+ assert.equal(compareDatabase(file,1,0,visit).lost,1);
+ assert.throws(()=>compareDatabase(file,1,1,visit),/pair_census/);
+ assert.throws(()=>compareDatabase(file,2,0,visit),/pair_census/);
+ assert.throws(()=>compareDatabase(file,1,0,cb=>{visit(cb);visit(cb);}),/pair_duplicate/);
+ db.exec("UPDATE city_ledgers SET sha256='changed'");db.close();
+ assert.throws(()=>compareDatabase(file,1,0,visit),/pair_ledger/);
+});
