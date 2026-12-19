@@ -90,3 +90,24 @@ export function georgiaQuoteConflicts(original,prepared,card,parameters={},rate)
  if(rate&&rate.currency!==original.sourceCurrency)conflicts.add('sourceCurrency');
  return [...conflicts];
 }
+
+// publicProjection removes operational. Preserve only the decimal label for
+// display after all calculations, never a cc estimate or raw source text.
+export function georgiaDisplayVolume(original,card){
+ if(original.market!=='georgia'||original.sourceId!=='autopapa_georgia_open'||
+   ['market','id','sourceId','sourceOfferId','year','updatedAt'].some(k=>!known(original[k])||original[k]!==card[k])||
+   original.engineCc!=null||card.engineCc!=null||card.powertrainKind==='electric'||card.fuel==='electric')return;
+ const fact=original.operational?.semanticEvidence?.engineCc;
+ if(fact?.status!=='ambiguous'||fact.source!=='autopapa_listing_card_engine'||fact.value!=null||
+   !Array.isArray(fact.rawValues)||!fact.rawValues.length||fact.rawValues.length>4)return;
+ let label;
+ for(const raw of fact.rawValues){
+  if(typeof raw!=='string'||raw.length>20)return;
+  const match=/^((?:[0-9]|1[0-9])(?:[.,]\d{1,2})?)\s*l$/i.exec(raw.trim());
+  if(!match)return;
+  const token=match[1].replace(',','.');
+  if(!(Number(token)>0)||label!==undefined&&token!==label)return;
+  label=token;
+ }
+ return label;
+}
