@@ -153,6 +153,32 @@ function resolvesRoundedAutoPapaVolume(offer:any,evidence:any,entries:Calculatio
    return entries.every(c=>Math.abs(Number(c.values.engineCc)-cc)<=rounding);
   });
 }
+// Negative checks only. A decimal listing label cannot prove displacement.
+// Compare metric hp with kW only for the same conventional engine. Hybrid
+// system output, certified 30-minute output and ICE-only power are distinct.
+function compatibleEngineFacts(row:Record<string,any>,v:CalculationFact){
+ const offered=row.operational?.semanticEvidence?.engineCc;
+ const cc=v.constraints.engineCc??v.values.engineCc;
+ if(row.sourceId==='autopapa_georgia_open'&&offered?.source==='autopapa_listing_card_engine'
+   &&offered.status==='ambiguous'&&exists(cc)){
+  const labels=offered.rawValues;
+  if(!Array.isArray(labels)||!labels.length||labels.length>4||!labels.every(label=>{
+   if(typeof label!=='string'||label.length>20)return false;
+   const m=/^(\d{1,2})(?:[.,](\d{1,2}))?\s*l$/i.exec(label.trim());
+   if(!m)return false;
+   const digits=m[2]??'';
+   return Math.round(Number(cc)*10**digits.length/1000)===Number(m[1]+digits);
+  }))return false;
+ }
+ const kind=row.powertrainKind??v.constraints.powertrainKind;
+ const ordinary=exists(kind)?normalized('powertrainKind',kind)==='combustion'
+  :['petrol','diesel','lpg','cng'].includes(normalized('fuel',row.fuel??v.constraints.fuel));
+ if(!ordinary)return true;
+ const hp=[row.powerHp,v.constraints.powerHp??v.values.powerHp].filter(exists);
+ const kw=[row.powerKw,v.constraints.powerKw??v.values.powerKw].filter(exists);
+ return hp.every(h=>kw.every(k=>Math.abs(Number(h)*0.73549875-Number(k))<=0.5));
+}
+
 /** Exact modification/year, hard constraints, and per-field unanimity. No score winner. */
 function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:T,index=readCalculationIndex(),options:{technicalIdentity?:boolean;specificationIdentity?:boolean;ordinarySpecificationIdentity?:boolean}={technicalIdentity:true,specificationIdentity:true}):T{
  if(!index||!offer.make||!offer.model||!Number.isInteger(offer.year)||(!offer.trim&&!options.technicalIdentity&&!options.specificationIdentity))return offer;
@@ -185,7 +211,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  const roundedJapanVolume=(v:CalculationFact,f:string,value:any)=>options.technicalIdentity&&f==='engineCc'&&offer.market==='japan'
   &&exists(identity.chassisCode)&&same('chassisCode',identity.chassisCode,v.constraints.chassisCode)
   &&Number(identity.engineCc)%100===0&&Math.abs(Number(identity.engineCc)-Number(value))<=25;
- const nonConflicting=(v:CalculationFact)=>Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||same(f,identity[f],value)||roundedJapanVolume(v,f,value));
+ const nonConflicting=(v:CalculationFact)=>compatibleEngineFacts(identity,v)&&Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||same(f,identity[f],value)||roundedJapanVolume(v,f,value));
  const compatible=(v:CalculationFact)=>nonConflicting(v)
   &&['generation','chassisCode','engineCode'].every(f=>!exists(identity[f])||exists(v.constraints[f])&&same(f,identity[f],v.constraints[f]));
  const exact=annual.filter(v=>v.trims.includes(trim));
@@ -276,6 +302,8 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(entries.length!==candidates.length)continue;
   const value=entries[0].values[field];
   if(!entries.every(c=>same(field,c.values[field],value)))continue;
+  // Matching tolerances do not authorize reporting a rounded sibling as exact.
+  if(['powerHp','powerKw','icePowerKw'].includes(field)&&entries.some(c=>Number(c.values[field])!==Number(value)))continue;
   const ambiguous=semantic[field]?.status==='ambiguous';
   if(ambiguous&&!(field==='bodyType'&&resolvesCoarseMobileBody(offer,semantic[field],entries))&&!(field==='engineCc'&&resolvesRoundedAutoPapaVolume(offer,semantic[field],entries)))continue;
   if(exists(next[field])&&!same(field,next[field],value))continue;
