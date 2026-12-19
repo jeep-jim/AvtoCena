@@ -12,7 +12,7 @@ await build({entryPoints:['tests/browser/catalog-load-more-feedback-fixture.tsx'
  b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'stub'}));
  b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:a.path.endsWith('navigation')?`const router={push(url){history.pushState(null,'',url)},replace(url){history.replaceState(null,'',url)},prefetch(){}};export const useRouter=()=>router;export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);`:`import React from 'react';export default function Link({children,...props}){delete props.prefetch;return React.createElement('a',props,children)}`,resolveDir:process.cwd()}));
  b.onResolve({filter:/(?:catalog|green-corner)-load-more-action$/},()=>({path:'action',namespace:'action'}));
- b.onLoad({filter:/.*/,namespace:'action'},()=>({contents:'export const loadMoreCatalog=async()=>({});export const loadMoreGreenCorner=loadMoreCatalog;'}));
+ b.onLoad({filter:/.*/,namespace:'action'},()=>({contents:'export class JapanCatalogRefreshRequired extends Error{};export const loadMoreCatalog=async()=>({});export const loadMoreGreenCorner=loadMoreCatalog;'}));
 }}]});
 const layouts=['apps/web/app/layout.tsx','apps/web/app/(public)/layout.tsx'].map(file=>({file,text:fs.readFileSync(file,'utf8')}));
 const imports=layouts.flatMap(({file,text})=>[...text.matchAll(/import\s+["'](\.[^"']+\.css)["']/g)].map(m=>path.resolve(path.dirname(file),m[1])));

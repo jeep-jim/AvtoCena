@@ -85,11 +85,14 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
   // A count-only read can use the result of a real page visit. Additional
   // selectors must have their own proof, even when 4WD is still selected.
   const broad=requested.drive==='awd'&&Object.keys(requested).every(key=>['market','city','drive'].includes(key));
-  if(requested.drive==='awd'||snapshot.calculationIndex?.digest){
+  // Reuse an already verified in-memory projection before disk restoration.
+  const canRestore=requested.drive==='awd'||Boolean(snapshot.calculationIndex?.digest);
+  let drive=canRestore?getJapanAwdSummary(params,epoch):null;
+  if(canRestore&&!drive){
    await restoreJapanAwdSummary(params,epoch,snapshot);
    await assertCollectionEnabled('ajes_japan_feed');
+   drive=getJapanAwdSummary(params,epoch);
   }
-  const drive=requested.drive==='awd'||snapshot.calculationIndex?.digest?getJapanAwdSummary(params,epoch):null;
   if(drive&&(broad||drive.driveProof?.complete===true&&drive.driveProof.evidenceEpoch===epoch
     &&drive.driveProof.requestedQueryHash===requestHash)){
    return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
@@ -302,7 +305,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   &&Object.entries(params).some(([key,value])=>value!=null&&value!==''&&
     !['market','city','page','pageSize','after','marketPage','sort','view','source'].includes(key));
  const scopedCount=filtered&&(options.streamDriveSummary===true||query.drive==='awd'||filter.hideSanctioned
-  ||options.scheduleDriveSummary===true&&!query.drive&&filter.powerFilter);
+  ||options.scheduleDriveSummary===true);
  const selectionSummary=()=>{
   if(broadAwd)return getJapanAwdSummary(params,evidenceEpoch);
   if(!scopedCount)return null;
@@ -318,7 +321,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // A normal first-page API LIST can rearm the same verified observation after
  // a restart. It does not opt into the SSR promise or change continuation IO.
  const scheduleDrive=(broadAwd||scopedCount)&&options.scheduleDriveSummary===true&&options.includeCount===false
-  &&params.market==='japan'&&(query.drive==='awd'||!query.drive&&(filter.powerFilter||filter.hideSanctioned))
+  &&params.market==='japan'&&!params.stock
   &&(query.page||1)===1&&!params.after;
  const rawIds=new Set<string>(),acceptedIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
  let sourceMatches=true;

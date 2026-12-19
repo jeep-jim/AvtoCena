@@ -1,3 +1,4 @@
+import {europeCoverAllowed,europeGalleryCover,sharedEuropeArtwork} from './europe-cover';
 import {registerPreparedPricingContext} from './prepared-pricing-context';
 import fs from 'node:fs/promises';
 import {createReadStream, statSync} from 'node:fs';
@@ -283,11 +284,20 @@ export async function searchLocalEurope(params: CatalogSearchParams, options: {c
   if (cityPricesById.size !== result.items.length) {
     for (const [id, prices] of state.cityPricesForIds(result.items.map((item: any) => item.id))) cityPricesById.set(id, prices);
   }
+  const shared=sharedEuropeArtwork(result.items);
   const items = result.items.map((item: any) => {
     need(item.projection?.market === 'europe' && Number.isSafeInteger(item.projection.year) && item.projection.year >= 0, 'projection_admission');
     const projection = cityPatch(state, item.id, item.projection, query.cityKey, params.city);
     if (item.queryRub !== null) need(projection.totalRub === item.queryRub, 'city_query_price');
-    return mark(state, publicProjection(projection), params.city, item.projection.totalRub ?? null, cityPricesById.get(item.id), projection);
+    // Read only the same generation's verified gallery on a missing or suspect cover.
+    let card=projection;
+    if(!europeCoverAllowed(projection.cardImageUrl,shared)){
+      let replacement='';
+      try{replacement=europeGalleryCover(verifiedEuropeDetail(state,item.id,item).images,shared);}
+      catch(error){if(!(error instanceof PreparedEuropeUnavailable))throw error;}
+      card={...projection,cardImageUrl:replacement};
+    }
+    return mark(state, publicProjection(card), params.city, item.projection.totalRub ?? null, cityPricesById.get(item.id), projection);
   });
   const facets = options.includeFacets || options.navigationFacets ? localFacets(state, options.navigationFacets ? {} : query) : undefined;
   state.assertCurrent();
@@ -312,18 +322,27 @@ export async function localEuropePublicRates() {
   state.assertCurrent();
   return {rates: state.publicRates.map(rate => ({...rate, history: []})), ratesUpdatedAt: state.manifest.pricingAsOf};
 }
-export async function readLocalEuropeOffer(id: string, city?: string, expectedGeneration?: string) {
-  const state = await initializeLocalEuropeReader(expectedGeneration); if (!state || !ID.test(id)) return null;
-  checkCut(state, expectedGeneration);
-  const query = state.semantics.compileRequest({market: 'europe', city});
-  const locator = state.query.get(id, query.cityKey);
-  if (!locator) return {offer: null, assertCurrent: state.assertCurrent};
+function verifiedEuropeDetail(state:State,id:string,locator:any){
   need(locator.detailLocator?.version === 1 && locator.detailLocator.file === 'details.sqlite' && locator.detailLocator.id === id, 'locator');
   const found = state.offer.get(id);
   need(found && typeof found.full_json === 'string' && sha(found.full_json) === found.full_sha256 && found.full_sha256 === locator.detailLocator.sha256, 'detail_checksum');
   let offer: any; try { offer = JSON.parse(String(found!.full_json)); } catch { fail('detail_json'); }
   need(offer?.id === id && offer.market === 'europe' && offer.sourceId === 'mobile_de_open' && offer.operational?.provider === 'auto_api_mobilede'
     && Number.isSafeInteger(offer.year) && offer.year >= 0, 'detail_identity');
+  return offer;
+}
+
+export async function readLocalEuropeOffer(id: string, city?: string, expectedGeneration?: string) {
+  const state = await initializeLocalEuropeReader(expectedGeneration); if (!state || !ID.test(id)) return null;
+  checkCut(state, expectedGeneration);
+  const query = state.semantics.compileRequest({market: 'europe', city});
+  const locator = state.query.get(id, query.cityKey);
+  if (!locator) return {offer: null, assertCurrent: state.assertCurrent};
+  let offer=verifiedEuropeDetail(state,id,locator);
+  if(Array.isArray(offer.images)){
+    offer.images=offer.images.filter((image:any)=>europeCoverAllowed(typeof image==='string'?image:image?.url));
+  }
+  if(!europeCoverAllowed(offer.cardImageUrl))offer.cardImageUrl=europeGalleryCover(offer.images);
   const baseRub = offer.totalRub ?? null;
   offer = cityPatch(state, id, offer, query.cityKey, city, true);
   if (locator.queryRub !== null) need(offer.totalRub === locator.queryRub, 'detail_price');
