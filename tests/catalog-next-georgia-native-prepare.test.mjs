@@ -22,14 +22,14 @@ test('actual complete preparation pins the JSON MyAuto adapter and its observed 
  assert.equal((await georgiaNormalizerPins('provider')).some(pin=>pin.file.includes('georgia-myauto-')),false);
 });
 test('every source mode pins the actual saved-field extractor bytes alongside all prior normalization dependencies',async()=>{
- const common=['georgia-normalized-source.mjs','georgia-saved-field-values.mjs','georgia-autopapa-html.mjs',
+ const common=['georgia-normalized-source.mjs','georgia-normalized-source-v2.mjs','georgia-saved-field-values.mjs','georgia-autopapa-html.mjs',
   'georgia-saved-source.mjs','georgia-source-observation.mjs','parser-source-storage.mjs','private-storage.mjs']
   .map(file=>'scripts/catalog-next/'+file).concat('scripts/lib/catalog-raw-gc-s3.mjs');
  const complete=['georgia-complete-source.mjs','georgia-provider-capture.mjs','georgia-source-replay.mjs',
   'georgia-source-immutable-write.mjs','georgia-autopapa-provider-source.mjs','georgia-myauto-json.mjs',
   'georgia-myauto-enums.mjs','georgia-myauto-saved-source.mjs'].map(file=>'scripts/catalog-next/'+file);
  const preserving=['georgia-provider-preserving-source.mjs','georgia-provider-preserving-schema.mjs',
-  'georgia-retained-provider.mjs'].map(file=>'scripts/catalog-next/'+file);
+  'georgia-detail-specs.mjs','georgia-retained-gallery.mjs','georgia-retained-provider.mjs'].map(file=>'scripts/catalog-next/'+file);
  const helper='scripts/catalog-next/georgia-saved-field-values.mjs';
  const helperBytes=await fs.readFile(path.join(root,helper));
  for(const [mode,expected]of [['provider',common],['complete',[...common,...complete]],
