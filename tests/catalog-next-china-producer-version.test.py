@@ -21,7 +21,7 @@ FIRST = host.JAPAN_FIRST_RESULTS_RUNTIME
 LIFECYCLE = host.JAPAN_LIFECYCLE_RUNTIME
 # Reproduce in detached checkouts with node scripts/catalog-calculation-version.mjs
 VERSIONS = {
-    RECOVERY: 'f518483be90aee707bd6e3b4dab7c2d496c53623d61e2c7af16714d569c05019',
+    RECOVERY: 'b288d24bf73413fbaa501d5c8ff101a1c3eac2cbe5e107c04144ffc9485ad31a',
     HISTORICAL: 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     IDENTITY: '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
     INITIAL: '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',
@@ -65,7 +65,7 @@ class ChinaProducerTests(unittest.TestCase):
         witness = copy.deepcopy(host.JAPAN_RECOVERY_KNOWLEDGE_WITNESS)
         check = host.japan_recovery_knowledge_witness_passed
         self.assertTrue(check(witness, plan))
-        self.assertFalse(check({**witness, 'cases': 398}, plan))
+        self.assertFalse(check({**witness, 'cases': 399}, plan))
         producers = witness['producerHashes']
         producers['scripts/catalog-next/japan-first_results-runtime-evidence.mjs'] = producers.pop(
             'scripts/catalog-next/japan-lifecycle-runtime-evidence.mjs')

@@ -212,7 +212,7 @@ for(const market of ['green','georgia']){
 
 for(const [initial,successor] of [
  ['42ba7db03c0c2be3e508faecc1fd1ede17d2d44e','e0f2adac391f7ef09c0fb468a051154cfaf75671'],
- ['9c045ef7a64c26c87da07f2534c66087c259b57d','fd6f3efb8aab42784b608cf2eacc06f75da5d81d'],
+ ['9c045ef7a64c26c87da07f2534c66087c259b57d','860c0cf9ddda8c40e043bc1dac346bf4618e8401'],
 ])for(const target of ['observe','init','publish'])test('Georgia resumes the same saved generation after the application changes at '+target+' to '+successor.slice(0,8),async()=>fixture('georgia',async f=>{
  const {plan,servingRuntimeShas}=await readGeorgiaCyclePlans(fileURLToPath(new URL('../',import.meta.url)));
  const index=servingRuntimeShas.indexOf(successor);
