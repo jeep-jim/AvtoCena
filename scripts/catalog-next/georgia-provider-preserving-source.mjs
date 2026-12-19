@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {parserSourceRoot,parserProviderSourceRoot} from './parser-source-storage.mjs';
 import {openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
-import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
+import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source-v2.mjs';
 import {createAndVerifyGeorgiaSourceImmutable} from './georgia-source-immutable-write.mjs';
 import {captureGeorgiaRetainedMyAuto} from './georgia-retained-provider.mjs';
 import {GEORGIA_PRESERVING_KIND,GEORGIA_PRESERVING_IDS,georgiaProviderPreservingDescriptor,preservingBaselineFromSummary}
