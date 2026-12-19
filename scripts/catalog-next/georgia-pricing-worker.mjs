@@ -1,4 +1,4 @@
-import {clearDerivedPrices,georgiaManagementInput,changedGeorgiaFacts,georgiaQuoteConflicts} from './georgia-pricing-input.mjs';
+import {clearDerivedPrices,georgiaManagementInput,georgiaScenarioAllowed,changedGeorgiaFacts,georgiaQuoteConflicts} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -118,9 +118,10 @@ async function openWorker(input,{persistent=false}={}){
   need(fresh.every(row=>!positive(row.sourcePrice)||rateSupported(row)),'offer_currency_scope');
   // The accepted verified-specification route prepares source-complete rows;
   // incomplete rows remain seller offers for the same saved/customer previews.
-  const prepared=[];
+  const prepared=[],evidenceById=new Map();
   for(const row of fresh){
    const enriched=encyclopedia.applyEncyclopediaCalculation(row);
+   evidenceById.set(row.id,enriched);
    if(rateSupported(enriched)&&positive(enriched.sourcePrice)&&specifications.specificationEvidenceComplete(enriched))
     prepared.push(await customs.calculateOfferWithVerifiedSpecifications({...enriched,catalogPricingMode:undefined,
      modificationSelection:undefined,recoveryQualification:undefined}));
@@ -135,13 +136,15 @@ async function openWorker(input,{persistent=false}={}){
    need(readable.has(dependency.file),'linked_input_missing');
   for(let index=0;index<identified.length;index++){
    const original=input.offers[index];let offer=identified[index],selected=null,selectedParameters=null,selectedOffer=offer,selectedPath=null,missing=[];
-   const review={};
+   const evidence=evidenceById.get(original.id),review={};
    const recordChanges=(stage,fields)=>{if(fields.length)review[stage]=fields;};
    recordChanges('editorial',changedGeorgiaFacts(original,fresh[index]));
-   recordChanges('preparation',changedGeorgiaFacts(fresh[index],prepared[index]));
+   recordChanges('annual',changedGeorgiaFacts(fresh[index],evidence));
+   recordChanges('preparation',changedGeorgiaFacts(evidence,prepared[index]));
    recordChanges('business',changedGeorgiaFacts(prepared[index],offer));
    const compatible=(stage,card,parameters,rate)=>{
     const fields=georgiaQuoteConflicts(original,identified[index],card,parameters,rate);
+    if(parameters&&!georgiaScenarioAllowed(evidence,identified[index],parameters,rate))fields.push('scenarioEvidence');
     recordChanges(stage,fields);return fields.length===0;
    };
    if(visiblePrice.calculatedCatalogPrice(offer)>0){
@@ -163,7 +166,9 @@ async function openWorker(input,{persistent=false}={}){
      const candidate={...offer,savedCalculationPreview:entry.preview};
      const parameters=customerParameters.validateCustomerParameters(record.draft);
      assertCalculation(record.calculation);
-     if(compatible('saved_scenario',savedOverlay.offerWithSavedPreview(candidate),parameters,record.calculation.currencyRate)){
+     const applied=savedOverlay.offerWithSavedPreview(candidate);
+     if(compatible('saved_scenario',applied,entry.preview.parameters,entry.preview.currencyRate)
+       &&compatible('saved_draft',applied,parameters,record.calculation.currencyRate)){
       offer=candidate;selected=record.calculation;selectedParameters=parameters;selectedPath='saved_scenario';
      }
     }
@@ -171,7 +176,8 @@ async function openWorker(input,{persistent=false}={}){
    if(!selected&&offer.catalogPricingMode==='seller'){
     let parameters;try{parameters=customerParameters.validateCustomerParameters(precedent.offerPrecedentParameterDraft(offer));}
     catch{missing=['validated_seller_preview_parameters'];}
-    if(parameters&&compatible('seller_preview',offer,parameters)){const quote=await calculate(offer,parameters);if(quote.ok){selected=quote.calculation;selectedParameters=parameters;selectedPath='seller_preview';
+    if(parameters&&!compatible('seller_preview',offer,parameters)){parameters=null;missing=['seller_scenario_evidence'];}
+    if(parameters){const quote=await calculate(offer,parameters);if(quote.ok){selected=quote.calculation;selectedParameters=parameters;selectedPath='seller_preview';
       offer={...offer,deliveredCalculationPreview:{totalRub:selected.totalRub,currencyRate:selected.currencyRate,
        deliveryPricingBasis:selected.deliveryPricingBasis,power30Precedent:selected.power30Precedent}};
      }else missing=quote.missing;}
@@ -190,7 +196,7 @@ async function openWorker(input,{persistent=false}={}){
     if(!compatibleKnowledge){
      // Keep the previous independent selection, never retain conflicting
      // knowledge for a later default card calculation.
-     offer=beforeLearning;
+     offer=beforeLearning;missing=['management_scenario_evidence'];
     }else if(quote?.ok){selected=quote.calculation;selectedParameters=parameters;selectedOffer=detail;selectedPath='management_scenario';
      offer={...offer,savedCalculationPreview:{version:'management:'+learned.revision,managementLearned:true,totalRub:selected.totalRub,parameters,
       deliveryCity:'',currencyRate:selected.currencyRate,deliveryPricingBasis:selected.deliveryPricingBasis,
@@ -204,7 +210,7 @@ async function openWorker(input,{persistent=false}={}){
     &&offer.updatedAt===original.updatedAt,'calculation_identity');
    if(Object.keys(review).length)offer={...offer,operational:{...offer.operational,georgiaPricingReview:review}};
    const publicCard=savedOverlay.offerWithSavedPreview(offer);
-   if(selected)need(compatible('effective',publicCard,selectedParameters??{},selected.currencyRate),'calculation_conflict');
+   if(selected)need(compatible('effective',publicCard,selectedParameters??undefined,selected.currencyRate),'calculation_conflict');
    const prices={baseRub:visiblePrice.calculatedCatalogPrice(publicCard)||null,values:{},quoteStatuses:{},patches:{}};
    need(publicCard.id===original.id&&publicCard.market==='georgia'&&publicCard.sourceId===original.sourceId
     &&publicCard.sourceOfferId===original.sourceOfferId&&publicCard.updatedAt===original.updatedAt,'calculation_identity');
