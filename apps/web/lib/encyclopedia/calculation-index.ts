@@ -4,7 +4,7 @@ import {georgiaPreparedOfferGuard} from '../catalog/georgia-prepared-guard';
 import {greenPreparedOfferGuard} from '../catalog/green-prepared-guard';
 import {applyAstraPower30,astraPower30FactsForKey} from './astra-power30';
 import {isOwnerConfirmedEvidence} from './owner-evidence.mjs';
-import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity,conflictingVehicleEvidence} from './calculation-evidence';
+import {hasEncyclopediaCalculationEvidence,calculationSourceIdentity,conflictingVehicleEvidence,compatibleAutoPapaVolume} from './calculation-evidence';
 export {hasEncyclopediaCalculationEvidence} from './calculation-evidence';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,19 +158,7 @@ function resolvesRoundedAutoPapaVolume(offer:any,evidence:any,entries:Calculatio
 // Compare metric hp with kW only for the same conventional engine. Hybrid
 // system output, certified 30-minute output and ICE-only power are distinct.
 function compatibleEngineFacts(row:Record<string,any>,v:CalculationFact){
- const offered=row.operational?.semanticEvidence?.engineCc;
- const cc=v.constraints.engineCc??v.values.engineCc;
- if(row.sourceId==='autopapa_georgia_open'&&offered?.source==='autopapa_listing_card_engine'
-   &&offered.status==='ambiguous'&&exists(cc)){
-  const labels=offered.rawValues;
-  if(!Array.isArray(labels)||!labels.length||labels.length>4||!labels.every(label=>{
-   if(typeof label!=='string'||label.length>20)return false;
-   const m=/^(\d{1,2})(?:[.,](\d{1,2}))?\s*l$/i.exec(label.trim());
-   if(!m)return false;
-   const digits=m[2]??'';
-   return Math.round(Number(cc)*10**digits.length/1000)===Number(m[1]+digits);
-  }))return false;
- }
+ if(!compatibleAutoPapaVolume(row,v.constraints.engineCc??v.values.engineCc))return false;
  const kind=row.powertrainKind??v.constraints.powertrainKind;
  const ordinary=exists(kind)?normalized('powertrainKind',kind)==='combustion'
   :['petrol','diesel','lpg','cng'].includes(normalized('fuel',row.fuel??v.constraints.fuel));
@@ -250,8 +238,12 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(refinement?.indexDigest===previous.indexDigest&&refinement.sourceIdentity===calculationSourceIdentity(offer)&&refinement.originalFuelEvidence&&!fresh.operational.semanticEvidence.fuel)fresh.operational.semanticEvidence.fuel=refinement.originalFuelEvidence;
   delete fresh.operational.encyclopediaCalculation;delete fresh.encyclopediaCalculation;
   const priceInputs=['engineCc','powerHp','powerKw','icePowerKw','power30MinKw','fuel','powertrainKind','grossVehicleWeightKg'];
-  if(conflictingVehicleEvidence(offer)||previous.filledFields?.some((f:string)=>priceInputs.includes(f))||
-    !intact&&priceInputs.some(f=>Object.hasOwn(previous.values,f)&&previous.values[f]!==offer[f])){
+  if(!intact||previous.filledFields?.some((f:string)=>priceInputs.includes(f))){
+   // A retired variant must also lose its in-memory overlay. Otherwise
+   // calculatedCatalogPrice falls back to the old total and the card can
+   // restore the old engine, drive and exchange rate over supplier facts.
+   fresh.savedCalculationPreview=undefined;
+   fresh.previousTotalRub=null;fresh.priceDeltaRub=null;fresh.priceChangedAt=undefined;
    fresh.totalRub=null;fresh.publicVisibleRub=undefined;fresh.publicSpecificationVerified=false;
    fresh.calculationSnapshot=undefined;fresh.catalogPricingMode='seller';
    fresh.deliveredCalculationPreview=undefined;

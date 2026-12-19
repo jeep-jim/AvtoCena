@@ -243,3 +243,50 @@ test('peak quarantine does not let a mixed or disputed certificate authenticate 
  assert.equal(valid({...row,powerHp:204}),false);
  assert.equal(valid({...row,encyclopediaCalculation:{...proof,filledFields:['power30MinKw','powerHp']}}),false);
 });
+
+import {offerWithSavedPreview} from '../apps/web/lib/catalog/saved-calculation-preview';
+import {calculatedCatalogPrice} from '../apps/web/lib/catalog/calculated-price';
+for(const [market,sourceId] of inputs)test(sourceId+' cannot reapply stale vehicle facts or a delivered amount after a source correction',()=>{
+ const annual=index([variant]);
+ const previous:any=applyEncyclopediaCalculation({...original,market,sourceId},annual);
+ const preview={version:'v1',deliveryCity:'',totalRub:3000000,parameters:{drive:'fwd',engineCc:1968,powerHp:204},
+  currencyRate:{sourcePrice:15000,currency:'EUR'}};
+ const prior={...previous,savedCalculationPreview:preview};
+ assert.equal(applyEncyclopediaCalculation(prior,annual).savedCalculationPreview,preview);
+ const corrected={...prior,drive:'awd',totalRub:3000000,previousTotalRub:2900000,priceDeltaRub:100000,
+  priceChangedAt:'2026-12-18T08:00:00.000Z',sellerPriceRub:1400000};
+ for(const row of [corrected,{...corrected,operational:undefined}]){
+  const result:any=applyEncyclopediaCalculation(row,annual);
+  const card=offerWithSavedPreview(result);
+  assert.equal(calculatedCatalogPrice(result),0);
+  assert.deepEqual([card.drive,card.powerHp,card.engineCc,card.sourcePrice,card.sourceCurrency,card.sellerPriceRub],
+   ['awd',undefined,undefined,16500,'USD',1400000]);
+  assert.deepEqual([card.savedCalculationPreview,card.previousTotalRub,card.priceDeltaRub,card.priceChangedAt],
+   [undefined,null,null,undefined]);
+  assert.equal(row.savedCalculationPreview,preview);
+ }
+});
+
+test('a later independent kW reading invalidates inferred hp even when the variant digest did not change',()=>{
+ const annual=index([{...variant,powerKw:undefined}]);
+ for(const [market,sourceId] of inputs){
+  const prior:any=applyEncyclopediaCalculation({...original,market,sourceId},annual);
+  assert.equal(prior.powerHp,204);
+  assert.equal(prior.powerKw,undefined);
+  for(const row of [prior,{...prior,operational:undefined}]){
+   const changed:any=applyEncyclopediaCalculation({...row,powerKw:110,totalRub:1000000},annual);
+   assert.deepEqual([changed.powerKw,changed.powerHp,changed.engineCc,changed.totalRub],[110,undefined,undefined,null]);
+   const agreeing:any=applyEncyclopediaCalculation({...row,powerKw:150},annual);
+   assert.deepEqual([agreeing.powerKw,agreeing.powerHp,agreeing.engineCc],[150,204,1968]);
+  }
+ }
+});
+test('a new nominal label must still admit the old modification before the same-index shortcut',()=>{
+ const annual=index([variant]);
+ const prior:any=applyEncyclopediaCalculation(original,annual);
+ const label={source:'autopapa_listing_card_engine',status:'ambiguous',value:null,rawValues:['1.3 L']};
+ const changed:any=applyEncyclopediaCalculation({...prior,totalRub:1000000,
+  operational:{...prior.operational,semanticEvidence:{...prior.operational.semanticEvidence,engineCc:label}}},annual);
+ assert.deepEqual([changed.engineCc,changed.powerHp,changed.totalRub],[undefined,undefined,null]);
+ assert.deepEqual(changed.operational.semanticEvidence.engineCc,label);
+});
