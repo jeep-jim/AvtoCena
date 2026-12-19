@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {georgiaManagementInput,georgiaScenarioAllowed,changedGeorgiaFacts,georgiaQuoteConflicts} from '../scripts/catalog-next/georgia-pricing-input.mjs';
+import {georgiaDisplayVolume,georgiaManagementInput,georgiaScenarioAllowed,changedGeorgiaFacts,georgiaQuoteConflicts} from '../scripts/catalog-next/georgia-pricing-input.mjs';
 
 const original={id:'test-900410',market:'georgia',sourceId:'autopapa_georgia_open',sourceOfferId:'900410',
  updatedAt:'2026-12-06T03:38:53.000Z',make:'Chevrolet',model:'Trailblazer',year:2022,sourcePrice:16500,
@@ -108,4 +108,22 @@ test('a draft cannot disagree with a saved preview even when source power is mis
  assert.deepEqual(georgiaQuoteConflicts(car,car,{...car,powerHp:155},{powerHp:150}),['powerHp']);
  const noPrice={...car,sourcePrice:null};
  assert.deepEqual(georgiaQuoteConflicts(noPrice,noPrice,{...car},{sourcePrice:16500}),['sourcePrice']);
+});
+
+test('900410 keeps only the advertised litres for display without manufacturing a customs input',()=>{
+ const row={...original,operational:nominalToken('1,3 L')};
+ const before=JSON.stringify(row);
+ assert.equal(georgiaDisplayVolume(row,row),'1.3');
+ assert.equal(JSON.stringify(row),before);
+ assert.equal(row.engineCc,undefined);
+ for(const patch of [{id:'wrong'},{sourceId:'myauto_georgia_list'},{year:2023},{engineCc:1297},{fuel:'electric'}])
+  assert.equal(georgiaDisplayVolume(row,{...row,...patch}),undefined);
+ for(const values of [['1.3 l','1.4 l'],['0 l'],['1.3 l 1300'],['1.3 l<script>'],['1.3 l',null],[]]){
+  const next=structuredClone(row);
+  next.operational.semanticEvidence.engineCc.rawValues=values;
+  assert.equal(georgiaDisplayVolume(next,next),undefined);
+ }
+ const conflict=structuredClone(row);
+ conflict.operational.semanticEvidence.engineCc.status='conflict';
+ assert.equal(georgiaDisplayVolume(conflict,conflict),undefined);
 });
