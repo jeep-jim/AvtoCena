@@ -498,7 +498,10 @@ async function runJapanCases(page,width){
  const laterKnown=Array.from({length:24},(_,i)=>'ajes-stats-refill-9-'+i);
  assert.deepEqual(await cardIds(),laterKnown);assert.deepEqual(await orderedPower(),Array(24).fill('known'));
  assert.deepEqual(fixture.queries.map(query=>query.page),[1,2,3,4,5,6,7,8,9]);
- const untilEnd=new URL(await page.getByRole('link',{name:'Страница 3',exact:true}).getAttribute('href'),origin).searchParams.get('after');
+ assert.equal(await page.locator('#root nav.ac-pagination').count(),0,'empty scan batches must not create numbered pages');
+ const continuationUrl=new URL(await page.getByRole('button',{name:'Показать ещё',exact:true}).getAttribute('href'),origin);
+ assert.equal(continuationUrl.searchParams.get('page'),'3');
+ const untilEnd=continuationUrl.searchParams.get('after');
  assert.match(untilEnd,/^j2\.k\.10\.0\.3\.[a-f0-9]{64}\.[a-f0-9]{64}\.-$/);
  await page.getByRole('button',{name:'Показать ещё',exact:true}).click();await waitCards(48);
  assert.deepEqual(await cardIds(),[...laterKnown,...Array.from({length:24},(_,i)=>'ajes-stats-refill-1-'+i)]);
