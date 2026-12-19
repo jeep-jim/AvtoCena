@@ -25,7 +25,7 @@ test('filtered count is readable while optional persistence stalls, with the sam
  const cache=createFilteredDriveObservation({now:()=>at,source:()=>scalar,
   observe:async()=>{calls++;return proof(at,60);},
   persistence:{read:async()=>null,save:async()=>{started.open();await done.promise;throw Error('storage');}}});
- const pending=cache.schedule(input,epoch,{},ip,query);
+ const pending=cache.scheduleForList(input,epoch,{},ip,query);
  assert.ok(pending);
  const finished=cache.schedule(input,epoch,{},ip,query,true);
  assert.ok(finished);
@@ -36,7 +36,8 @@ test('filtered count is readable while optional persistence stalls, with the sam
   assert.equal(cache.get(input,epoch,query)?.total,60);
   assert.equal(cache.get({...input,powerTo:'100'},epoch,query)?.total,0);
   assert.equal(cache.get(input,'b'.repeat(64),query),null);
-  assert.equal(cache.schedule(input,epoch,{},ip,query),pending);
+  assert.equal(cache.scheduleForList(input,epoch,{},ip,query),pending);
+  assert.equal(cache.schedule(input,epoch,{},ip,query),finished);
   assert.equal(settled,false);
   assert.equal(calls,1);
  }finally{done.open();await finished;}
@@ -74,7 +75,7 @@ test('two slow writes keep both slots until a write finishes, without another so
   persistence:{read:async()=>null,save:async()=>{writes++;await done.promise;}}});
  const start=(yearFrom:string)=>{
   const p={...input,yearFrom};
-  return cache.schedule(p,epoch,{},ip,ajesCatalogQuery(p));
+  return cache.scheduleForList(p,epoch,{},ip,ajesCatalogQuery(p));
  };
  const first=start('2018'),second=start('2019'),queued=start('2020');
  assert.ok(first&&second&&queued);
@@ -86,4 +87,28 @@ test('two slow writes keep both slots until a write finishes, without another so
   assert.deepEqual([calls,writes],[2,2]);
  }finally{done.open();await queued;}
  assert.deepEqual([calls,writes],[3,3]);
+});
+
+test('a queued producer still waits for persistence when a LIST joined the same selection first',async()=>{
+ const now=Date.now(),slots=gate(),last=gate();
+ let writes=0,complete=false;
+ const cache=createFilteredDriveObservation({now:()=>now,source:()=>192,observe:async()=>proof(now,60),
+  persistence:{read:async()=>null,save:async()=>{await (++writes===3?last:slots).promise;}}});
+ const params=(yearFrom:string)=>({...input,yearFrom});
+ const read=(p:ReturnType<typeof params>)=>cache.scheduleForList(p,epoch,{},ip,ajesCatalogQuery(p));
+ const a=read(params('2018')),b=read(params('2019')),third=params('2020');
+ const list=read(third),producer=cache.schedule(third,epoch,{},ip,ajesCatalogQuery(third));
+ assert.ok(a&&b&&list&&producer);
+ void producer.then(()=>{complete=true;});
+ try{
+  await Promise.all([a,b]);
+  assert.equal(writes,2);
+  slots.open();
+  await list;
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.equal(writes,3);
+  assert.equal(complete,false);
+  assert.equal(cache.get(third,epoch)?.total,60);
+ }finally{slots.open();last.open();await producer;}
+ assert.equal(complete,true);
 });

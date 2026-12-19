@@ -62,8 +62,9 @@ export function createFilteredDriveObservation<T>(d:{
  const now=d.now??Date.now,ready=new Map<string,Cached>(),blocked=new Map<string,number>();
  // Keep a short bounded queue for foreground filters only. Counting clients
  // still read cached observations only. Neither timers nor retries start IO.
- const waiting=new Map<string,{id:string;promise:Promise<void>}>();
- const pending=new Map<string,{finished:Promise<void>;readable:Promise<void>}>(),latest=new Map<string,string>();
+ type Work={finished:Promise<void>;readable:Promise<void>};
+ const waiting=new Map<string,Work&{id:string}>();
+ const pending=new Map<string,Work>(),latest=new Map<string,string>();
  const restoring=new Map<string,{id:string;promise:Promise<void>}>();
  function get(input:Params,epoch:string,resolved?:AjesQuery):AjesDriveSummary|null{
   try{
@@ -117,7 +118,7 @@ export function createFilteredDriveObservation<T>(d:{
    await next;return 'attempted';
   });
  }
- function schedule(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery,automatic=false):Promise<void>|undefined{
+ function start(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery,automatic:boolean):Work|undefined{
   try{
    if(!isIP(ip)||!sha(epoch)||d.renewal&&!d.renewal.current(epoch))return;
    const s=scope(input);if(!s)return;
@@ -129,30 +130,31 @@ export function createFilteredDriveObservation<T>(d:{
    if(latest.get(s.key)!==id)latest.delete(s.key);
    if(ready.has(s.key)&&ready.get(s.key)?.source!==bound.source){ready.delete(s.key);d.renewal?.cancel('filtered:'+s.key,epoch);}
    const active=pending.get(id);
-   if(active){latest.set(s.key,id);return automatic?active.finished:active.readable;}
+   if(active){latest.set(s.key,id);return active;}
    const current=get(input,epoch,resolved),requested=now();
    if(current)remember(input,epoch,snapshot,ip,resolved,s.key,current.observedAt);
    if(current&&requested-Date.parse(current.observedAt)<AWD_SOURCE_WINDOW/2
     ||requested<(blocked.get(s.key)??0))return;
    const queued=waiting.get(s.key);
-   if(queued)return queued.promise;
+   if(queued)return queued;
    if(pending.size>=2){
     if(automatic||current||waiting.size>=4)return;
-    const drain=async()=>{
+    const drain=async():Promise<Work|undefined>=>{
      while(pending.size>=2){
       await Promise.race([...pending.values()].map(entry=>entry.finished));
-      if(waiting.get(s.key)?.promise!==promise)return;
+      if(waiting.get(s.key)!==entry)return;
       if(now()-requested>10_000||d.renewal&&!d.renewal.current(epoch)){
        waiting.delete(s.key);return;
       }
      }
      waiting.delete(s.key);
      // Revalidate the query, source cooldown and epoch after the slot opens.
-     await schedule(input,epoch,snapshot,ip,resolved,false);
+     return start(input,epoch,snapshot,ip,resolved,false);
     };
-    const promise:Promise<void>=drain();
-    waiting.set(s.key,{id,promise});
-    return promise;
+    const next=drain();
+    const entry={id,finished:next.then(work=>work?.finished),readable:next.then(work=>work?.readable)};
+    waiting.set(s.key,entry);
+    return entry;
    }
    latest.set(s.key,id);
    let success=false,refused=false;
@@ -198,13 +200,22 @@ export function createFilteredDriveObservation<T>(d:{
    // Readers always revalidate the proof. Only the complete task frees a
    // worker slot or finishes an automatic renewal, even on a failed save.
    const readable=Promise.race([task,published]);
-   pending.set(id,{finished:task,readable});
-   return automatic?task:readable;
+   const work={finished:task,readable};
+   pending.set(id,work);
+   return work;
   }catch{return;}
+ }
+ // Producers and timers rely on schedule() as a persistence barrier.
+ // Only a LIST subscriber can wake early and recheck the live proof.
+ function schedule(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery,automatic=false){
+  return start(input,epoch,snapshot,ip,resolved,automatic)?.finished;
+ }
+ function scheduleForList(input:Params,epoch:string,snapshot:T,ip:string,resolved:AjesQuery){
+  return start(input,epoch,snapshot,ip,resolved,false)?.readable;
  }
  const needsRenewal=(input:Params,epoch:string,resolved?:AjesQuery)=>{
   const value=get(input,epoch,resolved),s=value?scope(input):undefined;
   return Boolean(value&&s&&d.renewal&&!d.renewal.retained('filtered:'+s.key,epoch,value.observedAt));
  };
- return {get,restore,schedule,needsRenewal};
+ return {get,restore,schedule,scheduleForList,needsRenewal};
 }
