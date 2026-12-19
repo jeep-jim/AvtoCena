@@ -138,7 +138,7 @@ test('real Japan count badge renders exact and partial values without false inve
  assert.equal(exactAjesCount(retained),undefined);
  assert.deepEqual(ajesVisibleCount(retained,48),{text:'73',total:undefined,loadedCount:48,status:'stale'});
  const expired=render(retained,48);
- assert.match(expired,/data-japan-count-status="stale"/);assert.equal(text(expired),'73');assert.match(expired,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
+ assert.match(expired,/data-japan-count-status="stale"/);assert.equal(text(expired),'');assert.match(expired,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
  assert.doesNotMatch(expired,/data-catalog-market-count=|data-japan-count-status="exact"/);
 });
 test('power selection retains the same source COUNT and LIST without claiming local admission',()=>{
