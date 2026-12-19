@@ -434,7 +434,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     const result=await restoreSaved({reference:plan.bootstrapReference,assertAuthority});
     need(result.sourceRows===preparationPlan.bootstrapSource.sourceCount,'bootstrap_source_count');return result;
    }
-   const selected=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current);
+   const selected=selectGeorgiaCycleSavedSource(plans.savedSourcePlan,accepted.value.current,clock());
    const savedSourcePlan=eligibleGeorgiaReplay(selected);
    const sourceRoot=georgiaSavedSourceRoot(savedSourcePlan?.sourceReference.identity??owner),generationRoot=scope.generationRoot(owner)+'/';
    let sourceReference;
