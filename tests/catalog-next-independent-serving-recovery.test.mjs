@@ -10,12 +10,12 @@ import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
-const candidate='7a1f1d79f08a40b98fb4332130d19e6789c6fc0c';
+const candidate='07f0acb8c479e5b4c540bb323ad2a00b4a0823be';
 const readers={georgia:readGeorgiaCyclePlans,green:readGreenCyclePlans,korea:readKoreaPlans,
  uae:readUaePlans,europe:readEuropePlans};
 
 for(const [market,read] of Object.entries(readers)){
- test(market+' independent data plan accepts the reviewed 9c045ef7 to 7a1f1d79 transition',async()=>{
+ test(market+' independent data plan accepts the reviewed 9c045ef7 to 07f0acb8 transition',async()=>{
   const {servingRuntimeShas:history}=await read(root);
   const at=history.indexOf(previous);
   assert.ok(at>=0);
@@ -42,8 +42,8 @@ test('only the verified interface tree is eligible, without calculator changes o
  const witness=scope.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
  assert.equal(scope.japanNationalReleaseBindingReady(),true);
  assert.equal(scope.japanNationalKnowledgeWitnessPassed(witness,plan),true);
- assert.equal(plan.runtimeTree,'46038bd80181c93b686746033e0a018e799cd167');
- assert.equal(plan.runtimeFiles.length,83);
+ assert.equal(plan.runtimeTree,'debc2ecb42201dee89b78f7adeeb30c92d35d989');
+ assert.equal(plan.runtimeFiles.length,84);
  assert.equal(plan.runtimeFiles.some(p=>p.startsWith('apps/web/lib/encyclopedia/')),false);
  assert.equal(witness.cases,402);
  for(const patch of [{cases:401},{cases:400},{runtimeSha:previous},{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'}])
