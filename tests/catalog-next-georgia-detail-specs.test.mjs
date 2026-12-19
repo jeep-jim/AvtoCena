@@ -49,3 +49,31 @@ test('saved transmission and nominal litres constrain matching without overwriti
  const exact={...offer,engineCc:1998};
  assert.equal(supplementAutoPapaSpecs(exact,html,origin).engineCc,1998);
 });
+
+test('archive displacement matches the same decimal precision used by the quote',()=>{
+ for(const [label,inside,outside] of [['1.3 l',[1250,1297,1349],[1249,1350]],['2.00 l',[1995,1998,2004],[1994,2005]]]){
+  const html=section({...mazda,'Engine Vol':label});
+  for(const engineCc of outside){
+   const row={...offer,engineCc};
+   assert.equal(supplementAutoPapaSpecs(row,html,origin),row,String(engineCc));
+  }
+  for(const engineCc of inside){
+   const next=supplementAutoPapaSpecs({...offer,engineCc},html,origin);
+   assert.equal(next.engineCc,engineCc);assert.equal(next.drive,'awd');
+  }
+ }
+});
+
+test('a lost top-level field cannot conceal a contradictory exact listing fact',()=>{
+ for(const [key,value] of Object.entries({drive:'fwd',powerHp:155,fuel:'diesel',transmission:'manual',engineCc:1500,mileageKm:20800})){
+  const row={...offer,operational:{semanticEvidence:{[key]:{status:'exact',value}}}};
+  assert.equal(supplementAutoPapaSpecs(row,section({...mazda,Transmission:'automatic'}),origin),row,key);
+ }
+});
+
+test('an empty or malformed nominal constraint cannot authorize archive supplementation',()=>{
+ for(const rawValues of [[],null,['1.30 l','2.0 l'],[2]]){
+  const row={...offer,operational:{semanticEvidence:{engineCc:{status:'ambiguous',source:'autopapa_listing_card_engine',rawValues}}}};
+  assert.equal(supplementAutoPapaSpecs(row,section(mazda),origin),row);
+ }
+});
