@@ -1,3 +1,4 @@
+import './helpers/catalog-web-aliases';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyPriceTrend } from "../apps/web/lib/catalog/importer";

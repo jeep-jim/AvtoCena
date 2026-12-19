@@ -1,9 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {DealerLink as Link} from '@/components/dealers/DealerBrowsingContext';
 import {CatalogCard} from '@/components/catalog/CatalogCard';
 import {CatalogSectionLoading} from '@/components/catalog/CatalogLoading';
-import {JapanRailFrame,japanRailHref,japanSavedPreviewText,type JapanRailParams} from '@/components/catalog/JapanRailFrame';
+import {JapanRailFrame,type JapanRailParams} from '@/components/catalog/JapanRailFrame';
 import {JapanCatalogCount} from '@/components/catalog/JapanCatalogCount';
 import {MARKET_RAIL_CLASS} from '@/components/catalog/market-rail-layout';
 import {exactAjesCount,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
@@ -40,13 +39,10 @@ export function HomeJapanFilteredRail({params}:{params:JapanRailParams}) {
  const current=loaded?.key===queryKey;
  const count=current?loaded.count:null;
  const pending=status==='loading'||(!current&&status!=='error');
- const href=japanRailHref(params);
  if(current&&loaded.disabled)return null;
  return <JapanRailFrame params={params} busy={pending} status={pending?'loading':status==='error'?'unavailable':loaded?.items.length?'ready':'empty'} count={<JapanCatalogCount queryKey={queryKey} summary={count} initialCount={current?loaded.items.length:undefined} request={params} retryKey={attempt}/>}>
   {pending?<CatalogSectionLoading active/>:null}
-  {loaded&&!current?<p role="status" className="mb-3 text-sm text-[var(--ac-muted)]">Пока показана предыдущая подборка. Новые условия ещё не применены.</p>:null}
-  {status==='error'?<p role="status" className="mb-3 rounded-xl border border-[var(--ac-border)] p-4 text-sm">Не удалось обновить автомобили. <button type="button" className="underline" onClick={()=>setAttempt(value=>value+1)}>Повторить</button> · <Link href={href} className="underline">Открыть каталог</Link></p>:null}
-  {current&&(loaded.stale||loaded.partial)?<p role="status" className="mb-3 text-sm text-[var(--ac-muted)]">{loaded.stale?japanSavedPreviewText(loaded.observedAt):'Показана доступная часть подборки.'}</p>:null}
-  {loaded?.items.length?<div className={MARKET_RAIL_CLASS}>{loaded.items.map(offer=><div key={offer.id} className="min-w-0"><CatalogCard offer={offer} compact dense/></div>)}</div>:status==='ready'?<p role="status" className="text-sm text-[var(--ac-muted)]">{loaded?.partial||loaded?.stale||loaded?.hasMore?'В загруженной подборке совпадений нет.':exactAjesCount(count)===0?'По выбранным параметрам автомобили не найдены.':'В этой подборке автомобили пока не отображаются.'} <Link href={href} className="underline">Продолжить поиск</Link></p>:null}
+  {status==='error'?<button type="button" aria-label="Обновить автомобили" onClick={()=>setAttempt(value=>value+1)}>↻</button>:null}
+  {current&&loaded.items.length?<div className={MARKET_RAIL_CLASS}>{loaded.items.map(offer=><div key={offer.id} className="min-w-0"><CatalogCard offer={offer} compact dense/></div>)}</div>:current&&status==='ready'&&!loaded.partial&&!loaded.stale&&!loaded.hasMore&&exactAjesCount(count)===0?<p role="status" className="text-sm text-[var(--ac-muted)]">По выбранным параметрам автомобилей нет. Попробуйте изменить параметры.</p>:null}
  </JapanRailFrame>;
 }

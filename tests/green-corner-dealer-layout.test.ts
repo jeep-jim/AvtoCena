@@ -11,7 +11,8 @@ async function fixture(dealer:any={id:'fixture',href:'/dealers/fixture',markets:
   'resolve-browsing-context':`export const resolveDealerBrowsingContext=async(id,preview)=>{const s=globalThis.__greenLayoutFixture;s.calls.push(['dealer',id,preview]);return id?s.dealer:null;};`,
   'headers':`export const cookies=async()=>({get:()=>({value:'Новокузнецк'})});`,
   'navigation':`export const redirect=href=>{throw Error('redirect:'+href);};`,
-  'green-corner':`export const readGreenCorner=async()=>{globalThis.__greenLayoutFixture.calls.push(['read']);return {items:[{id:'green-fixture'}]};};export const publicGreenOffer=x=>x;export const readGreenCornerPage=async(items,params)=>{globalThis.__greenLayoutFixture.calls.push(['query',params]);return {items,total:21,page:Number(params.page||1),facets:{makes:['Nissan']}};};`,
+  'catalog-saved-previews':`export const attachCatalogSavedPreviews=async items=>items;`,
+  'green-corner':`export const publicGreenOffer=x=>x;export const readGreenCornerSelection=async params=>{globalThis.__greenLayoutFixture.calls.push(['query',params]);return {items:[{id:'green-fixture'}],total:21,page:Number(params.page||1),facets:{makes:['Nissan']}};};`,
  };
  for(const name of ['MarketResultCount','CatalogCountLabel','CatalogSidebar','GreenCornerDeliveryBanner','CatalogFilters','CatalogLoadMore','JapanSectionTabs','PublicHeader','CatalogCard'])mocks[name]=`export function ${name}(){return null;}`;
  mocks.DealerBrowsingContext=`export function DealerBrowsingProvider(){return null;}`;

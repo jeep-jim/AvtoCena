@@ -48,7 +48,7 @@ test("catalog price colors distinguish electrified, preliminary and regular calc
 });
 
 test("pending cards require an admitted modification selector to enter the public grid", () => {
-  assert.match(catalogCard, /if \(!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer\(normalizedOffer\)\) return null/);
+  assert.ok(catalogCard.includes("if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null"));
   assert.match(catalogCard, /totalRub:\s*visibleRub \|\| null/);
 });
 
