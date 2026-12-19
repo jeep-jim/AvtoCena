@@ -30,6 +30,22 @@ function listingUrl(value,id) {
   return canonical;
 }
 
+function europeDrive(data) {
+  let options = data.options;
+  if (typeof options === 'string') {
+    try { options = JSON.parse(options); } catch { options = [options]; }
+  }
+  const labels = new Map([['four-wheel drive','awd'],['front wheel drive','fwd'],['rear wheel drive','rwd']]);
+  const drives = new Set((Array.isArray(options) ? options : [])
+    .map(item => labels.get(text(item).toLowerCase())).filter(Boolean));
+  if (drives.size > 1) return undefined;
+  if (drives.size) return drives.values().next().value;
+  const explicit = canonicalizeSemanticSourceFields({drive:text(data.drive_type)}).drive;
+  if (explicit) return explicit;
+  const title = [data.title,data.model,data.sub_title].map(text).join(' ');
+  return /\b(?:4x4|quattro|xdrive(?:\d{2}[ide]?)?|4matic|4motion)\b/i.test(title) ? 'awd' : undefined;
+}
+
 function gallery(value) {
   let rows = value;
   if (typeof rows === 'string') {
@@ -61,7 +77,7 @@ export function normalizeSavedEuropeOffer(row, observedAt) {
   const year = Number.isSafeInteger(suppliedYear) && suppliedYear >= 1886
     && suppliedYear <= new Date(observedAt).getUTCFullYear() + 1 ? suppliedYear : undefined;
   const fields = canonicalizeSemanticSourceFields({fuel:text(data.full_fuel_type) || text(data.engine_type),
-    bodyType:text(data.body_type),transmission:text(data.transmission),drive:text(data.drive_type)});
+    bodyType:text(data.body_type),transmission:text(data.transmission),drive:europeDrive(data)});
   const powertrainKind = fields.fuel === 'electric' ? 'electric' : fields.fuel === 'hybrid' ? 'other_hybrid' : fields.fuel ? 'combustion' : 'unknown';
   const originalCc = positive(data.displacement_orig), litres = positive(data.displacement);
   const statedCc = Number.isSafeInteger(originalCc) ? originalCc : !text(data.displacement_orig) && litres !== undefined
