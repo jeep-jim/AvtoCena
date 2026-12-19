@@ -19,3 +19,19 @@ test('paid feed G-family mentions, power boundary and observed prices are distin
  assert.equal(differences.driveChangedOrLost,1);assert.equal(differences.hpChangedOrLost,0);
  assert.equal(JSON.stringify(stages).includes('private'),false);
 });
+
+test('supplier mentions, actual searchable models and power losses are counted at separate stages without leaking text',()=>{
+ const e=europeFeedEvidence(),raw={mark:'Mercedes-Benz',year:'2025',horse_power:367,price_eur:99999,model:'G 450',sub_title:'G 450 d private'};
+ const offer=Object.freeze({make:raw.mark,model:raw.model,powerHp:367,year:2025,sourcePrice:99999,drive:'awd',engineCc:2989});
+ e.saved(raw);
+ e.admitted(raw,offer,{...offer,powerHp:null},offer);
+ e.admitted(raw,offer,{...offer,powerHp:361},{...offer,powerHp:361,savedCalculationPreview:{managementLearned:true}});
+ e.admitted(raw,offer,{...offer,powerHp:null},{...offer,powerHp:null,operational:{powerSanity:{rejected:true}}});
+ const {differences,locations,modelOnly}=e.summary();
+ assert.equal(differences.hpChangedOrLost,3);
+ assert.deepEqual(locations.powerHp,{missingOnCard:1,changedOnCard:1,missingInPreview:1,changedInPreview:0,
+  cardPreviewMismatch:1,managementScenario:1,safetyRejected:1});
+ assert.equal(modelOnly.saved.g450,1);assert.equal(modelOnly.saved.g450d,0);
+ assert.equal(modelOnly.preview.g450,3);assert.equal(modelOnly.preview.g450d,0);
+ assert(!JSON.stringify(e.summary()).includes('private'));
+});
