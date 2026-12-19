@@ -34,13 +34,24 @@ test('due cycle binds the private lease, allows its renewal and adds zero REG re
  const createManager=async args=>(manager=await createParserMarketLeaseManager(args));
  const capture=hostCapture(f,async(native,phase)=>{
   if(phase!=='before')return;nonce=native.cycleLease.nonce;
-  const before=reads,ownerChecks=f.events.filter(value=>value.kind==='owner').length;
-  for(let index=0;index<10;index++){assert.deepEqual(await native.assertNativeAuthority(),native.invocation);acks++;}
-  assert.equal(reads,before);assert.equal(f.events.filter(value=>value.kind==='owner').length,ownerChecks);
-  const renewed=await manager.state.renewLease({lease:manager.lease,expiresAt:new Date(Date.now()+f.model.leaseMs).toISOString()});
-  Object.assign(manager.lease,renewed);assert.equal(manager.lease.value.nonce,native.cycleLease.nonce);
-  const afterRenewal=reads;assert.deepEqual(await native.assertNativeAuthority(),native.invocation);acks++;
-  assert.equal(reads,afterRenewal);
+  // A slow runner can cross the real 60s timer. Measure each group in the
+  // manager's serial lane so a heartbeat cannot count as an ACK storage read.
+  const checkAcks=count=>manager.run(async()=>{
+   const before=reads,ownerChecks=f.events.filter(value=>value.kind==='owner').length;
+   for(let index=0;index<count;index++){assert.deepEqual(await native.assertNativeAuthority(),native.invocation);acks++;}
+   assert.equal(reads,before);assert.equal(f.events.filter(value=>value.kind==='owner').length,ownerChecks);
+  });
+  await checkAcks(5);
+  // Exercise a real lease check between groups, even on fast runners.
+  const prior=reads;
+  await manager.assertAuthority();
+  assert.ok(reads>prior,'lease verification must read the private state');
+  await checkAcks(5);
+  await manager.run(async()=>{
+   const renewed=await manager.state.renewLease({lease:manager.lease,expiresAt:new Date(Date.now()+f.model.leaseMs).toISOString()});
+   Object.assign(manager.lease,renewed);assert.equal(manager.lease.value.nonce,native.cycleLease.nonce);
+  });
+  await checkAcks(1);
   await native.onProgress({phase:'georgia_source_progress',sourceId:'myauto_georgia_list',sourceRequests:2,
    providerSessions:2,pageNumber:1,canonicalRows:30,nonce,private:'synthetic-secret-never-print'});
  });

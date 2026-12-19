@@ -574,6 +574,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     await assertAuthority();
     need(live.found&&same(live.value,accepted.value)&&report.galleryRequests===0,'gallery_parent_changed');
     const {openGeorgiaGalleryHostCaptureSsh,bindFreshGeorgiaGallery}=await import('./georgia-gallery-host-capture-ssh.mjs');
+    if(!freshReg)need(selectGeorgiaCycleSavedSource(savedSourcePlan,previousReference,clock())===savedSourcePlan,'gallery_replay_expired');
     if(!freshReg)need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
     const parent=freshReg?bindFreshGeorgiaGallery({owner,previous:previousReference,source:sourceReference,
      ids:freshIds,targets,now:clock(),mode:report.sourceExecutionMode}):{generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,

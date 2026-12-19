@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {orderGeorgiaGalleryChecks} from '../scripts/catalog-next/georgia-retained-gallery.mjs';
+const cover=n=>'https://autopapa.ge/system/car/photos/123/456/789/'+n+'.jpg';
+const rows=Array.from({length:9},(_,id)=>({id,sourceOfferId:id,sourceId:'autopapa_georgia_open',operational:{sourceUrl:'u'+id},cardImageUrl:cover(id)}));
+const prior=new Map(rows.slice(4).map(r=>[r.id,{summary:{sourceOfferId:r.id,sourceUrl:r.operational.sourceUrl},cover:cover(4)}]));
+rows[5].sourceOfferId=55;
+rows[6].operational.sourceUrl='new';
+assert.deepEqual(orderGeorgiaGalleryChecks(rows,prior).map(r=>r.id),[7,8,0,1,2,3,4,5,6]);
+assert.deepEqual(orderGeorgiaGalleryChecks(rows,new Map()),rows);
+assert.deepEqual(rows.map(r=>r.id),[0,1,2,3,4,5,6,7,8]);

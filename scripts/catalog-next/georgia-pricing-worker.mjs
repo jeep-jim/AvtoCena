@@ -1,3 +1,4 @@
+import {clearDerivedPrices,georgiaManagementInput} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -17,9 +18,6 @@ globalThis.fetch=async()=>{networkAttempts++;throw Error('georgia_context_networ
 const newResult=()=>({version:1,kind:'georgia-pricing-batch-v1',market:'georgia',pricingMarket:'georgia',completed:false});
 function freezeClock(at){const NativeDate=globalThis.Date,instant=NativeDate.parse(at);
  globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[instant]));}static now(){return instant;}};}
-function clearDerivedPrices(input){return {...input,totalRub:null,previousTotalRub:null,priceDeltaRub:null,priceChangedAt:undefined,
- publicVisibleRub:undefined,publicSpecificationVerified:false,calculationSnapshot:undefined,sellerPriceRub:undefined,catalogPricingMode:'seller',
- calculationStatus:'needs_data',deliveryCity:undefined,savedCalculationPreview:undefined,deliveredCalculationPreview:undefined,japanDeliveredPreview:undefined};}
 function calculationPatch(base,delivered){
  const patch={};for(const [key,value] of Object.entries(delivered))if(key!=='breakdown'&&!same(value,base[key]))patch[key]=value;
  if(!same(base.breakdown,delivered.breakdown)){
@@ -153,7 +151,7 @@ async function openWorker(input,{persistent=false}={}){
    }
    [offer]=await management.attachManagementKnowledge([offer]);const learned=offer.operational?.managementKnowledge;
    if(learned&&!offer.savedCalculationPreview){
-    const [detail]=await management.attachManagementKnowledge([editorialRuntime.applyCatalogEditorial(clearDerivedPrices(original),editorial)]);
+    const detail=georgiaManagementInput(original,offer);
     let parameters;try{parameters={...customerParameters.validateCustomerParameters(precedent.offerPrecedentParameterDraft(detail)),
      ...Object.fromEntries(Object.entries(detail.operational?.managementKnowledge?.parameters||{}).filter(([key])=>['drive','bodyType','transmission'].includes(key)))};}
     catch{missing=['validated_management_parameters'];}
