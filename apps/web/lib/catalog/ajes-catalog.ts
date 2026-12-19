@@ -68,11 +68,13 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
  const resultFilter=ajesResultFilter(params);
+ // A source scalar has no delivered RUB predicate. Only the priced LIST
+ // may report an exact total for this selection.
+ if(resultFilter.priceFilter)return null;
  // Prefer complete local LIST coverage. A broad AWD summary may refresh
  // independently, without holding the visitor's response open for it.
  const requested=ajesRequestedCountQuery(params);
- if(requested.drive==='awd'||!resultFilter.priceFilter&&Object.keys(requested).some(k=>!['market','city'].includes(k))){
-  if(resultFilter.priceFilter)return null;
+ if(requested.drive==='awd'||Object.keys(requested).some(k=>!['market','city'].includes(k))){
   const snapshot=await readAjesPublicEvidenceSnapshot();
   const epoch=ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
    editorialRevision:snapshot.editorial.revision,calculationDigest:snapshot.calculationIndex?.digest??null});
@@ -83,11 +85,14 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
   // A count-only read can use the result of a real page visit. Additional
   // selectors must have their own proof, even when 4WD is still selected.
   const broad=requested.drive==='awd'&&Object.keys(requested).every(key=>['market','city','drive'].includes(key));
-  if(requested.drive==='awd'||snapshot.calculationIndex?.digest){
+  // Reuse an already verified in-memory projection before disk restoration.
+  const canRestore=requested.drive==='awd'||Boolean(snapshot.calculationIndex?.digest);
+  let drive=canRestore?getJapanAwdSummary(params,epoch):null;
+  if(canRestore&&!drive){
    await restoreJapanAwdSummary(params,epoch,snapshot);
    await assertCollectionEnabled('ajes_japan_feed');
+   drive=getJapanAwdSummary(params,epoch);
   }
-  const drive=requested.drive==='awd'||snapshot.calculationIndex?.digest?getJapanAwdSummary(params,epoch):null;
   if(drive&&(broad||drive.driveProof?.complete===true&&drive.driveProof.evidenceEpoch===epoch
     &&drive.driveProof.requestedQueryHash===requestHash)){
    return {total:drive.total,observedAt:drive.observedAt,stale:false,upperBound:false};
@@ -255,7 +260,13 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if(sharedCursor&&!shareDriveWindow)throw new AjesCursorRefreshRequired();
  const sourcePageSize=query.drive||shareDriveWindow?48:query.pageSize||24;
  if(sourcePageSize!==(query.pageSize||24)&&(query.page||1)!==1&&!params.after)throw new AjesCursorRefreshRequired();
- const sourceQuery=query.drive||shareDriveWindow?{...query,pageSize:sourcePageSize}:query;
+ // Keep the landing window and unfiltered drive reads on one raw order.
+ // Other source readers retain the legacy wire format. The public parser
+ // never accepts this internal ordering option from a URL.
+ const broadSource=Object.entries(query).every(([key,value])=>value==null||value===''
+   ||['table','page','pageSize','drive','sort'].includes(key));
+ const sourceQuery={...query,...(query.drive||shareDriveWindow?{pageSize:sourcePageSize}:{}),
+   ...(broadSource&&!parseCatalogSort(query.sort)?.length?{sourceTruckTail:true as const}:{})};
  const selectedDrives=query.drive?new Set(query.drive.split('|')):null;
  // The sanctions badge and power phase use admitted specifications. When
  // prices cannot affect membership, price only the requested visible rows,
@@ -294,7 +305,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
   &&Object.entries(params).some(([key,value])=>value!=null&&value!==''&&
     !['market','city','page','pageSize','after','marketPage','sort','view','source'].includes(key));
  const scopedCount=filtered&&(options.streamDriveSummary===true||query.drive==='awd'||filter.hideSanctioned
-  ||options.scheduleDriveSummary===true&&!query.drive&&filter.powerFilter);
+  ||options.scheduleDriveSummary===true);
  const selectionSummary=()=>{
   if(broadAwd)return getJapanAwdSummary(params,evidenceEpoch);
   if(!scopedCount)return null;
@@ -310,7 +321,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  // A normal first-page API LIST can rearm the same verified observation after
  // a restart. It does not opt into the SSR promise or change continuation IO.
  const scheduleDrive=(broadAwd||scopedCount)&&options.scheduleDriveSummary===true&&options.includeCount===false
-  &&params.market==='japan'&&(query.drive==='awd'||!query.drive&&(filter.powerFilter||filter.hideSanctioned))
+  &&params.market==='japan'&&!params.stock
   &&(query.page||1)===1&&!params.after;
  const rawIds=new Set<string>(),acceptedIds=new Set<string>(),versions:Array<()=>boolean>=[],windows:Array<[number,number]>=[];
  let sourceMatches=true;
