@@ -77,7 +77,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   await fs.mkdir(captureDirectory,{mode:0o700});
   try{
     const offers=previousGeneration?.prioritizeChangedCovers===true&&targets.length>GEORGIA_GALLERY_CONCURRENCY
-      ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,
+      ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,owner,
         directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
     try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
