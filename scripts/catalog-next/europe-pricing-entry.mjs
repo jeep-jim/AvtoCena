@@ -49,7 +49,7 @@ try {
   phase = 'prepare';
   const prepareOffers = await createEuropeRuntimePricingAdapter({runtimeRoot:config.runtimeRoot,fxBatch,editorial,encyclopedia,management});
   const prepared = await withCatalogFxBatch(fxBatch,() => withCatalogEditorialSnapshot(editorial,() =>
-    buildEuropeGeneration({source,context:{receipt,receiptSha256:config.contextReceiptSha256},fxBatch,
+    buildEuropeGeneration({source,requireGallery:true,context:{receipt,receiptSha256:config.contextReceiptSha256},fxBatch,
       semanticModels:semantics.models,generationId:config.generationId,outputDirectory:config.outputDirectory,
       prepareOffers,createSemantics:semanticRuntime.createEuropeQuerySemantics,
       deliveryTariff:{version:delivery.DELIVERY_TARIFF_VERSION,quote:city => delivery.quoteCityDelivery(city,'europe')},

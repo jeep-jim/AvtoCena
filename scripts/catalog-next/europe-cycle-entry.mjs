@@ -8,7 +8,7 @@ import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
 import {createEuropeRegStorage} from './europe-reg-storage.mjs';
 import {safeEuropeStorageDiagnostic,safeEuropeImmutableDiagnostic} from './europe-immutable-write.mjs';
 import {createEuropeState,EUROPE_LEASE_MS} from './europe-state.mjs';
-import {europeRefreshDecision} from './europe-cadence.mjs';
+import {europeGalleryDecision} from './europe-cadence.mjs';
 import {enqueueEuropeRetention} from './europe-retention.mjs';
 import {readEuropePlans,checkoutEuropeRuntime,prepareEuropeGeneration,sealEuropeFile,
   europeServingObservationParameters,checkedEuropeServingRuntimeObservation} from './europe-prepare.mjs';
@@ -124,7 +124,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
   const invocation = verifyEuropeInvocation({root,environment,finalize});
   const {plan,servingCodePlan,servingRuntimeShas} = await readEuropePlans(root),temporary = await fs.realpath(environment.RUNNER_TEMP);
   let pricingPlan = plan;
-  const report = {version:1,kind:'europe-cycle-report-v1',market:'europe',minimumYear:null,intervalHours:48,
+  const report = {version:1,kind:'europe-cycle-report-v1',market:'europe',minimumYear:null,intervalHours:24,
     completed:false,published:false,status:'starting',runtimeSha:plan.runtimeSha,leaseReleased:false};
   const storage = createEuropeRegStorage({environment});
   let manager,session,pointerPublished = false,intent,accepted,remoteCommitted = false;
@@ -207,7 +207,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       await session.call('verify_reference',{runtimeSha:servingRuntimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
-      const decision = europeRefreshDecision({accepted:accepted.value,intent:intent.value});
+      const decision = europeGalleryDecision({accepted:accepted.value,intent:intent.value});
       if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {
@@ -224,7 +224,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       const runtimeRoot = path.join(temporary,'europe-runtime-' + pricingPlan.runtimeSha);
       const prepared = await prepareEuropeGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
         // The pinned complete archive is initial bootstrap input only. Every
-        // accepted 48-hour refresh captures a new full supplier snapshot.
+        // accepted daily gallery refresh captures a new full supplier snapshot.
         sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;

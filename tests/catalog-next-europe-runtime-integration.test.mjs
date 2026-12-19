@@ -78,11 +78,11 @@ test('complete saved EUROPE source becomes real all-years priced city indexes co
   t.mock.method(storage,'readJson',async(...args)=>{if(visitor){visitorReads++;assert.fail('Visitor cannot read mutable storage');}return readJson(...args);});
   for(const name of ['writeJson','putBinary','deleteJson','deleteBinary'])
     t.mock.method(storage,name,async()=>{writes++;assert.fail('No shared storage mutation');});
-  const rows=Array.from({length:40},(_,index)=>europeSyntheticRow(String(41000000+index),{
+  const rows=Array.from({length:41},(_,index)=>europeSyntheticRow(String(41000000+index),{
     mark:'Audi',model:'A6',year:index===0?1900:index===1?null:2023,sub_title:'40 TDI S tronic',
     price_eur:index===2?null:30000+index*10,engine_type:'Дизель',body_type:'Седан',transmission:'automatic',drive_type:'front wheel drive',
     displacement_orig:'1968',displacement:'2.0',horse_power:'204',
-    image_urls:JSON.stringify(index===3?[]:[{url:`https://img.classistatic.de/api/v1/mo-prod/images/synthetic-${41000000+index}?rule=mo-1024`}]),
+    image_urls:JSON.stringify(index===40?[]:Array.from({length:3},(_,n)=>({url:`https://img.classistatic.de/api/v1/mo-prod/images/synthetic-${41000000+index}-${n}?rule=mo-1024`}))),
   }));
   t.mock.timers.setTime(Date.parse(START));
   const sourceFixture=europeFixture({pages:{1:{result:rows.slice(0,20),meta:{page:1,next_page:2}},
@@ -105,16 +105,16 @@ test('complete saved EUROPE source becomes real all-years priced city indexes co
   t.mock.timers.setTime(Date.parse(pricingAsOf));
   const prepareOffers=await createEuropeRuntimePricingAdapter({runtimeRoot,fxBatch,editorial,encyclopedia});
   const f=await europeGenerationFixture({outputDirectory:path.join(localRoot,'generations','gen_europe_47000000001_1'),rows,
-    source,context:{receipt,receiptSha256:digest(receipt)},fxBatch,prepareOffers,
+    source,requireGallery:true,context:{receipt,receiptSha256:digest(receipt)},fxBatch,prepareOffers,
     semanticModels:[{make:'Audi',model:'A6',aliases:['А6'],makeAliases:[],popularityDecile:2}],
     createSemantics:semantics.createEuropeQuerySemantics,deliveryTariff:{version:delivery.DELIVERY_TARIFF_VERSION,
       quote:city=>delivery.quoteCityDelivery(city,'europe')}});
   const built=await rates.withCatalogFxBatch(fxBatch,()=>editorialModule.withCatalogEditorialSnapshot(editorial,()=>f.build()));
   assert.equal(built.manifest.rows,40);assert.equal(built.manifest.minimumYear,null);
-  assert.equal(built.reconciliation.excludedRows,0);assert.equal(built.reconciliation.unknownYearRows,1);
+  assert.equal(built.reconciliation.excludedRows,1);assert.equal(built.reconciliation.unknownYearRows,1);
   assert(built.reconciliation.pricedRows>0,JSON.stringify(built.reconciliation));
   assert(built.reconciliation.sellerOnlyRows>0);assert(built.reconciliation.unpricedRows>0);
-  assert.equal(built.reconciliation.missingPhotoRows,1);assert.equal(built.reconciliation.cityPriceRows,40*built.manifest.cityKeys.length);
+  assert.equal(built.reconciliation.missingPhotoRows,0);assert.equal(built.reconciliation.cityPriceRows,40*built.manifest.cityKeys.length);
   await fs.writeFile(path.join(localRoot,'accepted.json'),JSON.stringify({version:1,kind:'europe-local-accepted-v1',market:'europe',
     current:{generationId:built.manifest.generationId,manifestSha256:built.manifestSha256},rollback:null}));
   process.env.CATALOG_EUROPE_LOCAL_ROOT=localRoot;visitor=true;
