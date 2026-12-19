@@ -129,7 +129,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         for(const patch of Object.values(cityPatches))need(object(patch?.offer)&&(projection.totalRub==null||Number.isSafeInteger(patch.offer.totalRub)&&patch.offer.totalRub>0),'city_price');
         put.run(full.id,fullJson,fullSha,projectionJson,projectionSha);putCity.run(full.id,packed,hash(mapJson));
         putOrder.run(full.id,...orderKeys(projection));
-        evidence.admitted(entry.raw.data,entry.offer,projection);
+        evidence.admitted(entry.raw.data,entry.offer,projection,full);
         counts.admittedRows++;counts[projection.totalRub>0?'pricedRows':projection.sellerPriceRub>0?'sellerOnlyRows':'unpricedRows']++;
         if(!(projection.year>0))counts.unknownYearRows++;
         if(!projection.make||!projection.model)counts.missingMakeModelRows++;
