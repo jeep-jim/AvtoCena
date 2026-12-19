@@ -1,3 +1,4 @@
+import {europeFeedEvidence} from './europe-feed-evidence.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -70,6 +71,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
   const paths=Object.fromEntries(Object.entries(OUTPUTS).map(([key,name])=>[key,path.join(outputDirectory,name)]));
   const db=new DatabaseSync(paths.details,{allowExtension:false});let closed=false,done=false;
   const dispositions=await fs.open(paths.dispositions,'wx',0o600);let ledgerClosed=false;
+  const evidence=europeFeedEvidence();
   const counts={sourceRows:0,admittedRows:0,excludedRows:0,identicalDuplicateRows:0,pricedRows:0,sellerOnlyRows:0,unpricedRows:0,
     paidPriceVerifiedRows:0,sellerStatusVerifiedRows:0,
     missingPhotoRows:0,unknownYearRows:0,missingMakeModelRows:0,exclusions:{},maxCityMapJsonBytes:0};
@@ -127,6 +129,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         for(const patch of Object.values(cityPatches))need(object(patch?.offer)&&(projection.totalRub==null||Number.isSafeInteger(patch.offer.totalRub)&&patch.offer.totalRub>0),'city_price');
         put.run(full.id,fullJson,fullSha,projectionJson,projectionSha);putCity.run(full.id,packed,hash(mapJson));
         putOrder.run(full.id,...orderKeys(projection));
+        evidence.admitted(entry.raw.data,entry.offer,projection);
         counts.admittedRows++;counts[projection.totalRub>0?'pricedRows':projection.sellerPriceRub>0?'sellerOnlyRows':'unpricedRows']++;
         if(!(projection.year>0))counts.unknownYearRows++;
         if(!projection.make||!projection.model)counts.missingMakeModelRows++;
@@ -146,6 +149,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
         await dispositions.writeFile(JSON.stringify({id,sourceOfferId,sourceSha256,decision:'identical_duplicate'})+'\n');continue;}
       see.run(id,sourceSha256);
       if(reason){await exclude(entry,reason);continue;}
+      evidence.saved(raw.data);
       const offer=normalizeSavedEuropeOffer(raw,source.sourceObservedAt);
       need(offer.id===id&&offer.market==='europe'&&offer.sourceId==='mobile_de_open','normalized_identity');
       pending.push({...entry,offer});if(pending.length===64)await flush();
@@ -196,6 +200,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
       prepared:true,published:false,activationAuthorized:false};
     for(const file of Object.values(files))await fs.chmod(path.join(outputDirectory,file.name),0o400);
     const descriptor=await writeJson(paths.manifest,manifest);await fs.chmod(paths.manifest,0o400);done=true;
+    await onProgress({phase:'europe_feed_evidence',generationId,...evidence.summary()});
     await onProgress({phase:'europe_generation_prepared',generationId,rows:counts.admittedRows,manifestSha256:descriptor.sha256});
     return {manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,reconciliation,files,queryIndex};
   }finally{
