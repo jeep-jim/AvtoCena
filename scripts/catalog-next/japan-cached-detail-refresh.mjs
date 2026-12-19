@@ -239,7 +239,8 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
       const prefix = '/cars/offer/ajes-stats-' + id;
       need(location.origin === P.origin && !location.username && !location.password && !location.search && !location.hash
         && (location.pathname === prefix || location.pathname.startsWith(prefix + '/') && /^[a-z0-9-]+$/.test(location.pathname.slice(prefix.length + 1))), 'site_location');
-      return {status: 308};
+      const siteAge = response.headers.get('x-avtocena-detail-age');
+      return {status: 308, observation: ['recent', 'retained'].includes(siteAge) ? siteAge : 'unknown'};
     },
   };
 }
@@ -326,7 +327,9 @@ export async function runJapanCachedDetailRefresh({invocation, capabilities, env
       let confirmed = false, failure;
       try {
         delete report.lastReadback;
-        await cap.requestExistingDetail(detail.id);
+        delete report.lastSiteObservation;
+        const reply = await cap.requestExistingDetail(detail.id);
+        report.lastSiteObservation = ['recent', 'retained'].includes(reply?.observation) ? reply.observation : 'unknown';
         // The website persists asynchronously. Allow a late write on the
         // final existing read only, reserving time for checkpoint and release.
         let reads = 0;
