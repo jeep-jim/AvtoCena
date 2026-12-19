@@ -177,7 +177,7 @@ export class GeorgiaGalleryHostCaptureSession{
 
 /** Every accepted target is bound, with one disjoint worker per batch slot.
  * Only the existing hash-exact queue-full response permits another attempt. */
-export function createGalleryHostCaptureRequest(sessions,targets,{parent=PARENT,onSourceRequest=()=>{}}={}){
+export function createGalleryHostCaptureRequest(sessions,targets,{parent=PARENT,onSourceRequest=()=>{},checkSource=()=>{}}={}){
  const binding=galleryHostCaptureBinding(targets,0,parent),byUrl=new Map(binding.targets.map((row,index)=>[row.sourceUrl,{row,index}]));
  const byId=new Map(binding.targets.map(row=>[row.offerId,row])),counts=new Map(),prior=new Map();
  need(Array.isArray(sessions)&&sessions.length===GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,'workers');
@@ -192,14 +192,27 @@ export function createGalleryHostCaptureRequest(sessions,targets,{parent=PARENT,
   need(count===0||count<5&&galleryHostCaptureQueueResponse(prior.get(target.offerId)),'already_attempted');
   counts.set(target.offerId,count+1);prior.delete(target.offerId);
   const session=sessions[selected.index%GEORGIA_GALLERY_HOST_CAPTURE_WORKERS];
-  onSourceRequest();
+  checkSource();onSourceRequest();
   const result=await session.call('observe',{offerId:target.offerId},options.signal),{body,...metadata}=result;
+  checkSource();
   checkedMetadata(metadata,byId);need(metadata.offerId===target.offerId&&body instanceof Uint8Array
    &&body.length===metadata.bodyBytes&&hash(body)===metadata.bodySha256,'response_binding');
   prior.set(target.offerId,metadata);const bytes=Buffer.from(body);
   return {status:metadata.httpStatus,url,redirected:false,headers:new Headers({'content-type':metadata.contentType}),
    body:(async function*(){yield Buffer.from(bytes);})(),arrayBuffer:async()=>Buffer.from(bytes)};
  };
+}
+
+async function joinCaptureWorkers(sessions){
+  if(!sessions.length)return;
+  const exited=Promise.all(sessions.map(session=>session.exited));
+  const settled=async()=>{let timer;try{return await Promise.race([exited.then(()=>true),new Promise(resolve=>{
+   timer=setTimeout(()=>resolve(false),10000);
+  })]);}finally{clearTimeout(timer);}};
+  if(!await settled()){
+   for(const session of sessions)session.child.kill('SIGKILL');
+   need(await settled(),'worker_shutdown_unverified');
+  }
 }
 
 /** Existing pinned REG host; exact reviewed Python and target table arrive
@@ -231,14 +244,17 @@ export async function openGalleryHostCaptureWorker({root,directory,targets,worke
   session=new GeorgiaGalleryHostCaptureSession(child,binding);
   const timer=setTimeout(()=>session.abort(Error('georgia_gallery_capture_ssh_start_timeout')),30000);
   try{await session.write(Buffer.concat([program,bound]));await session.ready;return session;}finally{clearTimeout(timer);}
- }catch(error){session?.abort(error);throw error;}
+ }catch(error){
+  if(session){session.abort(error);await joinCaptureWorkers([session]);}
+  throw error;
+ }
  finally{await fs.rm(key,{force:true});}
 }
 
 /** Four isolated source-only workers. No S3, catalog, publication or arbitrary
  * SSH command capability is included in the returned pool. */
 export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,parent=PARENT,privateKey,onSessionStarted=()=>{},
- onSourceRequest=()=>{},spawnImpl=spawn}={}){
+ onSourceRequest=()=>{},checkSource=()=>{},spawnImpl=spawn}={}){
  const binding=galleryHostCaptureBinding(targets,0,parent),sessions=[];let closing;
  const close=()=>closing??=(async()=>{
   const results=await Promise.allSettled(sessions.map(session=>session.close()));
@@ -248,14 +264,7 @@ export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,p
   // First terminate all remaining workers and observe every child exit. Only
   // then may the controller retain a strictly incomplete private receipt.
   for(const session of sessions)if(session.failure||!session.closing)session.abort();
-  const exited=Promise.all(sessions.map(session=>session.exited));
-  const settled=async()=>{let timer;try{return await Promise.race([exited.then(()=>true),new Promise(resolve=>{
-   timer=setTimeout(()=>resolve(false),10000);
-  })]);}finally{clearTimeout(timer);}};
-  if(!await settled()){
-   for(const session of sessions)session.child.kill('SIGKILL');
-   need(await settled(),'worker_shutdown_unverified');
-  }
+  await joinCaptureWorkers(sessions);
   const message=failure.reason?.message??'';
   const transportCloseErrorCode=/^georgia_gallery_capture_(?:ssh|host)_[a-z_]+$/.test(message)
    ?message:'georgia_gallery_capture_ssh_close_failed';
@@ -264,8 +273,12 @@ export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,p
  try{
   for(let workerIndex=0;workerIndex<GEORGIA_GALLERY_HOST_CAPTURE_WORKERS;workerIndex++)
    sessions.push(await openGalleryHostCaptureWorker({root,directory,targets:binding.targets,workerIndex,parent,privateKey,spawnImpl,onSessionStarted}));
-  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{parent,onSourceRequest}),close,
+  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{parent,onSourceRequest,checkSource}),close,
    get operational(){return !closing&&sessions.length===GEORGIA_GALLERY_HOST_CAPTURE_WORKERS
     &&sessions.every(session=>session.isReady&&!session.failure&&!session.closing&&!session.child.killed);}});
- }catch(error){for(const session of sessions)session.abort();throw error;}
+ }catch(error){
+  for(const session of sessions)session.abort();
+  await joinCaptureWorkers(sessions);
+  throw error;
+ }
 }

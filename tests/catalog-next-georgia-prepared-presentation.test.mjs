@@ -8,7 +8,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog-next/georgia-generation.mjs';
 import {buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration,buildGeorgiaPartialPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {completeGeorgiaPreparedPresentation} from '../scripts/catalog-next/georgia-prepared-presentation.mjs';
-import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords,georgiaSavedGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
+import {captureGeorgiaPresentationSources,verifiedGeorgiaGalleryRecords,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
 import {historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/parser-market-private-storage.mjs';
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
@@ -228,7 +228,11 @@ test('an HTTP 200 challenge in a refused batch cannot become fresh gallery autho
   const request=async(url,options)=>{const response=await f.args.request(url,options);if(url!==sourceUrl)return response;
     const challenge=new Response('<html><title>Access check</title></html>',{status:200,headers:{'content-type':'text/html'}});
     Object.defineProperty(challenge,'url',{value:url});return challenge;};
-  await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request,previousGeneration:prior.previousGeneration}),/autopapa_gallery_/);
+  await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request,previousGeneration:prior.previousGeneration}),error=>{
+    assert.equal(error.message,'georgia_presentation_capture_challenge');
+    assert.equal(georgiaSavedGalleryAccessRefusal(error),null);
+    return true;
+  });
   await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
   assert.equal(f.requests.length,3);assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
 });
@@ -512,6 +516,33 @@ test('scheduled cover priority reads only listing metadata on a complete refresh
   assert.equal(result.galleryRequests,5);
   assert.ok(keys.some(key=>key.includes('/files/NORMALIZED.json/')));
   assert.ok(keys.every(key=>key.endsWith('/complete.json')||key.includes('/files/NORMALIZED.json/')));
+});
+
+test('regular AutoPapa census stops after the first batch containing an HTTP 200 challenge, even alongside a refusal',async t=>{
+  for(const mixed of [false,true])await t.test(mixed?'challenge and 403':'challenge alone',async t=>{
+    const f=await fixture(t,{inputOptions:{count:9},galleryStatus:mixed?403:200});
+    const request=async(url,options)=>{
+      const response=await f.args.request(url,options);
+      if(url!==(mixed?sourceUrl.replace('900410','900413'):sourceUrl))return response;
+      const challenge=new Response('<html><title>Just a moment...</title></html>',{status:200,headers:{'content-type':'text/html'}});
+      Object.defineProperty(challenge,'url',{value:url});return challenge;
+    };
+    await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request}),error=>{
+      assert.equal(error.message,'georgia_presentation_capture_challenge');
+      assert.equal(georgiaSavedGalleryAccessRefusal(error),null);
+      const proof=georgiaGalleryCaptureFailure(error);
+      assert.equal(proof.challengeRows,1);
+      assert.equal(proof.refusedRows,mixed?3:0);
+      assert.equal(proof.attemptedRows,4);
+      assert.equal(proof.unattemptedRows,5);
+      assert.equal(proof.completed,false);
+      assert.equal(proof.progress.http200,mixed?0:3);
+      return true;
+    });
+    assert.equal(f.requests.length,5);
+    await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
+    assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
+  });
 });
 
 test('native REG capture binds the exact census, keeps FX local and verifies worker close before output',async t=>{
