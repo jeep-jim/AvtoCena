@@ -40,9 +40,18 @@ export async function readGeorgiaCycleSavedSourcePlan(root){
  return validateGeorgiaCycleSavedSourcePlan(JSON.parse(await fs.readFile(filename,'utf8')));
 }
 
-export function selectGeorgiaCycleSavedSource(plan,accepted){
+export function selectGeorgiaCycleSavedSource(plan,accepted,now){
+
  if(plan===null)return null;
  validateGeorgiaCycleSavedSourcePlan(plan);model.validateReference(accepted);
+ // A reviewed checkpoint cannot pin the scheduler to an overdue snapshot.
+ // Age is based on the original collection, never on the replay time.
+ if(now!==undefined){
+  need(typeof now==='string'&&Number.isFinite(Date.parse(now)),'clock');
+  const age=Date.parse(now)-Date.parse(plan.sourceReference.sourceObservedAt);
+  need(Number.isFinite(age)&&age>=0,'clock');
+  if(age>=48*60*60*1000)return null;
+ }
  if(same(accepted,plan.previous))return plan;
  // Acceptance of this source, or a newer ordinary source, consumes recovery.
  // The next due cycle must collect its own fresh provider under the same rules.

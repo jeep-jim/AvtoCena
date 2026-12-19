@@ -71,7 +71,8 @@ function presentationWire({sourceCount=1,authority=async()=>{},unchanged=async()
 
 test('presentation transport counts the dated official read and gallery attempts separately from listing and current FX',async()=>{
  const f=presentationWire();await f.fetcher(historicalUrl,presentationOptions);await f.fetcher(galleryUrl,presentationOptions);
- assert.deepEqual(f.report,{sourceRequests:9,officialFxRequests:1,galleryRequests:1,historicalFxRequests:1});
+ assert.deepEqual(f.report,{sourceRequests:9,officialFxRequests:1,galleryRequests:1,historicalFxRequests:1,
+  galleryHttp:{ok:1,unauthorized:0,forbidden:0,rateLimited:0,gone:0,other:0,transport:0}});
  assert.equal(f.calls.length,2);assert.deepEqual(f.calls.map(row=>row[0]),[historicalUrl,galleryUrl]);
  await assert.rejects(f.fetcher(historicalUrl,presentationOptions),/historical_budget/);assert.equal(f.calls.length,2);
 });

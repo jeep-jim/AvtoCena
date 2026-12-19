@@ -21,7 +21,9 @@ const exact=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const quote=value=>"'"+value.replaceAll("'","'\\''")+"'";
 
-export function galleryHostCaptureBinding(targets,workerIndex=0){
+const REPLAY_PARENT=Object.freeze({"generationId":"gen_georgia_48038561152_1","manifestSha256":"c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6","collectionSha256":"3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a"});
+export function galleryHostCaptureBinding(targets,workerIndex=0,parent=PARENT){
+ need(same(parent,PARENT)||same(parent,REPLAY_PARENT)&&targets?.length===14558,'parent');
  need(Array.isArray(targets)&&targets.length>0&&Number.isSafeInteger(workerIndex)
   &&workerIndex>=0&&workerIndex<GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,'targets');
  const rows=targets.map(row=>{
@@ -32,7 +34,7 @@ export function galleryHostCaptureBinding(targets,workerIndex=0){
  });
  need(new Set(rows.map(row=>row.offerId)).size===rows.length&&new Set(rows.map(row=>row.sourceUrl)).size===rows.length,'targets');
  return Object.freeze({version:1,kind:'georgia-gallery-host-capture-targets-v1',
-  parent:PARENT,census:rows.length,targetBindingsSha256:hash(JSON.stringify(rows)),workerIndex,workers:GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,targets:Object.freeze(rows)});
+  parent:same(parent,PARENT)?PARENT:REPLAY_PARENT,census:rows.length,targetBindingsSha256:hash(JSON.stringify(rows)),workerIndex,workers:GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,targets:Object.freeze(rows)});
 }
 function checkedMetadata(value,targets){
  const target=targets.get(value?.offerId);
@@ -46,7 +48,7 @@ function checkedMetadata(value,targets){
 
 export class GeorgiaGalleryHostCaptureSession{
  constructor(child,binding){
-  this.binding=galleryHostCaptureBinding(binding.targets,binding.workerIndex);need(same(this.binding,binding),'binding');
+  this.binding=galleryHostCaptureBinding(binding.targets,binding.workerIndex,binding.parent);need(same(this.binding,binding),'binding');
   this.bindingSha256=hash(JSON.stringify(this.binding));this.targets=new Map(binding.targets.filter((_row,index)=>index%binding.workers===binding.workerIndex).map(row=>[row.offerId,row]));
   this.child=child;this.buffer=Buffer.alloc(0);this.sequence=0;this.pending=null;this.frame=null;this.failure=null;
   this.attempted=[];this.counts=new Map();this.prior=new Map();this.isReady=false;this.closing=false;
@@ -141,8 +143,8 @@ export class GeorgiaGalleryHostCaptureSession{
 
 /** Every accepted target is bound, with one disjoint worker per batch slot.
  * Only the existing hash-exact queue-full response permits another attempt. */
-export function createGalleryHostCaptureRequest(sessions,targets,{onSourceRequest=()=>{}}={}){
- const binding=galleryHostCaptureBinding(targets),byUrl=new Map(binding.targets.map((row,index)=>[row.sourceUrl,{row,index}]));
+export function createGalleryHostCaptureRequest(sessions,targets,{parent=PARENT,onSourceRequest=()=>{}}={}){
+ const binding=galleryHostCaptureBinding(targets,0,parent),byUrl=new Map(binding.targets.map((row,index)=>[row.sourceUrl,{row,index}]));
  const byId=new Map(binding.targets.map(row=>[row.offerId,row])),counts=new Map(),prior=new Map();
  need(Array.isArray(sessions)&&sessions.length===GEORGIA_GALLERY_HOST_CAPTURE_WORKERS,'workers');
  const headers=JSON.stringify([...new Headers(AUTOPAPA_HEADERS)].sort());
@@ -168,9 +170,9 @@ export function createGalleryHostCaptureRequest(sessions,targets,{onSourceReques
 
 /** Existing pinned REG host; exact reviewed Python and target table arrive
  * over stdin. The environment contains no proxy, S3 or application secrets. */
-export async function openGalleryHostCaptureWorker({root,directory,targets,workerIndex,privateKey=process.env.SSH_PRIVATE_KEY,
+export async function openGalleryHostCaptureWorker({root,directory,targets,workerIndex,parent=PARENT,privateKey=process.env.SSH_PRIVATE_KEY,
  spawnImpl=spawn,onSessionStarted=()=>{}}={}){
- const binding=galleryHostCaptureBinding(targets,workerIndex),bound=Buffer.from(JSON.stringify(binding));
+ const binding=galleryHostCaptureBinding(targets,workerIndex,parent),bound=Buffer.from(JSON.stringify(binding));
  const known=path.join(root,'docs/operations/regcloud-staging-known-hosts');
  need(hash(await fs.readFile(known))===HOST_PIN,'host_pin');
  need(typeof privateKey==='string'&&privateKey.length>0,'key_missing');
@@ -200,9 +202,9 @@ export async function openGalleryHostCaptureWorker({root,directory,targets,worke
 
 /** Four isolated source-only workers. No S3, catalog, publication or arbitrary
  * SSH command capability is included in the returned pool. */
-export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,privateKey,onSessionStarted=()=>{},
+export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,parent=PARENT,privateKey,onSessionStarted=()=>{},
  onSourceRequest=()=>{},spawnImpl=spawn}={}){
- const binding=galleryHostCaptureBinding(targets),sessions=[];let closing;
+ const binding=galleryHostCaptureBinding(targets,0,parent),sessions=[];let closing;
  const close=()=>closing??=(async()=>{
   const results=await Promise.allSettled(sessions.map(session=>session.close()));
   const failure=results.find(row=>row.status==='rejected');
@@ -226,8 +228,8 @@ export async function openGeorgiaGalleryHostCaptureSsh({root,directory,targets,p
  })();
  try{
   for(let workerIndex=0;workerIndex<GEORGIA_GALLERY_HOST_CAPTURE_WORKERS;workerIndex++)
-   sessions.push(await openGalleryHostCaptureWorker({root,directory,targets:binding.targets,workerIndex,privateKey,spawnImpl,onSessionStarted}));
-  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{onSourceRequest}),close,
+   sessions.push(await openGalleryHostCaptureWorker({root,directory,targets:binding.targets,workerIndex,parent,privateKey,spawnImpl,onSessionStarted}));
+  return Object.freeze({request:createGalleryHostCaptureRequest(sessions,binding.targets,{parent,onSourceRequest}),close,
    get operational(){return !closing&&sessions.length===GEORGIA_GALLERY_HOST_CAPTURE_WORKERS
     &&sessions.every(session=>session.isReady&&!session.failure&&!session.closing&&!session.child.killed);}});
  }catch(error){for(const session of sessions)session.abort();throw error;}
