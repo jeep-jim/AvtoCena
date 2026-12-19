@@ -25,6 +25,16 @@ const REPLAY_PARENT=Object.freeze({"generationId":"gen_georgia_48038561152_1","m
 // Fresh capture is a separate capability. A JSON copy of a valid parent is
 // insufficient, and neither of the historical recovery profiles can use it.
 const freshParents=new WeakSet();
+// A long queue or gallery pass must not extend the lifetime of a source.
+// Bind the original timestamp once, then check immediately before each call.
+export function georgiaGallerySourceGuard(observedAt,clock){
+ const start=Date.parse(observedAt);
+ need(typeof observedAt==='string'&&Number.isFinite(start)&&typeof clock==='function','source_clock');
+ return ()=>{
+  const now=clock(),age=Date.parse(now)-start;
+  need(typeof now==='string'&&age>=0&&age<48*3600000,'source_expired');
+ };
+}
 export function bindFreshGeorgiaGallery({owner,previous,source,ids,targets,now,mode}){
  const sha=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
  const provider=source?.providerReferences?.[0];

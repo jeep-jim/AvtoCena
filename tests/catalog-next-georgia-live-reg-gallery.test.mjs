@@ -1,3 +1,5 @@
+import {AUTOPAPA_HEADERS} from '../scripts/catalog-next/georgia-autopapa-html.mjs';
+import {georgiaGallerySourceGuard,createGalleryHostCaptureRequest,GEORGIA_GALLERY_HOST_CAPTURE_WORKERS} from '../scripts/catalog-next/georgia-gallery-host-capture-ssh.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -38,4 +40,20 @@ check(sys.argv[1],True)
 b['parent']['runId']='123457'
 check(sys.argv[1],False)`,hash(JSON.stringify(binding.parent))],{input:JSON.stringify(binding),encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
+});
+
+test('REG rechecks the original 48h limit after opening, before the next observation',async()=>{
+ const parent=bindFreshGeorgiaGallery(args);
+ const start=Date.parse(source.sourceObservedAt);
+ let time=start+48*3600000-1,calls=0;
+ const guard=georgiaGallerySourceGuard(source.sourceObservedAt,()=>new Date(time).toISOString());
+ const sessions=Array.from({length:GEORGIA_GALLERY_HOST_CAPTURE_WORKERS},()=>({call(){calls++;throw Error('fixture');}}));
+ const request=createGalleryHostCaptureRequest(sessions,targets,{parent,onSourceRequest:guard});
+ const options={method:'GET',headers:AUTOPAPA_HEADERS,redirect:'error',credentials:'omit'};
+ await assert.rejects(request(targets[0].sourceUrl,options),/fixture/);
+ time++;
+ await assert.rejects(request(targets[1].sourceUrl,options),/source_expired/);
+ assert.equal(calls,1);
+ time=start-1;assert.throws(guard,/source_expired/);
+ assert.throws(()=>georgiaGallerySourceGuard('invalid',()=>args.now),/source_clock/);
 });
