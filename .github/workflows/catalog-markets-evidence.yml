@@ -1,0 +1,180 @@
+name: Verify offline catalog source and Japan execution evidence
+on:
+  push:
+    branches: ['audit/catalog-roundtrip-7a1f1d79']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          sparse-checkout: |
+            scripts
+            tests/browser
+            .github/operations/catalog-next
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: 7a1f1d79f08a40b98fb4332130d19e6789c6fc0c
+          fetch-depth: 64
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Compare independent producer version calculations
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = '46038bd80181c93b686746033e0a018e799cd167'
+          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          version="$(node scripts/catalog-calculation-version.mjs)"
+          python3 - "$version" <<'PY'
+          import subprocess, hashlib, re, sys
+          rows=subprocess.check_output(['git','ls-tree','-rz','--full-tree','HEAD']).split(b'\0')
+          keep=[]
+          for row in filter(None,rows):
+              name=row.split(b'\t',1)[1].decode()
+              if name.startswith(('apps/web/lib/','packages/','data/','scripts/')) or re.fullmatch(r'package(?:-lock)?\.json|Dockerfile|tsconfig[^/]*\.json|apps/web/(?:package\.json|tsconfig[^/]*\.json|next\.config\.[^/]+)|\.github/workflows/deploy-yandex\.yml',name):
+                  keep.append(row)
+          digest=hashlib.sha256(b'avtocena-calculator-v1\0'+b'\0'.join(keep)).hexdigest()
+          assert digest==sys.argv[1]
+          print("VERIFIED_PRODUCER_SHA256="+digest)
+          PY
+
+      - name: Check exact reviewed tree, retained parent and pricing diff
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = '46038bd80181c93b686746033e0a018e799cd167'
+          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          git merge-base --is-ancestor 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD || git fetch --deepen=128 --no-tags origin 7a1f1d79f08a40b98fb4332130d19e6789c6fc0c
+          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          mkdir ../proof
+          node scripts/catalog-calculation-version.mjs > ../proof/producer.txt
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          def git(*args):return subprocess.check_output(['git',*args])
+          def sha(data):return hashlib.sha256(data).hexdigest()
+          def paths(ref):return sorted(git('diff','--no-renames','--name-only','-z',ref,'HEAD').decode().strip('\0').split('\0'))
+          def diff(ref):return sha(git('diff','--binary','--full-index','--no-ext-diff','--no-renames',ref,'HEAD'))
+          rows=[]
+          assert paths('HEAD^')==["apps/web/app/(public)/api/catalog/search/route.ts","apps/web/app/(public)/cars/offer/[id]/page.tsx","apps/web/app/api/catalog/offer-redirect/[id]/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/AjesRail.tsx","apps/web/components/catalog/BrandLogoRail.tsx","apps/web/components/catalog/CatalogCard.tsx","apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/RecoverablePhoto.tsx","apps/web/components/catalog/VehicleGallery.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/catalog/protected-photo-retry.ts","apps/web/components/home/HomeJapanFilteredRail.tsx","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/catalog-model-text-selection.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/europe-cover.ts","apps/web/lib/catalog/europe-local-reader.ts","apps/web/lib/catalog/georgia-advertised-volume.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/japan-projection-ready.ts","apps/web/lib/catalog/mercedes-g-discovery.ts","apps/web/lib/catalog/model-discovery-query.ts","apps/web/lib/catalog/presentation.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-count-display.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-empty-detail-validation.test.ts","tests/ajes-model-recovery.test.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/ajes-pagination.mjs","tests/browser/catalog-load-more-feedback.mjs","tests/browser/catalog-load-more.mjs","tests/browser/city-picker.mjs","tests/browser/collection-controls.mjs","tests/browser/europe-local-reader.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-photo-retry.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/europe-cover-recovery.test.ts","tests/georgia-advertised-volume.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/georgia-model-title.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-japan-preview.test.ts","tests/home-showcase-priced-first.test.ts","tests/japan-count-list-recovery.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-filter-queue.test.ts","tests/japan-filtered-observation-publication.test.ts","tests/japan-model-directory-metadata.test.ts","tests/japan-projection-ready.test.ts","tests/japan-rail-visibility.test.ts","tests/japan-selected-count-recovery.test.ts","tests/japan-truck-tail.test.ts","tests/mercedes-g-discovery.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"]
+          for name in paths('HEAD^'):
+            row={'path':name}
+            for key,ref in [('before','HEAD^'),('after','HEAD')]:
+              entry=git('ls-tree','-z',ref,'--',':(literal)'+name)
+              row[key+'Mode']=entry[:6].decode() if entry else None
+              row[key+'Sha256']=sha(git('show',ref+':'+name)) if entry else None
+            rows.append(row)
+          pricing='64c6338e0db23c8999096bceefbf113c0136fe15'
+          assert git('rev-parse',pricing+'^{tree}').decode().strip()=='d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+          json.dump(rows,open('../proof/manifest.json','w'))
+          json.dump(dict(runtimeDiffSha256=diff('HEAD^'),pricingToServingDiffSha256=diff(pricing),pricingToServingFiles=paths(pricing)),open('../proof/diffs.json','w'))
+          PY
+      - run: npm ci --no-audit --no-fund
+        working-directory: runtime
+      - name: Prepare real mobile and desktop browser acceptance
+        run: |
+          ln -s "$PWD/runtime/node_modules" controller/node_modules
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Exercise browser fixtures on exact runtime
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/tracing" --no-package-lock --ignore-scripts @opentelemetry/api@1.9.1
+          mkdir -p node_modules/@opentelemetry
+          ln -s "$RUNNER_TEMP/tracing/node_modules/@opentelemetry/api" node_modules/@opentelemetry/api
+          node -e "require.resolve('@opentelemetry/api')"
+          for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count; do
+            node --import tsx "tests/browser/$test.mjs"
+          done
+          JAPAN_TRUCK_TAIL_FIXTURE=1 node --import tsx ../controller/tests/browser/ajes-first-results.mjs
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
+      - name: Check current declarations, AJ signal and annual evidence on the candidate
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/encyclopedia-*.test.ts tests/japan-projection-ready.test.ts tests/georgia-advertised-volume.test.ts tests/georgia-model-title.test.ts tests/japan-count-list-recovery.test.ts tests/japan-filtered-observation-publication.test.ts tests/mercedes-g-discovery.test.ts
+      - name: Run reviewed fixtures and typecheck without host access
+        run: |
+          set -euo pipefail
+          node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 7a1f1d79f08a40b98fb4332130d19e6789c6fc0c --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+      - name: Replay pinned evidence and reject drift
+        run: |
+          node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
+          import * as n from './controller/scripts/catalog-next/catalog-recovery-scope.mjs'
+          import assert from 'node:assert/strict'
+          import fs from 'node:fs'
+          import {execFileSync} from 'node:child_process'
+          const read=p=>JSON.parse(fs.readFileSync(p))
+          const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
+          const w=read('proof/witness.json')
+          assert(n.japanNationalBindingReady() && n.isJapanNationalProfile(plan))
+          assert(n.japanNationalReleaseBindingReady())
+          assert.deepEqual(w,n.JAPAN_NATIONAL_KNOWLEDGE_WITNESS)
+          assert.deepEqual(read('proof/manifest.json'),n.JAPAN_NATIONAL_REVIEWED_FILES)
+          for(const [key,value] of Object.entries(read('proof/diffs.json'))) assert.deepEqual(plan[key],value)
+          assert(n.japanNationalKnowledgeWitnessPassed(w,plan))
+          assert.equal(w.cases,402)
+          for (const cases of [399,400,401]) assert(!n.japanNationalKnowledgeWitnessPassed({...w,cases},plan))
+          assert(!n.isJapanNationalProfile({...plan,runtimeTree:plan.retainedRuntime}))
+          assert(!n.isJapanNationalProfile({...plan,runtimeFiles:plan.runtimeFiles.slice(1)}))
+          const git=args=>execFileSync('git',args,{cwd:'runtime',maxBuffer:128*1024*1024})
+          await n.verifyJapanNationalProtectedPricingBytes({git,plan})
+          await n.verifyJapanNationalPreservedData({git,plan})
+          const {japanLifecycleFor}=await import('./controller/scripts/catalog-next/japan-first-results-select.mjs')
+          assert.equal(japanLifecycleFor(plan.runtimeSha),n)
+          assert.equal(japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_RUNTIME,plan.retainedRuntime)
+          assert(japanLifecycleFor(plan.retainedRuntime).japanNationalReleaseBindingReady())
+          const {verifyServingCompatibility,servingPricingCompatibilityPassed}=await import('./controller/scripts/catalog-next/serving-compatibility.mjs')
+          const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
+          const verification=await verifyServingCompatibility({runtimeRoot:'runtime',servingPlan:plan,pricingPlan})
+          assert(servingPricingCompatibilityPassed(verification,plan))
+          assert(!servingPricingCompatibilityPassed({...verification,pricingToServingDiffSha256:'0'.repeat(64)},plan))
+          const source=await n.verifyJapanNationalReviewedSource({git,plan})
+          assert(n.japanNationalSourceProofPassed(source,plan))
+          const projection=verification.europeLocalPricingProjection
+          assert(projection.formulasUnchanged && projection.engineConfigBytesPreserved)
+          fs.writeFileSync('proof/lineage.json',JSON.stringify({source,projection}))
+          NODE
+      - name: Match the proven production Docker image store
+        id: photo_docker
+        uses: docker/setup-docker-action@7ec28a010822b4626af4874f9448a4b05ac6f3e5
+        with:
+          version: v29.1.3
+          runtime-basedir: ${{ runner.temp }}/photo-docker
+          daemon-config: |
+            {"features":{"containerd-snapshotter":true}}
+      - name: Verify image build and local storage roundtrip without production access
+        env:
+          CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
+        run: |
+          node --import ./runtime/node_modules/tsx/dist/loader.mjs --input-type=module <<'NODE'
+          import {buildChinaReleaseImage,executeImageCommand} from './controller/scripts/catalog-next/build-release-image.mjs'
+          import fs from 'node:fs'
+          const read=p=>JSON.parse(fs.readFileSync(p))
+          const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
+          const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
+          const receipt=await buildChinaReleaseImage({runtimeRoot:fs.realpathSync('runtime'),plan,pricingPlan,
+            runnerTemp:process.env.RUNNER_TEMP,dockerHost:process.env.CHINA_BUILD_DOCKER_HOST,
+            execute:async(cmd,args,opts)=>{try{return await executeImageCommand(cmd,args,opts)}catch(e){console.error(cmd,args.slice(0,4));throw e}},
+            onProgress:row=>console.log(row.phase)})
+          fs.writeFileSync('proof/roundtrip.json',JSON.stringify(receipt))
+          NODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-image-7a1f1d79
+          path: proof/
+          if-no-files-found: error
