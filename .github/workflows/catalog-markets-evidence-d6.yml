@@ -102,9 +102,13 @@ jobs:
           const read=p=>JSON.parse(fs.readFileSync(p))
           const plan=read('controller/scripts/catalog-next/recovery/candidate.json')
           const pricingPlan=read('controller/.github/operations/catalog-next/china-plan.json')
+          const execute=async(command,args,options={})=>{
+            console.log(JSON.stringify({phase:'image-command',command,args,timeoutMs:options.timeoutMs??120000}))
+            return executeImageCommand(command,args,options)
+          }
           const receipt=await buildChinaReleaseImage({runtimeRoot:fs.realpathSync('runtime'),plan,pricingPlan,
             runnerTemp:process.env.RUNNER_TEMP,dockerHost:process.env.CHINA_BUILD_DOCKER_HOST,
-            execute:async(cmd,args,opts)=>await executeImageCommand(cmd,args,opts),
+            execute,
             onProgress:row=>console.log(row.phase)})
           fs.writeFileSync('proof/roundtrip.json',JSON.stringify(receipt))
           NODE
