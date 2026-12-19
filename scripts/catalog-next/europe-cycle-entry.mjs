@@ -207,7 +207,7 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       await session.call('verify_reference',{runtimeSha:servingRuntimeSha,generation:pair(accepted.value.current),nonce:accepted.value.publicationNonce});
       report.status = 'already_accepted'; remoteCommitted = true;
     } else {
-      const decision = europeGalleryDecision({accepted:accepted.value,intent:intent.value});
+      const decision = europeGalleryDecision({event:invocation.event,accepted:accepted.value,intent:intent.value});
       if (!decision.due) { report.completed = true; report.status = 'not_due'; report.nextDueAt = decision.dueAt; return report; }
       const bootstrap = !accepted.found;
       if (bootstrap && ['schedule','workflow_run'].includes(invocation.event)) {

@@ -24,7 +24,7 @@ export function europeGalleryDecision(input={}) {
   // The provider lifted its power limit. Only snapshots predating the
   // confirmed change need an early backfill, including after a failed retry.
   const change=Date.parse('2026-12-19T09:59:00Z');
-  const backfill=observed<change && change<daily;
+  const backfill=input.event==='push' && observed<change && change<daily;
   const deadline=backfill?change:daily;
   const due=Date.parse(now)>=deadline;
   return {due,reason:due?(backfill?'power_backfill':'gallery_due'):'not_due',
