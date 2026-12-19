@@ -60,13 +60,18 @@ const model=parserMarketStateModel('georgia'),ref=pin.sourceReference,provider=r
 const gen=model.generationRoot(pin.previous),source=parserSourceRoot('georgia',ref.identity);
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const need=(ok,code)=>{if(!ok)throw Error('georgia_dry_'+code);};
+export function freshSource(now){
+ const age=now-Date.parse(ref.sourceObservedAt);
+ return age>=0&&age<48*3600000;
+}
 function verify(){
+ need(freshSource(Date.now()),'source_expired');
  const env=process.env;
  need(env.GITHUB_ACTIONS==='true'&&env.GITHUB_EVENT_NAME==='push'&&env.GITHUB_JOB==='inspect'
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-pricing-50369168866'});
+  operation:'inspect-georgia-43-scenarios-3c487111'});
  const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
@@ -96,7 +101,7 @@ export function changeKind(field,full){
 export function reviewFields(full){
  const result={};
  const stages=['editorial','annual','preparation','business','active_business','saved_scenario','saved_draft','seller_preview','knowledge','management_scenario','effective'];
- const fields=['year','sourcePrice','sourceCurrency','mileageKm','engineCc','powerHp','powerKw','drive','transmission','fuel','bodyType','powertrainKind','powerSafety','powerUnits','fuelSafety','scenarioEvidence'];
+ const fields=['year','sourcePrice','sourceCurrency','mileageKm','engineCc','powerHp','powerKw','drive','transmission','fuel','bodyType','powertrainKind','powerSafety','powerUnits','fuelSafety','scenarioEvidence','productionDate','power30MinKw','icePowerKw','vehicleCategory','grossVehicleWeightKg','n1IceFuel'];
  for(const stage of stages){
   const seen=full.operational?.georgiaPricingReview?.[stage];
   if(!Array.isArray(seen))continue;
@@ -111,7 +116,7 @@ export function audit(prepared){
   const q=db.prepare('SELECT full_json,full_sha256,projection_json,projection_sha256,prices_gzip,sha256 FROM offers JOIN city_ledgers USING(id) WHERE id=?');
   const calculation=db.prepare('SELECT json,sha256 FROM calculations WHERE id=?');
   const paths={active_business:0,saved_scenario:0,seller_preview:0,management_scenario:0,none:0};
-  const stages={},samples={},fields=['powerHp','powerKw','drive','engineCc','mileageKm','fuel','transmission','sourcePrice'];
+  const stages={},samples={},fields=['powerHp','powerKw','drive','engineCc','mileageKm','fuel','transmission','sourcePrice','sourceCurrency','year','bodyType','powertrainKind'];
   const counts=Object.fromEntries(fields.map(k=>[k,{source:0,full:0,preview:0,changedFull:0,changedPreview:0,disagreements:0,changedBy:{}}]));
   let supplemented=0,encyclopedia=0,rows=0;
   for(const original of prepared.normalizedSnapshot.items){
@@ -176,7 +181,7 @@ async function run(mode,report){
  const {createGeorgiaRuntimeReader}=await load('georgia-runtime-context');
  const gallery=await load('georgia-retained-gallery');
  const started=Date.now();
- const check=()=>{need(Date.now()-started<105*60000&&report.reads<18000,'budget');return true;};
+ const check=()=>{need(freshSource(Date.now()),'source_expired');need(Date.now()-started<105*60000&&report.reads<18000,'budget');return true;};
  const fetcher=(url,init)=>{
   check();need(['GET','HEAD'].includes(init.method)&&init.redirect==='error'&&init.body===undefined
    &&url.startsWith('https://s3.regru.cloud/avtocena-staging-8120751')&&new URL(url).hostname==='s3.regru.cloud','transport');

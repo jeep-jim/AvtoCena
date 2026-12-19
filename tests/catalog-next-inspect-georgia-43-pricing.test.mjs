@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
+import {galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
 const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
@@ -42,4 +42,12 @@ test('only fixed field and step names leave the dry run',()=>{
  assert.deepEqual(reviewFields({operational:{georgiaPricingReview:{
   knowledge:['powerHp','powerHp','private','scenarioEvidence'],private:['year'],saved_scenario:'fuel'
  }}}),{knowledge:['powerHp','scenarioEvidence']});
+});
+
+test('source age uses observation, never the start time of a later pricing check',()=>{
+ const at=Date.parse('2026-12-19T06:03:54.634Z');
+ assert.equal(freshSource(at-1),false);
+ assert.equal(freshSource(at),true);
+ assert.equal(freshSource(at+48*3600000-1),true);
+ assert.equal(freshSource(at+48*3600000),false);
 });
