@@ -1,0 +1,93 @@
+name: Collect offline inputs for Japan and Europe binding
+on:
+  push:
+    branches: ['audit/catalog-inputs-8269f69d']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          sparse-checkout: |
+            scripts
+            tests/browser
+            .github/operations/catalog-next
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: 8269f69dc08b751ff6d8a8cbe64a994e48abc103
+          fetch-depth: 64
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Check exact reviewed tree, retained parent and pricing diff
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = 'd775200087b613334b3a6831c9913908b24ae142'
+          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          git merge-base --is-ancestor 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD || git fetch --deepen=128 --no-tags origin 8269f69dc08b751ff6d8a8cbe64a994e48abc103
+          git fetch --no-tags --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          mkdir ../proof
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          def git(*args):return subprocess.check_output(['git',*args])
+          def sha(data):return hashlib.sha256(data).hexdigest()
+          def paths(ref):return sorted(git('diff','--no-renames','--name-only','-z',ref,'HEAD').decode().strip('\0').split('\0'))
+          def diff(ref):return sha(git('diff','--binary','--full-index','--no-ext-diff','--no-renames',ref,'HEAD'))
+          rows=[]
+          assert paths('HEAD^')==["apps/web/app/(public)/api/catalog/search/route.ts","apps/web/app/api/catalog/offer-redirect/[id]/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/AjesRail.tsx","apps/web/components/catalog/BrandLogoRail.tsx","apps/web/components/catalog/CatalogCard.tsx","apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/RecoverablePhoto.tsx","apps/web/components/catalog/VehicleGallery.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/catalog/protected-photo-retry.ts","apps/web/components/home/HomeJapanFilteredRail.tsx","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/europe-cover.ts","apps/web/lib/catalog/europe-local-reader.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/presentation.ts","tests/ajes-count-display.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-empty-detail-validation.test.ts","tests/ajes-model-recovery.test.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/ajes-pagination.mjs","tests/browser/catalog-load-more-feedback.mjs","tests/browser/catalog-load-more.mjs","tests/browser/city-picker.mjs","tests/browser/collection-controls.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-photo-retry.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/europe-cover-recovery.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-japan-preview.test.ts","tests/home-showcase-priced-first.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-filter-queue.test.ts","tests/japan-model-directory-metadata.test.ts","tests/japan-rail-visibility.test.ts","tests/japan-selected-count-recovery.test.ts","tests/japan-truck-tail.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"]
+          for name in paths('HEAD^'):
+            row={'path':name}
+            for key,ref in [('before','HEAD^'),('after','HEAD')]:
+              entry=git('ls-tree','-z',ref,'--',':(literal)'+name)
+              row[key+'Mode']=entry[:6].decode() if entry else None
+              row[key+'Sha256']=sha(git('show',ref+':'+name)) if entry else None
+            rows.append(row)
+          pricing='64c6338e0db23c8999096bceefbf113c0136fe15'
+          assert git('rev-parse',pricing+'^{tree}').decode().strip()=='d2fc1f171316bfb0dc76f09e90409d4d7336f6b3'
+          json.dump(rows,open('../proof/manifest.json','w'))
+          json.dump(dict(runtimeDiffSha256=diff('HEAD^'),pricingToServingDiffSha256=diff(pricing),pricingToServingFiles=paths(pricing)),open('../proof/diffs.json','w'))
+          PY
+      - run: npm ci --no-audit --no-fund
+        working-directory: runtime
+      - name: Prepare real mobile and desktop browser acceptance
+        run: |
+          ln -s "$PWD/runtime/node_modules" controller/node_modules
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - name: Exercise browser fixtures on exact runtime
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/tracing" --no-package-lock --ignore-scripts @opentelemetry/api@1.9.1
+          mkdir -p node_modules/@opentelemetry
+          ln -s "$RUNNER_TEMP/tracing/node_modules/@opentelemetry/api" node_modules/@opentelemetry/api
+          node -e "require.resolve('@opentelemetry/api')"
+          for test in europe-local-reader catalog-brand-rail japan-shared-links japan-drive japan-drive-count; do
+            node --import tsx "tests/browser/$test.mjs"
+          done
+          node --import tsx ../controller/tests/browser/ajes-first-results.mjs
+          node --import tsx tests/browser/catalog-navigation-recovery.mjs
+          node --import tsx tests/browser/catalog-resilience.mjs
+      - name: Run reviewed fixtures and typecheck without host access
+        run: |
+          set -euo pipefail
+          node controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs --runtime-root "$PWD/runtime" --runtime-sha 8269f69dc08b751ff6d8a8cbe64a994e48abc103 --reviewed-manifest "$PWD/proof/manifest.json" --output "$PWD/proof/report.json" >proof/witness.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: unbound-catalog-inputs
+          path: proof/
+          if-no-files-found: error
