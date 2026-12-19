@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
+import {createHash} from 'node:crypto';
+import {checkedInventory,evidenceCoverage,galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
 const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
@@ -50,4 +51,25 @@ test('source age uses observation, never the start time of a later pricing check
  assert.equal(freshSource(at),true);
  assert.equal(freshSource(at+48*3600000-1),true);
  assert.equal(freshSource(at+48*3600000),false);
+});
+
+test('diagnostics bind the inventory and only count matching annual manufacturer pairs, never infer a specification',()=>{
+ const source={kind:'manufacturer',batchId:'private'};
+ const variant={year:2022,values:{powerHp:155,engineCc:1297},sources:{engineCc:source,powerHp:source}};
+ const key='chevrolet:trailblazer',models={[key]:[variant,{...variant,year:2023},{...variant,values:{powerHp:150,engineCc:1500}}]};
+ const digest=createHash('sha256').update(JSON.stringify(models)).digest('hex');
+ assert.equal(checkedInventory({version:1,models,digest},digest),models);
+ assert.throws(()=>checkedInventory({version:1,models:{},digest},digest),/inventory/);
+ const row={sourceId:'autopapa_georgia_open',make:'Chevrolet',model:'Trail Blazer',year:2022,
+  operational:{semanticEvidence:{engineCc:{source:'autopapa_listing_card_engine',status:'ambiguous',rawValues:['1,3 L']}}}};
+ const full={sourceEngineLitres:'1.3'};
+ const result=evidenceCoverage(row,full,full,models);
+ assert.ok(result.missingBoth&&result.annualFactoryPair&&result.factoryPairInRange&&!result.multipleInRange&&result.displayedLitres);
+ assert.equal(JSON.stringify(result).includes('private'),false);
+ assert.equal(row.engineCc,undefined);
+ assert.equal(evidenceCoverage({...row,year:2019},full,full,models).annualModel,false);
+ assert.equal(evidenceCoverage(row,full,full,{[key]:[variant,variant]}).multipleInRange,true);
+ assert.throws(()=>evidenceCoverage(row,full,{},models),/volume_parity/);
+ for(const change of [{sourceEngineLitres:'1.4'},{sourceEngineLitres:'1.3 l'},{...full,engineCc:1300}])
+  assert.throws(()=>evidenceCoverage(row,change,change,models),/volume_label/);
 });
