@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseAutoPapaSavedPage,autoPapaSourceUrl} from '../scripts/catalog-next/georgia-autopapa-html.mjs';
-import {normalizeGeorgiaSavedRow} from '../scripts/catalog-next/georgia-normalized-source.mjs';
+import {normalizeGeorgiaSavedRow} from '../scripts/catalog-next/georgia-normalized-source-v2.mjs';
 import {autoPapaHtml} from './helpers/georgia-saved-source-fixtures.mjs';
 
 const at='2026-12-19T06:03:54.634Z';

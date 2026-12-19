@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {openGeorgiaSavedSource} from './georgia-saved-source.mjs';
-import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
+import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source-v2.mjs';
 import {beginGeorgiaRuntimeContext,captureGeorgiaPricingFx,createGeorgiaBundledReader} from './georgia-runtime-context.mjs';
 import {inspectGeorgiaPricingRuntime,sealGeorgiaPricingContext,openGeorgiaPricingContext} from './georgia-pricing-context.mjs';
 import {openGeorgiaPricingSession} from './georgia-pricing-session.mjs';
@@ -20,7 +20,7 @@ const need=(value,code)=>{if(!value)throw Error('georgia_prepare_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const safe=error=>/^georgia_[a-z_]{2,100}$/.test(error?.message??'')?error.message:'georgia_prepare_failed';
-const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mjs','scripts/catalog-next/georgia-autopapa-html.mjs',
+const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mjs','scripts/catalog-next/georgia-normalized-source-v2.mjs','scripts/catalog-next/georgia-autopapa-html.mjs',
  'scripts/catalog-next/georgia-saved-field-values.mjs',
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
