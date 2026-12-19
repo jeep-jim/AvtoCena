@@ -1,0 +1,47 @@
+name: Verify catalog producer input version
+on:
+  push:
+    branches: ['audit/catalog-price-8269f69d']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          sparse-checkout: |
+            scripts
+            tests/browser
+            .github/operations/catalog-next
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: 8269f69dc08b751ff6d8a8cbe64a994e48abc103
+          fetch-depth: 64
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.3
+      - name: Compare independent producer version calculations
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = 'd775200087b613334b3a6831c9913908b24ae142'
+          test "$(git rev-parse HEAD^)" = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+          version="$(node scripts/catalog-calculation-version.mjs)"
+          python3 - "$version" <<'PY'
+          import subprocess, hashlib, re, sys
+          rows=subprocess.check_output(['git','ls-tree','-rz','--full-tree','HEAD']).split(b'\0')
+          keep=[]
+          for row in filter(None,rows):
+              name=row.split(b'\t',1)[1].decode()
+              if name.startswith(('apps/web/lib/','packages/','data/','scripts/')) or re.fullmatch(r'package(?:-lock)?\.json|Dockerfile|tsconfig[^/]*\.json|apps/web/(?:package\.json|tsconfig[^/]*\.json|next\.config\.[^/]+)|\.github/workflows/deploy-yandex\.yml',name):
+                  keep.append(row)
+          digest=hashlib.sha256(b'avtocena-calculator-v1\0'+b'\0'.join(keep)).hexdigest()
+          assert digest==sys.argv[1]
+          print("VERIFIED_PRODUCER_SHA256="+digest)
+          PY
