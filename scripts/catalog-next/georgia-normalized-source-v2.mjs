@@ -170,7 +170,6 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
       if(drive.status==='exact')offer.drive=drive.value;
     }
   }
-  const preservation=preserve(offer,baselineOffer,observedAt);
   // Saved HTML is supplemental evidence after the original receipt's raw-row
   // replay. Never change the parser's historical facts or raw-row digest.
   // Existing exact values remain authoritative; an unknown or conflicting
@@ -179,7 +178,14 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
     const savedFields=extractGeorgiaSavedFields(raw),applied={};
     for(const key of ['mileageKm','bodyType','transmission','drive']){
       const saved=savedFields[key];if(['ambiguous','conflict'].includes(offer.operational.semanticEvidence[key]?.status))continue;
-      if(offer[key]!==undefined&&offer[key]!==null||saved.status!=='exact')continue;
+      if(offer[key]!==undefined&&offer[key]!==null)continue;
+      if(saved.status!=='exact'){
+        // Unknown and contradictory measurements in the current card cannot
+        // be treated as a missing field and filled from an earlier generation.
+        if(['ambiguous','conflict'].includes(saved.status)&&offer.operational.semanticEvidence[key]?.status==='missing')
+          offer.operational.semanticEvidence[key]={status:saved.status,value:null,rawValues:[],savedCardSha256:raw.rawCard.sha256};
+        continue;
+      }
       const witness=saved.witness,rawValue=witness?.kind==='autopapa_saved_card_primary_km_v1'
         ?witness.primary.numberToken+' '+witness.primary.unit:witness?.originalToken;
       need(typeof rawValue==='string'&&rawValue.length>0,'saved_field_evidence');
@@ -190,6 +196,9 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
     if(Object.keys(applied).length)offer.operational.savedFieldEvidence={version:1,kind:'georgia-normalized-saved-fields-v1',
       rawCardSha256:raw.rawCard.sha256,policy:'fill_missing_preserve_existing_v1',fields:applied};
   }
+  // The saved card is part of this observation. Resolve its mileage and
+  // mechanical constraints before considering any prior-generation facts.
+  const preservation=preserve(offer,baselineOffer,observedAt);
   if(!offer.make)reasons.push('unknown_make');if(!offer.model)reasons.push('unknown_model');
   if(year===null)reasons.push(sourceYear===null?'unknown_year':'invalid_year');else if(year<2015)reasons.push('below_owner_year_scope');
   if(!currency)reasons.push('unknown_currency');else if(!CURRENCIES.has(currency))reasons.push('unsupported_currency');
