@@ -9,14 +9,14 @@ import autoprefixer from 'autoprefixer';
 const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const engine=process.env.CITY_BROWSER||'chromium';
 const out=`artifacts/city-picker-${engine}`;fs.mkdirSync(out,{recursive:true});
-await build({entryPoints:['tests/browser/city-picker-fixture.tsx'],bundle:true,format:'iife',platform:'browser',jsx:'automatic',outfile:`${out}/fixture.js`,define:{'process.env.NODE_ENV':'"production"'}});
+await build({entryPoints:['tests/browser/city-picker-fixture.tsx'],bundle:true,format:'iife',platform:'browser',jsx:'automatic',outfile:`${out}/fixture.js`,define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}});
 const css=await postcss([tailwindcss({content:['tests/browser/city-picker-fixture.tsx','apps/web/components/home/CitySelector.tsx','apps/web/components/leads/LeadCityField.tsx']}),autoprefixer]).process('@tailwind base;@tailwind components;@tailwind utilities;:root{--ac-surface:#202b38;--ac-surface-2:#2c3849;--ac-surface-3:#354359;--ac-text:#fff;--ac-muted:#abb5c3}html[data-theme=light]{--ac-surface:#fff;--ac-surface-2:#edf0f4;--ac-surface-3:#e1e5ed;--ac-text:#182333;--ac-muted:#596579}body{background:var(--ac-surface);color:var(--ac-text)}input{color:var(--ac-text);background:var(--ac-surface-2)}',{from:undefined});fs.writeFileSync(`${out}/fixture.css`,css.css);
 const server=http.createServer((req,res)=>{const file=req.url?.split('?')[0];if(file==='/fixture.js'||file==='/fixture.css'){res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':'text/css');res.end(fs.readFileSync(path.join(out,file.slice(1))));return;}res.setHeader('Content-Type','text/html');res.end('<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/fixture.css"><div id="root"></div><script src="/fixture.js"></script>');});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox']});
 const results=[];
 try{for(const width of [320,390,768,1440])for(const theme of ['dark','light']){
- const context=await browser.newContext({viewport:{width,height:844},hasTouch:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ const context=await browser.newContext({viewport:{width,height:844},hasTouch:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>{console.error(e);errors.push(String(e))});
  try{
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
  for(const selector of ['[data-saved-price]','[data-ordinary-price]'])assert.match(await page.locator(selector+' .ac-price').innerText(),/1[\s\u00a0]813[\s\u00a0]104/);
