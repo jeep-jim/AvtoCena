@@ -174,7 +174,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // This exact release changes only the workflow label and the Green URL.
   // Check the whole file against its direct parent before allowing this one path.
   const reviewedPanel = [];
-  if (lifecycleReview && plan.runtimeSha === '67722031d6ca953d2b5c214172a3bafa2304e88f') {
+  if (lifecycleReview && plan.runtimeSha === 'fd6f3efb8aab42784b608cf2eacc06f75da5d81d') {
     const file = 'apps/web/components/site/CollectionControls.tsx';
     const before = await git(['show', plan.retainedRuntime + ':' + file]);
     const after = await git(['show', plan.runtimeSha + ':' + file]);

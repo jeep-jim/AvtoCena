@@ -570,6 +570,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    const openReplayGalleries=savedSourcePlan&&sourceReference.collectionSha256==='3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a'?async targets=>{
     await unchanged();await assertAuthority();
     need(report.sourceReplay?.rawReplayVerified===true&&targets.length===sourceReference.sourceCount,'gallery_replay_scope');
+    need(selectGeorgiaCycleSavedSource(savedSourcePlan,previousReference,clock())===savedSourcePlan,'gallery_replay_expired');
     const parent={generationId:previousReference.generationId,manifestSha256:previousReference.manifestSha256,
      collectionSha256:sourceReference.collectionSha256};
     const {openGeorgiaGalleryHostCaptureSsh}=await import('./georgia-gallery-host-capture-ssh.mjs');
