@@ -6,7 +6,7 @@ import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {captureGeorgiaPresentationSources,captureGeorgiaHistoricalComparison,verifiedGeorgiaGalleryRecords,checkedGeorgiaGalleryTarget,
-  exactGeorgiaGalleryQueueResponse,georgiaSavedGalleryAccessRefusal,isVerifiedGeorgiaGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
+  exactGeorgiaGalleryQueueResponse,georgiaGalleryCaptureFailure,georgiaSavedGalleryAccessRefusal,isVerifiedGeorgiaGalleryAccessRefusal} from '../scripts/catalog-next/georgia-presentation-capture.mjs';
 import {isVerifiedAutoPapaGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const id='900410',url='https://autopapa.ge/en/usd/chevrolet/trailblazer/'+id;
@@ -44,9 +44,24 @@ test('unavailable source retains an explicit failed gallery record without inven
   assert.equal(record.gallery,null);assert.equal(record.errorCode,'gallery_source_unavailable');assert.equal(record.httpStatus,404);
 });
 test('a 200 challenge is saved but cannot become a complete gallery',async t=>{
-  const args=await setup(t);args.request=async value=>value===url?response('<title>Just a moment</title>',value):response(fx,value,200,'text/xml');
-  const result=await captureGeorgiaPresentationSources(args);let record;for await(const row of verifiedGeorgiaGalleryRecords(result.gallerySourceFile))record=row;
-  assert.equal(record.gallery,null);assert.equal(record.errorCode,'georgia_autopapa_gallery_challenge');
+  for(const html of ['<title>Just a moment</title>',raw.toString().replace(/<title>[^<]+<\/title>/i,'<title>Access check</title>')]){
+    const args=await setup(t);let requests=0,proof;
+    args.request=async value=>value===url?(requests++,response(html,value)):response(fx,value,200,'text/xml');
+    await assert.rejects(captureGeorgiaPresentationSources(args),error=>{
+      assert.equal(error.message,'georgia_presentation_capture_challenge');
+      assert.equal(georgiaSavedGalleryAccessRefusal(error),null);
+      proof=georgiaGalleryCaptureFailure(error);return true;
+    });
+    assert.equal(requests,1);assert.equal(proof.completed,false);assert.equal(proof.challengeRows,1);
+    assert.equal(proof.progress.http200,0);assert.equal(args.objects.size,1);
+    const journal=proof.gallerySourceFile,part=journal.parts[0],stored=args.objects.get(part.key);
+    const decoded=part.encoding==='gzip'?gunzipSync(stored):stored;
+    assert.deepEqual(decoded,await fs.readFile(journal.filename));
+    assert.equal(JSON.parse(decoded.toString()).body.sha256,hash(html));
+    const records=[];for await(const row of verifiedGeorgiaGalleryRecords(journal))records.push(row);
+    assert.equal(records.length,1);assert.equal(records[0].gallery,null);
+    assert.equal(records[0].errorCode,'georgia_autopapa_gallery_challenge');
+  }
 });
 test('refusals and unknown 503 bodies stop without retries or a successful empty census',async t=>{
   for(const status of [403,429,503])await t.test(String(status),async t=>{

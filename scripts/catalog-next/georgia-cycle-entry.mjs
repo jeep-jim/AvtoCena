@@ -105,7 +105,7 @@ const captureCodes=new Set([
 ]);
 // Only local literal diagnostics may cross the publication log boundary.
 const presentationFailures = new Map([
- ['georgia_presentation_capture_', new Set(['source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
+ ['georgia_presentation_capture_', new Set(['challenge','http_status','transport','source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
  ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover',
   'unverified_gallery_regression_changed_cover_unattempted',
   'unverified_gallery_regression_changed_cover_401',

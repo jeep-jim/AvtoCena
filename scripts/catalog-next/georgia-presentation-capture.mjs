@@ -100,7 +100,7 @@ export async function captureGeorgiaPresentationSources({offers,currentFxBatch,d
   // The established presentation path still verifies one historical quote.
   const {historicalFx}=await captureGeorgiaHistoricalComparison({currentFxBatch,directory,assertAuthority,request,now});
   return captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
-    historicalFx,historicalFxRequests:1,stopOnChallenge:false});
+    historicalFx,historicalFxRequests:1});
 }
 
 function checkedTargets(offers){
@@ -124,12 +124,12 @@ export async function captureGeorgiaGallerySources({offers,directory,storage,ass
   need(requestBatch===undefined||outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY&&typeof requestBatch==='function','batch_policy');
   need(canContinueCapture===undefined||outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY&&typeof canContinueCapture==='function','deadline_policy');
   return captureGalleryCensus({targets:checkedTargets(offers),directory,storage,assertAuthority,request,now,onProgress,sleep,
-    historicalFx:null,historicalFxRequests:0,stopOnChallenge:true,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture});
+    historicalFx:null,historicalFxRequests:0,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture});
 }
 export function isGeorgiaGalleryAccessChallenge(bytes){
   const html=bytes.toString('utf8');
   const title=/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html)?.[1]??'';
-  return /just a moment|access denied|captcha|security check|verify (?:you|that)/i.test(title)
+  return /just a moment|access denied|^\s*access check\s*$|captcha|security check|verify (?:you|that)/i.test(title)
     || /<form\b[^>]*\bid\s*=\s*["']challenge-form["']/i.test(html);
 }
 const canonicalTime=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
@@ -177,9 +177,9 @@ async function checkedInheritedPrefix(prefix,targets){
   return {file,before,records,sourceRequests:requests};
 }
 async function captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
-  historicalFx,historicalFxRequests,stopOnChallenge,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture}){
+  historicalFx,historicalFxRequests,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture}){
   const bestEffort=outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY;
-  need(!bestEffort||historicalFxRequests===0&&historicalFx===null&&stopOnChallenge,'outcome_scope');
+  need(!bestEffort||historicalFxRequests===0&&historicalFx===null,'outcome_scope');
   const prefix=await checkedInheritedPrefix(inheritedPrefix,targets);
   const filename=path.join(directory,'GALLERY_SOURCE.ndjson'),journal=await openJournal({filename,storage,assertAuthority});
   const progress={requests:0,completed:0,http200:0,unavailable:0,...(bestEffort?{httpUnverified:0,transportFailed:0}: {})},httpStatuses={};
@@ -234,7 +234,7 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
         const attempts=[];
         const observed=(observation,prior)=>({version:1,...target,...observation,...(prior.length?{attempts:prior}:{})});
         for(;;){
-          if(stopOnChallenge&&stopBatch&&attempts.length)return observed(attempts.at(-1),attempts.slice(0,-1));
+          if(stopBatch&&attempts.length)return observed(attempts.at(-1),attempts.slice(0,-1));
           const observedAt=now();let observation,pending;
           if(requestBatch){
             if(attempts.length===0)pending=initial[index];
@@ -248,17 +248,17 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
             need(!response.redirected&&response.url===target.sourceUrl,'redirect');const bytes=await readResponse(response,MAX_BODY);
             observation={observedAt,responseUrl:response.url,httpStatus:response.status,
               contentType:response.headers.get('content-type')??'',body:{bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')},
-              ...(stopOnChallenge&&response.status===200&&isGeorgiaGalleryAccessChallenge(bytes)?{errorCode:'gallery_access_challenge'}:{})};
+              ...(response.status===200&&isGeorgiaGalleryAccessChallenge(bytes)?{errorCode:'gallery_access_challenge'}:{})};
           }catch(error){return {version:1,...target,observedAt,errorCode:'gallery_transport_failed',
             ...(bestEffort?{transportErrorCode:error?.message==='georgia_gallery_capture_host_request_failed'
               ?error.message:'unrecoverable_transport'}:{}),...(attempts.length?{attempts}:{})};}
-          if(stopOnChallenge&&([401,403,429].includes(observation.httpStatus)||observation.errorCode==='gallery_access_challenge'))stopBatch=true;
-          if(!exactGeorgiaGalleryQueueResponse(observation)||attempts.length>=QUEUE_DELAYS.length||stopOnChallenge&&stopBatch)
+          if([401,403,429].includes(observation.httpStatus)||observation.errorCode==='gallery_access_challenge')stopBatch=true;
+          if(!exactGeorgiaGalleryQueueResponse(observation)||attempts.length>=QUEUE_DELAYS.length||stopBatch)
             return observed(observation,attempts);
           const delay=QUEUE_DELAYS[attempts.length];attempts.push(observation);
           for(let waited=0;waited<delay;waited+=30000){
             if(bestEffort&&!withinBudget()){failure??=Error('georgia_presentation_capture_source_deadline');stopBatch=true;}
-            if(stopOnChallenge&&stopBatch)return observed(observation,attempts.slice(0,-1));
+            if(stopBatch)return observed(observation,attempts.slice(0,-1));
             await onProgress({phase:'georgia_gallery_queue_wait',...progress,total:targets.length});
             await sleep(Math.min(30000,delay-waited));await assertAuthority();
           }
@@ -266,6 +266,8 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
       }));
       const transportOperational=!bestEffort||await operational();
       for(const record of responses){await journal.append(record);account(record,transportOperational);}
+      if(challengeRows&&failure?.message==='georgia_presentation_capture_http_status')
+        failure=Error('georgia_presentation_capture_challenge');
       if(!transportOperational)failure??=Error('georgia_presentation_capture_transport_unavailable');
       if(progress.requests%100===0||offset+batch.length===targets.length)await onProgress({phase:'georgia_gallery_capture',...progress,total:targets.length});
       if(failure)throw failure;
@@ -309,7 +311,11 @@ export async function* verifiedGeorgiaGalleryRecords(gallerySourceFile,{outcomeP
     need(record.version===1&&record.body&&(bestEffort?Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
       &&![401,403,429].includes(record.httpStatus)&&record.errorCode===undefined:[200,404,410].includes(record.httpStatus)),'record');
     const raw=checkedRawBody(record);let gallery=null,errorCode=null;
-    if(record.httpStatus===200){
+    // An incomplete capture may be inspected, never upgraded to verified
+    // photos just because the access page also contains valid listing HTML.
+    if(record.httpStatus===200&&(record.errorCode==='gallery_access_challenge'||isGeorgiaGalleryAccessChallenge(raw))){
+      errorCode='georgia_autopapa_gallery_challenge';
+    }else if(record.httpStatus===200){
       try{gallery=parseAutoPapaSavedGallery({...record,bytes:raw,expectedBytes:raw.length,expectedSha256:record.body.sha256});}
       catch(error){errorCode=safe(error);}
     }else errorCode=[404,410].includes(record.httpStatus)?'gallery_source_unavailable':'gallery_http_unverified';
