@@ -616,6 +616,22 @@ export function catalogOfferTitle(offer: any, options: PresentationOptions = {})
   if (/^(?:other|другое|прочее|прочий|unknown|n\/?a)$/i.test(trim)) trim = "";
   trim = removeLeadingPhrase(trim, base);
   trim = removeLeadingPhrase(trim, make);
+  // The source title and the annual model may split the same name
+  // differently. Compare whole leading words, never a partial model code.
+  if (market === "georgia" && model && trim) {
+    const key = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[\s-]+/g, "");
+    const expected = key(model);
+    const words = trim.split(/\s+/);
+    let prefix = "";
+    for (const [i, word] of words.entries()) {
+      prefix += key(word);
+      if (!expected.startsWith(prefix)) break;
+      if (prefix === expected && prefix.length >= 3) {
+        trim = words.slice(i + 1).join(" ");
+        break;
+      }
+    }
+  }
   trim = removeLeadingPhrase(trim, model);
   if (trim && base && trim.toLocaleLowerCase("en-US").includes(base.toLocaleLowerCase("en-US"))) {
     trim = trim.slice(0, trim.toLocaleLowerCase("en-US").indexOf(base.toLocaleLowerCase("en-US"))).trim();
