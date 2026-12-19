@@ -66,9 +66,10 @@ try{for(const width of [1440,390]){
   assert.equal(await settings.getByText(/01:11|21:00|Плановое время может сдвигаться/).count(),0,'reserve sources have no daily schedule claim');
   await summary.click();
  }
- for(const [label,workflow] of [['Япония','catalog-refresh-green.yml'],['Корея','catalog-refresh-korea.yml'],['ОАЭ','catalog-refresh-uae.yml'],['Европа','catalog-refresh-europe.yml'],['Грузия','catalog-refresh-georgia.yml']]){
+ for(const [label,workflow] of [['Япония','japan-cached-detail-refresh.yml'],['Корея','catalog-next-korea-cycle.yml'],['ОАЭ','catalog-next-uae-cycle.yml'],['Европа','catalog-next-europe-cycle.yml'],['Грузия','catalog-next-georgia-cycle.yml']]){
   const section=page.locator('section').filter({has:page.getByRole('heading',{name:label,exact:true})});
-  assert.equal(await section.getByRole('link',{name:'Открыть ручной запуск в GitHub',exact:true}).getAttribute('href'),`https://github.com/jeep-jim/AvtoCena/actions/workflows/${workflow}`);
+  assert.equal(await section.getByRole('link',{name:label==='Япония'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub',exact:true}).getAttribute('href'),`https://github.com/jeep-jim/AvtoCena/actions/workflows/${workflow}`);
+  if(label==='Япония')assert.equal(await section.getByRole('link',{name:'Зелёный угол',exact:true}).getAttribute('href'),'https://github.com/jeep-jim/AvtoCena/actions/workflows/catalog-next-green-cycle.yml');
   assert.equal(await section.getByText(/Данные поставщика на:|Автомобилей в каталоге:|Дата данных недоступна/).count(),0,'China status stays in its market');
  }
  assert.equal(await page.getByRole('switch',{name:/AJ System/}).count(),1);

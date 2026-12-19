@@ -13,7 +13,8 @@ const out='artifacts/green-dealer-layout';fs.mkdirSync(out,{recursive:true});
 // Only source data, cards, filter controls and Next routing adapters are fixtures.
 const mocks={
  'resolve-browsing-context':`export const resolveDealerBrowsingContext=async id=>id?globalThis.__greenBrowserDealer:null;`,
- 'green-corner':`const items=Array.from({length:6},(_,i)=>({id:'green-fixture-'+i,make:'Nissan',model:'Note',year:2020,powerHp:98}));export const readGreenCorner=async()=>({items});export const publicGreenOffer=x=>x;export const readGreenCornerPage=async(rows,p)=>({items:rows,total:21,page:Number(p.page||1),facets:{makes:['Nissan']}});`,
+ 'catalog-saved-previews':`export const attachCatalogSavedPreviews=async items=>items;`,
+ 'green-corner':`const items=Array.from({length:6},(_,i)=>({id:'green-fixture-'+i,make:'Nissan',model:'Note',year:2020,powerHp:98}));export const readGreenCorner=async()=>({items});export const publicGreenOffer=x=>x;export const readGreenCornerSelection=async p=>({items,total:21,page:Number(p.page||1),facets:{makes:['Nissan']}});`,
  'PublicHeader':`export function PublicHeader(){return <header className="ac-public-header" style={{height:64}}>Каталог</header>;}`,
  'CatalogFilters':`export function CatalogFilters({initial}){return <div className="ac-catalog-filter-panel" data-green-initial={JSON.stringify(initial)} style={{minHeight:650}}><div className="ac-filter-control">Выбрать город: {initial.city}</div><div className="ac-filter-control">{initial.make}</div><div className="ac-filter-control">Япония · В наличии</div><div className="ac-filter-control">До {initial.powerTo||160} л.с.</div></div>;}`,
  'CatalogCard':`export function CatalogCard({offer}){return <article className="ac-catalog-card" style={{height:250,minWidth:0,padding:16,background:'var(--ac-surface-2)',borderRadius:18}}><h3>{offer.make} {offer.model}</h3><p>Тестовый автомобиль</p></article>;}`,

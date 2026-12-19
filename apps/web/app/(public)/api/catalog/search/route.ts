@@ -85,8 +85,10 @@ export async function GET(request: Request) {
       }):null;
       // The page header requests the counter independently for this selection.
       // Appending ready cards must not wait for or repeat that optional read.
-      const recoverableSelection=params.market==='japan'&&(params.drive==='awd'||!params.drive
-        &&(Boolean(params.powerFrom)||Boolean(params.powerTo)||params.hideSanctioned==='1'));
+      const recoverableSelection=params.market==='japan'&&!params.stock&&
+        ['drive','powerFrom','powerTo','hideSanctioned','make','model','chassis','yearFrom','yearTo','engineFrom','engineTo',
+         'auctionGrade','mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber','bodyType','fuel','transmission','color']
+          .some(key=>Boolean(params[key]));
       const readPage=()=>readAjesCatalogPage(params,measure,{includeCount:false,
         ...(recoverableSelection&&Number(params.page||1)===1&&!params.after?{scheduleDriveSummary:true}:{}),
         onFailure:value=>{pipelineFailureDiagnostic=value;}});
@@ -98,7 +100,7 @@ export async function GET(request: Request) {
       const instanceHost=globalThis as typeof globalThis&{__acJapanCountInstanceV1?:string};
       const countInstance=countOnly&&recoverableSelection&&!countUnavailable
         ?instanceHost.__acJapanCountInstanceV1??=crypto.randomUUID().replaceAll('-',''):undefined;
-      return NextResponse.json({ok:true,...result,...(countOnly?{requestedQueryHash:ajesRequestedCountQueryHash(params)}:{})},{headers:{'Cache-Control':countUnavailable?'no-store':'private, max-age=15, stale-while-revalidate=30',...(countInstance?{'X-Japan-Count-Instance':countInstance}:{}),'Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
+      return NextResponse.json({ok:true,...result,...(countOnly?{requestedQueryHash:ajesRequestedCountQueryHash(params)}:{})},{headers:{'Cache-Control':countUnavailable||countOnly&&exactAjesCount(summary)===undefined?'no-store':'private, max-age=15, stale-while-revalidate=30',...(countInstance?{'X-Japan-Count-Instance':countInstance}:{}),'Server-Timing':[`catalog-total;dur=${(performance.now()-started).toFixed(1)}`,...[...phases].map(([phase,ms])=>`${phase};dur=${ms.toFixed(1)}`)].join(', ')}});
     }catch(e){const failure=ajesErrorResponse(e,pipelineFailureDiagnostic??(projecting?createAjesPipelineFailureDiagnostic('projection',e):undefined));return NextResponse.json(failure.body,{status:failure.status,headers:{'Cache-Control':'no-store'}});}
   }
     return null;

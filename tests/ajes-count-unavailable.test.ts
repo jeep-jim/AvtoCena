@@ -53,7 +53,7 @@ function fixture(){
   ajesClient:{localAwd:client.localAwd,peekScalar:client.peekScalar,read:async(q:unknown,ip:string)=>{calls.scalar++;return client.read(q,ip);}},
  },'readAjesCountSummary');
  const route=sourceFunction('apps/web/app/(public)/api/catalog/search/route.ts','export async function GET(',undefined,{
-  ...errors,japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,ajesRequestedCountQueryHash:census.ajesRequestedCountQueryHash,
+  ...errors,withAjesPageSettings:(run:()=>unknown)=>run(),japanCatalogSearchParams,unavailableAjesCountResult,exactAjesCount,ajesRequestedCountQueryHash:census.ajesRequestedCountQueryHash,
   selectedCatalogMarkets:()=>['japan'],usesAjesMarket:async()=>true,readAjesCountSummary:read,
   readAjesCatalogPage:async(params:Record<string,unknown>)=>{calls.list++;if(state.listFromSource)return client.read(ajesCatalogQuery(params),state.ip);return {items:[{id:'unchanged-list-car'}],total:null,countSummary:null};},
   NextResponse:{json:(body:unknown,init?:ResponseInit)=>Response.json(body,init)},
