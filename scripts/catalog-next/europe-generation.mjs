@@ -49,7 +49,7 @@ function orderKeys(row){
 /** Offline preparation uses the exact source/context and the caller's pinned
  * formula adapter. This module never fetches rates, suppliers or shared state. */
 export async function buildEuropeGeneration({source,context,fxBatch,semanticModels,generationId,outputDirectory,
-  prepareOffer,prepareOffers,createSemantics,deliveryTariff,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  requireGallery=false,prepareOffer,prepareOffers,createSemantics,deliveryTariff,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
   const identity=validateEuropeSourceIdentity(source?.identity),complete=validateEuropeSourceRecord(source?.complete,identity,'complete');
   need(typeof source.rows==='function'&&typeof source.assertComplete==='function'&&SHA.test(source.receiptSha256??'')
     &&hash(europeSourceBytes(complete))===source.receiptSha256&&source.sourceObservedAt===complete.completedAt,'source');
@@ -152,6 +152,7 @@ export async function buildEuropeGeneration({source,context,fxBatch,semanticMode
       evidence.saved(raw.data);
       const offer=normalizeSavedEuropeOffer(raw,source.sourceObservedAt);
       need(offer.id===id&&offer.market==='europe'&&offer.sourceId==='mobile_de_open','normalized_identity');
+      if(requireGallery&&offer.images.length<3){await exclude(entry,"awaiting_gallery");continue;}
       pending.push({...entry,offer});if(pending.length===64)await flush();
     }
     await flush();db.exec('COMMIT;');

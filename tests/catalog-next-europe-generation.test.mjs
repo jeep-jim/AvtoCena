@@ -93,3 +93,21 @@ test('streamed preparation spans batches without a vehicle quota',async t=>{
   const result=await f.build();assert.deepEqual(sizes,[64,64,2]);assert.equal(result.manifest.rows,130);
   assert.equal(result.reconciliation.cityPriceRows,260);assert.equal(result.reconciliation.excludedRows,0);
 });
+
+test('gallery policy counts distinct valid photos and restores the same listing after refresh',async t=>{
+  const pics=[1,2,3].map(n=>'https://img.classistatic.de/api/v1/mo-prod/images/'+n);
+  const complete=europeSyntheticRow('1001',{image_urls:pics});
+  for(const ready of [false,true]){
+    const rows=[complete,...[[],[pics[0]],[pics[0],pics[1],pics[1],'bad']].map((urls,i)=>
+      europeSyntheticRow(String(1002+i),{image_urls:JSON.stringify(ready?pics:urls)}))];
+    const f=await europeGenerationFixture({outputDirectory:await directory(t),rows,requireGallery:true});
+    const result=await f.build();
+    assert.equal(result.reconciliation.sourceRows,4);
+    assert.equal(result.reconciliation.exclusions.awaiting_gallery??0,ready?0:3);
+    const query=await openEuropeQueryIndex({filename:result.paths.query,manifest:result.queryIndex});
+    try{
+      assert.equal((await query.query({page:1,pageSize:10})).total,ready?4:1);
+      assert.equal(Boolean(await query.get(europeOfferId('1004'))),ready);
+    }finally{await query.close();}
+  }
+});
