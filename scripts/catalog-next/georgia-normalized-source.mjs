@@ -66,6 +66,29 @@ function identity(row) {
   return object(row)&&GEORGIA_OWN_SOURCE_IDS.includes(row.sourceId)&&typeof row.sourceOfferId==='string'&&NATIVE.test(row.sourceOfferId)
     &&row.id===georgiaStableOfferId(row.sourceId,row.sourceOfferId)&&row.market==='georgia'&&row.offerType==='fixed';
 }
+// The archived parser records a decimal litre label as nominal cc. Preserve
+// the actual token but never promote it to an exact customs displacement.
+// A separate structured cm³ measurement is a different kind of evidence.
+function roundedLabel(proof) {
+  return Array.isArray(proof?.rawValues)&&proof.rawValues.length>0
+    &&proof.rawValues.every(token=>/^\d{1,2}(?:[.,]\d{1,2})?\s*l$/i.test(token.trim()));
+}
+function autoPapaDrive(raw) {
+  const values=new Map([['allwheeldrive','awd'],['fourwheeldrive','awd'],['frontwheeldrive','fwd'],['rearwheeldrive','rwd']]);
+  const tokens=[],mapped=new Set();
+  if(!Array.isArray(raw.rawCard.structured))return;
+  for(const car of raw.rawCard.structured??[]){
+    if(!object(car)||!Object.hasOwn(car,'driveWheelConfiguration'))continue;
+    const token=car.driveWheelConfiguration;
+    if((car.url??car['@id'])!==raw.detailUrl||!['Car','Vehicle'].includes(car['@type'])||typeof token!=='string'||token.length>80)
+      return {status:'ambiguous',value:null,rawValues:[]};
+    const key=token.trim().replace(/^https?:\/\/schema\.org\//i,'').toLowerCase().replace(/configuration$/,'');
+    if(!values.has(key))return {status:'ambiguous',value:null,rawValues:[]};
+    tokens.push(token);mapped.add(values.get(key));
+  }
+  if(tokens.length)return {status:mapped.size===1?'exact':'conflict',value:mapped.size===1?[...mapped][0]:null,
+    rawValues:tokens,source:'autopapa_structured_vehicle'};
+}
 function preserve(offer,old,observedAt) {
   const report={baselineMatched:false,fields:[],identityConflicts:[],photos:offer.images.length?'source':'missing'};
   if(!old)return report;
@@ -78,8 +101,20 @@ function preserve(offer,old,observedAt) {
   if(date(old.firstSeenAt)&&Date.parse(old.firstSeenAt)<=Date.parse(observedAt)){offer.firstSeenAt=old.firstSeenAt;report.fields.push('firstSeenAt');}
   // Historical source facts are copied only with their explicit exact evidence.
   // No old price/status, unknown-year rescue, default fuel or inferred power.
+  const conflictingSpec=['drive','engineCc','fuel','transmission','bodyType','powerHp','powerKw'].some(key=>{
+    const evidence=offer.operational.semanticEvidence[key];
+    if(!evidence)return false;
+    return ['ambiguous','conflict'].includes(evidence.status)
+      ||(evidence.status==='exact'&&old[key]!=null&&old[key]!==evidence.value);
+  });
+  const hasCurrentPower=['powerHp','powerKw'].some(k=>offer.operational.semanticEvidence[k]?.status!=='missing');
   for(const key of ['engineCc','powerHp','powerKw','mileageKm']) {
-    if(offer[key]!==undefined)continue;const value=old[key],proof=old.operational?.semanticEvidence?.[key];
+    if(key!=='mileageKm'&&conflictingSpec)continue;
+    if(offer[key]!==undefined||offer.operational.semanticEvidence[key]?.status!=='missing')continue;
+    // Do not combine a fresh measurement with a different historical unit.
+    if((key==='powerHp'||key==='powerKw')&&hasCurrentPower)continue;
+    const value=old[key],proof=old.operational?.semanticEvidence?.[key];
+    if(key==='engineCc'&&offer.sourceId==='autopapa_georgia_open'&&roundedLabel(proof))continue;
     if((key==='mileageKm'?typeof value==='number'&&Number.isFinite(value)&&value>=0:number(value)!==null)
       &&object(proof)&&proof.status==='exact'&&proof.value===value&&Array.isArray(proof.rawValues)&&proof.rawValues.length>0
       &&proof.rawValues.every(token=>typeof token==='string')) {
@@ -103,6 +138,8 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
     &&Array.isArray(raw.imageUrls)&&raw.imageUrls.every(value=>typeof value==='string')
     &&['present','sold','removed','unknown'].includes(raw.listingStatus)&&iso(observedAt),'raw_row');
   const url=sourceUrl(raw),facts=Object.fromEntries(GEORGIA_SOURCE_FACT_FIELDS.map(key=>[key,fact(raw,key)]));
+  if(raw.sourceId==='autopapa_georgia_open'&&facts.engineCc.status==='exact'&&roundedLabel(facts.engineCc))
+    facts.engineCc={...facts.engineCc,status:'ambiguous',value:null,source:'autopapa_listing_card_engine'};
   const value=key=>facts[key].status==='exact'?facts[key].value:null,reasons=[];
   const sourceYear=value('year'),year=Number.isSafeInteger(sourceYear)&&sourceYear>0&&sourceYear<=Number(observedAt.slice(0,4))+1?sourceYear:null;
   const currency=label(value('sourceCurrency')),sourceAmount=number(value('sourcePrice'));
@@ -122,6 +159,14 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   else offer.powertrainKind='unknown';
   if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=raw.sourceId;}
   if(date(value('sourcePublishedAt')))offer.operational.sourcePublishedAt=value('sourcePublishedAt');
+
+  if(raw.sourceId==='autopapa_georgia_open'&&raw.rawCard){
+    const drive=autoPapaDrive(raw);
+    if(drive){
+      offer.operational.semanticEvidence.drive=drive;
+      if(drive.status==='exact')offer.drive=drive.value;
+    }
+  }
   const preservation=preserve(offer,baselineOffer,observedAt);
   // Saved HTML is supplemental evidence after the original receipt's raw-row
   // replay. Never change the parser's historical facts or raw-row digest.
