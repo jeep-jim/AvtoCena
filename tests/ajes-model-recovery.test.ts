@@ -454,7 +454,7 @@ test('actual AjesCatalog labels a source-scoped empty selection without an outag
  assert.doesNotMatch(html,/По выбранным параметрам автомобили не найдены/);
  assert.doesNotMatch(html,/Вы посмотрели все доступные предложения/);
  assert.equal(state.sidebar.resultError,undefined,'a successful source response is not a transport failure');
- assert.match(html,/В этой подборке пока нет автомобилей/);
+ assert.doesNotMatch(html,/В этой подборке пока нет автомобилей|По выбранным параметрам автомобилей нет/);
  assert.doesNotMatch(html,/Полный список пока недоступен|Повторить|Не удалось обновить автомобили/);
  assert.doesNotMatch(html,/data-catalog-market-count="0"/,'a source-scoped empty page does not manufacture exact zero inventory');
  // The footer is shown after actual cards, while a zero-row selection has its

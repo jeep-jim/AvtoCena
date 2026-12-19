@@ -92,8 +92,8 @@ test('real Japan count badge renders exact and partial values without false inve
   {requestedQueryHash:'a'.repeat(64),sourceQueryHash:'b'.repeat(64),evidenceEpoch:'c'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
  for(const loaded of [24,48]){
   const markup=render(source,loaded);
-  assert.equal(text(markup),'147\u00a0867','one numeric source label; no loaded-count explanation beneath it');
-  assert.match(markup,/data-japan-count-label[^>]*>147\u00a0867<\/span>/);
+  assert.equal(text(markup),'','a candidate bound is not the exact matching total');
+  assert.match(markup,/data-japan-count-label[^>]*><\/span>/);
   assert.doesNotMatch(markup,/базе аукционов|Найдено|data-catalog-market-count=/);
   assert.match(markup,/data-japan-count-status="bounded"/);assert.match(markup,/data-japan-source-total="147867"/);
   assert.match(markup,/data-japan-count-proof="japan-source-count"/);
@@ -114,11 +114,11 @@ test('real Japan count badge renders exact and partial values without false inve
  const stale=render({...upper,total:24,upperBound:false,stale:true},24);
  assert.match(stale,/data-japan-count-status="stale"/);assert.doesNotMatch(stale,/data-catalog-market-count=/);
  assert.match(stale,/data-japan-count-observed-at="2026-11-28T00:00:00Z"/);
- assert.equal(text(stale),'24','stale state retains its metadata while the visible count is only a number');
+ assert.equal(text(stale),'','an expired total cannot confirm the current selection');
  const screenshotSource=createAjesSourceCountSummary({total:639014,stale:true,observedAt:'2026-11-27T23:00:00Z'},
   {requestedQueryHash:'d'.repeat(64),sourceQueryHash:'e'.repeat(64),evidenceEpoch:'f'.repeat(64),sourceScopeComplete:true,directoryComplete:true});
  const screenshot=render(screenshotSource,24);
- assert.equal(text(screenshot),'639\u00a0014','the owner screenshot case has no stale prefix, date or second count line');
+ assert.equal(text(screenshot),'','retain stale metadata without presenting it as current');
  assert.match(screenshot,/data-japan-count-status="stale"/);assert.match(screenshot,/data-japan-count-observed-at="2026-11-27T23:00:00Z"/);
  assert.match(screenshot,/data-japan-count-proof="japan-source-count"/);assert.match(screenshot,new RegExp(`data-japan-count-query-hash="${'d'.repeat(64)}"`));
  assert.match(screenshot,/data-japan-loaded-count="24"/);assert.doesNotMatch(screenshot,/data-catalog-market-count=/);
