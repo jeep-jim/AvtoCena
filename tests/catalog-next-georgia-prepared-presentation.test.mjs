@@ -488,7 +488,8 @@ test('changed cover beyond the first batch gets fresh proof before unrelated den
     const f=await fixture(t,{owner:{...owner,runId:refused?'95':'94'},objects:prior.f.objects,
       inputOptions:{count:5,rawId:'900406',rawUrl:sourceUrl.replace('900410','900406'),cover:medium.replace('1749760374','1749760375')},
       galleryStatus:row=>!refused&&row.sourceOfferId===sourceOfferId?200:403,now:'2026-12-08T11:40:00.000Z'});
-    const run=completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{...prior.previousGeneration,prioritizeChangedCovers:true}});
+    const stops=[];
+    const run=completeGeorgiaPreparedPresentation({...f.args,onProgress:row=>{if(row.phase==='georgia_gallery_stopped')stops.push(row);},previousGeneration:{...prior.previousGeneration,prioritizeChangedCovers:true}});
     if(refused)await assert.rejects(run,/changed_cover_403/);
     else{
       const result=await run;
@@ -498,6 +499,8 @@ test('changed cover beyond the first batch gets fresh proof before unrelated den
       assert.equal(proof.records[0].sourceOfferId,sourceOfferId);
       assert.equal(proof.records[0].mode,'current_capture');
     }
+    assert.deepEqual(stops,[{phase:'georgia_gallery_stopped',attemptedRows:4,refusedRows:refused?4:3,unattemptedRows:1,
+      challengeRows:0,http401:0,http403:refused?4:3,http429:0}]);
     const urls=f.requests.map(r=>r.url).filter(url=>url!==f.historical.requestUrl);
     assert.equal(urls.length,4);
     assert.ok(urls.includes(sourceUrl));
@@ -527,7 +530,8 @@ test('regular AutoPapa census stops after the first batch containing an HTTP 200
       const challenge=new Response('<html><title>Just a moment...</title></html>',{status:200,headers:{'content-type':'text/html'}});
       Object.defineProperty(challenge,'url',{value:url});return challenge;
     };
-    await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request}),error=>{
+    const stops=[];
+    await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,request,onProgress:row=>{if(row.phase==='georgia_gallery_stopped')stops.push(row);}}),error=>{
       assert.equal(error.message,'georgia_presentation_capture_challenge');
       assert.equal(georgiaSavedGalleryAccessRefusal(error),null);
       const proof=georgiaGalleryCaptureFailure(error);
@@ -539,6 +543,8 @@ test('regular AutoPapa census stops after the first batch containing an HTTP 200
       assert.equal(proof.progress.http200,mixed?0:3);
       return true;
     });
+    assert.deepEqual(stops,[{phase:'georgia_gallery_stopped',attemptedRows:4,refusedRows:mixed?3:0,unattemptedRows:5,
+      challengeRows:1,http401:0,http403:mixed?3:0,http429:0}]);
     assert.equal(f.requests.length,5);
     await assert.rejects(fs.stat(path.join(f.root,'presentation-generation','GENERATION.json')),{code:'ENOENT'});
     assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
@@ -572,4 +578,16 @@ test('a REG transport failure closes the pool and never falls back to a direct g
   openRegGalleries:async()=>({request:async()=>{throw Error('offline');},
    close:async()=>{closed++;return {workersSettled:true,transportCloseVerified:true};}})}));
  assert.equal(closed,1);assert.equal(f.requests.length,1);
+});
+
+test('gallery stop distinguishes a rate limit from access refusal with no second batch',async t=>{
+ const f=await fixture(t,{inputOptions:{count:9},galleryStatus:row=>row.sourceOfferId===sourceOfferId?401:429});
+ const stops=[];
+ await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,onProgress:row=>{if(row.phase==='georgia_gallery_stopped')stops.push(row);}}),error=>{
+   assert.equal(georgiaSavedGalleryAccessRefusal(error),null);
+   return error.message==='georgia_presentation_capture_http_status';
+ });
+ assert.deepEqual(stops,[{phase:'georgia_gallery_stopped',attemptedRows:4,refusedRows:1,unattemptedRows:5,
+   challengeRows:0,http401:1,http403:0,http429:3}]);
+ assert.equal(f.requests.length,5);
 });

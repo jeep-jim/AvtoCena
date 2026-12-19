@@ -531,3 +531,12 @@ test('transport loss retains observed counters without counting a partial report
  assert.equal(report.sourceProviderSessions,1);assert.equal(report.published,false);
  assert.equal((await f.state.read('accepted')).sha256,before);
 });
+
+test('gallery stop progress exposes only the bounded counters for this phase',()=>{
+ const phase='georgia_gallery_stopped';
+ const row={phase,attemptedRows:4,refusedRows:1,challengeRows:1,http401:0,http403:1,http429:2,unattemptedRows:5};
+ const privateData={httpStatuses:{403:1},gallerySourceFile:{path:'private'},attemptedUrls:['private'],message:'private'};
+ assert.deepEqual(production.georgiaCycleProgress({...row,...privateData}),row);
+ assert.deepEqual(production.georgiaCycleProgress({...row,phase:'georgia_gallery_capture'}),{phase:'georgia_gallery_capture'});
+ assert.deepEqual(production.georgiaCycleProgress({phase,http401:-1,http403:'1',http429:1.5,refusedRows:Infinity}),{phase});
+});
