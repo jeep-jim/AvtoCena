@@ -673,3 +673,12 @@ export function presentCatalogOffer(offer: any, options: PresentationOptions = {
     images,
   };
 }
+
+// An explicitly reported 0 km must survive the trip from preview to detail.
+// Never turn null, blank strings or a missing source field into a new car.
+export function detailMileageKm(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const km = Number(value);
+  return Number.isFinite(km) && km > 0 ? km : null;
+}

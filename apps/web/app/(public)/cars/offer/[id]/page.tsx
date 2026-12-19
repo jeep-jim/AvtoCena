@@ -90,7 +90,7 @@ import { safePublicPricing } from "@/lib/catalog/safe-public-pricing";
 import { catalogOfferVisibleRub } from "@/lib/catalog/public-priority";
 import { calculateOfferWithRussiaCustoms, calculateOfferWithUserPowerScenario } from "@/lib/catalog/customs-pricing";
 import { readCatalogPowerScenario } from "@/lib/catalog/power-scenario";
-import { presentCatalogOffer } from "@/lib/catalog/presentation";
+import { presentCatalogOffer, detailMileageKm } from "@/lib/catalog/presentation";
 import { normalizeVehicleOfferSpecs } from "@/lib/catalog/spec-normalization";
 import { getUnavailableOffer, getOfferFromCurrentProjection, getOfferFromCurrentShard, isJapanCatalogOfferId, publicOffer } from "@/lib/catalog/storage";
 
@@ -335,8 +335,8 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const powerValue = electrified
     ? o.powerKw ? `${o.powerKw} кВт` : safePowerHp ? `${safePowerHp} л.с.` : ""
     : safePowerHp ? `${safePowerHp} л.с.` : o.powerKw ? `${o.powerKw} кВт` : "";
-  const mileageKm = Number(o.mileageKm || 0);
-  const mileageTile = mileageKm > 0 ? { label: "Пробег", value: `${money(mileageKm)} км`, icon: "mileage" as const } : null;
+  const mileageKm = detailMileageKm(o.mileageKm);
+  const mileageTile = mileageKm !== null ? { label: "Пробег", value: `${money(mileageKm)} км`, icon: "mileage" as const } : null;
   const transmissionValue = knownValue(o.transmissionLabel);
   const fuelValue = knownValue(o.fuelLabel);
   const driveLabel = driveValue(o.driveLabel);
