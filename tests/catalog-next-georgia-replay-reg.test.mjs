@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import {preservingFixture,preservingOpenArgs} from './helpers/georgia-preserving-source-fixture.mjs';
 import {assembleGeorgiaProviderPreservingSource,enumerateGeorgiaProviderPreservingObjects} from '../scripts/catalog-next/georgia-provider-preserving-source.mjs';
-import {selectGeorgiaCycleSavedSource,replayGeorgiaCycleSavedSource} from '../scripts/catalog-next/georgia-cycle-saved-source.mjs';
+import {readGeorgiaCycleSavedSourcePlan,selectGeorgiaCycleSavedSource,replayGeorgiaCycleSavedSource} from '../scripts/catalog-next/georgia-cycle-saved-source.mjs';
 import {bindReplayedGeorgiaGallery,galleryHostCaptureBinding} from '../scripts/catalog-next/georgia-gallery-host-capture-ssh.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const previous={generationId:'gen_georgia_100_1',manifestSha256:hash('previous'),receiptSha256:hash('receipt'),
@@ -66,4 +66,23 @@ test('an altered saved page stops replay before any gallery transport can open',
  f.provider.objects.get(key)[0]^=1;
  await assert.rejects(replay(),/replay_failed/);
  assert.equal(f.requests(),1);
+});
+
+test('reviewed replay uses only the complete #45 census and the original 48-hour window',async()=>{
+ const plan=await readGeorgiaCycleSavedSourcePlan(process.cwd());
+ const src=plan.sourceReference;
+ assert.deepEqual(src.identity,{"runId":"50406916203","attempt":"1","revision":"9310d057f623bd12db2f6a171424ef32a384fffc"});
+ assert.equal(src.sourceCount,14558);
+ assert.equal(src.sourceObservedAt,'2026-12-19T16:41:11.210Z');
+ assert.equal(src.collectionSha256,'c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928');
+ assert.equal(plan.sourceDescriptorSha256,'199b99366f82f6fd249571d0ee8c542c1b78a59e7084f80717612d75bdf39a6b');
+ assert.equal(src.providerReferences.length,1);
+ assert.equal(src.providerReferences[0].collectionSha256,'c3f49186c71d0a0d9a5ac0978aaae8d72e0891a3554a788916010e4d729f33d6');
+ assert.equal(plan.previous.generationId,'gen_georgia_48038561152_1');
+ assert.equal(plan.previous.manifestSha256,'c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6');
+ const before='2026-12-21T16:41:11.209Z';
+ assert.equal(selectGeorgiaCycleSavedSource(plan,plan.previous,before),plan);
+ assert.equal(selectGeorgiaCycleSavedSource(plan,plan.previous,'2026-12-21T16:41:11.210Z'),null);
+ assert.equal(selectGeorgiaCycleSavedSource(plan,{...plan.previous,sourceObservedAt:src.sourceObservedAt},before),null);
+ assert.throws(()=>selectGeorgiaCycleSavedSource(plan,{...plan.previous,manifestSha256:hash('replaced')},before),/predecessor/);
 });
