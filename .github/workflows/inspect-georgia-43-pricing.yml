@@ -25,17 +25,17 @@ jobs:
       - name: Check out the exact reviewed normalization and pricing candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 3c4871118fe7b2de2872724f98166695ae47c5bb
+          ref: 314ee9fbb7b3dd0a66ea4aa4bd544d2ff0e4bd60
           path: pricing-candidate
           persist-credentials: false
       - name: Verify offline scope and the pinned pricing runtime before credentials
         working-directory: pricing-candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "3c4871118fe7b2de2872724f98166695ae47c5bb"
-          test "$(git rev-parse HEAD^{tree})" = "6d3f0ae8d800bbcc4cf8a1b8436eeeb828f35831"
+          test "$(git rev-parse HEAD)" = "314ee9fbb7b3dd0a66ea4aa4bd544d2ff0e4bd60"
+          test "$(git rev-parse HEAD^{tree})" = "17aebdf4986f537bc212628354b04a9333ccdb02"
           npm ci --include=dev --no-audit --no-fund
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,technical-evidence,detail-specs,native-prepare}.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,fuel-binding,technical-evidence,detail-specs,native-prepare}.test.mjs
           node --import ../tests/helpers/offline-fetch.mjs --test ../tests/catalog-next-inspect-georgia-43-pricing.test.mjs
           node --import tsx ../scripts/catalog-next/inspect-georgia-43-pricing.mjs --checkout
       - name: Read verified source and gallery evidence and price in runner temporary storage

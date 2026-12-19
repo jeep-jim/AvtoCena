@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
@@ -10,7 +11,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserSourceRoot} from './parser-source-storage.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
-const revision='3c4871118fe7b2de2872724f98166695ae47c5bb',tree='6d3f0ae8d800bbcc4cf8a1b8436eeeb828f35831';
+const revision='314ee9fbb7b3dd0a66ea4aa4bd544d2ff0e4bd60',tree='17aebdf4986f537bc212628354b04a9333ccdb02';
 const pin={
   "version": 1,
   "kind": "georgia-cycle-saved-source-plan-v1",
@@ -71,7 +72,7 @@ function verify(){
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-43-scenarios-3c487111'});
+  operation:'inspect-georgia-43-evidence-314ee9fb'});
  const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
@@ -110,7 +111,45 @@ export function reviewFields(full){
  }
  return result;
 }
-export function audit(prepared){
+// Diagnostic inventory only. A literal model key is not an attestation,
+// and an annual variant count never authorizes filling a vehicle field.
+export function checkedInventory(index,digest){
+ need(index?.version===1&&index.models&&typeof index.models==='object'&&!Array.isArray(index.models)
+  &&index.digest===digest&&hash(JSON.stringify(index.models))===digest,'inventory');
+ return index.models;
+}
+const token=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
+export function evidenceCoverage(row,full,preview,models){
+ const key=token(row.make)+':'+token(row.model);
+ const entries=Object.hasOwn(models,key)?models[key]:[];
+ need(Array.isArray(entries),'model');
+ const year=entries.filter(v=>v.year===row.year);
+ const manufacturer=(v,f)=>v.sources?.[f]?.kind==='manufacturer'&&Boolean(v.sources[f].batchId)&&Number(v.values?.[f])>0;
+ const technical=year.filter(v=>manufacturer(v,'engineCc')&&(manufacturer(v,'powerHp')||manufacturer(v,'powerKw')));
+ const nominal=row.operational?.semanticEvidence?.engineCc;
+ const listing=nominal?.source==='autopapa_listing_card_engine'&&nominal.status==='ambiguous';
+ const within=technical.filter(v=>listing&&Array.isArray(nominal.rawValues)&&nominal.rawValues.length>0&&nominal.rawValues.every(value=>{
+  if(typeof value!=='string')return false;
+  const m=/^(\d{1,2})[.,](\d{1,2})\s*l$/i.exec(value.trim());
+  return m&&Math.round(v.values.engineCc*10**m[2].length/1000)===Number(m[1]+m[2]);
+ }));
+ const label=full.sourceEngineLitres;
+ need(label===preview.sourceEngineLitres,'volume_parity');
+ if(label!==undefined)need(typeof label==='string'&&/^(?:[0-9]|1[0-9])(?:\.\d{1,2})?$/.test(label)&&Number(label)>0
+   &&listing&&Array.isArray(nominal.rawValues)&&nominal.rawValues.length>0&&nominal.rawValues.length<=4
+   &&nominal.rawValues.every(v=>typeof v==='string'&&v.trim().replace(/\s*l$/i,'').replace(',','.')===label&&/l$/i.test(v.trim()))
+   &&row.sourceId==='autopapa_georgia_open'&&row.engineCc==null&&full.engineCc==null&&preview.engineCc==null,'volume_label');
+ const alias=row.operational?.semanticEvidence?.fuel?.sourceLabel;
+ const plug=typeof alias==='string'&&alias.toLowerCase()==='plug-in hybrid';
+ return {literalModel:entries.length>0,annualModel:year.length>0,annualFactoryPair:technical.length>0,
+  nominal:listing,factoryPairInRange:within.length>0,multipleInRange:within.length>1,
+  displayedLitres:label!==undefined,plug,plugPreserved:plug&&row.fuel==='hybrid'&&full.fuel==='hybrid'&&preview.fuel==='hybrid',
+  fuelBlocked:full.operational?.fuelDefaultBlocked===true&&row.fuel!=null,
+  missingCc:full.engineCc==null,missingPower:full.powerHp==null&&full.powerKw==null,
+  missingBoth:full.engineCc==null&&full.powerHp==null&&full.powerKw==null};
+}
+export function audit(prepared,models){
+ const coverage={};
  const db=new DatabaseSync(prepared.generation.paths.details,{readOnly:true,allowExtension:false});
  try{
   const q=db.prepare('SELECT full_json,full_sha256,projection_json,projection_sha256,prices_gzip,sha256 FROM offers JOIN city_ledgers USING(id) WHERE id=?');
@@ -153,14 +192,16 @@ export function audit(prepared){
     (stored?quote.calculation.totalRub===ledger.baseRub:ledger.baseRub===null)&&
     Object.hasOwn(ledger.values,'Новокузнецк')&&(stored?ledger.values['Новокузнецк']>0:ledger.values['Новокузнецк']===null),'quote');
    paths[route]++;
+   const inventory=evidenceCoverage(original,full,preview,models);
+   for(const [key,present] of Object.entries(inventory))coverage[key]=(coverage[key]??0)+Number(present);
    if(original.sourceId!=='autopapa_georgia_open'||!['900410','951653'].includes(original.sourceOfferId))continue;
-   samples[original.sourceOfferId]={route,review,normalized:facts(original),full:facts(full),preview:facts(preview),
+   samples[original.sourceOfferId]={route,review,inventory,normalized:facts(original),full:facts(full),preview:facts(preview),
     nominal:original.operational?.semanticEvidence?.engineCc?.source==='autopapa_listing_card_engine',
     fromSavedDetail:!!original.operational?.savedTechnicalEvidence,
     fromEncyclopedia:fields.filter(k=>full.operational?.encyclopediaCalculation?.filledFields?.includes(k)),
     cityCovered:Object.hasOwn(ledger.values,'Новокузнецк'),novokuznetskRub:ledger.values['Новокузнецк']??null,baseRub:ledger.baseRub};
   }
-  need(rows===ref.sourceCount,'census');return {rows,supplemented,encyclopedia,counts,paths,stages,samples};
+  need(rows===ref.sourceCount,'census');return {rows,supplemented,encyclopedia,counts,paths,stages,samples,coverage};
  }finally{db.close();}
 }
 export async function readPinnedPredecessor(storage){
@@ -218,7 +259,10 @@ async function run(mode,report){
  const counts=prepared.generation.reconciliation;
  report.pricing={priced:counts.pricedRows,sellerOnly:counts.sellerOnlyRows,unpriced:counts.unpricedRows,
   excluded:counts.excludedRows,pricingAsOf:counts.pricingAsOf,retainedMyAuto:counts.retainedInputRows};
- report.audit=audit(prepared);
+ check();
+ const index=JSON.parse(readFileSync(path.join(prepared.paths.pricingContext,'data','knowledge','encyclopedia','calculation-v1.json'),'utf8'));
+ const models=checkedInventory(index,plan.encyclopedia.expectedIndexDigest);
+ report.audit=audit(prepared,models);
  need(await current()===accepted&&model.digest(verify())===model.digest(invocation),'changed');
  report.elapsedMs=Date.now()-started;report.phase='complete';report.completed=true;
 }
