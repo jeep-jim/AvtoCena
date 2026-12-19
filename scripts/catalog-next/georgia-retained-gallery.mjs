@@ -8,7 +8,7 @@ import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-pric
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createPrivateParserGenerationStorage,parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
-import {isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
+import {GEORGIA_GALLERY_CONCURRENCY,isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from './georgia-gallery-derivative.mjs';
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
@@ -437,9 +437,39 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
 }
 
-// Scheduling hint only. Read the accepted listing snapshot, never old photo
-// bodies. The existing gallery verifier alone authorizes photo inheritance.
-export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority}){
+// The preparation creates a fresh authority callback for each cycle. Consume
+// the verified archive once, only within that same capture and generation.
+const scheduledArchives=new WeakMap();
+async function acceptedAfterCapture(options){
+ const {previous,owner,snapshot,directory,assertAuthority}=options;
+ const saved=scheduledArchives.get(assertAuthority);
+ scheduledArchives.delete(assertAuthority);
+ if(!saved||saved.previous!==previous||saved.owner!==owner||saved.snapshot!==snapshot)
+  return openAcceptedGeorgiaGalleryArchive(options);
+ const {archive}=saved;
+ await archive.guard();
+ need(same(archive.reference,model.validateReference(previous.reference))
+  &&archive.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt,'reference');
+ await archive.verifyUnchanged();
+ need(path.isAbsolute(directory)&&path.normalize(directory)===directory&&await fs.realpath(path.dirname(directory))===path.dirname(directory),'directory');
+ await fs.mkdir(directory,{mode:0o700});
+ return archive;
+}
+
+export function orderGeorgiaGalleryChecks(items,prior){
+ const urgent=[],ordinary=[];
+ for(const row of items){
+  const known=row.sourceId===AUTO&&prior.get(row.id);
+  const changed=known&&known.summary.sourceOfferId===row.sourceOfferId
+   &&known.summary.sourceUrl===row.operational?.sourceUrl
+   &&known.cover!==georgiaOriginalListingCover(row);
+  (changed?urgent:ordinary).push(row);
+ }
+ return [...urgent,...ordinary];
+}
+
+// Ownerless callers retain the listing-only scheduling hint.
+export async function prioritizeGeorgiaCovers({previous,snapshot,directory,assertAuthority,owner}){
  const reference=model.validateReference(previous.reference);
  const root=parserGenerationRoot('georgia',reference.owner);
  const guard=async()=>need(await assertAuthority()!==false,'authority');
@@ -467,6 +497,14 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
   (changed?urgent:ordinary).push(row);
  }
  await guard();
+ // Listing metadata alone suffices when all changed covers fit in batch one.
+ if(owner&&urgent.length>GEORGIA_GALLERY_CONCURRENCY){
+  const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,
+   directory:path.join(directory,'verified-priority'),assertAuthority});
+  await archive.verifyUnchanged();
+  scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
+  return [...orderGeorgiaGalleryChecks(urgent,archive.prior),...ordinary];
+ }
  return [...urgent,...ordinary];
 }
 
@@ -482,7 +520,7 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
   yield record;
  }
  if(!incomplete.length||previous===undefined||previous===null)return;
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=await acceptedAfterCapture({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return;
  for(const id of incomplete)need(!archive.prior.has(id),'unverified_gallery_regression');
  await archive.verifyUnchanged();
@@ -494,7 +532,7 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
  * into this generation's own immutable archive, so future cleanup is safe. */
 export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,snapshot,directory,assertAuthority}={}){
  need(isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&typeof assertAuthority==='function','refusal_authority');
- const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ const archive=await acceptedAfterCapture({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return null;
  const {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged}=archive;
  const current=new Map();
