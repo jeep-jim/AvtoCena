@@ -11,7 +11,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserSourceRoot} from './parser-source-storage.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
-const revision='db22d06150fafa73fad08a31bbfae77a508b81c7',tree='1be2ce0b0db182a1a83c380d44cd5bf62edc8928';
+const revision='b2d14f4006b9b585c61e9d14472e7b4a98b1d6c1',tree='a68ace271124824b8f303f83bf0fe43fc411b36d';
 const pin={
   "version": 1,
   "kind": "georgia-cycle-saved-source-plan-v1",
@@ -72,7 +72,7 @@ function verify(){
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-43-labels-db22d061'});
+  operation:'inspect-georgia-43-siblings-b2d14f40'});
  const git=args=>execFileSync('/usr/bin/git',['--no-replace-objects','-C',candidate,...args],
   {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  need(git(['rev-parse','HEAD'])===revision&&git(['rev-parse','HEAD^{tree}'])===tree,'candidate');
@@ -146,6 +146,51 @@ export function labelCoverage(row,full,preview){
   volumeOmittedOther:omitted&&!exact&&!electric,powerRejectedOther:rejected&&!reasons.includes(sanity.reason),
   ...Object.fromEntries(reasons.map(reason=>['rejected_'+reason,rejected&&sanity.reason===reason]))};
 }
+// Inventory, never a selector. Incomplete siblings remain in the pool.
+// A sole observed record or a common pair is not proof of a modification.
+export function siblingCoverage(row,full,annual){
+ const fact=row.operational?.semanticEvidence?.engineCc;
+ const labels=fact?.rawValues;
+ const tokens=Array.isArray(labels)&&labels.length>0&&labels.length<=4?labels.map(v=>
+  typeof v==='string'&&v.length<=20?/^((?:[0-9]|1[0-9]))(?:[.,](\d{1,2}))?\s*l$/i.exec(v.trim()):null):[];
+ const numeric=tokens.length>0&&tokens.every(Boolean);
+ const nonzero=numeric&&tokens.every(m=>Number(m[1]+(m[2]??''))>0);
+ const same=nonzero&&new Set(tokens.map(m=>Number(m[1]+'.'+(m[2]??'0')))).size===1;
+ const nominal=fact?.status==='ambiguous'&&fact.source==='autopapa_listing_card_engine';
+ const omitted=nominal&&full.sourceEngineLitres===undefined&&full.engineCc==null&&full.fuel!=='electric'&&full.powertrainKind!=='electric';
+ const layout=['fuel','drive','transmission','bodyType'];
+ const known=v=>v!=null&&v!==''&&v!=='unknown';
+ const fits=cc=>tokens.every(m=>Math.round(cc*10**(m[2]?.length??0)/1000)===Number(m[1]+(m[2]??'')));
+ const eligible=nominal&&same&&row.sourceId==='autopapa_georgia_open'&&['petrol','diesel'].includes(row.fuel)
+  &&layout.every(k=>known(row[k]))&&Number.isSafeInteger(row.year);
+ const pool=eligible?annual.filter(v=>{
+  const x=v.constraints??{},y=v.values??{};
+  for(const data of [x,y]){
+   if([...layout,'powertrainKind','engineCode','chassisCode','generation','powerHp','powerKw'].some(k=>
+     known(row[k])&&known(data[k])&&row[k]!==data[k]))return false;
+   if(data.engineCc>0&&!fits(data.engineCc))return false;
+  }
+  return true;
+ }):[];
+ const complete=v=>{
+  const x=v.values??{};
+  return layout.every(k=>x[k]===row[k])&&Number.isSafeInteger(x.engineCc)&&x.engineCc>0&&
+   Number.isFinite(x.powerHp)&&x.powerHp>0&&(x.powerKw==null||x.powerKw>0&&Math.abs(x.powerHp*0.73549875-x.powerKw)<=0.5);
+ };
+ const supported=pool.length>0&&pool.every(complete);
+ const sameOutput=supported&&new Set(pool.map(v=>JSON.stringify([v.values.engineCc,v.values.powerHp,v.values.powerKw??null]))).size===1;
+ const unique=sameOutput&&pool.length===1;
+ const variant=unique?pool[0]:null;
+ const confirmed=field=>variant?.sources?.[field]?.kind==='manufacturer'&&Boolean(variant.sources[field].batchId);
+ return {unshownMalformed:omitted&&!numeric,unshownZero:omitted&&numeric&&!nonzero,unshownConflict:omitted&&nonzero&&!same,
+  unshownValid:omitted&&same,layoutKnown:eligible,layoutCompatible:pool.length>0,incompleteSibling:pool.length>0&&!supported,
+  multipleOutputs:supported&&!sameOutput,sharedOutput:sameOutput&&!unique,oneDocumentedRow:unique,
+  oneWithManufacturerPair:unique&&confirmed('engineCc')&&confirmed('powerHp'),
+  oneWithOwnerPair:unique&&['engineCc','powerHp'].every(k=>variant.sources?.[k]?.kind==='owner_reference'),
+  oneWithKnownPower:unique&&row.powerHp===variant.values.powerHp,oneWithUnknownPower:unique&&row.powerHp==null&&row.powerKw==null,
+  freshMileage:!!row.operational?.savedFieldEvidence?.fields?.mileageKm,
+  freshGearbox:!!row.operational?.savedFieldEvidence?.fields?.transmission};
+}
 export function evidenceCoverage(row,full,preview,models){
  const key=token(row.make)+':'+token(row.model);
  const entries=Object.hasOwn(models,key)?models[key]:[];
@@ -171,7 +216,7 @@ export function evidenceCoverage(row,full,preview,models){
  const pairKey=v=>JSON.stringify([v.values.engineCc,v.values.powerHp??null,v.values.powerKw??null]);
  const distinct=new Set(within.map(pairKey));
  const anchored=within.filter(v=>['fuel','transmission','drive'].every(k=>row[k]!=null&&row[k]===v.values[k]));
- return {...labelCoverage(row,full,preview),literalModel:entries.length>0,annualModel:year.length>0,annualFactoryPair:technical.length>0,
+ return {...siblingCoverage(row,full,year),...labelCoverage(row,full,preview),literalModel:entries.length>0,annualModel:year.length>0,annualFactoryPair:technical.length>0,
   singlePairInRange:distinct.size===1,singleVariantInRange:within.length===1,
   multiplePairsInRange:distinct.size>1,oneAnchoredVariant:anchored.length===1,
   annualCc:year.some(v=>v.values?.engineCc>0),annualPower:year.some(v=>v.values?.powerHp>0||v.values?.powerKw>0),
@@ -230,7 +275,7 @@ export function audit(prepared,models){
    paths[route]++;
    const inventory=evidenceCoverage(original,full,preview,models);
    for(const [key,present] of Object.entries(inventory))coverage[key]=(coverage[key]??0)+Number(present);
-   if(original.sourceId!=='autopapa_georgia_open'||!['900410','951653'].includes(original.sourceOfferId))continue;
+   if(original.sourceId!=='autopapa_georgia_open'||!['900410','951653','913483'].includes(original.sourceOfferId))continue;
    samples[original.sourceOfferId]={route,review,inventory,normalized:facts(original),full:facts(full),preview:facts(preview),
     nominal:original.operational?.semanticEvidence?.engineCc?.source==='autopapa_listing_card_engine',
     fromSavedDetail:!!original.operational?.savedTechnicalEvidence,
