@@ -9,9 +9,9 @@ import {AUTOPAPA_PROVIDER_SCOPE_SHA256,AUTOPAPA_QUEUE_PROVIDER_SCOPE_SHA256,
 
 // Inspect the completed source of the actual failed ordinary cycle only.
 // These four metadata objects do not grant preparation/publication authority.
-export const TARGET=Object.freeze({runId:'50369168866',attempt:'1',revision:'eaffc925be7d57a8a8afd1260b19aeb5da351005'});
+export const TARGET=Object.freeze({runId:'50406916203',attempt:'1',revision:'9310d057f623bd12db2f6a171424ef32a384fffc'});
 export const MARKER='.github/market-runs/georgia-source-checkpoint-readonly.json';
-export const OPERATION='inspect-georgia-source-checkpoint-50369168866';
+export const OPERATION='inspect-georgia-45-replay-50406916203';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-source-checkpoint.yml@refs/heads/main';
 const ROOT=fileURLToPath(new URL('../../',import.meta.url)),AUTO='autopapa_georgia_open',MY='myauto_georgia_list';
 const SOURCE=parserSourceRoot('georgia',TARGET),PROVIDER=parserProviderSourceRoot('georgia',TARGET,AUTO);
