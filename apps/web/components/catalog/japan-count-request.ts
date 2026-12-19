@@ -44,14 +44,14 @@ export function rememberJapanCountSummary(key:string,summary?:AjesCountSummary|n
  * A failed read neither removes a useful count nor renews its source date. */
 export function readJapanCountSummary(params:JapanCountParams,{refresh=false,derivedOnly=false}:{refresh?:boolean;derivedOnly?:boolean}={}):Promise<AjesCountSummary> {
  const key=japanCountQueryKey(params),retained=rememberJapanCountSummary(key);
- if(!refresh&&retained&&!retained.stale)return Promise.resolve(retained);
+ if(!refresh&&retained&&exactAjesCount(retained)!==undefined)return Promise.resolve(retained);
  const readKey=JSON.stringify([key,derivedOnly]);
  const pending=countReads.get(readKey);if(pending)return pending;
  const evidence:CountReadEvidence={recovery:false};
  const request=(async()=>{
   const query=new URLSearchParams(JSON.parse(key));query.set('countOnly','1');
   if(derivedOnly)query.set('derivedOnly','1');
-  const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
+  const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(derivedOnly?4000:CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
   const result=await response.json().catch(()=>null);
   const summary=latestAjesCountSummary(null,ajesCountForSelection(result?.countSummary,key));
   if(!response.ok||result?.ok!==true)throw Error('japan_count_unavailable');
@@ -200,16 +200,16 @@ export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesC
 export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:AjesCountSummary)=>void){
  const key=japanCountQueryKey(params);
  const q:Record<string,string>=JSON.parse(key);
- if(params.market&&params.market!=='japan'||q.stock||q.drive&&q.drive!=='awd'
-   ||!(q.drive==='awd'||q.powerFrom||q.powerTo||q.hideSanctioned==='1'))return;
+ if(params.market&&params.market!=='japan'||q.stock)return;
  const selectors=['make','model','chassis','yearFrom','yearTo','engineFrom','engineTo','auctionGrade',
   'mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber','bodyType','fuel','transmission','color'];
  const broad=!selectors.some(k=>q[k]);
+ if(broad&&!q.drive&&!q.powerFrom&&!q.powerTo&&q.hideSanctioned!=='1')return;
  if(Object.keys(q).some(k=>!selectors.includes(k)
    &&!['market','city','drive','powerFrom','powerTo','hideSanctioned'].includes(k)))return;
  // A cold nationwide projection can outlive the original stream. Only a
  // validated empty same-query response permits another derived-only read.
- const delays=broad?[750,1250,2500,5000,10000,20000,...Array(35).fill(60000)]:[1500,2500,4000,8000,15000,30000,60000];
+ const delays=[350,650,1200,2500,5000,10000,20000,40000,60000];
  let active=true,step=0,timer:ReturnType<typeof setTimeout>|undefined;
  function next(){
   if(active&&step<delays.length)timer=setTimeout(read,delays[step++]);
