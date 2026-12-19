@@ -1,0 +1,20 @@
+name: Audit retained runtime references before controller update
+on:
+  push:
+    branches: ['audit/controller-references-fd6f3efb']
+permissions:
+  contents: read
+jobs:
+  references:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            tests
+            .github
+      - run: |
+          git grep -lE '67722031|54fd3f124d5bf3d0|22aa91ce41a3ae75|7c7765131cb02866|6042a1a30eac88c1' HEAD -- scripts tests .github
