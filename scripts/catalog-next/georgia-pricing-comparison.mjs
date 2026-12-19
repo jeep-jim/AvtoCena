@@ -42,6 +42,25 @@ export function offlineInputs(dir,entries){
 const routes=['management_scenario','active_business','saved_scenario','seller_preview','none'];
 const fields=['powerHp','powerKw','drive','engineCc','mileageKm','transmission','fuel','sourcePrice','sourceCurrency','year','bodyType','powertrainKind'];
 const known=v=>v!=null&&v!==''&&v!=='unknown';
+// This describes the control value only. Even a matching rounded label
+// cannot establish the displacement of the current modification.
+function priorDisplacement({source,previous}){
+ const cc=previous.engineCc,fact=source.operational?.semanticEvidence?.engineCc;
+ if(!Number.isSafeInteger(cc)||cc<=0)return 'priorCcMissing';
+ if(source.engineCc!=null)return source.engineCc===cc?'sameExactCc':'differentExactCc';
+ if(source.sourceId!=='autopapa_georgia_open'||fact?.status!=='ambiguous'||fact.source!=='autopapa_listing_card_engine'
+  ||fact.value!=null||!Array.isArray(fact.rawValues)||!fact.rawValues.length||fact.rawValues.length>4)return 'noComparableLabel';
+ let number,compatible=true;
+ for(const value of fact.rawValues){
+  const m=typeof value==='string'&&value.length<=20&&/^([0-9]|1[0-9])(?:[.,](\d{1,2}))?\s*l$/i.exec(value.trim());
+  if(!m)return 'noComparableLabel';
+  const digits=m[2]??'',scale=10**digits.length,units=Number(m[1]+digits);
+  if(!units||number!==undefined&&number!==units/scale)return 'noComparableLabel';
+  number=units/scale;
+  if(Math.round(cc*scale/1000)!==units)compatible=false;
+ }
+ return compatible?'priorCcWithinLabel':'priorCcOutsideLabel';
+}
 function included(row){
  const flags=[];
  for(const field of fields){
@@ -60,7 +79,8 @@ function included(row){
 const add=(stats,key)=>{stats[key]=(stats[key]??0)+1;};
 export function pairTotals(){
  const result={rows:0,oldPriced:0,newPriced:0,both:0,gained:0,lost:0,neither:0,
-  changedBase:0,changedCity:0,lostByRoute:{},lostByReview:{},lostEvidence:{},lostWithoutReview:0,samples:{}};
+  changedBase:0,changedCity:0,lostByRoute:{},lostByReview:{},lostEvidence:{},lostWithoutReview:0,
+  lostDisplacement:{},unreviewedByRoute:{},unreviewedEvidence:{},samples:{}};
  return {result,record(row){
   const {previous,source,oldRoute,newRoute,oldBase,newBase,oldCity,newCity,review}=row;
   need(previous.id&&['id','sourceId','sourceOfferId','market'].every(k=>previous[k]===source[k])&&source.market==='georgia','identity');
@@ -80,6 +100,8 @@ export function pairTotals(){
   }
   if(state==='lost'){
    add(result.lostByRoute,oldRoute);
+   const displacement=priorDisplacement(row);
+   add(result.lostDisplacement,displacement);
    for(const reason of evidence)add(result.lostEvidence,reason);
    let reviewed=false;
    for(const stage of ['active_business','saved_scenario','saved_draft','seller_preview','knowledge','management_scenario']){
@@ -89,7 +111,11 @@ export function pairTotals(){
     for(const field of [...fields,'powerSafety','powerUnits','fuelSafety','scenarioEvidence'])
      if(reasons.includes(field))add(result.lostByReview,stage+'_'+field);
    }
-   if(!reviewed)result.lostWithoutReview++;
+   if(!reviewed){
+    result.lostWithoutReview++;
+    add(result.unreviewedByRoute,oldRoute);
+    for(const reason of [displacement,...evidence])add(result.unreviewedEvidence,reason);
+   }
   }
   if(source.sourceId==='autopapa_georgia_open'&&['900410','913483','951653'].includes(source.sourceOfferId))
    result.samples[source.sourceOfferId]={oldRoute,newRoute,state,evidence};
