@@ -218,7 +218,7 @@ test('only a fully attributed reference copy can accompany the original modifica
   return {i,row};
  };
  for(const reverse of [true,false]){
-  for(const patch of [null,{variantId:'other'},{revision:'old'},{reusedFromIndex:''},{modelId:'other'}]){
+  for(const patch of [null,{variantId:'other'},{revision:'old'},{reusedFromIndex:''},{reusedFromIndex:'b'.repeat(64)},{modelId:'other'}]){
    const {i,row}=makePair();
    if(patch)Object.assign(row.sources.powerHp!,patch);
    if(reverse)i.models[modelKey('Audi','A6')].reverse();
@@ -229,4 +229,17 @@ test('only a fully attributed reference copy can accompany the original modifica
    assert.equal(result.sourcePrice,16500);
   }
  }
+});
+
+test('peak quarantine does not let a mixed or disputed certificate authenticate the calculation',async()=>{
+ const {hasEncyclopediaCalculationEvidence: valid}=await import('../apps/web/lib/encyclopedia/calculation-evidence');
+ const id='isolated',year=2026;
+ const proof={version:1,indexDigest:'digest',sourceIdentity:JSON.stringify([id,year]),values:{power30MinKw:134},filledFields:['power30MinKw']};
+ const peak={powerHp:{status:'conflict'},powerKw:{status:'conflict'}};
+ const row={id,year,power30MinKw:134,operational:{semanticEvidence:peak},encyclopediaCalculation:proof};
+ assert.equal(valid(row),true);
+ for(const evidence of [{drive:{status:'conflict'}},{power30MinKw:{status:'ambiguous'}},{engineCc:{status:'conflict'}}])
+  assert.equal(valid({...row,operational:{semanticEvidence:{...peak,...evidence}}}),false);
+ assert.equal(valid({...row,powerHp:204}),false);
+ assert.equal(valid({...row,encyclopediaCalculation:{...proof,filledFields:['power30MinKw','powerHp']}}),false);
 });

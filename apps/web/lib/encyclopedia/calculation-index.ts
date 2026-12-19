@@ -188,7 +188,12 @@ function singleModification(rows:CalculationFact[]){
  if(originals.length!==1)return false;
  const [original]=originals;
  if(!original.modelId||!original.variantId||!original.revision)return false;
- return rows.every(row=>row===original||(
+ return rows.every(row=>{
+  if(row===original)return true;
+  // Saving a reused record creates a new revision for every variant,
+  // including the unchanged donor. The proof refers to its prior revision.
+  const origin=Object.values(row.sources)[0];
+  return !!origin?.revision&&(
   row.modelId===original.modelId&&row.revision===original.revision&&row.year===original.year
   &&row.trims.some(trim=>original.trims.includes(trim))
   &&Object.keys(row.constraints).length===Object.keys(original.constraints).length
@@ -198,9 +203,11 @@ function singleModification(rows:CalculationFact[]){
    if(!exists(row.values[field]))return true;
    const source=row.sources[field];
    return !!source&&/^[a-f0-9]{64}$/.test(source.reusedFromIndex??'')&&source.modelId===original.modelId
-    &&source.variantId===original.variantId&&source.revision===original.revision;
+    &&source.variantId===original.variantId&&source.revision===origin.revision
+    &&source.reusedFromIndex===origin.reusedFromIndex;
   })
- ));
+  );
+ });
 }
 
 /** Exact modification/year, hard constraints, and per-field unanimity. No score winner. */
