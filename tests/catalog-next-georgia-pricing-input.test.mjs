@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {georgiaManagementInput} from '../scripts/catalog-next/georgia-pricing-input.mjs';
+import {georgiaManagementInput,georgiaScenarioAllowed} from '../scripts/catalog-next/georgia-pricing-input.mjs';
 
 const original={id:'test-900410',market:'georgia',sourceId:'autopapa_georgia_open',sourceOfferId:'900410',
  updatedAt:'2026-12-06T03:38:53.000Z',make:'Chevrolet',model:'Trailblazer',year:2022,sourcePrice:16500,
@@ -26,5 +26,37 @@ test('verified values survive on both providers and cannot cross offer or genera
   assert.equal(detail.engineCc,1501);assert.equal(detail.powerHp,105);
   for(const key of ['updatedAt','market','id','sourceId','sourceOfferId'])
     assert.throws(()=>georgiaManagementInput(base,{...offer,[key]:'different'}),/calculation_identity/);
+ }
+});
+
+const nominal={...original,fuel:'petrol',powertrainKind:'combustion',drive:'awd',transmission:'automatic',
+ operational:{semanticEvidence:{engineCc:{status:'ambiguous',source:'autopapa_listing_card_engine',rawValues:['1.3 l']}}}};
+test('900410: nominal displacement and model memory do not prove cc or power',()=>{
+ const draft={year:2022,fuel:'petrol',powertrainKind:'combustion',engineCc:1300,powerHp:155};
+ assert.equal(georgiaScenarioAllowed(nominal,nominal,draft),false);
+ assert.equal(georgiaScenarioAllowed(nominal,nominal,{engineCc:1300}),false);
+ assert.equal(georgiaScenarioAllowed(nominal,nominal,{powerHp:155}),false);
+});
+test('951653: reject the whole scenario before a 150 hp overlay can replace 156 hp',()=>{
+ const mazda={...nominal,sourceOfferId:'951653',year:2026,mileageKm:0,sourcePrice:34500,powerHp:156};
+ assert.equal(georgiaScenarioAllowed(mazda,mazda,{powerHp:150,powerKw:110.3248125}),false);
+ assert.equal(georgiaScenarioAllowed(mazda,mazda,{powerHp:156,powerKw:110.3248125}),false);
+ assert.equal(georgiaScenarioAllowed(mazda,mazda,{powerHp:undefined}),false);
+ assert.equal(georgiaScenarioAllowed(mazda,mazda,{mileageKm:1}),false);
+});
+test('both providers: preserve explicit kW, verified enrichment, identity and currency',()=>{
+ for(const sourceId of ['autopapa_georgia_open','myauto_georgia_list']){
+  const fact={...nominal,sourceId,powerHp:160,engineCc:1998};
+  const draft={year:2022,powerHp:160,powerKw:160*0.73549875,engineCc:1998,fuel:'petrol',powertrainKind:'combustion'};
+  assert.ok(georgiaScenarioAllowed(fact,{...fact},draft,{sourcePrice:16500,currency:'USD'}));
+  const explicit={...fact,powerKw:118};
+  assert.equal(georgiaScenarioAllowed(explicit,explicit,draft),false);
+  assert.ok(georgiaScenarioAllowed(explicit,explicit,{...draft,powerKw:118}));
+  for(const change of [{engineCc:2000},{drive:'fwd'},{transmission:'manual'},{fuel:'diesel'},{year:2021},{sourcePrice:16000}])
+   assert.equal(georgiaScenarioAllowed(fact,fact,{...draft,...change}),false);
+  for(const rate of [{sourcePrice:16501,currency:'USD'},{sourcePrice:16500,currency:'EUR'}])
+   assert.equal(georgiaScenarioAllowed(fact,fact,draft,rate),false);
+  for(const change of [{id:'other'},{fuel:undefined},{powerHp:undefined},{fuel:'hybrid'}])
+   assert.equal(georgiaScenarioAllowed(fact,{...fact,...change},draft),false);
  }
 });
