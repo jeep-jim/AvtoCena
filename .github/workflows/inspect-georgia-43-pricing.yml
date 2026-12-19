@@ -25,15 +25,15 @@ jobs:
       - name: Check out the exact reviewed normalization and pricing candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c77c443a140fa08424cd9b8bfdb5bd7fbe803063
+          ref: 3c4871118fe7b2de2872724f98166695ae47c5bb
           path: pricing-candidate
           persist-credentials: false
       - name: Verify offline scope and the pinned pricing runtime before credentials
         working-directory: pricing-candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c77c443a140fa08424cd9b8bfdb5bd7fbe803063"
-          test "$(git rev-parse HEAD^{tree})" = "b35b889676309095b74254a3f16e8b58379dfe66"
+          test "$(git rev-parse HEAD)" = "3c4871118fe7b2de2872724f98166695ae47c5bb"
+          test "$(git rev-parse HEAD^{tree})" = "6d3f0ae8d800bbcc4cf8a1b8436eeeb828f35831"
           npm ci --include=dev --no-audit --no-fund
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,technical-evidence,detail-specs,native-prepare}.test.mjs
           node --import ../tests/helpers/offline-fetch.mjs --test ../tests/catalog-next-inspect-georgia-43-pricing.test.mjs

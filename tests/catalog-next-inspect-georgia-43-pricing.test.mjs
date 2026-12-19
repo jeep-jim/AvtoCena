@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {galleryKey,facts,readPinnedPredecessor} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
+import {galleryKey,facts,readPinnedPredecessor,pricingReview,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
 const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
@@ -27,4 +27,18 @@ test('verify bucket privacy before each accepted pointer read, fail closed on an
  storage.assertPrivateBucket=async()=>({verified:false});
  await assert.rejects(readPinnedPredecessor(storage),/georgia_dry_privacy/);
  assert.equal(calls.length,4);
+});
+
+test('only fixed stage and field names can leave the isolated worker audit',()=>{
+ const row={operational:{powerSanity:{rejected:true},fuelDefaultBlocked:true,georgiaPricingReview:{
+  saved_scenario:['powerHp','powerHp','private'],knowledge:['scenarioEvidence','engineCc'],private:['fuel'],business:'powerHp'}}};
+ assert.deepEqual(pricingReview(row),['saved_scenario.powerHp','knowledge.engineCc','knowledge.scenarioEvidence','safety.powerRejected','safety.fuelBlocked']);
+ assert.deepEqual(pricingReview({}),[]);
+});
+test('source age uses observation, never the start time of a later pricing check',()=>{
+ const at=Date.parse('2026-12-19T06:03:54.634Z');
+ assert.equal(freshSource(at-1),false);
+ assert.equal(freshSource(at),true);
+ assert.equal(freshSource(at+48*3600000-1),true);
+ assert.equal(freshSource(at+48*3600000),false);
 });
