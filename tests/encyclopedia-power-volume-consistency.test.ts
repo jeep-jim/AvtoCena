@@ -104,3 +104,67 @@ test('later independent confirmation of a previously inferred value survives ret
   assert.equal(applyEncyclopediaCalculation(invalid,index([])).powerHp,undefined);
  }
 });
+
+for(const [market,sourceId] of inputs)test(sourceId+' rechecks inferred siblings and price after supplier corrects the drive',()=>{
+ const annual=index([variant]);
+ const previous:any=applyEncyclopediaCalculation({...original,market,sourceId},annual);
+ assert.equal(previous.engineCc,1968);
+ const drive={source:sourceId,status:'exact',value:'awd',rawValues:['AWD']};
+ const current={...previous,drive:'awd',totalRub:3000000,calculationSnapshot:{totalRub:3000000},
+  operational:{...previous.operational,semanticEvidence:{...previous.operational.semanticEvidence,drive}}};
+ const before=structuredClone(current);
+ for(const facts of [annual,index([])]){
+  const result:any=applyEncyclopediaCalculation(current,facts);
+  assert.deepEqual([result.engineCc,result.powerHp,result.powerKw,result.totalRub,result.calculationSnapshot],
+   [undefined,undefined,undefined,null,undefined]);
+  assert.deepEqual(result.operational.semanticEvidence.drive,drive);
+  assert.equal(result.operational.encyclopediaCalculation,undefined);
+  assert.equal(result.encyclopediaCalculation,undefined);
+  assert.deepEqual([result.drive,result.mileageKm,result.sourcePrice,result.sourceCurrency],['awd',20800,16500,'USD']);
+ }
+ assert.deepEqual(current,before);
+});
+
+test('replacing inferred power with a different supplier reading retires only the other inferred fields',()=>{
+ const earlier:any=applyEncyclopediaCalculation(original,index([variant]));
+ const fact={source:'autopapa_saved_detail',status:'exact',value:150,rawValues:['150 hp']};
+ const current={...earlier,powerHp:150,powerDataSource:original.sourceId,powerDataConfidence:'source_exact',
+  operational:{...earlier.operational,semanticEvidence:{...earlier.operational.semanticEvidence,powerHp:fact}}};
+ const retired:any=applyEncyclopediaCalculation(current,index([]));
+ assert.deepEqual([retired.powerHp,retired.powerKw,retired.engineCc],[150,undefined,undefined]);
+ assert.deepEqual(retired.operational.semanticEvidence.powerHp,fact);
+ assert.equal(retired.powerDataSource,original.sourceId);
+});
+
+test('AJ drive remains supplier-owned in the compact proof and changes invalidate the old price',()=>{
+ const annual=index([variant]);
+ const prior:any=applyEncyclopediaCalculation({...original,market:'japan',sourceId:'ajes_japan_feed'},annual);
+ assert.equal(prior.encyclopediaCalculation.values.drive,undefined);
+ assert.equal(prior.encyclopediaCalculation.sourceDrive,'fwd');
+ const compact={...prior,operational:undefined,drive:'rwd',totalRub:3000000,japanDeliveredPreview:{totalRub:3000000},
+  deliveredCalculationPreview:{totalRub:3000000}};
+ const result:any=applyEncyclopediaCalculation(compact,annual);
+ assert.deepEqual([result.drive,result.engineCc,result.totalRub,result.deliveredCalculationPreview,result.japanDeliveredPreview],
+  ['rwd',undefined,null,undefined,undefined]);
+});
+
+test('retirement only reads technical keys recorded for the same lot',()=>{
+ const earlier:any=applyEncyclopediaCalculation(original,index([variant]));
+ for(const malformed of [{filledFields:['sourcePrice','mileageKm']},{sourceIdentity:'other'}]){
+  const row={...earlier,operational:undefined,drive:'awd',encyclopediaCalculation:{...earlier.encyclopediaCalculation,...malformed}};
+  const result:any=applyEncyclopediaCalculation(row,index([]));
+  assert.deepEqual([result.mileageKm,result.sourcePrice,result.sourceCurrency],[20800,16500,'USD']);
+ }
+});
+
+test('a supplier power correction also invalidates a quote when the index only corroborated the measurement',()=>{
+ const annual=index([variant]);
+ const row={...original,powerHp:204,powerKw:150,engineCc:1968,powertrainKind:'combustion'};
+ const prior:any=applyEncyclopediaCalculation(row,annual);
+ assert.deepEqual(prior.encyclopediaCalculation.filledFields,[]);
+ const corrected={...prior,powerHp:150,powerKw:110,totalRub:3000000,calculationSnapshot:{totalRub:3000000}};
+ const result:any=applyEncyclopediaCalculation(corrected,annual);
+ assert.deepEqual([result.powerHp,result.powerKw,result.engineCc,result.totalRub,result.calculationSnapshot],
+  [150,110,1968,null,undefined]);
+ assert.equal(result.encyclopediaCalculation,undefined);
+});
