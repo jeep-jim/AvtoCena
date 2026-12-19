@@ -1,5 +1,25 @@
 # Текущее состояние АвтоЦены
 
+## Контроль 19.12.2026, 17:05 Asia/Krasnoyarsk
+
+[Native freshness 16:51:17](https://github.com/jeep-jim/AvtoCena/actions/runs/50472841097/artifacts/17303344347): оригинальный ZIP SHA256 ff776bc4d363f684f0abf833c1430012d7ec2892a4d125fe3e2b06859af42d33 совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 mutations. Свежий отчёт, observer не дублировать; cron observer последний 13:11:51, пропуски сохраняются. Шесть intents committed/resolved.
+
+**UAE восстановлен:** [catch-up 50468850210](https://github.com/jeep-jim/AvtoCena/actions/runs/50468850210/artifacts/17303411501) accepted/published, gen_uae_50468850210_1, source 19.12 16:34:35.574, accepted 16:44:04.798, due 21.12 16:34:35.574, sourceReused=false, 27182 строк, leaseReleased=true, runtime 9c045ef7. На публичной главной 27182 и новые карточки; /cars/uae недоступен веб-клиенту. Логистика 4000 USD в receipt, tariffVerified=false/no_eligible_card, не считать публично проверенной. [Штатный UAE 50471186468](https://github.com/jeep-jim/AvtoCena/actions/runs/50471186468/artifacts/17303533003) not_due, leaseReleased=true. Два последующих retention [50472297712](https://github.com/jeep-jim/AvtoCena/actions/runs/50472297712/artifacts/17304046073) и [50472841155](https://github.com/jeep-jim/AvtoCena/actions/runs/50472841155/artifacts/17303657800) needs_reconciliation/uae_retention_protected, pending=1, deleted=0, leaseReleased=true. Не обходить защиту rollback. Причина защищённости конкретного объекта не установлена.
+
+| Рынок | Accepted source (местное время) | Due | Состояние |
+|---|---|---|---|
+| China | 19.12 00:40:44 | 19.12 21:00 | not_due |
+| Korea | 18.12 13:04:13 | 20.12 13:04:13 | schedule_missing, not_due |
+| UAE | 19.12 16:34:35 | 21.12 16:34:35 | восстановлен |
+| Europe | 18.12 22:16:16 | 20.12 22:16:16 | not_due |
+| AutoPapa | 06.12 17:42:25, 14600 | 08.12 17:42:25 | overdue |
+| MyAuto | null, retained 0 | неизвестно | incomplete |
+| Green | 18.12 16:39:16 | 21.12 16:39:16 | not_due |
+
+Georgia [50384321263](https://github.com/jeep-jim/AvtoCena/actions/runs/50384321263) step8 in_progress, три pending; lease held до 17:05:49 на момент отчёта, более позднее продление не доказано. Job155684091390 log 404 BlobNotFound повторно. Не дублировать. Japan последний cron 13:25:41, schedule_missing; sweep unchanged 4571 examined/127 freshReadback/11 unconfirmed, pending29, completedAt=null, LIST/COUNT not_observed. Три ссылки japan.md недоступны веб-клиенту, главная показывает загрузку Japan. Повтор detail без диагностики не запускать. China cleanup pending=0 по предыдущему receipt; в новой истории нет новых release/REG runs. Последний release 50409835441 ZIP digest повторно совпал, UAE receipt подтверждает прежний runtime.
+
+REG [18.12 18:34:06](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/job/155106176409) лог перечитан: used138846433280/248735383552 bytes, free109872173056, 55.82%, +9454419968 к 50217590877, rollbackSqliteBundleBytes=0, unknown code-update noMarker/sqlite 12654657536 bytes, matchesMountedPlan=false, не удалять. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/50286652504/artifacts/17223126028) 437447642668 bytes 18.12 18:42:21, отдельный namespace. Оба замера <24h, новый полный после 18:34. Все семь прочитанных ZIP digest совпали. Код, guards, leases/intents/checkpoints, права/лимиты не менялись, дополнительных market runs и ручных удалений нет.
+
 ## Восстановление 19.12.2026, 16:46 Asia/Krasnoyarsk
 
 ### Грузия
