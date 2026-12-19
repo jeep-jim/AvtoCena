@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {labelCoverage,checkedInventory,evidenceCoverage,galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
+import {siblingCoverage,labelCoverage,checkedInventory,evidenceCoverage,galleryKey,facts,readPinnedPredecessor,changeKind,reviewFields,freshSource} from '../scripts/catalog-next/inspect-georgia-43-pricing.mjs';
 const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
@@ -100,4 +100,38 @@ test('rejections and missing nominal labels stay in fixed non-identifying bucket
  assert.ok(labelCoverage(row,{...full,fuel:'electric'},{}).volumeOmittedElectric);
  full.operational.powerSanity.reason='unproven_exact_100_hp';
  assert.ok(labelCoverage(row,full,{}).rejected_unproven_exact_100_hp);
+});
+
+test('sibling inventory preserves unknown variants and never joins a foreign price',()=>{
+ const fact={source:'autopapa_listing_card_engine',status:'ambiguous',rawValues:['1,3 L']};
+ const layout={drive:'awd',fuel:'petrol',transmission:'automatic',bodyType:'suv'};
+ const row={...layout,year:2022,sourceId:'autopapa_georgia_open',sourcePrice:16500,operational:{semanticEvidence:{engineCc:fact}}};
+ const values={...layout,engineCc:1341,powerHp:155,powerKw:114,sourcePrice:34500};
+ const manufacturer={kind:'manufacturer',batchId:'private'};
+ const v={values,sources:{engineCc:manufacturer,powerHp:manufacturer}};
+ const original=structuredClone(row);
+ const check=(...rows)=>siblingCoverage(row,{sourceEngineLitres:'1.3'},rows);
+ const hit=check(v);
+ assert.ok(hit.oneWithManufacturerPair&&hit.oneWithUnknownPower&&hit.oneDocumentedRow);
+ assert.equal(hit.oneWithKnownPower,false);
+ assert.ok(check(v,{values:layout}).incompleteSibling);
+ assert.equal(check(v,{values:layout}).oneDocumentedRow,false);
+ assert.ok(check(v,v).sharedOutput);
+ assert.ok(check(v,{values:{...values,powerHp:160,powerKw:118}}).multipleOutputs);
+ assert.ok(check(v,{values:{...values,powerKw:60}}).incompleteSibling);
+ for(const change of [{drive:'fwd'},{engineCc:1350},{engineCc:1968},{fuel:'diesel'},{transmission:'manual'}])
+  assert.equal(check({values:{...values,...change}}).layoutCompatible,false);
+ assert.ok(check({values,sources:{engineCc:{kind:'owner_reference'},powerHp:{kind:'owner_reference'}}}).oneWithOwnerPair);
+ assert.deepEqual(row,original);
+ assert.equal(Object.values(hit).every(v=>typeof v==='boolean'),true);
+});
+
+test('omission buckets separate zero, malformed, conflicting and valid decimal tokens',()=>{
+ for(const [rawValues,key] of [[[0],'unshownMalformed'],[['0.0 l'],'unshownZero'],[['1.3 l','1.4 l'],'unshownConflict'],[['1.3 l'],'unshownValid']]){
+  const row={operational:{semanticEvidence:{engineCc:{source:'autopapa_listing_card_engine',status:'ambiguous',rawValues}}}};
+  const result=siblingCoverage(row,{},[]);
+  assert.deepEqual(Object.keys(result).filter(k=>k.startsWith('unshown')&&result[k]),[key]);
+  for(const full of [{fuel:'electric'},{engineCc:1341},{sourceEngineLitres:'1.3'}])
+   assert.equal(siblingCoverage(row,full,[])[key],false);
+ }
 });
