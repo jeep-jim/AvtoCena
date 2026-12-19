@@ -48,10 +48,17 @@ function date(value) {
     &&new Date(value).toISOString().slice(0,10)===value)return value;
   return null;
 }
+// The saved row retains the supplier spelling and dictionary witness.
+// Normalize only unambiguous labels accepted by the pricing runtime. In
+// particular "Gas/Petrol" does not identify LPG versus CNG.
+const fuelLabels=new Map([
+ ['petrol','petrol'],['diesel','diesel'],['electric','electric'],['hybrid','hybrid'],
+ ['plug-in hybrid','hybrid'],['lpg','lpg'],['cng','cng']
+]);
 function fuelKind(value) {
   if(value==='electric'||value==='ev')return 'electric';
   if(['hybrid','plug-in hybrid','plug in hybrid','phev'].includes(value))return 'other_hybrid';
-  if(['petrol','gasoline','diesel','petrol/gas','lpg','gas'].includes(value))return 'combustion';
+  if(['petrol','gasoline','diesel','petrol/gas','lpg','gas','cng'].includes(value))return 'combustion';
   return 'unknown';
 }
 function identity(row) {
@@ -136,7 +143,11 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   const sourceYear=value('year'),year=Number.isSafeInteger(sourceYear)&&sourceYear>0&&sourceYear<=Number(observedAt.slice(0,4))+1?sourceYear:null;
   const currency=label(value('sourceCurrency')),sourceAmount=number(value('sourcePrice'));
   const known=sourceAmount!==null&&CURRENCIES.has(currency),images=[...new Set(raw.imageUrls.filter(url=>photo(url,false,raw.sourceId)))].map(sourceImage);
-  const sourceFuel=label(value('fuel')),fuel=sourceFuel&&!/^(?:unknown|n\/?a|null|undefined|неизвестн[оыа]?|[-—])$/i.test(sourceFuel)?sourceFuel:null;
+  const sourceFuel=label(value('fuel'));
+  const normalizedFuel=sourceFuel&&fuelLabels.get(sourceFuel.toLowerCase());
+  if(normalizedFuel&&normalizedFuel!==sourceFuel)
+    facts.fuel={...facts.fuel,value:normalizedFuel,sourceLabel:sourceFuel};
+  const fuel=sourceFuel&&!/^(?:unknown|n\/?a|null|undefined|неизвестн[оыа]?|[-—])$/i.test(sourceFuel)?normalizedFuel??sourceFuel:null;
   const offer={id:georgiaStableOfferId(raw.sourceId,raw.sourceOfferId),sourceId:raw.sourceId,sourceOfferId:raw.sourceOfferId,
     market:'georgia',offerType:'fixed',status:raw.listingStatus==='present'?'active':raw.listingStatus==='unknown'?'stale':raw.listingStatus,
     make:label(value('make'))??'',model:label(value('model'))??'',year,trim:label(value('title'))??'',
