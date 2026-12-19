@@ -164,3 +164,28 @@ test('every concurrent waiter on a new protected SOURCE regains authority before
  const outcome=await settled;assert.match(outcome.error?.message??'',/synthetic_gc_authority_lost/);
  assert.equal(f.deleted.length,0);
 });
+
+test('a changed serving plan with the same allowed runtimes stops retention before retirement',async t=>{
+ const fs=await import('node:fs/promises'),path=await import('node:path');
+ const f=await dependencyFixture(t,{adopt:false});
+ const base=path.join(f.root,'.github/operations/catalog-next');
+ const plan=JSON.parse(await fs.readFile(path.join(base,'china-code-serving-plan.json'),'utf8'));
+ let switched=false;
+ f.hooks.host=async method=>{
+  if(method!=='pins'||switched)return;
+  // The fixture starts with the historical fallback. A newly supplied
+  // per-market file is not visible to git diff, and the profile compares
+  // sorted paths. Its parsed input must still match the sealed plan.
+  const dir=path.join(base,'data-serving');
+  await fs.mkdir(dir);
+  plan.runtimeFiles.reverse();
+  await fs.writeFile(path.join(dir,'georgia.json'),JSON.stringify(plan));
+  switched=true;
+ };
+ const result=await f.run();
+ assert.equal(switched,true);
+ assert.equal(f.retired.size,0);assert.equal(f.deleted.length,0);
+ assert.equal(result.completed,false);
+ assert.equal(result.errorCode,'georgia_retention_native_plan_changed');
+ assert.equal((await f.state.read('accepted')).sha256,f.acceptedBefore.sha256);
+});
