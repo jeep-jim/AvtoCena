@@ -141,7 +141,7 @@ export async function archiveGeorgiaPricingContext({directory,filename,assertAut
  */
 export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,previousGeneration,
  assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,
- requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
+ openRegGalleries,requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
  validateGeorgiaPreparationPlan(plan);validateGeorgiaSourceReference(sourceReference);parserMarketScope('georgia').generationRoot(owner);
  const preserving=isGeorgiaPreservingReference(sourceReference);
  need(preserving===(plan.sourceMode==='provider-preserving'),'source_mode');
@@ -164,6 +164,7 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
   sourceCollectionSha:sourceReference.collectionSha256,openProviderStorage,runtimeRoot,runtimeSha:plan.runtimeSha,runtimeTree:plan.runtimeTree,
   encyclopedia:plan.encyclopedia,outputDirectory:path.join(runnerTemp,'georgia-prepared-'+owner.runId+'-'+owner.attempt),
   generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,readObject:readObject??createGeorgiaRuntimeReader({environment}),
+  ...(preserving&&previousGeneration?{acceptedDetails:{owner,previous:previousGeneration}}:{}),
   requestFx,now,assertAuthority,onProgress,sourceMode:preserving?'preserving':'complete'});
  need(prepared.source.sourceObservedAt===sourceReference.sourceObservedAt&&prepared.source.sourceCount===sourceReference.sourceCount
   &&georgiaSourceMatchesReference(prepared.source,sourceReference)
@@ -175,7 +176,7 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
   verifyContext:directory=>openGeorgiaPricingContext({directory,runtimeRoot,expectedReceiptSha256:prepared.context.receiptSha256})});
  const privateStorage=createPrivateParserGenerationStorage({market:'georgia',owner,storage});
  const presentation=await completePresentation({prepared,pricingContextArchive:filename,owner,storage:privateStorage,previousGeneration,
-  assertAuthority,request:requestPresentation,now,onProgress});
+  assertAuthority,request:requestPresentation,openRegGalleries,now,onProgress});
  const empty=prepared.generation.manifest.sourceRows===0&&prepared.generation.manifest.rows===0;
  need(empty?presentation?.presentationPrepared===false&&presentation.presentationStatus==='not_applicable_empty_source'
   &&presentation.galleryRequests===0&&presentation.historicalFxRequests===0&&presentation.generation===prepared.generation

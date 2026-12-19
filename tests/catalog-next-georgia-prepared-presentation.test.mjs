@@ -544,3 +544,32 @@ test('regular AutoPapa census stops after the first batch containing an HTTP 200
     assert.equal(f.events.some(event=>event.kind==='write'&&event.key.endsWith('/complete.json')),false);
   });
 });
+
+test('native REG capture binds the exact census, keeps FX local and verifies worker close before output',async t=>{
+ for(const verified of [true,false]){
+  const f=await fixture(t,{inputOptions:{count:5}});
+  let closed=0,opened=0,fx=0,observed=0;
+  const run=completeGeorgiaPreparedPresentation({...f.args,
+   request:async(url,options)=>{assert.equal(url,f.historical.requestUrl);fx++;return f.args.request(url,options);},
+   openRegGalleries:async targets=>{
+    opened++;
+    assert.equal(targets.length,5);
+    const urls=new Set(targets.map(row=>row.sourceUrl));
+    return {request:async(url,options)=>{assert.ok(urls.delete(url));observed++;return f.args.request(url,options);},
+     close:async()=>{closed++;return {workersSettled:true,transportCloseVerified:verified};}};
+   }});
+  if(verified)assert.equal((await run).galleryRequests,5);
+  else await assert.rejects(run,/gallery_pool_close/);
+  assert.deepEqual([opened,closed,fx,observed],[1,1,1,5]);
+ }
+});
+
+test('a REG transport failure closes the pool and never falls back to a direct gallery request',async t=>{
+ const f=await fixture(t,{inputOptions:{count:5}});
+ let closed=0;
+ await assert.rejects(completeGeorgiaPreparedPresentation({...f.args,
+  request:async(url,options)=>{assert.equal(url,f.historical.requestUrl);return f.args.request(url,options);},
+  openRegGalleries:async()=>({request:async()=>{throw Error('offline');},
+   close:async()=>{closed++;return {workersSettled:true,transportCloseVerified:true};}})}));
+ assert.equal(closed,1);assert.equal(f.requests.length,1);
+});
