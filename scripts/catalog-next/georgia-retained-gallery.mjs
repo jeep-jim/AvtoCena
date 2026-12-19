@@ -1,3 +1,4 @@
+import {supplementAutoPapaSpecs} from './georgia-detail-specs.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -434,7 +435,36 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
    need(pin&&same(await seal(filename),{name,bytes:pin.bytes,sha256:pin.sha256}),'repair_file_changed');}
   await guard();need(digest(snapshot)===sourceSnapshotSha256&&digest(suppliedSnapshot)===sourceSnapshotSha256,'snapshot_changed');
  };
- return {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged};
+ return {reference,generationId,sourceSnapshotSha256,currentRows,prior,oldRows,guard,verifyUnchanged};
+}
+
+// Read only the accepted generation, under exactly the gallery inheritance
+// fences. A stale/missing identity cannot supply technical facts. Nothing here
+// authorizes carrying a photo or skipping a new capture.
+export async function supplementAcceptedGeorgiaSpecs({previous,owner,snapshot,directory,assertAuthority}){
+ const archive=await openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,directory,assertAuthority});
+ if(!archive)return snapshot.items;
+ const {reference,prior,oldRows,guard,verifyUnchanged}=archive;
+ const items=[];
+ for(const [index,next] of snapshot.items.entries()){
+  if(index%64===0)await guard();
+  const saved=prior.get(next.id),old=oldRows?.get(next.id);
+  if(!saved||!old||next.sourceId!==AUTO||!next.make||!next.model||next.status!=='active'
+    ||!['sourceId','sourceOfferId','make','model','year'].every(k=>old[k]===next[k])
+    ||old.trim!==next.trim||!saved.cover||saved.cover!==georgiaOriginalListingCover(next)
+    ||saved.summary.sourceUrl!==next.operational.sourceUrl
+    ||saved.summary.observedAt>next.updatedAt||!iso(next.updatedAt)){
+   items.push(next);continue;
+  }
+  const stored=await readPosition(saved.filename,saved.position);
+  const row=saved.wrapped?stored.observation:stored;
+  need(row.offerId===next.id&&row.sourceOfferId===next.sourceOfferId,'old_identity');
+  parsed(row,saved.summary,saved.selection);
+  const html=new TextDecoder('utf-8',{fatal:true}).decode(rawBody(row));
+  items.push(supplementAutoPapaSpecs(next,html,{generationId:reference.generationId,
+   manifestSha256:reference.manifestSha256,bodySha256:row.body.sha256,observedAt:row.observedAt}));
+ }
+ await verifyUnchanged();return items;
 }
 
 // The preparation creates a fresh authority callback for each cycle. Consume
@@ -488,14 +518,8 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
  need(saved.kind==='georgia-normalized-source-v1'&&saved.market==='georgia'
   &&saved.sourceCollectionSha===reference.sourceReceiptSha256&&saved.snapshot.updatedAt===reference.sourceObservedAt
   &&digest(saved.snapshot)===saved.sourceSnapshotSha256,'normalized_binding');
- const prior=new Map(saved.snapshot.items.filter(row=>row.sourceId===AUTO).map(row=>[row.id,row]));
- const urgent=[],ordinary=[];
- for(const row of snapshot.items){
-  const old=prior.get(row.id);
-  const changed=row.sourceId===AUTO&&old&&old.sourceOfferId===row.sourceOfferId
-   &&georgiaOriginalListingCover(old)!==georgiaOriginalListingCover(row);
-  (changed?urgent:ordinary).push(row);
- }
+ const {changed:urgent,fresh,unchanged}=partitionGeorgiaGalleryRefresh(saved.snapshot.items,snapshot.items);
+ const ordinary=[...fresh,...unchanged];
  await guard();
  // Listing metadata alone suffices when all changed covers fit in batch one.
  if(owner&&urgent.length>GEORGIA_GALLERY_CONCURRENCY){
@@ -506,6 +530,27 @@ export async function prioritizeGeorgiaCovers({previous,snapshot,directory,asser
   return [...orderGeorgiaGalleryChecks(urgent,archive.prior),...ordinary];
  }
  return [...urgent,...ordinary];
+}
+
+// Keep the entire census. Only the order changes, never reuse authority.
+function partitionGeorgiaGalleryRefresh(previous,items){
+ const prior=new Map(previous.filter(row=>row.sourceId===AUTO).map(row=>[row.id,row]));
+ const changed=[],fresh=[],unchanged=[];
+ for(const row of items){
+  const old=prior.get(row.id);
+  if(row.sourceId!==AUTO){unchanged.push(row);continue;}
+  if(!old||old.sourceOfferId!==row.sourceOfferId){fresh.push(row);continue;}
+  const cover=georgiaOriginalListingCover(row);
+  if(!cover||cover!==georgiaOriginalListingCover(old)||row.operational?.sourceUrl!==old.operational?.sourceUrl)
+   changed.push(row);
+  else unchanged.push(row);
+ }
+ return {changed,fresh,unchanged};
+}
+
+export function orderGeorgiaGalleryRefresh(previous,items){
+ const {changed,fresh,unchanged}=partitionGeorgiaGalleryRefresh(previous,items);
+ return [...changed,...fresh,...unchanged];
 }
 
 /** A current 200 response with incomplete markup, or 404/410, cannot erase an

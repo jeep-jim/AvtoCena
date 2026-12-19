@@ -71,7 +71,8 @@ function presentationWire({sourceCount=1,authority=async()=>{},unchanged=async()
 
 test('presentation transport counts the dated official read and gallery attempts separately from listing and current FX',async()=>{
  const f=presentationWire();await f.fetcher(historicalUrl,presentationOptions);await f.fetcher(galleryUrl,presentationOptions);
- assert.deepEqual(f.report,{sourceRequests:9,officialFxRequests:1,galleryRequests:1,historicalFxRequests:1});
+ assert.deepEqual(f.report,{sourceRequests:9,officialFxRequests:1,galleryRequests:1,historicalFxRequests:1,
+  galleryHttp:{ok:1,unauthorized:0,forbidden:0,rateLimited:0,gone:0,other:0,transport:0}});
  assert.equal(f.calls.length,2);assert.deepEqual(f.calls.map(row=>row[0]),[historicalUrl,galleryUrl]);
  await assert.rejects(f.fetcher(historicalUrl,presentationOptions),/historical_budget/);assert.equal(f.calls.length,2);
 });
@@ -498,6 +499,9 @@ test('Georgia presentation failures keep fixed stage codes and discard untrusted
   'georgia_presentation_capture_source_deadline','georgia_retained_gallery_gallery_missing','georgia_prepared_presentation_capture_result','georgia_presentation_generation_details_integrity']){
   assert.equal(safe(code),code);
  }
+ for(const code of ['georgia_gallery_capture_ssh_source_expired','georgia_gallery_capture_ssh_worker_shutdown_unverified',
+  'georgia_prepared_presentation_gallery_pool_close'])assert.equal(safe(code),code);
+ assert.equal(safe('georgia_gallery_capture_ssh_ready_private'),'georgia_gallery_capture_ssh_failed');
  assert.equal(safe('georgia_presentation_capture_untrusted_token'),'georgia_presentation_capture_failed');
  assert.equal(safe('georgia_retained_gallery_gallery_missing\nprivate'),'georgia_retained_gallery_failed');
  assert.equal(safe('untrusted'),null);
