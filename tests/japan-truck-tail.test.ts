@@ -1,9 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import {ajesQuery,ajesSourceCacheSql} from '../apps/web/lib/catalog/ajes-query';
 
-test('Japan default ranking puts admitted truck aliases after passenger cars across pages',()=>{
+test('ordinary Japan catalog pages keep the accepted supplier order',()=>{
+ const source=readFileSync(new URL('../apps/web/lib/catalog/ajes-catalog.ts',import.meta.url),'utf8');
+ assert.doesNotMatch(source,/sourceTruckTail\s*:/);
+ assert.doesNotMatch(ajesQuery({drive:'awd'}).sql,/case when/);
+});
+
+test('bounded optional Japan ranking puts admitted truck aliases after passenger cars across pages',()=>{
  const db=new DatabaseSync(':memory:');
  try {
   db.exec('create table lots(id integer primary key,marka_name text,model_name text,auction_date integer)');
