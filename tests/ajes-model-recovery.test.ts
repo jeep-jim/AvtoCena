@@ -464,7 +464,7 @@ test('actual AjesCatalog labels a source-scoped empty selection without an outag
  assert.equal((populated.match(/data-offer-id="/g)||[]).length,2,'the source-scoped footer accompanies the two actual cards');
  assert.match(populated,/Вы просмотрели эту подборку/);
  const empty=renderToStaticMarkup(await resolveServer(await mod.exports.AjesCatalog({params:{market:'japan',make:'AUDI',model:'UNSEEN MODEL'}})));
- assert.match(empty,/По выбранным параметрам автомобили не найдены/,'a genuinely empty safe scope keeps its definitive empty state');
+ assert.match(empty,/По выбранным параметрам автомобилей нет\. Попробуйте изменить параметры\./,'a genuinely empty safe scope keeps its definitive empty state');
  assert.equal(state.sidebar.resultError,undefined);
 });
 
