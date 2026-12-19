@@ -1,5 +1,6 @@
 import {readAjesChassisDirectory} from './ajes-chassis-directory';
 import {createJapanAwdTail} from './japan-awd-tail';
+import {trackJapanProjection,waitForJapanProjection} from './japan-projection-ready';
 import {getJapanAwdSummary,restoreJapanAwdSummary,scheduleJapanAwdSummary,type AjesDriveSummary} from './japan-awd-summary';
 import {readAjesScalarCount} from './ajes-count-unavailable';
 import {normalizeJapanCatalogParams} from './catalog-filter-query';
@@ -64,6 +65,7 @@ const selectionCounts=new DetailReadCache<AjesAvailableCountSummary>({maxEntries
   :'countProof' in value&&value.total===0&&value.countProof.sourceTotal===0&&value.countProof.complete&&value.countProof.predicateVersion===AJES_CENSUS_PREDICATE_VERSION)});
 const countDigest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promise<AjesAvailableCountSummary|null>=>{
+ const started=Date.now();
  const params=normalizeJapanCatalogParams(JSON.parse(key));
  assertAjesJapanMarket(params.market);
  await assertCollectionEnabled('ajes_japan_feed');
@@ -90,6 +92,15 @@ export const readAjesCountSummary=cache(async(key='{}',derivedOnly=false):Promis
   let drive=canRestore?getJapanAwdSummary(params,epoch):null;
   if(canRestore&&!drive){
    await restoreJapanAwdSummary(params,epoch,snapshot);
+   if(derivedOnly&&!getJapanAwdSummary(params,epoch)){
+    const ready=waitForJapanProjection(epoch,requestHash,started);
+    if(ready){
+     await ready;
+     const current=await readAjesPublicEvidenceSnapshot();
+     if(ajesPowerEvidenceEpoch({runtimeSha:process.env.AVTOCENA_RELEASE_SHA,
+      editorialRevision:current.editorial.revision,calculationDigest:current.calculationIndex?.digest??null})!==epoch)return null;
+    }
+   }
    await assertCollectionEnabled('ajes_japan_feed');
    drive=getJapanAwdSummary(params,epoch);
   }
@@ -575,6 +586,7 @@ export async function readAjesCatalogPage(params:Record<string,unknown>,measure?
  if((broadAwd||scopedCount&&(streamDrive||scheduleVerified)&&sourceMatches&&versions.length>0)
    &&options.includeCount===false&&(!driveSummary||renew)&&!local&&!singleObservation&&observedPage){
   const scheduled=scheduleJapanAwdSummary(params,evidenceEpoch,evidenceSnapshot,(await headers()).get('x-real-ip')||'',resolvedQuery);
+  if(!driveSummary)trackJapanProjection(evidenceEpoch,ajesRequestedCountQueryHash(params),Promise.resolve(scheduled));
   if(!driveSummary&&streamDrive&&sourceMatches&&versions.length){
    pendingDrive=Promise.resolve(scheduled).then(onReady).catch(()=>null);
   }else void Promise.resolve(scheduled).catch(()=>{});
