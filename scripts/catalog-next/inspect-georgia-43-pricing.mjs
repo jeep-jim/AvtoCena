@@ -8,13 +8,13 @@ import {gunzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {verifyReadonlyInvocation} from '../lib/readonly-marker-invocation.mjs';
-import {allowedKey} from './inspect-georgia-43-replay.mjs';
+import {allowedKey} from './inspect-georgia-45-replay.mjs';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {parserSourceRoot} from './parser-source-storage.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),candidate=path.join(root,'pricing-candidate');
-const revision='660511c53e2a852145ff22c4c411dbf371c441bf',tree='bf71606d70e096baf13fad64dcd85fc5a45e5d2f';
-const baseline=path.join(root,'pricing-baseline'),baselineTree='0811b7bc644e2696292568f88a362b966608c7fc';
+const revision='b807322042127b9c29dcbcda415b27a229a4fece',tree='9e0b93c9a09b3436175bcc1fc944549454aa0379';
+const baseline=path.join(root,'pricing-baseline'),baselineTree='f549b5ddcc610368706760726c53b79bdc7f282b';
 const pin={
   "version": 1,
   "kind": "georgia-cycle-saved-source-plan-v1",
@@ -38,27 +38,27 @@ const pin={
     "version": 2,
     "kind": "georgia-provider-preserving-reference-v2",
     "identity": {
-      "runId": "50369168866",
+      "runId": "50406916203",
       "attempt": "1",
-      "revision": "eaffc925be7d57a8a8afd1260b19aeb5da351005"
+      "revision": "9310d057f623bd12db2f6a171424ef32a384fffc"
     },
-    "collectionSha256": "3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a",
-    "sourceObservedAt": "2026-12-19T06:03:54.634Z",
+    "collectionSha256": "c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928",
+    "sourceObservedAt": "2026-12-19T16:41:11.210Z",
     "sourceCount": 14558,
     "providerReferences": [
       {
         "sourceId": "autopapa_georgia_open",
         "identity": {
-          "runId": "50369168866",
+          "runId": "50406916203",
           "attempt": "1",
-          "revision": "eaffc925be7d57a8a8afd1260b19aeb5da351005"
+          "revision": "9310d057f623bd12db2f6a171424ef32a384fffc"
         },
-        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50369168866/1/source/providers/autopapa_georgia_open/",
-        "collectionSha256": "17287d36d352cadae95ae2a4de100792996afc482f69a6ad1b16f6fafc07c6b4"
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/providers/autopapa_georgia_open/",
+        "collectionSha256": "c3f49186c71d0a0d9a5ac0978aaae8d72e0891a3554a788916010e4d729f33d6"
       }
     ]
   },
-  "sourceDescriptorSha256": "d633bbc3ddcf26159599890a878d928e29f700520e5c49a3e4931723dd552d07"
+  "sourceDescriptorSha256": "199b99366f82f6fd249571d0ee8c542c1b78a59e7084f80717612d75bdf39a6b"
 };
 const model=parserMarketStateModel('georgia'),ref=pin.sourceReference,provider=ref.providerReferences[0];
 const gen=model.generationRoot(pin.previous),source=parserSourceRoot('georgia',ref.identity);
@@ -75,9 +75,10 @@ function verify(){
   &&env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-43-pricing.yml@refs/heads/main'
   &&/^[1-9]\d*$/.test(env.GITHUB_RUN_ID??''),'job');
  const invocation=verifyReadonlyInvocation({root,env,markerPath:'.github/market-runs/georgia-43-pricing-readonly.json',
-  operation:'inspect-georgia-43-paired-660511c5'});
+  operation:'inspect-georgia-45-paired-b8073220'});
  verifyCheckout(candidate,revision,tree);
  verifyCheckout(baseline,ref.identity.revision,baselineTree);
+ need(model.digest(JSON.parse(readFileSync(path.join(candidate,'.github/operations/catalog-next/georgia-cycle-saved-source-plan.json'),'utf8')))===model.digest(pin),'pin');
  return invocation;
 }
 function verifyCheckout(dir,sha,expected){
@@ -426,7 +427,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)&&process.argv[2]==='--contro
   process.stdout.write(/^(?:georgia|parser)_[a-z_]{1,90}$/.test(error.message)?error.message:'georgia_dry_offline_failed');
  }
 }else if(process.argv[1]===fileURLToPath(import.meta.url)){
- const report={kind:'georgia-43-local-pricing-audit-v1',revision,tree,completed:false,phase:'verify',reads:0,
+ const report={kind:'georgia-45-local-pricing-audit-v1',revision,tree,completed:false,phase:'verify',reads:0,
   published:false,publicationAuthority:false,fxRequests:0,storageWrites:0,providerRequests:0};
  try{await run(process.argv[2],report);}catch(error){
   report.error=/^(?:georgia|parser)_[a-z_]{1,100}$/.test(error.message)?error.message:'unverified';

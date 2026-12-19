@@ -1,4 +1,4 @@
-name: Audit pinned Georgia 43 local pricing without publication
+name: Audit pinned Georgia 45 local pricing without publication
 on:
   push:
     branches: [main]
@@ -25,29 +25,29 @@ jobs:
       - name: Check out the original controller for offline comparison
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: eaffc925be7d57a8a8afd1260b19aeb5da351005
+          ref: 9310d057f623bd12db2f6a171424ef32a384fffc
           path: pricing-baseline
           persist-credentials: false
       - name: Verify original controller without storage access
         working-directory: pricing-baseline
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "eaffc925be7d57a8a8afd1260b19aeb5da351005"
-          test "$(git rev-parse HEAD^{tree})" = "0811b7bc644e2696292568f88a362b966608c7fc"
+          test "$(git rev-parse HEAD)" = "9310d057f623bd12db2f6a171424ef32a384fffc"
+          test "$(git rev-parse HEAD^{tree})" = "f549b5ddcc610368706760726c53b79bdc7f282b"
           npm ci --include=dev --no-audit --no-fund
           node --import tsx --import ../tests/helpers/offline-fetch.mjs --input-type=module -e "await import('./scripts/catalog-next/georgia-prepare.mjs')"
       - name: Check out the exact reviewed normalization and pricing candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 660511c53e2a852145ff22c4c411dbf371c441bf
+          ref: b807322042127b9c29dcbcda415b27a229a4fece
           path: pricing-candidate
           persist-credentials: false
       - name: Verify offline scope and the pinned pricing runtime before credentials
         working-directory: pricing-candidate
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "660511c53e2a852145ff22c4c411dbf371c441bf"
-          test "$(git rev-parse HEAD^{tree})" = "bf71606d70e096baf13fad64dcd85fc5a45e5d2f"
+          test "$(git rev-parse HEAD)" = "b807322042127b9c29dcbcda415b27a229a4fece"
+          test "$(git rev-parse HEAD^{tree})" = "9e0b93c9a09b3436175bcc1fc944549454aa0379"
           npm ci --include=dev --no-audit --no-fund
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-georgia-{pricing-input,fuel-binding,technical-evidence,detail-specs,native-prepare}.test.mjs
           node --import ../tests/helpers/offline-fetch.mjs --test ../tests/catalog-next-inspect-georgia-43-pricing.test.mjs
@@ -64,12 +64,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          node --import tsx ../scripts/catalog-next/inspect-georgia-43-pricing.mjs --inspect > "$RUNNER_TEMP/georgia-43-pricing-readonly.json"
+          node --import tsx ../scripts/catalog-next/inspect-georgia-43-pricing.mjs --inspect > "$RUNNER_TEMP/georgia-45-pricing-readonly.json"
       - name: Preserve sanitized source replay proof
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: georgia-43-pricing-readonly
-          path: ${{ runner.temp }}/georgia-43-pricing-readonly.json
+          name: georgia-45-pricing-readonly
+          path: ${{ runner.temp }}/georgia-45-pricing-readonly.json
           if-no-files-found: error
           retention-days: 14

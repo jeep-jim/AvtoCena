@@ -6,7 +6,7 @@ const root='catalog/market-rebuild/v1/georgia/runs/48038561152/1/generation/';
 test('prior generation and file capability are both mandatory',()=>{
  const names=['GENERATION.json'],key=root+'files/GENERATION.json/0-'+'a'.repeat(64);
  assert.ok(galleryKey(root+'complete.json',names));assert.ok(galleryKey(key,names));
- for(const other of [root+'accepted.json',key+'?acl=',key.slice(0,-1),key.replace('48038561152','50369168866'),
+ for(const other of [root+'accepted.json',key+'?acl=',key.slice(0,-1),key.replace('48038561152','50406916203'),
   key.replace('GENERATION.json','details.sqlite'),key.replace('/0-','/../0-')])assert.equal(galleryKey(other,names),false);
 });
 test('audit samples retain zero mileage and unknown power, no source HTML or arbitrary strings',()=>{
@@ -46,7 +46,7 @@ test('only fixed field and step names leave the dry run',()=>{
 });
 
 test('source age uses observation, never the start time of a later pricing check',()=>{
- const at=Date.parse('2026-12-19T06:03:54.634Z');
+ const at=Date.parse('2026-12-19T16:41:11.210Z');
  assert.equal(freshSource(at-1),false);
  assert.equal(freshSource(at),true);
  assert.equal(freshSource(at+48*3600000-1),true);
@@ -208,4 +208,32 @@ test('control database checks ledger, quote, identity, unique coverage and both 
  assert.throws(()=>compareDatabase(file,1,0,cb=>{visit(cb);visit(cb);}),/pair_duplicate/);
  db.exec("UPDATE city_ledgers SET sha256='changed'");db.close();
  assert.throws(()=>compareDatabase(file,1,0,visit),/pair_ledger/);
+});
+
+test('unreviewed losses classify prior cc separately without using the label as exact evidence',()=>{
+ const p=pairTotals();
+ for(const [cc,rawValues] of [[1250,['1,3 L']],[1349,['1.3 l']],[1350,['1.3 L']],[1295,['1.30 l']],[1305,['1.30 l']],
+  [1300,['secret']],[1300,['1.2 L','1.3 L']],[null,['1.3 L']]]){
+  const fact={source:'autopapa_listing_card_engine',status:'ambiguous',rawValues};
+  const source={...example.source,operational:{semanticEvidence:{engineCc:fact}}};
+  p.record({...example,source,previous:{...example.previous,engineCc:cc},review:{untrusted:['secret']}});
+  assert.equal(source.engineCc,undefined);
+ }
+ assert.deepEqual(p.result.lostDisplacement,{priorCcWithinLabel:3,priorCcOutsideLabel:2,noComparableLabel:2,priorCcMissing:1});
+ assert.deepEqual(p.result.unreviewedByRoute,{management_scenario:8});
+ assert.equal(p.result.unreviewedEvidence.priorCcOutsideLabel,2);
+ assert.equal(p.result.unreviewedEvidence.changed_drive,8);
+ assert.equal(p.result.lostWithoutReview,8);
+ assert.doesNotMatch(JSON.stringify(p.result),/secret|untrusted|1250|1305/);
+});
+
+import {allowedKey as allowedResponse} from '../scripts/catalog-next/inspect-georgia-45-replay.mjs';
+test('the paired control can replay both retry receipts but never a different census or provider',()=>{
+ const root='catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/providers/autopapa_georgia_open/';
+ const key=root+'raw/autopapa-list/1466.bin';
+ assert.ok(allowedResponse(key));
+ assert.ok(allowedResponse(root+'response-receipts/autopapa-list/1465.json'));
+ for(const other of [key.replace('50406916203','50369168866'),key.replace('1466','1467'),
+  key.replace('autopapa_georgia_open','myauto_georgia_list'),key+'?v=1',key.replace('.bin','.json')])
+  assert.equal(allowedResponse(other),false);
 });
