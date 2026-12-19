@@ -141,7 +141,7 @@ export async function archiveGeorgiaPricingContext({directory,filename,assertAut
  */
 export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTemp,plan,owner,storage,sourceReference,previousGeneration,
  assertAuthority,onProgress=async()=>{},environment=process.env,readObject,requestFx=globalThis.fetch,
- requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
+ openReplayGalleries,requestPresentation=globalThis.fetch,completePresentation=completeGeorgiaPreparedPresentation,now}={}) {
  validateGeorgiaPreparationPlan(plan);validateGeorgiaSourceReference(sourceReference);parserMarketScope('georgia').generationRoot(owner);
  const preserving=isGeorgiaPreservingReference(sourceReference);
  need(preserving===(plan.sourceMode==='provider-preserving'),'source_mode');
@@ -175,7 +175,7 @@ export async function prepareGeorgiaPrivateGeneration({root,runtimeRoot,runnerTe
   verifyContext:directory=>openGeorgiaPricingContext({directory,runtimeRoot,expectedReceiptSha256:prepared.context.receiptSha256})});
  const privateStorage=createPrivateParserGenerationStorage({market:'georgia',owner,storage});
  const presentation=await completePresentation({prepared,pricingContextArchive:filename,owner,storage:privateStorage,previousGeneration,
-  assertAuthority,request:requestPresentation,now,onProgress});
+  assertAuthority,request:requestPresentation,openReplayGalleries,now,onProgress});
  const empty=prepared.generation.manifest.sourceRows===0&&prepared.generation.manifest.rows===0;
  need(empty?presentation?.presentationPrepared===false&&presentation.presentationStatus==='not_applicable_empty_source'
   &&presentation.galleryRequests===0&&presentation.historicalFxRequests===0&&presentation.generation===prepared.generation

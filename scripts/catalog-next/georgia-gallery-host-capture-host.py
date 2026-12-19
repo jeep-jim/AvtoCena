@@ -16,6 +16,7 @@ MAX_BODY = 4 * 1024 * 1024
 MAX_COMMAND = 2048
 TIMEOUT_SECONDS = 25
 READY_KIND = "georgia-gallery-host-capture-ready-v1"
+REPLAY_PARENT = {"generationId":"gen_georgia_48038561152_1","manifestSha256":"c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6","collectionSha256":"3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a"}
 PARENT = {"generationId": "gen_georgia_47780624586_1",
           "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910"}
 QUEUE_SHA = "f2be74458da1b827c8613b9a839efd766c8e538e7cf0f72e35e6f11431aad4d4"
@@ -48,7 +49,8 @@ def checked_binding(binding):
     need(exact(binding, ["version", "kind", "parent", "census", "targetBindingsSha256", "workerIndex", "workers", "targets"])
          and type(binding["version"]) is int and binding["version"] == 1
          and binding["kind"] == "georgia-gallery-host-capture-targets-v1"
-         and binding["parent"] == PARENT and type(binding["workers"]) is int and binding["workers"] == WORKERS
+         and (binding["parent"] == PARENT or (binding["parent"] == REPLAY_PARENT and binding["census"] == 14558))
+         and type(binding["workers"]) is int and binding["workers"] == WORKERS
          and type(binding["workerIndex"]) is int and 0 <= binding["workerIndex"] < WORKERS, "binding")
     targets = binding["targets"]
     need(type(targets) is list and type(binding["census"]) is int and binding["census"] > 0

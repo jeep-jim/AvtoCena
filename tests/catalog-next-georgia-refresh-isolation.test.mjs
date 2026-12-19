@@ -45,3 +45,28 @@ test('gallery report counts responses without retries, identifiers or bodies',as
  assert.deepEqual(report,{galleryRequests:8,historicalFxRequests:0,
   galleryHttp:{ok:1,unauthorized:1,forbidden:1,rateLimited:1,gone:2,other:1,transport:1}});
 });
+
+test('JS and REG accept the same pinned census and reject a changed digest offline',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const {createHash}=await import('node:crypto');
+ const {galleryHostCaptureBinding}=await import('../scripts/catalog-next/georgia-gallery-host-capture-ssh.mjs');
+ const parent={"generationId":"gen_georgia_48038561152_1","manifestSha256":"c5aa0c8249240956aa98834e4269f8e98819af5538cac8ad8eef03e3890583c6","collectionSha256":"3a810530b43a340604397d9c4280d9eeffb255727a6c45cbae8f8e145f97735a"};
+ const targets=Array.from({length:14558},(_,i)=>{
+  const sourceOfferId=String(900410+i);
+  return {sourceOfferId,offerId:createHash('sha256').update('autopapa_georgia_open:'+sourceOfferId).digest('hex').slice(0,24),
+   sourceUrl:'https://autopapa.ge/en/usd/chevrolet/trailblazer/'+sourceOfferId};
+ });
+ assert.throws(()=>galleryHostCaptureBinding(targets.slice(1),0,parent),/parent/);
+ assert.throws(()=>galleryHostCaptureBinding(targets,0,{...parent,collectionSha256:'0'.repeat(64)}),/parent/);
+ const binding=galleryHostCaptureBinding(targets,0,parent);
+ const result=spawnSync('python3',['-c',`import json,runpy,sys
+m=runpy.run_path('scripts/catalog-next/georgia-gallery-host-capture-host.py')
+b=json.load(sys.stdin)
+m['checked_binding'](b)
+b['parent']['collectionSha256']='0'*64
+try: m['checked_binding'](b)
+except m['ObservationError']: pass
+else: raise AssertionError('unbound parent')
+`],{input:JSON.stringify(binding),encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+});
