@@ -1,3 +1,5 @@
+import {trackJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
+import {ajesRequestedCountQueryHash} from '../apps/web/lib/catalog/ajes-census';
 import './helpers/server-only-hook.mjs';
 import test,{type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,7 +98,7 @@ function nativePage(source:string,readSource?:(q:query.AjesQuery)=>Promise<any>)
  const start=source.indexOf('export async function readAjesCatalogPage('),end=source.indexOf('/** Add once to totals',start);
  assert.ok(start>=0&&end>start);
  const body=stripTypeScriptTypes(source.slice(start,end).replace(/^export /,''),{mode:'transform'});
- const bindings={normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
+ const bindings={trackJapanProjection,ajesRequestedCountQueryHash,normalizeJapanCatalogParams,...errors,...query,...paging,...power,ajesResultFilter,hasEncyclopediaCalculationEvidence,japanPreviewParameters,
   restoreJapanAwdSummary:async()=>{},getJapanAwdSummary:()=>null,scheduleJapanAwdSummary:()=>{},headers:async()=>new Map(),
   assertAjesJapanMarket:(market:string)=>assert.equal(market,'japan'),parseCatalogSort:()=>[],
   readAjesPublicEvidenceSnapshot:async()=>state.changedEpoch?{...snapshot,editorial:{...editorial,revision:'changed'}}:snapshot,
