@@ -82,6 +82,7 @@ JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
 JAPAN_LIFECYCLE_RUNTIME = 'd473c3d1037ed4607bff533a5102596ba202f5ab'
 JAPAN_RECOVERY_RUNTIME = '0aab903959bdc0d7847ac6baebf770277caaad31'
 JAPAN_FIRST_RESULTS_RUNTIME = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+JAPAN_RELEASE_SUCCESSOR_RUNTIME = '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 GREEN_MODEL_SEARCH_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (EUROPE_MODEL_SEARCH_RUNTIME,)
 GREEN_CATALOG_RECOVERY_SERVING_CHAIN = GREEN_JAPAN_DRIVE_PAGE_FILL_EUROPE_SERVING_CHAIN + (CATALOG_RECOVERY_RUNTIME,)
@@ -365,9 +366,15 @@ class Session:
                           and JAPAN_NATIONAL_SUCCESSOR_RUNTIME not in national_initial_chain + (JAPAN_NATIONAL_RUNTIME,)
                           and allowed == list(national_initial_chain + (JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_SUCCESSOR_RUNTIME)))
         lifecycle_chain = national_initial_chain + (JAPAN_NATIONAL_RUNTIME,JAPAN_NATIONAL_SUCCESSOR_RUNTIME,JAPAN_LIFECYCLE_RUNTIME)
+        release_successor_chain = lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,JAPAN_RECOVERY_RUNTIME,JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+        release_successor = (isinstance(JAPAN_RELEASE_SUCCESSOR_RUNTIME,str)
+                             and re.fullmatch(r'[a-f0-9]{40}',JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+                             and JAPAN_RELEASE_SUCCESSOR_RUNTIME != '0'*40
+                             and len(set(release_successor_chain)) == len(release_successor_chain)
+                             and allowed == list(release_successor_chain))
         japan_lifecycle = (isinstance(JAPAN_LIFECYCLE_RUNTIME,str)
                            and re.fullmatch(r'[a-f0-9]{40}',JAPAN_LIFECYCLE_RUNTIME) and JAPAN_LIFECYCLE_RUNTIME != '0'*40
-                           and len(set(lifecycle_chain)) == len(lifecycle_chain) and allowed in (list(lifecycle_chain),list(lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,)),list(lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,JAPAN_RECOVERY_RUNTIME))))
+                           and len(set(lifecycle_chain)) == len(lifecycle_chain) and (allowed in (list(lifecycle_chain),list(lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,)),list(lifecycle_chain + (JAPAN_FIRST_RESULTS_RUNTIME,JAPAN_RECOVERY_RUNTIME))) or release_successor))
         japan_national = japan_national or japan_lifecycle
         japan_drive_complete_chain = GEORGIA_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN if MARKET == 'georgia' else GREEN_JAPAN_DRIVE_COMPLETE_SERVING_CHAIN
         japan_drive_complete = isinstance(JAPAN_DRIVE_COMPLETE_RUNTIME,str) and re.fullmatch(r'[a-f0-9]{40}',JAPAN_DRIVE_COMPLETE_RUNTIME) and JAPAN_DRIVE_COMPLETE_RUNTIME != '0' * 40 and allowed == list(japan_drive_complete_chain)
