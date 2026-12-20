@@ -1,0 +1,49 @@
+name: Verify shared currency path on the retained runtime
+on:
+  push:
+    branches: [verify/shared-fx-20261220]
+    paths: [.github/workflows/verify-shared-fx-once.yml]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: controller
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6721b3804bb3d0d5d5668678f90fc0f8b518bab3
+          fetch-depth: 2
+          persist-credentials: false
+          path: runtime
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --no-recurse-submodules --depth=1 origin 64c6338e0db23c8999096bceefbf113c0136fe15
+          git diff --binary --full-index --no-ext-diff --no-renames 64c6338e0db23c8999096bceefbf113c0136fe15 HEAD | sha256sum
+          git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
+          node ../controller/scripts/catalog-calculation-version.mjs
+          npm ci --no-audit --no-fund
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/georgia-price-trend-render.test.ts tests/price-trend-direction.test.ts
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process'
+          import {createHash} from 'node:crypto'
+          import {produceKnowledgeEvidence} from '../controller/scripts/catalog-next/recovery/japan-lifecycle-runtime-evidence.mjs'
+          import {JAPAN_NATIONAL_REVIEWED_FILES as prior} from '../controller/scripts/catalog-next/catalog-budget-recovery-binding.mjs'
+          const reviewedManifest=[...prior]
+          for(const path of ['apps/web/components/catalog/PriceTrend.tsx','tests/georgia-price-trend-render.test.ts']){
+            const digest=ref=>createHash('sha256').update(execFileSync('git',['show',ref+':'+path])).digest('hex')
+            reviewedManifest.push({path,beforeMode:'100644',beforeSha256:digest('HEAD^'),afterMode:'100644',afterSha256:digest('HEAD')})
+          }
+          reviewedManifest.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
+          console.log(JSON.stringify(reviewedManifest.filter(x=>!prior.includes(x))))
+          const witness=await produceKnowledgeEvidence({runtimeRoot:process.cwd(),runtimeSha:'6721b3804bb3d0d5d5668678f90fc0f8b518bab3',reviewedManifest,outputPath:process.env.RUNNER_TEMP+'/proof.json'})
+          console.log(JSON.stringify({runtimeTree:witness.runtimeTree,reportSha256:witness.reportSha256,cases:witness.cases,reviewedManifestSha256:witness.reviewedManifestSha256}))
+          NODE
