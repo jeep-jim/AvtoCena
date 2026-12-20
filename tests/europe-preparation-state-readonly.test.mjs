@@ -127,7 +127,8 @@ test('two real writer receipts produce aggregate counts and all seven exact inst
   assert.equal(report.observationCompleted, true); assert.equal(report.status, 'observed');
   assert.equal(report.phase, 'generation_receipt_complete'); assert.equal(report.source.completed, true);
   assert.equal(report.source.pages, 2); assert.equal(report.source.rows, 3);
-  assert.equal(report.generation.completed, true); assert.equal(report.generation.files, 13);
+  assert.equal(EUROPE_REG_GENERATION_FILES.length, 14);
+  assert.equal(report.generation.completed, true); assert.equal(report.generation.files, EUROPE_REG_GENERATION_FILES.length);
   assert.ok(report.generation.parts > report.generation.files);
   const expected = Object.fromEntries(INSTALL.map(name => [name, savedGeneration.files.find(file => file.name === name).bytes]));
   assert.deepEqual(report.generation.hostInstallFileBytes, expected);
