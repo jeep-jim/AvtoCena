@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyPriceTrend } from "../apps/web/lib/catalog/importer";
-import { resolvePriceTrend } from "../apps/web/components/catalog/PriceTrend";
+import { resolvePriceTrend, withLiveRate } from "../apps/web/components/catalog/PriceTrend";
 import type { VehicleOffer } from "../apps/web/lib/catalog/types";
 
 function offer(totalRub: number, extra: Partial<VehicleOffer> = {}): VehicleOffer {
@@ -80,4 +80,17 @@ test("repeated Japanese import keeps the saved historical calculation", () => {
   assert.equal(result.calculationSnapshot?.currencyRate?.rateToRub, 0.56);
   assert.equal(result.previousTotalRub, null);
   assert.equal(result.priceDeltaRub, null);
+});
+
+test("one comparison path for imported cars, independent of market and city total", () => {
+  for (const [market,currency] of [["georgia","GEL"],["georgia","USD"],["korea","KRW"],["europe","EUR"],["china","CNY"],["uae","AED"]]) {
+    const rate = {currency,effectiveRate:85,previousEffectiveRate:84,rateDate:"2026-12-19",previousRateDate:"2026-12-18"};
+    const row = {market,totalRub:2201282,sourcePrice:15000,calculationSnapshot:{currencyRate:rate}};
+    const sparse = {currency,effectiveRate:85,rateDate:rate.rateDate};
+    assert.equal(resolvePriceTrend(withLiveRate(row,sparse))?.deltaRub,15000);
+    const next = withLiveRate(row,{currency,rateDate:"2026-12-20",effectiveRate:84,previousRateDate:rate.rateDate,previousEffectiveRate:85});
+    assert.equal(resolvePriceTrend(next)?.deltaRub,-15000);
+    assert.equal(next.totalRub,row.totalRub);
+    assert.equal(resolvePriceTrend(withLiveRate(row,{...sparse,rateDate:"2026-12-20"})),null);
+  }
 });

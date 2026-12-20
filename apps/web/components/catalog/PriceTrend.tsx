@@ -121,7 +121,11 @@ export function currentCurrencyRate(stored: CurrencyRateLike, live: PublicCurren
     && (!stored.rateSource || stored.rateSource.startsWith("cbr"))
     && (!live.rateSource || live.rateSource.startsWith("cbr"));
   const latest = compatible && String(live.rateDate || "") >= String(stored.rateDate || "") ? live : stored;
-  const points = normalizedHistory(latest);
+  // A partial feed for the same official quote may omit the preceding date.
+  const sameQuote = latest !== stored && latest.rateDate === stored.rateDate
+    && latest.effectiveRate === stored.effectiveRate;
+  const history = normalizedHistory(latest);
+  const points = sameQuote && history.length === 1 ? normalizedHistory(stored) : history;
   const current = points.at(-1), previous = points.at(-2);
   return {...stored, ...latest,
     calculatedEffectiveRate: stored.calculatedEffectiveRate || stored.effectiveRate,
@@ -505,7 +509,8 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
 
   const pricedOffer = useMemo(() => withLiveRate(offer, liveRate), [offer, liveRate]);
   const greenCorner = isGreenCornerOffer(offer);
-  const waitingForRate = !liveRate && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
+  const waitingForRate = !liveRate && normalizedHistory(offer.calculationSnapshot?.currencyRate).length < 2
+    && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
   const trend = greenCorner || waitingForRate ? null : resolvePriceTrend(pricedOffer);
   const direction = greenCorner ? "down" : trend?.direction;
   useEffect(() => {
