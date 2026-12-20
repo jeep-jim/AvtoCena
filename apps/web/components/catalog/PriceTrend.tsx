@@ -139,6 +139,21 @@ export function withLiveRate(offer: PriceLike, liveRate: LiveRate | null): Price
   return {...offer, calculationSnapshot: {...offer.calculationSnapshot, currencyRate: rate}};
 }
 
+export function georgiaSnapshotTrend(offer: PriceLike, live: LiveRate | null) {
+  if (offer.market !== "georgia") return null;
+  const rate = offer.calculationSnapshot?.currencyRate;
+  const date = validIsoDate(rate?.rateDate);
+  const previous = validIsoDate(rate?.previousRateDate);
+  const currency = String(offer.sourceCurrency || rate?.currency || "").toUpperCase();
+  if (!rate || !currency || currency === "RUB" || currency !== rate.currency?.toUpperCase()
+    || !date || !previous || previous >= date || !(Number(rate.effectiveRate) > 0)
+    || !(Number(rate.previousEffectiveRate) > 0)) return null;
+  if (live && (live.currency.toUpperCase() !== currency || validIsoDate(live.rateDate) > date
+    || (validIsoDate(live.rateDate) === date && (live.effectiveRate !== rate.effectiveRate
+      || normalizedHistory(live).length >= 2)))) return null;
+  return resolvePriceTrend(withLiveRate(offer, null));
+}
+
 export function resolvePriceTrend(offer: PriceLike): PriceTrendValue | null {
   const current = Number(offer.totalRub || 0);
   const delta = offer.sourceCurrency || offer.calculationSnapshot?.currencyRate ? currencyDelta(offer) : savedPriceDelta(offer);
@@ -506,7 +521,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   const pricedOffer = useMemo(() => withLiveRate(offer, liveRate), [offer, liveRate]);
   const greenCorner = isGreenCornerOffer(offer);
   const waitingForRate = !liveRate && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
-  const trend = greenCorner || waitingForRate ? null : resolvePriceTrend(pricedOffer);
+  const trend = greenCorner ? null : (waitingForRate ? null : resolvePriceTrend(pricedOffer)) ?? georgiaSnapshotTrend(offer, liveRate);
   const direction = greenCorner ? "down" : trend?.direction;
   useEffect(() => {
     const node = panelRoot.current;
