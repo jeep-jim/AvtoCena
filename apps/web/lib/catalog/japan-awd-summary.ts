@@ -149,9 +149,9 @@ export async function scheduleJapanAwdSummary(params:Params,epoch:string,snapsho
  if(p.drive==='awd'&&Object.keys(p).every(k=>['market','drive','city'].includes(k))){
   const query=resolved??ajesCatalogQuery(p);
   if(!national.get(params,epoch)&&filtered.get(params,epoch,query))
-   return filtered.schedule(params,epoch,snapshot,ip,query);
+   return filtered.scheduleForList(params,epoch,snapshot,ip,query);
   national.schedule(params,epoch,snapshot,ip);
   return national.settled();
  }
- if(resolved)return filtered.schedule(params,epoch,snapshot,ip,resolved);
+ if(resolved)return filtered.scheduleForList(params,epoch,snapshot,ip,resolved);
 }

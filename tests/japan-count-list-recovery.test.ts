@@ -1,3 +1,4 @@
+import {trackJapanProjection,waitForJapanProjection} from '../apps/web/lib/catalog/japan-projection-ready';
 import './helpers/server-only-hook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ function fixture(){
  const origin=Date.now();
  const state={time:origin,revision:'recovery-1',ip:'192.0.2.44',scopeComplete:true,sourceCurrent:true,
   omitId:false,stale:false,partial:false,oldPage:false,refused:false,changeEpoch:false,sparse:false,
-  saved:null as any,hold:null as Promise<void>|null,groupFailure:null as unknown};
+  saved:null as any,holdSave:null as Promise<void>|null,hold:null as Promise<void>|null,groupFailure:null as unknown};
  const calls={list:0,group:0,national:0,scalar:0,writes:0,settings:0,ips:[] as string[],groups:[] as any[]};
  let timerId=0;
  const timers=new Map<number,{at:number;run:()=>void}>();
@@ -53,7 +54,7 @@ function fixture(){
   bins:[{hp:150,visible:true,visiblePowered:true,clear:true,clearPowered:true,weight:60},
    {hp:200,visible:true,visiblePowered:true,clear:false,clearPowered:false,weight:36}]});
  const filtered=createFilteredDriveObservation({now,renewal,source:()=>undefined,
-  persistence:{read:async()=>state.saved,save:async(_e,_s,_q,value)=>{calls.writes++;state.saved=value;}},
+  persistence:{read:async()=>state.saved,save:async(_e,_s,_q,value)=>{calls.writes++;if(state.holdSave)await state.holdSave;state.saved=value;}},
   observe:async(e,s,ip,q,p,automatic)=>{
    calls.group++;calls.ips.push(ip);calls.groups.push({epoch:e,query:q,params:p,automatic,snapshot:s});
    await state.hold;if(state.groupFailure)throw state.groupFailure;return observation(now());
@@ -68,7 +69,7 @@ function fixture(){
  },'{getJapanAwdSummary,restoreJapanAwdSummary,scheduleJapanAwdSummary}');
  const client={localAwd:createJapanAwdCoverage(()=>undefined),peekScalar:()=>undefined,
   read:async()=>{calls.scalar++;if(state.refused)throw new AjesUnavailable('visitor_restricted');throw Error('unexpected scalar');}};
- const common={...census,...sourceCounts,...errors,...coordinator,normalizeJapanCatalogParams,assertAjesJapanMarket,
+ const common={trackJapanProjection,waitForJapanProjection,...census,...sourceCounts,...errors,...coordinator,normalizeJapanCatalogParams,assertAjesJapanMarket,
   ajesResultFilter,ajesCatalogQuery,ajesQuery,ajesPowerEvidenceEpoch,AjesCursorRefreshRequired,AjesUnavailable,
   process:{env:{AVTOCENA_RELEASE_SHA:'b'.repeat(40)}},
   readAjesPublicEvidenceSnapshot:async()=>snapshot(),headers:async()=>new Map([['x-real-ip',state.ip]]),
@@ -302,4 +303,65 @@ test('clean COUNT exposes one opaque serving-instance hint while restoring the o
  assert.equal(noCount.value.ok,false);assert.equal(noCount.value.reason,'visitor_restricted');
  assert.equal(noCount.response.headers.get('X-Japan-Count-Instance'),null);assert.equal(refused.calls.scalar,1);
  assert.deepEqual([refused.calls.list,refused.calls.group,refused.calls.writes,refused.timers.size],[0,0,0,0]);
+});
+
+test('derived COUNT already in flight consumes the matching LIST projection without another supplier request',async()=>{
+ const f=fixture();
+ let finish!:()=>void;
+ f.state.hold=new Promise<void>(resolve=>{finish=resolve;});
+ const first=await f.read();await tick();
+ assert.equal(first.response.status,200);
+ assert.equal(first.value.items.length,24);
+ assert.equal(first.value.total,null);
+ const pending=f.read({...triple,derivedOnly:'1'},true);
+ try{
+  await tick();
+  assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar],[1,1,0]);
+ }finally{finish();}
+ const ready=await pending;
+ assert.equal(ready.response.status,200);
+ assert.equal(ready.value.total,60);
+ assert.equal(ready.value.requestedQueryHash,census.ajesRequestedCountQueryHash(triple));
+ assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar],[1,1,0]);
+});
+
+test('LIST wakes a waiting derived COUNT before slow persistence and rechecks evidence',async()=>{
+ const f=fixture();
+ let finish!:()=>void,save!:()=>void;
+ f.state.hold=new Promise<void>(resolve=>{finish=resolve;});
+ f.state.holdSave=new Promise<void>(resolve=>{save=resolve;});
+ const first=await f.read();await tick();
+ assert.equal(first.value.total,null);
+ const pending=f.read({...triple,derivedOnly:'1'},true);
+ try{
+  await tick();
+  finish();await tick();
+  assert.equal(f.calls.writes,1);
+  assert.equal(f.state.saved,null);
+  const result=await Promise.race([pending,tick().then(()=>null)]);
+  assert.ok(result,'verified COUNT still blocked on cache storage');
+  assert.equal(result.value.total,60);
+  assert.equal(result.value.requestedQueryHash,census.ajesRequestedCountQueryHash(triple));
+  const zero=await f.read({...triple,powerTo:'100',derivedOnly:'1'},true);
+  assert.equal(zero.value.total,0);
+  f.state.revision='recovery-2';
+  const changed=await f.read({...triple,derivedOnly:'1'},true);
+  assert.equal(changed.value.total,null);
+  assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar],[1,1,0]);
+ }finally{finish();save();await pending;await tick();}
+});
+
+test('streamed first page verifies the filtered count without waiting for a cache write',async()=>{
+ const f=fixture();
+ let save!:()=>void;
+ f.state.holdSave=new Promise<void>(resolve=>{save=resolve;});
+ try{
+  const first=await f.page(triple,undefined,{includeCount:false,streamDriveSummary:true});
+  assert.equal(first.items.length,24);
+  assert.ok(first.pendingDrive);
+  const ready=await Promise.race([first.pendingDrive,tick().then(()=>null)]);
+  assert.equal(ready?.summary?.total,60);
+  assert.equal(f.state.saved,null);
+  assert.deepEqual([f.calls.list,f.calls.group,f.calls.scalar,f.calls.writes],[1,1,0,1]);
+ }finally{save();await tick();}
 });

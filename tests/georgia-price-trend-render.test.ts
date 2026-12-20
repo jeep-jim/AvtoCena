@@ -113,17 +113,20 @@ test("equal authenticated rates remain neutral rather than inheriting an old tot
   assert.doesNotMatch(renderPanel(row), /ac-price-trend-delta/);
 });
 
-test("unprepared CBR cards still wait for their ordinary rate path", () => {
+test("the same dated comparison works on ordinary and prepared cards", () => {
   const row = {...offer(observedCars[0], preparedCurrencyRateComparison(observedRate, previousQuote(83.2782))),
     preparedGeorgiaSelection: undefined, preparedGeorgiaCityPrices: undefined};
-  assert.match(renderCard(row), /ac-price--flat/);
-  assert.doesNotMatch(renderCard(row), /ac-price-trend-delta/);
+  assert.match(renderCard(row), /ac-price--up/);
+  assert.match(renderCard(row), /ac-price-trend-delta/);
 });
 
-test("a live quote cannot overwrite a prepared Georgian amount or saved comparison", () => {
+test("the common feed updates the Georgian comparison and preserves the city amount", () => {
   const row = offer(observedCars[0], preparedCurrencyRateComparison(observedRate, previousQuote(83.4782)));
   const before = structuredClone(row);
-  assert.equal(ui.withLiveRate(row, {...previousQuote(100), rateDate: "2026-12-07"}), row);
+  const priced = ui.withLiveRate(row, {...previousQuote(84), rateDate: "2026-12-07",
+    previousRateDate: observedRate.rateDate, previousEffectiveRate:observedRate.effectiveRate});
+  assert.equal(ui.resolvePriceTrend(priced)?.direction,"up");
+  assert.equal(priced.totalRub,row.totalRub);
   assert.deepEqual(row, before);
   assert.ok(renderCard(row).includes("ac-price--down"));
 });

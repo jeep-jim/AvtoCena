@@ -51,7 +51,7 @@ export function readJapanCountSummary(params:JapanCountParams,{refresh=false,der
  const request=(async()=>{
   const query=new URLSearchParams(JSON.parse(key));query.set('countOnly','1');
   if(derivedOnly)query.set('derivedOnly','1');
-  const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
+  const response=await fetch('/api/catalog/search?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(derivedOnly?4000:CATALOG_PAGE_REQUEST_TIMEOUT_MS)});
   const result=await response.json().catch(()=>null);
   const summary=latestAjesCountSummary(null,ajesCountForSelection(result?.countSummary,key));
   if(!response.ok||result?.ok!==true)throw Error('japan_count_unavailable');
@@ -200,16 +200,16 @@ export function subscribeJapanCountRenewal(params:JapanCountParams,summary:AjesC
 export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:AjesCountSummary)=>void){
  const key=japanCountQueryKey(params);
  const q:Record<string,string>=JSON.parse(key);
- if(params.market&&params.market!=='japan'||q.stock||q.drive&&q.drive!=='awd'
-   ||!(q.drive==='awd'||q.powerFrom||q.powerTo||q.hideSanctioned==='1'))return;
+ if(params.market&&params.market!=='japan'||q.stock)return;
  const selectors=['make','model','chassis','yearFrom','yearTo','engineFrom','engineTo','auctionGrade',
   'mileageFrom','mileageTo','salePeriod','frameNumber','lotNumber','bodyType','fuel','transmission','color'];
  const broad=!selectors.some(k=>q[k]);
+ if(broad&&!q.drive&&!q.powerFrom&&!q.powerTo&&q.hideSanctioned!=='1')return;
  if(Object.keys(q).some(k=>!selectors.includes(k)
    &&!['market','city','drive','powerFrom','powerTo','hideSanctioned'].includes(k)))return;
  // A cold nationwide projection can outlive the original stream. Only a
  // validated empty same-query response permits another derived-only read.
- const delays=broad?[750,1250,2500,5000,10000,20000,...Array(35).fill(60000)]:[1500,2500,4000,8000,15000,30000,60000];
+ const delays=broad?[350,1650,2500,5000,10000,20000,...Array(35).fill(60000)]:[350,1700,4000,8000,15000,30000,60000];
  let active=true,step=0,timer:ReturnType<typeof setTimeout>|undefined;
  function next(){
   if(active&&step<delays.length)timer=setTimeout(read,delays[step++]);
@@ -230,9 +230,12 @@ export function subscribeLateJapanCount(params:JapanCountParams,receive:(value:A
 
 /** Continue only an unfinished first screen. Never derive a position from COUNT. */
 export function needsJapanFirstCards(japan:boolean,first:number,total:number|null,rows:number,
- batches:ReadonlyArray<{page:number;cursor?:string;nextCursor?:string|null;hasMore?:boolean;cleanScan?:boolean}>,history=batches){
+ batches:ReadonlyArray<{page:number;cursor?:string;nextCursor?:string|null;hasMore?:boolean;cleanScan?:boolean}>,history=batches,priced=false){
  const last=batches.at(-1);
- return japan&&first>=1&&(total===null||total>0)&&rows===0&&batches.length<=8
+ // Budget matching runs after pricing. Allow at most two additional clean
+ // continuations for a sparse first screen, never a background full scan.
+ const sparse=priced&&first===1&&rows>0&&rows<4&&batches.length<=2;
+ return japan&&first>=1&&(total===null||total>rows)&&(rows===0||sparse)&&batches.length<=8
   &&last?.page===first+batches.length-1&&last.hasMore===true&&!!last.nextCursor
   &&batches.every(b=>b.cleanScan===true)&&history.every(b=>b.cursor!==last.nextCursor);
 }

@@ -1,5 +1,4 @@
 "use client";
-import {hasPreparedGeorgiaPresentation} from "../../lib/catalog/georgia-prepared-guard";
 import {hasPreparedGreenPresentation} from "../../lib/catalog/green-prepared-guard";
 
 import { isElectrifiedPrice } from "../../lib/catalog/electrified-price";
@@ -125,7 +124,11 @@ export function currentCurrencyRate(stored: CurrencyRateLike, live: PublicCurren
     && (!stored.rateSource || stored.rateSource.startsWith("cbr"))
     && (!live.rateSource || live.rateSource.startsWith("cbr"));
   const latest = compatible && String(live.rateDate || "") >= String(stored.rateDate || "") ? live : stored;
-  const points = normalizedHistory(latest);
+  // A partial feed for the same official quote may omit the preceding date.
+  const sameQuote = latest !== stored && latest.rateDate === stored.rateDate
+    && latest.effectiveRate === stored.effectiveRate;
+  const history = normalizedHistory(latest);
+  const points = sameQuote && history.length === 1 ? normalizedHistory(stored) : history;
   const current = points.at(-1), previous = points.at(-2);
   return {...stored, ...latest,
     calculatedEffectiveRate: stored.calculatedEffectiveRate || stored.effectiveRate,
@@ -136,7 +139,7 @@ export function currentCurrencyRate(stored: CurrencyRateLike, live: PublicCurren
 }
 
 export function withLiveRate(offer: PriceLike, liveRate: LiveRate | null): PriceLike {
-  if(hasPreparedGreenPresentation(offer)||hasPreparedGeorgiaPresentation(offer))return offer;
+  if(hasPreparedGreenPresentation(offer))return offer;
   const stored = offer.calculationSnapshot?.currencyRate || {};
   const currency = String(offer.sourceCurrency || stored.currency || "").toUpperCase();
   if (!currency) return offer;
@@ -476,7 +479,7 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
   const panelRoot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (hasPreparedGreenPresentation(offer) || hasPreparedGeorgiaPresentation(offer) || !currency || currency === "RUB") return;
+    if (hasPreparedGreenPresentation(offer) || !currency || currency === "RUB") return;
     const saved = offer.calculationSnapshot?.currencyRate;
     if (saved?.rateSource && !saved.rateSource.startsWith("cbr")) return;
     let active = true;
@@ -510,9 +513,8 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
 
   const pricedOffer = useMemo(() => withLiveRate(offer, liveRate), [offer, liveRate]);
   const greenCorner = isGreenCornerOffer(offer);
-  // Prepared Georgia reads its saved comparison; its rate subscription is
-  // deliberately disabled, so waiting for a live quote would hide that proof.
-  const waitingForRate = !hasPreparedGeorgiaPresentation(offer) && !liveRate && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
+  const waitingForRate = !liveRate && normalizedHistory(offer.calculationSnapshot?.currencyRate).length < 2
+    && currency !== "RUB" && (!offer.calculationSnapshot?.currencyRate?.rateSource || offer.calculationSnapshot.currencyRate.rateSource.startsWith("cbr"));
   const trend = greenCorner || waitingForRate ? null : resolvePriceTrend(pricedOffer);
   const direction = greenCorner ? "down" : trend?.direction;
   useEffect(() => {

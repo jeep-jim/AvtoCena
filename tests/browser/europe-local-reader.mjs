@@ -252,7 +252,7 @@ try{
         assert.equal(await page.locator('[data-saved-offer] article').count(),40);
         const old=page.locator(`[data-saved-offer="${offers[0].id}"]`),unknown=page.locator(`[data-saved-offer="${offers[1].id}"]`);
         assert.match(await old.innerText(),/1900/);assert.match(await unknown.innerText(),/Год уточняется/);assert.match(await unknown.innerText(),/Цена по запросу/);
-        assert.equal(await unknown.locator('img').count(),0);assert.match(await unknown.innerText(),/Фото загружается/);
+        assert.equal(await unknown.locator('img').count(),0);assert.match(await unknown.innerText(),/^Нет фото(?:\n|$)/);assert.doesNotMatch(await unknown.innerText(),/Фото загружается/);
         const links=await page.locator('[data-saved-offer] article a').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')));
         for(const link of links){const url=new URL(link,origin);assert.equal(url.searchParams.get('market'),'europe');assert.equal(url.searchParams.get('preparedCut'),cut);assert.equal(url.searchParams.get('city'),city);}
         const chosen=page.locator(`[data-saved-offer="${detailId}"]`);assert.equal(Number(await chosen.getAttribute('data-total-rub')),detail.totalRub);
