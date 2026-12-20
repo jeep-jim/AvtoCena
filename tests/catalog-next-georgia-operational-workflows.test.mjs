@@ -13,13 +13,15 @@ const workflow=kind=>fs.readFile(path.join(root,'.github/workflows/catalog-next-
 
 test('native Georgia state writers share a permanent lane while private preparation owns a separate lane',async()=>{
  const [cycle,retention,preparation]=await Promise.all(['cycle','retention','preparation'].map(workflow));
- for(const value of [cycle,retention])assert.match(value,/concurrency:\n  group: catalog-next-georgia-state\n  cancel-in-progress: false\n  queue: max\n/);
+ assert(cycle.includes("  group: catalog-next-georgia-wake-${{ github.event_name == 'schedule' && 'timer' || github.run_id }}\n  cancel-in-progress: false\njobs:"));
+ assert.match(cycle,/jobs:\n  cycle:\n(?:    #[^\n]*\n)*    concurrency:\n      group: catalog-next-georgia-state\n      cancel-in-progress: false\n      queue: max\n    if:/);
+ assert.match(retention,/concurrency:\n  group: catalog-next-georgia-state\n  cancel-in-progress: false\n  queue: max\n/);
  assert.match(preparation,/concurrency:\n  group: catalog-next-georgia-preparation\n  cancel-in-progress: false\n  queue: max\n/);
  assert(cycle.includes('paths: ['+GEORGIA_CYCLE_MARKER+']'));
  assert.equal(GEORGIA_CYCLE_WORKFLOW,'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-cycle.yml@refs/heads/main');
  assert.equal(GEORGIA_RETENTION_WORKFLOW,'jeep-jim/AvtoCena/.github/workflows/catalog-next-georgia-retention.yml@refs/heads/main');
  assert.match(cycle,/name: Refresh independent Georgia catalog\non:/);
- assert.match(cycle,/jobs:\n  cycle:\n    if: github.repository_id == '1289722938' && github.ref == 'refs\/heads\/main' && github.run_attempt == '1'/);
+ assert.match(cycle,/      queue: max\n    if: github.repository_id == '1289722938' && github.ref == 'refs\/heads\/main' && github.run_attempt == '1'/);
  assert(cycle.includes('options: [cycle, finalize]'));
  assert(cycle.includes('EXPECTED_CONTROLLER_SHA: ${{ inputs.controller_sha }}'));
  assert(cycle.includes('GEORGIA_CYCLE_ACTION: ${{ inputs.action }}'));

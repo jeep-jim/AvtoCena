@@ -206,6 +206,20 @@ jobs:
           sizes('/var',1,['log','lib','cache','tmp','backups','www','opt','spool','snap','local'])
           sizes('/var/lib',1,['docker','containerd','postgresql','snapd'])
           sizes('/tmp',1,[])
+          # Account for space outside /opt/avtocena and /var without exposing tenant names.
+          sizes('/',1,['opt','var','home','root','usr','tmp','srv','boot','snap','data','mnt'])
+          sizes('/opt',1,['avtocena'])
+          try:
+              rows=subprocess.check_output(['nice','-n','15','du','-x','-B1','--max-depth=3','--null','--','/var/www'],timeout=80)
+              by_depth={}
+              for row in rows.split(b'\0'):
+                  if not row: continue
+                  size,folder=row.split(b'\t',1)
+                  depth=folder.count(b'/')-2
+                  if depth in (1,2,3): by_depth.setdefault(depth,[]).append(int(size))
+              print(json.dumps({'webDirectoryBytesByDepth':{k:sorted(v,reverse=True)[:20] for k,v in by_depth.items()}}))
+          except (OSError,subprocess.SubprocessError,ValueError):
+              print('::warning::Web directory breakdown incomplete')
           try:
               for line in subprocess.check_output(['docker','system','df','--format','{{json .}}'],timeout=60).splitlines():
                   row=json.loads(line)
