@@ -359,6 +359,18 @@ class ParserDataHostTests(unittest.TestCase):
         self.assertEqual((self.root/'accepted.json').read_bytes(),before);resumed.close()
         self.assertTrue(self.session().retire({'generation':target,'pointerSha256':pointer_sha})['alreadyAbsent'])
 
+    def test_observation_accepts_the_exact_reviewed_release_successor_chain_only(self):
+        identity_chain=(host.GREEN_CATALOG_IDENTITY_SERVING_CHAIN if MARKET=='green'
+                        else host.GEORGIA_CATALOG_IDENTITY_SERVING_CHAIN)
+        history=list(identity_chain)+(host.JAPAN_NATIONAL_INITIAL_RUNTIME,host.JAPAN_NATIONAL_RUNTIME,
+            host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME,host.JAPAN_LIFECYCLE_RUNTIME,host.JAPAN_FIRST_RESULTS_RUNTIME,
+            host.JAPAN_RECOVERY_RUNTIME,host.JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+        self.runtime['release']=host.JAPAN_RELEASE_SUCCESSOR_RUNTIME
+        observed=self.session().observe({'runtimeShas':history})
+        self.assertEqual(observed['runtimeSha'],host.JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+        with self.assertRaisesRegex(RuntimeError,'observe_input'):
+            self.session().observe({'runtimeShas':history[:-1]+['f'*40]})
+
     def test_verification_requires_runtime_and_response_generation_headers_and_never_writes_pointer(self):
         target,_=self.old_generation(100);pointer_sha=self.accepted(target)
         body={'ok':True,'total':1,host.PREPARED_KEY:target}
