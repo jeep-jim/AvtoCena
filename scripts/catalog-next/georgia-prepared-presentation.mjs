@@ -4,11 +4,11 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {verifiedGeorgiaGalleryRecords,GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
+import {isVerifiedGeorgiaGallerySelection,verifiedGeorgiaGalleryRecords,GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
-import {prioritizeGeorgiaCovers,retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
+import {planGeorgiaGalleryReuse,prioritizeGeorgiaCovers,retainAcceptedGeorgiaGalleries,checkedGeorgiaRefreshGalleryRecords} from './georgia-retained-gallery.mjs';
 
 const need=(value,code)=>{if(!value)throw Error('georgia_prepared_presentation_'+code);};
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -82,12 +82,15 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   await check();need((await storage.assertPrivateBucket())?.verified===true,'private_bucket');
   await fs.mkdir(captureDirectory,{mode:0o700});
   try{
-    const offers=previousGeneration?.prioritizeChangedCovers===true&&targets.length>GEORGIA_GALLERY_CONCURRENCY
+    const plan=previousGeneration?.reuseVerifiedGalleries===true&&previousGeneration.excludeUnverifiedGalleries===true&&targets.length>1
+      ?await planGeorgiaGalleryReuse({previous:previousGeneration,snapshot,owner,
+        directory:path.join(directory,'verified-reuse'),assertAuthority:check}):null;
+    const offers=plan?plan.offers:previousGeneration?.prioritizeChangedCovers===true&&targets.length>GEORGIA_GALLERY_CONCURRENCY
       ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,owner,
         directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
     if(openRegGalleries)pool=await openRegGalleries(offers.filter(row=>row.sourceId==='autopapa_georgia_open').map(checkedGeorgiaGalleryTarget));
-    try{captured=await capture({offers,excludeUnverifiedGalleries:previousGeneration?.excludeUnverifiedGalleries===true,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+    try{captured=await capture({offers,reuseIds:plan?.reuseIds,excludeUnverifiedGalleries:previousGeneration?.excludeUnverifiedGalleries===true,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
       // Report the journal outcome before retention can replace the error with
@@ -106,9 +109,14 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
         need(closed?.workersSettled===true&&closed.transportCloseVerified===true,'gallery_pool_close');
       }
     }
+    const selective=isVerifiedGeorgiaGallerySelection(captured);
+    if(selective){
+      need(plan&&captured.unattemptedRows===plan.reuseIds.size&&targets.every(t=>attempts.has(t.sourceUrl)!==plan.reuseIds.has(t.offerId)),'selection');
+      refusal=captured;
+    }
     need(captured?.census===targets.length&&captured.sourceRequests===counts.galleryRequests
       &&captured.historicalFxRequests===1&&counts.historicalFxRequests===1,'capture_result');
-    if(refusal)need(refusal.attemptedRows===attempts.size&&refusal.refusedRows>0
+    if(refusal)need(refusal.attemptedRows===attempts.size&&(selective?refusal.refusedRows===0:refusal.refusedRows>0)
       &&refusal.unattemptedRows===targets.length-attempts.size&&counts.galleryRequests>=attempts.size,'refusal_result');
     else need(attempts.size===targets.length&&counts.galleryRequests>=targets.length,'capture_result');
     await check();await verifyUnchanged();
@@ -152,7 +160,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
         contextReceiptSha256:prepared.context.receiptSha256})
       &&enrichment.parent===undefined&&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true
       &&enrichment.sourceAndPricingDatesPreserved===true,'completion_proof');
-    if(refusal)need(enrichment.scope===(retained?'price_comparison_with_retained_galleries':'price_comparison_only')&&enrichment.gallery?.status==='access_refused'
+    if(refusal)need(enrichment.scope===(retained?'price_comparison_with_retained_galleries':'price_comparison_only')&&enrichment.gallery?.status===(selective?'selective_refresh':'access_refused')
       &&enrichment.gallery.eligibleRows===targets.length&&enrichment.gallery.attemptedRows===refusal.attemptedRows
       &&enrichment.gallery.unattemptedRows===refusal.unattemptedRows&&enrichment.gallery.completeRows===0
       &&enrichment.gallery.galleryComplete===false&&generation.files['GALLERY_SOURCE.ndjson'],'gallery_refusal_result');
@@ -160,7 +168,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       &&natural(enrichment.gallery.completeRows)&&enrichment.gallery.completeRows<=targets.length,'gallery_result');
     await check();await verifyUnchanged();
     return {generation,files:generation.files,presentationPrepared:true,...counts,
-      ...(refusal?{presentationStatus:retained?'price_comparison_with_retained_galleries_after_refusal':'price_comparison_only_gallery_access_refused'}:{})};
+      ...(refusal?{presentationStatus:selective?'selective_refresh':retained?'price_comparison_with_retained_galleries_after_refusal':'price_comparison_only_gallery_access_refused'}:{})};
   }catch(error){
     // Native entry counters independently record every dispatched request,
     // including failures. These aggregates are useful to direct callers too.

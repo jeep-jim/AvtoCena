@@ -639,7 +639,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     await unchangedForRead();await assertAuthority();return storage.read(key,...args);
    };
    const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
-    Object.freeze({reference:previousReference,prioritizeChangedCovers:true,excludeUnverifiedGalleries:true,storage:Object.freeze({market:'georgia',
+    Object.freeze({reference:previousReference,prioritizeChangedCovers:true,excludeUnverifiedGalleries:true,reuseVerifiedGalleries:true,storage:Object.freeze({market:'georgia',
     assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return verifyPrivateBucket();},
     read:readPrevious(RETAINED_GALLERY_READ_FILES),
     readGalleryRepair:readPrevious(RETAINED_GALLERY_REPAIR_READ_FILES)})});

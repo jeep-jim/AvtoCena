@@ -10,7 +10,7 @@ import {georgiaPreparedGenerationProof,georgiaSourceDescriptor} from './georgia-
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
-import {isGeorgiaGalleryAccessChallenge,isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
+import {isGeorgiaGalleryAccessChallenge,isVerifiedGeorgiaGallerySelection,isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
 import {RETAINED_GALLERY_FILE,checkedGeorgiaRetainedGalleries} from './georgia-retained-gallery.mjs';
 import {preparedCurrencyRateComparison} from '../../apps/web/lib/catalog/prepared-price-comparison.ts';
 
@@ -113,7 +113,7 @@ async function checkedRefusalArchiveParts(sourcePin,generationId){
 }
 async function checkedRefusalRecords({proof,sourcePin,expected,generationId,coverage,summaries,check}){
   need(proof.census===expected.size&&natural(proof.attemptedRows)&&proof.attemptedRows>0
-    &&natural(proof.refusedRows)&&proof.refusedRows>0&&proof.refusedRows<=proof.attemptedRows
+    &&natural(proof.refusedRows)&&(isVerifiedGeorgiaGallerySelection(proof)?proof.refusedRows===0:proof.refusedRows>0)&&proof.refusedRows<=proof.attemptedRows
     &&natural(proof.unattemptedRows)&&proof.attemptedRows+proof.unattemptedRows===proof.census
     &&natural(proof.sourceRequests)&&proof.sourceRequests>=proof.attemptedRows
     &&proof.historicalFxRequests===1,'gallery_refusal_counts');
@@ -134,7 +134,7 @@ async function checkedRefusalRecords({proof,sourcePin,expected,generationId,cove
     if(seen.size%250===0)await check();
   }
   need(seen.size===proof.attemptedRows&&refused===proof.refusedRows&&requests===proof.sourceRequests,'gallery_refusal_counts');
-  Object.assign(coverage,{status:'access_refused',attemptedRows:seen.size,refusedRows:refused,
+  Object.assign(coverage,{status:isVerifiedGeorgiaGallerySelection(proof)?'selective_refresh':'access_refused',attemptedRows:seen.size,refusedRows:refused,
     unattemptedRows:expected.size-seen.size,httpUnavailableRows:unavailable});
 }
 const fieldAt=(value,parts)=>parts.reduce((current,key)=>current?.[key],value);
@@ -308,8 +308,8 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     &&outputDirectory!==parentDirectory&&!outputDirectory.startsWith(parentDirectory+path.sep)
     &&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(generationId??''),'directory_scope');
   const fxProof=structuredClone(historicalFx);
-  if(galleryAccessRefusal!==undefined)need(priceComparisonOnly&&isVerifiedGeorgiaGalleryAccessRefusal(galleryAccessRefusal)
-    &&galleryAccessRefusal.kind==='georgia-saved-gallery-access-refusal-v1'
+  if(galleryAccessRefusal!==undefined)need(priceComparisonOnly&&(isVerifiedGeorgiaGalleryAccessRefusal(galleryAccessRefusal)
+    ||isVerifiedGeorgiaGallerySelection(galleryAccessRefusal)&&retainedGalleries!==undefined)
     &&same(galleryAccessRefusal.historicalFx,fxProof),'gallery_refusal_authority');
   if(retainedGalleries!==undefined)need(priceComparisonOnly&&input.enrichment.kind==='georgia-prepared-presentation-completion-v1'
     &&galleryAccessRefusal!==undefined,'retained_gallery_scope');
@@ -522,7 +522,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       ...input.evidence,...(scope?{scope}:{}),...(partialGallery?{expectedGallery:partialGallery}:{}),historicalFx:fxProof,
       ...(retainedEvidence?{retainedGalleries:retainedEvidence}:{}),
       gallery:{...(sourcePin?{sourceFile:galleryFile,archiveParts:sourcePin.parts,durableReadbackVerified:true}:{}),
-        coverage,records:summaries,...(galleryAccessRefusal?{accessRefusal:{kind:galleryAccessRefusal.kind,census:galleryAccessRefusal.census,
+        coverage,records:summaries,...(galleryAccessRefusal?{[isVerifiedGeorgiaGallerySelection(galleryAccessRefusal)?'selection':'accessRefusal']:{kind:galleryAccessRefusal.kind,census:galleryAccessRefusal.census,
           attemptedRows:galleryAccessRefusal.attemptedRows,refusedRows:galleryAccessRefusal.refusedRows,unattemptedRows:galleryAccessRefusal.unattemptedRows,
           sourceRequests:galleryAccessRefusal.sourceRequests,historicalFxRequests:galleryAccessRefusal.historicalFxRequests}}:{})},
       invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
