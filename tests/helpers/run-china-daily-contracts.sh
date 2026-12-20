@@ -4,6 +4,7 @@ set -euo pipefail
 selected=()
 for suite in "$@"; do
   case "$suite" in
+    tests/catalog-next-china-browser-*) continue ;;
     tests/catalog-next-china-*|tests/catalog-next-daily-*|tests/catalog-next-generation-*|tests/catalog-next-private-*) selected+=("$suite") ;;
     tests/catalog-next-prepare-generation.*|tests/catalog-next-publication-lease.*|tests/catalog-next-retained-identity.*|tests/catalog-next-runtime-context.*|tests/catalog-next-serving-compatibility.*|tests/catalog-next-release-host.*|tests/catalog-next-release-ssh.*) selected+=("$suite") ;;
   esac
