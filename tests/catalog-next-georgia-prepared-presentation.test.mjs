@@ -663,3 +663,23 @@ test('an access refusal keeps only matching galleries and cannot replace a worki
   }
  }
 });
+
+test('scheduled selective capture fetches only missing galleries and revalidates archived matches on the next cycle',async t=>{
+ const prior=await acceptedGallery(t);
+ for(const status of [200,403,404,503]){
+  const f=await fixture(t,{inputOptions:{count:3},objects:prior.f.objects,
+    owner:{...owner,runId:String(5000+status)},galleryStatus:()=>status});
+  const options={excludeUnverifiedGalleries:true,reuseVerifiedGalleries:true};
+  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{...prior.previousGeneration,...options}});
+  assert.equal(result.galleryRequests,2);
+  assert.equal(result.generation.manifest.rows,status===200?3:1);
+  assert.equal(detail(result.generation,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18);
+  if(status===200){
+   assert.equal(result.presentationStatus,'selective_refresh');
+   const saved=await saveGeneration(f,result.generation);
+   const next=await fixture(t,{inputOptions:{count:3},objects:f.objects,owner:{...owner,runId:'6000'}});
+   const again=await completeGeorgiaPreparedPresentation({...next.args,previousGeneration:{...saved.previousGeneration,...options}});
+   assert.equal(again.galleryRequests,1);assert.equal(again.generation.manifest.rows,3);
+  }
+ }
+});

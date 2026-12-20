@@ -8,7 +8,7 @@ import {calculatedCatalogPrice} from '../../apps/web/lib/catalog/calculated-pric
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {createPrivateParserGenerationStorage,parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {restorePrivateParserGeneration} from './parser-market-private-generation.mjs';
-import {GEORGIA_GALLERY_CONCURRENCY,isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
+import {GEORGIA_GALLERY_CONCURRENCY,isVerifiedGeorgiaGallerySelection,isVerifiedGeorgiaGalleryAccessRefusal,checkedGeorgiaGalleryTarget,verifiedGeorgiaGalleryRecords} from './georgia-presentation-capture.mjs';
 import {parseAutoPapaSavedGallery,isVerifiedAutoPapaGallery} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE} from './georgia-gallery-derivative.mjs';
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
@@ -541,12 +541,30 @@ export async function* checkedGeorgiaRefreshGalleryRecords({previous,owner,snaps
  await archive.verifyUnchanged();
 }
 
-/** Only a genuine durably captured refusal authorizes this saved-photo union.
+// Only archived, independently verified gallery records may avoid a new GET.
+export async function planGeorgiaGalleryReuse(options){
+ const {assertAuthority,previous,owner,snapshot}=options;
+ const archive=await openAcceptedGeorgiaGalleryArchive(options);
+ await archive.verifyUnchanged();
+ const reuseIds=new Set();
+ for(const row of snapshot.items){
+  const old=archive.prior.get(row.id);
+  if(row.sourceId===AUTO&&old?.cover&&old.cover===georgiaOriginalListingCover(row)
+   &&old.summary.sourceOfferId===row.sourceOfferId&&old.summary.sourceUrl===row.operational?.sourceUrl)reuseIds.add(row.id);
+ }
+ const offers=orderGeorgiaGalleryChecks(snapshot.items,archive.prior);
+ // Keep a live detail check even on a completely unchanged listing census.
+ if(reuseIds.size===offers.filter(row=>row.sourceId===AUTO).length)reuseIds.delete(reuseIds.values().next().value);
+ scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
+ return {offers,reuseIds};
+}
+
+/** A durably recorded refusal or selective capture authorizes this saved-photo union.
  * Complete current responses retain their own dates; accepted originals keep
  * theirs. All verified galleries are copied
  * into this generation's own immutable archive, so future cleanup is safe. */
 export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,snapshot,directory,assertAuthority}={}){
- need(isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&typeof assertAuthority==='function','refusal_authority');
+ need((isVerifiedGeorgiaGalleryAccessRefusal(refusal)||isVerifiedGeorgiaGallerySelection(refusal))&&typeof assertAuthority==='function','refusal_authority');
  const archive=await acceptedAfterCapture({previous,owner,snapshot,directory,assertAuthority});
  if(!archive)return null;
  const {reference,generationId,sourceSnapshotSha256,currentRows,prior,guard,verifyUnchanged}=archive;
@@ -566,10 +584,13 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
   // A refusal of another detail cannot discard a complete verified current
   // gallery merely because that ID previously had only a listing cover.
   const ids=new Set([...prior.keys(),...[...current].filter(([,row])=>row.httpStatus===200).map(([id])=>id)]);
+  let inspected=0;
   for(const id of ids){
    const previousRow=prior.get(id),next=currentRows.get(id);
    if(next?.sourceId!==AUTO||previousRow&&next.sourceOfferId!==previousRow.summary.sourceOfferId)continue;
-   await guard();let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover,parser=previousRow?.parser;
+   // Both inputs are local sealed files. Shared reads and writes remain individually guarded.
+   if(inspected++%128===0)await guard();
+   let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover,parser=previousRow?.parser;
    const observed=current.get(id);
    if(observed?.httpStatus===200&&!observed.challenge){
     row=await readPosition(refusal.gallerySourceFile.filename,observed.position);const bytes=rawBody(row);
@@ -627,7 +648,7 @@ export async function checkedGeorgiaRetainedGalleries(proof,{refusal,generationI
  const authority=verified.get(proof);
  need(authority&&authority.refusal===refusal&&authority.generationId===generationId
   &&SHA.test(sourceSnapshotSha256??'')&&authority.sourceSnapshotSha256===sourceSnapshotSha256
-  &&isVerifiedGeorgiaGalleryAccessRefusal(refusal)&&proof.records.length>0,'proof_authority');
+  &&(isVerifiedGeorgiaGalleryAccessRefusal(refusal)||isVerifiedGeorgiaGallerySelection(refusal))&&proof.records.length>0,'proof_authority');
  need(same(await seal(proof.filename),proof.file),'file_changed');
  let selection;
  for(const row of proof.records){

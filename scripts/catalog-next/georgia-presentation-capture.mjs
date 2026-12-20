@@ -18,6 +18,8 @@ const filteredJournals=new WeakSet();
 const journalOutcomePolicies=new WeakMap();
 const journalInheritedRows=new WeakMap();
 const savedAccessRefusals=new WeakMap();
+const verifiedSelections=new WeakSet();
+export function isVerifiedGeorgiaGallerySelection(value){return verifiedSelections.has(value);}
 const verifiedAccessRefusals=new WeakSet();
 const galleryCaptureFailures=new WeakMap();
 const freeze=value=>{if(value&&typeof value==='object'){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
@@ -94,13 +96,15 @@ async function openJournal({filename,storage,assertAuthority}){
   }};
 }
 
-export async function captureGeorgiaPresentationSources({offers,excludeUnverifiedGalleries=false,currentFxBatch,directory,storage,assertAuthority=async()=>{},
+export async function captureGeorgiaPresentationSources({offers,reuseIds,excludeUnverifiedGalleries=false,currentFxBatch,directory,storage,assertAuthority=async()=>{},
   request=fetch,now=()=>new Date().toISOString(),onProgress=async()=>{},sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){
   need(path.isAbsolute(directory)&&Array.isArray(offers),'configuration');
   const targets=checkedTargets(offers);
   // The established presentation path still verifies one historical quote.
   const {historicalFx}=await captureGeorgiaHistoricalComparison({currentFxBatch,directory,assertAuthority,request,now});
-  return captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
+  const selected=reuseIds?targets.filter(row=>!reuseIds.has(row.offerId)):targets;
+  need(selected.length>0&&(!reuseIds||excludeUnverifiedGalleries&&targets.length===selected.length+reuseIds.size),'selection');
+  return captureGalleryCensus({targets:selected,census:targets.length,directory,storage,assertAuthority,request,now,onProgress,sleep,
     historicalFx,historicalFxRequests:1,excludeUnverifiedGalleries});
 }
 
@@ -177,7 +181,7 @@ async function checkedInheritedPrefix(prefix,targets){
     &&requests===prefix.inheritedSourceRequests&&sameFile(before,await fs.lstat(file.filename)),'prefix_binding');
   return {file,before,records,sourceRequests:requests};
 }
-async function captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
+async function captureGalleryCensus({targets,census=targets.length,directory,storage,assertAuthority,request,now,onProgress,sleep,
   historicalFx,historicalFxRequests,excludeUnverifiedGalleries=false,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture}){
   const bestEffort=outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY;
   need(!bestEffort||historicalFxRequests===0&&historicalFx===null,'outcome_scope');
@@ -285,7 +289,7 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
     if(historicalFxRequests===1&&(failure.message==='georgia_presentation_capture_http_status'
        ||excludeUnverifiedGalleries&&failure.message==='georgia_presentation_capture_challenge')&&refusedRows>0&&!otherFailure){
       const proof=freeze({kind:'georgia-saved-gallery-access-refusal-v1',
-        census:targets.length,attemptedRows,refusedRows,unattemptedRows:targets.length-attemptedRows,
+        census,attemptedRows,refusedRows,unattemptedRows:census-attemptedRows,
         ...(excludeUnverifiedGalleries?{filterUnverified:true}:{}),
         sourceRequests:progress.requests,historicalFxRequests:1,historicalFx:structuredClone(historicalFx),gallerySourceFile:rawFile});
       verifiedAccessRefusals.add(proof);savedAccessRefusals.set(failure,proof);
@@ -293,6 +297,13 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
     throw failure;
   }
   need(progress.completed===targets.length,'incomplete');await assertAuthority();
+  if(census>targets.length){
+    need(excludeUnverifiedGalleries&&historicalFxRequests===1&&attemptedRows===targets.length&&!refusedRows,'selection');
+    const proof=freeze({kind:'georgia-saved-gallery-selection-v1',census,attemptedRows,refusedRows,
+      unattemptedRows:census-attemptedRows,filterUnverified:true,sourceRequests:progress.requests,
+      historicalFxRequests,historicalFx:structuredClone(historicalFx),gallerySourceFile:rawFile});
+    verifiedSelections.add(proof);return proof;
+  }
   return {gallerySourceFile:rawFile,historicalFx,census:targets.length,sourceRequests:progress.requests,historicalFxRequests,progress,...continuation};
 }
 
