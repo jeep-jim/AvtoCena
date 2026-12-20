@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal}
+import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
@@ -23,7 +23,7 @@ const freeze=value=>{if(value&&typeof value==='object'){for(const child of Objec
  * historical comparison, retaining every existing image and the refusal raw
  * file. Other failures leave the accepted catalog and cadence untouched. */
 export async function completeGeorgiaPreparedPresentation({prepared,pricingContextArchive,owner,storage,previousGeneration,
-  assertAuthority,request,now=()=>new Date().toISOString(),onProgress=async()=>{},
+  assertAuthority,request,openRegGalleries,now=()=>new Date().toISOString(),onProgress=async()=>{},
   capture=captureGeorgiaPresentationSources,build=buildGeorgiaPreparedPresentationGeneration,
   buildComparison=buildGeorgiaPreparedPriceComparisonGeneration}={}){
   need(prepared&&typeof assertAuthority==='function'&&typeof request==='function'&&typeof capture==='function'
@@ -62,6 +62,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
   const urls=new Set(targets.map(row=>row.sourceUrl)),ids=new Set(targets.map(row=>row.offerId));
   need(urls.size===targets.length&&ids.size===targets.length,'gallery_census');
   const historical=historicalGeorgiaFxRequest(fxBatch),counts={galleryRequests:0,historicalFxRequests:0},attempts=new Map();
+  let pool;
   const scopedRequest=async(url,options)=>{
     const headers=new Headers(options?.headers);
     need(typeof url==='string'&&options?.method==='GET'&&options.redirect==='error'&&options.credentials==='omit'
@@ -70,6 +71,10 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
     await check();
     if(url===historical.requestUrl){need(counts.historicalFxRequests===0,'historical_request_count');counts.historicalFxRequests++;}
     else{const count=(attempts.get(url)??0)+1;need(count<=5,'gallery_request_count');attempts.set(url,count);counts.galleryRequests++;}
+    if(url!==historical.requestUrl&&openRegGalleries){
+      need(pool&&typeof pool.request==='function','gallery_pool');
+      return pool.request(url,options);
+    }
     return request(url,options);
   };
   const captureDirectory=path.join(directory,'presentation-source'),outputDirectory=path.join(directory,'presentation-generation');
@@ -80,11 +85,25 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
       ?await prioritizeGeorgiaCovers({previous:previousGeneration,snapshot,owner,
         directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
+    if(openRegGalleries)pool=await openRegGalleries(offers.filter(row=>row.sourceId==='autopapa_georgia_open').map(checkedGeorgiaGalleryTarget));
     try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
+      // Report the journal outcome before retention can replace the error with
+      // a changed-cover guard. Never log the journal, response or target.
+      const stopped=georgiaGalleryCaptureFailure(error);
+      if(stopped){
+        const {attemptedRows,refusedRows,unattemptedRows,challengeRows,httpStatuses}=stopped;
+        await onProgress({phase:'georgia_gallery_stopped',attemptedRows,refusedRows,unattemptedRows,challengeRows,
+          http401:httpStatuses[401]??0,http403:httpStatuses[403]??0,http429:httpStatuses[429]??0});
+      }
       refusal=georgiaSavedGalleryAccessRefusal(error);if(!refusal)throw error;
       captured=refusal;
+    }finally{
+      if(pool){
+        const closed=await pool.close();
+        need(closed?.workersSettled===true&&closed.transportCloseVerified===true,'gallery_pool_close');
+      }
     }
     need(captured?.census===targets.length&&captured.sourceRequests===counts.galleryRequests
       &&captured.historicalFxRequests===1&&counts.historicalFxRequests===1,'capture_result');

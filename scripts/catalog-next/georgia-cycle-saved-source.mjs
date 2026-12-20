@@ -40,14 +40,33 @@ export async function readGeorgiaCycleSavedSourcePlan(root){
  return validateGeorgiaCycleSavedSourcePlan(JSON.parse(await fs.readFile(filename,'utf8')));
 }
 
-export function selectGeorgiaCycleSavedSource(plan,accepted){
+export function selectGeorgiaCycleSavedSource(plan,accepted,now){
  if(plan===null)return null;
  validateGeorgiaCycleSavedSourcePlan(plan);model.validateReference(accepted);
+ // A reviewed checkpoint cannot pin the scheduler to an overdue snapshot.
+ // Age is based on the original collection, never on the replay time.
+ if(now!==undefined){
+  need(typeof now==='string'&&Number.isFinite(Date.parse(now)),'clock');
+  const age=Date.parse(now)-Date.parse(plan.sourceReference.sourceObservedAt);
+  need(Number.isFinite(age)&&age>=0,'clock');
+  if(age>=48*60*60*1000)return null;
+ }
  if(same(accepted,plan.previous))return plan;
  // Acceptance of this source, or a newer ordinary source, consumes recovery.
  // The next due cycle must collect its own fresh provider under the same rules.
  if(accepted.sourceObservedAt>=plan.sourceReference.sourceObservedAt)return null;
  need(false,'predecessor');
+}
+
+// The report is public evidence, never the capability to open a gallery.
+// Keep the verified IDs only for this in-process source and consume once.
+const verifiedReplay=new WeakMap();
+export function consumeGeorgiaReplayCensus({plan,previous,source,now}){
+ const proof=verifiedReplay.get(source);
+ verifiedReplay.delete(source);
+ need(proof&&proof.plan===model.digest(plan)&&same(source,plan.sourceReference)
+  &&selectGeorgiaCycleSavedSource(plan,previous,now)===plan&&typeof now==='string','gallery_binding');
+ return proof.ids;
 }
 
 /** The existing parser replays every saved raw page, response receipt and
@@ -65,9 +84,10 @@ export async function replayGeorgiaCycleSavedSource({plan,storage,assertAuthorit
   const row=await storage.read(key,...args);return row.found?row.data:null;
  }});
  await assertAuthority();await onProgress({phase:'georgia_saved_source_replay_started',sourceRows:ref.sourceCount});
- let inventory;
+ let inventory,ids;
+ const approved=model.digest(plan);
  try{inventory=await enumerateGeorgiaProviderPreservingObjects({identity:ref.identity,storage:readonly(sourceRoot),
-  expectedCollectionSha256:ref.collectionSha256,openProviderStorage:async provider=>{
+  expectedCollectionSha256:ref.collectionSha256,onVerifiedAutoPapaIds:values=>{ids=values;},openProviderStorage:async provider=>{
    need(same(provider,ref.providerReferences[0]),'provider_changed');return readonly(provider.sourceRoot);
   }});}catch(error){
   throw Error('georgia_cycle_native_saved_source_replay_failed',{cause:error});
@@ -78,7 +98,11 @@ export async function replayGeorgiaCycleSavedSource({plan,storage,assertAuthorit
   &&inventory.assemblyComplete===true&&inventory.captureComplete===false&&inventory.marketCoverageComplete===false
   &&same(inventory.providerReferences,ref.providerReferences),'replay_binding');
  await assertAuthority();await onProgress({phase:'georgia_saved_source_replay_verified',sourceRows:ref.sourceCount});
- return {sourceReference:structuredClone(ref),report:{version:1,kind:'georgia-cycle-saved-source-replay-v1',
+ need(approved===model.digest(plan)&&Array.isArray(ids)&&Object.isFrozen(ids)
+  &&ids.length<=ref.sourceCount&&new Set(ids).size===ids.length,'gallery_census');
+ const sourceReference=structuredClone(ref);
+ verifiedReplay.set(sourceReference,{plan:approved,ids});
+ return {sourceReference,report:{version:1,kind:'georgia-cycle-saved-source-replay-v1',
   rawReplayVerified:true,identity:structuredClone(ref.identity),sourceCollectionSha256:ref.collectionSha256,
   sourceDescriptorSha256:inventory.sourceDescriptorSha256,sourceObservedAt:ref.sourceObservedAt,sourceCount:ref.sourceCount,
   providerReferences:structuredClone(ref.providerReferences),marketCoverageComplete:false,
