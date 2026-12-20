@@ -6,6 +6,12 @@ on:
       - 'scripts/catalog-next/uae-*'
       - 'tests/catalog-next-uae-*'
       - '.github/operations/catalog-next/uae-serving-plan.json'
+      - '.github/operations/catalog-next/data-serving/uae.json'
+      - 'scripts/catalog-next/catalog-budget-recovery-binding.mjs'
+      - 'scripts/catalog-next/catalog-recovery-scope.mjs'
+      - 'scripts/catalog-next/europe-code-family.mjs'
+      - 'scripts/catalog-next/japan-first-results-select.mjs'
+      - 'scripts/catalog-next/runtime-checkout-fetch.mjs'
       - '.github/workflows/catalog-next-uae-*'
 permissions:
   contents: read
