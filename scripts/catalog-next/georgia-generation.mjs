@@ -305,9 +305,70 @@ export async function buildGeorgiaGeneration({context,normalizedSnapshot,source,
     const descriptor=await jsonFile(paths.manifest,manifest);await fs.chmod(paths.manifest,0o400);done=true;
     await onProgress({phase:'georgia_generation_prepared',generationId,rows:counts.admittedRows,manifestSha256:descriptor.sha256});
     const result={manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,files,queryIndex,reconciliation};
+    admissionInputs.set(result,{context,normalizedSnapshot,source,semanticModels,deliveryCities,deliveryTariffVersion,deliveryQuoteStatuses});
     preparedGenerationProofs.set(result,{version:1,generationId,manifestSha256:descriptor.sha256,
       directory:outputDirectory,contextReceiptSha256:contextSha,sourceDescriptorSha256:files.source.sha256,
       resultSha256:digest(result)});
     return result;
   }finally{if(!closed)db.close();if(!ledgerClosed)await ledger.close();if(!done)await fs.rm(paths.manifest,{force:true});}
+}
+
+// Rebuild only the private admission index, without repeating pricing, FX or
+// supplier calls. A hidden offer remains in the source and disposition ledger.
+const admissionInputs=new WeakMap();
+export async function excludeGeorgiaGalleryFailures(parent,missing,outputDirectory,assertAuthority){
+ const proof=georgiaPreparedGenerationProof(parent),bound=admissionInputs.get(parent);
+ need(bound&&missing instanceof Set&&missing.size>0,'gallery_filter');
+ const pending=new Set(missing);
+ const verify=async()=>{
+  await assertAuthority();georgiaPreparedGenerationProof(parent);
+  for(const key of ['details','dispositions']){
+   need(same(await sealFile(parent.paths[key]),parent.files[key]),'gallery_parent_changed');
+  }
+ };
+ await verify();
+ const {context,normalizedSnapshot,source,semanticModels,deliveryCities,deliveryTariffVersion,deliveryQuoteStatuses}=bound;
+ const {runtimeSha,sourceObservedAt,pricingAsOf}=context.receipt;
+ let hidden=0;
+ async function* batches(){
+  const db=new DatabaseSync(parent.paths.details,{readOnly:true,allowExtension:false});
+  try{
+   const lookup=db.prepare('SELECT o.*,c.json AS calculation,c.sha256 AS calc_hash,p.prices_gzip,p.sha256 AS price_hash FROM offers o JOIN city_ledgers p ON p.id=o.id LEFT JOIN calculations c ON c.id=o.id WHERE o.id=?');
+   const fresh=()=>({kind:'georgia-pricing-batch-v1',completed:true,market:'georgia',pricingMarket:'georgia',
+    networkAttempts:0,storageWrites:0,unsealedReads:0,contextReceiptSha256:proof.contextReceiptSha256,
+    sourceCollectionSha:parent.manifest.source.sourceCollectionSha,runtimeSha,sourceObservedAt,pricingAsOf,
+    deliveryCities,deliveryTariffVersion,deliveryQuoteStatuses,offers:[],dispositions:[],cityPrices:{},calculations:{}});
+   let batch=fresh();
+   const file=await fs.open(parent.paths.dispositions,'r');
+   try{for await(const line of file.readLines()){
+    const {decision,detailSha256,projectionSha256,...row}=JSON.parse(line);
+    const saved=lookup.get(row.id);
+    need(saved&&hash(saved.full_json)===detailSha256&&saved.full_sha256===detailSha256
+     &&hash(saved.projection_json)===projectionSha256&&saved.projection_sha256===projectionSha256
+     &&saved.admitted===Number(row.admitted)&&decision===(row.admitted?'admitted':'excluded'),'gallery_original');
+    const offer=JSON.parse(saved.full_json),prices=gunzipSync(saved.prices_gzip);
+    need(hash(prices)===saved.price_hash,'gallery_city');
+    batch.cityPrices[row.id]=JSON.parse(prices);
+    if(saved.calculation!==null){
+     need(hash(saved.calculation)===saved.calc_hash,'gallery_price');
+     batch.calculations[row.id]=JSON.parse(saved.calculation);
+    }
+    if(pending.delete(row.id)){
+     need(offer.sourceId==='autopapa_georgia_open','gallery_provider');
+     if(row.admitted){row.admitted=false;row.reason='awaiting_verified_gallery';hidden++;}
+    }
+    batch.offers.push(offer);batch.dispositions.push(row);
+    if(batch.offers.length===100){yield batch;batch=fresh();}
+   }}finally{await file.close();}
+   if(batch.offers.length)yield batch;
+  }finally{db.close();}
+ }
+ const result=await buildGeorgiaGeneration({context,normalizedSnapshot,source,semanticModels,generationId:proof.generationId,
+  outputDirectory,preparedBatches:batches(),assertAuthority});
+ await verify();
+ need(pending.size===0&&result.manifest.rows===parent.manifest.rows-hidden
+  &&result.manifest.sourceRows===parent.manifest.sourceRows&&result.manifest.sourceSnapshotSha256===parent.manifest.sourceSnapshotSha256,
+  'gallery_reconciliation');
+ need(!hidden||result.manifest.rows>0,'gallery_all_hidden');
+ return result;
 }

@@ -639,7 +639,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     await unchangedForRead();await assertAuthority();return storage.read(key,...args);
    };
    const previousGeneration=previousReference.owner===undefined&&previousReference.receiptSha256===undefined?undefined:
-    Object.freeze({reference:previousReference,prioritizeChangedCovers:true,storage:Object.freeze({market:'georgia',
+    Object.freeze({reference:previousReference,prioritizeChangedCovers:true,excludeUnverifiedGalleries:true,storage:Object.freeze({market:'georgia',
     assertPrivateBucket:async()=>{await unchanged();await assertAuthority();return verifyPrivateBucket();},
     read:readPrevious(RETAINED_GALLERY_READ_FILES),
     readGalleryRepair:readPrevious(RETAINED_GALLERY_REPAIR_READ_FILES)})});
@@ -660,6 +660,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
     &&result.manifest.minimumYear===2015
     &&natural(result.rows)&&result.rows<=result.sourceRows&&sha(reference.receiptSha256)&&sha(reference.manifestSha256),'prepared_result');
    await unchanged();await assertAuthority();checkFreshSource?.();report.preparedGenerations++;
+   report.galleryExcludedRows=result.manifest.reconciliation?.exclusions?.awaiting_verified_gallery??0;
    report.presentationPrepared=result.presentationPrepared;report.presentationStatus=emptyPresentation?'not_applicable_empty_source':'prepared';return result;
   };
   const result=await runCycle({market:'georgia',storage,owner,plan,createManager:guardedManager,prepareGeneration,servingRuntimeShas,

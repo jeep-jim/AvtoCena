@@ -1,9 +1,10 @@
+import {excludeGeorgiaGalleryFailures} from './georgia-generation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {parserGenerationRoot} from './parser-market-private-storage.mjs';
 import {historicalGeorgiaFxRequest} from './georgia-presentation-fx.mjs';
-import {GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
+import {verifiedGeorgiaGalleryRecords,GEORGIA_GALLERY_CONCURRENCY,captureGeorgiaPresentationSources,checkedGeorgiaGalleryTarget,georgiaSavedGalleryAccessRefusal,georgiaGalleryCaptureFailure}
   from './georgia-presentation-capture.mjs';
 import {verifyGeorgiaPreparedPresentationInput,buildGeorgiaPreparedPresentationGeneration,buildGeorgiaPreparedPriceComparisonGeneration}
   from './georgia-presentation-generation.mjs';
@@ -86,7 +87,7 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
         directory:path.join(directory,'cover-priority'),assertAuthority:check}):snapshot.items;
     let captured,refusal=null;
     if(openRegGalleries)pool=await openRegGalleries(offers.filter(row=>row.sourceId==='autopapa_georgia_open').map(checkedGeorgiaGalleryTarget));
-    try{captured=await capture({offers,currentFxBatch:fxBatch,directory:captureDirectory,storage,
+    try{captured=await capture({offers,excludeUnverifiedGalleries:previousGeneration?.excludeUnverifiedGalleries===true,currentFxBatch:fxBatch,directory:captureDirectory,storage,
       assertAuthority:check,request:scopedRequest,now,onProgress});}
     catch(error){
       // Report the journal outcome before retention can replace the error with
@@ -113,21 +114,41 @@ export async function completeGeorgiaPreparedPresentation({prepared,pricingConte
     await check();await verifyUnchanged();
     const retained=refusal?await retainAcceptedGeorgiaGalleries({previous:previousGeneration,refusal,owner,snapshot,
       directory:path.join(directory,'retained-galleries'),assertAuthority:check}):null;
-    const generation=refusal?await buildComparison({...input,outputDirectory,historicalFx:captured.historicalFx,
-      galleryAccessRefusal:refusal,...(retained?{retainedGalleries:retained}:{}),onProgress}):await build({...input,outputDirectory,
-      galleryRecords:checkedGeorgiaRefreshGalleryRecords({previous:previousGeneration,owner,snapshot,
+    const filter=previousGeneration?.excludeUnverifiedGalleries===true;
+    const selected={...input};
+    if(filter){
+      const missing=new Set(ids);
+      if(refusal){
+        for(const record of retained?.records??[])need(missing.delete(record.offerId),'gallery_identity');
+      }else{
+        for await(const record of verifiedGeorgiaGalleryRecords(captured.gallerySourceFile)){
+          if(record.gallery)need(missing.delete(record.offerId),'gallery_identity');
+        }
+      }
+      if(missing.size){
+        selected.preparedGeneration=await excludeGeorgiaGalleryFailures(prepared.generation,missing,
+          path.join(directory,'gallery-admission'),check);
+        await verifyUnchanged();
+        await onProgress({phase:'georgia_gallery_admission',sourceRows:original.sourceRows,
+          admittedRows:selected.preparedGeneration.manifest.rows,excludedRows:original.rows-selected.preparedGeneration.manifest.rows});
+      }
+    }
+    const admitted=selected.preparedGeneration.manifest;
+    const generation=refusal?await buildComparison({...selected,outputDirectory,historicalFx:captured.historicalFx,
+      galleryAccessRefusal:refusal,...(retained?{retainedGalleries:retained}:{}),onProgress}):await build({...selected,outputDirectory,
+      galleryRecords:filter?verifiedGeorgiaGalleryRecords(captured.gallerySourceFile):checkedGeorgiaRefreshGalleryRecords({previous:previousGeneration,owner,snapshot,
         directory:path.join(directory,'previous-gallery-check'),assertAuthority:check,gallerySourceFile:captured.gallerySourceFile}),
       gallerySourceFile:captured.gallerySourceFile,
       historicalFx:captured.historicalFx,onProgress});
     const manifest=generation?.manifest,enrichment=manifest?.presentationEnrichment;
     need(manifest?.generationId===generationId&&manifest.prepared===true&&manifest.published===false&&manifest.activationAuthorized===false
       &&['sourceRows','rows','sourceObservedAt','pricingAsOf','pricingRuntimeSha','contextReceiptSha256','pricingReceiptSha256',
-        'sourceSnapshotSha256','filterSemanticsSha256'].every(key=>manifest[key]===original[key])
+        'sourceSnapshotSha256','filterSemanticsSha256'].every(key=>manifest[key]===admitted[key])
       &&same(manifest.source,original.source)&&same(manifest.cityKeys,original.cityKeys)
-      &&same(manifest.reconciliation,original.reconciliation)
-      &&manifest.queryIndex?.frozenPricesSha256===original.queryIndex.frozenPricesSha256,'generation_result');
+      &&same(manifest.reconciliation,admitted.reconciliation)
+      &&manifest.queryIndex?.frozenPricesSha256===admitted.queryIndex.frozenPricesSha256,'generation_result');
     need(enrichment?.version===1&&enrichment.kind==='georgia-prepared-presentation-completion-v1'
-      &&same(enrichment.preparedInput,{generationId,manifestSha256:prepared.generation.manifestSha256,
+      &&same(enrichment.preparedInput,{generationId,manifestSha256:selected.preparedGeneration.manifestSha256,
         contextReceiptSha256:prepared.context.receiptSha256})
       &&enrichment.parent===undefined&&enrichment.monetaryFieldsPreserved===true&&enrichment.cityLedgersPreserved===true
       &&enrichment.sourceAndPricingDatesPreserved===true,'completion_proof');
