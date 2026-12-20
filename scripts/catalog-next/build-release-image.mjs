@@ -56,6 +56,14 @@ const systemPath = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 const protectedPaths = ['packages/engine', 'apps/web/lib/encyclopedia', 'apps/web/app/(crm)',
   'apps/web/components/site', 'data', 'apps/web/lib/business-settings.ts'];
 
+export function japanNationalProtectedPathExceptions(plan, {lifecycleReview = false, reviewedPanel = []} = {}) {
+  const reviewedSourceEvidence = lifecycleReview
+    ? japanLifecycleFor(plan.runtimeSha).JAPAN_NATIONAL_REVIEWED_FILES
+      .filter(row => row.path.startsWith('apps/web/lib/encyclopedia/')).map(row => row.path)
+    : [];
+  return [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS, ...reviewedSourceEvidence, ...reviewedPanel];
+}
+
 // No inherited storage credentials, Docker context, proxy/build arguments or
 // user-selected daemon are passed to a child. Build output contains public
 // committed sources only; all other commands return bounded stdout separately
@@ -174,7 +182,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // This exact release changes only the workflow label and the Green URL.
   // Check the whole file against its direct parent before allowing this one path.
   const reviewedPanel = [];
-  if (lifecycleReview && plan.runtimeSha === '7a1f1d79f08a40b98fb4332130d19e6789c6fc0c') {
+  if (lifecycleReview && plan.runtimeSha === 'd6a64a4166812becb5c979a062b5aa39feb78329') {
     const file = 'apps/web/components/site/CollectionControls.tsx';
     const before = await git(['show', plan.retainedRuntime + ':' + file]);
     const after = await git(['show', plan.runtimeSha + ':' + file]);
@@ -183,10 +191,11 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     need(Buffer.from(expected).equals(after) && !before.equals(after), 'collection_link_projection');
     reviewedPanel.push(file);
   }
-  const exceptions = nationalReview ? [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel] : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
+  const exceptions = nationalReview ? japanNationalProtectedPathExceptions(plan,{lifecycleReview,reviewedPanel}) : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
+  const receiptExceptions = nationalReview ? [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel] : exceptions;
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
     ...exceptions.map(name => ':(exclude,literal)' + name)]);
   return {runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree,
@@ -207,7 +216,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(nationalReview ? {protectedPathExceptions: [...exceptions]}
+    ...(nationalReview ? {protectedPathExceptions: [...receiptExceptions]}
       : chassisReview ? {protectedPathExceptions: [...CATALOG_IDENTITY_PROJECTED_PRICING_PATHS]}
       : georgiaLocalReviewedSource ? {protectedPathExceptions: [...georgiaLocalProtectedExceptions(plan)]}
       : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}

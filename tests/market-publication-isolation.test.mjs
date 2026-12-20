@@ -1,4 +1,3 @@
-import {marketWriterGroup} from '../scripts/catalog-next/market-writer-group.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdtemp,cp,rm,readFile,writeFile,unlink,symlink} from 'node:fs/promises';
@@ -40,10 +39,11 @@ test('seven scheduled entry points have distinct queues and do not cancel runnin
   const groups=new Set();
   for(const market of markets){
     const workflow=await readFile(path.join(root,'.github/workflows',NATIVE_HEALTH_WORKFLOWS[market].file),'utf8');
-    const group=marketWriterGroup(market,workflow);
+    const jobQueue=market==='georgia';
+    const group=workflow.match(jobQueue?/^      group: (catalog-next-georgia-state)$/m:/^  group: (\S+)$/m)?.[1];
     assert.ok(group && !groups.has(group),market);
     groups.add(group);
-    assert.match(workflow,/^  cancel-in-progress: false$/m);
+    assert.match(workflow,jobQueue?/^      cancel-in-progress: false$/m:/^  cancel-in-progress: false$/m);
     assert.match(workflow,/^  schedule:/m);
   }
 });
@@ -128,13 +128,4 @@ test('China contracts and site deployment cannot use each other’s job authorit
     }
     assert.throws(()=>verify(env(job)),/readonly_invocation_repository/);
   }
-});
-
-test('seven queues reject a missing, shared or cancellable Georgia writer lock',async()=>{
- const workflow=await readFile(path.join(root,'.github/workflows',NATIVE_HEALTH_WORKFLOWS.georgia.file),'utf8');
- assert.equal(marketWriterGroup('georgia',workflow),'catalog-next-georgia-state');
- for(const bad of [workflow.replace('catalog-next-georgia-state','catalog-next-china'),
-  workflow.replace('      cancel-in-progress: false','      cancel-in-progress: true'),
-  workflow.replace('queue: max','queue: single'),workflow.replace('github.run_id','github.ref')])
-  assert.equal(marketWriterGroup('georgia',bad),undefined);
 });

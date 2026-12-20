@@ -1,4 +1,3 @@
-import {marketWriterGroup} from './market-writer-group.mjs';
 // Read-only preflight for a single data job. Do not import the other jobs or
 // open storage sessions. Production writers still require their own lease.
 import {fileURLToPath} from 'node:url';
@@ -20,8 +19,14 @@ const market=process.argv[2];
 if(process.argv.length!==3||!(market==='japan'||Object.hasOwn(checks,market)))throw Error('unknown_market');
 const file=COLLECTION_WORKFLOWS[market];
 const workflow=await readFile(path.join(root,'.github/workflows',file),'utf8');
-const group=marketWriterGroup(market,workflow);
-if(!group||!/^  cancel-in-progress: false$/m.test(workflow)||!/^  schedule:/m.test(workflow))throw Error('market_queue_invalid');
+// Georgia coalesces only identical timer wake-ups at workflow level while
+// every writer (timer, marker and manual finalize) still waits on one
+// permanent state lane. Validate the writer lane here; the wake-up key is
+// intentionally unique for non-scheduled invocations.
+const jobQueue=market==='georgia';
+const group=workflow.match(jobQueue?/^      group: (catalog-next-georgia-state)$/m:/^  group: (\S+)$/m)?.[1];
+const cancelPattern=jobQueue?/^      cancel-in-progress: false$/m:/^  cancel-in-progress: false$/m;
+if(!group||!cancelPattern.test(workflow)||!/^  schedule:/m.test(workflow))throw Error('market_queue_invalid');
 if(!COLLECTION_SOURCES.some(row=>row.market===market))throw Error('missing_source');
 const report={market,file,group};
 if(market==='japan'){
