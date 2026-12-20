@@ -1,0 +1,42 @@
+name: Check public count response pairs
+on:
+  push:
+    branches: ['verify/count-pairs-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          path: candidate
+          persist-credentials: false
+      - run: ln -s "$GITHUB_WORKSPACE/node_modules" candidate/node_modules
+      - name: Prepare real mobile and desktop browser acceptance
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
+          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/photo-browser/node_modules/playwright/index.mjs\n');
+          JS
+      - run: |
+          for i in 1 2 3; do
+            PHOTO_RUNTIME_ROOT="$GITHUB_WORKSPACE/candidate" JAPAN_LIVE_PRESSURE_REPORT="$RUNNER_TEMP/report-$i.json" node scripts/catalog-next/japan-shared-links-live-runtime-fixture.mjs
+          done
+      - run: |
+          git grep -l 'japan-shared-links-live.mjs' -- scripts tests
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-shared-count-pair.test.mjs $(git grep -l 'japan-shared-links-live.mjs' -- 'tests/catalog-next-*.test.mjs' | grep -v 'shared-count-pair')
