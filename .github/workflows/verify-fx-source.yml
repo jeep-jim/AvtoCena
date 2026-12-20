@@ -1,0 +1,27 @@
+name: Verify FX source without host access
+on:
+  push:
+    branches: ['verify/fx-source-*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --import tsx scripts/catalog-next/code-entry.mjs --checkout
+      - run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const file='scripts/catalog-next/build-release-image.mjs'
+          fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace("else reject(Error('china_image_command_failed'));","else { console.error({command, op:args[0], flags:args.filter(x=>x.startsWith('--')).slice(0,8), paths:args.filter(x=>x.startsWith('apps/')||x.startsWith('tests/')).slice(-8),bytes,maximum,code,failed});reject(Error('china_image_command_failed')); }"))
+          NODE
+          node --import tsx scripts/catalog-next/code-entry.mjs --verify
