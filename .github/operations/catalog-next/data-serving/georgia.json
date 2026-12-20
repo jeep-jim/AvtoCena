@@ -5,7 +5,7 @@
   "retainedRuntime": "9c045ef7a64c26c87da07f2534c66087c259b57d",
   "runtimeSha": "0aab903959bdc0d7847ac6baebf770277caaad31",
   "runtimeTree": "bea580499da93a4312e68c69ae57ba5148bb1a14",
-  "runtimeDiffSha256": "c337541715102b2915e486730bc5a852640e86b21ecd17e09cb851e238b68d48",
+  "runtimeDiffSha256": "805ec210a20b9a218b1c5c133ba11bc0f3b1b63e813ce8e447c9e6b734ef2baa",
   "runtimeFiles": [
     "apps/web/app/(public)/api/catalog/search/route.ts",
     "apps/web/app/(public)/cars/offer/[id]/page.tsx",
