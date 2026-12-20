@@ -78,15 +78,17 @@ function generationInput(){
     offers,dispositions,calculations,cityPrices};
   return {source,context,normalizedSnapshot,semanticModels,preparedBatch};
 }
-function html(url,count=2){
+function html(url,count=2,drive=null){
   const images=Array.from({length:count},(_,i)=>'https://autopapa.ge/system/car/photos/001/001/'+String(i+1).padStart(3,'0')+'/original.jpg');
+  const specs=drive?'<section class="box" aria-labelledby="h-specs"><h2 id="h-specs">Specifications</h2><div class="specs">'
+    +'<div><span class="k">Drive </span><span class="v">'+drive+'</span></div></div></section>':'';
   return '<!DOCTYPE html><html><head><link rel="canonical" href="'+url+'"></head><body><div data-gallery>'
     +'<span data-gallery-count>1 / '+count+'</span><img data-gallery-main src="'+images[0]+'"><div data-gallery-thumbs>'
     +images.map((url,i)=>'<button aria-label="'+(i+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')
-    +'</div></div><img src="'+flag+'"></body></html>';
+    +'</div></div>'+specs+'<img src="'+flag+'"></body></html>';
 }
-function rawRecord(row,{count=2,status=200,invalid=false}={}){
-  const bytes=Buffer.from(invalid?'<html><title>Changed layout</title></html>':status===200?html(row.operational.sourceUrl,count):'not available');
+function rawRecord(row,{count=2,status=200,invalid=false,drive=null}={}){
+  const bytes=Buffer.from(invalid?'<html><title>Changed layout</title></html>':status===200?html(row.operational.sourceUrl,count,drive):'not available');
   return {version:1,sourceOfferId:row.sourceOfferId,offerId:row.id,sourceUrl:row.operational.sourceUrl,observedAt:later,
     responseUrl:row.operational.sourceUrl,httpStatus:status,contentType:'text/html; charset=utf-8',body:{bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')}};
 }
@@ -100,7 +102,7 @@ async function writeJournal(f,records){
   const bytes=Buffer.from(records.map(row=>JSON.stringify(row)+'\n').join(''));
   await fs.writeFile(f.journal,bytes);return {filename:f.journal,name:'GALLERY_SOURCE.ndjson',bytes:bytes.length,sha256:hash(bytes),parts:[],durableReadbackVerified:true};
 }
-async function setup(t,{failures=true}={}){
+async function setup(t,{failures=true,drive=null}={}){
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-presentation-generation-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const input=generationInput(),parentDirectory=path.join(root,'parent');
   const built=await buildGeorgiaGeneration({...input,generationId:'gen_georgia_71_1',outputDirectory:parentDirectory});
@@ -120,7 +122,7 @@ async function setup(t,{failures=true}={}){
   const historicalFx=createGeorgiaHistoricalFx({currentFxBatch:fx,...request,responseUrl:request.requestUrl,
     httpStatus:200,contentType:'application/xml',observedAt:later,bytes:xml});
   const raw=input.preparedBatch.offers.filter(row=>row.sourceId===auto).map((row,index)=>rawRecord(row,
-    {count:index===0?18:2,status:failures&&index===2?404:200,invalid:failures&&index===3}));
+    {count:index===0?18:2,status:failures&&index===2?404:200,invalid:failures&&index===3,drive:index===0?drive:null}));
   const f={root,journal:path.join(root,'gallery.ndjson'),input,built,raw};
   const gallerySourceFile=await writeJournal(f,raw),args={parentDirectory,parentReceipt,expectedParentReference,generationId,
     outputDirectory:path.join(root,'derivative'),galleryRecords:raw.map(replay),gallerySourceFile,historicalFx};
@@ -170,6 +172,28 @@ test('derivative restores complete galleries and saved FX comparison while prese
   const dispositions=(await fs.readFile(result.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse);
   for(const row of dispositions){const stored=next.prepare('SELECT * FROM offers WHERE id=?').get(row.id);
     assert.equal(row.detailSha256,stored.full_sha256);assert.equal(row.projectionSha256,stored.projection_sha256);}
+});
+
+test('exact saved AutoPapa drive reaches details, preview and query filters without changing prices or unrelated rows',async t=>{
+  const f=await setup(t,{failures:false,drive:'four-wheel drive'}),target=f.input.preparedBatch.offers.find(row=>row.sourceId===auto);
+  const result=await buildGeorgiaPresentationGeneration(f.args);
+  assert.equal(result.presentation.changes.driveRows,1);
+  assert.deepEqual(result.presentation.gallery.records[0].drive,
+    {status:'exact',value:'awd',rawValue:'four-wheel drive',source:'autopapa_detail_spec_v1'});
+  assert.equal(result.queryIndex.frozenPricesSha256,f.built.queryIndex.frozenPricesSha256);
+  const parent=open(f.built.paths.details),details=open(result.paths.details),query=open(result.paths.query);
+  t.after(()=>{parent.close();details.close();query.close();});
+  const before=parent.prepare('SELECT full_json,projection_json FROM offers WHERE id=?').get(target.id);
+  const after=details.prepare('SELECT full_json,projection_json FROM offers WHERE id=?').get(target.id);
+  const oldFull=JSON.parse(before.full_json),full=JSON.parse(after.full_json),projection=JSON.parse(after.projection_json);
+  assert.ok(!oldFull.drive);assert.equal(full.drive,'awd');assert.equal(projection.drive,'awd');
+  assert.equal(full.totalRub,oldFull.totalRub);assert.equal(full.sellerPriceRub,oldFull.sellerPriceRub);
+  assert.deepEqual(full.operational,oldFull.operational);
+  assert.equal(query.prepare('SELECT drive_key FROM cards WHERE id=?').get(target.id).drive_key,'awd');
+  assert.equal(query.prepare('SELECT drive FROM facet_labels WHERE id=?').get(target.id).drive,'awd');
+  assert.equal(query.prepare("SELECT COUNT(*) n FROM cards WHERE drive_key='awd'").get().n,1);
+  for(const row of details.prepare('SELECT id,full_json FROM offers WHERE id<>?').all(target.id))assert.ok(!JSON.parse(row.full_json).drive);
+  assert.deepEqual(await fs.readFile(result.files['NORMALIZED.json']),await fs.readFile(path.join(f.args.parentDirectory,'NORMALIZED.json')));
 });
 
 test('a complete gallery census is independent of full-market source coverage and does not alter publication authority',async t=>{

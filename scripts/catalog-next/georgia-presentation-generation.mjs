@@ -9,6 +9,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {georgiaPreparedGenerationProof,georgiaSourceDescriptor} from './georgia-generation.mjs';
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
+import {parseAutoPapaSavedFacts,isVerifiedAutoPapaSavedFacts} from './georgia-autopapa-saved-facts.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
 import {isGeorgiaGalleryAccessChallenge,isVerifiedGeorgiaGallerySelection,isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
 import {RETAINED_GALLERY_FILE,checkedGeorgiaRetainedGalleries} from './georgia-retained-gallery.mjs';
@@ -94,7 +95,15 @@ async function* boundGalleryRecords(records,filename){
         &&same(Object.keys(record.body).sort(),['bytes','sha256'])
         &&record.body.bytes===row.body.bytes&&record.body.sha256===row.body.sha256
         &&same(record.attempts,row.attempts),'gallery_journal_binding');
-      yield {record,journalLineSha256:hash(next.value)};
+      let savedFacts=null;
+      if(row.httpStatus===200)try{
+        const bytes=Buffer.from(row.body.base64,'base64');
+        savedFacts=parseAutoPapaSavedFacts({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});
+        need(isVerifiedAutoPapaSavedFacts(savedFacts)&&savedFacts.offerId===record.offerId
+          &&savedFacts.sourceOfferId===record.sourceOfferId&&savedFacts.sourceUrl===record.sourceUrl
+          &&savedFacts.observedAt===record.observedAt&&same(savedFacts.body,record.body),'saved_facts_authority');
+      }catch(error){need(/^georgia_autopapa_saved_facts_[a-z0-9_]+$/.test(error?.message??''),'saved_facts_parser');}
+      yield {record,journalLineSha256:hash(next.value),savedFacts};
     }
     need((await raw.next()).done,'gallery_journal_extra');
   }finally{await raw.return?.();}
@@ -138,9 +147,10 @@ async function checkedRefusalRecords({proof,sourcePin,expected,generationId,cove
     unattemptedRows:expected.size-seen.size,httpUnavailableRows:unavailable});
 }
 const fieldAt=(value,parts)=>parts.reduce((current,key)=>current?.[key],value);
-function stripped(value,ratePaths,images=false){
+function stripped(value,ratePaths,images=false,drive=false){
   const result=structuredClone(value);
   if(images){delete result.images;delete result.cardImageUrl;}
+  if(drive)delete result.drive;
   for(const parts of ratePaths){const rate=fieldAt(result,parts);if(object(rate))for(const key of comparisonKeys)delete rate[key];}
   return result;
 }
@@ -161,6 +171,13 @@ function updateImages(row,gallery){
   if(Array.isArray(row.images))row.images=row.images.filter(image=>!isAutoPapaDecorativeImageUrl(typeof image==='string'?image:image?.url));
   if(isAutoPapaDecorativeImageUrl(row.cardImageUrl))row.cardImageUrl=row.images?.[0]?.url||'';
 }
+function applyExactDrive(row,fact){
+  if(!fact)return false;
+  const current=typeof row.drive==='string'?row.drive.trim().toLowerCase():'';
+  need(!current||current===fact.value,'drive_conflict');
+  if(current===fact.value)return false;
+  row.drive=fact.value;return true;
+}
 function parentSourceUrl(row){
   const url=row?.operational?.sourceUrl;
   need(typeof url==='string'&&url.length>0,'parent_source_url');return url;
@@ -170,14 +187,21 @@ function keysFromQuery(db,row){
     transmission:row.transmission_key,drive:row.drive_key,auctionGrade:row.grade_key,
     filterPowerHp:row.filter_power_hp,modelTerms:db.prepare('SELECT term FROM model_terms WHERE id=? ORDER BY rowid').all(row.id).map(value=>value.term)};
 }
-function unchangedQueryTables(parent,next){
-  for(const sql of ['SELECT * FROM cards ORDER BY id','SELECT * FROM facet_labels ORDER BY id',
-    'SELECT * FROM model_terms ORDER BY term,id','SELECT * FROM city_prices ORDER BY city,id']){
+function unchangedQueryTables(parent,next,driveFacts){
+  const compare=(sql,allowDrive=false)=>{
     const before=parent.prepare(sql).iterate(),after=next.prepare(sql).iterate();
     try{for(;;){const a=before.next(),b=after.next();need(a.done===b.done,'query_table_cardinality');
-      if(a.done)break;need(same(a.value,b.value),'query_semantics_changed');}}
-    finally{before.return?.();after.return?.();}
-  }
+      if(a.done)break;
+      if(!allowDrive||!driveFacts.has(a.value.id)){need(same(a.value,b.value),'query_semantics_changed');continue;}
+      const fact=driveFacts.get(a.value.id),left={...a.value},right={...b.value},key=Object.hasOwn(left,'drive_key')?'drive_key':'drive';
+      need((left[key]===''||left[key]===fact.value)&&right[key]===fact.value,'query_drive_binding');
+      delete left[key];delete right[key];need(same(left,right),'query_semantics_changed');
+    }}finally{before.return?.();after.return?.();}
+  };
+  compare('SELECT * FROM cards ORDER BY id',true);
+  compare('SELECT * FROM facet_labels ORDER BY id',true);
+  compare('SELECT * FROM model_terms ORDER BY term,id');
+  compare('SELECT * FROM city_prices ORDER BY city,id');
 }
 
 /** Build a new local presentation-only generation from an authenticated parent.
@@ -379,7 +403,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       need(hash(saved.full_json)===saved.full_sha256,'parent_detail_checksum');const row=JSON.parse(saved.full_json);
       if(row.sourceId===AUTO)expected.set(row.id,{sourceOfferId:row.sourceOfferId,sourceUrl:parentSourceUrl(row)});
     }
-    const attempts=new Map(),summaries=[],coverage={eligibleRows:expected.size,attemptedRows:0,completeRows:0,retainedRows:0,
+    const attempts=new Map(),driveFacts=new Map(),summaries=[],coverage={eligibleRows:expected.size,attemptedRows:0,completeRows:0,retainedRows:0,
       httpUnavailableRows:0,parseFailureRows:0,images:0,galleryComplete:false};
     if(partialGallery){
       const target=expected.get(partialGallery.offerId);
@@ -391,7 +415,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       Object.assign(coverage,{status:'not_requested',retainedRows:expected.size,unattemptedRows:expected.size});
       if(galleryAccessRefusal)await checkedRefusalRecords({proof:galleryAccessRefusal,sourcePin,expected,generationId,coverage,summaries,check});
     }else{
-    for await(const {record,journalLineSha256} of boundGalleryRecords(galleryRecords,sourcePin.filename)){
+    for await(const {record,journalLineSha256,savedFacts} of boundGalleryRecords(galleryRecords,sourcePin.filename)){
       const original=expected.get(record?.offerId);
       need(original&&record.sourceOfferId===original.sourceOfferId&&record.sourceUrl===original.sourceUrl&&!attempts.has(record.offerId)
         &&iso(record.observedAt)&&Number.isInteger(record.httpStatus)&&record.httpStatus>=0&&record.httpStatus<=599
@@ -412,9 +436,12 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
         need(typeof record.errorCode==='string'&&/^[a-z][a-z0-9_]{0,119}$/.test(record.errorCode),'gallery_failure');
         coverage.retainedRows++;if(record.httpStatus===200)coverage.parseFailureRows++;else coverage.httpUnavailableRows++;
       }
+      const drive=savedFacts?.drive??null;
+      if(drive)driveFacts.set(record.offerId,drive);
       const summary={offerId:record.offerId,sourceOfferId:record.sourceOfferId,sourceUrl:record.sourceUrl,observedAt:record.observedAt,
         httpStatus:record.httpStatus,body:structuredClone(record.body),errorCode:record.errorCode,
-        attemptCount:1+(record.attempts?.length??0),journalLineSha256,galleryComplete:Boolean(gallery),gallerySha256:gallery?.gallerySha256??null,imageCount:gallery?.images.length??null};
+        attemptCount:1+(record.attempts?.length??0),journalLineSha256,galleryComplete:Boolean(gallery),gallerySha256:gallery?.gallerySha256??null,
+        imageCount:gallery?.images.length??null,drive};
       summaries.push(summary);attempts.set(record.offerId,gallery||null);coverage.attemptedRows++;
       if(coverage.attemptedRows%250===0){await check();await onProgress({phase:'georgia_presentation_gallery_verified',...coverage});}
     }
@@ -445,7 +472,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     const setOffer=db.prepare('UPDATE offers SET full_json=?,full_sha256=?,projection_json=?,projection_sha256=? WHERE id=?');
     const getCalculation=parentDb.prepare('SELECT json,sha256 FROM calculations WHERE id=?'),setCalculation=db.prepare('UPDATE calculations SET json=?,sha256=? WHERE id=?');
     const getCities=parentDb.prepare('SELECT prices_gzip,sha256 FROM city_ledgers WHERE id=?');
-    const hashes=new Map();let changedRateObjects=0,changedGalleryRows=0,retainedApplied=0,rows=0;
+    const hashes=new Map();let changedRateObjects=0,changedGalleryRows=0,changedDriveRows=0,retainedApplied=0,rows=0;
     for(const saved of parentDb.prepare('SELECT * FROM offers ORDER BY id').iterate()){
       need(hash(saved.full_json)===saved.full_sha256&&hash(saved.projection_json)===saved.projection_sha256,'parent_offer_checksum');
       const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),oldFull=structuredClone(full),oldProjection=structuredClone(projection);
@@ -456,10 +483,14 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
           &&gallery.sourceUrl===parentSourceUrl(full),'retained_offer_binding');retainedApplied++;}
         updateImages(full,gallery);updateImages(projection,gallery);
         if(!same(full.images,oldFull.images)||full.cardImageUrl!==oldFull.cardImageUrl)changedGalleryRows++;}
+      const drive=driveFacts.get(saved.id),driveAllowed=Boolean(drive);
+      const fullDriveChanged=applyExactDrive(full,drive),projectionDriveChanged=applyExactDrive(projection,drive);
+      if(driveAllowed)need(full.drive===projection.drive,'drive_projection_binding');
+      if(fullDriveChanged||projectionDriveChanged)changedDriveRows++;
       changedRateObjects+=enrichRates(full,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
       changedRateObjects+=enrichRates(projection,offerRatePaths,fx.receipt.rates,verifiedFx.previousRates);
-      need(same(stripped(full,offerRatePaths,imagesAllowed),stripped(oldFull,offerRatePaths,imagesAllowed))
-        &&same(stripped(projection,offerRatePaths,imagesAllowed),stripped(oldProjection,offerRatePaths,imagesAllowed)),'offer_mutation');
+      need(same(stripped(full,offerRatePaths,imagesAllowed,driveAllowed),stripped(oldFull,offerRatePaths,imagesAllowed,driveAllowed))
+        &&same(stripped(projection,offerRatePaths,imagesAllowed,driveAllowed),stripped(oldProjection,offerRatePaths,imagesAllowed,driveAllowed)),'offer_mutation');
       const fullJson=JSON.stringify(full),projectionJson=JSON.stringify(projection),fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       hashes.set(saved.id,{previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha});
@@ -497,7 +528,9 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
         const cityPrices={};
         for(const key of parent.cityKeys){const price=oldCityStatement.get(key,saved.id);
           need(price,'query_city');cityPrices[key]={totalRub:price.filter_rub,ledgerSha256:price.ledger_sha256};}
-        yield {projection:JSON.parse(offer.projection_json),keys:keysFromQuery(parentQuery,saved),canonicalOrdinal:ordinal++,
+        const keys=keysFromQuery(parentQuery,saved),drive=driveFacts.get(saved.id);
+        if(drive)keys.drive=drive.value;
+        yield {projection:JSON.parse(offer.projection_json),keys,canonicalOrdinal:ordinal++,
           detailLocator:{...oldLocator,sha256:offer.full_sha256},frozenPrice:{totalRub:saved.filter_rub,ledgerSha256:oldPayload.price_ledger_sha256},cityPrices};
       }
     };
@@ -505,7 +538,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       expectedRows:parent.rows,cityKeys:parent.cityKeys,assertAuthority:check});
     need(queryIndex.frozenPricesSha256===parent.queryIndex.frozenPricesSha256,'frozen_prices_changed');
     const nextQuery=new DatabaseSync(paths.query,{readOnly:true,allowExtension:false});
-    try{unchangedQueryTables(parentQuery,nextQuery);}finally{nextQuery.close();}
+    try{unchangedQueryTables(parentQuery,nextQuery,driveFacts);}finally{nextQuery.close();}
     // No UPDATE has targeted these rows. Compare the actual stored compressed
     // bytes as well, so no normalization of delivery patches can slip through.
     const actualCities=db.prepare('SELECT prices_gzip,sha256 FROM city_ledgers WHERE id=?');
@@ -528,7 +561,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
       invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
         frozenPricesSha256:queryIndex.frozenPricesSha256,sourceRows:parent.sourceRows,admittedRows:parent.rows,
         sourceFilesPreserved:true,cityLedgersPreserved:true,monetaryFieldsPreserved:true,canonicalOrderPreserved:true},
-      changes:{galleryRows:changedGalleryRows,currencyRateObjects:changedRateObjects},published:false};
+      changes:{galleryRows:changedGalleryRows,driveRows:changedDriveRows,currencyRateObjects:changedRateObjects},published:false};
     files.presentation=await writeJson(paths.presentation,presentation);if(galleryFile)files.gallerySource=galleryFile;
     if(retainedFile)files.retainedGallerySource=retainedFile;
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
@@ -545,7 +578,7 @@ async function buildPresentationFromVerifiedInput({input,generationId,outputDire
     await fs.chmod(paths.pricingContext,0o400);await check();
     const descriptor=await writeJson(paths.manifest,manifest);manifestWritten=true;await fs.chmod(paths.manifest,0o400);
     await onProgress({phase:'georgia_presentation_generation_prepared',generationId,rows:parent.rows,
-      manifestSha256:descriptor.sha256,gallery:coverage,currencyRateObjects:changedRateObjects});
+      manifestSha256:descriptor.sha256,gallery:coverage,driveRows:changedDriveRows,currencyRateObjects:changedRateObjects});
     return {manifest,manifestSha256:descriptor.sha256,manifestPath:paths.manifest,paths,
       files:Object.fromEntries(Object.values(paths).map(filename=>[path.basename(filename),filename])),
       fileDescriptors:files,queryIndex,reconciliation:nextReconciliation,presentation};
