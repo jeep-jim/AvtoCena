@@ -526,6 +526,11 @@ test('schedule is always the normal operation and is bound to exact GitHub conte
     GITHUB_RUN_ID: '123', GITHUB_SHA: SHA, GITHUB_EVENT_NAME: 'schedule'};
   const git = args => args[0] === 'rev-parse' ? SHA : '';
   const scheduled = await verifyJapanDetailRefreshInvocation({environment: env, git, event: {schedule: I.schedule, operation: I.proofOperation}});
+  const recovery = {...env,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_ACTOR:'github-actions[bot]'};
+  const event = {inputs:{controller_sha:SHA}};
+  assert.equal((await verifyJapanDetailRefreshInvocation({environment:recovery,git,event})).operation,I.operation);
+  await assert.rejects(verifyJapanDetailRefreshInvocation({environment:{...recovery,GITHUB_ACTOR:'other'},git,event}));
+  await assert.rejects(verifyJapanDetailRefreshInvocation({environment:recovery,git,event:{inputs:{controller_sha:'bad'}}}));
   assert.equal(scheduled.event, 'schedule'); assert.equal(scheduled.operation, I.operation);
   await assert.rejects(verifyJapanDetailRefreshInvocation({environment: env, git, event: {schedule: '0 * * * *'}}), /schedule/);
   await assert.rejects(verifyJapanDetailRefreshInvocation({environment: {...env, GITHUB_RUN_ATTEMPT: '2'}, git, event: {schedule: I.schedule}}), /attempt/);
@@ -562,7 +567,7 @@ test('workflow separates offline checks and credentials, fixed marker, hourly re
   const source = await fs.readFile(new URL('../.github/workflows/japan-cached-detail-refresh.yml', import.meta.url), 'utf8');
   assert(source.includes("cron: '" + I.schedule + "'")); assert(source.includes(I.markerPath));
   assert(source.indexOf('--verify') < source.indexOf('REGCLOUD_S3_ACCESS_KEY_ID:'));
-  assert(!source.includes('workflow_dispatch:')); assert(!/X-Real-IP|X-Forwarded-For|npm run build|docker build|dispatch.*release/.test(source));
+  assert(source.includes('controller_sha:')); assert(!/X-Real-IP|X-Forwarded-For|npm run build|docker build|dispatch.*release/.test(source));
 });
 
 test('bucket ACL retries allow 8, 16 and 32 seconds with no extra requests or writes on outage', async t => {
