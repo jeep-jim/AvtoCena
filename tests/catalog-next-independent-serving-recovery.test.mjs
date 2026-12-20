@@ -7,7 +7,7 @@ import {readGreenCyclePlans} from '../scripts/catalog-next/green-cycle-entry.mjs
 import {readKoreaPlans} from '../scripts/catalog-next/korea-prepare.mjs';
 import {readUaePlans} from '../scripts/catalog-next/uae-prepare.mjs';
 import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
-import {japanNationalProtectedPathExceptions} from '../scripts/catalog-next/build-release-image.mjs';
+import {japanNationalProtectedPathExceptions,requiresCollectionLinkReview} from '../scripts/catalog-next/build-release-image.mjs';
 import {europeLocalPricingExceptions} from '../scripts/catalog-next/europe-code-family.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -48,6 +48,10 @@ test('only the verified interface and source-evidence tree is eligible with its 
  assert.equal(plan.runtimeDiffSha256,'19cb0bd185dd71d7c78c5dbab918d37f9c7454569166f03ca7b4d61a53e18df4');
  assert.equal(plan.pricingToServingDiffSha256,'082bb82adae52a051913f8c69f59ff4283c5e65ac7ff225bf28d209a21ab97ec');
  assert.equal(plan.runtimeFiles.length,90);
+ assert.ok(plan.runtimeFiles.includes('apps/web/components/site/CollectionControls.tsx'));
+ assert.equal(requiresCollectionLinkReview(plan),true);
+ for (const runtimeSha of [previous,'0'.repeat(40)])
+  assert.equal(requiresCollectionLinkReview({...plan,runtimeSha}),false);
  for(const path of ['apps/web/components/catalog/PriceTrend.tsx','tests/georgia-price-trend-render.test.ts'])
   assert.ok(plan.runtimeFiles.includes(path));
  assert.deepEqual(plan.runtimeFiles.filter(p=>p.startsWith('apps/web/lib/encyclopedia/')),
