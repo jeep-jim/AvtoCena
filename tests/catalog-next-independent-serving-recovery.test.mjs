@@ -12,7 +12,7 @@ import {europeLocalPricingExceptions} from '../scripts/catalog-next/europe-code-
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
-const candidate='d6a64a4166812becb5c979a062b5aa39feb78329';
+const candidate='0aab903959bdc0d7847ac6baebf770277caaad31';
 const readers={georgia:readGeorgiaCyclePlans,green:readGreenCyclePlans,korea:readKoreaPlans,
  uae:readUaePlans,europe:readEuropePlans};
 
@@ -44,8 +44,8 @@ test('only the verified interface and source-evidence tree is eligible with its 
  const witness=scope.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
  assert.equal(scope.japanNationalReleaseBindingReady(),true);
  assert.equal(scope.japanNationalKnowledgeWitnessPassed(witness,plan),true);
- assert.equal(plan.runtimeTree,'20ff11afec90cda7739f4f3797459afece71c0a8');
- assert.equal(plan.runtimeFiles.length,87);
+ assert.equal(plan.runtimeTree,'bea580499da93a4312e68c69ae57ba5148bb1a14');
+ assert.equal(plan.runtimeFiles.length,88);
  assert.deepEqual(plan.runtimeFiles.filter(p=>p.startsWith('apps/web/lib/encyclopedia/')),
   ['apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts']);
  assert.ok(plan.runtimeFiles.includes('tests/encyclopedia-power-volume-consistency.test.ts'));

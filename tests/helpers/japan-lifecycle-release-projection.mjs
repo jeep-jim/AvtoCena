@@ -145,7 +145,7 @@ const recoveryWorkflow = [
     "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
   ],
   [
-    "          if [[ \"$PAGINATION_SHA\" == 'd6a64a4166812becb5c979a062b5aa39feb78329' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
+    "          if [[ \"$PAGINATION_SHA\" == '0aab903959bdc0d7847ac6baebf770277caaad31' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
     "          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n"
   ]
 ];
