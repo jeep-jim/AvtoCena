@@ -124,15 +124,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Checkout distinct pricing and serving revisions
         run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
-      - name: Prepare Chromium for real mobile and desktop acceptance
-        run: |
-          npm install --prefix "$RUNNER_TEMP/daily-browser" --no-package-lock --ignore-scripts playwright@1.55.0
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
-          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/daily-browser/node_modules/playwright/index.mjs\n');
-          JS
       - name: Refresh accepted China and replace only its data generation
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
