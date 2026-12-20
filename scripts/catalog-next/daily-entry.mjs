@@ -224,7 +224,8 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     const report = await use.runCycle({preparationOnly, publicationWaitMs: preparationOnly ? 0 : 3600000, handoff,runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
-      trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', onlyIfDue: invocation.onlyIfDue === true, storage,
+      trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', onlyIfDue: invocation.onlyIfDue === true
+        || (invocation.event === 'workflow_dispatch' && environment.GITHUB_ACTOR === 'github-actions[bot]'), storage,
       stageRelease: release.stageRelease, recoverRelease: release.recoverRelease, retirePreviousHost: release.retireHost,
       retireTerminalAppImage: release.retireTerminalAppImage, onProgress: progress,
       resumeCleanup: ({readState, assertAuthority}) => {

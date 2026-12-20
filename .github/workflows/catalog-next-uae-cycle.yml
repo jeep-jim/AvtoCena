@@ -50,7 +50,7 @@ jobs:
       - name: Verify exact invocation and UAE publication contracts before credentials
         run: |
           node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --verify
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-*.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-{collection-guard,cycle-recovery,generation,immutable-write,intake,reg-storage,source-adapter,source-archive,source-prefetch,source-resume,source-reuse,state-retention,checkout-fetch,logistics-reprice,pricing-audit,published-logistics}.test.mjs
           python3 -I -B tests/catalog-next-uae-data-host.test.py
       - name: Check out the exact reviewed UAE runtime and unchanged formulas
         run: node --import tsx scripts/catalog-next/uae-cycle-entry.mjs --checkout

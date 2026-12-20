@@ -1,0 +1,37 @@
+name: Check and recover a failed market cycle
+on:
+  workflow_run:
+    workflows:
+      - China independent daily - accepted source and retained image
+      - Refresh independent Korea catalog
+      - Refresh independent UAE catalog
+      - Refresh independent EUROPE catalog
+      - Refresh independent Green catalog
+      - Refresh independent Georgia catalog
+      - Refresh existing Japan detail cache with daily sweeps and bounded resumes
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: market-recovery-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: >-
+      github.repository_id == '1289722938' && github.run_attempt == '1' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/catalog-next/market-recovery.mjs
+          sparse-checkout-cone-mode: false
+      - run: node scripts/catalog-next/market-recovery.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

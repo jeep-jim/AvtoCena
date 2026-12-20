@@ -41,19 +41,7 @@ jobs:
       - name: Verify unchanged baselines and independent China contracts
         run: |
           node scripts/verify-frozen-speed-baselines.mjs
-          # The unchanged Acty reader test reconstructs this exact historical tree.
-          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 864f1795c127a3d6b95d7b9b673228b3093f4338
-          git --no-optional-locks cat-file -e 864f1795c127a3d6b95d7b9b673228b3093f4338^{tree}
-          # Completed queue/cancellation fixtures retain their exact historical reader.
-          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git 78c3604cd90bf4120a1e3abc3fc99a67448c396e
-          git --no-optional-locks cat-file -e 78c3604cd90bf4120a1e3abc3fc99a67448c396e^{tree}
-          # Completed cleanup tests replay only these immutable reviewed dependencies.
-          GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.extraheader= fetch --no-tags --no-recurse-submodules --depth=1 --no-write-fetch-head https://github.com/jeep-jim/AvtoCena.git fe536c785b4e373cacc6785cb2dcdf8ca16052d3
-          git --no-optional-locks cat-file -e fe536c785b4e373cacc6785cb2dcdf8ca16052d3^{tree}
-          # A data-only Che168 refresh uses the retained application. Check all
-          # shared and China contracts, including cross-release continuity.
-          # Other markets' own suites run in their pipelines and in both full
-          # pre-publication suites before any new app can be activated.
+          # Retained application. Historical UI fixtures stay in release CI.
           set -euo pipefail
           bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
   prepare:
@@ -124,15 +112,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Checkout distinct pricing and serving revisions
         run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
-      - name: Prepare Chromium for real mobile and desktop acceptance
-        run: |
-          npm install --prefix "$RUNNER_TEMP/daily-browser" --no-package-lock --ignore-scripts playwright@1.55.0
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import {execFileSync} from 'node:child_process';
-          const chrome=execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim();
-          fs.appendFileSync(process.env.GITHUB_ENV,'CHROME_BIN='+fs.realpathSync(chrome)+'\nPLAYWRIGHT_MODULE='+process.env.RUNNER_TEMP+'/daily-browser/node_modules/playwright/index.mjs\n');
-          JS
       - name: Refresh accepted China and replace only its data generation
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}

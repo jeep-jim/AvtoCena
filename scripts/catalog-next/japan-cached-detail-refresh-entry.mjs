@@ -28,7 +28,7 @@ export async function verifyJapanDetailRefreshInvocation({root = ROOT, environme
     && environment.GITHUB_REPOSITORY_ID === p.repositoryId && environment.GITHUB_REF === p.ref
     && environment.GITHUB_WORKFLOW_REF === p.workflowRef && environment.GITHUB_JOB === p.job, 'workflow');
   need(environment.GITHUB_RUN_ATTEMPT === '1' && /^[1-9][0-9]{0,19}$/.test(environment.GITHUB_RUN_ID ?? ''), 'attempt');
-  need(/^[a-f0-9]{40}$/.test(environment.GITHUB_SHA ?? '') && ['push', 'schedule'].includes(environment.GITHUB_EVENT_NAME), 'event');
+  need(/^[a-f0-9]{40}$/.test(environment.GITHUB_SHA ?? '') && ['push', 'schedule', 'workflow_dispatch'].includes(environment.GITHUB_EVENT_NAME), 'event');
   const sourceSha = git(['rev-parse', '--verify', 'HEAD']).trim();
   need(sourceSha === environment.GITHUB_SHA, 'controller_identity');
   git(['diff', '--quiet', '--no-ext-diff', '--no-textconv', 'HEAD', '--']);
@@ -50,8 +50,11 @@ export async function verifyJapanDetailRefreshInvocation({root = ROOT, environme
       need(bytes.length > 0 && bytes.length <= 256 * 1024, 'event_size');
       try { event = JSON.parse(bytes.toString('utf8')); } catch { throw Error('japan_detail_refresh_event_file'); }
     }
-    need(event?.schedule === p.schedule, 'schedule');
-    invocation = {version: 1, event: 'schedule', sourceSha, approvedSourceSha: sourceSha, markerPath: null, operation: p.operation};
+    if (environment.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+      need(environment.GITHUB_ACTOR === 'github-actions[bot]' && event?.inputs?.controller_sha === sourceSha
+        && Object.keys(event.inputs).length === 1, 'recovery_event');
+    } else need(event?.schedule === p.schedule, 'schedule');
+    invocation = {version: 1, event: environment.GITHUB_EVENT_NAME, sourceSha, approvedSourceSha: sourceSha, markerPath: null, operation: p.operation};
   }
   return {...invocation, runId: environment.GITHUB_RUN_ID, attempt: '1'};
 }

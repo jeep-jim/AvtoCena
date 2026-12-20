@@ -48,7 +48,17 @@ test('native Georgia state writers share a permanent lane while private preparat
   assert.equal((value.match(/secrets\./g)||[]).length,3);
   assert(value.includes('catalog-next-georgia-'+kind+'-report.json\n            catalog-next-georgia-'+kind+'-report.json.sha256'));
   assert.equal((value.match(/uses: actions\/upload-artifact@/g)||[]).length,1);
-  for(const forbidden of ['pull_request:','workflow_call:','contents: write','cancel-in-progress: true','continue-on-error:',
+  const parts=value.split('      - name: Select post-publication field diagnostics for marker pushes only');
+  assert(!parts[0].includes('continue-on-error:'),'no publication step may ignore failures');
+  if(kind==='cycle'){
+   assert.equal(parts.length,2);
+   assert(parts[0].includes('georgia-cycle-entry.mjs --run'));
+   assert(!parts[0].includes('playwright')&&!parts[0].includes('georgia-field-live'));
+   assert(parts[1].includes("if: github.event_name == 'push'"));
+   assert(!parts[1].includes('secrets.')&&!parts[1].includes('georgia-cycle-entry.mjs'));
+   assert.equal((parts[1].match(/continue-on-error: true/g)||[]).length,3);
+  }
+  for(const forbidden of ['pull_request:','workflow_call:','contents: write','cancel-in-progress: true',
    'curl ','aws ','delete-prefix','REGCLOUD_SSH_KEY }}\n        run: echo'])assert(!value.includes(forbidden),forbidden);
   const commands=value.split(/\n        run: (?:\|\n)?/).slice(1).map(text=>text.split(/\n      - /,1)[0]);
   assert(commands.every(text=>!text.includes('${{')),'untrusted inputs never interpolate into shell commands');

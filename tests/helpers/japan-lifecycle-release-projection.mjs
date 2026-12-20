@@ -76,6 +76,34 @@ export function projectPriorRemoval163(source) {
 // Only the two exact additions for the failed China browser child are
 // reversible. No historical installer digest or admission rule changes.
 export function projectChinaBrowserDiagnostic(source) {
+  // Restore the exact prior code path for historical installer digest tests.
+  if(source.includes('china-generation-health-v1')) {
+    for(const [current,prior] of [
+  [
+    "        : observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;\n      if (!codeUpdate) {\n        need(speed?.kind === 'china-generation-health-v1' && speed.passed === true && speed.release === candidate.runtimeSha\n          && speed.nonce === nonce && speed.generationManifestSha256 === candidate.generationManifestSha256\n          && Number.isFinite(speed.healthSeconds) && speed.healthSeconds >= 0, 'generation_health');\n      } else if (!observedTiming) need(speed?.speedPassed === true, 'server_speed');\n      await guard(); await progress('daily_candidate_checked');\n",
+    "        : observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;\n      if (!observedTiming) need(speed?.speedPassed === true, 'server_speed');\n      await guard(); await progress('daily_candidate_checked');\n"
+  ],
+  [
+    "          await use.health(candidate.runtimeSha);\n          // Keep the two existing evidence slots for recovery. Only code releases run UI checks.\n          let speedRaw, detailsRaw;\n          if (!codeUpdate) {\n            speedRaw = Buffer.from(JSON.stringify(speed));\n            detailsRaw = Buffer.from(JSON.stringify({kind:'china-generation-functional-v1', passed:true,\n              release:candidate.runtimeSha, nonce, generationManifestSha256:candidate.generationManifestSha256,\n              cases: functional.cases.length, precedingSpeedReportSha256:hash(speedRaw)}));\n          } else {\n          const browserDirectory = path.join(directory, 'browser'); await fs.mkdir(path.join(browserDirectory, 'docs/operations'), {recursive: true, mode: 0o700});\n",
+    "          await use.health(candidate.runtimeSha);\n          const browserDirectory = path.join(directory, 'browser'); await fs.mkdir(path.join(browserDirectory, 'docs/operations'), {recursive: true, mode: 0o700});\n"
+  ],
+  [
+    "          const detailsPath = path.join(browserDirectory, 'china-browser-details-report.json');\n          let details;\n          if (!observedTiming) {\n",
+    "          const detailsPath = path.join(browserDirectory, 'china-browser-details-report.json');\n          let speedRaw, detailsRaw, details;\n          if (!observedTiming) {\n"
+  ],
+  [
+    "          }\n          }\n          if (georgia) await progress('code_post_browser_authority');\n",
+    "          }\n          if (georgia) await progress('code_post_browser_authority');\n"
+  ],
+  [
+    "          const outcome = await session.call('accept', {verdict: {release: candidate.runtimeSha, nonce, passed: true,\n            functionalPassed: true, speedPassed: !codeUpdate || observedTiming ? null : true,\n            ...(!codeUpdate ? {verification:'china-generation-http-v1', browserExecuted:false} : {}),\n            ...(codeUpdate && japanCountAcceptance(servingPlan) !== undefined ? {countAcceptance: japanCountAcceptance(servingPlan)} : {}),\n",
+    "          const outcome = await session.call('accept', {verdict: {release: candidate.runtimeSha, nonce, passed: true,\n            functionalPassed: true, speedPassed: observedTiming ? null : true,\n            ...(codeUpdate && japanCountAcceptance(servingPlan) !== undefined ? {countAcceptance: japanCountAcceptance(servingPlan)} : {}),\n"
+  ]
+]) {
+      assert.equal(source.split(current).length,2,'Generation verification must match its exact reviewed bytes');
+      source=source.replace(current,()=>prior);
+    }
+  }
   const marker='// A failed child never supplies acceptance evidence.';
   if (!source.includes(marker) && !source.includes('observeChinaBrowserFailure') && !source.includes('const detailsExit =')) return source;
   const message='China browser diagnostic must match its exact reviewed bytes';

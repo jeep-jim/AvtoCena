@@ -263,19 +263,19 @@ with tempfile.TemporaryDirectory(prefix='china-data-host-') as directory:
         m.response_json = lambda port, route: copy.deepcopy(by_path[route])
     def checked():
         oracle(); assert host.functional()['functionalPassed']
-        def speed_process(args, **kwargs):
-            assert args == ['/usr/bin/python3', '-I', '-B', str(host.directory / 'regcloud-performance-gate.py'),
-                'http://127.0.0.1:3006', runtime]
-            assert kwargs['timeout'] == 1500 and kwargs['env'] == {'PATH': '/usr/bin:/bin',
-                'AVTOCENA_RELEASE_MARKETS': 'china', 'AVTOCENA_SPEED_BASELINE_MODE': 'enforce',
-                'AVTOCENA_SPEED_BASELINE': str(host.directory / 'accepted-speed-baseline.json')}
-            operations.append(('speed', 'frozen-baseline'))
-            return types.SimpleNamespace(returncode=0, stdout=b'{"passed":true}\n')
-        m.subprocess.run = speed_process
-        assert host.speed()['speedPassed']
+        def no_benchmark(*args, **kwargs):
+            raise AssertionError('unexpected benchmark during generation update')
+        m.subprocess.run = no_benchmark
+        assert host.speed()['kind'] == 'china-generation-health-v1'
     def accepted():
         checked(); host.switch()
-        speed, details, verdict = reports(plan)
+        speed = m.json_bytes(host.generation_health)
+        details = m.json_bytes({'kind':'china-generation-functional-v1','release':runtime,'nonce':plan['nonce'],
+            'passed':True,'cases':host.functional_case_count,'generationManifestSha256':plan['generationManifestSha256'],
+            'precedingSpeedReportSha256':m.sha(speed)})
+        verdict = {'release':runtime,'nonce':plan['nonce'],'passed':True,'functionalPassed':True,
+            'speedPassed':None,'browserExecuted':False,'verification':'china-generation-http-v1',
+            'reportSha256':m.sha(speed+details),'speedReportSha256':m.sha(speed),'detailsReportSha256':m.sha(details)}
         host.browser_evidence({'speedBase64': base64.b64encode(speed).decode(), 'detailsBase64': base64.b64encode(details).decode()})
         result = host.accept(verdict)
         receipt = json.loads(base64.b64decode(result['hostReceiptBase64']))
@@ -321,6 +321,9 @@ with tempfile.TemporaryDirectory(prefix='china-data-host-') as directory:
     def assert_protected():
         assert all(containers[identity] == before for identity, before in protected_before.items())
     case = sys.argv[2]
+    # Tests do not install a real multi-GB generation. Pressure cases set their own capacity.
+    if not case.startswith('disk_'):
+        m.os.statvfs = lambda p: types.SimpleNamespace(f_bavail=100 * 1024**3, f_frsize=1)
     try:
         if case == 'plan':
             assert 'image.tar' not in m.expected_files(plan)
@@ -702,7 +705,7 @@ for (const [name, description] of [
   ['bad_predecessor_manifest', 'refuses a changed predecessor manifest before creating any process'],
   ['bad_predecessor_receipt', 'requires the exact durable predecessor receipt'],
   ['bad_predecessor_environment', 'requires the live predecessor environment to match its receipt'],
-  ['gates_and_rollback', 'keeps functional/speed gates and rolls back to the actual accepted native predecessor'],
+  ['gates_and_rollback', 'keeps functional and health checks and rolls back to the actual accepted native predecessor'],
   ['accepted_recovery', 'does not report an old accepted receipt as current after ingress or generation changes'],
   ['retire', 'retires exactly the obsolete native process after commit and keeps current, rollback, legacy, files and images'],
   ['retire_mount_order', 'continues exact post-commit retirement when Docker only reorders mounts after stop'],
