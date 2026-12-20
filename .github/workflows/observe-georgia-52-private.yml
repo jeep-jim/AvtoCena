@@ -1,4 +1,4 @@
-name: Observe Georgia 52 private gallery progress without provider calls 2
+name: Observe Georgia 52 private gallery progress without provider calls 3
 on:
   push:
     branches: [main]
@@ -25,6 +25,8 @@ jobs:
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: |
           node --input-type=module <<'JS'
+          import {createHash} from 'node:crypto';
+          import {gunzipSync} from 'node:zlib';
           import {createParserMarketRegStorage} from './scripts/catalog-next/parser-market-reg-storage.mjs';
           import {parserMarketStateModel} from './scripts/catalog-next/parser-market-state.mjs';
           const market='georgia',root='catalog/market-rebuild/v1/georgia/runs/50572394502/1/';
@@ -36,15 +38,32 @@ jobs:
           if(!(await storage.assertPrivateBucket()).verified)throw Error('privacy');
           const state=parserMarketStateModel(market).createState({storage});
           const sourceObjects=(await storage.list(root+'source/')).length;
-          for(let pass=0;pass<2;pass++){
+          for(let pass=0;pass<1;pass++){
             const objects=await storage.list(root+'generation/');
             const galleries=objects.filter(row=>row.key.includes('/files/GALLERY_SOURCE.ndjson/'));
+            const blocks=galleries.sort((a,b)=>Number(a.key.split('/').pop().split('-')[0])-Number(b.key.split('/').pop().split('-')[0]));
+            let lines=0,first,lastAt,ok=0,bytes=0;
+            for(const [idx,row] of blocks.slice(0,10).entries()){
+              const [seq,sha]=row.key.split('/').at(-1).split('-');
+              const part=(await storage.read(row.key)).data;
+              if(+seq!==idx||createHash('sha256').update(part).digest('hex')!==sha)throw Error('part');
+              const raw=part[0]===31&&part[1]===139?gunzipSync(part,{maxOutputLength:8388608}):part;
+              bytes+=raw.length;
+              const rows=raw.toString().split('\n');lines+=rows.length-1;
+              for(const line of rows.slice(1,-1)){
+                const r=JSON.parse(line);
+                if(r.httpStatus===200)ok++;
+                if(!Number.isFinite(Date.parse(r.observedAt)))throw Error('time');
+                first??=new Date(r.observedAt).toISOString();lastAt=new Date(r.observedAt).toISOString();
+              }
+            }
+            console.log(JSON.stringify({lines,first,lastAt,ok,bytes}));
             const last=objects.map(x=>x.lastModified).sort().at(-1);
             const {value:lease}=await state.read('lease'),{value:intent}=await state.read('intent'),{value:accepted}=await state.read('accepted');
             console.log(JSON.stringify({pass,at:new Date().toISOString(),gets,sourceObjects,objects:objects.length,last,
              galleryParts:galleries.length,galleryPackedBytes:galleries.reduce((a,x)=>a+x.size,0),
              complete:objects.some(x=>x.key.endsWith('/complete.json')),lease:lease.status,own:lease.owner.runId==='50572394502',
              intent:intent.status,accepted:accepted.current.generationId,observed:accepted.current.sourceObservedAt}));
-            if(!pass)await new Promise(r=>setTimeout(r,60000));
+            
           }
           JS
