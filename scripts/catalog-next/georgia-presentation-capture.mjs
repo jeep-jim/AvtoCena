@@ -14,6 +14,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('georgia_presentation_capture_'+code);};
 const safe=error=>/^georgia_autopapa_gallery_[a-z_]+$/.test(error?.message??'')?error.message:'gallery_unverified';
 const verifiedJournals=new WeakSet();
+const filteredJournals=new WeakSet();
 const journalOutcomePolicies=new WeakMap();
 const journalInheritedRows=new WeakMap();
 const savedAccessRefusals=new WeakMap();
@@ -93,14 +94,14 @@ async function openJournal({filename,storage,assertAuthority}){
   }};
 }
 
-export async function captureGeorgiaPresentationSources({offers,currentFxBatch,directory,storage,assertAuthority=async()=>{},
+export async function captureGeorgiaPresentationSources({offers,excludeUnverifiedGalleries=false,currentFxBatch,directory,storage,assertAuthority=async()=>{},
   request=fetch,now=()=>new Date().toISOString(),onProgress=async()=>{},sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){
   need(path.isAbsolute(directory)&&Array.isArray(offers),'configuration');
   const targets=checkedTargets(offers);
   // The established presentation path still verifies one historical quote.
   const {historicalFx}=await captureGeorgiaHistoricalComparison({currentFxBatch,directory,assertAuthority,request,now});
   return captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
-    historicalFx,historicalFxRequests:1});
+    historicalFx,historicalFxRequests:1,excludeUnverifiedGalleries});
 }
 
 function checkedTargets(offers){
@@ -177,7 +178,7 @@ async function checkedInheritedPrefix(prefix,targets){
   return {file,before,records,sourceRequests:requests};
 }
 async function captureGalleryCensus({targets,directory,storage,assertAuthority,request,now,onProgress,sleep,
-  historicalFx,historicalFxRequests,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture}){
+  historicalFx,historicalFxRequests,excludeUnverifiedGalleries=false,outcomePolicy,inheritedPrefix,transportIsOperational,requestBatch,canContinueCapture}){
   const bestEffort=outcomePolicy===GEORGIA_GALLERY_PHOTO_OUTCOME_POLICY;
   need(!bestEffort||historicalFxRequests===0&&historicalFx===null,'outcome_scope');
   const prefix=await checkedInheritedPrefix(inheritedPrefix,targets);
@@ -204,13 +205,14 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
     if(bestEffort&&record.errorCode==='gallery_transport_failed')progress.transportFailed++;
     if(record.httpStatus===200&&record.errorCode!=='gallery_access_challenge'){progress.http200++;progress.completed++;}
     else if([404,410].includes(record.httpStatus)){progress.unavailable++;progress.completed++;}
-    else if(bestEffort&&Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
+    else if((bestEffort||excludeUnverifiedGalleries)&&Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
       &&![401,403,429].includes(record.httpStatus)&&!record.errorCode){progress.httpUnverified++;progress.completed++;}
     else if(bestEffort&&record.errorCode==='gallery_transport_failed'
       &&(inherited||record.transportErrorCode==='georgia_gallery_capture_host_request_failed'&&transportIsOperational!==undefined&&transportOperational)){
       progress.completed++;
     }else{
-      if([401,403].includes(record.httpStatus))refusedRows++;else otherFailure=true;
+      if([401,403].includes(record.httpStatus)||excludeUnverifiedGalleries&&
+        (record.httpStatus===429||record.errorCode==='gallery_access_challenge'))refusedRows++;else otherFailure=true;
       failure??=Error(record.errorCode==='gallery_access_challenge'?'georgia_presentation_capture_challenge':
         record.errorCode?'georgia_presentation_capture_transport':'georgia_presentation_capture_http_status');
     }
@@ -273,16 +275,18 @@ async function captureGalleryCensus({targets,directory,storage,assertAuthority,r
       if(failure)throw failure;
     }
   }catch(error){failure=error;}finally{
-    rawFile=await journal.finish();journalOutcomePolicies.set(rawFile,outcomePolicy??null);journalInheritedRows.set(rawFile,prefixRecords);
+    rawFile=await journal.finish();if(excludeUnverifiedGalleries)filteredJournals.add(rawFile);journalOutcomePolicies.set(rawFile,outcomePolicy??null);journalInheritedRows.set(rawFile,prefixRecords);
   }
   const continuation=bestEffort?{outcomePolicy,prefixRecords,inheritedSourceRequests,totalSourceRequests:inheritedSourceRequests+progress.requests}:{};
   if(failure){
     galleryCaptureFailures.set(failure,freeze({kind:'georgia-incomplete-gallery-capture-v1',census:targets.length,
       attemptedRows,refusedRows,unattemptedRows:targets.length-attemptedRows,sourceRequests:progress.requests,
       historicalFxRequests,gallerySourceFile:rawFile,progress:{...progress},httpStatuses,challengeRows,completed:false,...continuation}));
-    if(historicalFxRequests===1&&failure.message==='georgia_presentation_capture_http_status'&&refusedRows>0&&!otherFailure){
+    if(historicalFxRequests===1&&(failure.message==='georgia_presentation_capture_http_status'
+       ||excludeUnverifiedGalleries&&failure.message==='georgia_presentation_capture_challenge')&&refusedRows>0&&!otherFailure){
       const proof=freeze({kind:'georgia-saved-gallery-access-refusal-v1',
         census:targets.length,attemptedRows,refusedRows,unattemptedRows:targets.length-attemptedRows,
+        ...(excludeUnverifiedGalleries?{filterUnverified:true}:{}),
         sourceRequests:progress.requests,historicalFxRequests:1,historicalFx:structuredClone(historicalFx),gallerySourceFile:rawFile});
       verifiedAccessRefusals.add(proof);savedAccessRefusals.set(failure,proof);
     }
@@ -308,7 +312,7 @@ export async function* verifiedGeorgiaGalleryRecords(gallerySourceFile,{outcomeP
           ||inherited&&[undefined,'unrecoverable_transport'].includes(record.transportErrorCode)),'record');
       yield {...record,body:null,gallery:null};continue;
     }
-    need(record.version===1&&record.body&&(bestEffort?Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
+    need(record.version===1&&record.body&&(bestEffort||filteredJournals.has(gallerySourceFile)?Number.isInteger(record.httpStatus)&&record.httpStatus>=100&&record.httpStatus<=599
       &&![401,403,429].includes(record.httpStatus)&&record.errorCode===undefined:[200,404,410].includes(record.httpStatus)),'record');
     const raw=checkedRawBody(record);let gallery=null,errorCode=null;
     // An incomplete capture may be inspected, never upgraded to verified

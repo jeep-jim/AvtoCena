@@ -591,3 +591,75 @@ test('gallery stop distinguishes a rate limit from access refusal with no second
    challengeRows:0,http401:1,http403:0,http429:3}]);
  assert.equal(f.requests.length,5);
 });
+
+test('native admission hides only unverified AutoPapa IDs, then restores them on a fresh verified capture',async t=>{
+ const prior=await acceptedGallery(t);
+ for(const status of [403,404,410,429,500,503]){
+  const f=await fixture(t,{inputOptions:{count:2,cover:medium.replace('613','614')},objects:prior.f.objects,
+    owner:{...owner,runId:String(1000+status)},galleryStatus:row=>row.sourceOfferId===sourceOfferId?status:200});
+  const {generation:g}=await completeGeorgiaPreparedPresentation({...f.args,
+   previousGeneration:{...prior.previousGeneration,excludeUnverifiedGalleries:true}});
+  const [hidden,visible]=f.input.normalizedSnapshot.items;
+  assert.equal(g.manifest.sourceRows,2);assert.equal(g.manifest.rows,1);
+  assert.equal(g.manifest.reconciliation.exclusions.awaiting_verified_gallery,1);
+  assert.equal(detail(g,visible.id).images.length,18);
+  assert.equal(detail(prior.generation).images.length,18);
+  const db=connect(g.paths.query),raw=connect(g.paths.details);
+  try{
+   assert.deepEqual(db.prepare('SELECT id FROM cards').all().map(x=>x.id),[visible.id]);
+   assert.equal(db.prepare('SELECT COUNT(*) n FROM city_prices WHERE id=?').get(hidden.id).n,0);
+   assert.equal(raw.prepare('SELECT admitted FROM offers WHERE id=?').get(hidden.id).admitted,0);
+   assert.equal(raw.prepare('SELECT count(*) n FROM city_ledgers').get().n,2);
+  }finally{db.close();raw.close();}
+  const saved=await saveGeneration(f,g);
+  const restored=await fixture(t,{inputOptions:{count:2},objects:f.objects,owner:{...owner,runId:String(2000+status)}});
+  const next=await completeGeorgiaPreparedPresentation({...restored.args,previousGeneration:{...saved.previousGeneration,excludeUnverifiedGalleries:true}});
+  assert.equal(next.generation.manifest.rows,2);assert.equal(detail(next.generation,hidden.id).images.length,18);
+ }
+});
+
+test('unattempted changed covers cannot veto proven photos or inherit a mismatched archive',async t=>{
+ const prior=await acceptedGallery(t);
+ const f=await fixture(t,{owner:{...owner,runId:'909'},objects:prior.f.objects,
+  inputOptions:{count:5,rawId:'900406',rawUrl:sourceUrl.replace('900410','900406'),cover:medium.replace('613','614')},
+  galleryStatus:row=>row.sourceOfferId==='900409'?403:200});
+ const {generation:g}=await completeGeorgiaPreparedPresentation({...f.args,
+   previousGeneration:{...prior.previousGeneration,excludeUnverifiedGalleries:true}});
+ assert.equal(g.manifest.rows,3);assert.equal(g.manifest.sourceRows,5);
+ assert.equal(g.manifest.reconciliation.exclusions.awaiting_verified_gallery,2);
+ assert.equal(g.presentation.retainedGalleries.retainedRows,0);
+ assert.equal(g.presentation.retainedGalleries.currentCaptureRows,3);
+ assert.equal(f.requests.length,5);
+});
+
+test('a challenge stops the batch, preserves independently verified photos and hides unverifiable new listings',async t=>{
+ const prior=await acceptedGallery(t);
+ const f=await fixture(t,{owner:{...owner,runId:'906'},objects:prior.f.objects,inputOptions:{count:6}});
+ const request=async(url,options)=>{
+  const res=await f.args.request(url,options);
+  if(!url.endsWith('/900411'))return res;
+  const denial=new Response('<title>Access check</title>',{status:200,headers:{'content-type':'text/html'}});
+  Object.defineProperty(denial,'url',{value:url});return denial;
+ };
+ const {generation:g}=await completeGeorgiaPreparedPresentation({...f.args,request,
+  previousGeneration:{...prior.previousGeneration,excludeUnverifiedGalleries:true}});
+ assert.equal(g.manifest.rows,3);assert.equal(g.manifest.sourceRows,6);
+ assert.equal(g.manifest.reconciliation.exclusions.awaiting_verified_gallery,3);
+ assert.equal(f.requests.length,5);
+});
+test('an access refusal keeps only matching galleries and cannot replace a working catalog with zero cars',async t=>{
+ const prior=await acceptedGallery(t);
+ for(const changed of [false,true]){
+  const f=await fixture(t,{owner:{...owner,runId:changed?'906':'907'},objects:prior.f.objects,
+    inputOptions:{count:2,cover:changed?medium.replace('613','614'):medium},galleryStatus:403});
+  const operation=completeGeorgiaPreparedPresentation({...f.args,
+   previousGeneration:{...prior.previousGeneration,excludeUnverifiedGalleries:true}});
+  if(changed)await assert.rejects(operation,/gallery_all_hidden/);
+  else{
+   const {generation:g}=await operation;
+   assert.equal(g.manifest.rows,1);assert.equal(g.manifest.sourceRows,2);
+   assert.equal(g.presentation.retainedGalleries.retainedRows,1);
+   assert.equal(detail(g,f.input.normalizedSnapshot.items[0].id).images.length,18);
+  }
+ }
+});

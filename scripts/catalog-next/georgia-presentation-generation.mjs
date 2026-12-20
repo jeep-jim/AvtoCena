@@ -10,7 +10,7 @@ import {georgiaPreparedGenerationProof,georgiaSourceDescriptor} from './georgia-
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedAutoPapaGallery,isAutoPapaDecorativeImageUrl} from './georgia-autopapa-gallery.mjs';
 import {verifyGeorgiaHistoricalFx} from './georgia-presentation-fx.mjs';
-import {isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
+import {isGeorgiaGalleryAccessChallenge,isVerifiedGeorgiaGalleryAccessRefusal,exactGeorgiaGalleryQueueResponse} from './georgia-presentation-capture.mjs';
 import {RETAINED_GALLERY_FILE,checkedGeorgiaRetainedGalleries} from './georgia-retained-gallery.mjs';
 import {preparedCurrencyRateComparison} from '../../apps/web/lib/catalog/prepared-price-comparison.ts';
 
@@ -57,7 +57,7 @@ async function* lines(filename){
   try{for await(const line of reader){need(line.length>0,'blank_journal_line');yield line;}}
   finally{reader.close();stream.destroy();}
 }
-function checkedGalleryJournalRow(line){
+function checkedGalleryJournalRow(line,filter=false){
   const checkedBody=body=>{
     need(object(body)&&same(Object.keys(body).sort(),['base64','bytes','sha256'])
       &&typeof body.base64==='string'&&natural(body.bytes)&&SHA.test(body.sha256??''),'gallery_journal_shape');
@@ -65,9 +65,11 @@ function checkedGalleryJournalRow(line){
     need(bytes.toString('base64')===body.base64&&bytes.length===body.bytes&&hash(bytes)===body.sha256,'gallery_journal_body');
   };
   const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
+  if(filter&&row?.errorCode==='gallery_access_challenge')extra.push('errorCode');
   need(object(row)&&same(Object.keys(row).sort(),[...galleryJournalFields,'body',...extra].sort())&&row.version===1,'gallery_journal_shape');
   checkedBody(row.body);
-  if(extra.length){
+  if(row.errorCode)need(row.httpStatus===200&&isGeorgiaGalleryAccessChallenge(Buffer.from(row.body.base64,'base64')),'challenge_binding');
+  if(Object.hasOwn(row,'attempts')){
     need(Array.isArray(row.attempts)&&row.attempts.length>0&&row.attempts.length<=4,'gallery_attempts');
     let observedAt='';
     for(const attempt of row.attempts){
@@ -118,13 +120,14 @@ async function checkedRefusalRecords({proof,sourcePin,expected,generationId,cove
   await checkedRefusalArchiveParts(sourcePin,generationId);
   const seen=new Set();let refused=0,requests=0,unavailable=0;
   for await(const line of lines(sourcePin.filename)){
-    const row=checkedGalleryJournalRow(line),original=expected.get(row.offerId);
+    const row=checkedGalleryJournalRow(line,proof.filterUnverified===true),original=expected.get(row.offerId);
     need(original&&original.sourceOfferId===row.sourceOfferId&&original.sourceUrl===row.sourceUrl
       &&row.responseUrl===row.sourceUrl&&!seen.has(row.offerId)&&iso(row.observedAt)
-      &&typeof row.contentType==='string'&&[200,401,403,404,410].includes(row.httpStatus),'gallery_refusal_record');
+      &&typeof row.contentType==='string'&&(proof.filterUnverified===true?Number.isInteger(row.httpStatus)&&row.httpStatus>=100&&row.httpStatus<=599:[200,401,403,404,410].includes(row.httpStatus)),'gallery_refusal_record');
     for(const attempt of row.attempts??[])need(attempt.responseUrl===row.sourceUrl&&exactGeorgiaGalleryQueueResponse(attempt),'gallery_refusal_attempt');
     const attemptCount=1+(row.attempts?.length??0);requests+=attemptCount;seen.add(row.offerId);
-    if([401,403].includes(row.httpStatus))refused++;if(row.httpStatus!==200)unavailable++;
+    if([401,403,429].includes(row.httpStatus)||row.errorCode==='gallery_access_challenge')refused++;
+    if(row.httpStatus!==200||row.errorCode)unavailable++;
     summaries.push({offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
       httpStatus:row.httpStatus,body:{bytes:row.body.bytes,sha256:row.body.sha256},attemptCount,journalLineSha256:hash(line),
       galleryComplete:false,gallerySha256:null,imageCount:null});

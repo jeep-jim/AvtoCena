@@ -557,7 +557,7 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
   rawBody(row);need(!current.has(row.offerId),'duplicate_current');
   const next=currentRows.get(row.offerId),target=next?.sourceId===AUTO?checkedGeorgiaGalleryTarget(next):null;
   need(target&&row.offerId===target.offerId&&row.sourceOfferId===target.sourceOfferId&&row.sourceUrl===target.sourceUrl,'current_identity');
-  current.set(row.offerId,{httpStatus:row.httpStatus,position});
+  current.set(row.offerId,{httpStatus:row.httpStatus,challenge:row.errorCode==='gallery_access_challenge',position});
  }
  need(current.size===refusal.attemptedRows,'refusal_count');
  const filename=path.join(directory,RETAINED_GALLERY_FILE),handle=await fs.open(filename,'wx',0o600),records=[],summaries=[];
@@ -571,17 +571,25 @@ export async function retainAcceptedGeorgiaGalleries({previous,refusal,owner,sna
    if(next?.sourceId!==AUTO||previousRow&&next.sourceOfferId!==previousRow.summary.sourceOfferId)continue;
    await guard();let gallery=previousRow?.gallery,origin=previousRow?.origin,mode='retained',row,cover=previousRow?.cover,parser=previousRow?.parser;
    const observed=current.get(id);
-   if(observed?.httpStatus===200){
+   if(observed?.httpStatus===200&&!observed.challenge){
     row=await readPosition(refusal.gallerySourceFile.filename,observed.position);const bytes=rawBody(row);
     need(row.offerId===id&&row.sourceOfferId===next.sourceOfferId&&row.sourceUrl===next.operational.sourceUrl,'current_identity');
-    gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:bytes.length,expectedSha256:row.body.sha256});
+    try{gallery=parseAutoPapaSavedGallery({...row,bytes,expectedBytes:bytes.length,expectedSha256:row.body.sha256});}
+    catch(error){
+     if(previous.excludeUnverifiedGalleries===true&&/^georgia_autopapa_gallery_/.test(error?.message)
+       &&!/^georgia_autopapa_gallery_(identity|response_binding|body_pin|input|date)$/.test(error.message))continue;
+     throw error;
+    }
+    if(previous.excludeUnverifiedGalleries===true&&!georgiaOriginalListingCover(next))continue;
     cover=georgiaOriginalListingCover(next);need(cover,'unverified_gallery_regression');
     mode='current_capture';origin={kind:'current_capture',generationId,gallerySourceSha256:refusal.gallerySourceFile.sha256};parser=undefined;
    }else{
+    if(previous.excludeUnverifiedGalleries===true&&(!cover||cover!==georgiaOriginalListingCover(next)
+      ||next.operational?.sourceUrl!==previousRow?.summary.sourceUrl||observed&&!observed.challenge&&![401,403,429].includes(observed.httpStatus)))continue;
     // A changed listing identity or cover cannot authorize copying old photos,
     // but dropping them is not a safe fallback either. Keep the accepted
     // catalog until a complete current gallery verifies the changed listing.
-    need(previousRow&&(!observed||[401,403,404,410].includes(observed.httpStatus))
+    need(previousRow&&(!observed||[401,403,404,410].includes(observed.httpStatus)||refusal.filterUnverified===true&&(observed.challenge||observed.httpStatus===429))
      &&next.operational?.sourceUrl===previousRow.summary.sourceUrl,'unverified_gallery_regression_source');
     need(cover,'unverified_gallery_regression_old_cover');
     const nextCover=georgiaOriginalListingCover(next);
