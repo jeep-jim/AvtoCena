@@ -17,7 +17,8 @@ try{for(const width of [390,1440])for(const theme of ['light','dark']){
  await page.locator('[data-japan="detail"] .ac-price-trend-delta').waitFor();
  for(const kind of ['preview','saved','historical']) {
   assert.equal(await page.locator(`[data-japan="${kind}"] .ac-price-trend-delta`).count(),0);
-  assert.equal(await page.locator(`[data-japan="${kind}"] .ac-price--up`).count(),0);
+  // CalculatedAuctionPrice keeps the auction badge and shows the rate colour without an arrow.
+  assert.equal(await page.locator(`[data-japan="${kind}"] .ac-price--up`).count(),1);
   assert.equal((await page.locator(`[data-japan="${kind}"] .ac-price`).innerText()).replace(/\s/g,''),'970371₽');
   assert.equal(await page.locator(`[data-japan="${kind}"] .ac-japan-badge`).innerText(),'Оценка 4.5');
  }
@@ -25,6 +26,12 @@ try{for(const width of [390,1440])for(const theme of ['light','dark']){
  await page.locator('[data-car="0"] .ac-price-trend-delta').filter({hasText:'−28,3K'}).waitFor();
  assert.equal(await page.locator('[data-car="1"] .ac-price-trend-delta').innerText(),'−7K');
  assert.ok(await page.locator('[data-car="0"] .is-down').count());
+ for (const [currency,direction,delta] of [['GEL','down','−10K'],['USD','up','+10K']]) {
+  const item=page.locator('[data-georgia="'+currency+'"]');
+  assert.equal(await item.locator('.ac-price--'+direction).count(),1);
+  assert.equal(await item.locator('.ac-price-trend-delta').innerText(),delta);
+  assert.equal((await item.locator('.ac-price').innerText()).replace(/\s/g,''),'2201282₽');
+ }
  const gap=await page.locator('.ac-consent-mark').evaluate(el=>{const a=el.closest('label').querySelector('a');return a.getBoundingClientRect().left-el.getBoundingClientRect().right;});assert.ok(gap>=30,`tap separation ${gap}`);
  const mark=await page.locator('.ac-consent-mark').boundingBox();await page.mouse.click(mark.x+mark.width+8,mark.y+12);assert.ok(await page.getByRole('checkbox').isChecked(),'space next to checkbox toggles it instead of opening a link');
  await page.locator('[data-car="0"]').getByRole('button',{name:'Показать курс CNY',exact:true}).click();
