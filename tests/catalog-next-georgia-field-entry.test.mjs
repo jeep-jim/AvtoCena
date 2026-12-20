@@ -7,7 +7,8 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {GEORGIA_FIELD_PLAN,GEORGIA_FIELD_MARKER,GEORGIA_FIELD_OPERATION,GEORGIA_FIELD_WORKFLOW,
-  GEORGIA_FIELD_PARENT,GEORGIA_FIELD_PARENT_FILES,validateGeorgiaFieldPlan,readGeorgiaFieldPlan,
+  GEORGIA_FIELD_PARENT,GEORGIA_FIELD_PARENT_FILES,GEORGIA_FIELD_SOURCE_ROWS,GEORGIA_FIELD_ROWS,GEORGIA_FIELD_REQUIRED_DRIVE,
+  checkedGeorgiaFieldRequiredDrive,validateGeorgiaFieldPlan,readGeorgiaFieldPlan,
   verifyGeorgiaFieldInvocation,readGeorgiaFieldParent,runGeorgiaFieldPreparation} from '../scripts/catalog-next/georgia-field-entry.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
@@ -23,9 +24,15 @@ const candidateNames=[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'];
 const planValue=()=>({version:1,kind:'georgia-saved-field-plan-v1',market:'georgia',parent:structuredClone(GEORGIA_FIELD_PARENT)});
 const provider={sourceId:AUTO,identity:{runId:'47616667691',attempt:'1',revision:'a'.repeat(40)},
   sourceRoot:'catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/',collectionSha256:'b'.repeat(64)};
+const requiredDriveRecord=()=>({record:{sourceId:AUTO,sourceOfferId:GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId,
+ id:GEORGIA_FIELD_REQUIRED_DRIVE.offerId,fields:{drive:{status:'missing',value:null,witness:null}}},
+ detailDrive:{version:1,kind:'georgia-autopapa-saved-drive-v1',offerId:GEORGIA_FIELD_REQUIRED_DRIVE.offerId,
+  sourceOfferId:GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId,value:'awd',source:'autopapa_detail_spec_v1',
+  body:{bytes:100,sha256:'1'.repeat(64)},journalLineSha256:'2'.repeat(64)},
+ decisions:{drive:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true}}});
 
 // These collaborators exercise the native entry's authority and routing only.
-// They do not attest to a 14,600-row source replay or implement the extractor,
+// They do not attest to a full source replay or implement the extractor,
 // derivative builder or saver. Their independent integration suites exercise
 // real source records and bytes. Accepted state and marker verification here
 // use the real canonical state reader and real Git commit transitions.
@@ -48,12 +55,12 @@ async function fixture(t,{extra=false,operation=GEORGIA_FIELD_OPERATION,changePl
   const owner={runId:'77001',attempt:'1',revision},ownRoot=scope.generationRoot(owner),calls=[],written=new Map();
   const accepted={version:1,kind:'georgia-accepted-v1',market:'georgia',revision:1,acceptedAt:'2026-12-07T01:00:00.000Z',
     publicationNonce:'a'.repeat(32),current:structuredClone(GEORGIA_FIELD_PARENT),rollback:null};
-  const source={market:'georgia',sourceCount:14600,sourceRoot:GEORGIA_FIELD_PARENT.sourceRoot,
+  const source={market:'georgia',sourceCount:GEORGIA_FIELD_SOURCE_ROWS,sourceRoot:GEORGIA_FIELD_PARENT.sourceRoot,
     sourceCollectionSha:GEORGIA_FIELD_PARENT.sourceReceiptSha256,providerReferences:[structuredClone(provider)]};
-  const completion={version:1,kind:'georgia-saved-fields-completion-v1',replayComplete:true,sourceRows:14600,rows:14600,retainedRows:0,
+  const completion={version:1,kind:'georgia-saved-fields-completion-v1',replayComplete:true,sourceRows:GEORGIA_FIELD_SOURCE_ROWS,rows:GEORGIA_FIELD_SOURCE_ROWS,retainedRows:0,
     sourceCollectionSha256:GEORGIA_FIELD_PARENT.sourceReceiptSha256,providerCollectionSha256:provider.collectionSha256,
     recordsSha256:'c'.repeat(64),fields:Object.fromEntries(['mileageKm','bodyType','transmission','drive'].map(field=>
-      [field,{exact:14600,missing:0,ambiguous:0,conflict:0}])),publicationAuthority:false};
+      [field,{exact:GEORGIA_FIELD_SOURCE_ROWS,missing:0,ambiguous:0,conflict:0}])),publicationAuthority:false};
   const coverageFields=structuredClone(completion.fields);
   let streamFinished=false,lastGeneration=null;
   const args={root,environment,clock:()=> '2026-12-07T08:00:00.000Z',plan,owner,ownRoot,calls,written,accepted,source,completion,
@@ -82,15 +89,15 @@ async function fixture(t,{extra=false,operation=GEORGIA_FIELD_OPERATION,changePl
         evidence:{name:'FIELD_ENRICHMENT.json',bytes:2,sha256:'e'.repeat(64)},sourceDescriptorSha256:'d'.repeat(64),
         providerCollectionSha256:provider.collectionSha256,policy:'fill_missing_preserve_existing_v1',
         monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true,galleriesPreserved:true,pricingInputsPreserved:true};
-      lastGeneration={manifest:{generationId:input.generationId,rows:14600,sourceRows:14600,sourceObservedAt:GEORGIA_FIELD_PARENT.sourceObservedAt,
+      lastGeneration={manifest:{generationId:input.generationId,rows:GEORGIA_FIELD_ROWS,sourceRows:GEORGIA_FIELD_SOURCE_ROWS,sourceObservedAt:GEORGIA_FIELD_PARENT.sourceObservedAt,
         pricingAsOf:GEORGIA_FIELD_PARENT.pricingAsOf,pricingRuntimeSha:GEORGIA_FIELD_PARENT.runtimeSha,source,fieldEnrichment:enrichment,
         files:{fieldEnrichment:enrichment.evidence}},
         manifestSha256:'f'.repeat(64),manifestPath:path.join(input.outputDirectory,'GENERATION.json'),
         files:Object.fromEntries(candidateNames.map(name=>[name,path.join(input.outputDirectory,name)])),
         fieldEvidence:{source:{sourceDescriptorSha256:'d'.repeat(64),sourceCollectionSha256:source.sourceCollectionSha,
-          providerCollectionSha256:provider.collectionSha256,sourceObservedAt:GEORGIA_FIELD_PARENT.sourceObservedAt},coverage:{eligibleRows:14600,verifiedRows:14600,changedRows:14600,unchangedRows:0,
-          fields:Object.fromEntries(Object.entries(coverageFields).map(([field,counts])=>[field,{...counts,filled:14600,already_equal:0,
-            retained_existing_conflict:0,retained_index_conflict:0,retained_preview_conflict:0}]))}}};
+          providerCollectionSha256:provider.collectionSha256,sourceObservedAt:GEORGIA_FIELD_PARENT.sourceObservedAt},coverage:{eligibleRows:GEORGIA_FIELD_SOURCE_ROWS,verifiedRows:GEORGIA_FIELD_SOURCE_ROWS,changedRows:GEORGIA_FIELD_SOURCE_ROWS,unchangedRows:0,
+          fields:Object.fromEntries(Object.entries(coverageFields).map(([field,counts])=>[field,{...counts,filled:GEORGIA_FIELD_SOURCE_ROWS,already_equal:0,
+            retained_existing_conflict:0,retained_index_conflict:0,retained_preview_conflict:0}]))},records:[requiredDriveRecord()]}};
       return lastGeneration;},
     resultProof:value=>{assert.equal(value,lastGeneration);return {version:1,kind:'georgia-field-generation-proof-v1',generationId:value.manifest.generationId,
       directory:path.dirname(value.manifestPath),manifestSha256:value.manifestSha256,fieldEvidenceSha256:'e'.repeat(64),
@@ -108,6 +115,7 @@ test('the exact approved parent is compared structurally after the real canonica
   const args=await fixture(t),report=await runGeorgiaFieldPreparation(args);
   assert.equal(report.passed,true,JSON.stringify({error:report.errorCode,phase:report.phase,calls:args.calls}));
   assert.equal(report.completed,true);assert.equal(report.status,'prepared');
+  assert.deepEqual(report.requiredDrive,checkedGeorgiaFieldRequiredDrive({records:[requiredDriveRecord()]}));
   assert.equal(report.reference.generationId,'gen_georgia_77001_1');assert.equal(args.written.size,2);
   for(const key of ['sourceObservedAt','pricingAsOf','runtimeSha','sourceReceiptSha256','sourceRoot'])
     assert.equal(report.reference[key],GEORGIA_FIELD_PARENT[key],key);
@@ -115,6 +123,23 @@ test('the exact approved parent is compared structurally after the real canonica
   for(const key of ['published','activated','runtimeChanged','power160Changed'])assert.equal(report[key],false,key);
   assert.equal(report.privateFiles,14);assert.ok([...args.written.keys()].every(key=>key.startsWith(args.ownRoot+'/')));
   assert.deepEqual((await fs.readdir(args.environment.RUNNER_TEMP)).sort(),['event.json','repo']);
+});
+
+test('the retained 900410 page must prove exact AWD before the derivative can be prepared',()=>{
+  const valid=requiredDriveRecord();
+  for(const change of [
+    value=>{value.record.fields.drive.status='ambiguous';},
+    value=>{value.record.sourceOfferId='900411';},
+    value=>{value.detailDrive.value='fwd';},
+    value=>{value.detailDrive.body.sha256='invalid';},
+    value=>{value.decisions.drive.outcome='already_equal';},
+    value=>{value.decisions.drive.projectionChanged=false;}
+  ]){
+    const altered=structuredClone(valid);change(altered);
+    assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[altered]}),/georgia_field_native_required_drive/);
+  }
+  assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[]}),/georgia_field_native_required_drive/);
+  assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[valid,structuredClone(valid)]}),/georgia_field_native_required_drive/);
 });
 
 test('field plans admit only the frozen parent and closed fields, while JSON member order is irrelevant',()=>{
@@ -237,10 +262,10 @@ test('completed replay must retain its typed source bindings, exact census and m
     rows:value=>{value.rows=14599;},retained:value=>{value.retainedRows=1;},sourceRows:value=>{value.sourceRows=14601;},
     source:value=>{value.sourceCollectionSha256='0'.repeat(64);},provider:value=>{value.providerCollectionSha256='0'.repeat(64);},
     digest:value=>{value.recordsSha256='short';},authority:value=>{value.publicationAuthority=true;},
-    missingField:value=>{delete value.fields.drive;},extraField:value=>{value.fields.powerHp={exact:14600,missing:0,ambiguous:0,conflict:0};},
-    total:value=>{value.fields.mileageKm.exact=14599;},negative:value=>{value.fields.mileageKm.missing=-1;},
-    fractional:value=>{value.fields.mileageKm.exact=14599.5;value.fields.mileageKm.missing=0.5;},
-    coverage:value=>{value.fields.mileageKm.exact=0;value.fields.mileageKm.missing=14600;}};
+    missingField:value=>{delete value.fields.drive;},extraField:value=>{value.fields.powerHp={exact:GEORGIA_FIELD_SOURCE_ROWS,missing:0,ambiguous:0,conflict:0};},
+    total:value=>{value.fields.mileageKm.exact=GEORGIA_FIELD_SOURCE_ROWS-1;},negative:value=>{value.fields.mileageKm.missing=-1;},
+    fractional:value=>{value.fields.mileageKm.exact=GEORGIA_FIELD_SOURCE_ROWS-0.5;value.fields.mileageKm.missing=0.5;},
+    coverage:value=>{value.fields.mileageKm.exact=0;value.fields.mileageKm.missing=GEORGIA_FIELD_SOURCE_ROWS;}};
   for(const [name,change]of Object.entries(mutations))await t.test(name,async t=>{
     const args=await fixture(t);change(args.completion);
     const report=await runGeorgiaFieldPreparation(args);assert.equal(report.passed,false,name);
@@ -417,19 +442,20 @@ test('diagnostic accessors, inherited properties and proxies are never evaluated
 
 // This tests parent metadata authentication in isolation. The real existing
 // source assembler produces its schema; counts are then synthetic metadata for
-// this entry's fixed 14,600-row guard. No raw replay is claimed by this fixture.
+// this entry's fixed accepted-row guard. No raw replay is claimed by this fixture.
 async function parentMetadata(t,{changeSource,changeManifest,changeReceipt}={}){
   const directory=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-parent-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
   const f=await preservingFixture({retained:false,observedAt:GEORGIA_FIELD_PARENT.sourceObservedAt,
     owner:{runId:'47640686836',attempt:'1',revision:'4b8d1f81be392735e444c8f64413c273af6d671d'}});
   const source=structuredClone(await assembleGeorgiaProviderPreservingSource(f.args));
-  source.sourceCount=14600;source.providers[0].sourceCount=14600;source.providers[0].rawRows=14600;
-  Object.assign(source.providers[0].paginationProof,{rawRows:14600,uniqueSourceIds:14600,duplicateRows:0});
-  source.paginationProof.sourceCount=14600;source.paginationProof.freshProviderProofSha256=digest(source.providers[0].paginationProof);
+  source.sourceCount=GEORGIA_FIELD_SOURCE_ROWS;source.providers[0].sourceCount=GEORGIA_FIELD_SOURCE_ROWS;source.providers[0].rawRows=GEORGIA_FIELD_SOURCE_ROWS;
+  Object.assign(source.providers[0].paginationProof,{rawRows:GEORGIA_FIELD_SOURCE_ROWS,uniqueSourceIds:GEORGIA_FIELD_SOURCE_ROWS,duplicateRows:0});
+  source.paginationProof.sourceCount=GEORGIA_FIELD_SOURCE_ROWS;source.paginationProof.freshProviderProofSha256=digest(source.providers[0].paginationProof);
   changeSource?.(source);const normalizedSource=georgiaProviderPreservingDescriptor(source),sourceBytes=json(normalizedSource);
-  const reference={...structuredClone(GEORGIA_FIELD_PARENT),sourceReceiptSha256:normalizedSource.sourceCollectionSha};
+  const reference={...structuredClone(GEORGIA_FIELD_PARENT),sourceRoot:normalizedSource.sourceRoot,
+    sourceReceiptSha256:normalizedSource.sourceCollectionSha};
   const manifest={kind:'georgia-local-generation-v1',market:'georgia',minimumYear:2015,generationId:reference.generationId,
-    sourceRows:14600,rows:14600,sourceObservedAt:reference.sourceObservedAt,pricingAsOf:reference.pricingAsOf,pricingRuntimeSha:reference.runtimeSha,
+    sourceRows:GEORGIA_FIELD_SOURCE_ROWS,rows:GEORGIA_FIELD_ROWS,sourceObservedAt:reference.sourceObservedAt,pricingAsOf:reference.pricingAsOf,pricingRuntimeSha:reference.runtimeSha,
     source:normalizedSource,files:{source:{name:'SOURCE.json',bytes:sourceBytes.length,sha256:hash(sourceBytes)}},presentationEnrichment:{version:1}};
   changeManifest?.(manifest);const manifestBytes=json(manifest);reference.manifestSha256=hash(manifestBytes);
   const receipt={version:1,kind:'georgia-private-generation-v1',market:'georgia',owner:reference.owner,published:false,liveCatalogWrites:0,deletions:0,
@@ -442,12 +468,12 @@ async function parentMetadata(t,{changeSource,changeManifest,changeReceipt}={}){
 }
 
 test('parent metadata checks use actual file hashes, exact thirteen names and original source and pricing dates',async t=>{
-  const valid=await parentMetadata(t),checked=await readGeorgiaFieldParent(valid);assert.equal(checked.manifest.rows,14600);
+  const valid=await parentMetadata(t),checked=await readGeorgiaFieldParent(valid);assert.equal(checked.manifest.rows,GEORGIA_FIELD_ROWS);
   for(const [name,options] of [
     ['missing-file',{changeReceipt:r=>r.files.pop()}],['extra-file',{changeReceipt:r=>r.files.push({name:'OTHER.json'})}],
     ['duplicate-file',{changeReceipt:r=>r.files[0]=r.files[1]}],['owner',{changeReceipt:r=>r.owner={...r.owner,runId:'1'}}],
     ['published',{changeReceipt:r=>r.published=true}],['source-date',{changeManifest:m=>m.sourceObservedAt='2026-12-07T00:00:00.000Z'}],
-    ['price-date',{changeManifest:m=>m.pricingAsOf='2026-12-07T00:00:00.000Z'}],['row-count',{changeManifest:m=>m.rows=14599}],
+    ['price-date',{changeManifest:m=>m.pricingAsOf='2026-12-07T00:00:00.000Z'}],['row-count',{changeManifest:m=>m.rows=GEORGIA_FIELD_ROWS-1}],
     ['already-enriched',{changeManifest:m=>m.fieldEnrichment={}}],['missing-presentation',{changeManifest:m=>delete m.presentationEnrichment}],
     ['source-descriptor-pin',{changeManifest:m=>m.files.source.sha256='0'.repeat(64)}]])await t.test(name,async t=>{
       const bad=await parentMetadata(t,options);await assert.rejects(readGeorgiaFieldParent(bad),/georgia_field_native_parent_/);

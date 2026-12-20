@@ -12,6 +12,8 @@ import {GEORGIA_CYCLE_MARKER,GEORGIA_CYCLE_OPERATION,GEORGIA_CYCLE_WORKFLOW,GEOR
 import {GEORGIA_FIELD_INSTALL_PLAN,GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_PREVIOUS} from '../scripts/catalog-next/georgia-field-install.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
+ japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from '../scripts/catalog-next/catalog-recovery-scope.mjs';
 import {GEORGIA_FIELD_LIVE_CITY,GEORGIA_FIELD_LIVE_LIMITS,GEORGIA_FIELD_LIVE_REPORT,readGeorgiaFieldLiveBinding,checkedGeorgiaFieldLiveCycle,
  georgiaFieldLiveRequestAllowed,georgiaFieldLiveCatalogUrlMatches,checkedGeorgiaFieldLiveSearch,
  checkedGeorgiaFieldLiveCard,georgiaFieldLiveCatalogSettled,createGeorgiaFieldLiveReader,loadGeorgiaFieldLiveChromium,runGeorgiaFieldLive} from '../scripts/catalog-next/georgia-field-live.mjs';
@@ -77,7 +79,7 @@ async function fixture(t,{operation=GEORGIA_FIELD_INSTALL_OPERATION,extra=false,
 
 test('eligibility checks the real marker-only native invocation and strict plan before any cycle report exists',async t=>{
  const f=await fixture(t),binding=await readGeorgiaFieldLiveBinding({...f,requireAccepted:false});
- assert.equal(binding.eligible,true);assert.equal(binding.action,'install-fields');assert.equal(binding.expectedRows,14600);
+ assert.equal(binding.eligible,true);assert.equal(binding.action,'install-fields');assert.equal(binding.expectedRows,14526);
  assert.deepEqual(binding.target,target);assert.equal(binding.cycleReportSha256,undefined);assert.ok(Object.isFrozen(binding.target));
  await assert.rejects(fs.stat(path.join(f.root,GEORGIA_CYCLE_REPORT)),{code:'ENOENT'});
  await f.saveReport(f.report);const accepted=await readGeorgiaFieldLiveBinding(f);
@@ -92,7 +94,7 @@ test('the exact reviewed Japan successor binds its real field plan and both acce
  const f=await fixture(t,{servingRuntimeSha:successor.runtimeSha});
  const eligible=await readGeorgiaFieldLiveBinding({...f,requireAccepted:false});
  assert.equal(eligible.eligible,true);assert.equal(eligible.runtimeSha,successor.runtimeSha);
- assert.equal(eligible.expectedRows,14600);assert.deepEqual(eligible.target,target);
+ assert.equal(eligible.expectedRows,14526);assert.deepEqual(eligible.target,target);
  assert.equal(eligible.installPlanSha256,hash(await fs.readFile(path.join(f.root,GEORGIA_FIELD_INSTALL_PLAN))));
  for(const outcome of [{status:'accepted',published:true},{status:'already_accepted',published:false}]){
   const report={...f.report,...outcome};await f.saveReport(report);
@@ -101,6 +103,16 @@ test('the exact reviewed Japan successor binds its real field plan and both acce
   assert.deepEqual(binding.invocation,f.invocation);assert.deepEqual(binding.owner,f.owner);
   assert.equal(binding.cycleReportSha256,hash(await fs.readFile(path.join(f.root,GEORGIA_CYCLE_REPORT))));
  }
+});
+
+test('the exact current catalog recovery runtime is accepted by the native field cycle and live binding',async t=>{
+ assert.equal(catalogRecoveryReleaseBindingReady(),true);
+ assert.equal(CATALOG_RECOVERY_RUNTIME,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
+ const f=await fixture(t,{servingRuntimeSha:CATALOG_RECOVERY_RUNTIME});
+ const eligible=await readGeorgiaFieldLiveBinding({...f,requireAccepted:false});
+ assert.equal(eligible.runtimeSha,CATALOG_RECOVERY_RUNTIME);assert.equal(eligible.expectedRows,14526);
+ await f.saveReport(f.report);const accepted=await readGeorgiaFieldLiveBinding(f);
+ assert.equal(accepted.runtimeSha,CATALOG_RECOVERY_RUNTIME);assert.deepEqual(accepted.target,target);
 });
 
 test('a C7 plan cannot borrow a Japan cycle and a Japan plan cannot borrow C7 or an unknown cycle before any public read',async t=>{
@@ -232,10 +244,10 @@ test('body commit and Back require exact canonical catalog URL without changing 
 });
 
 test('count-only explicitly permits zero payload rows without treating a positive full count as an empty catalog',()=>{
- const count=result({total:14600,countOnly:true,facets:['sedan','suv']});
- assert.equal(checkedGeorgiaFieldLiveSearch(count,target,{countOnly:true,facets:true,expectedTotal:14600}),count);
- assert.throws(()=>checkedGeorgiaFieldLiveSearch(count,target,{expectedTotal:14600}),/search|count/);
- assert.throws(()=>checkedGeorgiaFieldLiveSearch(result({items:[],total:0}),target,{expectedTotal:14600}),/count/);
+ const count=result({total:14526,countOnly:true,facets:['sedan','suv']});
+ assert.equal(checkedGeorgiaFieldLiveSearch(count,target,{countOnly:true,facets:true,expectedTotal:14526}),count);
+ assert.throws(()=>checkedGeorgiaFieldLiveSearch(count,target,{expectedTotal:14526}),/search|count/);
+ assert.throws(()=>checkedGeorgiaFieldLiveSearch(result({items:[],total:0}),target,{expectedTotal:14526}),/count/);
  const empty=result({items:[],total:0,facets:[]});
  assert.equal(checkedGeorgiaFieldLiveSearch(empty,target,{countOnly:true,bodyType:'sedan',facets:true}),empty);
 });

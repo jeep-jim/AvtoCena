@@ -12,6 +12,8 @@ import {createPrivateParserGenerationStorage} from '../scripts/catalog-next/pars
 import {savePrivateParserGeneration,restorePrivateParserGeneration} from '../scripts/catalog-next/parser-market-private-generation.mjs';
 import {GEORGIA_FILTER_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/georgia-filter-code-scope.mjs';
 import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF} from '../scripts/catalog-next/japan-shared-links-code-scope.mjs';
+import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
+  japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from '../scripts/catalog-next/catalog-recovery-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from '../scripts/catalog-next/georgia-saved-field-values.mjs';
 import {GEORGIA_FIELD_INSTALL_OPERATION,GEORGIA_FIELD_INSTALL_PLAN,GEORGIA_FIELD_INSTALL_PREVIOUS,
   validateGeorgiaFieldInstallPlan,readGeorgiaFieldInstallPlan,assertGeorgiaFieldCandidate} from '../scripts/catalog-next/georgia-field-install.mjs';
@@ -98,6 +100,14 @@ test('the reviewed J1 successor arms the same strict field plan without broadeni
   }
 });
 
+test('the exact current catalog recovery runtime can serve the derivative without changing its data producer',()=>{
+  assert.equal(catalogRecoveryReleaseBindingReady(),true);
+  assert.equal(CATALOG_RECOVERY_RUNTIME,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
+  const input=reviewedPlan(CATALOG_RECOVERY_RUNTIME),value=validateGeorgiaFieldInstallPlan(input,{plan,preparationPlan});
+  assert.deepEqual(value,input);assert.equal(value.previous.runtimeSha,GEORGIA_FIELD_INSTALL_PREVIOUS.runtimeSha);
+  assert.equal(value.candidate.runtimeSha,GEORGIA_FIELD_INSTALL_PREVIOUS.runtimeSha);
+});
+
 test('the on-disk plan reader refuses an unarmed plan, links and non-regular files',async t=>{
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-install-plan-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const filename=path.join(root,GEORGIA_FIELD_INSTALL_PLAN);await fs.mkdir(path.dirname(filename),{recursive:true});
@@ -124,6 +134,8 @@ test('real producer → private save → exact restore verifies all canonical re
   assert.equal(zero.record.fields.mileageKm.value,0);assert.equal(zero.decisions.mileageKm.outcome,'filled');
   const duplicate=f.saved.fieldEvidence.records.find(row=>row.record.id===id('970002'));
   assert.equal(duplicate.record.fields.mileageKm.value,32000);assert.equal(duplicate.record.provenance.sourcePageNumber,2);
+  assert.equal(duplicate.record.fields.drive.status,'missing');assert.equal(duplicate.detailDrive.value,'awd');
+  assert.equal(duplicate.decisions.drive.outcome,'already_equal');
   assert.equal(f.saved.fieldEvidence.records.find(row=>row.record.id===id('970005')).decisions.bodyType.outcome,'retained_index_conflict');
   assert.equal(f.saved.fieldEvidence.records.find(row=>row.record.id===id('970007')).decisions.mileageKm.outcome,'retained_preview_conflict');
   for(const [name,file] of Object.entries(f.saved.paths))assert.equal(hash(await fs.readFile(file)),before.get(name));
@@ -189,6 +201,7 @@ test('self-consistent private hashes do not authorize missing, duplicated, reord
     ['other provider collection',e=>{e.records[0].record.provenance.providerCollectionSha256='d'.repeat(64);},/record_provenance/],
     ['incomplete page proof',e=>{delete e.records[0].record.provenance.rawRowSha256;},/record_provenance/],
     ['invented witness',e=>{e.records.find(r=>r.record.fields.mileageKm.status==='exact').record.fields.mileageKm.witness={kind:'guessed'};},/witness/],
+    ['invented detail drive',e=>{e.records.find(r=>r.detailDrive).detailDrive.value='rwd';},/detail_drive_evidence/],
     ['field value changed',e=>{e.records.find(r=>r.record.id===id('970001')).record.fields.mileageKm.value=100;},/historical_witness|applied_field/],
     ['counts changed',e=>{e.coverage.changedRows++;},/record_coverage/],
     ['price preservation removed',e=>{e.invariants.cityLedgersPreserved=false;},/evidence_invariants/],

@@ -140,7 +140,10 @@ async function presentationParent(root,input,base){
       'https://autopapa.ge/system/car/photos/001/'+row.sourceOfferId.slice(-3)+'/'+String(index+1).padStart(3,'0')+'/original.jpg');
     const bytes=Buffer.from('<!DOCTYPE html><html><head><link rel="canonical" href="'+row.operational.sourceUrl+'"></head><body><div data-gallery>'
       +'<span data-gallery-count>1 / '+images.length+'</span><img data-gallery-main src="'+images[0]+'"><div data-gallery-thumbs>'
-      +images.map((url,index)=>'<button aria-label="'+(index+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')+'</div></div></body></html>');
+      +images.map((url,index)=>'<button aria-label="'+(index+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')+'</div></div>'
+      +(row.sourceOfferId==='970002'?'<section class="box" aria-labelledby="h-specs"><h2 id="h-specs">Specifications</h2>'
+        +'<div class="specs"><div><span class="k">Drive</span><span class="v">All-wheel drive</span></div></div></section>':'')
+      +'</body></html>');
     const record={version:1,sourceOfferId:row.sourceOfferId,offerId:row.id,sourceUrl:row.operational.sourceUrl,observedAt:later,
       responseUrl:row.operational.sourceUrl,httpStatus:200,contentType:'text/html',body:{bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')}};
     records.push(record);

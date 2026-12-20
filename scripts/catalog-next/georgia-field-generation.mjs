@@ -7,6 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {parserMarketStateModel} from './parser-market-state.mjs';
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedGeorgiaSavedFieldRecord} from './georgia-saved-fields.mjs';
+import {parseAutoPapaSavedFacts,isVerifiedAutoPapaSavedFacts} from './georgia-autopapa-saved-facts.mjs';
 
 const SHA=/^[a-f0-9]{64}$/,GEN=/^gen_georgia_[1-9]\d*_[1-9]\d*$/,AUTO='autopapa_georgia_open';
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
@@ -17,6 +18,7 @@ const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const empty=value=>value===undefined||value===null||value==='';
 const fields=Object.freeze(['mileageKm','bodyType','transmission','drive']);
+const galleryJournalFields=['version','sourceOfferId','offerId','sourceUrl','observedAt','responseUrl','httpStatus','contentType'];
 const fieldKeys={bodyType:'body_key',transmission:'transmission_key',drive:'drive_key'};
 const fieldValues={bodyType:['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'],
   transmission:['automatic','manual','cvt','dct'],drive:['fwd','rwd','awd']};
@@ -56,6 +58,58 @@ async function* lines(filename){
   try{for await(const line of reader){need(line.length>0,'blank_disposition');yield line;}}
   finally{reader.close();stream.destroy();}
 }
+function checkedGalleryJournalRow(line){
+  const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[],expected=[...galleryJournalFields,'body',...extra];
+  need(object(row)&&same(Object.keys(row).sort(),expected.sort())&&row.version===1,'gallery_journal_shape');
+  need(object(row.body)&&same(Object.keys(row.body).sort(),['base64','bytes','sha256'])
+    &&typeof row.body.base64==='string'&&natural(row.body.bytes)&&row.body.bytes>0&&SHA.test(row.body.sha256??''),'gallery_journal_shape');
+  const bytes=Buffer.from(row.body.base64,'base64');
+  need(bytes.toString('base64')===row.body.base64&&bytes.length===row.body.bytes&&hash(bytes)===row.body.sha256,'gallery_journal_body');
+  need(typeof row.sourceOfferId==='string'&&/^[1-9]\d{4,31}$/.test(row.sourceOfferId)
+    &&row.offerId===hash(AUTO+':'+row.sourceOfferId).slice(0,24)&&iso(row.observedAt)
+    &&Number.isInteger(row.httpStatus)&&row.httpStatus>=100&&row.httpStatus<=599
+    &&typeof row.contentType==='string'&&typeof row.sourceUrl==='string'&&row.responseUrl===row.sourceUrl,'gallery_journal_identity');
+  if(extra.length){
+    need(Array.isArray(row.attempts)&&row.attempts.length>0&&row.attempts.length<=4,'gallery_journal_attempts');
+    let observedAt='';
+    for(const attempt of row.attempts){
+      need(object(attempt)&&same(Object.keys(attempt).sort(),['body','contentType','httpStatus','observedAt','responseUrl'])
+        &&object(attempt.body)&&same(Object.keys(attempt.body).sort(),['base64','bytes','sha256'])
+        &&typeof attempt.body.base64==='string'&&natural(attempt.body.bytes)&&SHA.test(attempt.body.sha256??'')
+        &&iso(attempt.observedAt)&&attempt.observedAt>=observedAt&&attempt.observedAt<=row.observedAt
+        &&attempt.responseUrl===row.sourceUrl&&typeof attempt.contentType==='string'&&Number.isInteger(attempt.httpStatus)
+        &&attempt.httpStatus>=0&&attempt.httpStatus<=599&&![401,403,404,410,429].includes(attempt.httpStatus),'gallery_journal_attempts');
+      const attemptBytes=Buffer.from(attempt.body.base64,'base64');
+      need(attemptBytes.toString('base64')===attempt.body.base64&&attemptBytes.length===attempt.body.bytes
+        &&hash(attemptBytes)===attempt.body.sha256,'gallery_journal_attempts');
+      observedAt=attempt.observedAt;
+    }
+  }
+  return {row,bytes};
+}
+/** Replays only exact non-monetary drive facts from the already sealed gallery
+ * journal inherited by a field derivative. Parser failures remain unknown;
+ * identity, body and journal hashes are still checked for every visited row. */
+export async function readGeorgiaSavedDriveJournal(filename,{expected}={}){
+  need(path.isAbsolute(filename)&&path.normalize(filename)===filename&&expected instanceof Map,'gallery_journal_input');
+  const facts=new Map(),seen=new Set();let rows=0;
+  for await(const line of lines(filename)){
+    const {row,bytes}=checkedGalleryJournalRow(line),identity=expected.get(row.offerId);
+    need(identity&&identity.sourceOfferId===row.sourceOfferId&&identity.sourceUrl===row.sourceUrl&&!seen.has(row.offerId),'gallery_journal_binding');
+    seen.add(row.offerId);rows++;
+    if(row.httpStatus!==200)continue;
+    let saved;
+    try{saved=parseAutoPapaSavedFacts({...row,bytes,expectedBytes:row.body.bytes,expectedSha256:row.body.sha256});}
+    catch(error){need(/^georgia_autopapa_saved_facts_[a-z0-9_]+$/.test(error?.message??''),'gallery_journal_parser');continue;}
+    need(isVerifiedAutoPapaSavedFacts(saved)&&saved.offerId===row.offerId&&saved.sourceOfferId===row.sourceOfferId
+      &&saved.sourceUrl===row.sourceUrl&&saved.observedAt===row.observedAt&&same(saved.body,{bytes:row.body.bytes,sha256:row.body.sha256}),
+    'gallery_journal_authority');
+    if(saved.drive)facts.set(row.offerId,Object.freeze({version:1,kind:'georgia-autopapa-saved-drive-v1',
+      offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
+      body:structuredClone(saved.body),journalLineSha256:hash(line),value:saved.drive.value,rawValue:saved.drive.rawValue,source:saved.drive.source}));
+  }
+  return Object.freeze({rows,facts});
+}
 function stripped(row){const copy=structuredClone(row);for(const field of fields)delete copy[field];return copy;}
 function keysFromQuery(db,row){
   return {make:row.make_key,color:row.color_key,fuel:row.fuel_key,bodyType:row.body_key,
@@ -92,9 +146,16 @@ function checkedRecord(record,{providerCollectionSha256,original,prepared}){
   }
   return value;
 }
-function applyFields(full,projection,queryRow,record){
+export function georgiaFieldEffectiveFact(record,field,detailDrive){
+  const fact=record.fields[field];
+  if(field!=='drive'||!detailDrive)return fact;
+  if(fact.status==='exact')need(fact.value===detailDrive.value,'detail_drive_conflict');
+  if(fact.status==='missing')return {status:'exact',value:detailDrive.value,witness:null};
+  return fact;
+}
+function applyFields(full,projection,queryRow,record,detailDrive){
   const decisions={},nextKeys={};
-  for(const field of fields){const fact=record.fields[field],a=full[field],b=projection[field],key=fieldKeys[field],oldKey=key?queryRow?.[key]:undefined;
+  for(const field of fields){const fact=georgiaFieldEffectiveFact(record,field,detailDrive),a=full[field],b=projection[field],key=fieldKeys[field],oldKey=key?queryRow?.[key]:undefined;
     if(fact.status!=='exact'){decisions[field]={outcome:'source_'+fact.status};continue;}
     const overlays=[full.savedCalculationPreview?.parameters,projection.savedCalculationPreview?.parameters];
     const conflictingOverlay=overlays.find(value=>object(value)&&Object.hasOwn(value,field)&&value[field]!==fact.value);
@@ -209,6 +270,12 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
   }else need(parent.presentationEnrichment===undefined&&!parent.files.gallerySource&&!parent.files.retainedGallerySource,'presentation_binding');
   const originals=new Map();
   for(const row of normalized.items){need(typeof row?.id==='string'&&!originals.has(row.id),'normalized_identity');originals.set(row.id,row);}
+  const detailExpected=new Map([...originals.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
+    {sourceOfferId:row.sourceOfferId,sourceUrl:row.operational?.sourceUrl}]));
+  const detailJournal=parent.files.gallerySource
+    ?await readGeorgiaSavedDriveJournal(path.join(parentDirectory,parent.files.gallerySource.name),{expected:detailExpected})
+    :{rows:0,facts:new Map()};
+  need(detailJournal.rows<=detailExpected.size&&[...detailJournal.facts].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
   const parentDb=new DatabaseSync(path.join(parentDirectory,'details.sqlite'),{readOnly:true,allowExtension:false});
   const parentQuery=new DatabaseSync(path.join(parentDirectory,'query.sqlite'),{readOnly:true,allowExtension:false});
   let db,ledger,closed=false,ledgerClosed=false,manifestWritten=false;
@@ -255,7 +322,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
       const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),beforeFull=structuredClone(full),beforeProjection=structuredClone(projection),record=records.get(saved.id);
       need(full.id===saved.id&&projection.id===saved.id,'offer_identity');let decisions=null;
       if(record){const queryRow=getQuery.get(saved.id);need(Boolean(queryRow)===(saved.admitted===1),'query_admission');
-        const applied=applyFields(full,projection,queryRow,record);decisions=applied.decisions;updatedKeys.set(saved.id,applied.nextKeys);
+        const detailDrive=detailJournal.facts.get(saved.id)??null,
+          applied=applyFields(full,projection,queryRow,record,detailDrive);decisions=applied.decisions;updatedKeys.set(saved.id,applied.nextKeys);
         for(const field of fields){const counts=coverage.fields[field],fact=record.fields[field],decision=decisions[field];
           counts[fact.status]++;if(!decision.outcome.startsWith('source_'))counts[decision.outcome]++;
           const parameters=beforeFull.savedCalculationPreview?.parameters;
@@ -267,7 +335,7 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       if(fullJson!==saved.full_json||projectionJson!==saved.projection_json)setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       const pin={previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha};hashes.set(saved.id,pin);
-      if(record)summaries.push({record,decisions,hashes:pin});
+      if(record)summaries.push({record,detailDrive:detailJournal.facts.get(saved.id)??null,decisions,hashes:pin});
       rows++;if(rows%250===0){db.exec('COMMIT;BEGIN;');await check();}
     }
     need(rows===parent.sourceRows&&coverage.changedRows+coverage.unchangedRows===eligible.size,'row_cardinality');db.exec('COMMIT;');

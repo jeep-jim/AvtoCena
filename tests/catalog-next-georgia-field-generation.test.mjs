@@ -17,7 +17,7 @@ import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog
 import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
-import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof} from '../scripts/catalog-next/georgia-field-generation.mjs';
+import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact} from '../scripts/catalog-next/georgia-field-generation.mjs';
 import {openGeorgiaQueryIndex,openGeorgiaQuerySemantics} from '../scripts/catalog-next/georgia-query-index.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
 import {offerWithSavedPreview} from '../apps/web/lib/catalog/saved-calculation-preview.ts';
@@ -132,7 +132,10 @@ async function presentationParent(root,input,base){
       'https://autopapa.ge/system/car/photos/001/'+row.sourceOfferId.slice(-3)+'/'+String(index+1).padStart(3,'0')+'/original.jpg');
     const bytes=Buffer.from('<!DOCTYPE html><html><head><link rel="canonical" href="'+row.operational.sourceUrl+'"></head><body><div data-gallery>'
       +'<span data-gallery-count>1 / '+images.length+'</span><img data-gallery-main src="'+images[0]+'"><div data-gallery-thumbs>'
-      +images.map((url,index)=>'<button aria-label="'+(index+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')+'</div></div></body></html>');
+      +images.map((url,index)=>'<button aria-label="'+(index+1)+'" data-full="'+url+'"><img src="'+url+'"></button>').join('')+'</div></div>'
+      +(row.sourceOfferId==='970002'?'<section class="box" aria-labelledby="h-specs"><h2 id="h-specs">Specifications</h2>'
+        +'<div class="specs"><div><span class="k">Drive</span><span class="v">All-wheel drive</span></div></div></section>':'')
+      +'</body></html>');
     const record={version:1,sourceOfferId:row.sourceOfferId,offerId:row.id,sourceUrl:row.operational.sourceUrl,observedAt:later,
       responseUrl:row.operational.sourceUrl,httpStatus:200,contentType:'text/html',body:{bytes:bytes.length,sha256:hash(bytes),base64:bytes.toString('base64')}};
     records.push(record);
@@ -224,10 +227,25 @@ test('inherited real presentation files, full galleries, normalized pricing inpu
     assert.deepEqual(nextQuery.prepare(sql).all(),priorQuery.prepare(sql).all());
   const gallery=JSON.parse(next.prepare('SELECT full_json FROM offers WHERE id=?').get(id('970001')).full_json);
   assert.equal(gallery.images.length,18);assert.equal(gallery.savedCalculationPreview.currencyRate.rateDelta,1);
+  const driveOffer=JSON.parse(next.prepare('SELECT full_json FROM offers WHERE id=?').get(id('970002')).full_json),
+    driveSummary=result.fieldEvidence.records.find(row=>row.record.id===id('970002'));
+  assert.equal(driveOffer.drive,'awd');assert.equal(nextQuery.prepare('SELECT drive_key FROM cards WHERE id=?').get(id('970002')).drive_key,'awd');
+  assert.equal(driveSummary.record.fields.drive.status,'missing');assert.equal(driveSummary.detailDrive.value,'awd');
+  assert.equal(driveSummary.detailDrive.source,'autopapa_detail_spec_v1');assert.equal(driveSummary.decisions.drive.outcome,'already_equal');
+  assert.equal(result.fieldEvidence.coverage.fields.drive.missing,7);assert.equal(result.fieldEvidence.coverage.fields.drive.already_equal,1);
   const oldLedger=(await fs.readFile(f.parent.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse),
     newLedger=(await fs.readFile(result.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(newLedger.map(({detailSha256,projectionSha256,...row})=>row),oldLedger.map(({detailSha256,projectionSha256,...row})=>row));
   assert.deepEqual(result.reconciliation,{...f.parent.reconciliation,generationId:result.manifest.generationId});
+});
+
+test('an exact saved detail drive fills only a missing source fact and rejects a conflicting exact fact',()=>{
+  const detail={value:'awd'};
+  assert.deepEqual(georgiaFieldEffectiveFact({fields:{drive:{status:'missing',value:null,witness:null}}},'drive',detail),
+    {status:'exact',value:'awd',witness:null});
+  assert.deepEqual(georgiaFieldEffectiveFact({fields:{drive:{status:'ambiguous',value:null,witness:null}}},'drive',detail),
+    {status:'ambiguous',value:null,witness:null});
+  assert.throws(()=>georgiaFieldEffectiveFact({fields:{drive:{status:'exact',value:'fwd',witness:{}}}},'drive',detail),/detail_drive_conflict/);
 });
 
 test('known values, accepted pickup keys, explicit saved-preview values/null and unresolved source facts remain protected and counted',async t=>{
