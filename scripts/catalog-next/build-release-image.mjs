@@ -195,6 +195,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
     : greenLocalReviewedSource ? GREEN_LOCAL_PROTECTED_EXCEPTIONS
     : privacy ? PRIVACY_UI_PROTECTED_EXCEPTIONS : crm ? CRM_CHINA_PROTECTED_EXCEPTIONS : [];
+  const receiptExceptions = nationalReview ? [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel] : exceptions;
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
     ...exceptions.map(name => ':(exclude,literal)' + name)]);
   return {runtimeSha: plan.runtimeSha, runtimeTree: plan.runtimeTree,
@@ -215,7 +216,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
     ...(selectionCitySharing ? {selectionCitySharingReviewedSource} : {}),
     ...(japanMiniRelatedCount ? {japanMiniRelatedCountReviewedSource} : {}),
     ...(selectionSocialPreview ? {selectionSocialPreviewReviewedSource} : {}),
-    ...(nationalReview ? {protectedPathExceptions: [...exceptions]}
+    ...(nationalReview ? {protectedPathExceptions: [...receiptExceptions]}
       : chassisReview ? {protectedPathExceptions: [...CATALOG_IDENTITY_PROJECTED_PRICING_PATHS]}
       : georgiaLocalReviewedSource ? {protectedPathExceptions: [...georgiaLocalProtectedExceptions(plan)]}
       : greenLocalReviewedSource ? {protectedPathExceptions: [...GREEN_LOCAL_PROTECTED_EXCEPTIONS]}
