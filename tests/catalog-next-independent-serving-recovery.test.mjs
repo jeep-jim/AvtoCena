@@ -12,12 +12,12 @@ import {europeLocalPricingExceptions} from '../scripts/catalog-next/europe-code-
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
-const candidate='0aab903959bdc0d7847ac6baebf770277caaad31';
+const candidate='6721b3804bb3d0d5d5668678f90fc0f8b518bab3';
 const readers={georgia:readGeorgiaCyclePlans,green:readGreenCyclePlans,korea:readKoreaPlans,
  uae:readUaePlans,europe:readEuropePlans};
 
 for(const [market,read] of Object.entries(readers)){
- test(market+' independent data plan accepts the reviewed 9c045ef7 to d6a64a41 transition',async()=>{
+ test(market+' independent data plan accepts the reviewed 9c045ef7 to 6721b380 transition',async()=>{
   const {servingRuntimeShas:history}=await read(root);
   const at=history.indexOf(previous);
   assert.ok(at>=0);
@@ -44,10 +44,12 @@ test('only the verified interface and source-evidence tree is eligible with its 
  const witness=scope.JAPAN_NATIONAL_KNOWLEDGE_WITNESS;
  assert.equal(scope.japanNationalReleaseBindingReady(),true);
  assert.equal(scope.japanNationalKnowledgeWitnessPassed(witness,plan),true);
- assert.equal(plan.runtimeTree,'bea580499da93a4312e68c69ae57ba5148bb1a14');
- assert.equal(plan.runtimeDiffSha256,'805ec210a20b9a218b1c5c133ba11bc0f3b1b63e813ce8e447c9e6b734ef2baa');
- assert.equal(plan.pricingToServingDiffSha256,'63907d2f3451b8ca72ccee2631def817ad1c875059d54e13ce8e14189feddedd');
- assert.equal(plan.runtimeFiles.length,88);
+ assert.equal(plan.runtimeTree,'24b3d471dcc0119df1150dc9a52d028f0e8d931d');
+ assert.equal(plan.runtimeDiffSha256,'19cb0bd185dd71d7c78c5dbab918d37f9c7454569166f03ca7b4d61a53e18df4');
+ assert.equal(plan.pricingToServingDiffSha256,'082bb82adae52a051913f8c69f59ff4283c5e65ac7ff225bf28d209a21ab97ec');
+ assert.equal(plan.runtimeFiles.length,90);
+ for(const path of ['apps/web/components/catalog/PriceTrend.tsx','tests/georgia-price-trend-render.test.ts'])
+  assert.ok(plan.runtimeFiles.includes(path));
  assert.deepEqual(plan.runtimeFiles.filter(p=>p.startsWith('apps/web/lib/encyclopedia/')),
   ['apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts']);
  assert.ok(plan.runtimeFiles.includes('tests/encyclopedia-power-volume-consistency.test.ts'));

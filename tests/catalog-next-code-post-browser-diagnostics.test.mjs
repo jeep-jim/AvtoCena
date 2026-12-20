@@ -423,7 +423,7 @@ test('reviewed diagnostics reverse exactly while the historical installer and or
   assert.throws(() => projectGeorgiaDailyRelease(source.replace('isJapanDriveFamilyProfile as isJapanDriveProfile',
     'isUnreviewedDriveFamilyProfile as isJapanDriveProfile')), /Georgia gallery installer delta/);
   for (const phase of phases) assert.throws(() => projectGeorgiaDailyRelease(source.replace(phase, phase + '_unreviewed')),
-    /Georgia diagnostics delta must match/);
+    phase === 'code_post_browser_authority' ? /Generation verification must match its exact reviewed bytes/ : /Georgia diagnostics delta must match/);
   assert.throws(() => projectGeorgiaDailyRelease(source.replace('const signal = AbortSignal.timeout(15000)',
     'const signal = AbortSignal.timeout(15001)')), /Georgia diagnostics delta must match/);
   assert.throws(() => projectGeorgiaDailyRelease(source.replace("if (georgia) await progress('code_browser_accept')",
