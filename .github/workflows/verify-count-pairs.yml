@@ -1,0 +1,34 @@
+name: Check public count response pairs
+on:
+  push:
+    branches: ['verify/count-pairs-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          node --import tsx --input-type=module <<'NODE'
+          import {japanSharedLinksApiUrl as url} from './scripts/catalog-next/japan-shared-links-live.mjs'
+          import * as v from './scripts/catalog-next/japan-shared-links-code-browser.mjs'
+          for(const prefix of ['','MULTI_'])for(const countOnly of [false,true,true]){
+            for(const kind of ['LEGACY','CANONICAL']){
+              const path=url(v['JAPAN_SHARED_LINKS_'+prefix+kind+'_URL'],{countOnly})
+              const res=await fetch(new URL(path,'https://avtocena.com'),{redirect:'error',signal:AbortSignal.timeout(20000)})
+              const d=await res.json()
+              console.log('OBS',prefix,kind,countOnly,res.status,JSON.stringify({ok:d.ok,rows:d.items?.length,total:d.total,incomplete:d.countIncomplete,partial:d.partial,summary:typeof d.countSummary,keys:Object.keys(d).slice(0,35)}))
+            }
+            if(countOnly)await new Promise(r=>setTimeout(r,2500))
+          }
+          NODE
