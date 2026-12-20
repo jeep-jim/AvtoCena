@@ -304,8 +304,10 @@ function hostProof(value, reference) {
           || receipt.retainedRuntimeSha === PRIVACY_UI_RETAINED_RUNTIME
             && receipt.retainedImageId === PRIVACY_UI_RETAINED_IMAGE
           || japanUiPhotoReceipt(receipt) || cookieNoticeReceipt(receipt) || numericCountUiReceipt(receipt) || strictNumericCountUiReceipt(receipt) || japanSanctionsUiReceipt(receipt) || selectionCitySharingReceipt(receipt) || japanMiniRelatedCountReceipt(receipt) || selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt))), 'count_acceptance_scope');
+  const httpOnly = receipt.transition === undefined && browser?.verification === 'china-generation-http-v1'
+    && browser.browserExecuted === false && browser.speedPassed === null;
   need(browser?.release === receipt.release && browser.nonce === receipt.nonce && browser.passed === true
-    && browser.functionalPassed === true && (europePolicy ? europeObservedTiming(browser) : georgiaPolicy ? georgiaObservedTiming(browser) : greenPolicy ? greenObservedTiming(browser) : uaePolicy ? uaeObservedTiming(browser) : koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : browser.speedPassed === true)
+    && browser.functionalPassed === true && (europePolicy ? europeObservedTiming(browser) : georgiaPolicy ? georgiaObservedTiming(browser) : greenPolicy ? greenObservedTiming(browser) : uaePolicy ? uaeObservedTiming(browser) : koreaPolicy ? koreaObservedTiming(browser) : japanPolicy ? observedTiming(browser) : httpOnly || browser.speedPassed === true)
     && browser.countAcceptance === receipt.countAcceptance
     && ['reportSha256', 'speedReportSha256', 'detailsReportSha256'].every(key => HASH.test(browser[key] ?? '')), 'browser_binding');
   if (Object.hasOwn(receipt, 'transition')) {
@@ -705,6 +707,11 @@ function acceptanceProof(candidate, intent, evidence) {
   const japanPolicy = receipt.acceptancePolicy === JAPAN_OBSERVED_TIMING_POLICY;
   const miniRelatedCount = japanMiniRelatedCountReceipt(receipt);
   const socialPreview = selectionSocialPreviewReceipt(receipt) || selectionSharingCompatibilityReceipt(receipt) || sharingRestorationReceipt(receipt) || selectionUsabilityReceipt(receipt) || selectionEntryReceipt(receipt) || japanChassisReliabilityFamilyReceipt(receipt);
+  const httpOnly = receipt.transition === undefined && receipt.browser.verification === 'china-generation-http-v1';
+  if (httpOnly) need(speed.kind === 'china-generation-health-v1' && speed.nonce === intent.nonce
+    && speed.generationManifestSha256 === candidate.generationManifestSha256
+    && Number.isFinite(speed.healthSeconds) && speed.healthSeconds >= 0
+    && Number.isSafeInteger(details.cases) && details.cases >= 8, 'generation_http_binding');
   need(speed.release === candidate.runtimeSha && speed.passed === true && (successor
     ? japanDriveLiveAcceptancePassed(speed,{runtimeSha:candidate.runtimeSha,nonce:intent.nonce,
         generationManifestSha256:candidate.generationManifestSha256,oracleSha256:details.oracleSha256,
@@ -733,8 +740,8 @@ function acceptanceProof(candidate, intent, evidence) {
     ? speed.kind === (miniRelatedCount || socialPreview ? 'japan-mini-related-count-live-v1' : 'catalog-japan-browser-v1') && speed.codeScope === JAPAN_STABILITY_CODE_SCOPE
       && speed.nonce === intent.nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
       && observedTiming(speed)
-    : speed.browserPassed === true && speed.speedGuard?.passed === true), 'speed_report_binding');
-  need(details.kind === (europePolicy ? 'europe-code-browser-details-v1' : georgiaPolicy ? 'georgia-code-browser-details-v1' : greenPolicy ? 'green-code-browser-details-v1' : uaePolicy ? 'uae-code-browser-details-v1' : koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
+    : httpOnly || speed.browserPassed === true && speed.speedGuard?.passed === true), 'speed_report_binding');
+  need(details.kind === (httpOnly ? 'china-generation-functional-v1' : europePolicy ? 'europe-code-browser-details-v1' : georgiaPolicy ? 'georgia-code-browser-details-v1' : greenPolicy ? 'green-code-browser-details-v1' : uaePolicy ? 'uae-code-browser-details-v1' : koreaPolicy ? 'korea-code-browser-details-v1' : japanPolicy ? 'japan-code-browser-details-v1' : 'china-browser-details-v1')
     && details.passed === true && details.release === candidate.runtimeSha
     && details.nonce === intent.nonce && details.generationManifestSha256 === candidate.generationManifestSha256
     && details.precedingSpeedReportSha256 === receipt.browser.speedReportSha256, 'details_report_binding');
