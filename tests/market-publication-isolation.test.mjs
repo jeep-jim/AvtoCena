@@ -39,10 +39,11 @@ test('seven scheduled entry points have distinct queues and do not cancel runnin
   const groups=new Set();
   for(const market of markets){
     const workflow=await readFile(path.join(root,'.github/workflows',NATIVE_HEALTH_WORKFLOWS[market].file),'utf8');
-    const group=workflow.match(/^  group: (\S+)$/m)?.[1];
+    const jobQueue=market==='georgia';
+    const group=workflow.match(jobQueue?/^      group: (catalog-next-georgia-state)$/m:/^  group: (\S+)$/m)?.[1];
     assert.ok(group && !groups.has(group),market);
     groups.add(group);
-    assert.match(workflow,/^  cancel-in-progress: false$/m);
+    assert.match(workflow,jobQueue?/^      cancel-in-progress: false$/m:/^  cancel-in-progress: false$/m);
     assert.match(workflow,/^  schedule:/m);
   }
 });
