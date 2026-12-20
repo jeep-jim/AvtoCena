@@ -8,6 +8,7 @@ import {readKoreaPlans} from '../scripts/catalog-next/korea-prepare.mjs';
 import {readUaePlans} from '../scripts/catalog-next/uae-prepare.mjs';
 import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
 import {japanNationalProtectedPathExceptions} from '../scripts/catalog-next/build-release-image.mjs';
+import {europeLocalPricingExceptions} from '../scripts/catalog-next/europe-code-family.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const previous='9c045ef7a64c26c87da07f2534c66087c259b57d';
@@ -54,6 +55,9 @@ test('only the verified interface and source-evidence tree is eligible with its 
    'apps/web/lib/encyclopedia/calculation-evidence.ts',
    'apps/web/lib/encyclopedia/calculation-index.ts',
    'apps/web/components/site/CollectionControls.tsx']);
+ assert.deepEqual(europeLocalPricingExceptions(plan),[
+   'apps/web/lib/encyclopedia/calculation-evidence.ts',
+   'apps/web/lib/encyclopedia/calculation-index.ts']);
  for(const patch of [{cases:401},{cases:400},{runtimeSha:previous},{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'}])
   assert.equal(scope.japanNationalKnowledgeWitnessPassed({...witness,...patch},plan),false);
  for(const patch of [{runtimeTree:'84ae2b923effd73913d008d62e012a4fb3061661'},
