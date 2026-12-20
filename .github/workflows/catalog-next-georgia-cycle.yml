@@ -21,11 +21,16 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: catalog-next-georgia-state
+  # Coalesce only timer ticks. Manual actions and marker pushes must never replace one another.
+  group: catalog-next-georgia-wake-${{ github.event_name == 'schedule' && 'timer' || github.run_id }}
   cancel-in-progress: false
-  queue: max
 jobs:
   cycle:
+    # Serialize all writes with retention and recovery, including non-scheduled operations.
+    concurrency:
+      group: catalog-next-georgia-state
+      cancel-in-progress: false
+      queue: max
     if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
