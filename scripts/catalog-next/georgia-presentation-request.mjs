@@ -31,6 +31,18 @@ export function createGeorgiaPresentationRequest({request,unchanged,assertAuthor
    need(count<5&&report.galleryRequests<sourceCount*5&&(attempts.has(url)||attempts.size<sourceCount),'presentation_gallery_budget');
    attempts.set(url,count+1);report.galleryRequests++;
   }else{need(report.historicalFxRequests===0,'presentation_historical_budget');report.historicalFxRequests++;}
-  return request(url,options);
+  // Aggregate only, without supplier URLs, response text or credentials.
+  const countOutcome=key=>{
+   const counts=report.galleryHttp??={ok:0,unauthorized:0,forbidden:0,rateLimited:0,gone:0,other:0,transport:0};
+   counts[key]++;
+  };
+  if(!gallery)return request(url,options);
+  let response;
+  try{response=await request(url,options);}
+  catch(error){countOutcome('transport');throw error;}
+  const status=response?.status;
+  countOutcome(status===200?'ok':status===401?'unauthorized':status===403?'forbidden':
+   status===429?'rateLimited':status===404||status===410?'gone':'other');
+  return response;
  };
 }

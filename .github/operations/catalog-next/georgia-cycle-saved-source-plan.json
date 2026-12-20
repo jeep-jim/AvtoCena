@@ -21,25 +21,25 @@
     "version": 2,
     "kind": "georgia-provider-preserving-reference-v2",
     "identity": {
-      "runId": "49158843910",
+      "runId": "50406916203",
       "attempt": "1",
-      "revision": "2f089caaaff5f0a78518999e1be211f197c292f0"
+      "revision": "9310d057f623bd12db2f6a171424ef32a384fffc"
     },
-    "collectionSha256": "8d481fe8756e244f68c1876506f86f907d68e38a01a49087caab9a4c6f214a45",
-    "sourceObservedAt": "2026-12-13T23:13:59.198Z",
-    "sourceCount": 14503,
+    "collectionSha256": "c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928",
+    "sourceObservedAt": "2026-12-19T16:41:11.210Z",
+    "sourceCount": 14558,
     "providerReferences": [
       {
         "sourceId": "autopapa_georgia_open",
         "identity": {
-          "runId": "49158843910",
+          "runId": "50406916203",
           "attempt": "1",
-          "revision": "2f089caaaff5f0a78518999e1be211f197c292f0"
+          "revision": "9310d057f623bd12db2f6a171424ef32a384fffc"
         },
-        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/49158843910/1/source/providers/autopapa_georgia_open/",
-        "collectionSha256": "6ecd2b0cd4d8e527ec315b4106cab4f828899717708fde8d285128d43a966080"
+        "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/providers/autopapa_georgia_open/",
+        "collectionSha256": "c3f49186c71d0a0d9a5ac0978aaae8d72e0891a3554a788916010e4d729f33d6"
       }
     ]
   },
-  "sourceDescriptorSha256": "9936b1c70fe58ca1b0efdf5d15980303b09c89a916bab8982f8df3a4c938a348"
+  "sourceDescriptorSha256": "199b99366f82f6fd249571d0ee8c542c1b78a59e7084f80717612d75bdf39a6b"
 }
