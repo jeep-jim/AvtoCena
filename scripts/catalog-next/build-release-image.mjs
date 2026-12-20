@@ -1,3 +1,4 @@
+import {JAPAN_NATIONAL_RUNTIME as reviewedCatalogRuntime, JAPAN_NATIONAL_REVIEWED_FILES as reviewedCatalogFiles} from './catalog-budget-recovery-binding.mjs';
 import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
@@ -55,6 +56,11 @@ const imageId = value => /^sha256:[a-f0-9]{64}$/.test(value ?? '');
 const systemPath = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 const protectedPaths = ['packages/engine', 'apps/web/lib/encyclopedia', 'apps/web/app/(crm)',
   'apps/web/components/site', 'data', 'apps/web/lib/business-settings.ts'];
+
+export function requiresCollectionLinkReview(plan) {
+  return plan?.runtimeSha === reviewedCatalogRuntime &&
+    reviewedCatalogFiles.some(row => row.path === 'apps/web/components/site/CollectionControls.tsx');
+}
 
 export function japanNationalProtectedPathExceptions(plan, {lifecycleReview = false, reviewedPanel = []} = {}) {
   const reviewedSourceEvidence = lifecycleReview
@@ -182,7 +188,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // This exact release changes only the workflow label and the Green URL.
   // Check the whole file against its direct parent before allowing this one path.
   const reviewedPanel = [];
-  if (lifecycleReview && plan.runtimeSha === '0aab903959bdc0d7847ac6baebf770277caaad31') {
+  if (lifecycleReview && requiresCollectionLinkReview(plan)) {
     const file = 'apps/web/components/site/CollectionControls.tsx';
     const before = await git(['show', plan.retainedRuntime + ':' + file]);
     const after = await git(['show', plan.runtimeSha + ':' + file]);
