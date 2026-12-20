@@ -286,8 +286,7 @@ jobs:
           PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
           JAPAN_CITY_REPORT="$RUNNER_TEMP/japan-catalog-city-report.json" node tests/browser/japan-catalog-city.mjs
-          if [[ "$PAGINATION_SHA" == '7a1f1d79f08a40b98fb4332130d19e6789c6fc0c' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
-            if [[ "$PAGINATION_SHA" == '7a1f1d79f08a40b98fb4332130d19e6789c6fc0c' ]]; then export JAPAN_TRUCK_TAIL_FIXTURE=1; fi
+          if [[ "$PAGINATION_SHA" == 'd6a64a4166812becb5c979a062b5aa39feb78329' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs"
           elif [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' || "${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}" == 'true' ]]; then
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
