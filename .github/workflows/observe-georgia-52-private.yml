@@ -1,4 +1,4 @@
-name: Observe Georgia 52 private gallery progress without provider calls
+name: Observe Georgia 52 private gallery progress without provider calls 2
 on:
   push:
     branches: [main]
