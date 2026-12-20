@@ -208,6 +208,9 @@ test('FIELD inheritance rejects edited metadata and internally rehashed row corr
     price_invariant:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.invariants.frozenPricesSha256='0'.repeat(64);}),
     gallery_invariant:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.invariants.galleriesPreserved=false;}),
     duplicate_record:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.records[1]=structuredClone(value.records[0]);}),
+    partial_detail_drive_schema:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{delete value.records[1].detailDrive;}),
+    changed_detail_drive:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{
+      value.records[0].detailDrive={value:'rwd'};}),
     row_hash:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.records.find(row=>row.record.id===id('970001')).hashes.full='0'.repeat(64);}),
     changed_gallery:field=>editDetail(field,full=>{full.images.pop();}),
     changed_identity:field=>editDetail(field,full=>{full.operational.sourceUrl=full.operational.sourceUrl.replace('/camry/','/hilux/');}),
