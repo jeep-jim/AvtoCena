@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
     paths: [.github/market-runs/japan-cached-detail-refresh.json]
+  workflow_dispatch:
+    inputs:
+      controller_sha:
+        description: Automatic resume at the current main SHA
+        required: true
+        type: string
   schedule:
     - cron: '17 * * * *'
 permissions:
