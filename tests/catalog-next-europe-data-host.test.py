@@ -456,6 +456,19 @@ class EuropeDataHostTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'served_generation'):self.session().verify_reference(params)
         self.assertEqual(host.read_pointer()[1],pointer_sha)
 
+    def test_observation_accepts_the_exact_reviewed_release_successor_chain_only(self):
+        history=['d507e2cf1b5821d47497023e79150a45ea57a8af','5750359b0f5b04584f96d239fce4158cd2a4a863',
+                 host.CATALOG_RECOVERY_RUNTIME,host.CATALOG_RAIL_RUNTIME,host.CATALOG_BRAND_MODEL_RUNTIME,
+                 host.CATALOG_AWD_RUNTIME,host.JAPAN_DRIVE_SPEED_RUNTIME,host.JAPAN_DRIVE_COMPLETE_RUNTIME,
+                 host.CATALOG_IDENTITY_RUNTIME,host.JAPAN_NATIONAL_INITIAL_RUNTIME,host.JAPAN_NATIONAL_RUNTIME,
+                 host.JAPAN_NATIONAL_SUCCESSOR_RUNTIME,host.JAPAN_LIFECYCLE_RUNTIME,host.JAPAN_FIRST_RESULTS_RUNTIME,
+                 host.JAPAN_RECOVERY_RUNTIME,host.JAPAN_RELEASE_SUCCESSOR_RUNTIME]
+        self.runtime['release']=host.JAPAN_RELEASE_SUCCESSOR_RUNTIME
+        observed=self.session().observe({'runtimeShas':history})
+        self.assertEqual(observed['runtimeSha'],host.JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+        with self.assertRaisesRegex(RuntimeError,'observe_input'):
+            self.session().observe({'runtimeShas':history[:-1]+['f'*40]})
+
     def test_observation_accepts_only_one_exact_runtime_and_never_historical_market_chains(self):
         session=self.session()
         with patch.object(host,'running_runtime') as running:
