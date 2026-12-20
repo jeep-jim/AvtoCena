@@ -55,6 +55,15 @@ const imageId = value => /^sha256:[a-f0-9]{64}$/.test(value ?? '');
 const systemPath = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 const protectedPaths = ['packages/engine', 'apps/web/lib/encyclopedia', 'apps/web/app/(crm)',
   'apps/web/components/site', 'data', 'apps/web/lib/business-settings.ts'];
+const COLLECTION_CONTROLS_FILE = 'apps/web/components/site/CollectionControls.tsx';
+export function collectionControlsProjectionPassed(before, after) {
+  const source = Buffer.from(before), candidate = Buffer.from(after);
+  const expected = String(source)
+    .replace("m.id==='china'?'Запуски и обновление в GitHub':'Открыть ручной запуск в GitHub'",
+      "m.id==='japan'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub'")
+    .replace('catalog-refresh-green.yml', 'catalog-next-green-cycle.yml');
+  return !source.equals(candidate) && Buffer.from(expected).equals(candidate);
+}
 
 export function japanNationalProtectedPathExceptions(plan, {lifecycleReview = false, reviewedPanel = []} = {}) {
   const reviewedSourceEvidence = lifecycleReview
@@ -182,14 +191,14 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // This exact release changes only the workflow label and the Green URL.
   // Check the whole file against its direct parent before allowing this one path.
   const reviewedPanel = [];
-  if (lifecycleReview && plan.runtimeSha === '0aab903959bdc0d7847ac6baebf770277caaad31') {
-    const file = 'apps/web/components/site/CollectionControls.tsx';
-    const before = await git(['show', plan.retainedRuntime + ':' + file]);
-    const after = await git(['show', plan.runtimeSha + ':' + file]);
-    const expected = String(before).replace("m.id==='china'?'Запуски и обновление в GitHub':'Открыть ручной запуск в GitHub'", "m.id==='japan'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub'")
-      .replace('catalog-refresh-green.yml','catalog-next-green-cycle.yml');
-    need(Buffer.from(expected).equals(after) && !before.equals(after), 'collection_link_projection');
-    reviewedPanel.push(file);
+  // A later direct successor may carry the already reviewed panel correction.
+  // Permit it only when the exact file is in that candidate's bound manifest
+  // and both replacements reproduce the candidate bytes without any other edit.
+  if (lifecycleReview && plan.runtimeFiles.includes(COLLECTION_CONTROLS_FILE)) {
+    const before = await git(['show', plan.retainedRuntime + ':' + COLLECTION_CONTROLS_FILE]);
+    const after = await git(['show', plan.runtimeSha + ':' + COLLECTION_CONTROLS_FILE]);
+    need(collectionControlsProjectionPassed(before, after), 'collection_link_projection');
+    reviewedPanel.push(COLLECTION_CONTROLS_FILE);
   }
   const exceptions = nationalReview ? japanNationalProtectedPathExceptions(plan,{lifecycleReview,reviewedPanel}) : chassisReview ? CATALOG_IDENTITY_PROJECTED_PRICING_PATHS
     : georgiaLocalReviewedSource ? georgiaLocalProtectedExceptions(plan)
