@@ -556,7 +556,8 @@ export async function planGeorgiaGalleryReuse(options){
  // Keep a live detail check even on a completely unchanged listing census.
  if(reuseIds.size===offers.filter(row=>row.sourceId===AUTO).length)reuseIds.delete(reuseIds.values().next().value);
  scheduledArchives.set(assertAuthority,{archive,previous,owner,snapshot});
- return {offers,reuseIds};
+ // REG assigns sessions by position modulo worker count. Pack live requests first.
+ return {offers:[...offers.filter(row=>!reuseIds.has(row.id)),...offers.filter(row=>reuseIds.has(row.id))],reuseIds};
 }
 
 /** A durably recorded refusal or selective capture authorizes this saved-photo union.

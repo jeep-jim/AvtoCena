@@ -670,7 +670,10 @@ test('scheduled selective capture fetches only missing galleries and revalidates
   const f=await fixture(t,{inputOptions:{count:3},objects:prior.f.objects,
     owner:{...owner,runId:String(5000+status)},galleryStatus:()=>status});
   const options={excludeUnverifiedGalleries:true,reuseVerifiedGalleries:true};
-  const result=await completeGeorgiaPreparedPresentation({...f.args,previousGeneration:{...prior.previousGeneration,...options}});
+  const result=await completeGeorgiaPreparedPresentation({...f.args,openRegGalleries:async targets=>{
+   assert.equal(targets.length,3);assert.equal(targets.at(-1).sourceOfferId,sourceOfferId);
+   return {request:f.args.request,close:async()=>({workersSettled:true,transportCloseVerified:true})};
+  },previousGeneration:{...prior.previousGeneration,...options}});
   assert.equal(result.galleryRequests,2);
   assert.equal(result.generation.manifest.rows,status===200?3:1);
   assert.equal(detail(result.generation,hash(AUTO+':'+sourceOfferId).slice(0,24)).images.length,18);
