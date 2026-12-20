@@ -284,8 +284,16 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveGroups?{}:{sql:query.sql})}).toString();
-        const groupRequestBody=driveGroups?new URLSearchParams({sql:query.sql}).toString():undefined;
+        const sqlRequestBody=new URLSearchParams({sql:query.sql}).toString();
+        // The AJ endpoint already accepts SQL in a form body for grouped reads.
+        // Keep ordinary compact queries on their established GET path, but move
+        // a long encoded SQL parameter out of the request target before an
+        // intermediary can replace the JSON response with a short text refusal.
+        // This changes only transport framing: identity, quota, timeout, SQL and
+        // response admission below remain exactly the same.
+        const postSql=driveGroups||Buffer.byteLength(sqlRequestBody)>3072;
+        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(postSql?{}:{sql:query.sql})}).toString();
+        const requestBody=postSql?sqlRequestBody:undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         let startedAt=new Date().toISOString();
         const controller=new AbortController();
@@ -326,7 +334,7 @@ export function createAjesClient(deps:Dependencies) {
           }
           requestStarted=true;
           if(trace){trace.stage='supplier';trace.supplierAttempted=true;}
-          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(driveGroups?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:groupRequestBody}:{})});
+          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(postSql?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:requestBody}:{})});
           httpStatus=response.status;
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
