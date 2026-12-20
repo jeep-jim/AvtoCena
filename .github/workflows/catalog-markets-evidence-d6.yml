@@ -17,7 +17,7 @@ jobs:
         with:
           path: runtime
           ref: d6a64a4166812becb5c979a062b5aa39feb78329
-          fetch-depth: 64
+          fetch-depth: 200
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
