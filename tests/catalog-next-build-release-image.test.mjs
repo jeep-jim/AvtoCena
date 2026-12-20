@@ -8,12 +8,25 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {buildChinaReleaseImage, executeImageCommand, verifyChinaImageBuilder,
   verifyChinaImageRuntime, verifyChinaImageInspection, createChinaImageStorageProof, verifyChinaImageStorageInspection,
-  verifyChinaImageStorageProof} from '../scripts/catalog-next/build-release-image.mjs';
+  verifyChinaImageStorageProof, collectionControlsProjectionPassed} from '../scripts/catalog-next/build-release-image.mjs';
 
 const hash = raw => createHash('sha256').update(raw).digest('hex');
 const validBuilder = {ServerVersion: '29.1.3', Driver: 'overlayfs',
   DriverStatus: [['driver-type', 'io.containerd.snapshotter.v1']]};
 const absent = filename => assert.rejects(fs.lstat(filename), {code: 'ENOENT'});
+
+test('reviewed collection controls projection is exact and rejects unrelated successor edits', () => {
+  const before = Buffer.from("const label=m.id==='china'?'Запуски и обновление в GitHub':'Открыть ручной запуск в GitHub';\n"
+    + "const workflow='catalog-refresh-green.yml';\n");
+  const after = Buffer.from("const label=m.id==='japan'?'Запуски обновления кеша карточек в GitHub':'Запуски и обновление в GitHub';\n"
+    + "const workflow='catalog-next-green-cycle.yml';\n");
+  assert.equal(collectionControlsProjectionPassed(before, after), true);
+  assert.equal(collectionControlsProjectionPassed(before, before), false);
+  assert.equal(collectionControlsProjectionPassed(before,
+    Buffer.concat([after, Buffer.from('// unrelated edit\n')])), false);
+  assert.equal(collectionControlsProjectionPassed(before,
+    Buffer.from(String(after).replace('catalog-next-green-cycle.yml', 'other.yml'))), false);
+});
 
 // Isolate the pinned profile and already-validated fixture-reader boundary in
 // a child process. Git/tar/files, build ordering and receipt generation remain
