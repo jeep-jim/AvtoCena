@@ -85,9 +85,9 @@ test('Japanese rail loading and unavailable metadata cannot render a false not-f
   const {BrandLogoRail}=await component('apps/web/components/catalog/BrandLogoRail.tsx',railStubs);
   const render=(state?:string,brands:string[]=[])=>renderToStaticMarkup(createElement(BrandLogoRail,{brands,sourceDirectoryState:state}));
   for(const state of ['loading','unavailable',undefined])assert.doesNotMatch(render(state),/Марка не найдена/);
-  assert.match(render('loading'),/Загружаем марки/);
-  assert.match(render('unavailable'),/Не удалось загрузить марки\. Повторить/);
-  assert.match(render('unavailable',['BENZ']),/Не удалось загрузить марки\. Повторить/);
+  assert.match(render('loading'),/aria-busy="true"/);
+  assert.match(render('unavailable'),/Обновить марки/);
+  assert.doesNotMatch(render('unavailable',['BENZ']),/Не удалось загрузить марки|Обновить марки/);
   assert.match(render('ready'),/Марка не найдена/);
   assert.doesNotMatch(render('ready',['BENZ']),/Не удалось загрузить|Марка не найдена/);
   (globalThis as any).__japanSourceUi.query='market=china';assert.match(render('unavailable'),/Марка не найдена/);
@@ -98,7 +98,7 @@ test('Japanese rail loading and unavailable metadata cannot render a false not-f
   const retryApi=await component('apps/web/components/catalog/BrandLogoRail.tsx',inert);
   const shell=retryApi.BrandLogoRail({brands:[],sourceDirectoryState:'unavailable'}),tree=shell.type(shell.props);
   const buttons:any[]=[];const walk=(node:any)=>{if(!node||typeof node!=='object')return;if(Array.isArray(node)){node.forEach(walk);return;}if(node.type==='button')buttons.push(node);walk(node.props?.children);};walk(tree);
-  const retry=buttons.find(button=>button.props.children==='Не удалось загрузить марки. Повторить');assert.ok(retry);retry.props.onClick();assert.equal(refreshes,1);
+  const retry=buttons.find(button=>button.props.children==='↻ Обновить марки');assert.ok(retry);retry.props.onClick();assert.equal(refreshes,1);
  }finally{delete (globalThis as any).__japanSourceUi;}
 });
 
@@ -350,7 +350,7 @@ test('Japan overview and filtered homepage rails omit the long power summary whi
   const overview=await AjesRail({params,prepared:Promise.resolve({...state.loaded,unavailable:false,unsupported:false,filteredByPage:true})});
   const overviewHtml=renderToStaticMarkup(overview);
   assert.doesNotMatch(overviewHtml,/Мощность по данным поставщика:|Мощность не указана:|Отбор не подтверждает право/);
-  assert.match(overviewHtml,/Сохранённая подборка/);assert.deepEqual(state.cards,items);
+  assert.doesNotMatch(overviewHtml,/Сохранённая подборка/);assert.deepEqual(state.cards,items);
   state.cards=[];
   const {HomeJapanFilteredRail}=await component('apps/web/components/home/HomeJapanFilteredRail.tsx',{
    ...shared,
@@ -358,7 +358,7 @@ test('Japan overview and filtered homepage rails omit the long power summary whi
   });
   const homeHtml=renderToStaticMarkup(HomeJapanFilteredRail({params}));
   assert.doesNotMatch(homeHtml,/Мощность по данным поставщика:|Мощность не указана:|Отбор не подтверждает право/);
-  assert.match(homeHtml,/Сохранённая подборка/);assert.deepEqual(state.cards,items,'individual card power facts pass through unchanged');
+  assert.doesNotMatch(homeHtml,/Сохранённая подборка/);assert.deepEqual(state.cards,items,'individual card power facts pass through unchanged');
  }finally{delete (globalThis as any).__japanRailCopy;}
 });
 

@@ -47,5 +47,6 @@ test("small inventory selection admits recent high-power offers but preserves th
   });
   assert.equal(result.fallbackUnlocked, true);
   assert.equal(result.selected.length, 10);
-  assert.equal(classifyCatalogV2Offer(offer({ year: 2015 })).reason, "year");
+  assert.equal(classifyCatalogV2Offer(offer({ year: 2014 })).reason, "year");
+  assert.equal(classifyCatalogV2Offer(offer({ year: 2015 })).eligible,true);
 });

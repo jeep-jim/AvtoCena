@@ -191,3 +191,14 @@ test('the final guard also covers a fast recovered LIST whose owner check crosse
   await assert.rejects(client.read(list, ip), (error: unknown) => error instanceof AjesUnavailable && error.reason === 'visitor_restricted');
   assert.equal(checks, 2); assert.equal(calls, 1);
 });
+
+test('validated detail gets the write slot before optional evidence', async () => {
+  const writes:string[]=[];
+  const client=createAjesClient({...base,fetcher:async()=>Response.json([row]),
+    saveDetail:async()=>{writes.push('detail');},
+    saveEvidence:async()=>{writes.push('evidence');}});
+  const result=await client.read(query,ip);
+  await settle();
+  assert.equal(result.items[0].id,id);
+  assert.deepEqual(writes,['detail','evidence']);
+});

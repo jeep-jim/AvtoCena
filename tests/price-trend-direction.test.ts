@@ -1,3 +1,4 @@
+import './helpers/catalog-web-aliases';
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resolvePriceTrend, priceAtCurrencyRate, currencyName } from "../apps/web/components/catalog/PriceTrend";

@@ -284,8 +284,18 @@ export function createAjesClient(deps:Dependencies) {
         const usable=isUsable(saved);
         if(freshPrepared(saved)){const value={...saved,stale:false};return query.kind==='list'?remember(value):firstDirectory?trackDirectory(cacheSql,value):value;}
         const url=new URL(await deps.endpoint?.(clientIp)||'http://87.242.72.57/api/');
-        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(driveGroups?{}:{sql:query.sql})}).toString();
-        const groupRequestBody=driveGroups?new URLSearchParams({sql:query.sql}).toString():undefined;
+        const sqlRequestBody=new URLSearchParams({sql:query.sql}).toString();
+        // The AJ endpoint already accepts SQL in a form body for grouped reads.
+        // Keep the established GET path for ordinary lists and directories. Only
+        // the long model-resolution COUNT/LIST pair that exceeded the request
+        // target boundary moves its identical SQL to the form body.
+        // This changes only transport framing: identity, quota, timeout, SQL and
+        // response admission below remain exactly the same.
+        const resolvedModelSelection=Boolean(input&&typeof input==='object'&&!Array.isArray(input)
+          &&(query.kind==='list'||query.kind==='count')&&(input as AjesQuery).resolvedModels);
+        const postSql=driveGroups||resolvedModelSelection&&Buffer.byteLength(sqlRequestBody)>3072;
+        url.search=new URLSearchParams({ip:clientIp,json:'',code:password,...(postSql?{}:{sql:query.sql})}).toString();
+        const requestBody=postSql?sqlRequestBody:undefined;
         let requestStarted=false,httpStatus:number|null=null,providerCode:string|null=null;
         let startedAt=new Date().toISOString();
         const controller=new AbortController();
@@ -326,7 +336,7 @@ export function createAjesClient(deps:Dependencies) {
           }
           requestStarted=true;
           if(trace){trace.stage='supplier';trace.supplierAttempted=true;}
-          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(driveGroups?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:groupRequestBody}:{})});
+          const response=await (deps.fetcher??fetch)(url,{signal:controller.signal,redirect:'error',cache:'no-store',...(postSql?{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},body:requestBody}:{})});
           httpStatus=response.status;
           if(!response.ok){
             // Diagnose this already failed response only. Inspection cannot
@@ -527,6 +537,8 @@ export function createAjesClient(deps:Dependencies) {
             // No visitor IP, request URL, password, INFO or frame number is copied.
             const sourceEvidence={id:query.id,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))};
             if(Buffer.byteLength(JSON.stringify(sourceEvidence))<=4096)(result as any).sourceEvidence=sourceEvidence;
+            // Reserve the available write slot for the validated detail before optional evidence.
+            if(deps.saveDetail)persist(()=>deps.saveDetail!(query.table,query.id!,result));
             if(deps.saveEvidence&&Buffer.byteLength(JSON.stringify(evidence))<=64*1024)persist(()=>deps.saveEvidence!(query.table,evidence));
           }
           if(query.kind==='list'){
@@ -536,8 +548,6 @@ export function createAjesClient(deps:Dependencies) {
             const sourceEvidenceById=Object.fromEntries(rows.filter(row=>accepted.has(row.ID)).map(row=>[row.ID,{id:row.ID,observedAt:result.observedAt,fields:['ENG_V','PW','TIME','FUEL'].filter(key=>Object.prototype.hasOwnProperty.call(row,key)),values:Object.fromEntries(['ENG_V','PW','TIME','FUEL'].map(key=>[key,row[key]??null]))}]));
             if(Buffer.byteLength(JSON.stringify(sourceEvidenceById))<=32*1024)(result as any).sourceEvidenceById=sourceEvidenceById;
           }
-          // A cache storage outage must not discard a successful provider response.
-          if(query.kind==='detail'&&items.length===1&&deps.saveDetail)persist(()=>deps.saveDetail!(query.table,query.id!,result));
           if(query.kind==='list'&&deps.saveQuery)persist(()=>deps.saveQuery!(cacheSql,result));
 
           return query.kind==='list'?remember(result):result;
