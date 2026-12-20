@@ -23,7 +23,7 @@ const incomplete=value=>value.partial===true||value.stale===true||value.interrup
  ||value.hasMore!==true&&(value.total===null||value.total!==value.items?.length);
 // Legacy and canonical requests can straddle completion of the same async count.
 // Never accept conflicting numeric counts or downgrade a known count to unknown.
-export async function compareSharedCounts(read,legacy,canonical,rows,phase,pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+export async function compareSharedCounts(read,legacy,canonical,rows,phase,pause=ms=>new Promise(resolve=>setTimeout(resolve,ms)),observe=()=>{}){
  const valid=v=>v?.ok===true&&(v.total===null||Number.isSafeInteger(v.total)&&v.total>=rows)
   &&(v.countSummary==null||typeof v.countSummary==='object');
  let exact;
@@ -32,7 +32,7 @@ export async function compareSharedCounts(read,legacy,canonical,rows,phase,pause
   const a=await read(japanSharedLinksApiUrl(legacy,{countOnly:true}));
   const b=await read(japanSharedLinksApiUrl(canonical,{countOnly:true}));
   const summary=v=>({valid:valid(v),total:Number.isSafeInteger(v?.total)?v.total:null,incomplete:v?.countIncomplete===true});
-  console.log(JSON.stringify({phase:'shared_count_pair',scope:phase,attempt:attempt+1,rows,legacy:summary(a),canonical:summary(b)}));
+  observe({scope:phase,attempt:attempt+1,rows,legacy:summary(a),canonical:summary(b)});
   need(valid(a)&&valid(b),phase);
   for(const value of [a,b])if(value.total!==null){
    need(exact===undefined||value.total===exact,phase);
@@ -164,6 +164,7 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
    sourceState:null,countCase:null,total:null,browserObservations:[]},
   sourceState:null,paginationCase:null,nextPagePassed:null,firstPageRows:0,firstPageIdsSha256:null,secondPageRows:null,secondPageIdsSha256:null,
   productionMutations:0,directSupplierApiRequests:0,unexpectedRequests:0,apiRequests:0,siteRequests:0,browserObservations:[],elapsedMs:0,checkedAt:new Date().toISOString()};
+ const countPairs=[];
  let browser,budgetExceeded=false,phase='initial',viewport=null;
  const timer=setTimeout(()=>{budgetExceeded=true;void browser?.close().catch(()=>{});},180000);timer.unref();
  const admit=()=>need(!budgetExceeded&&Date.now()<deadline&&report.apiRequests<40&&report.siteRequests<320,'budget');
@@ -188,7 +189,7 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
   need(same(ids(legacy),ids(canonical))&&legacy.total===canonical.total,'equivalent');report.equalResultsPassed=true;
   report.firstPageRows=canonical.items.length;report.firstPageIdsSha256=hash(JSON.stringify(ids(canonical)));
   report.sourceState=incomplete(canonical)?'source_incomplete':'complete';
-  phase='count';const countCanonical=await compareSharedCounts(json,LEGACY_URL,CANONICAL_URL,canonical.items.length,phase);
+  phase='count';const countCanonical=await compareSharedCounts(json,LEGACY_URL,CANONICAL_URL,canonical.items.length,phase,undefined,pair=>countPairs.push(pair));
   report.countSemanticsPassed=true;report.countCase=countCanonical.total===null?'unknown_preserved':'same_numeric_total';
   if(canonical.hasMore===true){
    phase='next_api';need(typeof canonical.nextCursor==='string'&&canonical.nextCursor.length>0,'pagination');
@@ -203,7 +204,7 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
   report.multiChassis.canonicalApiPassed=true;
   need(same(ids(multiLegacy),ids(multiCanonical))&&multiLegacy.total===multiCanonical.total,'multi_equivalent');report.multiChassis.equalResultsPassed=true;
   report.multiChassis.firstPageRows=multiCanonical.items.length;report.multiChassis.firstPageIdsSha256=hash(JSON.stringify(ids(multiCanonical)));
-  phase='multi_count';const multiCountCanonical=await compareSharedCounts(json,MULTI_LEGACY_URL,MULTI_CANONICAL_URL,multiCanonical.items.length,phase);
+  phase='multi_count';const multiCountCanonical=await compareSharedCounts(json,MULTI_LEGACY_URL,MULTI_CANONICAL_URL,multiCanonical.items.length,phase,undefined,pair=>countPairs.push(pair));
   report.multiChassis.total=multiCountCanonical.total;report.multiChassis.countSemanticsPassed=true;
   report.multiChassis.countCase=multiCountCanonical.total===null?'unknown_preserved':'same_numeric_total';
   report.multiChassis.sourceState=incomplete(multiCanonical)||multiCountCanonical.countIncomplete===true||multiCountCanonical.total===null?'source_incomplete':'complete';
@@ -293,7 +294,8 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
   report.multiChassisPassed=true;
   report.passed=true;report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   need(japanSharedLinksLiveAcceptancePassed(report,{runtimeSha,nonce,generationManifestSha256:oracle.generationManifestSha256,oracleSha256:hash(oracleRaw),startedAt:new Date(started).toISOString(),finishedAt:report.checkedAt}),'report');return report;
- }catch(error){report.failureDiagnostic=japanSharedLinksFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
+ }catch(error){if(countPairs.length)report.countPairs=countPairs;
+  report.failureDiagnostic=japanSharedLinksFailureDiagnostic(error,{phase,viewport,budgetExceeded});throw error;
  }finally{clearTimeout(timer);await browser?.close().catch(()=>{});report.elapsedMs=Date.now()-started;report.checkedAt=new Date().toISOString();
   if(environment.OUTPUT)await fs.writeFile(environment.OUTPUT,JSON.stringify(report)+'\n',{flag:'wx',mode:0o600});}
 }
