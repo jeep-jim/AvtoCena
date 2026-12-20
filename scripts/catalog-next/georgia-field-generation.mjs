@@ -8,6 +8,7 @@ import {parserMarketStateModel} from './parser-market-state.mjs';
 import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-index.mjs';
 import {isVerifiedGeorgiaSavedFieldRecord} from './georgia-saved-fields.mjs';
 import {parseAutoPapaSavedFacts,isVerifiedAutoPapaSavedFacts} from './georgia-autopapa-saved-facts.mjs';
+import {isGeorgiaGalleryAccessChallenge} from './georgia-presentation-capture.mjs';
 
 const SHA=/^[a-f0-9]{64}$/,GEN=/^gen_georgia_[1-9]\d*_[1-9]\d*$/,AUTO='autopapa_georgia_open';
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
@@ -59,17 +60,20 @@ async function* lines(filename){
   finally{reader.close();stream.destroy();}
 }
 function checkedGalleryJournalRow(line){
-  const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[],expected=[...galleryJournalFields,'body',...extra];
+  const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
+  if(row?.errorCode==='gallery_access_challenge')extra.push('errorCode');
+  const expected=[...galleryJournalFields,'body',...extra];
   need(object(row)&&same(Object.keys(row).sort(),expected.sort())&&row.version===1,'gallery_journal_shape');
   need(object(row.body)&&same(Object.keys(row.body).sort(),['base64','bytes','sha256'])
-    &&typeof row.body.base64==='string'&&natural(row.body.bytes)&&row.body.bytes>0&&SHA.test(row.body.sha256??''),'gallery_journal_shape');
+    &&typeof row.body.base64==='string'&&natural(row.body.bytes)&&SHA.test(row.body.sha256??''),'gallery_journal_shape');
   const bytes=Buffer.from(row.body.base64,'base64');
   need(bytes.toString('base64')===row.body.base64&&bytes.length===row.body.bytes&&hash(bytes)===row.body.sha256,'gallery_journal_body');
   need(typeof row.sourceOfferId==='string'&&/^[1-9]\d{4,31}$/.test(row.sourceOfferId)
     &&row.offerId===hash(AUTO+':'+row.sourceOfferId).slice(0,24)&&iso(row.observedAt)
     &&Number.isInteger(row.httpStatus)&&row.httpStatus>=100&&row.httpStatus<=599
     &&typeof row.contentType==='string'&&typeof row.sourceUrl==='string'&&row.responseUrl===row.sourceUrl,'gallery_journal_identity');
-  if(extra.length){
+  if(row.errorCode)need(row.httpStatus===200&&isGeorgiaGalleryAccessChallenge(bytes),'gallery_journal_challenge');
+  if(Object.hasOwn(row,'attempts')){
     need(Array.isArray(row.attempts)&&row.attempts.length>0&&row.attempts.length<=4,'gallery_journal_attempts');
     let observedAt='';
     for(const attempt of row.attempts){
@@ -77,7 +81,7 @@ function checkedGalleryJournalRow(line){
         &&object(attempt.body)&&same(Object.keys(attempt.body).sort(),['base64','bytes','sha256'])
         &&typeof attempt.body.base64==='string'&&natural(attempt.body.bytes)&&SHA.test(attempt.body.sha256??'')
         &&iso(attempt.observedAt)&&attempt.observedAt>=observedAt&&attempt.observedAt<=row.observedAt
-        &&attempt.responseUrl===row.sourceUrl&&typeof attempt.contentType==='string'&&Number.isInteger(attempt.httpStatus)
+        &&typeof attempt.responseUrl==='string'&&typeof attempt.contentType==='string'&&Number.isInteger(attempt.httpStatus)
         &&attempt.httpStatus>=0&&attempt.httpStatus<=599&&![401,403,404,410,429].includes(attempt.httpStatus),'gallery_journal_attempts');
       const attemptBytes=Buffer.from(attempt.body.base64,'base64');
       need(attemptBytes.toString('base64')===attempt.body.base64&&attemptBytes.length===attempt.body.bytes

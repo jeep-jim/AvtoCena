@@ -17,7 +17,8 @@ import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog
 import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
-import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact} from '../scripts/catalog-next/georgia-field-generation.mjs';
+import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact,
+  readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
 import {openGeorgiaQueryIndex,openGeorgiaQuerySemantics} from '../scripts/catalog-next/georgia-query-index.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
 import {offerWithSavedPreview} from '../apps/web/lib/catalog/saved-calculation-preview.ts';
@@ -246,6 +247,24 @@ test('an exact saved detail drive fills only a missing source fact and rejects a
   assert.deepEqual(georgiaFieldEffectiveFact({fields:{drive:{status:'ambiguous',value:null,witness:null}}},'drive',detail),
     {status:'ambiguous',value:null,witness:null});
   assert.throws(()=>georgiaFieldEffectiveFact({fields:{drive:{status:'exact',value:'fwd',witness:{}}}},'drive',detail),/detail_drive_conflict/);
+});
+
+test('failed and access-challenge gallery rows remain verified unknown facts instead of blocking sealed replay',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-gallery-failures-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const filename=path.join(root,'GALLERY_SOURCE.ndjson'),expected=new Map(),records=[];
+  for(const [sourceOfferId,httpStatus,html,errorCode,responseUrl] of [
+    ['970011',503,'',undefined,'https://edge.autopapa.ge/retry/970011'],
+    ['970012',200,'<html><title>Access Check</title></html>','gallery_access_challenge',null]]){
+    const offerId=id(sourceOfferId),sourceUrl='https://autopapa.ge/en/usd/toyota/camry/'+sourceOfferId,body=Buffer.from(html);
+    expected.set(offerId,{sourceOfferId,sourceUrl});records.push({version:1,sourceOfferId,offerId,sourceUrl,observedAt:later,
+      responseUrl:sourceUrl,httpStatus,contentType:'text/html',body:{bytes:body.length,sha256:hash(body),base64:body.toString('base64')},
+      ...(errorCode?{errorCode}:{}),...(responseUrl?{attempts:[{observedAt:later,responseUrl,httpStatus:503,contentType:'text/html',
+        body:{bytes:0,sha256:hash(Buffer.alloc(0)),base64:''}}]}:{})});
+  }
+  await fs.writeFile(filename,records.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  const replay=await readGeorgiaSavedDriveJournal(filename,{expected});
+  assert.equal(replay.rows,2);assert.equal(replay.facts.size,0);
 });
 
 test('known values, accepted pickup keys, explicit saved-preview values/null and unresolved source facts remain protected and counted',async t=>{
