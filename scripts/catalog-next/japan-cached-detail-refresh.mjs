@@ -249,9 +249,9 @@ export function createDetailRefreshCapabilities({environment = process.env, fetc
  * token. Budgets pause the sweep; they never declare the remaining cache empty. */
 export async function runJapanCachedDetailRefresh({invocation, capabilities, environment, fetcher,
   now = Date.now, delay = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
-  need(invocation && ['push', 'schedule'].includes(invocation.event) && RUN.test(invocation.runId ?? '')
+  need(invocation && ['push', 'schedule', 'workflow_dispatch'].includes(invocation.event) && RUN.test(invocation.runId ?? '')
     && /^[a-f0-9]{40}$/.test(invocation.sourceSha ?? ''), 'invocation');
-  need(invocation.event === 'schedule' ? invocation.operation === P.kind
+  need(invocation.event !== 'push' ? invocation.operation === P.kind
     : [P.kind, DETAIL_REFRESH_PROOF_OPERATION].includes(invocation.operation), 'operation');
   const proof = invocation.event === 'push' && invocation.operation === DETAIL_REFRESH_PROOF_OPERATION;
   const started = now(), cap = capabilities ?? createDetailRefreshCapabilities({environment, fetcher, now});
