@@ -13132,7 +13132,10 @@ import ipaddress as jcw_ipaddress
 from html.parser import HTMLParser as JcwHtmlParser
 
 JAPAN_CANDIDATE_WARMUP_POLICY = 'japan-private-candidate-count-v1'
-JAPAN_CANDIDATE_WARMUP_SECONDS = 20 * 60
+# The runtime's exact filtered projection owns a 30-minute source window.
+# Leave three bounded minutes for the final COUNT/LIST/seal reads, without
+# rearming SSR or adding any supplier request.
+JAPAN_CANDIDATE_WARMUP_SECONDS = 33 * 60
 JAPAN_CANDIDATE_HTTP_SECONDS = {'ssr':45, 'count':15, 'list':30}
 JAPAN_CANDIDATE_CALL_SECONDS = 75
 JAPAN_CANDIDATE_MAX_BYTES = 20 * 1024 * 1024

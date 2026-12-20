@@ -8,7 +8,13 @@ import {JAPAN_COMBINED_QUERY_HASH, JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH,
   japanCombinedCountPassed, nationalCountPassed, nationalSummaryMatches} from './japan-drive-code-browser.mjs';
 
 export const JAPAN_CANDIDATE_WARMUP_POLICY = 'japan-private-candidate-count-v1';
-export const JAPAN_CANDIDATE_WARMUP_BUDGET_MS = 20 * 60 * 1000;
+// The native filtered projection may legally spend 30 minutes from its first
+// accepted supplier group to the sealed final group.  The private release gate
+// must not delete that still-authorized candidate ten minutes earlier.  Keep a
+// small, fixed margin for the final COUNT/LIST/seal reads; this does not add a
+// retry, another SSR, or any extra supplier request.
+export const JAPAN_CANDIDATE_PROJECTION_WINDOW_MS = 30 * 60 * 1000;
+export const JAPAN_CANDIDATE_WARMUP_BUDGET_MS = JAPAN_CANDIDATE_PROJECTION_WINDOW_MS + 3 * 60 * 1000;
 export const JAPAN_CANDIDATE_WARMUP_POLL_MS = 5000;
 export const JAPAN_CANDIDATE_WARMUP_MAX_POLLS = JAPAN_CANDIDATE_WARMUP_BUDGET_MS / JAPAN_CANDIDATE_WARMUP_POLL_MS;
 const hash = value => createHash('sha256').update(value).digest('hex');
