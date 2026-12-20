@@ -361,5 +361,12 @@ class KoreaDataHostTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'stage_file_set'):self.session().init(second_plan)
         self.assertEqual(foreign.read_bytes(),b'protected-synthetic');self.assertEqual(host.read_pointer(),(None,None))
 
+class SafeFailureTest(unittest.TestCase):
+    def test_phase_and_category_without_private_text(self):
+        self.assertEqual(host.safe_host_failure('verify',TimeoutError('private')), 'korea_host_verify_timeout')
+        self.assertEqual(host.safe_host_failure('finish',sqlite3.Error('private')), 'korea_host_finish_sqlite')
+        self.assertEqual(host.safe_host_failure('secret',ValueError('private')), 'korea_host_protocol_invalid')
+        self.assertEqual(host.safe_host_failure('publish',RuntimeError('korea_host_pointer')), 'korea_host_pointer')
+
 if __name__=='__main__':
     unittest.main()
