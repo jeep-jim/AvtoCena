@@ -76,7 +76,7 @@ test('both required workflows run exact native page-fill and neutral recovery be
   assert.match(fill,/cd "\$RUNNER_TEMP\/china-serving-runtime-\$PAGINATION_SHA"/);
   // The automatic first page changes exactly one interaction. Pin both
   // the new test and its inverse against the candidate's original fixture.
-  const automaticBranch="          if [[ \"$PAGINATION_SHA\" == '0aab903959bdc0d7847ac6baebf770277caaad31' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          el";
+  const automaticBranch="          if [[ \"$PAGINATION_SHA\" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          el";
   assert.equal(fill.split(automaticBranch).length,2);
   assert(fill.indexOf(automaticBranch)>fill.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"'));
   const current=await read('tests/browser/ajes-first-results.mjs');
