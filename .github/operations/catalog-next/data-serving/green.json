@@ -110,7 +110,7 @@
   },
   "pricingRuntimeSha": "64c6338e0db23c8999096bceefbf113c0136fe15",
   "pricingRuntimeTree": "d2fc1f171316bfb0dc76f09e90409d4d7336f6b3",
-  "pricingToServingDiffSha256": "c8af300beb66f0491c23c72320a29f6dcbc6d5935143473929349d406df440de",
+  "pricingToServingDiffSha256": "63907d2f3451b8ca72ccee2631def817ad1c875059d54e13ce8e14189feddedd",
   "pricingToServingFiles": [
     ".dockerignore",
     ".github/workflows/ci.yml",
