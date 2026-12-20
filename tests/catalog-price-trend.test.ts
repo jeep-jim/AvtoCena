@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyPriceTrend } from "../apps/web/lib/catalog/importer";
-import { resolvePriceTrend } from "../apps/web/components/catalog/PriceTrend";
+import { georgiaSnapshotTrend, resolvePriceTrend } from "../apps/web/components/catalog/PriceTrend";
 import type { VehicleOffer } from "../apps/web/lib/catalog/types";
 
 function offer(totalRub: number, extra: Partial<VehicleOffer> = {}): VehicleOffer {
@@ -80,4 +80,19 @@ test("repeated Japanese import keeps the saved historical calculation", () => {
   assert.equal(result.calculationSnapshot?.currencyRate?.rateToRub, 0.56);
   assert.equal(result.previousTotalRub, null);
   assert.equal(result.priceDeltaRub, null);
+});
+
+test("Georgia uses a dated pair when live rates are absent and never overrides newer data", () => {
+  const rate = {currency:"USD", effectiveRate:85, previousEffectiveRate:84, rateDate:"2026-12-19", previousRateDate:"2026-12-18"};
+  const item = {market:"georgia", totalRub:2201282, sourcePrice:15000, calculationSnapshot:{currencyRate:rate}};
+  assert.equal(georgiaSnapshotTrend(item,null)?.deltaRub,15000);
+  assert.equal(georgiaSnapshotTrend(item,{currency:"USD",effectiveRate:85,rateDate:rate.rateDate})?.direction,"up");
+  assert.equal(georgiaSnapshotTrend(item,{...rate,rateDate:"2026-12-20"}),null);
+  assert.equal(georgiaSnapshotTrend({...item,market:"korea"},null),null);
+  rate.previousEffectiveRate = 86;
+  assert.equal(georgiaSnapshotTrend(item,null)?.direction,"down");
+  rate.previousEffectiveRate = 85;
+  assert.equal(georgiaSnapshotTrend(item,null),null);
+  rate.previousRateDate = "";
+  assert.equal(georgiaSnapshotTrend(item,null),null);
 });
