@@ -14337,6 +14337,7 @@ class Host:
             japan_preserved={'europeTarget':self.plan['europeTarget'],**checked_europe_preserved_targets(self.plan),
                 'retainedEuropePointerPassed':True,'retainedKoreaPointerPassed':True,'retainedUaePointerPassed':True,
                 'retainedGreenPointerPassed':True,'retainedGeorgiaPointerPassed':True}
+        self.functional_case_count = len(checked)
         self.functional_passed = True
         return {'functionalPassed': True, 'cases': checked, **({'japanPreserved':japan_preserved} if japan_preserved is not None else {}), **({'korea':korea_check} if korea_check is not None else {}),
                 **({'uae':uae_check} if uae_check is not None else {}), **({'europe':europe_check} if europe_check is not None else {}), **({'green':green_check} if green_check is not None else {}), **({'georgia':georgia_check} if georgia_check is not None else {})}
@@ -14454,6 +14455,16 @@ class Host:
 
     def speed(self):
         self.verify_candidate()
+        if generation_update(self.plan):
+            need(self.functional_passed and self.functional_case_count >= 8, 'generation_before_functional')
+            started = time.monotonic()
+            health(self.port, self.plan['runtimeSha'])
+            self.generation_health = {'kind': 'china-generation-health-v1', 'passed': True,
+                'release': self.plan['runtimeSha'], 'nonce': self.plan['nonce'],
+                'generationManifestSha256': self.plan['generationManifestSha256'],
+                'healthSeconds': round(time.monotonic() - started, 4)}
+            self.timing_observed = True
+            return self.generation_health
         if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             # Owner-authorized Japan policy: measure actual health, without
             # replaying unrelated home/China latency benchmarks. Readiness and
@@ -14529,7 +14540,7 @@ class Host:
             self.japan_candidate_switch_sha = params['japanCandidateWarmupSha256']
         else:
             need(params in (None,{}), 'switch_params')
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
+        if generation_update(self.plan) or japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.functional_passed and self.timing_observed and not self.switched and not self.accepted, 'switch_before_checks')
         else:
             need(self.functional_passed and self.speed_passed and not self.switched and not self.accepted, 'switch_before_checks')
@@ -14548,7 +14559,7 @@ class Host:
         if japan_candidate_policy(self.plan):
             need(self.japan_candidate_switch_sha is not None and self.japan_candidate_proof is not None
                  and self.japan_candidate_switch_sha == canonical_sha(self.japan_candidate_proof), 'japan_candidate_accept_binding')
-        if japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
+        if generation_update(self.plan) or japan_observed_timing(self.plan) or korea_observed_timing(self.plan) or uae_observed_timing(self.plan) or green_observed_timing(self.plan) or georgia_observed_timing(self.plan) or europe_observed_timing(self.plan):
             need(self.switched and self.functional_passed and self.timing_observed and not self.accepted, 'accept_before_switch')
         else:
             need(self.switched and self.functional_passed and self.speed_passed and not self.accepted, 'accept_before_switch')
@@ -14558,7 +14569,8 @@ class Host:
              verdict.get('countAcceptance') == self.plan.get('countAcceptance') and
              ('countAcceptance' in verdict) == ('countAcceptance' in self.plan) and
              verdict.get('passed') is True and verdict.get('functionalPassed') is True and
-             (europe_timing_fields(verdict) if europe_observed_timing(self.plan) else georgia_timing_fields(verdict) if georgia_observed_timing(self.plan) else green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
+             ((verdict.get('verification') == 'china-generation-http-v1' and verdict.get('browserExecuted') is False
+               and 'speedPassed' in verdict and verdict['speedPassed'] is None) if generation_update(self.plan) else europe_timing_fields(verdict) if europe_observed_timing(self.plan) else georgia_timing_fields(verdict) if georgia_observed_timing(self.plan) else green_timing_fields(verdict) if green_observed_timing(self.plan) else uae_timing_fields(verdict) if uae_observed_timing(self.plan) else korea_timing_fields(verdict) if korea_observed_timing(self.plan) else observed_timing_fields(verdict) if japan_observed_timing(self.plan) else verdict.get('speedPassed') is True) and
              all(re.fullmatch(r'[a-f0-9]{64}', verdict.get(key, '')) for key in
                  ('reportSha256', 'speedReportSha256', 'detailsReportSha256')), 'browser_verdict')
         reports = []
@@ -14669,10 +14681,13 @@ class Host:
                         ('japan-mini-related-count-live-v1' if mini_related_count or social_preview else 'catalog-japan-browser-v1')
                         and speed.get('nonce') == self.plan['nonce']) if observed else \
             (speed.get('browserPassed') is True and speed.get('speedGuard', {}).get('passed') is True)
+        if generation_update(self.plan):
+            timing_bound = (self.functional_passed and self.timing_observed and speed == self.generation_health
+                            and details.get('cases') == self.functional_case_count and self.functional_case_count >= 8)
         need(speed.get('release') == self.plan['runtimeSha'] and speed.get('passed') is True and timing_bound and
              all(value.get('countAcceptance') == self.plan.get('countAcceptance') and
                  ('countAcceptance' in value) == ('countAcceptance' in self.plan) for value in (speed, details)) and
-             details.get('kind') == ('europe-code-browser-details-v1' if europe else 'georgia-code-browser-details-v1' if georgia else 'green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
+             details.get('kind') == ('china-generation-functional-v1' if generation_update(self.plan) else 'europe-code-browser-details-v1' if europe else 'georgia-code-browser-details-v1' if georgia else 'green-code-browser-details-v1' if green else 'uae-code-browser-details-v1' if uae else 'korea-code-browser-details-v1' if korea else 'japan-code-browser-details-v1' if observed else 'china-browser-details-v1') and
              details.get('passed') is True and
              details.get('release') == self.plan['runtimeSha'] and details.get('nonce') == self.plan['nonce'] and
              details.get('generationManifestSha256') == self.plan['generationManifestSha256'] and
