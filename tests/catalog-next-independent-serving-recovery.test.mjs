@@ -78,3 +78,11 @@ test('only the verified interface and source-evidence tree is eligible with its 
   assert.equal(scope.isJapanNationalProfile({...plan,...patch}),false);
  }
 });
+
+test('All detached market hosts and runtime guards use the current reviewed catalog revision',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ for(const [file,count] of [["scripts/catalog-next/catalog-brand-model-code-scope.mjs",3],["scripts/catalog-next/check-photo-runtime-tests.mjs",1],["scripts/catalog-next/europe-data-host.py",1],["scripts/catalog-next/parser-market-data-host.py",1],["scripts/catalog-next/runtime-checkout-fetch.mjs",2],["scripts/catalog-next/uae-data-host.py",1]]){
+  const source=await readFile(new URL('../'+file,import.meta.url),'utf8');
+  assert.equal(source.split("'"+candidate+"'").length-1,count,file);
+ }
+});
