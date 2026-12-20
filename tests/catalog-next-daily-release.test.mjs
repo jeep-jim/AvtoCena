@@ -35,7 +35,7 @@ function fixtureEvidence(ref, token, at, browserBytes) {
     generationManifestSha256: ref.generationManifestSha256, privateGenerationReceiptSha256: ref.receiptSha256,
     sourceDescriptorSha256: ref.sourceDescriptorSha256, sourceCursor: ref.sourceCursor, sourceObservedAt: ref.sourceObservedAt,
     nonce: token, acceptedAt: at, retainedContainerId: '8'.repeat(64), browser: {release: ref.runtimeSha, nonce: token,
-      passed: true, functionalPassed: true, speedPassed: true, speedReportSha256: hash(speed), detailsReportSha256: hash(details),
+      passed: true, functionalPassed: true, ...(browserBytes ? {speedPassed:null,verification:'china-generation-http-v1',browserExecuted:false} : {speedPassed:true}), speedReportSha256: hash(speed), detailsReportSha256: hash(details),
       reportSha256: hash(Buffer.concat([speed, details]))}}));
   return {hostReceiptBase64: raw.toString('base64'), hostReceiptSha256: hash(raw), browserSpeedBytes: speed, browserDetailsBytes: details};
 }
@@ -114,7 +114,8 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
           availableDiskBytes: 30 * 1024 ** 3}}; }
       if (method === 'start') { assert.equal(uploaded.size, 10); return {started: true, release: old.runtimeSha, generationId: candidate.generationId}; }
       if (method === 'functional') return {functionalPassed: true, cases: Array.from({length: 8}, (_, i) => ({name: String(i)}))};
-      if (method === 'speed') return {speedPassed: true, samples: []};
+      if (method === 'speed') return {kind:'china-generation-health-v1',passed:true,release:old.runtimeSha,
+        nonce, generationManifestSha256:candidate.generationManifestSha256,healthSeconds:0.1};
       if (method === 'switch') {
         const accepted = await storage.read('accepted'); assert.equal(accepted.value.pending?.nonce, nonce);
         return {switched: true, release: old.runtimeSha, nonce};
@@ -199,7 +200,7 @@ async function fixture(t, {servingPlan: servingPlanOverride} = {}) {
       generationStorage: async actual => { assert.deepEqual(actual, owner(101)); return generationStorage; },
       imageStorage() { assert.fail('a generation-only update must not stage an application image'); },
       openSession: async args => { assert.equal(args.privateKey, 'private-ssh-fixture'); return session(); },
-      checkControl: async () => {}, health: async sha => assert.equal(sha, servingPlan.runtimeSha),
+      checkControl: async () => {}, health: async sha => {assert.equal(sha, servingPlan.runtimeSha); if(flags.healthFails && calls.includes('switch')) throw Error('health');},
       async runChild(args) {
         childCalls.push(args);
         assert.ok(!('SSH_PRIVATE_KEY' in args.env)); assert.ok(!('AUTO_API_CHE168_KEY' in args.env));
@@ -264,8 +265,8 @@ test('a daily generation update on the accepted incremental runtime retains the 
     assert.equal(Object.hasOwn(value, 'acceptancePolicy'), false);
     assert.equal(Object.hasOwn(value, 'timingPolicy'), false);
   }
-  assert.equal(verdict.speedPassed, true);
-  assert.equal(f.childCalls.length, 3);
+  assert.equal(verdict.speedPassed, null);
+  assert.equal(f.childCalls.length, 1);
   assert.ok(f.childCalls.every(call => !call.script.endsWith('/japan-browser-acceptance.mjs')
     && !Object.hasOwn(call.env, 'CATALOG_JAPAN_MODEL_COVERAGE_REQUIRED')));
   const current = (await f.storage.read('accepted')).value.current;
@@ -292,7 +293,7 @@ for (const modelCursor of [false, true]) test('a daily generation update on an a
   }
   const current = (await f.storage.read('accepted')).value.current;
   assert.equal(current.runtimeSha, f.old.runtimeSha); assert.equal(current.generationId, f.candidate.generationId);
-  assert.equal(f.hostPlan().mode, 'generation-update'); assert.equal(f.hostVerdict().speedPassed, true);
+  assert.equal(f.hostPlan().mode, 'generation-update'); assert.equal(f.hostVerdict().speedPassed, null);
   assert.ok(f.childCalls.every(call => !call.script.endsWith('/japan-browser-acceptance.mjs')
     && !Object.hasOwn(call.env, 'CATALOG_JAPAN_A4_POWER160_CONTINUATION_REQUIRED')));
 });
@@ -306,7 +307,7 @@ test('real daily adapter restores exact private bytes, checks serving oracle and
   assert.ok(f.calls.indexOf('browser_evidence') < f.calls.indexOf('accept'));
   assert.ok(f.calls.indexOf('accept') < f.calls.indexOf('retire'));
   assert.ok(f.calls.indexOf('retire') < f.calls.indexOf('close'));
-  assert.equal(f.childCalls.length, 3); assert.equal(f.writes.length, f.initialWrites, 'release cannot rewrite the private generation');
+  assert.equal(f.childCalls.length, 1); assert.equal(f.writes.length, f.initialWrites, 'release cannot rewrite the private generation');
   assert.ok(f.reads.every(key => !key.includes('/files/SOURCE.json/') && !key.includes('/files/source.sqlite/')));
   assert.ok(!f.uploaded.has('image.tar'));
   assert.equal(hash(f.uploaded.get('accepted-speed-baseline.json')), '32fba449b77e40983803483ea7b6cb4ece09afa997c2ae08dd968c675f528c59');
@@ -331,8 +332,8 @@ test('daily adapter requires the host disk admission before sending any generati
   assert.deepEqual(await f.storage.read('accepted'), f.first.accepted);
 });
 
-test('failed real browser gate closes the host and reconciles only its actual rollback receipt', async t => {
-  const f = await fixture(t); f.flags.browserFails = true;
+test('failed public health check closes the host and reconciles only its actual rollback receipt', async t => {
+  const f = await fixture(t); f.flags.healthFails = true;
   await assert.rejects(runChinaDailyCycle(f.args), error => error.report.status === 'rolled_back' && error.report.published === false);
   assert.equal(f.calls.includes('accept'), false); assert.equal(f.calls.includes('retire'), false);
   assert.ok(f.calls.indexOf('recover') > f.calls.indexOf('close'));
@@ -340,28 +341,15 @@ test('failed real browser gate closes the host and reconciles only its actual ro
   assert.equal((await f.storage.read('intent')).value.resolution.kind, 'rolled_back');
 });
 
-test('China browser failure identifies only the bound viewport, stage and reason and still rolls back', async t => {
-  for (const [failure, expected] of [
-    [{}, 'release_browser_390_model_city_detail_visible_detail_price'],
-    [{checks: [{width: 390, releaseAfterMatched: true}, {width: 1280}],
-      error: {stage: 'back_to_filters', code: 'china_browser_check_failed', timeout: true}},
-      'release_browser_1280_back_to_filters_timeout'],
-    [{nonce: '0'.repeat(32)}, null],
-    [{precedingSpeedReportSha256: '0'.repeat(64)}, null],
-    [{generationManifestSha256: '0'.repeat(64)}, null],
-    [{error: {stage: 'homepage', code: 'china_browser_private', timeout: false}}, null],
-    [{checks: [{width: 1280}]}, null],
-    [{passed: true}, null],
-  ]) {
-    const f = await fixture(t);
-    f.flags.detailFailure = failure;
-    await assert.rejects(runChinaDailyCycle(f.args), error => error.report.status === 'rolled_back'
-      && error.report.errorCode === 'china_daily_release_browser_details_failed' && error.report.published === false);
-    assert.deepEqual(f.progress.filter(row => row.phase.startsWith('release_browser_')),
-      expected ? [{phase: expected, market: 'china', applicationBuilds: 0}] : []);
-    assert.ok(!f.calls.includes('accept') && !f.calls.includes('retire') && !f.calls.includes('browser_evidence'));
-    assert.deepEqual((await f.storage.read('accepted')).value.current, f.first.accepted.value.current);
-  }
+test('a 390px detail timeout cannot participate in a generation switch', async t => {
+  const f = await fixture(t);
+  f.flags.browserFails = true;
+  f.flags.detailFailure = {error:{stage:'model_city_detail',timeout:true}};
+  const result = await runChinaDailyCycle(f.args);
+  assert.equal(result.published,true);
+  assert.equal(f.hostVerdict().browserExecuted,false);
+  assert.equal(f.hostVerdict().verification,'china-generation-http-v1');
+  assert.ok(!f.childCalls.some(c => c.script.includes('browser')));
 });
 
 test('lost SSH accept reply recovers exact durable host and browser bytes without repeating activation', async t => {
