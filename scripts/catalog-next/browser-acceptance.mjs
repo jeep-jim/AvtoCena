@@ -144,6 +144,20 @@ async function restoredFilters(page, expectedUrl) {
   need(cityLabels.some(label => label.includes(expectedUrl.searchParams.get('city'))), 'back_filter_city');
 }
 
+export async function openChinaOfferDetail(page, card) {
+  const link = card.locator('a[href*="/cars/offer/"]').first();
+  // The offer can stream independent market sections after its own document is
+  // committed. Preserve the real click, but do not let those unrelated loads
+  // block the China gate before its exact card is inspected.
+  await Promise.all([
+    page.waitForURL(url => url.pathname.startsWith('/cars/offer/'), {waitUntil: 'commit', timeout: 90000}),
+    link.click({noWaitAfter: true}),
+  ]);
+  const main = page.locator('main[data-offer-id]');
+  await main.waitFor({state: 'attached', timeout: 90000});
+  return main;
+}
+
 export async function runChinaBrowserAcceptance({oraclePath, releaseSha, nonce, outputFile, precedingSpeedReportPath, playwrightModule, chromeBin}) {
   const report = {version: 1, kind: 'china-browser-details-v1', release: releaseSha, nonce, checkedAt: new Date().toISOString(),
     phase: 'after_existing_speed_gate', passed: false, checks: [], explicitMutationActions: 0, explicitSupplierRequests: 0};
@@ -202,9 +216,7 @@ export async function runChinaBrowserAcceptance({oraclePath, releaseSha, nonce, 
         const href = new URL(selected.rows[chosen].href);
         need(href.searchParams.get('city') === expectedUrl.searchParams.get('city'), 'detail_city_context');
         stage = 'model_city_detail';
-        await selected.cards.nth(chosen).locator('a[href*="/cars/offer/"]').first().click();
-        await page.waitForURL(url => url.pathname.startsWith('/cars/offer/'), {waitUntil: 'commit', timeout: 90000});
-        const main = page.locator('main[data-offer-id]'); await main.waitFor({state: 'attached', timeout: 90000});
+        const main = await openChinaOfferDetail(page, selected.cards.nth(chosen));
         need(await main.getAttribute('data-offer-id') === samples.modelCity.ids[chosen], 'detail_id');
         need(Number(await main.getAttribute('data-offer-price-rub')) === samples.modelCity.totalRub[chosen], 'detail_price');
         const visiblePrices = await main.locator('.ac-offer-price-panel .ac-price').evaluateAll(nodes => nodes.map(node => Number((node.textContent || '').replace(/[^0-9]/g, ''))));
