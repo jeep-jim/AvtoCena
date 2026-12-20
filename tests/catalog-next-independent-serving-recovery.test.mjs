@@ -45,6 +45,7 @@ test('only the verified interface and source-evidence tree is eligible with its 
  assert.equal(scope.japanNationalReleaseBindingReady(),true);
  assert.equal(scope.japanNationalKnowledgeWitnessPassed(witness,plan),true);
  assert.equal(plan.runtimeTree,'bea580499da93a4312e68c69ae57ba5148bb1a14');
+ assert.equal(plan.runtimeDiffSha256,'805ec210a20b9a218b1c5c133ba11bc0f3b1b63e813ce8e447c9e6b734ef2baa');
  assert.equal(plan.runtimeFiles.length,88);
  assert.deepEqual(plan.runtimeFiles.filter(p=>p.startsWith('apps/web/lib/encyclopedia/')),
   ['apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts']);
