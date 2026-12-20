@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {browserOracleCases, verifyRenderedChinaCards, verifyHomeChinaCards, verifyHomeChinaApi, runChinaBrowserAcceptance} from '../scripts/catalog-next/browser-acceptance.mjs';
+import {browserOracleCases, verifyRenderedChinaCards, verifyHomeChinaCards, verifyHomeChinaApi, openChinaOfferDetail, runChinaBrowserAcceptance} from '../scripts/catalog-next/browser-acceptance.mjs';
 
 const release = 'a'.repeat(40), generation = 'gen_china_45349439965_1', id = '1'.repeat(24);
 const sample = (name, filters) => ({name, path: '/api/catalog/search?' + new URLSearchParams({market: 'china', marketPage: '1', preparedCut: generation, ...filters}),
@@ -54,6 +54,38 @@ test('homepage balanced cards and independent home API preserve the exact native
   assert.throws(() => verifyHomeChinaApi(bad, expected, generation), /home_api_generation/);
   const wrongPrice = structuredClone(payload); wrongPrice.items[0].totalRub = null;
   assert.throws(() => verifyHomeChinaApi(wrongPrice, expected, generation), /home_api_price/);
+});
+
+test('detail click waits only for its committed offer document before inspecting the bound card', async () => {
+  const calls = [];
+  const main = {async waitFor(options) {
+    calls.push(['main', options]);
+    assert.deepEqual(options, {state: 'attached', timeout: 90000});
+  }};
+  const page = {
+    waitForURL(predicate, options) {
+      calls.push(['waitForURL', options]);
+      assert.equal(predicate(new URL('https://avtocena.com/cars/offer/' + id + '/car')), true);
+      return Promise.resolve();
+    },
+    locator(selector) {
+      assert.equal(selector, 'main[data-offer-id]');
+      return main;
+    },
+  };
+  const card = {locator(selector) {
+    assert.equal(selector, 'a[href*="/cars/offer/"]');
+    return {first() { return {async click(options) {
+      calls.push(['click', options]);
+      assert.deepEqual(options, {noWaitAfter: true});
+    }}; }};
+  }};
+  assert.equal(await openChinaOfferDetail(page, card), main);
+  assert.deepEqual(calls, [
+    ['waitForURL', {waitUntil: 'commit', timeout: 90000}],
+    ['click', {noWaitAfter: true}],
+    ['main', {state: 'attached', timeout: 90000}],
+  ]);
 });
 
 test('a failed preceding gate writes sanitized failure without loading Chromium or warming any URL', async t => {
