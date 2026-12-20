@@ -40,6 +40,7 @@ JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
 JAPAN_LIFECYCLE_RUNTIME = 'd473c3d1037ed4607bff533a5102596ba202f5ab'
 JAPAN_RECOVERY_RUNTIME = '0aab903959bdc0d7847ac6baebf770277caaad31'
 JAPAN_FIRST_RESULTS_RUNTIME = '9c045ef7a64c26c87da07f2534c66087c259b57d'
+JAPAN_RELEASE_SUCCESSOR_RUNTIME = '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
 EUROPE_MODEL_SEARCH_SPEED_RUNTIME = "a67353144a500ac75a4128bd2ba63f6f8415f494"
 FILES = {'GENERATION.json','details.sqlite','query.sqlite',
          'FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'}
@@ -353,7 +354,13 @@ class Session:
                 and EUROPE_MODEL_SEARCH_SPEED_RUNTIME != '0' * 40 and params['runtimeShas'] == list(speed_successor)
             first_results = lifecycle_successor + (JAPAN_FIRST_RESULTS_RUNTIME,)
             recovery = first_results + (JAPAN_RECOVERY_RUNTIME,)
-            allowed = recovery if params["runtimeShas"] == list(recovery) else first_results if params["runtimeShas"] == list(first_results) else lifecycle_successor if japan_lifecycle else combined_successor if japan_combined else national_successor if japan_national else national_initial if japan_national_initial else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            release_successor = recovery + (JAPAN_RELEASE_SUCCESSOR_RUNTIME,)
+            reviewed_release_successor = (isinstance(JAPAN_RELEASE_SUCCESSOR_RUNTIME,str)
+                and re.fullmatch(r'[a-f0-9]{40}',JAPAN_RELEASE_SUCCESSOR_RUNTIME)
+                and JAPAN_RELEASE_SUCCESSOR_RUNTIME != '0'*40
+                and JAPAN_RELEASE_SUCCESSOR_RUNTIME not in recovery
+                and params["runtimeShas"] == list(release_successor))
+            allowed = release_successor if reviewed_release_successor else recovery if params["runtimeShas"] == list(recovery) else first_results if params["runtimeShas"] == list(first_results) else lifecycle_successor if japan_lifecycle else combined_successor if japan_combined else national_successor if japan_national else national_initial if japan_national_initial else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)
