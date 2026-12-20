@@ -626,12 +626,26 @@ class Session:
             self.runtime_lock = None
         return {'closed':True}
 
+def safe_host_failure(method, error):
+    # Expose only fixed operation and error categories. Never include provider payloads or paths.
+    if isinstance(error, RuntimeError) and re.fullmatch(r'korea_host_[a-z0-9_]+', str(error)):
+        return str(error)
+    if method not in ('init','upload','finish','publish','verify','rollback','observe','verify_reference','retire','pins','close'):
+        method = 'protocol'
+    categories = ((TimeoutError,'timeout'), (ConnectionError,'connection'), (sqlite3.Error,'sqlite'),
+                  (PermissionError,'permission'), (FileNotFoundError,'missing'), (OSError,'io'),
+                  (ValueError,'invalid'), (http.client.HTTPException,'http'))
+    reason = next((label for kind, label in categories if isinstance(error, kind)), 'unexpected')
+    return 'korea_host_' + method + '_' + reason
+
 def main():
     session = Session()
     print(json.dumps({'version':1,'kind':'korea-host-ready-v1'}),flush=True)
     sequence = 0
+    method = None
     try:
         for raw in sys.stdin.buffer:
+            method = None
             need(len(raw) <= 1024 ** 2,'input_size')
             request = json.loads(raw)
             need(set(request) == {'id','method','params'} and request['id'] == sequence + 1,'protocol')
@@ -643,9 +657,7 @@ def main():
             if method == 'close':
                 return
     except BaseException as error:
-        code = str(error)
-        if not re.fullmatch(r'korea_host_[a-z0-9_]+',code):
-            code = 'korea_host_failed'
+        code = safe_host_failure(method, error)
         print(json.dumps({'id':sequence,'ok':False,'error':code}),flush=True)
         raise SystemExit(1)
     finally:
