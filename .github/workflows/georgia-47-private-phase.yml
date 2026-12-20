@@ -1,0 +1,87 @@
+name: Check Georgia 47 and retire only a superseded private listing pass
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/georgia-47-private-phase.yml]
+permissions:
+  contents: read
+  actions: write
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    environment: regcloud-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate owner, live private listing progress and absence of publication
+        env:
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {appendFileSync} from 'node:fs';
+          import {parserMarketStateModel} from './scripts/catalog-next/parser-market-state.mjs';
+          import {createParserMarketRegStorage} from './scripts/catalog-next/parser-market-reg-storage.mjs';
+          const target='50465670427',revision='ce1145cab5a74ca551412c19eccab1d4e05109aa';
+          const root='catalog/market-rebuild/v1/georgia/runs/'+target+'/1/source/';
+          const provider=root+'providers/autopapa_georgia_open/',receipts=provider+'response-receipts/autopapa-list/';
+          const own=x=>x?.runId===target&&x.attempt==='1'&&x.revision===revision;
+          const check=(ok,why)=>{if(!ok)throw Error(why)};
+          const market='georgia',storage=createParserMarketRegStorage({market,fetcher:(url,init)=>{
+            check(init.method==='GET'&&init.body===undefined,'get_only');return fetch(url,init);
+          }});
+          check((await storage.assertPrivateBucket()).verified,'privacy');
+          const state=parserMarketStateModel(market).createState({storage});
+          const observe=async()=>{
+            const list=await storage.list(root);
+            const seq=list.filter(x=>x.key.startsWith(receipts)).map(x=>Number(x.key.slice(receipts.length,-5)));
+            const n=Math.max(...seq);
+            check(Number.isSafeInteger(n)&&n>0&&n===new Set(seq).size,'sequence');
+            const row=JSON.parse((await storage.read(receipts+n+'.json')).data.toString());
+            check(own(row.identity)&&row.market===market&&row.sourceId==='autopapa_georgia_open'&&row.sequence===n,'receipt');
+            const {value:lease}=await state.read('lease'),{value:intent}=await state.read('intent'),{value:accepted}=await state.read('accepted');
+            const age=Date.now()-Date.parse(row.parsedAt);
+            console.log(JSON.stringify({page:row.sourcePageNumber,status:row.response.httpStatus,terminal:row.analysis?.pagination?.terminal,
+             ageMs:age,leaseExpires:lease.expiresAt,own:own(lease.owner),intent:intent.status,source:accepted.current.sourceObservedAt}));
+            check(lease.status==='held'&&own(lease.owner)&&Date.parse(lease.expiresAt)>Date.now()
+             &&intent.status==='committed'&&!own(intent.owner)&&accepted.current.generationId==='gen_georgia_48038561152_1','state');
+            check(!list.some(x=>x.key.endsWith('/collection.json'))&&row.failure===null&&row.response.httpStatus===200
+             &&row.sourcePageNumber>0&&row.sourcePageNumber<1200&&row.analysis?.pagination?.terminal===false
+             &&age>=0&&age<90000,'not_early_private_capture');
+            return n;
+          };
+          const a=await observe();
+          await new Promise(resolve=>setTimeout(resolve,22000));
+          check(await observe()>a,'no_live_progress');
+          check(!(await storage.read(provider+'collection.json')).found&&!(await storage.read(root+'collection.json')).found,'already_sealed');
+          appendFileSync(process.env.GITHUB_ENV,'OBSERVED_PRIVATE_AT='+Date.now()+'\n');
+          JS
+      - name: Cancel exact obsolete run only with two fresh nonterminal source observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import json,os,time,urllib.request
+          url='https://api.github.com/repos/jeep-jim/AvtoCena/actions/runs/50465670427'
+          def request(path):
+              assert path in ('','/jobs','/cancel')
+              req=urllib.request.Request(url+path,method='POST' if path=='/cancel' else 'GET',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN']})
+              with urllib.request.urlopen(req,timeout=8) as r:
+                  return r.status if path=='/cancel' else json.load(r)
+          run=request('')
+          assert run['repository']['id']==1289722938 and run['workflow_id']==442565726 and run['run_number']==47
+          assert run['head_sha']=='ce1145cab5a74ca551412c19eccab1d4e05109aa' and run['head_branch']=='main'
+          assert run['status']=='in_progress' and run['run_attempt']==1 and run['event']=='schedule'
+          job,=request('/jobs')['jobs']
+          assert job['id']==155984714652 and job['status']=='in_progress'
+          assert [s['name'] for s in job['steps'] if s['status']=='in_progress']==['Restore bootstrap or refresh due Georgia providers and publish verified saved data']
+          assert 0<=time.time()*1000-int(os.environ['OBSERVED_PRIVATE_AT'])<20000
+          print(request('/cancel'))
+          PY
