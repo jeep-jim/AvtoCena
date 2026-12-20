@@ -408,3 +408,15 @@ Japan [detail cron 50663886402](https://github.com/jeep-jim/AvtoCena/actions/run
 **Europe retention восстановлена:** [50657527805](https://github.com/jeep-jim/AvtoCena/actions/runs/50657527805/artifacts/17380361418) 01:09:57 complete, pending0, 870 objects / 1321294115 bytes, leaseReleased, 0 accepted/intent writes/provider requests. [Georgia retention 50666897066](https://github.com/jeep-jim/AvtoCena/actions/runs/50666897066/artifacts/17382890901) 02:04:29 nothing_to_retire, pending0, leaseReleased. Все семь оригинальных ZIP сверены по SHA256.
 
 REG [физический замер 20.12 18:04](https://github.com/jeep-jim/AvtoCena/actions/runs/50616831647/job/156185397929) журнал перечитан: 160265830400/248735383552 bytes, free88452775936, 64.43%, rollbackSqliteBundleBytes=0, unknown code-update sqlite12270215168, samePlanPairs=0 matchesMountedPlan=false, сохранять. [Object Storage 18:15](https://github.com/jeep-jim/AvtoCena/actions/runs/50616831647/artifacts/17362608069) 456309326098/1000000000000 bytes, нового полного замера нет, оба младше суток. Не вычитать очистку из старого замера как текущую занятость. Код не публиковался, циклы/retention не инициированы, данные не удалялись. Следующий шаг: terminal receipts China/release/Europe, проверка accepted и публичной выдачи, диагностика незавершённого Japan sweep и пропусков Korea/UAE.
+
+## Грузия · 21.12.2026 · Выпуск и состояние каталога
+
+### 21 декабря · Сверка перед повторной установкой
+
+[Выпуск 50639427046](https://github.com/jeep-jim/AvtoCena/actions/runs/50639427046/job/156267754526) прошёл 9 292 теста и сборку. В 00:00 по Красноярску сервер подтвердил откат на 9c045ef7. Записей в данные рынков и энциклопедию не было. [Отчёт проверки](https://github.com/jeep-jim/AvtoCena/actions/runs/50639427046/artifacts/17377775184) показывает одинаковую выдачу 24 карточек по двум ссылкам Honda Step Wagon и остановку при сравнении ответов счётчика. Значения в момент ошибки не записаны.
+
+[Контроль после отката](https://github.com/jeep-jim/AvtoCena/actions/runs/50653906999) дважды показал 147 для RP7 по обеим ссылкам. Для RP6 и RP7 вместе точного итога не было. [Исправление №1992](https://github.com/jeep-jim/AvtoCena/pull/1992) позволяет дважды повторить сверку при неполном ответе и сохраняет диагностику. Разные точные результаты по-прежнему отклоняются. [119 проверок пройдены](https://github.com/jeep-jim/AvtoCena/actions/runs/50654158890).
+
+### 21 декабря · 02:39 · Установка остановилась до переключения
+
+[Выпуск 50654292200](https://github.com/jeep-jim/AvtoCena/actions/runs/50654292200/job/156314120983) прошёл 9 299 тестов и сборку. При подготовке новой версии точное количество машин по сочетанию фильтров Японии (полный привод, до 160 л.с., санкционный фильтр) за 20 минут не поступило. [Отчёт сервера](https://github.com/jeep-jim/AvtoCena/actions/runs/50654292200/artifacts/17383752929) подтверждает ingressSwitched=false, published=false, leaseReleased=true. Последний запрос COUNT завершился тайм-аутом. Причина всего периода ожидания не установлена. Предыдущая версия осталась рабочей. Отдельное обновление данных Грузии не требуется для установки интерфейса.
