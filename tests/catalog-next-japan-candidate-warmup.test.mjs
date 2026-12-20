@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {japanDriveDeliveryPassed,japanDriveLiveAcceptancePassed,japanDriveScalarCountApiUrl,JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH,
  JAPAN_COMBINED_QUERY,JAPAN_COMBINED_QUERY_HASH,japanCombinedCountApiUrl,japanCombinedListApiUrl} from '../scripts/catalog-next/japan-drive-code-browser.mjs';
-import {JAPAN_CANDIDATE_WARMUP_POLICY,JAPAN_CANDIDATE_WARMUP_BUDGET_MS,JAPAN_CANDIDATE_WARMUP_POLL_MS,
+import {JAPAN_CANDIDATE_WARMUP_POLICY,JAPAN_CANDIDATE_PROJECTION_WINDOW_MS,JAPAN_CANDIDATE_WARMUP_BUDGET_MS,
+ JAPAN_CANDIDATE_WARMUP_POLL_MS,JAPAN_CANDIDATE_WARMUP_MAX_POLLS,
  checkedJapanCandidateWarmupReply,checkedJapanCandidateWarmupProof,japanCandidateWarmupProofSha256,
  runJapanCandidateWarmup} from '../scripts/catalog-next/japan-candidate-warmup.mjs';
 import * as successor from '../scripts/catalog-next/japan-national-successor-scope.mjs';
@@ -78,6 +79,12 @@ test('prewarmed exact counts need no status polls while the entire existing C5 b
 
 const warmPlan={...plan,mode:'code-update',controllerSha:'d'.repeat(40),imageId:'sha256:'+'e'.repeat(64),
  japanCandidateWarmupPolicy:JAPAN_CANDIDATE_WARMUP_POLICY};
+
+test('private candidate deadline covers the native projection window without adding a second source start',()=>{
+ assert.equal(JAPAN_CANDIDATE_PROJECTION_WINDOW_MS,30*60*1000);
+ assert.equal(JAPAN_CANDIDATE_WARMUP_BUDGET_MS,33*60*1000);
+ assert.equal(JAPAN_CANDIDATE_WARMUP_BUDGET_MS-JAPAN_CANDIDATE_PROJECTION_WINDOW_MS,3*60*1000);
+});
 const warmBinding={version:1,policy:JAPAN_CANDIDATE_WARMUP_POLICY,runtimeSha:warmPlan.runtimeSha,
  controllerSha:warmPlan.controllerSha,imageId:warmPlan.imageId,nonceSha256:sha(warmPlan.nonce),candidateSha256:'f'.repeat(64)};
 const warmQuery=lane=>lane==='base'?JAPAN_DRIVE_SCALAR_COUNT_QUERY_HASH:JAPAN_COMBINED_QUERY_HASH;
@@ -311,7 +318,7 @@ test('frozen or backward wall clocks cannot evade the finite count-only poll cap
   h.options.pause=async ms=>{h.pauses.push(ms);};
   h.options.now=()=>Date.parse(checkedAt)-(backward?ticks++:0);
   await assert.rejects(runJapanCandidateWarmup(h.options),/china_japan_candidate_poll_limit$/);
-  assert.equal(h.calls.filter(step=>step==='read_combined').length,240);
+  assert.equal(h.calls.filter(step=>step==='read_combined').length,JAPAN_CANDIDATE_WARMUP_MAX_POLLS);
   assert.equal(h.calls.filter(step=>step==='start_combined').length,1);
   assert.equal(h.calls.some(step=>step.startsWith('list_')||step.endsWith('_base')||step==='seal'),false);
  }
