@@ -767,7 +767,11 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
         : uae ? checkedUaeServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : korea ? checkedKoreaServerTimingObservation(speed, {runtimeSha:candidate.runtimeSha,nonce})
         : observedJapanTiming ? checkedJapanServerTimingObservation(speed, {runtimeSha: candidate.runtimeSha, nonce}) : null;
-      if (!observedTiming) need(speed?.speedPassed === true, 'server_speed');
+      if (!codeUpdate) {
+        need(speed?.kind === 'china-generation-health-v1' && speed.passed === true && speed.release === candidate.runtimeSha
+          && speed.nonce === nonce && speed.generationManifestSha256 === candidate.generationManifestSha256
+          && Number.isFinite(speed.healthSeconds) && speed.healthSeconds >= 0, 'generation_health');
+      } else if (!observedTiming) need(speed?.speedPassed === true, 'server_speed');
       await guard(); await progress('daily_candidate_checked');
       return {candidate, ...(observedTiming ? {serverTiming} : {}),
         async activate({intent, reservation, assertAuthority: activeAuthority}) {
@@ -795,6 +799,14 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           }
           need(switched?.switched === true && switched.release === candidate.runtimeSha && switched.nonce === nonce, 'switch');
           await use.health(candidate.runtimeSha);
+          // Keep the two existing evidence slots for recovery. Only code releases run UI checks.
+          let speedRaw, detailsRaw;
+          if (!codeUpdate) {
+            speedRaw = Buffer.from(JSON.stringify(speed));
+            detailsRaw = Buffer.from(JSON.stringify({kind:'china-generation-functional-v1', passed:true,
+              release:candidate.runtimeSha, nonce, generationManifestSha256:candidate.generationManifestSha256,
+              cases: functional.cases.length, precedingSpeedReportSha256:hash(speedRaw)}));
+          } else {
           const browserDirectory = path.join(directory, 'browser'); await fs.mkdir(path.join(browserDirectory, 'docs/operations'), {recursive: true, mode: 0o700});
           await fs.copyFile(path.join(root, 'docs/operations/2026-11-11-accepted-browser-speed-baseline.json'),
             path.join(browserDirectory, 'docs/operations/2026-11-11-accepted-browser-speed-baseline.json'));
@@ -807,7 +819,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
             OWNER_FILTER_BROWSER_MARKER: marker};
           const speedPath = path.join(browserDirectory, 'owner-filter-browser-report.json');
           const detailsPath = path.join(browserDirectory, 'china-browser-details-report.json');
-          let speedRaw, detailsRaw, details;
+          let details;
           if (!observedTiming) {
           need(await use.runChild({root, script: path.join(root, 'tests/browser/owner-filter-speed-live.mjs'), args: [], env: browserEnv,
             cwd: browserDirectory}) === 0, 'browser_speed_failed');
@@ -1350,6 +1362,7 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
               throw error;
             }
           }
+          }
           if (georgia) await progress('code_post_browser_authority');
           await activeGuard();
           if (georgia) await progress('code_post_browser_health');
@@ -1359,7 +1372,8 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
           need(saved?.saved === true && saved.speedReportSha256 === hash(speedRaw) && saved.detailsReportSha256 === hash(detailsRaw), 'browser_persistence');
           if (georgia) await progress('code_browser_accept');
           const outcome = await session.call('accept', {verdict: {release: candidate.runtimeSha, nonce, passed: true,
-            functionalPassed: true, speedPassed: observedTiming ? null : true,
+            functionalPassed: true, speedPassed: !codeUpdate || observedTiming ? null : true,
+            ...(!codeUpdate ? {verification:'china-generation-http-v1', browserExecuted:false} : {}),
             ...(codeUpdate && japanCountAcceptance(servingPlan) !== undefined ? {countAcceptance: japanCountAcceptance(servingPlan)} : {}),
             ...(observedTiming ? {timingPolicy, speedGateRequired: false, timingObserved: true} : {}),
             reportSha256: hash(Buffer.concat([speedRaw, detailsRaw])),
