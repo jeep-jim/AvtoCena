@@ -50,7 +50,7 @@ jobs:
       - name: Verify exact invocation and EUROPE publication contracts before credentials
         run: |
           node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --verify
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-*.test.mjs
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-{collection-guard,cycle-recovery,generation,immutable-write,intake,reg-storage,source-adapter,source-archive,source-prefetch,source-resume,source-reuse,state-retention,gallery-cadence,pricing-context,source-contract,source-policy,source-collector,stage-recovery,workflow-invocation}.test.mjs
           python3 -I -B tests/catalog-next-europe-data-host.test.py
       - name: Check out the exact reviewed EUROPE runtime and unchanged formulas
         run: node --import tsx scripts/catalog-next/europe-cycle-entry.mjs --checkout
