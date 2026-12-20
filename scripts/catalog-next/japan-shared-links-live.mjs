@@ -254,7 +254,13 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
   async function checkLightTheme(width){
    if(width===390){const button=page.locator('button[aria-label="Открыть фильтры"]').first();await button.waitFor({state:'visible'});await button.click();}
    const form=page.locator(width===390?'form.ac-mobile-filter-sheet':'form.ac-catalog-filter-panel');
-   const contrast=await form.evaluate(form=>{
+   // Opening the mobile sheet and restoring the city are asynchronous.
+   // Require two stable, readable samples after the form is actually visible.
+   await form.waitFor({state:'visible',timeout:Math.max(1,Math.min(5000,deadline-Date.now()))});
+   const settleBy=Math.min(deadline,Date.now()+4000);
+   let stable=0,contrast;
+   do {
+    contrast=await form.evaluate(form=>{
     const rgba=text=>{const srgb=text.match(/^color\(srgb\s+([^)]+)\)$/),match=srgb||text.match(/^rgba?\(([^)]+)\)$/);
      if(!match)throw Error('japan_shared_links_live_contrast_color');
      const values=match[1].trim().split(/[\s,/]+/).map(Number),scale=srgb?255:1;
@@ -274,7 +280,14 @@ export async function runJapanSharedLinksLive({environment=process.env,fetcher=g
      return {name,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),width:control.getBoundingClientRect().width,
       height:control.getBoundingClientRect().height,value:control.value||node.textContent?.trim()||''};});
     return {theme:document.documentElement.dataset.theme,rows};});
-   need(contrast.theme==='light'&&contrast.rows.length===8&&contrast.rows.every(row=>row.ratio>=4.5&&row.width>0&&row.height>0&&row.value.length>0),'contrast');
+    const readable=contrast.theme==='light'&&contrast.rows.length===8&&contrast.rows.every(row=>row.ratio>=4.5&&row.width>0&&row.height>0&&row.value.length>0);
+    stable=readable?stable+1:0;
+    if(stable===2)break;
+    await page.waitForTimeout(Math.min(100,Math.max(0,settleBy-Date.now())));
+   }while(Date.now()<settleBy);
+   if(stable!==2)report.contrastFailure={width,light:contrast.theme==='light',fields:contrast.rows.map(row=>({
+    name:row.name,readable:row.ratio>=4.5,visible:row.width>0&&row.height>0,filled:row.value.length>0}))};
+   need(stable===2,'contrast');
    if(width===390)await form.locator('button[data-ac-mobile-close]').first().click();
   }
   async function observeMultiChassis(width){
