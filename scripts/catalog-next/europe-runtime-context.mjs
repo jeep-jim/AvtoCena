@@ -37,6 +37,9 @@ const digest = value => hash(JSON.stringify(value));
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const fail = code => { throw Error('europe_runtime_context_' + code); };
 const need = (value, code) => { if (!value) fail(code); };
+const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
+const transientStatus = status => [408,425,429].includes(status) || status >= 500;
+const transient = cause => Object.assign(Error('europe_runtime_context_transient'),{transient:true,cause});
 function parse(bytes) {
   try { return JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes)); }
   catch { fail('invalid_json'); }
@@ -51,36 +54,59 @@ function scope(key) {
 /** Optional production transport. Its only methods on the wire are HEAD/GET
  * for the named settings and release-bound encyclopedia; no provider access,
  * redirects, listing, writes, credentials in output, or remote retry loops. */
-export function createEuropeRuntimeReader({credentials, fetcher = globalThis.fetch}) {
+export function createEuropeRuntimeReader({credentials, fetcher = globalThis.fetch,
+  assertAuthority = async () => true,pause = delay,maxAttempts = 3}) {
   need(typeof credentials?.accessKeyId === 'string' && credentials.accessKeyId.length > 0 &&
     typeof credentials.secretAccessKey === 'string' && credentials.secretAccessKey.length > 0, 'credentials');
+  need(typeof assertAuthority === 'function' && typeof pause === 'function'
+    && Number.isSafeInteger(maxAttempts) && maxAttempts >= 1 && maxAttempts <= 3,'capabilities');
   return async ({method, key, maxBytes}) => {
     const cap = scope(key);
     need(['HEAD', 'GET'].includes(method) && maxBytes === cap, 'read_scope');
-    try {
-      const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: physical + key,
-        region: 'us-east-1', accessKeyId: credentials.accessKeyId,
-        secretAccessKey: credentials.secretAccessKey, at: Date.now()});
-      const response = await fetcher(endpoint + signed.canonicalPath, {method, headers: signed.headers,
-        redirect: 'error', signal: AbortSignal.timeout(method === 'HEAD' ? 15000 : 60000)});
-      if (response.status === 404) { await response.body?.cancel(); return null; }
-      const meta = {etag: response.headers.get('etag'), bytes: Number(response.headers.get('content-length')),
-        encoding: response.headers.get('content-encoding') || 'identity'};
-      need(response.status === 200 && /^"[^"\r\n]{1,128}"$/.test(meta.etag ?? '') &&
-        Number.isSafeInteger(meta.bytes) && meta.bytes > 0 && meta.bytes <= cap &&
-        ['identity', 'gzip'].includes(meta.encoding), 'object_metadata');
-      if (method === 'HEAD') { await response.body?.cancel(); return meta; }
-      need(response.body, 'body_missing');
-      const chunks = []; let bytes = 0;
-      for await (const chunk of response.body) {
-        bytes += chunk.byteLength; need(bytes <= cap, 'object_size'); chunks.push(Buffer.from(chunk));
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        need(await assertAuthority() !== false,'authority');
+        const signed = signRawGcS3Request({method, host: 's3.regru.cloud', path: physical + key,
+          region: 'us-east-1', accessKeyId: credentials.accessKeyId,
+          secretAccessKey: credentials.secretAccessKey, at: Date.now()});
+        let response;
+        try { response = await fetcher(endpoint + signed.canonicalPath, {method, headers: signed.headers,
+          redirect: 'error', signal: AbortSignal.timeout(method === 'HEAD' ? 15000 : 60000)}); }
+        catch (error) { throw transient(error); }
+        if (response.status === 404) { await response.body?.cancel(); return null; }
+        if (transientStatus(response.status)) { await response.body?.cancel(); throw transient(Error('http_' + response.status)); }
+        const meta = {etag: response.headers.get('etag'), bytes: Number(response.headers.get('content-length')),
+          encoding: response.headers.get('content-encoding') || 'identity'};
+        need(response.status === 200 && /^"[^"\r\n]{1,128}"$/.test(meta.etag ?? '') &&
+          Number.isSafeInteger(meta.bytes) && meta.bytes > 0 && meta.bytes <= cap &&
+          ['identity', 'gzip'].includes(meta.encoding), 'object_metadata');
+        if (method === 'HEAD') { await response.body?.cancel(); return meta; }
+        need(response.body, 'body_missing');
+        const chunks = []; let bytes = 0;
+        try {
+          for await (const chunk of response.body) {
+            bytes += chunk.byteLength; need(bytes <= cap, 'object_size'); chunks.push(Buffer.from(chunk));
+          }
+        } catch (error) {
+          if (error?.message?.startsWith('europe_runtime_context_')) throw error;
+          throw transient(error);
+        }
+        let body = Buffer.concat(chunks, bytes);
+        if (meta.encoding === 'identity' && bytes !== meta.bytes) throw transient(Error('body_incomplete'));
+        else if (meta.encoding === 'gzip' && body[0] === 0x1f && body[1] === 0x8b) body = gunzipSync(body, {maxOutputLength: cap});
+        need(body.length > 0 && body.length <= cap, 'object_size');
+        return {...meta, body};
+      } catch (error) {
+        if (!error?.transient) {
+          if (error?.message?.startsWith('europe_runtime_context_')) throw error;
+          fail('transport_refused');
+        }
+        if (attempt === maxAttempts) fail('transport_refused');
+        need(await assertAuthority() !== false,'authority');
+        await pause(attempt * 1000);
       }
-      let body = Buffer.concat(chunks, bytes);
-      if (meta.encoding === 'identity') need(bytes === meta.bytes, 'body_incomplete');
-      else if (body[0] === 0x1f && body[1] === 0x8b) body = gunzipSync(body, {maxOutputLength: cap});
-      need(body.length > 0 && body.length <= cap, 'object_size');
-      return {...meta, body};
-    } catch { fail('transport_refused'); }
+    }
+    fail('transport_refused');
   };
 }
 

@@ -16,6 +16,7 @@ import {createPrivateEuropeGenerationStorage} from './europe-private-storage.mjs
 import {restorePrivateEuropeGeneration} from './europe-private-generation.mjs';
 import {openEuropeDataSsh} from './europe-data-ssh.mjs';
 import {europeStageRecovery,runEuropeCycleWithReadRecovery} from './europe-cycle-recovery.mjs';
+import {selectEuropeRecoverySource} from './europe-source-recovery-plan.mjs';
 import {safeRuntimeCheckoutDiagnostic} from './runtime-checkout-fetch.mjs';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
@@ -222,10 +223,13 @@ export async function runEuropeCycle({root = ROOT,environment = process.env,fina
       need(samePair(before.pointer?.current,accepted.value?.current),'host_state');
       await session.close(); session = null;
       const runtimeRoot = path.join(temporary,'europe-runtime-' + pricingPlan.runtimeSha);
+      const recoverySource = selectEuropeRecoverySource({recovery:plan.recoverySourceArchive,accepted});
       const prepared = await prepareEuropeGeneration({root,runtimeRoot,runnerTemp:temporary,plan:pricingPlan,owner,storage,environment,
         // The pinned complete archive is initial bootstrap input only. Every
-        // accepted daily gallery refresh captures a new full supplier snapshot.
-        sourceReference:bootstrap ? plan.bootstrapSourceArchive : undefined,
+        // ordinary accepted refresh captures a new full supplier snapshot. A
+        // reviewed recovery pin may reuse one immutable completed snapshot only
+        // while the exact accepted predecessor is still current.
+        sourceReference:bootstrap ? plan.bootstrapSourceArchive : recoverySource,
         assertAuthority,onProgress:log,deadlineAt:sourceDeadlineAt ?? new Date(Date.now() + 5 * 3600000).toISOString()});
       report.sourceRows = prepared.sourceRows; report.rows = prepared.rows;
       report.generationId = prepared.reference.generationId; report.manifestSha256 = prepared.reference.manifestSha256;

@@ -32,6 +32,7 @@ import {createEuropeCollectionGuard,europeStorageDiagnostic} from './europe-coll
 import {createEuropeSourceDiskCapture} from './europe-source-disk.mjs';
 import {saveEuropeSourceArchive} from './europe-source-archive.mjs';
 import {validateEuropeCompleteSourceReference,restoreEuropeCompleteSource} from './europe-source-reuse.mjs';
+import {validateEuropeRecoverySourceArchive} from './europe-source-recovery-plan.mjs';
 import {safeEuropeImmutableDiagnostic} from './europe-immutable-write.mjs';
 import {isEuropeSourceReadFailureCode} from './europe-cycle-recovery.mjs';
 import {materializeEuropeRuntimeContext,createEuropeRuntimeReader} from './europe-runtime-context.mjs';
@@ -69,6 +70,7 @@ export async function readEuropePlans(root) {
     && plan.retainedRuntime === codePlan.retainedRuntime
     && JSON.stringify(plan.encyclopedia) === JSON.stringify(codePlan.encyclopedia),'plan_binding');
   if (Object.hasOwn(plan,'bootstrapSourceArchive')) validateEuropeCompleteSourceReference(plan.bootstrapSourceArchive);
+  if (Object.hasOwn(plan,'recoverySourceArchive')) validateEuropeRecoverySourceArchive(plan.recoverySourceArchive);
   // Europe starts with this exact reviewed runtime. Previous unrelated market
   // profiles are neither source authority nor compatible Europe readers.
   return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:nationalDriveSuccessor
@@ -353,7 +355,7 @@ export async function prepareEuropeGeneration({root,runtimeRoot,runnerTemp,plan,
     const context = await materializeEuropeRuntimeContext({runtimeRoot,runtimeSha:plan.runtimeSha,
       encyclopedia:plan.encyclopedia,outputDirectory:path.join(directory,'context'),
       readObject:createEuropeRuntimeReader({credentials:{accessKeyId:environment.YC_OBJECT_STORAGE_ACCESS_KEY_ID,
-        secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY}})});
+        secretAccessKey:environment.YC_OBJECT_STORAGE_SECRET_ACCESS_KEY},assertAuthority:assertEnabled})});
     const generationId = `gen_europe_${owner.runId}_${owner.attempt}`,outputDirectory = path.join(directory,'generation');
     const config = {version:1,runtimeRoot,runtimeSha:plan.runtimeSha,contextDirectory:context.paths.directory,
       contextReceiptSha256:context.receiptSha256,sourceInput:local.filename,sourceInputSha256:local.sha256,

@@ -11,6 +11,7 @@ import {verifyUaeInvocation} from '../scripts/catalog-next/uae-cycle-entry.mjs';
 import {verifyEuropeRetentionInvocation} from '../scripts/catalog-next/europe-retention-entry.mjs';
 import {readEuropePlans} from '../scripts/catalog-next/europe-prepare.mjs';
 import {createEuropeSourceIdentity,EUROPE_SOURCE_SCOPE} from '../scripts/catalog-next/europe-contract.mjs';
+import {validateEuropeRecoverySourceArchive,selectEuropeRecoverySource} from '../scripts/catalog-next/europe-source-recovery-plan.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const workflowDirectory=new URL('../.github/workflows/',import.meta.url);
@@ -116,10 +117,25 @@ function expectedBootstrapSource(){
     archiveReceiptSha256:'897320d02861a5c5d8ff534dc093250e1bd74edd1da1e3aa02a359cf5dc56fbd',
     pages:5357,count:107121};
 }
+function expectedRecoverySource(){
+  return {version:1,kind:'europe-recovery-source-v1',predecessor:{
+    generationId:'gen_europe_50481470819_1',
+    manifestSha256:'ecfa5ffb50ac1e37305ee81661b6a9b9b54b2a463e3e2c5bddaf2feb3bdfb3b2'},source:{
+    version:1,kind:'europe-complete-source-reuse-v1',
+    identity:createEuropeSourceIdentity({runId:'50665731838',attempt:'1',
+      producerSha:'ccf2fe0fd74706e3bb3e4dda6465d8213239c0d5',scope:EUROPE_SOURCE_SCOPE}),
+    archiveReceiptSha256:'f1c9c557f6e9f6bf353507d18a4dc2b9ae1ffa48195da941ec7004568793a1d2',
+    pages:8311,count:166219}};
+}
 
 test('reviewed Europe plans pin the complete original source and reject malformed explicit bootstrap references',async t=>{
-  const actual=await readEuropePlans(ROOT),expected=expectedBootstrapSource();
+  const actual=await readEuropePlans(ROOT),expected=expectedBootstrapSource(),recovery=expectedRecoverySource();
   assert.deepEqual(actual.plan.bootstrapSourceArchive,expected);
+  assert.deepEqual(actual.plan.recoverySourceArchive,recovery);
+  assert.deepEqual(selectEuropeRecoverySource({recovery,accepted:{found:true,value:{current:recovery.predecessor}}}),recovery.source);
+  assert.equal(selectEuropeRecoverySource({recovery,accepted:{found:true,value:{current:{...recovery.predecessor,
+    manifestSha256:'a'.repeat(64)}}}}),undefined);
+  assert.equal(selectEuropeRecoverySource({recovery,accepted:{found:false,value:null}}),undefined);
   assert.notEqual(expected.identity.producerSha,actual.plan.runtimeSha);
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'europe-bootstrap-plan-'));
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
@@ -139,6 +155,12 @@ test('reviewed Europe plans pin the complete original source and reject malforme
   }
   await write(actual.plan);
   assert.deepEqual((await readEuropePlans(root)).plan.bootstrapSourceArchive,expected);
+  for(const changed of [{...recovery,providerFallback:true},{...recovery,predecessor:{...recovery.predecessor,generationId:'other'}},
+    {...recovery,source:{...recovery.source,count:0}}]){
+    await write({...actual.plan,recoverySourceArchive:changed});
+    await assert.rejects(()=>readEuropePlans(root),/^Error: europe_source_(recovery|reuse)_/);
+  }
+  assert.deepEqual(validateEuropeRecoverySourceArchive(recovery),recovery);
 });
 
 // Run the actual entry in an isolated process, replacing only remote/producer
@@ -165,7 +187,8 @@ async function bootstrapCycleFixture(){
     await fs.writeFile(path.join(directory,'china-code-serving-plan.json'),JSON.stringify(bootstrapServingPlan));
     await fs.mkdir(path.join(root,'data/catalog'),{recursive:true});
     await fs.writeFile(path.join(root,'data/catalog/refresh-policy-v1.json'),'{}');
-    const old={generationId:'gen_europe_100_1',manifestSha256:'a'.repeat(64),
+    const old=mode==='accepted_refresh'?{...plan.recoverySourceArchive.predecessor,
+      sourceObservedAt:new Date(Date.now()-49*3600000).toISOString()}:{generationId:'gen_europe_100_1',manifestSha256:'a'.repeat(64),
       sourceObservedAt:new Date(Date.now()-49*3600000).toISOString()};
     const candidate={generationId:'gen_europe_101_1',manifestSha256:'b'.repeat(64)};
     const active=mode.startsWith('active_');
@@ -205,9 +228,11 @@ async function bootstrapCycleFixture(){
       assert.equal(options.deadlineAt,deadlineAt);
       assert.equal(options.owner.runId,'90000000001');
       assert.notEqual(options.owner.runId,pin.identity.runId);
-      if(mode==='bootstrap_pinned'||mode==='missing_archive'){
-        assert.deepEqual(options.sourceReference,pin);
-        assert.equal(options.sourceReference.identity.producerSha,'f2ddb2624001554a96ee15605cdfc8d5863961e9');
+      if(mode==='bootstrap_pinned'||mode==='missing_archive'||mode==='accepted_refresh'){
+        const expected=mode==='accepted_refresh'?plan.recoverySourceArchive.source:pin;
+        assert.deepEqual(options.sourceReference,expected);
+        assert.equal(options.sourceReference.identity.producerSha,mode==='accepted_refresh'
+          ?'ccf2fe0fd74706e3bb3e4dda6465d8213239c0d5':'f2ddb2624001554a96ee15605cdfc8d5863961e9');
       }else assert.equal(options.sourceReference,undefined);
       if(mode==='missing_archive')return originalPrepare.prepareEuropeGeneration(options);
       throw stop;

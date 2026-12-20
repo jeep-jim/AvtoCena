@@ -29,5 +29,33 @@
     "archiveReceiptSha256": "897320d02861a5c5d8ff534dc093250e1bd74edd1da1e3aa02a359cf5dc56fbd",
     "pages": 5357,
     "count": 107121
+  },
+  "recoverySourceArchive": {
+    "version": 1,
+    "kind": "europe-recovery-source-v1",
+    "predecessor": {
+      "generationId": "gen_europe_50481470819_1",
+      "manifestSha256": "ecfa5ffb50ac1e37305ee81661b6a9b9b54b2a463e3e2c5bddaf2feb3bdfb3b2"
+    },
+    "source": {
+      "version": 1,
+      "kind": "europe-complete-source-reuse-v1",
+      "identity": {
+        "version": 2,
+        "market": "europe",
+        "provider": "auto_api_mobilede",
+        "runId": "50665731838",
+        "attempt": "1",
+        "producerSha": "ccf2fe0fd74706e3bb3e4dda6465d8213239c0d5",
+        "scope": {
+          "platform": "mobilede",
+          "endpoint": "offers"
+        },
+        "scopeSha256": "2a138a1b8919ca5651d7d95f6e765dea158acf5319a2fd6ee4c3508980daa2b8"
+      },
+      "archiveReceiptSha256": "f1c9c557f6e9f6bf353507d18a4dc2b9ae1ffa48195da941ec7004568793a1d2",
+      "pages": 8311,
+      "count": 166219
+    }
   }
 }

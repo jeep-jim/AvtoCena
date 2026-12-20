@@ -159,6 +159,28 @@ for(const [market,materialize,readerFactory] of lanes){
  });
 }
 
+test('europe: runtime reads retry only bounded transient transport failures under fresh authority',async()=>{
+ const body=bytes(knowledge()),request={method:'GET',key:KEY,maxBytes:LIMIT};
+ let calls=0,authority=0;const pauses=[];
+ const reader=createEuropeRuntimeReader({credentials:{accessKeyId:'fixture-key',secretAccessKey:'fixture-secret'},
+  assertAuthority:async()=>{authority++;return true;},pause:async ms=>pauses.push(ms),fetcher:async()=>{
+   calls++;if(calls===1)throw Error('reset');
+   if(calls===2)return new Response('busy',{status:503});
+   return new Response(body,{headers:{etag:'"fixture"','content-length':String(body.length)}});
+  }});
+ assert.deepEqual((await reader(request)).body,body);
+ assert.equal(calls,3);assert.deepEqual(pauses,[1000,2000]);assert.equal(authority,5);
+
+ calls=0;const permanent=createEuropeRuntimeReader({credentials:{accessKeyId:'fixture-key',secretAccessKey:'fixture-secret'},
+  pause:async()=>assert.fail('permanent response must not pause'),fetcher:async()=>{calls++;return new Response('forbidden',{status:403});}});
+ await assert.rejects(permanent(request),/object_metadata/);assert.equal(calls,1);
+
+ calls=0;authority=0;const lost=createEuropeRuntimeReader({credentials:{accessKeyId:'fixture-key',secretAccessKey:'fixture-secret'},
+  assertAuthority:async()=>++authority===1,pause:async()=>assert.fail('authority loss must stop before pause'),
+  fetcher:async()=>{calls++;throw Error('reset');}});
+ await assert.rejects(lost(request),/authority/);assert.equal(calls,1);
+});
+
 test('legacy contexts ignore even an invalid unsealed memory file; sealed contexts reject tampered bytes, duplicates and symlinks',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'management-sealed-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const file='data/'+KEY,filename=path.join(root,file);await fs.mkdir(path.dirname(filename),{recursive:true});
