@@ -1,50 +1,24 @@
-name: Read only project map
-on:
-  pull_request:
-    branches: [main]
+name: Account evidence
+on: pull_request
 permissions:
   contents: read
 jobs:
-  map:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 6721b3804bb3d0d5d5668678f90fc0f8b518bab3
-      - run: |
-          python3 - <<'PY'
-          import re,subprocess,json,pathlib
-          data={}
-          for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
-            if not p: continue
-            data[p]=[]
-            if not re.search(r'\.(?:[cm]?[jt]sx?|md|ya?ml|sql|prisma|css|sh)$',p) or pathlib.Path(p).stat().st_size>3000000:continue
-            s=pathlib.Path(p).read_text(errors='replace')
-            deps=re.findall(r"""(?:from\s*|import\s*\(?|require\()['"]([@./\w-]+)['"]""",s)
-            marks={k:[i for i,l in enumerate(s.splitlines(),1) if re.search(v,l,re.I)][:60] for k,v in dict(beta='beta-applications|api/account/beta|BetaApplications?',roles='blogger|блогер|автопоставщик|influencer|autoblog',supplier='supplier|поставщик',knowledge='encyclopedia|knowledge|энциклопед',dealer='dealer|дилер',price='pricing|calculatePrice|calculateOffer',lease='leaseId|acquireLease|publicationLease').items() if re.search(v,s,re.I)}
-            data[p]=[len(s),deps,{k:v for k,v in marks.items() if v}]
-          json.dump(data,open('map.json','w'))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dependency-map
-          path: map.json
-          retention-days: 1
+          ref: fb4deabc7816108de05a350873a4182baae7f4ae
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
+      - run: git grep -inE 'beta-applications|api/account/beta|BetaApplications?|автоблогер|автопоставщик|blogger' -- apps packages scripts tests ':!*.tsbuildinfo' || true
       - run: npm ci
-      - run: |
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/management-*.test.ts tests/dealer-access.test.ts tests/dealer-market-settings.test.ts tests/model-suggestion-search.test.ts
+      - run: node --import tsx --test tests/account-appearance.test.ts tests/dealer-access.test.ts tests/dealer-market-settings.test.ts tests/management-*.test.ts tests/model-discovery-query.test.ts tests/market-model-discovery.test.ts
       - if: always()
         run: |
-          node --import tsx --input-type=module <<'NODE'
-          import * as search from './apps/web/lib/catalog/model-suggestion-search.ts'
-          import * as filter from './apps/web/lib/catalog/model-filter.ts'
-          const models=['Yaris','Yaris Cross','Corolla Cross']
-          const suggest=(search.default||search).createModelSuggestionSearch({version:1,brands:[['Toyota',['Тойота']]],models:models.map(m=>['Toyota',m,[],1])})
-          for(const q of ['Ярис','Yaris','Cross','Yaris Cross','Ярис Кросс']) console.log('AUDIT-MODEL',JSON.stringify([q,suggest(q).map(x=>x.model),(search.default||search).typedModelSelection(q,suggest(q),true,true),models.filter(m=>(filter.default||filter).matchesCatalogModel(m,q,'Toyota'))]))
-          NODE
-
+          npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs" node tests/browser/account-entrance.mjs
