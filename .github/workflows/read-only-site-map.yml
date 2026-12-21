@@ -1,7 +1,7 @@
 name: Read only project map
 on:
-  push:
-    branches: [audit/site-map-20261221]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
