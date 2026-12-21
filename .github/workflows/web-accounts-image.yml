@@ -46,7 +46,7 @@ jobs:
           docker build --iidfile image.id -t accounts:review "$RUNNER_TEMP/web"
           docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 accounts:review
           trap 'docker logs --tail 35 web; docker rm -f web' EXIT
-          curl --max-time 15 --retry 5 --retry-connrefused -fsS http://127.0.0.1:3311/login > login.html
+          curl --max-time 15 --retry 10 --retry-delay 2 --retry-max-time 45 --retry-all-errors -fsS http://127.0.0.1:3311/login -o login.html
           grep -q 'Пользователь' login.html
           grep -q 'Автодилер' login.html
           if grep -Ei 'Автоблогер|Автопоставщик' login.html; then exit 1; fi
