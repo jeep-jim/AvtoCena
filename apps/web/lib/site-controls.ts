@@ -5,7 +5,7 @@ export const SITE_SECTIONS = [
  {id:'specials',label:'Спецпредложения',description:'Автомобили дилеров под заказ.',href:'/',selectors:'[data-site-block="specials"]',edit:'/crm/dealers'},
  {id:'stock',label:'Автомобили в наличии',description:'Предложения дилеров в наличии.',href:'/',selectors:'[data-site-block="stock"]',edit:'/crm/dealers'},
  {id:'rates',label:'Курсы валют',description:'Блок актуальных курсов на страницах сайта.',href:'/',selectors:'.ac-currency-rates-strip',edit:'/crm/settings'},
- {id:'partners',label:'Партнёрам',description:'Подключение дилеров и поставщиков.',href:'/partners',selectors:'a[href^="/partners"]',legacy:'partnersEnabled'},
+ {id:'partners',label:'Партнёрам',description:'Подключение дилеров.',href:'/partners',selectors:'a[href^="/partners"]',legacy:'partnersEnabled'},
  {id:'knowledge',label:'База знаний',description:'Инструкции покупателям и партнёрам.',href:'/knowledge',selectors:'a[href^="/knowledge"]',legacy:'knowledgeEnabled'},
  {id:'autocalc',label:'АвтоКалькулятор',description:'Самостоятельный расчёт автомобиля.',href:'/autocalc',selectors:'a[href="/autocalc"]'},
 ] as const;
