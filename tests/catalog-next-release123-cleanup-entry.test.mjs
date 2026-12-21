@@ -9,7 +9,8 @@ import {inspectChinaPublicationState} from '../scripts/catalog-next/china-state.
 import {chinaRetentionLeaseOnlyStorage} from '../scripts/catalog-next/china-retention-entry.mjs';
 import {RELEASE123_CLEANUP_PINS as P, RELEASE123_CLEANUP_MARKER, RELEASE123_CLEANUP_OPERATION,
   RELEASE123_CLEANUP_CI, RELEASE123_CLEANUP_WORKFLOW, RELEASE123_CLEANUP_REPORT, RELEASE123_CLEANUP_SOURCE_FILES,
-  verifyRelease123FrozenSource as actualFrozenSource, verifyRelease123CleanupInvocation as actualInvocation, checkedRelease123Publication,
+  verifyRelease123FrozenSource as actualFrozenSource, verifyRelease123CleanupInvocation as actualInvocation,
+  verifyRelease123HistoricalAuthority, checkedRelease123Publication,
   release123CleanupSafeError, runRelease123Cleanup} from '../scripts/catalog-next/release123-cleanup-entry.mjs';
 import {GEORGIA_LOCAL_CODE_SCOPE, GEORGIA_LOCAL_TIMING_POLICY} from '../scripts/catalog-next/georgia-local-code-scope.mjs';
 
@@ -99,6 +100,23 @@ function nativeFixture(change = () => {}) {
   };
   return {documents, reads, fetcher};
 }
+test('historical audit remains read-only after artifacts expire and cannot authorize cleanup', async () => {
+  const f = nativeFixture();
+  const result = await verifyRelease123HistoricalAuthority({environment: environment(), fetcher: f.fetcher});
+  assert.equal(result.kind, 'release123-historical-authority-v1');
+  assert.equal(result.historicalOnly, true);
+  assert.equal(result.permitsCleanup, false);
+  assert.equal(result.liveArtifactAdmissionRequired, true);
+  assert.equal(result.pinnedArtifactIdentity.digest, P.resultDigest);
+  assert.equal(result.frozenControllerCi.pinnedArtifactIdentity.digest, P.ciArtifactDigest);
+  assert.deepEqual(f.reads, [
+    'actions/runs/' + P.releaseRun,
+    'actions/jobs/' + P.releaseJob,
+    'actions/runs/' + P.requiredCi,
+    'actions/jobs/' + P.requiredCiJob,
+  ]);
+  assert.equal(f.reads.some(value => value.includes('/artifacts/')), false);
+});
 test('source admission freezes the baseline except exact C7 host bytes, five additions and named status docs', () => {
   const proof = verifyRelease123FrozenSource({approvedSourceSha: approved, checkoutSha: marker, git: gitFixture()});
   assert.deepEqual(proof.unchangedExecutableBytesExcept, [hostFile]);

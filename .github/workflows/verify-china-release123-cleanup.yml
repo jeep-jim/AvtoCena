@@ -29,14 +29,14 @@ jobs:
           node-version: '24.22.3'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Audit frozen cleanup source and original CI338 and CODE123 provenance
+      - name: Audit frozen cleanup source and retained run authority
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --import tsx --input-type=module <<'JS'
           import assert from 'node:assert/strict';
           import {RELEASE123_CLEANUP_PINS as pins, verifyRelease123FrozenSource,
-            verifyRelease123OriginalAuthority} from './scripts/catalog-next/release123-cleanup-entry.mjs';
+            verifyRelease123HistoricalAuthority} from './scripts/catalog-next/release123-cleanup-entry.mjs';
           assert.equal(process.env.GITHUB_REPOSITORY, pins.repository);
           assert.equal(process.env.GITHUB_REPOSITORY_ID, String(pins.repositoryId));
           assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
@@ -51,7 +51,7 @@ jobs:
             assert.throws(() => verifyRelease123FrozenSource({approvedSourceSha: checkoutSha, checkoutSha}),
               {message: 'release123_cleanup_source'});
           }
-          const authority = await verifyRelease123OriginalAuthority();
+          const authority = await verifyRelease123HistoricalAuthority();
           console.log(JSON.stringify({version: 1, kind: 'release123-cleanup-historical-source-audit-v1',
             historicalOnly: true, permitsCleanup: false, checkoutSha,
             currentSourceAdmission: checkoutSha === approvedSourceSha ? 'historical-approved-source' : 'rejected',

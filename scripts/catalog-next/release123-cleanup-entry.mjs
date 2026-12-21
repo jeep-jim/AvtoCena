@@ -190,6 +190,32 @@ export async function verifyRelease123OriginalAuthority({environment = process.e
   return {originalArtifact, originalJobStartedAt: releaseJob.started_at, originalJobCompletedAt: releaseJob.completed_at,
     frozenControllerCi: {runId: P.requiredCi, jobId: P.requiredCiJob, sourceSha: P.controller, attempt: 1, conclusion: 'success', artifact: ciArtifact}};
 }
+/**
+ * Re-check immutable run and job metadata after GitHub artifact retention has
+ * elapsed. This audit never grants cleanup authority: the live cleanup path
+ * above still requires both exact, non-expired artifacts.
+ */
+export async function verifyRelease123HistoricalAuthority({environment = process.env, fetcher = globalThis.fetch} = {}) {
+  const context = {environment, fetcher};
+  const release = checkedRun(await githubJson('actions/runs/' + P.releaseRun, context), {
+    id: P.releaseRun, sha: P.releaseMarker, workflow: P.releaseWorkflow, number: P.releaseNumber});
+  const releaseJob = checkedJob(await githubJson('actions/jobs/' + P.releaseJob, context), {
+    id: P.releaseJob, run: release, sha: P.releaseMarker, name: 'release'});
+  const ci338 = checkedRun(await githubJson('actions/runs/' + P.requiredCi, context), {
+    id: P.requiredCi, sha: P.controller, workflow: P.codeCiWorkflow, number: P.requiredCiNumber});
+  const ciJob = checkedJob(await githubJson('actions/jobs/' + P.requiredCiJob, context), {
+    id: P.requiredCiJob, run: ci338, sha: P.controller, name: 'verify'});
+  return Object.freeze({version: 1, kind: 'release123-historical-authority-v1',
+    historicalOnly: true, permitsCleanup: false, liveArtifactAdmissionRequired: true,
+    originalRunId: P.releaseRun, originalJobId: P.releaseJob,
+    originalJobStartedAt: releaseJob.started_at, originalJobCompletedAt: releaseJob.completed_at,
+    pinnedArtifactIdentity: Object.freeze({id: P.resultArtifact, name: 'china-photo-code-release-result',
+      bytes: P.resultBytes, digest: P.resultDigest}),
+    frozenControllerCi: Object.freeze({runId: P.requiredCi, jobId: P.requiredCiJob,
+      sourceSha: P.controller, attempt: ciJob.run_attempt, conclusion: ciJob.conclusion,
+      pinnedArtifactIdentity: Object.freeze({id: P.ciArtifact, name: 'japan-shared-links-code-evidence',
+        bytes: P.ciArtifactBytes, digest: P.ciArtifactDigest})})});
+}
 /** Production defaults are fixed. Injectable functions are offline test
  * capabilities only, never selected by workflow inputs or environment flags. */
 export async function verifyRelease123CleanupInvocation({root = ROOT, environment = process.env,

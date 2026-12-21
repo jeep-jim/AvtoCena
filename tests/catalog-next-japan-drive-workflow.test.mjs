@@ -127,19 +127,19 @@ test('both required workflows run exact native page-fill and neutral recovery be
 
 test('completed cleanup CI remains exact and future host changes are still covered by required code CI',async()=>{
  const focused=await read('.github/workflows/verify-china-release123-cleanup.yml');
- assert.equal(gitBlob(focused),'4837e7dcf830bccd824ea911658981644bb91a80');
+ assert.equal(gitBlob(focused),'b523959f1d855311b63e4307209367c5d56ea227');
  const paths=focused.slice(focused.indexOf('    paths:'),focused.indexOf('\npermissions:'))
   .split('\n').map(line=>/^      - (.+)$/.exec(line)?.[1]).filter(Boolean);
  assert.deepEqual(paths,['.github/workflows/verify-china-release123-cleanup.yml','.github/workflows/china-release123-cleanup.yml',
   'scripts/catalog-next/release123-cleanup-entry.mjs','tests/catalog-next-release123-cleanup-entry.test.mjs',
   'tests/catalog-next-release123-image-provenance.test.mjs','scripts/catalog-next/release-host.py']);
  assert.match(focused,/verifyRelease123FrozenSource\(\{approvedSourceSha, checkoutSha\}\)/);
- assert.match(focused,/verifyRelease123OriginalAuthority\(\)/);
+ assert.match(focused,/verifyRelease123HistoricalAuthority\(\)/);
  assert.match(focused,/historicalOnly: true, permitsCleanup: false/);
  assert.match(focused,/currentSourceAdmission: checkoutSha === approvedSourceSha \? 'historical-approved-source' : 'rejected'/);
  assert.match(await read('.github/workflows/verify-china-photo-code.yml'),/^      - scripts\/catalog-next\/release-host\.py$/m);
  assert.equal(gitBlob(await read('.github/workflows/china-release123-cleanup.yml')),'1e3dacd3174a68a76af47873e6fb3c2fc7c0e7fe');
- assert.equal(gitBlob(await read('scripts/catalog-next/release123-cleanup-entry.mjs')),'1c50e7dd197934c4c09b80fbd0e76624c42f6851');
+ assert.equal(gitBlob(await read('scripts/catalog-next/release123-cleanup-entry.mjs')),'496c42aa5805ae48da360c40f003fddf2655a804');
 });
 
 test('pressure fixture retains exact drive successors and rejects a different runtime checkout or foreign selected market',async()=>{
