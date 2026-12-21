@@ -1,0 +1,42 @@
+name: Offline release comparison for web and encyclopedia
+on:
+  push:
+    branches: [independent-contract-audit-20261221]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [6721b3804bb3d0d5d5668678f90fc0f8b518bab3, 73d01e1c8b3025932a0f92a32db8481022303a3a, da058442639406fd8ef87a25d2c78a958953132b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci
+      - name: Test domains without market access or deployment
+        run: |
+          set -eu
+          result=0
+          check() {
+            domain=$1
+            shift
+            echo "START $domain"
+            node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 "$@" > "$RUNNER_TEMP/$domain.log" 2>&1 || result=1
+            grep -E '^(not ok|✖|ℹ (pass|fail)|# (pass|fail)|Error:)' "$RUNNER_TEMP/$domain.log" | cut -c1-155 | head -15 || true
+            tail -8 "$RUNNER_TEMP/$domain.log"
+          }
+          check login tests/account-appearance.test.ts
+          check crm tests/crm-market-settings-route.test.ts tests/crm-permissions-activity.test.ts
+          check dealers tests/dealer-access.test.ts tests/dealer-market-settings.test.ts tests/dealer-program.test.ts
+          check filters tests/catalog-filter-search.test.ts tests/catalog-filter-facets-wire.test.ts tests/market-model-discovery.test.ts tests/model-discovery-query.test.ts
+          check pricing tests/catalog-full-market-pricing.test.ts tests/market-defaults-and-live-pricing.test.ts tests/catalog-list-detail-pricing.test.ts
+          check encyclopedia tests/encyclopedia-{saved-observations,calculation-index,spec-consensus,power-volume-consistency,technical-match,observation-identity}.test.ts
+          exit "$result"
