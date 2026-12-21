@@ -9705,9 +9705,27 @@ def accepted_reference_receipt(reference):
     return receipt, raw
 
 
+def _accepted_recovery_producer_ready():
+    # The retained image may still own the next data-only cycle.
+    return (japan_recovery_release_binding_ready()
+            and _japan_recovery_accepted_plan(JAPAN_RECOVERY_RETAINED_SERVING_PLAN)
+            and _JAPAN_RECOVERY_ACCEPTED_RUNTIME == JAPAN_RECOVERY_RETAINED_RUNTIME
+            and _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME == JAPAN_FIRST_RESULTS_RUNTIME)
+
+
 def management_preparation_transition(plan, reference):
     # A data update may adopt this exact reviewed producer only after the same
     # serving image is already accepted. Historical code plans stay unchanged.
+    if plan.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME:
+        proof = _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+        return (JAPAN_RECOVERY_MODE == 'japan-national-drive' and _accepted_recovery_producer_ready()
+                and proof['retainedRuntime'] == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME
+                and reference.get('runtimeSha') == plan.get('pricingRuntimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME
+                and plan.get('runtimeTree') == proof['runtimeTree']
+                and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256']
+                and reference.get('pricingRuntimeSha') in (_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN['pricingRuntimeSha'],
+                                                          CATALOG_IDENTITY_RUNTIME, JAPAN_NATIONAL_INITIAL_RUNTIME,
+                                                          JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME))
     if plan.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME:
         proof = JAPAN_RECOVERY_EXACT_SOURCE_PROOF
         return (JAPAN_RECOVERY_MODE == 'japan-national-drive' and japan_recovery_release_binding_ready()
@@ -9717,7 +9735,7 @@ def management_preparation_transition(plan, reference):
                 and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256']
                 and reference.get('pricingRuntimeSha') in (JAPAN_RECOVERY_RETAINED_SERVING_PLAN['pricingRuntimeSha'],
                                                           CATALOG_IDENTITY_RUNTIME, JAPAN_NATIONAL_INITIAL_RUNTIME,
-                                                          JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_RECOVERY_RUNTIME))
+                                                          JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME, JAPAN_RECOVERY_RUNTIME))
     if plan.get('runtimeSha') == JAPAN_FIRST_RESULTS_RUNTIME:
         proof = JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF
         return (JAPAN_FIRST_RESULTS_MODE == 'japan-national-drive' and japan_first_results_release_binding_ready()
@@ -9789,6 +9807,7 @@ def management_preparation_transition(plan, reference):
 # scripts and committed data (scripts/catalog-calculation-version.mjs).
 # Even a reviewed producer change needs BOTH independently derived digests.
 CHINA_PRODUCER_VERSIONS = {
+    '6721b3804bb3d0d5d5668678f90fc0f8b518bab3': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     '64c6338e0db23c8999096bceefbf113c0136fe15': 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     'a10b2aed9dc8f2c60e80c7004515a24b66ed441d': '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
@@ -9811,7 +9830,7 @@ def china_code_image_pricing_matches(plan, image, previous):
                 and previous.get('imageId') == JAPAN_RECOVERY_RETAINED_IMAGE
                 and previous.get('pricingRuntimeSha') == plan.get('pricingRuntimeSha')
                 and plan.get('pricingRuntimeSha') in (retained['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
-                                                       JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME)
+                                                       JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME)
                 and image.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
                 and image.get('pricingRuntimeTree') == retained['pricingRuntimeTree'])
     if plan.get('runtimeSha') == JAPAN_FIRST_RESULTS_RUNTIME:
@@ -9882,7 +9901,7 @@ def china_generation_environment(plan, previous, mounted, candidate, retained):
             # producer may predate its serving parent by more than one release.
             if plan['runtimeSha'] == JAPAN_RECOVERY_RUNTIME:
                 allowed = (JAPAN_RECOVERY_RETAINED_SERVING_PLAN['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
-                           JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME)
+                           JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME)
                 parent, image = JAPAN_RECOVERY_RETAINED_RUNTIME, JAPAN_RECOVERY_RETAINED_IMAGE
             elif plan['runtimeSha'] == JAPAN_FIRST_RESULTS_RUNTIME:
                 allowed = (JAPAN_FIRST_RESULTS_RETAINED_SERVING_PLAN['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
@@ -10406,8 +10425,10 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, te
         need(japan_candidate_policy(plan), 'japan_candidate_policy_scope')
     # Daily data refresh retains the authenticated running image. Only a
     # code installation may name the preceding image or attach code proofs.
-    if generation_update(plan) and plan.get('runtimeSha') in (JAPAN_RECOVERY_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_LIFECYCLE_RUNTIME):
-        proof, ready = ((JAPAN_RECOVERY_EXACT_SOURCE_PROOF, japan_recovery_release_binding_ready) if plan['runtimeSha'] == JAPAN_RECOVERY_RUNTIME else (JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF, japan_first_results_release_binding_ready)
+    if generation_update(plan) and plan.get('runtimeSha') in (_JAPAN_RECOVERY_ACCEPTED_RUNTIME, JAPAN_RECOVERY_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_LIFECYCLE_RUNTIME):
+        proof, ready = ((_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF, _accepted_recovery_producer_ready)
+                        if plan['runtimeSha'] == _JAPAN_RECOVERY_ACCEPTED_RUNTIME else
+                        (JAPAN_RECOVERY_EXACT_SOURCE_PROOF, japan_recovery_release_binding_ready) if plan['runtimeSha'] == JAPAN_RECOVERY_RUNTIME else (JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF, japan_first_results_release_binding_ready)
                         if plan['runtimeSha'] == JAPAN_FIRST_RESULTS_RUNTIME else
                         (JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF, japan_lifecycle_release_binding_ready))
         need(ready() and plan.get('retainedRuntime') == proof['runtimeSha']
