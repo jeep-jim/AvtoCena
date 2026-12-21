@@ -26,6 +26,8 @@ import {isJapanChassisPublicDtoProfile, JAPAN_CHASSIS_PUBLIC_DTO_EXACT_SOURCE_PR
   from './japan-chassis-public-dto-code-scope.mjs';
 import {isJapanChassisFixtureCompatibilityProfile, JAPAN_CHASSIS_FIXTURE_COMPATIBILITY_EXACT_SOURCE_PROOF}
   from './japan-chassis-fixture-compatibility-code-scope.mjs';
+import {ENCYCLOPEDIA_DOMAIN_SERVING_PLAN,isJapanNationalProfile as isEncyclopediaDomainProfile}
+  from './encyclopedia-domain-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SHA = /^[a-f0-9]{40}$/;
@@ -136,7 +138,9 @@ export async function validatedRuntimePlans(root, codePlan) {
     need(isJapanChassisFixtureCompatibilityProfile(retainedPlan) && isJapanChassisPublicDtoProfile(successor)
       && successor.retainedRuntime === retainedPlan.runtimeSha, 'retained_plan_profile');
   }
+  need(isEncyclopediaDomainProfile(ENCYCLOPEDIA_DOMAIN_SERVING_PLAN),'encyclopedia_domain_plan_profile');
   const servingPlans = [servingPlan, ...(codePlan === undefined ? [] : [codePlan]),
+    ...(codePlan?.runtimeSha===ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha?[]:[ENCYCLOPEDIA_DOMAIN_SERVING_PLAN]),
     ...(europe ? europeLocalServingHistory(latestCodePlan) : []),
     ...(retainedPlan === undefined ? [] : [retainedPlan]),
     ...(retainedPublicDtoPlan === undefined ? [] : [retainedPublicDtoPlan]),

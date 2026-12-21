@@ -26,24 +26,43 @@ import {isSelectionSharingCompatibilityProfile, SELECTION_SHARING_COMPATIBILITY_
 import {createChinaDailyRelease} from './daily-release.mjs';
 import {createChinaStateStorage, checkedChinaStateStorageFailure} from './china-state.mjs';
 import {runChinaCodeCycle} from './code-controller.mjs';
+import {ENCYCLOPEDIA_DOMAIN_SERVING_PLAN} from './encyclopedia-domain-code-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const need = (value, code) => { if (!value) throw Error('china_code_entry_' + code); };
 const safeCode = error => /^china_[a-z0-9_]{1,150}$/.test(error?.message ?? '') ? error.message : 'china_code_entry_failed';
 const log = value => process.stdout.write(JSON.stringify(value) + '\n');
+const PHOTO_MARKER='.github/market-runs/catalog-next-china-photo-release.json';
+const ENCYCLOPEDIA_MARKER='.github/market-runs/encyclopedia-domain-release.json';
+function verifiedInvocation({root=ROOT,environment=process.env}={}) {
+  if(environment.GITHUB_EVENT_NAME==='push')try {
+    return {...verifyReadonlyInvocation({root,env:environment,markerPath:ENCYCLOPEDIA_MARKER,
+      operation:'activate-encyclopedia-domain'}),domain:true};
+  } catch {}
+  return {...verifyReadonlyInvocation({root,env:environment,markerPath:PHOTO_MARKER,
+    operation:'activate-china-photo-code'}),domain:false};
+}
 
 export function verifySiteContractInvocation({root = ROOT, environment = process.env} = {}) {
   need(environment.GITHUB_WORKFLOW_REF === 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-photo-release.yml@refs/heads/main'
     && environment.GITHUB_JOB === 'contracts', 'workflow');
-  return verifyReadonlyInvocation({root, env: environment,
-    markerPath: '.github/market-runs/catalog-next-china-photo-release.json', operation: 'activate-china-photo-code'});
+  return verifiedInvocation({root,environment});
 }
 
 export function verifyChinaCodeInvocation({root = ROOT, environment = process.env} = {}) {
   need(environment.GITHUB_WORKFLOW_REF === 'jeep-jim/AvtoCena/.github/workflows/catalog-next-china-photo-release.yml@refs/heads/main'
     && environment.GITHUB_JOB === 'release', 'workflow');
-  return verifyReadonlyInvocation({root, env: environment,
-    markerPath: '.github/market-runs/catalog-next-china-photo-release.json', operation: 'activate-china-photo-code'});
+  return verifiedInvocation({root,environment});
+}
+
+/** Select a fixed reviewed plan only after the marker-only invocation has been
+ * authenticated.  The committed Japan candidate remains untouched; the copy
+ * exists solely in this isolated workflow checkout. */
+export async function prepareSelectedCodePlan({root=ROOT,environment=process.env,job=environment.GITHUB_JOB,invocation=null}={}) {
+  invocation??=job==='contracts'?verifySiteContractInvocation({root,environment}):verifyChinaCodeInvocation({root,environment});
+  if(invocation.domain)await fs.writeFile(path.join(root,'.github/operations/catalog-next/china-code-serving-plan.json'),
+    JSON.stringify(ENCYCLOPEDIA_DOMAIN_SERVING_PLAN,null,2)+'\n');
+  return invocation;
 }
 
 // The installer validates its own candidate and history. A broken or

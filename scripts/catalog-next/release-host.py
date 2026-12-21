@@ -43,6 +43,12 @@ PHOTO_CODE_FILES = {'apps/web/components/catalog/CatalogCover.tsx', 'apps/web/co
                     'apps/web/components/catalog/protected-photo-retry.ts', 'tests/catalog-photo-retry.test.ts',
                     'tests/browser/catalog-photo-recovery-fixture.tsx', 'tests/browser/catalog-photo-recovery.mjs'}
 PHOTO_CODE_SCOPE = 'catalog-photo-recovery-v1'
+ENCYCLOPEDIA_DOMAIN_CODE_SCOPE = 'catalog-encyclopedia-domain-v1'
+ENCYCLOPEDIA_DOMAIN_ALLOWED_PATHS = [
+    'apps/web/lib/encyclopedia/calculation-index.ts',
+    'tests/encyclopedia-power-volume-consistency.test.ts',
+]
+ENCYCLOPEDIA_DOMAIN_CODE_FILES = set(ENCYCLOPEDIA_DOMAIN_ALLOWED_PATHS)
 PHOTO_JAPAN_CODE_SCOPE = 'catalog-photo-japan-power-v1'
 JAPAN_CODE_SCOPE = 'catalog-japan-recovery-v1'
 JAPAN_COMPLETION_CODE_SCOPE = 'catalog-japan-completion-v1'
@@ -1446,7 +1452,7 @@ GEORGIA_FILTER_RUNTIME_TEST_NAMES = ['Georgia actual year control uses the fixed
 GEORGIA_FILTER_CODE_FILES = {row['path'] for row in GEORGIA_FILTER_REVIEWED_FILES}
 
 
-CODE_SCOPE_FILES = {EUROPE_LOCAL_CODE_SCOPE: EUROPE_LOCAL_CODE_FILES, GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+CODE_SCOPE_FILES = {ENCYCLOPEDIA_DOMAIN_CODE_SCOPE: ENCYCLOPEDIA_DOMAIN_CODE_FILES, EUROPE_LOCAL_CODE_SCOPE: EUROPE_LOCAL_CODE_FILES, GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -2200,6 +2206,7 @@ def europe_local_identity(plan):
         plan.get('acceptancePolicy') == EUROPE_LOCAL_TIMING_POLICY and 'countAcceptance' not in plan
 
 def europe_local_plan(plan):
+    if encyclopedia_domain_identity(plan):return encyclopedia_domain_plan(plan)
     if japan_recovery_identity(plan):return japan_recovery_plan(plan)
     if japan_first_results_identity(plan):return japan_first_results_plan(plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_plan(plan)
@@ -2367,6 +2374,7 @@ def add_europe_local_mount(plan,env,mounts,binds,candidate_env):
             list(candidate_env)+['CATALOG_EUROPE_LOCAL_ROOT='+EUROPE_LOCAL_MOUNT])
 
 def europe_local_pricing_passed(proof,plan):
+    if encyclopedia_domain_identity(plan):return encyclopedia_domain_pricing_passed(proof,plan)
     if japan_recovery_identity(plan):return japan_recovery_pricing_passed(proof,plan)
     if japan_first_results_identity(plan):return japan_first_results_pricing_passed(proof,plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_pricing_passed(proof,plan)
@@ -3365,6 +3373,7 @@ def japan_drive_page_fill_europe_receipt(receipt):
         and receipt.get('retainedImageId') == JAPAN_DRIVE_PAGE_FILL_EUROPE_RETAINED_IMAGE
 
 def europe_family_source(plan):
+    if encyclopedia_domain_identity(plan):return ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF
     if japan_recovery_identity(plan):return JAPAN_RECOVERY_EXACT_SOURCE_PROOF
     if japan_first_results_identity(plan):return JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF
     if japan_lifecycle_identity(plan):return JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF
@@ -3383,6 +3392,7 @@ def europe_family_source(plan):
     return JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else EUROPE_LOCAL_EXACT_SOURCE_PROOF
 
 def europe_family_retained_image(plan):
+    if encyclopedia_domain_identity(plan):return ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE
     if japan_recovery_identity(plan):return JAPAN_RECOVERY_RETAINED_IMAGE
     if japan_first_results_identity(plan):return JAPAN_FIRST_RESULTS_RETAINED_IMAGE
     if japan_lifecycle_identity(plan):return JAPAN_LIFECYCLE_RETAINED_IMAGE
@@ -5406,6 +5416,43 @@ JAPAN_RECOVERY_REVIEWED_FILES = [
 JAPAN_RECOVERY_RUNTIME = JAPAN_RECOVERY_EXACT_SOURCE_PROOF['runtimeSha']
 JAPAN_RECOVERY_CODE_FILES = set(JAPAN_RECOVERY_ALLOWED_PATHS)
 
+# Exact application-only encyclopedia successor of the accepted 6721 runtime.
+# It has its own scope and marker so it cannot replace the Japan candidate or
+# be selected by an unrelated market cycle.
+ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF = {
+    'version':1,'kind':'encyclopedia-domain-source-v1',
+    'retainedRuntime':_JAPAN_RECOVERY_ACCEPTED_RUNTIME,
+    'runtimeSha':'f9bedec112b10fd87a875fe6e72dd498e84f753d',
+    'runtimeTree':'a22b5a62775b7537feb8b2a5d381273eeb225799',
+    'runtimeDiffSha256':'bf6fd3da5f3435746add88a958366d83ac9b99902f1e6314bff28707d84697ab',
+    'manifestSha256':'05f3d71ee2f116484eda87c65b33e6aa9022315f50e24240abbebd718fa22200',
+    'files':2,
+}
+ENCYCLOPEDIA_DOMAIN_REVIEWED_FILES = [
+    {'path':'apps/web/lib/encyclopedia/calculation-index.ts','beforeMode':'100644','beforeSha256':'25f2da8d125f4b9f4dfdc404770214b58449146691338a2132a689003cb5eb9a','afterMode':'100644','afterSha256':'f27ef91bda4316d92501dce69e58e376d93ffa58a301a4d9dcf2a476d0e4c836'},
+    {'path':'tests/encyclopedia-power-volume-consistency.test.ts','beforeMode':'100644','beforeSha256':'c68aecf6eb0c10d3338988076d428659d15a80251d2968b6d61c1cffc3acfbe9','afterMode':'100644','afterSha256':'a1d420d46f47f334aebc44daa8f1c99331ec7bb2a48feaaff25cd6ac44ebee65'},
+]
+ENCYCLOPEDIA_DOMAIN_RUNTIME = ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['runtimeSha']
+ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME = _JAPAN_RECOVERY_ACCEPTED_RUNTIME
+ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE = 'sha256:802a750915e5f14c9449ec208645012d278394c8ff4d10f8788412c2fb6efbd7'
+ENCYCLOPEDIA_DOMAIN_PRICING_DIFF = '38a0eac732b4c33eb99196da07666042188a745c87bd835126b775ef0caa4c75'
+ENCYCLOPEDIA_DOMAIN_PRICING_FILES = list(_JAPAN_RECOVERY_ACCEPTED_PRICING_FILES)
+# At this point JAPAN_RECOVERY_RETAINED_SERVING_PLAN is the fully reconstructed
+# accepted 6721 plan (the underscored snapshot is its older 9c predecessor).
+# The encyclopedia release must retain 6721 exactly, matching the JS contract
+# and the image that was actually accepted by release 50680504632.
+ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN = copy.deepcopy(JAPAN_RECOVERY_RETAINED_SERVING_PLAN)
+ENCYCLOPEDIA_DOMAIN_KNOWLEDGE_WITNESS = {
+    'version':1,'kind':'encyclopedia-domain-image-evidence-v1',
+    'runtimeSha':ENCYCLOPEDIA_DOMAIN_RUNTIME,
+    'runtimeTree':ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['runtimeTree'],
+    'reviewedManifestSha256':ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['manifestSha256'],
+    'passed':True,'cases':94,'actionRunId':'50845001626','artifactId':'17457248286',
+    'artifactSha256':'ad04307a7302a41a1254403d653834cd2d48580f342f343888fb713d33b36e4c',
+    'imageId':'sha256:c333b0ab8812a8510d5bfbda358ae5e6a18dba5ff21e1e62a12a82bf64e9b9e4',
+    'imageArchiveSha256':'c9fd939e0d679b58d705c1e973b702db8a7a7a086f781471b48a3330bbfe1f4f',
+}
+
 def japan_recovery_binding_ready():
     p,rows=JAPAN_RECOVERY_EXACT_SOURCE_PROOF,JAPAN_RECOVERY_REVIEWED_FILES
     retained=JAPAN_RECOVERY_RETAINED_SERVING_PLAN
@@ -5674,22 +5721,127 @@ def japan_recovery_fixture_passed(value,plan):
     except (KeyError,TypeError,AttributeError):return False
 
 
+def encyclopedia_domain_binding_ready():
+    p,rows=ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF,ENCYCLOPEDIA_DOMAIN_REVIEWED_FILES
+    return set(p) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'} \
+        and p.get('version') == 1 and p.get('kind') == 'encyclopedia-domain-source-v1' \
+        and p.get('retainedRuntime') == ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
+        and p.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME and p.get('files') == len(rows) == 2 \
+        and [row['path'] for row in rows] == ENCYCLOPEDIA_DOMAIN_ALLOWED_PATHS == sorted(ENCYCLOPEDIA_DOMAIN_CODE_FILES) \
+        and sha(json.dumps(rows,separators=(',',':')).encode()) == p.get('manifestSha256') \
+        and _japan_recovery_accepted_plan(ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN) \
+        and ENCYCLOPEDIA_DOMAIN_PRICING_FILES == _JAPAN_RECOVERY_ACCEPTED_PRICING_FILES \
+        and all(isinstance(p.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',p[key]) for key in ('runtimeSha','runtimeTree')) \
+        and all(isinstance(p.get(key),str) and re.fullmatch(r'[a-f0-9]{64}',p[key]) for key in ('runtimeDiffSha256','manifestSha256'))
+
+
+def encyclopedia_domain_identity(plan):
+    return encyclopedia_domain_binding_ready() and isinstance(plan,dict) \
+        and plan.get('codeScope') == ENCYCLOPEDIA_DOMAIN_CODE_SCOPE \
+        and all(plan.get(key) == ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF[key]
+                for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
+        and 'acceptancePolicy' not in plan and 'countAcceptance' not in plan
+
+
+def encyclopedia_domain_plan(plan):
+    return encyclopedia_domain_identity(plan) and isinstance(plan.get('runtimeFiles'),list) \
+        and plan['runtimeFiles'] == ENCYCLOPEDIA_DOMAIN_ALLOWED_PATHS
+
+
+def encyclopedia_domain_release_binding_ready():
+    return encyclopedia_domain_binding_ready() and ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE == 'sha256:802a750915e5f14c9449ec208645012d278394c8ff4d10f8788412c2fb6efbd7' \
+        and encyclopedia_domain_knowledge_witness_passed(ENCYCLOPEDIA_DOMAIN_KNOWLEDGE_WITNESS,
+            {**ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF,'runtimeFiles':ENCYCLOPEDIA_DOMAIN_ALLOWED_PATHS,
+             'codeScope':ENCYCLOPEDIA_DOMAIN_CODE_SCOPE})
+
+
+def encyclopedia_domain_receipt(receipt):
+    return encyclopedia_domain_release_binding_ready() and isinstance(receipt,dict) \
+        and receipt.get('release') == ENCYCLOPEDIA_DOMAIN_RUNTIME and receipt.get('transition') == 'code-update' \
+        and receipt.get('codeScope') == ENCYCLOPEDIA_DOMAIN_CODE_SCOPE \
+        and 'acceptancePolicy' not in receipt and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME \
+        and receipt.get('retainedImageId') == ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE
+
+
+def encyclopedia_domain_knowledge_witness_passed(value,plan):
+    digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item) is not None and item != '0'*64
+    return encyclopedia_domain_plan(plan) and value == ENCYCLOPEDIA_DOMAIN_KNOWLEDGE_WITNESS \
+        and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree'] \
+        and value.get('reviewedManifestSha256') == ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['manifestSha256'] \
+        and value.get('passed') is True and value.get('cases') == 94 \
+        and value.get('actionRunId') == '50845001626' and value.get('artifactId') == '17457248286' \
+        and digest(value.get('artifactSha256')) and digest(value.get('imageArchiveSha256')) \
+        and isinstance(value.get('imageId'),str) and re.fullmatch(r'sha256:[a-f0-9]{64}',value['imageId']) is not None
+
+
+def encyclopedia_domain_pricing_passed(proof,plan):
+    try:
+        p=proof.get('europeLocalPricingProjection');retained=ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN
+        retained_proof={'version':1,'kind':'china-serving-pricing-compatibility-v1',
+            'runtimeSha':retained['runtimeSha'],'runtimeTree':retained['runtimeTree'],
+            'pricingRuntimeSha':retained['pricingRuntimeSha'],'pricingRuntimeTree':retained['pricingRuntimeTree'],
+            'pricingToServingDiffSha256':retained['pricingToServingDiffSha256'],
+            'pricingToServingFiles':retained['pricingToServingFiles'],
+            'retainedPricingToServingDiffSha256':_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN['pricingToServingDiffSha256'],
+            'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
+            'europeLocalPricingProjection':p.get('retainedPricingProjection') if isinstance(p,dict) else None}
+        return encyclopedia_domain_identity(plan) and proof.get('version') == 1 \
+            and proof.get('kind') == 'china-serving-pricing-compatibility-v1' \
+            and proof.get('runtimeSha') == plan['runtimeSha'] and proof.get('runtimeTree') == plan['runtimeTree'] \
+            and proof.get('pricingRuntimeSha') == retained['pricingRuntimeSha'] \
+            and proof.get('pricingRuntimeTree') == retained['pricingRuntimeTree'] \
+            and proof.get('pricingToServingDiffSha256') == ENCYCLOPEDIA_DOMAIN_PRICING_DIFF \
+            and proof.get('pricingToServingFiles') == ENCYCLOPEDIA_DOMAIN_PRICING_FILES \
+            and proof.get('retainedPricingToServingDiffSha256') == retained['pricingToServingDiffSha256'] \
+            and proof.get('protectedPricingPathsUnchanged') is False \
+            and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'encyclopedia-domain-pricing-v1' \
+            and p.get('runtimeSha') == plan['runtimeSha'] and p.get('retainedRuntime') == retained['runtimeSha'] \
+            and p.get('reviewedManifestSha256') == ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('retainedSourceManifestSha256') == _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == JAPAN_FIRST_RESULTS_PRICING_ORIGINALS \
+            and _japan_recovery_accepted_pricing_passed(retained_proof,retained) \
+            and all(p.get(key) is True for key in ('retainedPricingProofPreserved','formulasUnchanged',
+                'calculationIndexPolicyChanged','sourceFieldsPreserved','ambiguousMatchesRemainUnassigned',
+                'engineConfigBytesPreserved','sourceGenerationBytesPreserved','retainedChassisCorpusBytesPreserved')) \
+            and p.get('pricingEngineBytesPreserved') is False \
+            and p.get('protectedSourceEntries') == JAPAN_RECOVERY_PROTECTED_SOURCE_ENTRIES \
+            and encyclopedia_domain_knowledge_witness_passed(p.get('knowledgeProjection'),plan) \
+            and 'sharedPricingExportOnly' not in proof
+    except (KeyError,TypeError,AttributeError):return False
+
+
+def encyclopedia_domain_fixture_passed(value,plan):
+    try:
+        return encyclopedia_domain_plan(plan) and isinstance(value,dict) \
+            and set(value) == {'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','passed',
+                               'railCases','railViewports','railReportSha256','sourceHashes'} \
+            and value.get('version') == 1 and value.get('kind') == 'catalog-brand-model-fixtures-v1' \
+            and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree'] \
+            and value.get('reviewedManifestSha256') == ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and value.get('passed') is True and value.get('railCases') == 20 and value.get('railViewports') == [390,1440] \
+            and isinstance(value.get('railReportSha256'),str) and re.fullmatch(r'[a-f0-9]{64}',value['railReportSha256']) \
+            and value.get('sourceHashes') == _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES
+    except (KeyError,TypeError,AttributeError):return False
+
+
 def japan_combined_panel_paths(plan):
     # The streaming successor does not modify collection controls or pricing.
     # Its accepted predecessor already carries its independently reviewed panel.
-    return []
+    return ['apps/web/lib/encyclopedia/calculation-index.ts'] if encyclopedia_domain_identity(plan) else []
 
 
 def japan_combined_identity(plan):
-    return japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
+    return encyclopedia_domain_identity(plan) or japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
 
 
 def japan_combined_plan(plan):
-    return japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
+    return encyclopedia_domain_plan(plan) or japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
 
 
 def japan_combined_receipt(receipt):
-    return japan_recovery_receipt(receipt) or japan_first_results_receipt(receipt) or japan_lifecycle_receipt(receipt) or japan_national_successor_receipt(receipt)
+    return encyclopedia_domain_receipt(receipt) or japan_recovery_receipt(receipt) or japan_first_results_receipt(receipt) or japan_lifecycle_receipt(receipt) or japan_national_successor_receipt(receipt)
 
 # END JAPAN LIFECYCLE PROFILE
 
@@ -7680,6 +7832,7 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
 
 
 def serving_pricing_compatibility_passed(proof, plan):
+    if encyclopedia_domain_identity(plan):return encyclopedia_domain_pricing_passed(proof,plan)
     if japan_recovery_identity(plan):return japan_recovery_pricing_passed(proof,plan)
     if japan_first_results_identity(plan):return japan_first_results_pricing_passed(proof,plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_pricing_passed(proof,plan)
@@ -9716,6 +9869,17 @@ def _accepted_recovery_producer_ready():
 def management_preparation_transition(plan, reference):
     # A data update may adopt this exact reviewed producer only after the same
     # serving image is already accepted. Historical code plans stay unchanged.
+    if plan.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME:
+        proof = ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF
+        return (encyclopedia_domain_release_binding_ready()
+                and reference.get('runtimeSha') == plan.get('pricingRuntimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME
+                and plan.get('runtimeTree') == proof['runtimeTree']
+                and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256']
+                and reference.get('pricingRuntimeSha') in (
+                    ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN['pricingRuntimeSha'],
+                    CATALOG_IDENTITY_RUNTIME,JAPAN_NATIONAL_INITIAL_RUNTIME,JAPAN_NATIONAL_RUNTIME,
+                    JAPAN_NATIONAL_SUCCESSOR_RUNTIME,JAPAN_LIFECYCLE_RUNTIME,JAPAN_FIRST_RESULTS_RUNTIME,
+                    _JAPAN_RECOVERY_ACCEPTED_RUNTIME,ENCYCLOPEDIA_DOMAIN_RUNTIME))
     if plan.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME:
         proof = _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
         return (JAPAN_RECOVERY_MODE == 'japan-national-drive' and _accepted_recovery_producer_ready()
@@ -9807,6 +9971,7 @@ def management_preparation_transition(plan, reference):
 # scripts and committed data (scripts/catalog-calculation-version.mjs).
 # Even a reviewed producer change needs BOTH independently derived digests.
 CHINA_PRODUCER_VERSIONS = {
+    'f9bedec112b10fd87a875fe6e72dd498e84f753d': '758920f41e1d44920be5918c257159675aa3e6f8d065ba4f275e688a5a3601b6',
     '6721b3804bb3d0d5d5668678f90fc0f8b518bab3': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     '64c6338e0db23c8999096bceefbf113c0136fe15': 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
@@ -9822,6 +9987,16 @@ CHINA_PRODUCER_VERSIONS = {
 def china_code_image_pricing_matches(plan, image, previous):
     # accepted_predecessor already authenticated the host receipt and every
     # retained data reference. The image still proves the original comparison.
+    if plan.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME:
+        retained = ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN
+        return (code_update(plan) and plan.get('market') == 'china'
+                and encyclopedia_domain_release_binding_ready() and encyclopedia_domain_identity(plan)
+                and encyclopedia_domain_plan(image)
+                and previous.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME
+                and previous.get('imageId') == ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE
+                and previous.get('pricingRuntimeSha') == plan.get('pricingRuntimeSha')
+                and image.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
+                and image.get('pricingRuntimeTree') == retained['pricingRuntimeTree'])
     if plan.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME:
         retained = JAPAN_RECOVERY_RETAINED_SERVING_PLAN
         return (code_update(plan) and plan.get('market') == 'china' and japan_recovery_release_binding_ready()
@@ -9896,10 +10071,15 @@ def china_generation_environment(plan, previous, mounted, candidate, retained):
     if old == new:
         need(candidate['calculationVersion'] == mounted.get('calculationVersion') ==
              env.get('AVTOCENA_BUILD_CALCULATION_VERSION'), 'data_only_calculation_version')
-        if code_update(plan) and plan.get('runtimeSha') in (JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_RECOVERY_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_LIFECYCLE_RUNTIME):
+        if code_update(plan) and plan.get('runtimeSha') in (ENCYCLOPEDIA_DOMAIN_RUNTIME, JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_RECOVERY_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, JAPAN_LIFECYCLE_RUNTIME):
             # A code-only successor reuses the exact mounted generation. The
             # producer may predate its serving parent by more than one release.
-            if plan['runtimeSha'] == JAPAN_RECOVERY_RUNTIME:
+            if plan['runtimeSha'] == ENCYCLOPEDIA_DOMAIN_RUNTIME:
+                allowed = (ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
+                           JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME,
+                           JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME)
+                parent, image = ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME, ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE
+            elif plan['runtimeSha'] == JAPAN_RECOVERY_RUNTIME:
                 allowed = (JAPAN_RECOVERY_RETAINED_SERVING_PLAN['pricingRuntimeSha'], CATALOG_IDENTITY_RUNTIME,
                            JAPAN_NATIONAL_INITIAL_RUNTIME, JAPAN_NATIONAL_RUNTIME, JAPAN_NATIONAL_SUCCESSOR_RUNTIME, JAPAN_LIFECYCLE_RUNTIME, JAPAN_FIRST_RESULTS_RUNTIME, _JAPAN_RECOVERY_ACCEPTED_RUNTIME)
                 parent, image = JAPAN_RECOVERY_RETAINED_RUNTIME, JAPAN_RECOVERY_RETAINED_IMAGE
@@ -10440,6 +10620,12 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, te
              'japan_retained_generation_identity')
         # The common accepted_predecessor check below authenticates the exact
         # image, producer transition, new generation and host receipt.
+    elif plan.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME:
+        need(code_update(plan) and encyclopedia_domain_identity(plan)
+             and encyclopedia_domain_release_binding_ready(),'encyclopedia_domain_identity')
+        prior=plan.get('previousAcceptedState',{}).get('current',{})
+        need(prior.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME
+             and prior.get('imageId') == ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE,'encyclopedia_domain_parent')
     elif plan.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME:
         need(code_update(plan) and japan_recovery_identity(plan) and japan_recovery_release_binding_ready(),
              'japan_recovery_identity')
@@ -10475,6 +10661,10 @@ def _validate_plan(plan, *, terminal_green=False, terminal_japan_drive=False, te
         if japan_recovery_identity(plan):
             need(japan_recovery_release_binding_ready(),'japan_recovery_parent_acceptance_unbound')
             need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == JAPAN_RECOVERY_RETAINED_RUNTIME,'japan_recovery_parent')
+        if encyclopedia_domain_identity(plan):
+            need(encyclopedia_domain_release_binding_ready(),'encyclopedia_domain_parent_acceptance_unbound')
+            need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RETAINED_RUNTIME,
+                 'encyclopedia_domain_parent')
         if japan_first_results_identity(plan):
             need(japan_first_results_release_binding_ready(),'japan_first_results_parent_acceptance_unbound')
             need(plan.get('previousAcceptedState',{}).get('current',{}).get('runtimeSha') == JAPAN_FIRST_RESULTS_RETAINED_RUNTIME,'japan_first_results_parent')
@@ -13864,7 +14054,11 @@ class Host:
                  and europe_local_fixture_passed(image.get('europeLocalFixtures'),image), 'europe_image_binding')
         else:
             need('europeLocalReviewedSource' not in image and 'europeLocalFixtures' not in image, 'europe_image_scope')
-        if catalog_rail_identity(self.plan):
+        if encyclopedia_domain_identity(self.plan):
+            need(image.get('protectedPathExceptions') == ['apps/web/lib/encyclopedia/calculation-index.ts']
+                 and encyclopedia_domain_fixture_passed(image.get('catalogBrandModelFixtures'),image),
+                 'encyclopedia_domain_image_binding')
+        elif catalog_rail_identity(self.plan):
             need(catalog_rail_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_rail_image_binding')
         elif japan_recovery_identity(self.plan):
             need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
@@ -13897,7 +14091,7 @@ class Host:
             need(catalog_brand_model_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_brand_model_image_binding')
         else:
             need('catalogBrandModelFixtures' not in image,'catalog_brand_model_image_scope')
-        if japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or japan_combined_identity(self.plan) or japan_national_identity(self.plan) or japan_national_initial_identity(self.plan) or catalog_identity_identity(self.plan) or japan_drive_complete_identity(self.plan) or japan_drive_speed_identity(self.plan) or catalog_awd_identity(self.plan) or catalog_brand_model_identity(self.plan) or catalog_recovery_identity(self.plan):
+        if not encyclopedia_domain_identity(self.plan) and (japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or japan_combined_identity(self.plan) or japan_national_identity(self.plan) or japan_national_initial_identity(self.plan) or catalog_identity_identity(self.plan) or japan_drive_complete_identity(self.plan) or japan_drive_speed_identity(self.plan) or catalog_awd_identity(self.plan) or catalog_brand_model_identity(self.plan) or catalog_recovery_identity(self.plan)):
             need(japan_drive_page_fill_europe_fixture_passed(image.get('japanDrivePageFillEuropeFixtures'),image),'japan_page_fill_europe_image_binding')
         else:
             need('japanDrivePageFillEuropeFixtures' not in image,'japan_page_fill_europe_image_scope')

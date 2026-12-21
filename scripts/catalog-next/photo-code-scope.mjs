@@ -10,6 +10,9 @@ import {CRM_JAPAN_PHOTO_CODE_SCOPE, CRM_JAPAN_PHOTO_CODE_PATHS, CRM_JAPAN_PHOTO_
 import {JAPAN_PAGINATION_CODE_SCOPE, JAPAN_PAGINATION_CODE_PATHS, JAPAN_PAGINATION_RETAINED_RUNTIME} from './japan-pagination-code-scope.mjs';
 import {JAPAN_STABILITY_CODE_SCOPE, japanStabilityCodePaths, isExactJapanStabilityScope,
   japanObservedTimingRequired, japanCountAcceptance} from './japan-stability-code-scope.mjs';
+import {JAPAN_SUCCESSOR_CODE_SCOPE as ENCYCLOPEDIA_DOMAIN_CODE_SCOPE,
+  JAPAN_NATIONAL_CODE_PATHS as ENCYCLOPEDIA_DOMAIN_CODE_PATHS,isJapanNationalProfile as isEncyclopediaDomainProfile}
+  from './encyclopedia-domain-code-scope.mjs';
 
 export const CHINA_PHOTO_CODE_PATHS = Object.freeze([
   'apps/web/components/catalog/CatalogCover.tsx',
@@ -173,6 +176,7 @@ export function checkedCatalogCodeScope(plan) {
     : scope === CRM_JAPAN_PHOTO_CODE_SCOPE ? CRM_JAPAN_PHOTO_CODE_PATHS
     : scope === JAPAN_PAGINATION_CODE_SCOPE ? JAPAN_PAGINATION_CODE_PATHS
     : scope === JAPAN_STABILITY_CODE_SCOPE ? japanStabilityCodePaths(plan)
+    : scope === ENCYCLOPEDIA_DOMAIN_CODE_SCOPE && isEncyclopediaDomainProfile(plan) ? ENCYCLOPEDIA_DOMAIN_CODE_PATHS
     : scope === KOREA_LOCAL_CODE_SCOPE && isKoreaLocalProfile(plan) ? KOREA_LOCAL_CODE_PATHS
     : scope === EUROPE_LOCAL_CODE_SCOPE && isEuropeLocalProfile(plan) ? europeLocalCodePaths(plan)
     : scope === UAE_LOCAL_CODE_SCOPE && isUaeLocalProfile(plan) ? UAE_LOCAL_CODE_PATHS

@@ -2,7 +2,9 @@ name: Publish reviewed catalog code with accepted China data
 on:
   push:
     branches: [main]
-    paths: [.github/market-runs/catalog-next-china-photo-release.json]
+    paths:
+      - .github/market-runs/catalog-next-china-photo-release.json
+      - .github/market-runs/encyclopedia-domain-release.json
   workflow_dispatch:
     inputs:
       controller_sha:
@@ -78,7 +80,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify exact invocation and source before host contact
         run: |
-          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation} from './scripts/catalog-next/code-entry.mjs'; verifyChinaCodeInvocation();"
+          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation,prepareSelectedCodePlan} from './scripts/catalog-next/code-entry.mjs'; const invocation=verifyChinaCodeInvocation(); await prepareSelectedCodePlan({invocation});"
           node scripts/verify-frozen-speed-baselines.mjs
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
           node --import tsx scripts/catalog-next/code-entry.mjs --verify
@@ -92,6 +94,7 @@ jobs:
           import {isJapanNationalProfile,JAPAN_NATIONAL_MODE} from './scripts/catalog-next/japan-national-code-scope.mjs';
           import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';
           import * as acceptedRecoveryNational from './scripts/catalog-next/catalog-budget-recovery-accepted-scope.mjs';
+          import * as encyclopediaDomain from './scripts/catalog-next/encyclopedia-domain-code-scope.mjs';
           import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';
           import * as lifecycleNational from './scripts/catalog-next/japan-lifecycle-scope.mjs';
           import * as successorNational from './scripts/catalog-next/japan-national-successor-scope.mjs';
@@ -124,7 +127,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'knowledge_required=' + (isJapanDriveCompleteProfile(plan)&&JAPAN_DRIVE_COMPLETE_MODE==='knowledge-only') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (recoveryNational.isJapanNationalProfile(plan) || acceptedRecoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (recoveryNational.isJapanNationalProfile(plan) ? 'recovery/japan-lifecycle-runtime-evidence.mjs' : acceptedRecoveryNational.isJapanNationalProfile(plan) ? 'recovery-accepted/japan-lifecycle-runtime-evidence.mjs' : firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\n');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (recoveryNational.isJapanNationalProfile(plan) || acceptedRecoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (encyclopediaDomain.isJapanNationalProfile(plan) || recoveryNational.isJapanNationalProfile(plan) || acceptedRecoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'identity_required=' + (isCatalogIdentityProfile(plan)&&CATALOG_IDENTITY_MODE==='chassis-and-japan-drive') + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_shared_links_required=' + isJapanSharedLinksProfile(plan) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'japan_drive_required=' + isJapanDriveProfile(plan) + '\n');
@@ -867,7 +870,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Build the verified source and check its image roundtrip
-        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-encyclopedia-domain-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         env:
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/code-entry.mjs --build
