@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {PublicHeader} from '@/components/layout/PublicHeader';
 import {useSearchParams} from 'next/navigation';
 import Link from 'next/link';
-import {ArrowUpRight,ArrowRight,Search,BookOpen,Car,Building2,Check,Send,ChevronRight} from 'lucide-react';
+import {ArrowUpRight,ArrowRight,Search,BookOpen,Globe,Car,Building2,Check,Send,ChevronRight} from 'lucide-react';
 import {CONTENT,LANGUAGES,type PartnerLanguage} from '@/lib/partners/content';
 import type {DealerProgram} from '@/lib/dealers/program-model';
 import {CatalogMarketFlag} from '@/components/catalog/CatalogMarketFlag';
