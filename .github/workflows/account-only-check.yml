@@ -1,0 +1,32 @@
+name: Verify account-only runtime without deployment
+on:
+  push:
+    branches: [account-offline-check-20261221a]
+permissions:
+  contents: read
+jobs:
+  account:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73d01e1c8b3025932a0f92a32db8481022303a3a
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Check exact parent and scope
+        run: |
+          test "$(git rev-parse HEAD^)" = "6721b3804bb3d0d5d5668678f90fc0f8b518bab3"
+          git diff --name-status --no-renames HEAD^ HEAD
+          git diff --binary --full-index --no-ext-diff --no-renames HEAD^ HEAD | sha256sum
+          if git grep -niE 'beta-applications|api/account/beta|BetaApplications?|автоблогер|автопоставщик|blogger' -- apps/web/app apps/web/lib apps/web/components; then exit 1; fi
+      - run: npm ci
+      - run: node --import tsx --test tests/account-appearance.test.ts tests/dealer-only-applications.test.mjs tests/dealer-program.test.ts tests/dealer-access.test.ts tests/dealer-directory.test.ts tests/dealer-market-settings.test.ts tests/management-*.test.ts tests/model-discovery-query.test.ts tests/market-model-discovery.test.ts
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock --ignore-scripts playwright@1.55.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs" node tests/browser/account-entrance.mjs
+      - run: npm run typecheck
