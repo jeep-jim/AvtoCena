@@ -65,7 +65,7 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
     const enabled=ownerEnabled(market,controls,policy,georgiaMode),profile=NATIVE_HEALTH_WORKFLOWS[market];
     const lane=workflowState(workflow,profile,now);
     const base={market,status:'unknown',reason:null,failure:false,observationComplete:Boolean(workflow)&&(market!=='georgia'||Boolean(coverage)),workflow,
-      accepted:null,source:null,publication:null,...(market==='georgia'?{sourceCoverage:coverage??null}:{} )};
+      scheduleMissing:lane.known?lane.scheduleMissing:null,accepted:null,source:null,publication:null,...(market==='georgia'?{sourceCoverage:coverage??null}:{} )};
     if(!enabled||lane.manualPause)return {...base,status:'paused',reason:!enabled?'owner_control_disabled':'workflow_disabled_manually',observationComplete:true};
     if(!snapshot)return {...base,...unknown(market,'state_unavailable')};
     if(market==='georgia'&&coverage){
@@ -123,7 +123,7 @@ export function assessJapanDetailFreshness({checkpoint,controls,policy={},workfl
   try{
     const enabled=ownerEnabled('japan',controls,policy),lane=workflowState(workflow,NATIVE_HEALTH_WORKFLOWS.japan,now);
     const base={market:'japan',scope:'existing_detail_cache_only',status:'unknown',reason:null,failure:false,
-      observationComplete:Boolean(workflow),workflow,currentDetailFreshness:'not_observed',listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};
+      observationComplete:Boolean(workflow),workflow,scheduleMissing:lane.known?lane.scheduleMissing:null,currentDetailFreshness:'not_observed',listCountFreshness:'not_observed',fullCatalogCoverageClaimed:false};
     if(!enabled||lane.manualPause)return {...base,status:'paused',reason:!enabled?'owner_control_disabled':'workflow_disabled_manually',observationComplete:true};
     if(checkpoint===undefined)return {...base,...unknown('japan','checkpoint_unavailable')};
     if(checkpoint===null)return {...base,status:'uninitialized',reason:'checkpoint_missing_schedule_cannot_initialize',failure:true};
@@ -135,7 +135,10 @@ export function assessJapanDetailFreshness({checkpoint,controls,policy={},workfl
     // The worker counts expired archives and removes unconfirmed attempts from
     // pending. Both persist until the next new sweep; neither is a current
     // detail readback, nor does oldestMissedObservedAt date the pending keys.
-    base.sweep={startedAt:checkpoint.cycleStartedAt,completedAt:checkpoint.cycleCompletedAt,
+    // Keep the sweep deadline observable even when a missing trigger or a live lease
+    // takes priority in the overall status. Neither flag authorizes a dispatch.
+    const overdue=now-time(incomplete?checkpoint.cycleStartedAt:checkpoint.cycleCompletedAt)>day+hour;
+    base.sweep={overdue,startedAt:checkpoint.cycleStartedAt,completedAt:checkpoint.cycleCompletedAt,
       pendingInCurrentPage:checkpoint.pending.length,moreInventoryPages:!checkpoint.listingDone,
       history:{counts,oldestMissedObservedAt:missed,oldestMissedAgeMs:missed===null?null:now-time(missed)},
       unreadBacklogAge:checkpoint.pending.length||!checkpoint.listingDone?'unknown':null,
@@ -144,9 +147,9 @@ export function assessJapanDetailFreshness({checkpoint,controls,policy={},workfl
     if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
     if(held||lane.busy)return {...base,status:'busy',reason:'detail_operation_active'};
     if(lane.scheduleMissing)return {...base,status:'schedule_missing',reason:'two_trigger_intervals_missing',failure:true};
-    if(incomplete&&now-time(checkpoint.cycleStartedAt)>day+hour)
+    if(incomplete&&overdue)
       return {...base,status:'overdue',reason:'daily_sweep_unfinished',failure:true};
-    if(!incomplete&&now-time(checkpoint.cycleCompletedAt)>day+hour)
+    if(!incomplete&&overdue)
       return {...base,status:'overdue',reason:'daily_sweep_missing',failure:true};
     // A sweep can save completion before its own cleanup fails. Its timestamp
     // cannot establish a successful workflow run; use the actual last result.
@@ -172,12 +175,14 @@ export function nativeFreshnessSummary(report){
   const georgia=report.markets.find(row=>row.market==='georgia')?.sourceCoverage;
   const japan=report.markets.find(row=>row.market==='japan')?.sweep;
   const detailHistory=japan?['',
+    `Japan detail sweep overdue: ${japan.overdue==null?'unknown':japan.overdue?'yes':'no'}.`,
     `Japan sweep history: ${japan.history.counts.expired} expired archive records; ${japan.history.counts.unconfirmed} unconfirmed attempts. These are cumulative observations, not current detail readbacks.`,
     `Pending in the current page: ${japan.pendingInCurrentPage}; later inventory pages: ${japan.moreInventoryPages?'yes':'no'}; unread backlog age: ${japan.unreadBacklogAge??'not applicable'}. Current detail freshness is not observed.`]:[];
   const providers=georgia?['','### Georgia source coverage','',
     '| Source | Coverage | Observed (Asia/Krasnoyarsk) | Freshness |','|---|---|---|---|',
     ...georgia.providers.map(row=>`| ${row.sourceId} | ${row.status} | ${row.sourceObservedAt?date(row.sourceObservedAt):'unknown'} | ${row.freshness} |`)]:[];
   return ['## Native market freshness',`Checked: ${date(report.checkedAt)} (Asia/Krasnoyarsk). Source dates are not acceptance/repricing dates.`,
+    `Missing scheduled triggers: ${report.markets.filter(row=>row.scheduleMissing===true).map(row=>row.market).join(', ')||'none confirmed'}.`,
     '', '| Market | Status | Source / completed sweep | Next due | Coverage | Reason |',
     '|---|---|---|---|---|---|',...rows,'',
     `Confirmed problems: ${report.failures.join(', ')||'none'}. Unknown observations: ${report.unknowns.join(', ')||'none'}.`,
