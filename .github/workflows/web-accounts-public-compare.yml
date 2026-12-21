@@ -1,0 +1,24 @@
+name: Compare public accounts and current runtime
+on:
+  push:
+    branches: [web-accounts-public-compare-20261221]
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,json,re
+          for route in ('/api/health','/login'):
+              with urllib.request.urlopen(urllib.request.Request('https://avtocena.com'+route,headers={'Cache-Control':'no-cache'}),timeout=30) as resp:
+                  data=resp.read(4000000).decode()
+                  print(route,resp.status)
+                  if route.endswith('health'):
+                      v=json.loads(data)
+                      for key in ['releaseSha','calculationVersion','webReleaseSha']:
+                          if re.fullmatch('[a-f0-9]{40,64}',str(v.get(key))):print(key,v[key])
+                  else:
+                      for name in ['Пользователь','Автодилер','Автоблогер','Автопоставщик']:print(name,name in data)
+          PY
