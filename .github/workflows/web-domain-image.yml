@@ -1,0 +1,107 @@
+name: Prepare isolated web domain image
+on:
+  pull_request:
+    paths: ['web-releases/domains/**','scripts/verify-domain-release.mjs','tests/domain-release.test.mjs','.github/workflows/web-domain-image.yml']
+  workflow_dispatch:
+    inputs:
+      domain:
+        type: choice
+        required: true
+        options: [interface, crm, dealers, catalog, pricing, encyclopedia]
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      domains: ${{ steps.select.outputs.domains }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: node --test tests/domain-release.test.mjs tests/check-web-domains.test.mjs
+      - id: select
+        env:
+          DOMAIN: ${{ inputs.domain }}
+        run: |
+          python3 - <<'PY'
+          import os,subprocess,pathlib,json
+          root=pathlib.Path('web-releases/domains')
+          allowed={'interface','crm','dealers','catalog','pricing','encyclopedia'}
+          if os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':
+              keys=[os.environ['DOMAIN']]
+          else:
+              paths=subprocess.check_output(['git','diff','--no-renames','--name-only','HEAD^1','HEAD','--',str(root)]).decode().splitlines()
+              keys=[pathlib.Path(p).stem for p in paths] or [p.stem for p in root.glob('*.json')]
+          assert keys and set(keys)<=allowed and all((root/(key+'.json')).is_file() for key in keys)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('domains='+json.dumps(keys),file=f)
+          PY
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.plan.outputs.domains) }}
+    concurrency:
+      group: web-build-${{ github.ref }}-${{ matrix.domain }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DOMAIN: ${{ matrix.domain }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: source
+        run: |
+          SHA=$(jq -er '.revision|select(test("^[0-9a-f]{40}$"))' "web-releases/domains/$DOMAIN.json")
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          path: runtime
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: node scripts/verify-domain-release.mjs "$DOMAIN" | tee release.json
+        shell: bash
+      - name: Verify consumers on the actual source without credentials
+        shell: bash
+        run: |
+          cd runtime
+          npm ci
+          for reader in $(jq -r '.readers[]' ../release.json); do
+            node ../scripts/check-web-domains.mjs "$reader"
+          done
+          if jq -e '.readers | index("encyclopedia") != null' ../release.json; then
+            test -s tests/encyclopedia-power-volume-consistency.test.ts
+            node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/management-*.test.ts tests/encyclopedia-*.test.ts
+          fi
+          git diff --exit-code --stat
+      - name: Build exact tree separately from market updates
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/web"
+          git -C runtime archive HEAD | tar -x -C "$RUNNER_TEMP/web"
+          docker build --label "org.opencontainers.image.revision=$(jq -r .revision release.json)" --iidfile image.id "$RUNNER_TEMP/web"
+          docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 "$(cat image.id)"
+          trap 'docker rm -f web' EXIT
+          curl --max-time 12 --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3311/api/health -o health.json
+          jq -e '.ok==true' health.json
+          docker save "$(cat image.id)" | gzip -1 > web.tar.gz
+          sha256sum web.tar.gz release.json image.id > checksums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-${{ matrix.domain }}-${{ steps.source.outputs.sha }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            release.json
+            checksums.txt
+            image.id
+            web.tar.gz
