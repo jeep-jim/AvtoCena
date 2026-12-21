@@ -6,8 +6,9 @@ import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 
 const execute=promisify(execFile),here=path.dirname(fileURLToPath(import.meta.url));
-export const KNOWLEDGE_RETAINED_RUNTIME='9c045ef7a64c26c87da07f2534c66087c259b57d';
+export const KNOWLEDGE_RETAINED_RUNTIME='6721b3804bb3d0d5d5668678f90fc0f8b518bab3';
 export const KNOWLEDGE_TEST_FILES=Object.freeze([
+ 'tests/japan-catalog-streaming-shell.test.ts',
  "tests/japan-count-list-recovery.test.ts",
  "tests/japan-count-mounted-recovery.test.ts",
  'tests/japan-awd-durable.test.ts',
@@ -37,6 +38,7 @@ const INPUTS=[...KNOWLEDGE_TEST_FILES,'tests/helpers/offline-fetch.mjs','package
  'apps/web/package.json','apps/web/tsconfig.json'].sort();
 const PRODUCERS=['japan-lifecycle-runtime-evidence.mjs','knowledge-test-reporter.mjs'];
 const REQUIRED_CASES=[
+ 'Japan page streams the same-filter exact count before the bounded LIST settles',
  "a mounted exact selection renews before expiry when the serving process restarts after its first LIST attempt",
  "serving-instance recovery never repeats a consumed instance and bounds the history for one original observation",
  "a consumed headerless attempt binds its first known instance without replaying the ordinary LIST",

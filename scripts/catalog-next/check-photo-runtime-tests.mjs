@@ -346,6 +346,7 @@ async function selectedFiles(runtimeRoot, codeScope, plan) {
       ...[...UAE_LOCAL_CODE_PATHS,...GREEN_LOCAL_CODE_PATHS,...GEORGIA_LOCAL_CODE_PATHS,...EUROPE_LOCAL_CODE_PATHS,
         ...(isCatalogRecoveryProfile(plan)||isCatalogBrandModelProfile(plan)?CATALOG_RECOVERY_CODE_PATHS:[]),
         ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)?japanLifecycleFor(plan?.runtimeSha).JAPAN_NATIONAL_CODE_PATHS:[]),
+        ...(plan.runtimeSha === 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296'?[...japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_CODE_PATHS,...japanLifecycleFor(japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_RETAINED_RUNTIME).JAPAN_NATIONAL_CODE_PATHS,...japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS]:[]),
         ...(plan.runtimeSha === '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'?[...japanLifecycleFor(plan.retainedRuntime).JAPAN_NATIONAL_CODE_PATHS,...japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS]:[]),
         ...(plan.runtimeSha === '9c045ef7a64c26c87da07f2534c66087c259b57d'?japanLifecycleFor(null).JAPAN_NATIONAL_CODE_PATHS:[]),
         ...(japanLifecycleFor(plan?.runtimeSha).isJapanNationalProfile(plan)||successorNational.isJapanNationalProfile(plan)?successorNational.JAPAN_NATIONAL_CODE_PATHS:[]),

@@ -153,27 +153,31 @@ export function projectJapanLifecycleWorkflow(value){
 // checking the existing lifecycle, SSH and workflow byte contracts.
 const recoveryWorkflow = [
   [
-    "          import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';\n",
+    "          import * as recoveryNational from './scripts/catalog-next/catalog-recovery-scope.mjs';\n          import * as acceptedRecoveryNational from './scripts/catalog-next/catalog-budget-recovery-accepted-scope.mjs';\n",
     ""
   ],
   [
-    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (recoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (recoveryNational.isJapanNationalProfile(plan) || acceptedRecoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n",
     "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n"
   ],
   [
-    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (recoveryNational.isJapanNationalProfile(plan) ? 'recovery/japan-lifecycle-runtime-evidence.mjs' : firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (recoveryNational.isJapanNationalProfile(plan) ? 'recovery/japan-lifecycle-runtime-evidence.mjs' : acceptedRecoveryNational.isJapanNationalProfile(plan) ? 'recovery-accepted/japan-lifecycle-runtime-evidence.mjs' : firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n",
     "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n"
   ],
   [
-    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (recoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (recoveryNational.isJapanNationalProfile(plan) || acceptedRecoveryNational.isJapanNationalProfile(plan) || firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n",
     "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n"
   ],
   [
-    "            recovery/japan-lifecycle-runtime-evidence.mjs|first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n",
+    "            recovery/japan-lifecycle-runtime-evidence.mjs|recovery-accepted/japan-lifecycle-runtime-evidence.mjs|first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n",
     "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
   ],
   [
-    "          if [[ \"$PAGINATION_SHA\" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
+    "        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && (steps.photo_scope.outputs.successor_required != 'true' || steps.photo_scope.outputs.national_producer == 'recovery/japan-lifecycle-runtime-evidence.mjs')) || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'\n",
+    "        if: steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || (steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' && steps.photo_scope.outputs.successor_required != 'true') || steps.photo_scope.outputs.japan_drive_page_fill_required == 'true'\n"
+  ],
+  [
+    "          if [[ \"$PAGINATION_SHA\" == 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296' || \"$PAGINATION_SHA\" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n",
     "          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n"
   ]
 ];
