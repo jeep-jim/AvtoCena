@@ -1,0 +1,59 @@
+name: Offline release comparison for web and encyclopedia
+on:
+  push:
+    branches: [web-knowledge-crosscheck-20261221]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [6721b3804bb3d0d5d5668678f90fc0f8b518bab3, f9bedec112b10fd87a875fe6e72dd498e84f753d, da058442639406fd8ef87a25d2c78a958953132b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci
+      - name: Exercise future IDs and all eight sources on this revision
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/management-knowledge.test.ts')
+          s=p.read_text()
+          key="  const target:any={...donor,id:'fresh'"
+          assert s.count(key)==1
+          p.write_text(s.replace(key,"""
+            // A later feed page has different IDs and seller amounts. Read the persisted revision again.
+            const sources=[
+              ['china','che168_feed','CNY'], ['japan','ajes_japan_feed','JPY'],
+              ['japan','akebono_green_japan_open','JPY'], ['korea','ajes_korea_feed','KRW'],
+              ['uae','dubicars_feed','AED'], ['europe','mobile_de_open','EUR'],
+              ['georgia','autopapa_georgia_open','USD'], ['georgia','myauto_georgia_list','GEL']
+            ];
+            const batch=sources.map(([market,sourceId,sourceCurrency],i)=>({...donor,id:'renewed-'+i,sourceOfferId:'new-'+i,
+              market,sourceId,sourceCurrency,sourcePrice:71000+i,mileageKm:82000+i,powerHp:undefined,
+              operational:{},catalogPricingMode:'seller'}));
+            const snapshot=structuredClone(batch);
+            const views:any[]=await attachManagementKnowledge(batch,true);
+            assert.deepEqual(batch,snapshot);
+            assert.equal(views.length,sources.length);
+            for(const [i,view] of views.entries()){
+              const facts=view.operational?.managementKnowledge?.parameters;
+              assert.equal(facts?.powerHp,150,view.sourceId);
+              for(const key of ['sourceCurrency','sourcePrice','mileageKm','totalRub','deliveryCity']){
+                assert.equal(facts[key],undefined);
+                assert.equal(view[key],snapshot[i][key]);
+              }
+              for(const conflict of [{year:2024},{drive:'awd'},{engineCc:2000},{fuel:'diesel'}])
+                assert.equal(managementParameters({...snapshot[i],...conflict},stored).powerHp,undefined);
+            }
+          """+key))
+          PY
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/management-*.test.ts
