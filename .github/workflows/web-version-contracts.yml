@@ -1,0 +1,16 @@
+name: List application version contracts
+on:
+  push:
+    branches: [account-runtime-references-20261221]
+permissions:
+  contents: read
+jobs:
+  references:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -l '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' -- scripts/catalog-next/ .github/workflows/ tests/ | head -120
+          git grep -l AVTOCENA_RELEASE_SHA -- scripts/catalog-next | head -80
