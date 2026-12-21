@@ -1,0 +1,80 @@
+name: Publish independent account routes with catalog retained
+on:
+  pull_request:
+    paths: ['web-releases/zone/**', '.github/workflows/accounts-zone.yml']
+  push:
+    branches: [main]
+    paths: ['.github/market-runs/accounts-zone.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: accounts-zone-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 web-releases/zone/test_zone.py
+      - name: Verify retained accounts image in isolation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(jq -r .operation .github/market-runs/accounts-zone.json)" == rollback ]]; then exit 0; fi
+          bash web-releases/zone/download.sh
+          docker load -i "$RUNNER_TEMP/accounts.tar.gz"
+          image=$(cat "$RUNNER_TEMP/image.id")
+          docker run -d --name test-zone -e HOSTNAME=0.0.0.0 -p 127.0.0.1:43117:3000 "$image"
+          trap 'docker rm -f test-zone' EXIT
+          curl --max-time 15 --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:43117/login -o /dev/null
+          cd web-releases/zone
+          python3 -c 'import zone;zone.login(zone.PORT)'
+  publish:
+    needs: verify
+    if: github.repository_id == '1289722938' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check marker-only transition and exact reviewed archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          marker=.github/market-runs/accounts-zone.json
+          test "$(git diff --name-only HEAD^ HEAD)" = "$marker"
+          test "$(git rev-parse HEAD^)" = "$(jq -r '.controller' "$marker")"
+          test "$(jq -r '.revision' "$marker")" = "73d01e1c8b3025932a0f92a32db8481022303a3a"
+          operation=$(jq -er '.operation | select(.=="install" or .=="rollback")' "$marker")
+          test "$(gh api repos/jeep-jim/AvtoCena/commits/main --jq .sha)" = "$GITHUB_SHA"
+          if [ "$operation" = install ]; then bash web-releases/zone/download.sh; else touch "$RUNNER_TEMP/accounts.tar.gz"; fi
+          echo "OPERATION=$operation" >> "$GITHUB_ENV"
+      - name: Apply only verified account routes with automatic restore
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          known=docs/operations/regcloud-staging-known-hosts
+          echo "fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c  $known" | sha256sum -c -
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          unset SSH_PRIVATE_KEY
+          src=web-releases/zone/zone.py
+          test "$OPERATION" = install || test "$OPERATION" = rollback
+          size=$(wc -c < "$src")
+          hash=$(sha256sum "$src" | cut -d' ' -f1)
+          command="/usr/bin/python3 -I -B -c 'import hashlib,sys; raw=sys.stdin.buffer.read($size); assert hashlib.sha256(raw).hexdigest()==\"$hash\"; __file__=\"accounts-zone.py\"; exec(compile(raw,__file__,\"exec\"))' $OPERATION"
+          cat "$src" "$RUNNER_TEMP/accounts.tar.gz" | \
+          ssh -F /dev/null -T -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o ForwardAgent=no -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known" -o GlobalKnownHostsFile=/dev/null -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes root@151.248.113.177 "$command"
