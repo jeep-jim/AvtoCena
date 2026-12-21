@@ -1,0 +1,18 @@
+name: Identify account route modules from the exact application
+on:
+  push:
+    branches: [accounts-routes-map-20261221]
+permissions:
+  contents: read
+jobs:
+  references:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 73d01e1c8b3025932a0f92a32db8481022303a3a
+          persist-credentials: false
+      - run: |
+          git grep -lE 'AccountAppearanceEditor|PartnerPages|AccountEntrance|TrafficSourceSelect|DealerPlatformManager|account-appearance' -- apps/web/app apps/web/components | head -80
+          git ls-files 'apps/web/*instrumentation*' 'apps/web/*middleware*' | head -20
+          git grep -lE 'href=.*/login|router.push\(.*/login' -- apps/web/components |head -25
