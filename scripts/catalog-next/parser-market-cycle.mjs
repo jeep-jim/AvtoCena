@@ -1,4 +1,5 @@
 import * as recoveryNational from './catalog-recovery-scope.mjs';
+import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
@@ -47,12 +48,17 @@ export function parserMarketInstallFiles(market){
  return market==='georgia'?GEORGIA_INSTALL_FILES:PARSER_INSTALL_FILES;
 }
 export function checkedParserServingRuntimeChoices(market,plan,choices=[plan?.runtimeSha]) {
- need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?23:24)&&choices[0]===plan?.runtimeSha
+ need((market==='green'||market==='georgia')&&Array.isArray(choices)&&choices.length>=1&&choices.length<=(market==='georgia'?24:25)&&choices[0]===plan?.runtimeSha
   &&choices.every(value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value))
   &&new Set(choices).size===choices.length,'serving_runtime_choices');
  if(choices.at(-1)===recoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){
-  need(recoveryNational.japanNationalBindingReady()&&choices.length===(market==='georgia'?23:24)
+  need(recoveryNational.japanNationalBindingReady()&&choices.length===(market==='georgia'?24:25)
    &&choices.at(-2)===recoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
+  checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
+ }
+ if(choices.at(-1)===acceptedRecoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){
+  need(acceptedRecoveryNational.japanNationalBindingReady()&&choices.length===(market==='georgia'?23:24)
+   &&choices.at(-2)===acceptedRecoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
   checkedParserServingRuntimeChoices(market,plan,choices.slice(0,-1));return [...choices];
  }
  if(choices.at(-1)===firstResults.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){

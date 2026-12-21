@@ -1,4 +1,5 @@
 import {JAPAN_NATIONAL_RUNTIME as reviewedCatalogRuntime, JAPAN_NATIONAL_REVIEWED_FILES as reviewedCatalogFiles} from './catalog-budget-recovery-binding.mjs';
+import {JAPAN_NATIONAL_RUNTIME as acceptedCatalogRuntime, JAPAN_NATIONAL_REVIEWED_FILES as acceptedCatalogFiles} from './catalog-budget-recovery-accepted-binding.mjs';
 import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
@@ -58,8 +59,9 @@ const protectedPaths = ['packages/engine', 'apps/web/lib/encyclopedia', 'apps/we
   'apps/web/components/site', 'data', 'apps/web/lib/business-settings.ts'];
 
 export function requiresCollectionLinkReview(plan) {
-  return plan?.runtimeSha === reviewedCatalogRuntime &&
-    reviewedCatalogFiles.some(row => row.path === 'apps/web/components/site/CollectionControls.tsx');
+  const files=plan?.runtimeSha===reviewedCatalogRuntime?reviewedCatalogFiles
+    :plan?.runtimeSha===acceptedCatalogRuntime?acceptedCatalogFiles:[];
+  return files.some(row => row.path === 'apps/web/components/site/CollectionControls.tsx');
 }
 
 export function japanNationalProtectedPathExceptions(plan, {lifecycleReview = false, reviewedPanel = []} = {}) {

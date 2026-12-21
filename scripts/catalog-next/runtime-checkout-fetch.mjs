@@ -11,7 +11,8 @@ export function safeRuntimeCheckoutDiagnostic(value) {
   if (!value || Object.keys(value).sort().join(',') !== 'attempts,category,depth,exitCode,market,runtimeSha,signal,version'
     || value.version !== 1 || !['uae','korea','europe'].includes(value.market)
     || !/^[a-f0-9]{40}$/.test(value.runtimeSha ?? '') || value.runtimeSha === '0'.repeat(40)
-    || !Number.isInteger(value.depth) || value.depth < 2 || value.depth > 19
+    || !Number.isInteger(value.depth) || value.depth < 2 || value.depth > 20
+    || value.depth === 20 && value.runtimeSha !== 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296'
     || value.depth === 19 && value.runtimeSha !== '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
     || value.depth === 18 && value.runtimeSha !== '9c045ef7a64c26c87da07f2534c66087c259b57d'
     || !Number.isInteger(value.attempts) || value.attempts < 1 || value.attempts > 3
@@ -44,6 +45,7 @@ function pinnedFetch(file, args, options) {
       || args[7] === '--depth=15' && args[9] === 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
       || args[7] === '--depth=16' && args[9] === 'c8781a790678f8fe0483fb57acf5b34833fcc793'
       || args[7] === '--depth=17' && args[9] === 'd473c3d1037ed4607bff533a5102596ba202f5ab'
+      || args[7] === '--depth=20' && args[9] === 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296'
       || args[7] === '--depth=19' && args[9] === '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
       || args[7] === '--depth=18' && args[9] === '9c045ef7a64c26c87da07f2534c66087c259b57d')
     && args[8] === origin

@@ -5332,6 +5332,80 @@ JAPAN_RECOVERY_PROJECTED_PRICING_PATHS = ()
 JAPAN_RECOVERY_CHASSIS_PROJECTION = []
 JAPAN_RECOVERY_PRICING_ORIGINALS = JAPAN_FIRST_RESULTS_PRICING_ORIGINALS
 
+# The accepted 6721 profile remains the exact retained/rollback contract. The
+# current recovery candidate is its three-file Japan-only streaming successor.
+_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS = JAPAN_RECOVERY_ALLOWED_PATHS
+_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF = JAPAN_RECOVERY_EXACT_SOURCE_PROOF
+_JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES = JAPAN_RECOVERY_FIXTURE_SOURCE_HASHES
+_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS = JAPAN_RECOVERY_KNOWLEDGE_WITNESS
+_JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF = JAPAN_RECOVERY_PRICING_DIFF
+_JAPAN_RECOVERY_ACCEPTED_PRICING_FILES = JAPAN_RECOVERY_PRICING_FILES
+_JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME = JAPAN_RECOVERY_RETAINED_RUNTIME
+_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN = JAPAN_RECOVERY_RETAINED_SERVING_PLAN
+_JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES = JAPAN_RECOVERY_REVIEWED_FILES
+_JAPAN_RECOVERY_ACCEPTED_RUNTIME = JAPAN_RECOVERY_RUNTIME
+
+JAPAN_RECOVERY_ALLOWED_PATHS = [
+    'apps/web/app/(public)/cars/page.tsx',
+    'apps/web/components/catalog/JapanCatalogLoading.tsx',
+    'tests/japan-catalog-streaming-shell.test.ts',
+]
+JAPAN_RECOVERY_EXACT_SOURCE_PROOF = {
+    'version':1,'kind':'japan-national-drive-source-v1',
+    'retainedRuntime':_JAPAN_RECOVERY_ACCEPTED_RUNTIME,
+    'runtimeSha':'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296',
+    'runtimeTree':'95a2c454a1f502fb2257e433a6efc13f0f7772e9',
+    'runtimeDiffSha256':'342e37c00ef7c8125643c7659b1c66eeb9ec6a8cbb37b69d1760e22a2b58eb4d',
+    'files':3,'manifestSha256':'17a95105cc9aac7242b2845f10145e21ae48df2442f0f8232190a9f4c5054eb3',
+}
+JAPAN_RECOVERY_KNOWLEDGE_WITNESS = copy.deepcopy(_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS)
+JAPAN_RECOVERY_KNOWLEDGE_WITNESS.update({
+    'runtimeSha':JAPAN_RECOVERY_EXACT_SOURCE_PROOF['runtimeSha'],
+    'runtimeTree':JAPAN_RECOVERY_EXACT_SOURCE_PROOF['runtimeTree'],
+    'reviewedManifestSha256':JAPAN_RECOVERY_EXACT_SOURCE_PROOF['manifestSha256'],
+    'reportSha256':'19c0c549a780209f4d4e9c7d40a3927853e88e8265d4c01495258760c5d117ac',
+    'cases':403,
+    'sourceHashes':{
+        'apps/web/app/(public)/cars/page.tsx':'f86cc737f35c33a4e52ce6313b2c9f65baa96134c75bd4a728e0b32ef6659281',
+        'apps/web/components/catalog/JapanCatalogLoading.tsx':'6ca9ba850806ad422d9e70513c8adc8432f3a56f0f80f4207e8a0b566a7f5800',
+        'tests/japan-catalog-streaming-shell.test.ts':'ea27b63328ec579730e4a73d266f9055be7ad86e266fc2b29a588e96d32eaee4',
+    },
+})
+JAPAN_RECOVERY_KNOWLEDGE_WITNESS['testInputHashes']['tests/japan-catalog-streaming-shell.test.ts'] = 'ea27b63328ec579730e4a73d266f9055be7ad86e266fc2b29a588e96d32eaee4'
+JAPAN_RECOVERY_KNOWLEDGE_WITNESS['producerHashes']['scripts/catalog-next/japan-lifecycle-runtime-evidence.mjs'] = 'd5ff35df6a83159f5c75ba0c0a139b0e1a79f503a54cd979992585c8fe6b9127'
+JAPAN_RECOVERY_KNOWLEDGE_WITNESS['testFiles'] = ['tests/japan-catalog-streaming-shell.test.ts', *[
+    name for name in JAPAN_RECOVERY_KNOWLEDGE_WITNESS['testFiles'] if name != 'tests/japan-catalog-streaming-shell.test.ts']]
+JAPAN_RECOVERY_PARENT_ACCEPTANCE = {
+    'runtimeSha':_JAPAN_RECOVERY_ACCEPTED_RUNTIME,
+    'imageId':'sha256:b05d313732a47d2274b34528216e700b73cb7f68b2e577babf6408c9688336c4',
+    'generationManifestSha256':'5001148fe23855bd9e45e2e63e1ad3aa52214da921de517e3ac5a3ad239748c3',
+    'acceptedGenerationId':'gen_china_50656034714_1',
+    'reportSha256':'7a9934d67311191afb972640d29fcc1af5fb8c6d613700843328c8ecbe2e836c',
+}
+JAPAN_RECOVERY_PRICING_DIFF = 'd6eb0c5cb9429b23a51dfd841f8a4685a7798e75d91eeb158b81f13ebf44e0d2'
+JAPAN_RECOVERY_RETAINED_IMAGE = JAPAN_RECOVERY_PARENT_ACCEPTANCE['imageId']
+JAPAN_RECOVERY_RETAINED_RUNTIME = _JAPAN_RECOVERY_ACCEPTED_RUNTIME
+JAPAN_RECOVERY_RETAINED_SERVING_PLAN = copy.deepcopy(_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN)
+JAPAN_RECOVERY_RETAINED_SERVING_PLAN.update({
+    'retainedRuntime':_JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME,
+    'runtimeSha':_JAPAN_RECOVERY_ACCEPTED_RUNTIME,
+    'runtimeTree':_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['runtimeTree'],
+    'runtimeDiffSha256':_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['runtimeDiffSha256'],
+    'runtimeFiles':_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS,
+    'pricingToServingDiffSha256':_JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF,
+    'pricingToServingFiles':_JAPAN_RECOVERY_ACCEPTED_PRICING_FILES,
+    'codeScope':'catalog-japan-stability-v1',
+    'acceptancePolicy':'japan-functional-observed-timing-v1',
+})
+JAPAN_RECOVERY_PRICING_FILES = sorted(set([*_JAPAN_RECOVERY_ACCEPTED_PRICING_FILES, *JAPAN_RECOVERY_ALLOWED_PATHS]))
+JAPAN_RECOVERY_REVIEWED_FILES = [
+    {'path':'apps/web/app/(public)/cars/page.tsx','beforeMode':'100644','beforeSha256':'ab86b74926322011ff2880eb65ec9587c57c54aeb314a90e45f49300abeba130','afterMode':'100644','afterSha256':'f86cc737f35c33a4e52ce6313b2c9f65baa96134c75bd4a728e0b32ef6659281'},
+    {'path':'apps/web/components/catalog/JapanCatalogLoading.tsx','beforeMode':None,'beforeSha256':None,'afterMode':'100644','afterSha256':'6ca9ba850806ad422d9e70513c8adc8432f3a56f0f80f4207e8a0b566a7f5800'},
+    {'path':'tests/japan-catalog-streaming-shell.test.ts','beforeMode':None,'beforeSha256':None,'afterMode':'100644','afterSha256':'ea27b63328ec579730e4a73d266f9055be7ad86e266fc2b29a588e96d32eaee4'},
+]
+JAPAN_RECOVERY_RUNTIME = JAPAN_RECOVERY_EXACT_SOURCE_PROOF['runtimeSha']
+JAPAN_RECOVERY_CODE_FILES = set(JAPAN_RECOVERY_ALLOWED_PATHS)
+
 def japan_recovery_binding_ready():
     p,rows=JAPAN_RECOVERY_EXACT_SOURCE_PROOF,JAPAN_RECOVERY_REVIEWED_FILES
     retained=JAPAN_RECOVERY_RETAINED_SERVING_PLAN
@@ -5461,6 +5535,130 @@ def japan_recovery_pricing_passed(proof,plan):
     except (KeyError,TypeError,AttributeError):return False
 
 
+# Successor validators. The accepted 6721 proof is replayed as a nested,
+# immutable predecessor; only the three reviewed streaming files are current.
+def _japan_recovery_accepted_plan(plan):
+    p=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+    return isinstance(plan,dict) and plan.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
+        and plan.get('retainedRuntime') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME \
+        and all(plan.get(key) == p[key] for key in ('runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime')) \
+        and plan.get('runtimeFiles') == _JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS \
+        and plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
+        and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and 'countAcceptance' not in plan
+
+
+def _japan_recovery_accepted_knowledge_passed(value,plan):
+    return _japan_recovery_accepted_plan(plan) and value == _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS
+
+
+def _japan_recovery_accepted_pricing_passed(proof,plan):
+    try:
+        p=proof.get('europeLocalPricingProjection');previous=p.get('retainedPricingProjection') if isinstance(p,dict) else None
+        retained=_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN
+        inherited={'version':1,'kind':'china-serving-pricing-compatibility-v1','runtimeSha':retained['runtimeSha'],'runtimeTree':retained['runtimeTree'],
+            'pricingRuntimeSha':retained['pricingRuntimeSha'],'pricingRuntimeTree':retained['pricingRuntimeTree'],
+            'pricingToServingDiffSha256':retained['pricingToServingDiffSha256'],'pricingToServingFiles':retained['pricingToServingFiles'],
+            'retainedPricingToServingDiffSha256':JAPAN_FIRST_RESULTS_RETAINED_SERVING_PLAN['pricingToServingDiffSha256'],
+            'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,'europeLocalPricingProjection':previous}
+        return _japan_recovery_accepted_plan(plan) and type(proof.get('version')) is int and proof['version'] == 1 \
+            and proof.get('kind') == 'china-serving-pricing-compatibility-v1' \
+            and proof.get('pricingToServingDiffSha256') == _JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF \
+            and proof.get('pricingToServingFiles') == _JAPAN_RECOVERY_ACCEPTED_PRICING_FILES \
+            and isinstance(p,dict) and type(p.get('version')) is int and p['version'] == 1 \
+            and p.get('kind') == 'japan-national-drive-pricing-v1' and p.get('runtimeSha') == plan['runtimeSha'] \
+            and p.get('retainedRuntime') == retained['runtimeSha'] \
+            and p.get('reviewedManifestSha256') == _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('retainedSourceManifestSha256') == JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == JAPAN_FIRST_RESULTS_PRICING_ORIGINALS \
+            and japan_first_results_pricing_passed(inherited,retained) \
+            and all(p.get(key) is True for key in ('retainedPricingProofPreserved','formulasUnchanged',
+                'engineConfigBytesPreserved','sourceGenerationBytesPreserved','retainedChassisCorpusBytesPreserved',
+                'calculationIndexPolicyChanged','sourceEvidencePriorityGuard')) \
+            and p.get('pricingEngineBytesPreserved') is False and p.get('chassisReaderProjection') == [] \
+            and 'encyclopediaBytesPreserved' not in p \
+            and p.get('sourceEvidenceProjection') == [row for row in _JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES
+                if row['path'].startswith('apps/web/lib/encyclopedia/')] \
+            and p.get('protectedSourceEntries') == JAPAN_RECOVERY_PROTECTED_SOURCE_ENTRIES \
+            and _japan_recovery_accepted_knowledge_passed(p.get('knowledgeProjection'),plan) \
+            and proof.get('protectedPricingPathsUnchanged') is False and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and proof.get('runtimeSha') == plan['runtimeSha'] and proof.get('runtimeTree') == plan['runtimeTree'] \
+            and proof.get('pricingRuntimeSha') == retained['pricingRuntimeSha'] and proof.get('pricingRuntimeTree') == retained['pricingRuntimeTree'] \
+            and proof.get('retainedPricingToServingDiffSha256') == retained['pricingToServingDiffSha256'] \
+            and 'sharedPricingExportOnly' not in proof
+    except (KeyError,TypeError,AttributeError):return False
+
+
+def japan_recovery_binding_ready():
+    p,rows,retained=JAPAN_RECOVERY_EXACT_SOURCE_PROOF,JAPAN_RECOVERY_REVIEWED_FILES,JAPAN_RECOVERY_RETAINED_SERVING_PLAN
+    return isinstance(p,dict) and set(p) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'} \
+        and p.get('version') == 1 and p.get('kind') == 'japan-national-drive-source-v1' \
+        and p.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME and p.get('retainedRuntime') == JAPAN_RECOVERY_RETAINED_RUNTIME \
+        and p.get('files') == len(rows) == len(JAPAN_RECOVERY_ALLOWED_PATHS) == 3 \
+        and [row['path'] for row in rows] == JAPAN_RECOVERY_ALLOWED_PATHS == sorted(JAPAN_RECOVERY_CODE_FILES) \
+        and sha(json.dumps(rows,separators=(',',':'),ensure_ascii=False).encode()) == p.get('manifestSha256') \
+        and _japan_recovery_accepted_plan(retained) and retained.get('runtimeSha') == p.get('retainedRuntime') \
+        and all(not row['path'].startswith('apps/web/lib/encyclopedia/') for row in rows) \
+        and all(row['path'] not in JAPAN_RECOVERY_PRICING_ORIGINALS for row in rows) \
+        and JAPAN_RECOVERY_FIXTURE_SOURCE_HASHES == _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES \
+        and JAPAN_RECOVERY_PRICING_FILES == sorted(set(retained['pricingToServingFiles']) | JAPAN_RECOVERY_CODE_FILES) \
+        and isinstance(JAPAN_RECOVERY_PRICING_DIFF,str) and re.fullmatch(r'[a-f0-9]{64}',JAPAN_RECOVERY_PRICING_DIFF) is not None
+
+
+def japan_recovery_knowledge_witness_passed(value,plan):
+    try:
+        return japan_recovery_plan(plan) and value == JAPAN_RECOVERY_KNOWLEDGE_WITNESS \
+            and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree'] \
+            and value.get('reviewedManifestSha256') == JAPAN_RECOVERY_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and value.get('passed') is True and value.get('cases') == 403 \
+            and value.get('sourceHashes') == {row['path']:row['afterSha256'] for row in JAPAN_RECOVERY_REVIEWED_FILES} \
+            and len(value.get('testFiles',[])) == 38 and len(set(value['testFiles'])) == 38 \
+            and len(value.get('testInputHashes',{})) == 43 \
+            and all(file in value['testInputHashes'] for file in value['testFiles'])
+    except (KeyError,TypeError,AttributeError):return False
+
+
+def japan_recovery_release_binding_ready():
+    plan={**JAPAN_RECOVERY_EXACT_SOURCE_PROOF,'runtimeFiles':JAPAN_RECOVERY_ALLOWED_PATHS,
+          'codeScope':JAPAN_STABILITY_CODE_SCOPE,'acceptancePolicy':JAPAN_OBSERVED_TIMING_POLICY}
+    return japan_recovery_binding_ready() and JAPAN_RECOVERY_RELEASE_READY is True \
+        and _japan_recovery_accepted_plan(JAPAN_RECOVERY_RETAINED_SERVING_PLAN) \
+        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get('runtimeSha') == JAPAN_RECOVERY_RETAINED_RUNTIME \
+        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get('imageId') == JAPAN_RECOVERY_RETAINED_IMAGE \
+        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get('reportSha256') == '7a9934d67311191afb972640d29fcc1af5fb8c6d613700843328c8ecbe2e836c' \
+        and japan_recovery_knowledge_witness_passed(JAPAN_RECOVERY_KNOWLEDGE_WITNESS,plan)
+
+
+def japan_recovery_pricing_passed(proof,plan):
+    try:
+        p=proof.get('europeLocalPricingProjection');retained=JAPAN_RECOVERY_RETAINED_SERVING_PLAN
+        retained_proof={'version':1,'kind':'china-serving-pricing-compatibility-v1','runtimeSha':retained['runtimeSha'],'runtimeTree':retained['runtimeTree'],
+            'pricingRuntimeSha':retained['pricingRuntimeSha'],'pricingRuntimeTree':retained['pricingRuntimeTree'],
+            'pricingToServingDiffSha256':retained['pricingToServingDiffSha256'],'pricingToServingFiles':retained['pricingToServingFiles'],
+            'retainedPricingToServingDiffSha256':_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN['pricingToServingDiffSha256'],
+            'protectedPricingPathsUnchanged':False,'otherProtectedPricingPathsUnchanged':True,
+            'europeLocalPricingProjection':p.get('retainedPricingProjection') if isinstance(p,dict) else None}
+        return japan_recovery_identity(plan) and proof.get('version') == 1 and proof.get('kind') == 'china-serving-pricing-compatibility-v1' \
+            and proof.get('runtimeSha') == plan['runtimeSha'] and proof.get('runtimeTree') == plan['runtimeTree'] \
+            and proof.get('pricingRuntimeSha') == retained['pricingRuntimeSha'] and proof.get('pricingRuntimeTree') == retained['pricingRuntimeTree'] \
+            and proof.get('pricingToServingDiffSha256') == JAPAN_RECOVERY_PRICING_DIFF \
+            and proof.get('pricingToServingFiles') == JAPAN_RECOVERY_PRICING_FILES \
+            and proof.get('retainedPricingToServingDiffSha256') == retained['pricingToServingDiffSha256'] \
+            and proof.get('protectedPricingPathsUnchanged') is True and proof.get('otherProtectedPricingPathsUnchanged') is True \
+            and isinstance(p,dict) and p.get('version') == 1 and p.get('kind') == 'japan-streaming-count-pricing-v1' \
+            and p.get('runtimeSha') == plan['runtimeSha'] and p.get('retainedRuntime') == retained['runtimeSha'] \
+            and p.get('reviewedManifestSha256') == JAPAN_RECOVERY_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('retainedSourceManifestSha256') == _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and p.get('originalPricingFiles') == JAPAN_FIRST_RESULTS_PRICING_ORIGINALS \
+            and _japan_recovery_accepted_pricing_passed(retained_proof,retained) \
+            and all(p.get(key) is True for key in ('retainedPricingProofPreserved','pricingEngineBytesPreserved','formulasUnchanged',
+                'sourceEvidencePriorityGuard','encyclopediaBytesPreserved','engineConfigBytesPreserved',
+                'sourceGenerationBytesPreserved','retainedChassisCorpusBytesPreserved')) \
+            and p.get('calculationIndexPolicyChanged') is False and p.get('chassisReaderProjection') == [] \
+            and p.get('sourceEvidenceProjection') == [] and p.get('protectedSourceEntries') == JAPAN_RECOVERY_PROTECTED_SOURCE_ENTRIES \
+            and japan_recovery_knowledge_witness_passed(p.get('knowledgeProjection'),plan) and 'sharedPricingExportOnly' not in proof
+    except (KeyError,TypeError,AttributeError):return False
+
+
 def japan_recovery_fixture_passed(value,plan):
     try:
         keys={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','passed','railCases','railViewports',
@@ -5477,10 +5675,8 @@ def japan_recovery_fixture_passed(value,plan):
 
 
 def japan_combined_panel_paths(plan):
-    # Only the exact reviewed image may include the verified collection
-    # controls substitutions. All previous images still require an empty list.
-    if japan_recovery_identity(plan):
-        return [*JAPAN_RECOVERY_PROJECTED_PRICING_PATHS, 'apps/web/components/site/CollectionControls.tsx']
+    # The streaming successor does not modify collection controls or pricing.
+    # Its accepted predecessor already carries its independently reviewed panel.
     return []
 
 
@@ -9515,7 +9711,7 @@ def management_preparation_transition(plan, reference):
     if plan.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME:
         proof = JAPAN_RECOVERY_EXACT_SOURCE_PROOF
         return (JAPAN_RECOVERY_MODE == 'japan-national-drive' and japan_recovery_release_binding_ready()
-                and proof['retainedRuntime'] == JAPAN_FIRST_RESULTS_RUNTIME
+                and proof['retainedRuntime'] == JAPAN_RECOVERY_RETAINED_RUNTIME
                 and reference.get('runtimeSha') == plan.get('pricingRuntimeSha') == JAPAN_RECOVERY_RUNTIME
                 and plan.get('runtimeTree') == proof['runtimeTree']
                 and plan.get('runtimeDiffSha256') == proof['runtimeDiffSha256']
@@ -9593,7 +9789,7 @@ def management_preparation_transition(plan, reference):
 # scripts and committed data (scripts/catalog-calculation-version.mjs).
 # Even a reviewed producer change needs BOTH independently derived digests.
 CHINA_PRODUCER_VERSIONS = {
-    '6721b3804bb3d0d5d5668678f90fc0f8b518bab3': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
+    'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296': '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     '64c6338e0db23c8999096bceefbf113c0136fe15': 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
     'a10b2aed9dc8f2c60e80c7004515a24b66ed441d': '753a670fa57511bf7180f783fa6b3c712fa7d7cc21115fbaf7562f081e187b4e',
     '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e': '1de31dd185db7b45c8b388ff8fcdcf1eeb4ba1e898cc877f4bd23ae5ac37b4a0',

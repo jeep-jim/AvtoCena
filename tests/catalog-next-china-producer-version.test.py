@@ -57,8 +57,7 @@ class ChinaProducerTests(unittest.TestCase):
     def test_recovery_host_requires_exact_evidence_producer_and_all_cases(self):
         plan = json.loads((Path(__file__).resolve().parents[1] /
                            'scripts/catalog-next/recovery/candidate.json').read_text())
-        panel = 'apps/web/components/site/CollectionControls.tsx'
-        self.assertEqual(host.japan_combined_panel_paths(plan), [panel])
+        self.assertEqual(host.japan_combined_panel_paths(plan), [])
         self.assertEqual(host.japan_combined_panel_paths(host.JAPAN_RECOVERY_RETAINED_SERVING_PLAN), [])
         self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeTree': '0'*40}), [])
         self.assertEqual(host.japan_combined_panel_paths({**plan, 'runtimeDiffSha256': '0'*64}), [])
@@ -131,10 +130,8 @@ class ChinaProducerTests(unittest.TestCase):
                 (historical, INITIAL, NATIONAL, host.JAPAN_NATIONAL_RETAINED_IMAGE, (HISTORICAL, IDENTITY, INITIAL)),
                 (successor, NATIONAL, SUCCESSOR, host.JAPAN_NATIONAL_SUCCESSOR_RETAINED_IMAGE,
                  (HISTORICAL, IDENTITY, INITIAL, NATIONAL)),
-                (current, FIRST, host.JAPAN_RECOVERY_RUNTIME, host.JAPAN_RECOVERY_RETAINED_IMAGE,
+                (current, host.JAPAN_RECOVERY_RETAINED_RUNTIME, host.JAPAN_RECOVERY_RUNTIME, host.JAPAN_RECOVERY_RETAINED_IMAGE,
                  (HISTORICAL, IDENTITY, INITIAL, NATIONAL, SUCCESSOR, LIFECYCLE, FIRST)),
-                (host.JAPAN_RECOVERY_RETAINED_SERVING_PLAN, LIFECYCLE, FIRST, host.JAPAN_FIRST_RESULTS_RETAINED_IMAGE,
-                 (HISTORICAL, IDENTITY, INITIAL, NATIONAL, SUCCESSOR, LIFECYCLE)),
                 (host.JAPAN_FIRST_RESULTS_RETAINED_SERVING_PLAN, SUCCESSOR, LIFECYCLE, host.JAPAN_LIFECYCLE_RETAINED_IMAGE,
                  (HISTORICAL, IDENTITY, INITIAL, NATIONAL, SUCCESSOR))):
             self.assertEqual(image['retainedRuntime'], parent)
@@ -142,7 +139,9 @@ class ChinaProducerTests(unittest.TestCase):
             self.assertEqual(image['pricingRuntimeSha'], HISTORICAL)
             for producer in producers:
                 with self.subTest(runtime=runtime, producer=producer):
-                    _, previous, mounted, _, env = fixture(producer, parent)
+                    _, previous, mounted, _, env = fixture(producer,
+                        FIRST if parent == host.JAPAN_RECOVERY_RETAINED_RUNTIME else parent)
+                    previous['runtimeSha'] = parent
                     previous['imageId'] = accepted_image
                     mounted['queryIndex']['binding']['encyclopediaSha256'] = (
                         '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c')
