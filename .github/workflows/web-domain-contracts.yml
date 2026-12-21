@@ -1,0 +1,47 @@
+name: Check affected web domains without publishing markets
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'web-releases/**'
+      - '.github/workflows/web-domain-contracts.yml'
+      - 'scripts/check-web-domains.mjs'
+      - 'tests/check-web-domains.test.mjs'
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      domains: ${{ steps.detect.outputs.domains }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: detect
+        run: |
+          node --test tests/check-web-domains.test.mjs
+          echo "domains=$(node scripts/check-web-domains.mjs)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: scope
+    strategy:
+      fail-fast: false
+      matrix:
+        domain: ${{ fromJSON(needs.scope.outputs.domains) }}
+    concurrency:
+      group: offline-domain-${{ github.event.pull_request.number }}-${{ matrix.domain }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci
+      - run: node scripts/check-web-domains.mjs "${{ matrix.domain }}"
