@@ -94,7 +94,13 @@ export function managementModelRevision(make:any,model:any,index:ManagementKnowl
 export function managementParameters(input:any,index:ManagementKnowledge):Record<string,any>{
  const offer=applyUaeManualSpecifications(input);
  const rows=activeFacts(index,modelKey(offer.make,offer.model));
- const matches=rows.filter(row=>row.offerId!==offer.id&&row.year===Number(offer.year)&&(compatibleManagementValues(offer,row.values)||row.savedAt>(offer.manualEditedAt||'')&&(row.previousValues||[]).some(before=>compatibleRevisionValues(offer,before,row.values))));
+ const compatible=(value:any,row:ManagementFact)=>compatibleManagementValues(value,row.values)
+  ||row.savedAt>(value.manualEditedAt||'')&&(row.previousValues||[]).some(before=>compatibleRevisionValues(value,before,row.values));
+ // Manual-only presentation must not erase a known conflicting modification
+ // before deciding whether a donor is compatible (for example 116 vs 131 hp).
+ const identity=input.operational?.managementSourceIdentity?{...input,...input.operational.managementSourceIdentity}:input;
+ const matches=rows.filter(row=>row.offerId!==offer.id&&row.year===Number(offer.year)&&compatible(offer,row)
+  &&(input.market!=='uae'||compatible(identity,row)));
  const parameters:Record<string,any>={};
  for(const field of fields){
   if(known(offer[field])||field==='power30MinKw'&&offer.power30MinKwByMotor?.some((v:any)=>Number(v)>0))continue;
@@ -107,7 +113,7 @@ export function managementParameters(input:any,index:ManagementKnowledge):Record
   const values=(canonical.length?canonical:available).map(r=>r.values[field]);
   if(values.length&&values.every(v=>same(field,v,values[0])))parameters[field]=managementValue(field,values[0]);
  }
- const corrections=managementCorrections(offer,index);
+ const corrections=managementCorrections(input.market==='uae'?identity:offer,index);
  Object.assign(parameters,corrections);
  if(parameters.powerHp&&(!known(offer.powerKw)||Object.hasOwn(corrections,'powerHp'))&&!Object.hasOwn(parameters,'powerKw'))parameters.powerKw=parameters.powerHp*0.73549875;
  return parameters;
