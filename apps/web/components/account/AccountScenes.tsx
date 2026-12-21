@@ -21,7 +21,7 @@ export function AccountScenes({role,onSceneChange,media=[],onMediaOpen,controlsH
   const manualRating=useRef<number|null>(null);
   const root=useRef<HTMLDivElement>(null), pointer=useRef<{x:number;y:number}|null>(null);
   const items=ACCOUNT_SCENES[role], scene=items[index%items.length];
-  const html=useMemo(()=>sceneMarkup(scene,role),[scene,role]);
+  const html=useMemo(()=>sceneMarkup(scene),[scene]);
   const stopped=paused||reduced;
   const holdCarousel=stopped||hovered||held;
   useEffect(()=>{const media=matchMedia('(prefers-reduced-motion: reduce)');const update=()=>setReduced(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
@@ -150,7 +150,7 @@ export function AccountScenes({role,onSceneChange,media=[],onMediaOpen,controlsH
         const target=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!target)return;
         if(target.dataset.star){const value=Number(target.dataset.star);manualRating.current=value;const label=root.current?.querySelector('[data-demo-id="reviewRating"]');if(label)label.textContent=value+',0';root.current?.querySelectorAll<HTMLElement>('.review-star').forEach((star,i)=>{star.classList.toggle('is-filled',i<value);star.setAttribute('aria-pressed',String(i<value));});setHeld(true);}
         else if(target.classList.contains('review-tag')){target.classList.toggle('is-active');target.setAttribute('aria-pressed',String(target.classList.contains('is-active')));setHeld(true);}
-        else if(target.classList.contains('chat-chip')){setHeld(true);setDemoNotice(role==='blogger'||role==='supplier'?'Расскажите о себе в форме заявки рядом.':'Войдите в кабинет, чтобы открыть свою переписку и документы.');}
+        else if(target.classList.contains('chat-chip')){setHeld(true);setDemoNotice('Войдите в кабинет, чтобы открыть свою переписку и документы.');}
       }}><SceneBody key={role+index} html={html} kind={['chat','contract','route','docs','bell','review'][scene.template]}/></div>
     </div>
     <div className="account-scene-controls">
