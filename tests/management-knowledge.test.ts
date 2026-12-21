@@ -42,6 +42,30 @@ test('confirmed knowledge is durable, revisioned and reaches the actual price en
   await rememberManagementCalculation(donor,record);
   const stored=await readManagementKnowledge();assert.equal(stored.revision,'save1');assert.ok(map.has(MANAGEMENT_KNOWLEDGE_PATH));assert.equal(map.size,2);
   assert.equal(stored.models[fact.key].donor.values.deliveryCity,undefined);
+  // A later feed page has different IDs and seller amounts. Read the persisted revision again.
+  const sources=[
+    ['china','che168_feed','CNY'], ['japan','ajes_japan_feed','JPY'],
+    ['japan','akebono_green_japan_open','JPY'], ['korea','ajes_korea_feed','KRW'],
+    ['uae','dubicars_feed','AED'], ['europe','mobile_de_open','EUR'],
+    ['georgia','autopapa_georgia_open','USD'], ['georgia','myauto_georgia_list','GEL']
+  ];
+  const batch=sources.map(([market,sourceId,sourceCurrency],i)=>({...donor,id:'renewed-'+i,sourceOfferId:'new-'+i,
+    market,sourceId,sourceCurrency,sourcePrice:71000+i,mileageKm:82000+i,powerHp:undefined,
+    operational:{},catalogPricingMode:'seller'}));
+  const snapshot=structuredClone(batch);
+  const views:any[]=await attachManagementKnowledge(batch,true);
+  assert.deepEqual(batch,snapshot);
+  assert.equal(views.length,sources.length);
+  for(const [i,view] of views.entries()){
+    const facts=view.operational?.managementKnowledge?.parameters;
+    assert.equal(facts?.powerHp,150,view.sourceId);
+    for(const key of ['sourceCurrency','sourcePrice','mileageKm','totalRub','deliveryCity']){
+      assert.equal(facts[key],undefined);
+      assert.equal(view[key],snapshot[i][key]);
+    }
+    for(const conflict of [{year:2024},{drive:'awd'},{engineCc:2000},{fuel:'diesel'}])
+      assert.equal(managementParameters({...snapshot[i],...conflict},stored).powerHp,undefined,view.sourceId+JSON.stringify(conflict));
+  }
   const target:any={...donor,id:'fresh',market:'china',sourceId:'fixture',sourceOfferId:'fresh',sourcePrice:80000,sourceCurrency:'CNY',powerHp:undefined,catalogPricingMode:'seller'};
   const parameters=managementParameters(target,stored);const enriched={...target,operational:{managementKnowledge:{revision:stored.revision,parameters}}};
   const draft=offerPrecedentParameterDraft(enriched);assert.equal(draft.powerHp,'150');
