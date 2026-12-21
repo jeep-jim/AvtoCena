@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {accessSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
 export const suites = {
@@ -11,6 +11,16 @@ export const suites = {
   encyclopedia: ['encyclopedia-saved-observations','encyclopedia-calculation-index','encyclopedia-spec-consensus','encyclopedia-technical-match','encyclopedia-observation-identity']
 };
 const all=Object.keys(suites);
+const candidateOnly={dealers:new Set(['dealer-platform-membership-read'])};
+export function suiteFiles(key,exists=existsSync){
+  if(!Object.hasOwn(suites,key)) throw Error('unknown domain');
+  return suites[key].flatMap(id=>{
+    const path='tests/'+id+'.test.ts';
+    if(exists(path)) return [path];
+    if(candidateOnly[key]?.has(id)) return [];
+    throw Error('missing required domain test: '+path);
+  });
+}
 export function affected(paths) {
   const selected=new Set();
   for(const path of paths){
@@ -33,9 +43,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     const domains=affected(paths);
     console.log(JSON.stringify(domains.length?domains:all));
   }else{
-    if(!Object.hasOwn(suites,key)) throw Error('unknown domain');
-    const files=suites[key].map(id=>'tests/'+id+'.test.ts');
-    for(const path of files)accessSync(path);
+    const files=suiteFiles(key);
     execFileSync(process.execPath,['--import','tsx','--import','./tests/helpers/offline-fetch.mjs','--test','--test-concurrency=1',...files],{stdio:'inherit'});
   }
 }

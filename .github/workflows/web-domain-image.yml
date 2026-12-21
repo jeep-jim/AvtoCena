@@ -34,7 +34,9 @@ jobs:
               keys=[os.environ['DOMAIN']]
           else:
               paths=subprocess.check_output(['git','diff','--no-renames','--name-only','HEAD^1','HEAD','--',str(root)]).decode().splitlines()
-              keys=[pathlib.Path(p).stem for p in paths] or [p.stem for p in root.glob('*.json')]
+              changed=[pathlib.Path(p).stem for p in paths]
+              assert changed and set(changed)<=allowed
+              keys=[key for key in changed if (root/(key+'.json')).is_file()]
           assert keys and set(keys)<=allowed and all((root/(key+'.json')).is_file() for key in keys)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:print('domains='+json.dumps(keys),file=f)
           PY

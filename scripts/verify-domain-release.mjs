@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {affected} from './check-web-domains.mjs';
 import {createHash} from 'node:crypto';
@@ -12,6 +12,14 @@ const groups={
  encyclopedia:/^apps\/web\/(?:lib|components)\/encyclopedia\//
 };
 function check(ok){if(!ok)throw Error('invalid isolated application release');}
+export function verifyDomainGraph(manifests) {
+ const entries=Object.entries(manifests);
+ check(entries.length>0&&entries.every(([domain,m])=>Object.hasOwn(groups,domain)&&m?.domain===domain));
+ const revisions=new Map();
+ for(const [domain,m] of entries){check(!revisions.has(m.revision));revisions.set(m.revision,domain);}
+ for(const [domain,m] of entries){const parentDomain=revisions.get(m.base);check(parentDomain===undefined||parentDomain===domain);}
+ return true;
+}
 export function verify(m,domain,history,paths) {
  check(Object.hasOwn(groups,domain)&&m.domain===domain&&Object.keys(m).sort().join()==='base,domain,files,revision');
  check([m.revision,m.base].every(v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v))&&m.base!==m.revision&&history===m.revision+' '+m.base);
@@ -22,7 +30,12 @@ export function verify(m,domain,history,paths) {
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const key=process.argv[2];check(Object.hasOwn(groups,key));
- const m=JSON.parse(readFileSync('web-releases/domains/'+key+'.json'));
+ const root='web-releases/domains';
+ const manifests=Object.fromEntries(readdirSync(root).filter(name=>name.endsWith('.json')).map(name=>[
+  name.slice(0,-5),JSON.parse(readFileSync(root+'/'+name))
+ ]));
+ verifyDomainGraph(manifests);
+ const m=manifests[key];check(m);
  const git=(...args)=>execFileSync('git',['-C','runtime',...args],{maxBuffer:16*1024*1024});
  const files=git('diff','--no-renames','--name-only','-z','HEAD^','HEAD').toString().split('\0').slice(0,-1);
  const readers=verify(m,key,git('rev-list','--parents','-1','HEAD').toString().trim(),files);
