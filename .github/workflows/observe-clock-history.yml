@@ -1,0 +1,35 @@
+name: Compare dispatch clocks to public availability without refreshing data
+on:
+  push:
+    branches: [market-clocks-public-health-20261221]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Distinguish workflow schedule from catalog publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          base=repos/jeep-jim/AvtoCena/actions
+          for name in catalog-next-china-daily catalog-next-{korea,uae,europe,georgia,green}-cycle japan-cached-detail-refresh catalog-next-native-freshness; do
+            gh api "$base/workflows/$name.yml" --jq '[.path,.state]'
+            gh api "$base/workflows/$name.yml/runs?event=schedule&per_page=2" --jq '[.workflow_runs[]|[.run_number,.created_at,.status,.conclusion]]'
+          done
+          gh api "$base/runs?event=schedule&per_page=5" --jq '[.workflow_runs[]|[.name,.created_at,.status,.conclusion]]'
+          gh api "$base/runs/50821157937/jobs" --jq '[.jobs[]|[.name,.status,.conclusion, [.steps[]|select(.status=="in_progress")|.started_at]]]'
+      - name: Public page response only
+        run: |
+          node <<'JS'
+          ;(async()=>{
+           for (const route of ['/login','/cars','/api/health']) {
+            const start=Date.now(),r=await fetch('https://avtocena.com'+route,{signal:AbortSignal.timeout(35000)})
+            const headers=Date.now()-start,body=await r.text()
+            console.log('PAGE',route,r.status,headers,Date.now()-start,route==='/login'?/Автопоставщик|Автоблогер/.test(body):route==='/cars'?new Set(Array.from(body.matchAll(/href="(\/cars\/offer\/[^"]+)"/gi),m=>m[1])).size:JSON.parse(body).releaseSha)
+           }
+          })()
+          JS
