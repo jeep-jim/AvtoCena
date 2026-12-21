@@ -1,0 +1,9 @@
+{
+  "domain": "encyclopedia",
+  "base": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
+  "revision": "f9bedec112b10fd87a875fe6e72dd498e84f753d",
+  "files": [
+    "apps/web/lib/encyclopedia/calculation-index.ts",
+    "tests/encyclopedia-power-volume-consistency.test.ts"
+  ]
+}
