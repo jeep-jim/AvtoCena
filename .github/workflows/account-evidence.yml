@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
-      - run: git grep -inE 'beta-applications|api/account/beta|BetaApplications?|автоблогер|автопоставщик|blogger' -- apps packages scripts tests || true
+      - run: git grep -inE 'beta-applications|api/account/beta|BetaApplications?|автоблогер|автопоставщик|blogger' -- apps packages scripts tests ':!*.tsbuildinfo' || true
       - run: npm ci
       - run: node --import tsx --test tests/account-appearance.test.ts tests/management-*.test.ts tests/ajes-count-display.test.ts tests/ajes-filtered-page.test.ts
       - run: |
