@@ -1,0 +1,19 @@
+name: Read latest existing observation and active cycles
+on:
+  push:
+    branches: [check-active-cycles-20261221-end]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for name in catalog-next-native-freshness catalog-next-china-daily catalog-next-georgia-cycle; do
+            gh api "repos/jeep-jim/AvtoCena/actions/workflows/$name.yml/runs?per_page=4" --jq '.workflow_runs[] | [.name,.id,.run_number,.status,.conclusion,.created_at]'
+          done
