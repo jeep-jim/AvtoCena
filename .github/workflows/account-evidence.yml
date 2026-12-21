@@ -16,7 +16,13 @@ jobs:
       - run: git grep -inE 'beta-applications|api/account/beta|BetaApplications?|автоблогер|автопоставщик|blogger' -- apps packages scripts tests ':!*.tsbuildinfo' || true
       - run: npm ci
       - run: node --import tsx --test tests/account-appearance.test.ts tests/management-*.test.ts tests/ajes-count-display.test.ts tests/ajes-filtered-page.test.ts
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock --ignore-scripts playwright@1.55.0
-          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs" node tests/browser/account-entrance.mjs
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/{dealer-access,dealer-market-settings,dealer-market-orders,dealer-offer-markets,crm-market-settings-route,model-filter-options,model-suggestion-search,catalog-international-model,catalog-market-selection,japan-filter-retention,catalog-japan-filter-rail}.test.ts
+      - if: always()
+        run: |
+          node --import tsx --input-type=module <<'NODE'
+          import * as search from './apps/web/lib/catalog/model-suggestion-search.ts'
+          import * as filter from './apps/web/lib/catalog/model-filter.ts'
+          const models=['Yaris','Yaris Cross','Corolla Cross']
+          const suggest=(search.default||search).createModelSuggestionSearch({version:1,brands:[['Toyota',['Тойота']]],models:models.map(m=>['Toyota',m,[],1])})
+          for(const q of ['Ярис','Yaris','Cross','Yaris Cross','Ярис Кросс']) console.log('AUDIT-MODEL',JSON.stringify([q,suggest(q).map(x=>x.model),models.filter(m=>(filter.default||filter).matchesCatalogModel(m,q,'Toyota'))]))
+          NODE
