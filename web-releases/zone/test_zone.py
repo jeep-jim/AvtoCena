@@ -12,6 +12,12 @@ app=b"""server {
 }
 """
 class Tests(unittest.TestCase):
+ def test_storage_drivers(self):
+    img={'Architecture':'amd64','Config':{'Labels':{'org.opencontainers.image.revision':z.WEB,'avtocena.zone':'accounts'}}}
+    for ident,desc in [(z.IMAGE,None),(z.MANIFEST,z.MANIFEST),(z.IMAGE,z.MANIFEST)]:
+        self.assertEqual(z.checked_image(dict(img,Id=ident,Descriptor={'digest':desc})),ident)
+    for ident,desc in [(z.MANIFEST,None),(z.IMAGE,'unknown'),('unknown',z.MANIFEST)]:
+        with self.assertRaises(z.Stop): z.checked_image(dict(img,Id=ident,Descriptor={'digest':desc}))
  def test_routes(self):
     raw=z.render(app)
     self.assertEqual(z.backend(raw),3006)

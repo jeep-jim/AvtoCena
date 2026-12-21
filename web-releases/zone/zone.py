@@ -7,6 +7,14 @@ LOCK=P('/run/lock/avtocena-runtime-change.lock')
 BASE='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
 WEB='73d01e1c8b3025932a0f92a32db8481022303a3a'
 IMAGE='sha256:5fafc2743d498655d91b124cfd348ac1528f416609ac04a12b4cf61cbb8ece80'
+MANIFEST='sha256:8f0b823b2a7afc3e94cad03ae195501f14a9da6bbf945a067bb5f02a3fc11518'
+def checked_image(image):
+    ident=image['Id']
+    descriptor=(image.get('Descriptor') or {}).get('digest')
+    require((ident==IMAGE and descriptor in (None,MANIFEST)) or (ident==MANIFEST and descriptor==MANIFEST),'image_digest')
+    labels=image['Config']['Labels']
+    require(labels['org.opencontainers.image.revision']==WEB and labels['avtocena.zone']=='accounts' and image['Architecture']=='amd64','image')
+    return ident
 ARCHIVE='6593535c62ab9a954f4f2c8f2187321013d17561b84b0f8d4f9a28ce95eacb9d'
 CALC='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
 ZONE='avtocena-accounts-73d01e1c'
@@ -21,6 +29,10 @@ def require(test,reason):
 def digest(data): return hashlib.sha256(data).hexdigest()
 def run(*args,body=None,timeout=20):
     proc=subprocess.run(args,input=body,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+    if proc.returncode:
+        import traceback
+        caller=traceback.extract_stack()[-3 if P(args[0]).name=='docker' else -2]
+        print('command_failed_at',caller.name,caller.lineno,flush=True)
     require(proc.returncode==0,'command_'+P(args[0]).name+'_'+(args[1] if len(args)>1 and args[1].isalpha() else 'failed'))
     return proc.stdout
 def docker(*args,**kw):return run('/usr/bin/docker',*args,**kw)
@@ -75,16 +87,14 @@ def deploy_zone(c):
         if k.startswith('CATALOG_') and '_LOCAL_' in k: del env[k]
     env.update(AVTOCENA_RELEASE_SHA=WEB,HOSTNAME='0.0.0.0',PORT='3000')
     require(all(re.fullmatch('[A-Za-z_][A-Za-z_0-9]*',k) and '\n' not in v and '\r' not in v for k,v in env.items()),'environment_format')
-    image=inspect(IMAGE)
-    labels=image['Config']['Labels']
-    require(image['Id']==IMAGE and labels['org.opencontainers.image.revision']==WEB and labels['avtocena.zone']=='accounts' and image['Architecture']=='amd64','image')
+    pinned=checked_image(inspect('accounts:review'))
     stream=''.join(k+'='+v+'\n' for k,v in env.items()).encode()
-    ident=docker('create','--name',ZONE,'--env-file','/dev/stdin','--publish','127.0.0.1:'+str(PORT)+':3000','--mount','type=bind,src='+mount['Source']+',dst='+PRIVATE+',readonly','--memory','1024m','--cpus','1','--pids-limit','256','--security-opt','no-new-privileges','--log-opt','max-size=10m','--log-opt','max-file=2',IMAGE,body=stream).decode().strip()
+    ident=docker('create','--name',ZONE,'--env-file','/dev/stdin','--publish','127.0.0.1:'+str(PORT)+':3000','--mount','type=bind,src='+mount['Source']+',dst='+PRIVATE+',readonly','--memory','1024m','--cpus','1','--pids-limit','256','--security-opt','no-new-privileges','--log-opt','max-size=10m','--log-opt','max-file=2',pinned,body=stream).decode().strip()
     require(re.fullmatch('[a-f0-9]{64}',ident),'created_identity')
     return ident
 def check_zone(ident):
     c=inspect(ident)
-    require(c['Image']==IMAGE and c['Name']=='/'+ZONE and c['State']['Running'] and len(c['Mounts'])==1 and c['Mounts'][0]['Destination']==PRIVATE and not c['Mounts'][0]['RW'] and c['NetworkSettings']['Ports']['3000/tcp']==[{'HostIp':'127.0.0.1','HostPort':str(PORT)}],'zone_identity')
+    require(c['Image']==checked_image(inspect('accounts:review')) and c['Name']=='/'+ZONE and c['State']['Running'] and len(c['Mounts'])==1 and c['Mounts'][0]['Destination']==PRIVATE and not c['Mounts'][0]['RW'] and c['NetworkSettings']['Ports']['3000/tcp']==[{'HostIp':'127.0.0.1','HostPort':str(PORT)}],'zone_identity')
     health(PORT,WEB)
 def write_atomic(path,data,mode):
     with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
@@ -168,7 +178,7 @@ def rotate():
     except BaseException:
         if ident and CONFIG.read_bytes()==original:
             row=inspect(ident)
-            if row['Image']==IMAGE and row['Name']=='/'+ZONE:docker('rm','-f',ident)
+            if row['Image'] in (IMAGE,MANIFEST) and row['Name']=='/'+ZONE:docker('rm','-f',ident)
         raise
     print('accounts_active_catalog_retained',flush=True)
 def rollback():
@@ -181,7 +191,7 @@ def rollback():
         ident=(BACKUP/'zone').read_text()
         require(re.fullmatch('[0-9a-f]{64}',ident),'rollback_zone')
         row=inspect(ident)
-        require(row['Image']==IMAGE and row['Name']=='/'+ZONE,'zone_changed')
+        require(row['Image'] in (IMAGE,MANIFEST) and row['Name']=='/'+ZONE,'zone_changed')
         docker('update','--restart','no',ident)
         docker('stop',ident)
     finally:os.close(lease)
@@ -230,7 +240,7 @@ def load_archive():
         require(h.hexdigest()==ARCHIVE,'archive_digest')
         f.seek(0)
         tag=docker('image','ls','--no-trunc','--quiet','accounts:review').decode().strip()
-        require(not tag or tag==IMAGE,'tag_conflict')
+        require(not tag or tag in (IMAGE,MANIFEST),'tag_conflict')
         require(subprocess.run(['/usr/bin/docker','load'],stdin=f,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=180).returncode==0,'load_image')
 def main():
     import signal
@@ -246,7 +256,9 @@ def main():
     rotate()
 if __name__=='__main__':
     try:main()
-    except Stop as e:print('stopped',str(e),flush=True);sys.exit(1)
+    except Stop as e:
+        import traceback
+        print('stopped',str(e),[(x.name,x.lineno) for x in traceback.extract_tb(e.__traceback__) if x.filename==__file__],flush=True);sys.exit(1)
     except BaseException as e:
         import traceback
         print('stopped',type(e).__name__,[(x.name,x.lineno) for x in traceback.extract_tb(e.__traceback__) if x.filename==__file__],flush=True)
