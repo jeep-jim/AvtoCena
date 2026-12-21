@@ -175,7 +175,7 @@ html[data-theme=light] .account-scenes .media-tile--photo svg{stroke:#34517d}
 .account-scenes .track-truck{transition:none}
 .account-scenes[data-paused=true] .chat-msg,.account-scenes[data-paused=true] .chat-typing,.account-scenes[data-paused=true] .chat-actions,.account-scenes[data-paused=true] .track-header,.account-scenes[data-paused=true] .track-map,.account-scenes[data-paused=true] .track-stats,.account-scenes[data-paused=true] .doc-card,.account-scenes[data-paused=true] .media-tile,.account-scenes[data-paused=true] .notif-item,.account-scenes[data-paused=true] .review-star{animation:none;opacity:1;transform:none}
 
-@media(max-width:760px){.account-scenes .scene-docs{padding:0;gap:5px}.account-scenes .docs-chips{margin-top:2px;gap:5px}.account-scenes .media-grid{margin-top:2px}.account-scenes .doc-name{margin-bottom:2px}.account-scenes .doc-card{padding:6px 8px}.account-scenes .pin-city{font-size:9px}.account-scenes[data-role=blogger] .track-pin-label small,.account-scenes[data-role=supplier] .track-pin-label small{font-size:7px}}
+@media(max-width:760px){.account-scenes .scene-docs{padding:0;gap:5px}.account-scenes .docs-chips{margin-top:2px;gap:5px}.account-scenes .media-grid{margin-top:2px}.account-scenes .doc-name{margin-bottom:2px}.account-scenes .doc-card{padding:6px 8px}.account-scenes .pin-city{font-size:9px}}
 
 .account-original-design button,.account-original-design input,.account-original-design textarea,.account-scenes .contract-viewer{font-family:inherit}
 @media(min-width:761px){.account-original-design .account-welcome{min-height:700px}.account-scenes .scene-docs{padding:4px 2px}.account-scenes .demo-stage{min-height:550px}}
@@ -231,8 +231,6 @@ html[data-theme=light] .account-scenes .step-connector.is-done{background:#23925
 .account-original-design .account-roles>button>svg:last-child{display:none}
 .account-original-design .account-mobile-login{display:none}
 .account-original-design .account-login-form{scroll-margin-top:82px}
-.account-original-design .account-coming-soon{padding:60px 24px;display:grid;justify-items:center;gap:18px;border:1px solid var(--intro-line);border-radius:24px;background:var(--intro-card);text-align:center}
-.account-original-design .account-coming-soon h2{font-size:26px;font-weight:700}
 .account-original-design .account-dealer-benefits{margin-top:24px}
 .account-original-design .account-dealer-benefits h2{font-size:20px;font-weight:700;margin-bottom:14px}
 .account-original-design .account-dealer-benefits ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;list-style:none}
@@ -324,7 +322,6 @@ body:has(.entrance-media-dialog[open]){overflow:hidden}
 .account-original-design .account-selected-title{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:4px;width:100%;min-height:36px}
 .account-original-design .account-selected-title h2{grid-column:2;font-size:22px;font-weight:700;line-height:1.2;text-align:center;margin:0;color:var(--intro-title)}
 .account-original-design .account-role-back{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--intro-muted);justify-self:start;white-space:nowrap}
-.account-original-design .account-coming-icon{width:96px;height:96px;object-fit:contain}
 @media(max-width:760px){
  .account-original-design .account-login-main{width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border:0;border-radius:28px;overflow:hidden;box-shadow:none}
  .account-original-design .account-login-form{padding:28px 20px 32px!important;background:var(--intro-panel)!important;border-radius:0 0 28px 28px}
@@ -334,7 +331,6 @@ body:has(.entrance-media-dialog[open]){overflow:hidden}
  .account-original-design .account-selected-title{grid-template-columns:58px minmax(0,1fr) 58px}
  .account-original-design .account-selected-title h2{font-size:20px}
  .account-original-design .account-role-back{font-size:12px}
- .account-original-design .account-coming-soon{width:100vw;margin-inline:calc(50% - 50vw);border:0;border-radius:0 0 28px 28px}
 }
 
 .account-original-design .account-error{color:#b4233b;font-weight:500}
@@ -394,7 +390,7 @@ html:not([data-theme=light]) body main.ac-page-copy.ac-login-page{background:#1a
  .account-original-design .account-partner-layout.is-dealer .account-dealer-benefits{margin-top:0}
  .account-original-design .account-partner-layout.is-dealer .account-dealer-benefits ul{grid-template-columns:1fr}
  .account-original-design .account-partner-layout.is-dealer .account-roles{grid-template-columns:1fr}
- .account-original-design .account-roles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .account-original-design .account-roles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* Keep the dealer viewport whole: customer scene height must not crop its dock. */

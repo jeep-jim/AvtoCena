@@ -74,26 +74,25 @@ try {
     await page.locator('input[name="customer-password-confirmation"]').fill('a-secure-password'); await page.getByRole('button', {name: 'Создать кабинет', exact: true}).click(); await page.getByRole('alert').filter({hasText: 'Проверка формы'}).waitFor(); assert.equal(sent, 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.screenshot({path: `${out}/register-${width}-${theme}.png`, fullPage: true});
-    for (const [name, index] of [['Автодилер', 2], ['Автоблогер', 3], ['Автопоставщик', 4]]) {
+    for (const [name, index] of [['Автодилер', 2]]) {
       await page.getByRole('button', {name: new RegExp(name)}).click();
       if(index===2){assert.equal(await page.locator('.account-selected-icon img').getAttribute('src'),'/api/site-media/'+'6'.repeat(64));}if(index===2)assert.equal(await page.locator('.account-welcome-background').getAttribute('src'), '/api/site-media/' + String(index).repeat(64));
-      if (index > 2) await page.getByText('Этот раздел ещё в разработке, скоро появится ;)',{exact:true}).waitFor();
-      else {await page.getByLabel('Логин', {exact: true}).fill('example'); await page.getByRole('button', {name: 'Показать пароль: Пароль', exact: true}).click(); assert.equal(await page.locator('input[name="accessKey"]').getAttribute('type'), 'text');}
+      {await page.getByLabel('Логин', {exact: true}).fill('example'); await page.getByRole('button', {name: 'Показать пароль: Пароль', exact: true}).click(); assert.equal(await page.locator('input[name="accessKey"]').getAttribute('type'), 'text');}
     }
     await page.getByRole('button', {name: 'Пользователь', exact: true}).click(); assert.equal(await page.locator('.account-welcome-background').getAttribute('src'), '/api/site-media/' + '1'.repeat(64));
     await page.goto(origin + '/login?role=team'); await page.locator('#account-login-form').getByRole('heading',{name:'Автодилер',exact:true}).waitFor(); assert.equal(await page.getByText('Вход для команды', {exact: true}).count(), 0);
     let saved; await page.route('**/api/crm/site-media', route => route.fulfill({json: route.request().headers()['content-type']?.includes('application/json')&&route.request().postDataJSON().action==='start'?{token:'fixture-token',chunkSize:2097152}:{url: '/api/site-media/' + 'a'.repeat(64)}}));
     await page.route('**/api/crm/public-features', route => {saved = route.request().postDataJSON(); return route.fulfill({json: {...saved, version: 1}});});
-    await page.goto(origin + '/crm/site'); await page.locator('summary').filter({hasText:'Вход и регистрация'}).click(); await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme); assert.equal(await page.locator('input[type="file"]').count(), 17); for(const label of ['Пользователь','Автопоставщик','Фото и видео в сцене «Файлы»']) await page.locator('summary').filter({hasText:new RegExp('^'+label+'$')}).click();
+    await page.goto(origin + '/crm/site'); await page.locator('summary').filter({hasText:'Вход и регистрация'}).click(); await page.evaluate(t => document.documentElement.setAttribute('data-theme', t), theme); assert.equal(await page.locator('input[type="file"]').count(), 9); for(const label of ['Пользователь','Автодилер','Фото и видео в сцене «Файлы»']) await page.locator('summary').filter({hasText:new RegExp('^'+label+'$')}).click();
     await page.getByLabel('Загрузить фон: Пользователь', {exact: true}).setInputFiles({name: 'banner.webp', mimeType: 'image/webp', buffer: picture});
     await page.getByAltText('Фон: Пользователь', {exact: true}).waitFor();
-    await page.getByLabel('Загрузить иконку: Автопоставщик', {exact: true}).setInputFiles({name: 'icon.webp', mimeType: 'image/webp', buffer: picture});
-    await page.getByAltText('Иконка: Автопоставщик', {exact: true}).waitFor();
+    await page.getByLabel('Загрузить иконку: Автодилер', {exact: true}).setInputFiles({name: 'icon.webp', mimeType: 'image/webp', buffer: picture});
+    await page.getByAltText('Иконка: Автодилер', {exact: true}).waitFor();
     await page.getByLabel('Цвет фона: Пользователь, светлая тема',{exact:true}).fill('#bddaf7');
     await page.getByLabel('Фон блока: Пользователь, тёмная тема',{exact:true}).setInputFiles({name:'back.webp',mimeType:'image/webp',buffer:picture});await page.getByAltText('Фон блока',{exact:true}).waitFor();
     await page.getByLabel('Добавить фото или видео в сцену файлов',{exact:true}).setInputFiles({name:'car.webp',mimeType:'image/webp',buffer:picture});await page.getByLabel('Подпись',{exact:true}).waitFor();
     await page.getByRole('button', {name: 'Сохранить настройки', exact: true}).click(); await page.getByRole('status').filter({hasText: 'Настройки сайта сохранены'}).waitFor();
-    assert.equal(saved.accountAppearance.customer.banner, '/api/site-media/' + 'a'.repeat(64)); assert.equal(saved.accountAppearance.supplier.icon, '/api/site-media/' + 'a'.repeat(64)); assert.equal(saved.affiliatesEnabled, true);assert.equal(saved.accountAppearance.customer.colorLight,'#bddaf7');assert.equal(saved.accountAppearance.customer.backgroundDark,'/api/site-media/'+'a'.repeat(64));assert.equal(saved.accountAppearance.customer.media[0].caption,'car');
+    assert.equal(saved.accountAppearance.customer.banner, '/api/site-media/' + 'a'.repeat(64)); assert.equal(saved.accountAppearance.dealer.icon, '/api/site-media/' + 'a'.repeat(64)); assert.equal(saved.affiliatesEnabled, true);assert.equal(saved.accountAppearance.customer.colorLight,'#bddaf7');assert.equal(saved.accountAppearance.customer.backgroundDark,'/api/site-media/'+'a'.repeat(64));assert.equal(saved.accountAppearance.customer.media[0].caption,'car');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.screenshot({path: `${out}/settings-${width}-${theme}.png`, fullPage: true}); await page.close();
   }
@@ -103,14 +102,14 @@ try {
     assert.equal(await page.locator('.account-scenes').count(),1);
     if(width<761){await page.getByRole('button',{name:'Войти',exact:true}).click();const form=await page.locator('#account-login-form').boundingBox();const header=await page.locator('.ac-public-header').boundingBox();assert.ok(Math.abs(form.y-header.y-header.height)<=1,JSON.stringify({form,header}));assert.equal(await page.locator('.account-welcome').evaluate(el=>getComputedStyle(el).borderRadius),'28px');assert.equal(await page.locator('.account-welcome').evaluate(el=>getComputedStyle(el).overflow),'hidden');assert.ok(form.y+form.height<900,'whole login form is visible');await page.evaluate(()=>scrollTo(0,0));}
     for(const role of ['customer','dealer']){
-      if(role!=='customer') await page.getByRole('button',{name:new RegExp({dealer:'Автодилер',blogger:'Автоблогер',supplier:'Автопоставщик'}[role])}).click();
+      if(role!=='customer') await page.getByRole('button',{name:new RegExp({dealer:'Автодилер'}[role])}).click();
       if(role==='dealer'){await (width<=760?page.locator('.dealer-inline-preview'):page.frameLocator('.entrance-dealer-preview iframe')).getByRole('heading',{name:'Top Avto',exact:true}).first().waitFor();await checkDealerPreview(page,width);assert.equal(await page.locator('.account-scenes').count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);await page.screenshot({path:`${out}/dealer-preview-${width}-${theme}.png`,fullPage:true});continue;}
       await page.getByRole('button',{name:'Следующая сцена',exact:true}).click();
       assert.equal(await page.locator('.account-scene-controls button[aria-pressed=true]').innerText(),'2');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await page.screenshot({path:`${out}/scenes-${role}-${width}-${theme}.png`,fullPage:true});
       const count=await page.locator('.step-node').count();
-      assert.equal(count,role==='customer'?6:role==='dealer'?5:4);
+      assert.equal(count,role==='customer'?6:5);
       const stageBox=await page.locator('.account-welcome').boundingBox();
       for(let n=0;n<count;n++){
         await page.locator('.step-node').nth(n).click();
@@ -130,7 +129,7 @@ try {
         assert.equal(await page.getByRole('button',{name:'Пример публикации',exact:true}).count(),0);assert.equal(await page.locator('.review-rating strong').innerText(),'4,0');assert.equal(await page.locator('.review-dealer').count(),0);
       }
     }
-    for(const role of ['Автоблогер','Автопоставщик']){await page.getByRole('button',{name:new RegExp(role)}).click();await page.getByText('Этот раздел ещё в разработке, скоро появится ;)',{exact:true}).waitFor();assert.equal(await page.locator('.account-scenes').count(),0);}await page.close();
+    assert.equal(await page.locator('.account-roles > button').count(),2); await page.close();
   }
   for(const width of [320,390,1440]){
     const page=await browser.newPage({viewport:{width,height:900}});let saved;

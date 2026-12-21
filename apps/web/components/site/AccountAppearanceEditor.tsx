@@ -2,7 +2,6 @@
 
 import {isAccountVideo,validateAccountMedia} from '@/lib/account/media-format';
 import {uploadAccountMedia} from '@/lib/account/media-upload-client';
-import {BetaApplications} from './BetaApplications';
 import {useState} from 'react';
 import {ImagePlus, Trash2} from 'lucide-react';
 import {ACCOUNT_ROLES, type AccountAppearance, type AccountArtwork} from '@/lib/account-appearance';
@@ -68,7 +67,6 @@ export function AccountAppearanceEditor({value, onChange, onBusyChange}: {
       <label className="mt-3 inline-block cursor-pointer rounded-xl border border-[var(--ac-border)] px-4 py-2 text-sm">{busy==='customer-media'?(progress===100?'Подготовка…':`Загрузка ${progress}%`):'Добавить фото или видео'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" aria-label="Добавить фото или видео в сцену файлов" disabled={!!busy||(value.customer?.media?.length||0)>=6} onChange={e=>{void upload('customer','media',e.target.files?.[0]);e.target.value='';}}/></label>
     </details>
     <p className="mt-4 text-xs leading-5 text-[var(--ac-muted)]">Фон: рекомендуем 1200 × 1400 px, важные детали — по центру. Иконка: квадрат от 256 × 256 px, можно с прозрачным фоном. JPG, PNG или WebP до 8 МБ.</p>
-    <BetaApplications/>
     {error && <p className="mt-3 text-sm text-red-500" role="alert">{error}</p>}
   </section>;
 }

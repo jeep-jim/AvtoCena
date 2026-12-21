@@ -12,7 +12,7 @@ import {ACCOUNT_SCENES} from './scene-content';
 import {PasswordRecovery} from './PasswordRecovery';
 import {REGISTRATION_WELCOME_KEY} from './RegistrationWelcome';
 import {useCallback,useLayoutEffect,useRef,useState, type CSSProperties} from 'react';
-import {ArrowUpRight, ArrowLeft, UserRound, Building2, Megaphone, Globe2} from 'lucide-react';
+import {ArrowUpRight, ArrowLeft, UserRound, Building2} from 'lucide-react';
 import {LoginForm} from '@/components/auth/LoginForm';
 import {PasswordField} from '@/components/auth/PasswordField';
 import {ACCOUNT_ROLES, type AccountRole, type AccountAppearance, type AccountMedia} from '@/lib/account-appearance';
@@ -22,7 +22,7 @@ import './account-entrance.css';
 type Mode = 'login' | 'register';
 
 export function AccountEntrance({nextPath, errorCode, initialRole, appearance = {}, topDealer}: {nextPath: string; errorCode: string; initialRole: string; appearance?: AccountAppearance;topDealer?:PublishedDealerPreview}) {
-  const [role, setRole] = useState<AccountRole>(initialRole === 'dealer' || initialRole === 'team' ? 'dealer' : initialRole === 'blogger' || initialRole === 'supplier' ? initialRole : 'customer');
+  const [role, setRole] = useState<AccountRole>(initialRole === 'dealer' || initialRole === 'team' ? 'dealer' : 'customer');
   const [sceneIndex, setSceneIndex] = useState(0);
   const [preview,setPreview]=useState<AccountMedia|null>(null);
   const closePreview=useCallback(()=>setPreview(null),[]);
@@ -30,7 +30,6 @@ export function AccountEntrance({nextPath, errorCode, initialRole, appearance = 
   const scrollAfterRole=useRef(false);
   const [scrollRequest,setScrollRequest]=useState(0);
   const formRef=useRef<HTMLElement>(null);
-  const upcoming=role==='blogger'||role==='supplier';
   function showLogin(instant=false){
     const form=formRef.current||document.querySelector<HTMLElement>('.account-coming-soon');if(!form)return;
     const header=document.querySelector<HTMLElement>('.ac-public-header');
@@ -56,7 +55,7 @@ export function AccountEntrance({nextPath, errorCode, initialRole, appearance = 
     window.addEventListener('wheel',stop,{passive:true});window.addEventListener('touchstart',stop,{passive:true});window.addEventListener('pointerdown',stop,{passive:true});
     return()=>{stop();clearTimeout(timeout);window.removeEventListener('wheel',stop);window.removeEventListener('touchstart',stop);window.removeEventListener('pointerdown',stop);};
   },[role,scrollRequest]);
-  const RoleIcon = {customer: UserRound, dealer: Building2, blogger: Megaphone, supplier: Globe2}[role];
+  const RoleIcon = {customer: UserRound, dealer: Building2}[role];
   const [mode, setMode] = useState<Mode>('login');
   useEffect(()=>{if(new URLSearchParams(window.location.search).get('mode')==='register')setMode('register');},[]);
   const [name, setName] = useState('');
@@ -137,9 +136,9 @@ export function AccountEntrance({nextPath, errorCode, initialRole, appearance = 
     '--entrance-light-image':selectedArt?.backgroundLight?`url("${selectedArt.backgroundLight}")`:'none',
     '--entrance-dark-image':selectedArt?.backgroundDark?`url("${selectedArt.backgroundDark}")`:'none',
   } as CSSProperties}>
-    <header className="account-entrance-heading"><div className="entrance-eyebrow"><span/>{role === 'customer' ? 'Личный кабинет покупателя' : role === 'dealer' ? 'Кабинет автодилера' : role === 'blogger' ? 'Автоблогер' : 'Автопоставщик'}</div><h1>{upcoming ? ACCOUNT_ROLES.find(item=>item.id===role)?.label : selectedArt?.banner ? (role === 'customer' ? 'Ваш менеджер — на связи' : ACCOUNT_ROLES.find(item=>item.id===role)?.label) : role==='dealer'?'Ваша компания на АвтоЦене':scene.title}</h1><p>{upcoming ? 'Возможности для партнёров АвтоЦены' : selectedArt?.banner ? 'Заявки, общение и возможности вашего кабинета.' : role==='dealer'?'Личная страница компании и полноценная CRM для управления всем процессом: от заявки до выдачи автомобиля. Ниже вид страницы дилера.':scene.description}</p></header>
-    <div className="account-mobile-actions">{!selectedArt?.banner&&role!=='dealer'&&<div className="account-scene-player" ref={setControlsHost}/>} {!upcoming&&<button className="account-mobile-login account-primary" type="button" onClick={()=>showLogin()}>Войти</button>}</div>
-    {upcoming ? <section className="account-coming-soon">{selectedArt?.icon?<img className="account-coming-icon" src={selectedArt.icon} alt=""/>:<RoleIcon size={64}/>}<h2>{ACCOUNT_ROLES.find(item=>item.id===role)?.label}</h2><p>Этот раздел ещё в разработке, скоро появится ;)</p><button className="account-text-button" onClick={()=>selectRole('customer')}><ArrowLeft size={16}/> Пользователь</button></section> : <div className="account-login-main">
+    <header className="account-entrance-heading"><div className="entrance-eyebrow"><span/>{role === 'customer' ? 'Личный кабинет покупателя' : 'Кабинет автодилера'}</div><h1>{selectedArt?.banner ? (role === 'customer' ? 'Ваш менеджер — на связи' : ACCOUNT_ROLES.find(item=>item.id===role)?.label) : role==='dealer'?'Ваша компания на АвтоЦене':scene.title}</h1><p>{selectedArt?.banner ? 'Заявки, общение и возможности вашего кабинета.' : role==='dealer'?'Личная страница компании и полноценная CRM для управления всем процессом: от заявки до выдачи автомобиля. Ниже вид страницы дилера.':scene.description}</p></header>
+    <div className="account-mobile-actions">{!selectedArt?.banner&&role!=='dealer'&&<div className="account-scene-player" ref={setControlsHost}/>} <button className="account-mobile-login account-primary" type="button" onClick={()=>showLogin()}>Войти</button></div>
+    <div className="account-login-main">
       <aside className={`account-welcome${selectedArt?.banner ? ' has-banner' : ''}`}>
         {selectedArt?.banner && <img className="account-welcome-background" src={selectedArt.banner} alt=""/>}
         {selectedArt?.banner ? <><div className="account-art-slot" data-role-art={role}>{selectedArt?.icon ? <img src={selectedArt.icon} alt=""/> : <RoleIcon size={64}/>}</div><h2>{role === 'customer' ? 'Ваш автомобиль. Всё рядом.' : ACCOUNT_ROLES.find(item=>item.id===role)?.label}</h2><p>Заявки, общение и возможности вашего кабинета.</p></> : role==='dealer'?<EntranceDealerPreview dealer={topDealer}/>:<AccountScenes controlsHost={controlsHost} key={role} role={role} media={selectedArt?.media} onMediaOpen={setPreview} onSceneChange={setSceneIndex}/>}
@@ -179,17 +178,17 @@ export function AccountEntrance({nextPath, errorCode, initialRole, appearance = 
           </form>
         </>}
       </section>
-    </div>}
+    </div>
     <div className={`account-partner-layout${role==='dealer'?' is-dealer':''}`}>
     {role==='dealer'&&<section className="account-dealer-benefits"><h2>Что получает Автодилер</h2><ul><li>Полноценная CRM: управление процессом от заявки до выдачи</li><li>Страница компании и отзывы покупателей</li><li>Каталог автомобилей в наличии и под заказ</li><li>Свои условия доставки и расчёты предложений</li><li>Заявки и контакты клиентов вашей компании</li><li>Документы и договоры по заявкам</li><li>Уведомления в подключённый Telegram компании</li></ul><p className="account-muted">В базовом доступе — страница компании, общий каталог, заявки и документы. Свои автомобили, фото выдач и расширенное оформление доступны в пробном периоде и по подписке. Кабинет открывается после подтверждения компании и вашего доступа.</p></section>}
     {recoveryOpen && <PasswordRecovery initialPhone={phone} onClose={() => setRecoveryOpen(false)} onSuccess={submitted => {setRecoveryOpen(false);changeMode('login');setNotice(submitted?'Заявка отправлена. Дождитесь ответа поддержки на указанную почту.':'Введите временный пароль, полученный в Telegram.');}}/>}
     <div><div className="account-role-heading"><h2>Вход в кабинет</h2></div>
     <div className="account-roles">
       {ACCOUNT_ROLES.map(item => {
-        const Icon = {customer: UserRound, dealer: Building2, blogger: Megaphone, supplier: Globe2}[item.id];
+        const Icon = {customer: UserRound, dealer: Building2}[item.id];
         return <button key={item.id} aria-pressed={role === item.id} onClick={() => selectRole(item.id)}>
           <span className="account-role-art" data-role-art={item.id}>{appearance[item.id]?.icon ? <img src={appearance[item.id]?.icon} alt="" width={72} height={72}/> : <Icon size={28}/>}</span>
-          <span><strong>{item.label}</strong><small>{item.id === 'customer' ? 'Ваш автомобиль и заявки' : item.id === 'dealer' ? 'Автомобили и клиенты' : 'Скоро появится'}</small></span><ArrowUpRight size={18}/>
+          <span><strong>{item.label}</strong><small>{item.id === 'customer' ? 'Ваш автомобиль и заявки' : 'Автомобили и клиенты'}</small></span><ArrowUpRight size={18}/>
         </button>;
       })}
     </div></div></div>
