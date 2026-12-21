@@ -177,7 +177,14 @@ test('Japan archive history cannot hide missing schedules, unfinished sweeps or 
   assert.equal(unfinished.sweep.unreadBacklogAge,'unknown');assert.equal(unfinished.sweep.coverageComplete,false);
   const missing=assessJapanDetailFreshness({...input,workflow:workflow('japan',{lastScheduledAt:iso(NOW-3*HOUR)})});
   assert.equal(missing.status,'schedule_missing');assert.equal(missing.failure,true);
+  assert.equal(missing.scheduleMissing,true);
+  assert.equal(missing.sweep.overdue,true);
+  const summary=nativeFreshnessSummary(nativeFreshnessReport([missing],{checkedAt:iso(NOW)}));
+  assert.match(summary,/Missing scheduled triggers: japan/);
+  assert.match(summary,/Japan detail sweep overdue: yes/);
   const bounded=assessJapanDetailFreshness({...input,checkpoint:{...input.checkpoint,cycleStartedAt:iso(NOW-HOUR)}});
+  assert.equal(bounded.scheduleMissing,false);
+  assert.equal(bounded.sweep.overdue,false);
   assert.equal(bounded.status,'due');assert.equal(bounded.sweep.unreadBacklogAge,'unknown');
   const oldComplete=assessJapanDetailFreshness({...input,checkpoint:checkpoint({cycleStartedAt:iso(NOW-2*DAY),cycleCompletedAt:iso(NOW-26*HOUR)})});
   assert.equal(oldComplete.reason,'daily_sweep_missing');assert.equal(oldComplete.failure,true);
@@ -449,4 +456,16 @@ test('Green and Georgia collection permissions fail closed locally and ignore un
   await assert.rejects(assertGreenCollectionEnabled(store),/invalid_collection_controls/);
   value.markets.georgia.enabled=null;
   await assert.rejects(assertGeorgiaCollectionEnabled(store),/invalid_collection_controls/);
+});
+
+test('missing triggers stay visible independently of source age and unknown workflow state',()=>{
+  const missing=workflow('korea',{lastScheduledAt:iso(NOW-3*HOUR)});
+  const fresh=assess('korea',{workflow:missing});
+  assert.equal(fresh.scheduleMissing,true);
+  assert.equal(fresh.source.due,false);
+  const late=assess('korea',{workflow:missing,snapshot:snapshot('korea',NOW-3*DAY)});
+  assert.equal(late.status,'overdue');
+  assert.equal(late.scheduleMissing,true);
+  assert.equal(late.source.due,true);
+  assert.equal(assess('korea',{workflow:null}).scheduleMissing,null);
 });
