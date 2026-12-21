@@ -1,0 +1,33 @@
+name: Read only project map
+on:
+  push:
+    branches: [audit/site-map-20261221]
+permissions:
+  contents: read
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          import re,subprocess,json,pathlib
+          data={}
+          for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+            if not p: continue
+            data[p]=[]
+            if not re.search(r'\.(?:[cm]?[jt]sx?|md|ya?ml|sql|prisma|css|sh|json)$',p) or pathlib.Path(p).stat().st_size>3000000:continue
+            s=pathlib.Path(p).read_text(errors='replace')
+            deps=re.findall(r"""(?:from\s*|import\s*\(?|require\()['"]([@./\w-]+)['"]""",s)
+            marks={k:[i for i,l in enumerate(s.splitlines(),1) if re.search(v,l,re.I)][:60] for k,v in dict(roles='blogger|блогер|автопоставщик|influencer|autoblog',supplier='supplier|поставщик',knowledge='encyclopedia|knowledge|энциклопед',dealer='dealer|дилер',price='pricing|calculatePrice|calculateOffer',lease='leaseId|acquireLease|publicationLease').items()}
+            data[p]=[len(s),deps,{k:v for k,v in marks.items() if v}]
+          json.dump(data,open('map.json','w'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-map
+          path: map.json
+          retention-days: 1
