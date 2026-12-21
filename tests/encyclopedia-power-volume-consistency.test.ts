@@ -290,3 +290,17 @@ test('a new nominal label must still admit the old modification before the same-
  assert.deepEqual([changed.engineCc,changed.powerHp,changed.totalRub],[undefined,undefined,null]);
  assert.deepEqual(changed.operational.semanticEvidence.engineCc,label);
 });
+
+for(const [market,sourceId] of inputs)test('keeps source drive ownership on '+sourceId,()=>{
+ const lot={...original,market,sourceId};
+ const enriched:any=applyEncyclopediaCalculation(lot,index([variant]));
+ assert.equal(enriched.drive,'fwd');
+ assert.equal(enriched.encyclopediaCalculation?.values.drive,undefined);
+ assert.equal(enriched.encyclopediaCalculation?.sourceDrive,'fwd');
+ assert.equal(enriched.engineCc,1968);
+ assert.deepEqual([enriched.mileageKm,enriched.sourcePrice,enriched.sourceCurrency],[20800,16500,'USD']);
+ const changed:any=applyEncyclopediaCalculation({...enriched,drive:'awd',totalRub:1200000},index([variant]));
+ assert.equal(changed.drive,'awd');
+ assert.notEqual(changed.totalRub,1200000);
+ assert.equal(changed.engineCc,undefined);
+});
