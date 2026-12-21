@@ -5351,6 +5351,7 @@ _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS = JAPAN_RECOVERY_KNOWLEDGE_WITNESS
 _JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF = JAPAN_RECOVERY_PRICING_DIFF
 _JAPAN_RECOVERY_ACCEPTED_PRICING_FILES = JAPAN_RECOVERY_PRICING_FILES
 _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME = JAPAN_RECOVERY_RETAINED_RUNTIME
+_JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE = JAPAN_RECOVERY_RETAINED_IMAGE
 _JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN = JAPAN_RECOVERY_RETAINED_SERVING_PLAN
 _JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES = JAPAN_RECOVERY_REVIEWED_FILES
 _JAPAN_RECOVERY_ACCEPTED_RUNTIME = JAPAN_RECOVERY_RUNTIME
@@ -5523,6 +5524,18 @@ def japan_recovery_receipt(receipt):
         and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE and receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
         and 'countAcceptance' not in receipt and receipt.get('retainedRuntimeSha') == JAPAN_RECOVERY_RETAINED_RUNTIME \
         and receipt.get('retainedImageId') == JAPAN_RECOVERY_RETAINED_IMAGE
+
+
+def _japan_recovery_accepted_receipt(receipt):
+    """Recognize the accepted 6721 receipt after its successor exists."""
+    return _accepted_recovery_producer_ready() and isinstance(receipt,dict) \
+        and receipt.get('release') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
+        and receipt.get('transition') == 'code-update' \
+        and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
+        and receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
+        and 'countAcceptance' not in receipt \
+        and receipt.get('retainedRuntimeSha') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME \
+        and receipt.get('retainedImageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
 
 
 def japan_recovery_knowledge_witness_passed(value,plan):
@@ -5841,7 +5854,7 @@ def japan_combined_plan(plan):
 
 
 def japan_combined_receipt(receipt):
-    return encyclopedia_domain_receipt(receipt) or japan_recovery_receipt(receipt) or japan_first_results_receipt(receipt) or japan_lifecycle_receipt(receipt) or japan_national_successor_receipt(receipt)
+    return encyclopedia_domain_receipt(receipt) or _japan_recovery_accepted_receipt(receipt) or japan_recovery_receipt(receipt) or japan_first_results_receipt(receipt) or japan_lifecycle_receipt(receipt) or japan_national_successor_receipt(receipt)
 
 # END JAPAN LIFECYCLE PROFILE
 

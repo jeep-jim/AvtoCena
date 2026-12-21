@@ -14,6 +14,7 @@ import {inspectChinaPublicationState} from '../scripts/catalog-next/china-state.
 import {validateChinaGenerationRetirementWitness, REG_RETENTION_COLLECTION_POLICY} from '../scripts/catalog-next/china-generation-gc.mjs';
 import {maintainChinaGenerationGcQueue} from '../scripts/catalog-next/china-generation-gc-queue.mjs';
 import {KOREA_LOCAL_RETAINED_SERVING_PLAN} from '../scripts/catalog-next/korea-local-code-scope.mjs';
+import {ENCYCLOPEDIA_DOMAIN_SERVING_PLAN} from '../scripts/catalog-next/encyclopedia-domain-code-scope.mjs';
 
 const root = process.cwd(), sha = 'a'.repeat(40), hash = value => createHash('sha256').update(value).digest('hex');
 const ordered = value => Array.isArray(value) ? value.map(ordered) : value && typeof value === 'object'
@@ -164,7 +165,8 @@ async function fixture(t, {withCodePlan = false, withRetainedPlan = false, withF
 
 test('pricing and serving checkouts stay distinct and use the two exact reviewed revisions', async t => {
   const f = await fixture(t), worktrees = f.calls.filter(args => args[0] === 'worktree');
-  assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha, f.servingPlan.runtimeSha]);
+  assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha, ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha,
+    f.servingPlan.runtimeSha, ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha]);
   assert.notEqual(worktrees[0][3], worktrees[1][3]);
   assert.equal(f.runtimes.pricingRuntimeSha, f.pricingPlan.runtimeSha); assert.equal(f.runtimes.runtimeSha, f.servingPlan.runtimeSha);
   assert.equal(await fs.readlink(path.join(f.runtimes.pricingRoot, 'node_modules')), path.join(f.control, 'node_modules'));
@@ -174,8 +176,9 @@ test('pricing and serving checkouts stay distinct and use the two exact reviewed
 
 test('the reviewed code plan adds one exact checkout and cannot infer a revision or change the pricing runtime', async t => {
   const f = await fixture(t, {withCodePlan: true}), worktrees = f.calls.filter(args => args[0] === 'worktree');
-  assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha, f.servingPlan.runtimeSha, f.codePlan.runtimeSha]);
-  assert.equal(new Set(worktrees.map(args => args[3])).size, 3);
+  assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha, ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha,
+    f.servingPlan.runtimeSha, f.codePlan.runtimeSha, ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha]);
+  assert.equal(new Set(worktrees.map(args => args[3])).size, 5);
   const planSet = await readChinaDailyPlans(f.control);
   assert.equal(selectChinaDailyServingPlan(planSet, f.codePlan.runtimeSha).runtimeTree, f.codePlan.runtimeTree);
   assert.equal(selectChinaDailyServingPlan(planSet, f.servingPlan.runtimeSha).runtimeTree, f.servingPlan.runtimeTree);
@@ -193,7 +196,7 @@ test('the exact accepted release94 plan remains selectable beside its prospectiv
   assert.equal(hash(raw), 'a57334e073447ba9cafd69fbf42f871db6724a5fafbfa20096f1991a2e34a76a');
   assert.equal(f.retainedPlan.runtimeSha, '1b7b6e655026b840f0ed9e1947c60bfd8218c9b4');
   assert.equal(f.codePlan.retainedRuntime, f.retainedPlan.runtimeSha);
-  assert.equal(plans.servingPlans.length, 3);
+  assert.equal(plans.servingPlans.length, 4);
   for (const plan of [f.servingPlan, f.codePlan, f.retainedPlan]) {
     assert.deepEqual(selectChinaDailyServingPlan(plans, plan.runtimeSha), plan);
     assert.equal(plan.pricingRuntimeSha, f.pricingPlan.runtimeSha);
@@ -203,13 +206,15 @@ test('the exact accepted release94 plan remains selectable beside its prospectiv
     assert.throws(() => selectChinaDailyServingPlan(plans, unknown), /accepted_runtime/);
   const worktrees = f.calls.filter(args => args[0] === 'worktree');
   assert.deepEqual(worktrees.map(args => args[4]), [f.pricingPlan.runtimeSha,
-    f.servingPlan.runtimeSha, f.codePlan.runtimeSha, f.retainedPlan.runtimeSha]);
-  assert.equal(new Set(worktrees.map(args => args[3])).size, 4);
+    ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha, f.servingPlan.runtimeSha, f.codePlan.runtimeSha,
+    ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha, f.retainedPlan.runtimeSha]);
+  assert.equal(new Set(worktrees.map(args => args[3])).size, 6);
   assert.equal(f.runtimes.servingRoots[f.retainedPlan.runtimeSha],
     path.join(f.temporary, 'china-serving-runtime-' + f.retainedPlan.runtimeSha));
   assert.deepEqual(f.calls.filter(args => args[0] === 'fetch').map(args => args[3]),
     [...new Set([f.pricingPlan.retainedRuntime, f.pricingPlan.runtimeSha,
-      f.servingPlan.runtimeSha, f.codePlan.runtimeSha, f.retainedPlan.runtimeSha])]);
+      f.servingPlan.runtimeSha, f.codePlan.runtimeSha, ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha,
+      f.retainedPlan.runtimeSha])]);
 });
 
 test('retained-plan corruption, missing bindings and duplicate runtimes stop before storage or checkout', async t => {
@@ -262,7 +267,7 @@ test('the direct detail/filter successor keeps immutable public DTO and release9
   const f=await fixture(t,{withFollowupPlan:true}),plans=await readChinaDailyPlans(f.control);
   const raw=await fs.readFile(path.join(f.control,'.github/operations/catalog-next/china-retained-public-dto-serving-plan.json'));
   assert.equal(raw.length,18580);assert.equal(hash(raw),'6b9a848aec11209688f363ccb7a03f873b539ff5d320375e1418299ce9560fc5');
-  assert.equal(plans.servingPlans.length,4);
+  assert.equal(plans.servingPlans.length,5);
   assert.equal(f.codePlan.retainedRuntime,f.retainedPublicDtoPlan.runtimeSha);
   assert.equal(f.retainedPublicDtoPlan.retainedRuntime,f.retainedPlan.runtimeSha);
   for(const plan of [f.servingPlan,f.codePlan,f.retainedPlan,f.retainedPublicDtoPlan]){
@@ -270,8 +275,9 @@ test('the direct detail/filter successor keeps immutable public DTO and release9
     assert.equal(plan.pricingRuntimeSha,f.pricingPlan.runtimeSha);assert.equal(plan.pricingRuntimeTree,f.pricingPlan.runtimeTree);
   }
   const checkouts=f.calls.filter(args=>args[0]==='worktree');
-  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,...plans.servingPlans.map(p=>p.runtimeSha)]);
-  assert.equal(new Set(checkouts.map(args=>args[3])).size,5);
+  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha,
+    ...plans.servingPlans.map(p=>p.runtimeSha)]);
+  assert.equal(new Set(checkouts.map(args=>args[3])).size,7);
   assert.throws(()=>selectChinaDailyServingPlan(plans,'e'.repeat(40)),/accepted_runtime/);
 });
 
@@ -928,7 +934,7 @@ test('UI successor adds only its exact accepted7362 archive and preserves all fi
   const f=await fixture(t,{withControlsPlan:true}),plans=await readChinaDailyPlans(f.control);
   const raw=await fs.readFile(path.join(f.control,'.github/operations/catalog-next/china-retained-detail-filter-serving-plan.json'));
   assert.equal(raw.length,19034);assert.equal(hash(raw),'b806e2b9289e2a7b4b69e8aa6e28f17d7cacf8ff30e10cf3b489cfc519c29d19');
-  assert.equal(plans.servingPlans.length,5);
+  assert.equal(plans.servingPlans.length,6);
   assert.equal(f.codePlan.retainedRuntime,f.retainedDetailFilterPlan.runtimeSha);
   assert.equal(f.retainedDetailFilterPlan.retainedRuntime,f.retainedPublicDtoPlan.runtimeSha);
   for(const plan of plans.servingPlans){
@@ -936,8 +942,9 @@ test('UI successor adds only its exact accepted7362 archive and preserves all fi
     assert.equal(plan.pricingRuntimeSha,f.pricingPlan.runtimeSha);assert.equal(plan.pricingRuntimeTree,f.pricingPlan.runtimeTree);
   }
   const checkouts=f.calls.filter(args=>args[0]==='worktree');
-  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,...plans.servingPlans.map(p=>p.runtimeSha)]);
-  assert.equal(new Set(checkouts.map(args=>args[3])).size,6);
+  assert.deepEqual(checkouts.map(args=>args[4]),[f.pricingPlan.runtimeSha,ENCYCLOPEDIA_DOMAIN_SERVING_PLAN.runtimeSha,
+    ...plans.servingPlans.map(p=>p.runtimeSha)]);
+  assert.equal(new Set(checkouts.map(args=>args[3])).size,8);
 });
 
 test('UI archive or exact source corruption fails before checkout, storage, lease, source or host',async t=>{
