@@ -1,0 +1,29 @@
+{
+  "base": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
+  "revision": "73d01e1c8b3025932a0f92a32db8481022303a3a",
+  "diff": "e1821d3d51363ec99288f2e3cc3bbfb8a7e8d10809f85f14300b713131e0be23",
+  "paths": [
+    "apps/web/app/(crm)/api/crm/beta-applications/route.ts",
+    "apps/web/app/(crm)/api/crm/dealer-program/route.ts",
+    "apps/web/app/(crm)/crm/dealers/page.tsx",
+    "apps/web/app/(public)/api/dealers/apply/route.ts",
+    "apps/web/app/api/account/beta/route.ts",
+    "apps/web/components/account/AccountEntrance.tsx",
+    "apps/web/components/account/AccountScenes.tsx",
+    "apps/web/components/account/BetaApplication.tsx",
+    "apps/web/components/account/account-entrance.css",
+    "apps/web/components/account/scene-content.ts",
+    "apps/web/components/dealers/DealerPlatformManager.tsx",
+    "apps/web/components/partner/TrafficSourceSelect.tsx",
+    "apps/web/components/partners/PartnerPages.tsx",
+    "apps/web/components/site/AccountAppearanceEditor.tsx",
+    "apps/web/components/site/BetaApplications.tsx",
+    "apps/web/lib/account-appearance.ts",
+    "apps/web/lib/partners/content.ts",
+    "apps/web/lib/site-controls.ts",
+    "tests/account-appearance.test.ts",
+    "tests/browser/account-entrance.mjs",
+    "tests/dealer-only-applications.test.mjs",
+    "tests/dealer-program.test.ts"
+  ]
+}
