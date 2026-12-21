@@ -1,3 +1,4 @@
+import * as acceptedRecovery from './catalog-budget-recovery-accepted-scope.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
@@ -68,9 +69,10 @@ const national = nationalEntry(currentNational,initial);
 const successor = nationalEntry(successorNational,national);
 const lifecycle = nationalEntry(lifecycleNational,successor);
 const first = nationalEntry(firstResults,lifecycle);
-const restored = nationalEntry(recoveryNational,first);
-const profile = sha => [restored,first,lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
-const retainedProducer = entry => entry === restored || entry === first || entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
+const accepted = nationalEntry(acceptedRecovery,first);
+const restored = nationalEntry(recoveryNational,accepted);
+const profile = sha => [restored,accepted,first,lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === restored || entry === accepted || entry === first || entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -78,6 +80,7 @@ const reviewedRuntime = entry => ({
   ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
 });
 const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
+  ...(entry===accepted?{codeScope:acceptedRecovery.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:acceptedRecovery.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===restored?{codeScope:recoveryNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:recoveryNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===first?{codeScope:firstResults.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:firstResults.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===lifecycle?{codeScope:lifecycleNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:lifecycleNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
@@ -164,7 +167,8 @@ const acceptedProducer = (reference,historicalSha) => {
     // generation at the time of the next code-only release.
     || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
     || entry === successor && [identity.proof.runtimeSha,initial.proof.runtimeSha].includes(reference.pricingRuntimeSha)
-    || entry === restored && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha,lifecycle.proof.runtimeSha].includes(reference.pricingRuntimeSha)
+    || entry === restored && reference.pricingRuntimeSha === first.proof.runtimeSha
+    || (entry === restored || entry === accepted) && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha,lifecycle.proof.runtimeSha].includes(reference.pricingRuntimeSha)
     || entry === first && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha].includes(reference.pricingRuntimeSha)
     || entry === lifecycle && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha].includes(reference.pricingRuntimeSha));
 };
