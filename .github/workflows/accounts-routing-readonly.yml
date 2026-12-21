@@ -36,5 +36,16 @@ jobs:
           headers=('proxy_pass','proxy_http_version','proxy_set_header','proxy_buffering','proxy_read_timeout','proxy_send_timeout','proxy_connect_timeout','proxy_request_buffering','client_max_body_size','add_header','include','rewrite','return','try_files','limit_req','auth_request','access_log')
           blocks=re.findall(r'(?m)^\s*location\s+/\s*\{([^{}]*)\}',text)
           report={'digest':hashlib.sha256(raw).hexdigest(),'defaultLocations':len(blocks),'servers':len(re.findall(r'(?m)^\s*server\s*\{',text)),'singleBackend':len(re.findall(r'proxy_pass\s+http://127\.0\.0\.1:[0-9]+;',text))==1,'directives':[[word if word in headers else 'other' for line in block.splitlines() if line.strip() and not line.strip().startswith('#') for word in [line.split()[0]]] for block in blocks],'scopedLocations':len(re.findall(r'(?m)^\s*location\s+[^\n{]*(login|account|partner|dealer|crm|_next)',text)),'spaceAboveReserve':shutil.disk_usage('/var/lib/docker').free>20*1024**3,'memoryAboveReserve':int(re.search(r'MemAvailable:\s+(\d+)',pathlib.Path('/proc/meminfo').read_text()).group(1))>1500000}
+          proxy=re.search(r'proxy_pass\s+http://127\.0\.0\.1:\d+;',text)
+          if proxy:
+              stack=[]
+              for t in re.finditer(r'(?m)^\s*([^#{}\n]*?)\s*([{}])',text[:proxy.start()]):
+                  if t[2]=='}':
+                      if stack: stack.pop()
+                  else: stack.append(t)
+              report['contexts']=[t[1].strip() if re.fullmatch(r'(?:server|location\s+(?:\^~\s+)?/|location\s+@[a-zA-Z0-9_-]+)',t[1].strip()) else 'other' for t in stack]
+              report['proxyDirectives']=[word if word in headers else 'other' for line in text[stack[-1].end():text.index('}',proxy.end())].splitlines() if line.strip() and not line.strip().startswith('#') for word in [line.split()[0]]] if stack else []
+              report['rootBlocks']=[m[1].strip() if re.fullmatch(r'(?:\^~\s+)?/|@[a-zA-Z0-9_-]+',m[1].strip()) else 'other' for m in re.finditer(r'(?m)^\s*location\s+([^\n{]+)\{',text)]
+              report['tls']=('listen 443' in text)
           print(json.dumps(report))
           PY
