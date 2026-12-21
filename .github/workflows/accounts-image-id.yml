@@ -1,0 +1,23 @@
+name: Verify accounts image identity across Docker storage drivers
+on:
+  push:
+    branches: [accounts-image-proof-20261221]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash web-releases/zone/download.sh
+          cd "$RUNNER_TEMP"
+          tar -xOzf accounts.tar.gz manifest.json | jq '.[0].Config'
+          tar -xOzf accounts.tar.gz index.json | jq '.manifests[].digest'
+          docker load -i accounts.tar.gz
+          docker image inspect accounts:review | jq '.[0] | {Id,Descriptor}'
