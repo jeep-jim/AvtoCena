@@ -19,10 +19,10 @@ jobs:
           for p in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
             if not p: continue
             data[p]=[]
-            if not re.search(r'\.(?:[cm]?[jt]sx?|md|ya?ml|sql|prisma|css|sh|json)$',p) or pathlib.Path(p).stat().st_size>3000000:continue
+            if not re.search(r'\.(?:[cm]?[jt]sx?|md|ya?ml|sql|prisma|css|sh)$',p) or pathlib.Path(p).stat().st_size>3000000:continue
             s=pathlib.Path(p).read_text(errors='replace')
             deps=re.findall(r"""(?:from\s*|import\s*\(?|require\()['"]([@./\w-]+)['"]""",s)
-            marks={k:[i for i,l in enumerate(s.splitlines(),1) if re.search(v,l,re.I)][:60] for k,v in dict(roles='blogger|блогер|автопоставщик|influencer|autoblog',supplier='supplier|поставщик',knowledge='encyclopedia|knowledge|энциклопед',dealer='dealer|дилер',price='pricing|calculatePrice|calculateOffer',lease='leaseId|acquireLease|publicationLease').items()}
+            marks={k:[i for i,l in enumerate(s.splitlines(),1) if re.search(v,l,re.I)][:60] for k,v in dict(roles='blogger|блогер|автопоставщик|influencer|autoblog',supplier='supplier|поставщик',knowledge='encyclopedia|knowledge|энциклопед',dealer='dealer|дилер',price='pricing|calculatePrice|calculateOffer',lease='leaseId|acquireLease|publicationLease').items() if re.search(v,s,re.I)}
             data[p]=[len(s),deps,{k:v for k,v in marks.items() if v}]
           json.dump(data,open('map.json','w'))
           PY
