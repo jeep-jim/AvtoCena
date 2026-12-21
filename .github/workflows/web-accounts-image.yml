@@ -1,0 +1,63 @@
+name: Isolated accounts web image
+on:
+  push:
+    branches: [independent-web-accounts-20261221, main]
+    paths: ['web-releases/accounts/**', '.github/workflows/web-accounts-image.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: accounts-image-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: source
+        run: |
+          sha=$(jq -er '.revision | select(test("^[0-9a-f]{40}$"))' web-releases/accounts/candidate.json)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: runtime
+          ref: ${{ steps.source.outputs.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python3 web-releases/accounts/verify.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci
+          node --import tsx --test tests/account-appearance.test.ts tests/dealer-only-applications.test.mjs tests/dealer-program.test.ts tests/dealer-access.test.ts
+          npm run typecheck
+          git diff --exit-code
+      - name: Build exact tracked source and check login without production access
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/web"
+          git -C runtime archive HEAD | tar -x -C "$RUNNER_TEMP/web"
+          docker build --iidfile image.id -t accounts:review "$RUNNER_TEMP/web"
+          docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 accounts:review
+          trap 'docker logs --tail 35 web; docker rm -f web' EXIT
+          curl --max-time 15 --retry 5 --retry-connrefused -fsS http://127.0.0.1:3311/login > login.html
+          grep -q 'Пользователь' login.html
+          grep -q 'Автодилер' login.html
+          if grep -Ei 'Автоблогер|Автопоставщик' login.html; then exit 1; fi
+          docker save accounts:review | gzip -1 > accounts.tar.gz
+          sha256sum accounts.tar.gz > accounts.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: accounts-${{ steps.source.outputs.sha }}
+          retention-days: 2
+          if-no-files-found: error
+          path: |
+            accounts.tar.gz
+            accounts.sha256
+            image.id
+            web-releases/accounts/candidate.json
