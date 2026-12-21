@@ -1,0 +1,26 @@
+name: Offline release comparison for web and encyclopedia
+on:
+  push:
+    branches: [drive-paired-check-20261221]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [95049c74a5e092d6446dfd41b293beea610b851f, f9bedec112b10fd87a875fe6e72dd498e84f753d]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci
+      - run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/encyclopedia-power-volume-consistency.test.ts
+      - if: always()
+        run: node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/encyclopedia-*.test.ts tests/market-defaults-and-live-pricing.test.ts tests/catalog-full-market-pricing.test.ts
