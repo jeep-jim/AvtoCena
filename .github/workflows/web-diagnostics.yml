@@ -1,0 +1,42 @@
+name: Read deployment check annotations and public release status
+on:
+  push:
+    branches: [web-release-diagnostics-20261221]
+permissions:
+  actions: read
+  checks: read
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Identify missing step and live market state without privileged operations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/jeep-jim/AvtoCena/check-runs/156844568845/annotations --jq '.[] | [.annotation_level, .message[0:350]]' || true
+          gh api repos/jeep-jim/AvtoCena/actions/runs/50821388607 --jq '[.status,.conclusion,.check_suite_id]'
+          gh api repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-china-daily.yml/runs?per_page=3 --jq '.workflow_runs[]|[.run_number,.status,.conclusion,.id]'
+          node <<'JS'
+          const base='https://avtocena.com'
+          ;(async()=>{
+            for(const route of ['/api/health','/login','/cars']){
+              const start=Date.now()
+              const r=await fetch(base+route,{signal:AbortSignal.timeout(45000)})
+              const html=await r.text()
+              console.log(route,r.status,Date.now()-start)
+              if(route==='/api/health')console.log('release',JSON.parse(html).releaseSha)
+              if(route==='/login')console.log('active',html.includes('Автодилер'),html.includes('Пользователь'),'retired',/Автопоставщик|Автоблогер/.test(html))
+              if(route==='/cars'){
+                const links=[...html.matchAll(/href="(\/cars\/offer\/[^"]+)"/gi)].map(x=>x[1].replaceAll('&amp;','&'))
+                console.log('links',new Set(links).size)
+                for(const m of ['china','korea','japan','europe','uae','georgia','green']){
+                  const examples=links.filter(x=>new URL(x,base).searchParams.get('market')===m)
+                  console.log('visible',m,new Set(examples).size)
+                }
+              }
+            }
+          })()
+          JS
