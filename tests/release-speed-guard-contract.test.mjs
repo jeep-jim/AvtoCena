@@ -169,10 +169,16 @@ test('code-only photo activation preserves the independent China fence and compl
   assert.match(controller,/if \(!lease\) return complete\('lease_busy'/);
   assert.ok(controller.indexOf('lease = await acquirePublicationLease(')<controller.indexOf('stopHeartbeat = scheduleHeartbeat('));
  }
- assert.match(workflow,/paths: \[\.github\/market-runs\/catalog-next-china-photo-release\.json\]/);
+ const triggerPaths=[...workflow.matchAll(/^\s+- (\.github\/market-runs\/[^\s]+\.json)$/gm)].map(match=>match[1]);
+ assert.deepEqual(triggerPaths,[
+  '.github/market-runs/catalog-next-china-photo-release.json',
+  '.github/market-runs/encyclopedia-domain-release.json',
+ ]);
  assert.doesNotMatch(workflow,/AUTO_API_CHE168_KEY|schedule:|release\.mjs --/);
  const entry=fs.readFileSync(path.join(root,'scripts/catalog-next/code-entry.mjs'),'utf8');
- assert.match(entry,/verifyReadonlyInvocation\([\s\S]*operation: 'activate-china-photo-code'/);
+ assert.match(entry,/operation:'activate-china-photo-code'/);
+ assert.match(entry,/operation:'activate-encyclopedia-domain'/);
+ assert.match(entry,/markerPath:ENCYCLOPEDIA_MARKER/);
  assert.match(entry,/verifyChinaPhotoCodeRuntime/);
  const adapter=fs.readFileSync(path.join(root,'scripts/catalog-next/daily-release.mjs'),'utf8');
  const stages=["session.call('start')","session.call('functional')","japanCandidateWarmup = await runJapanCandidateWarmup",

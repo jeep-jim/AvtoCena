@@ -2,7 +2,9 @@ name: Publish reviewed catalog code with accepted China data
 on:
   push:
     branches: [main]
-    paths: [.github/market-runs/catalog-next-china-photo-release.json]
+    paths:
+      - .github/market-runs/catalog-next-china-photo-release.json
+      - .github/market-runs/encyclopedia-domain-release.json
   workflow_dispatch:
     inputs:
       controller_sha:
@@ -78,7 +80,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify exact invocation and source before host contact
         run: |
-          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation} from './scripts/catalog-next/code-entry.mjs'; verifyChinaCodeInvocation();"
+          node --import tsx --input-type=module -e "import {verifyChinaCodeInvocation,prepareSelectedCodePlan} from './scripts/catalog-next/code-entry.mjs'; const invocation=verifyChinaCodeInvocation(); await prepareSelectedCodePlan({invocation});"
           node scripts/verify-frozen-speed-baselines.mjs
           node --import tsx scripts/catalog-next/code-entry.mjs --checkout
           node --import tsx scripts/catalog-next/code-entry.mjs --verify
@@ -867,7 +869,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Build the verified source and check its image roundtrip
-        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-encyclopedia-domain-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         env:
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/code-entry.mjs --build

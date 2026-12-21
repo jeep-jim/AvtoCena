@@ -22,6 +22,7 @@ FIRST = host.JAPAN_FIRST_RESULTS_RUNTIME
 LIFECYCLE = host.JAPAN_LIFECYCLE_RUNTIME
 # Reproduce in detached checkouts with node scripts/catalog-calculation-version.mjs
 VERSIONS = {
+    host.ENCYCLOPEDIA_DOMAIN_RUNTIME: "758920f41e1d44920be5918c257159675aa3e6f8d065ba4f275e688a5a3601b6",
     ACCEPTED: "36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1",
     RECOVERY: '36abcb9941483637e45dff2502c9cc7e63161b4ac6c5b3051944d01390ec41f1',
     HISTORICAL: 'cef1bfb496a996ce5318deafb078e641336773606a0254f3e8c6bb197192dee8',
@@ -198,6 +199,23 @@ class ChinaProducerTests(unittest.TestCase):
             attach({**receipt, **change})
             with self.assertRaisesRegex(host.ReleaseError, 'europe_code_receipt'):
                 host.accepted_reference_receipt(reference)
+
+    def test_accepted_6721_receipt_keeps_its_exact_europe_scope_after_successor(self):
+        receipt = {
+            'release': host._JAPAN_RECOVERY_ACCEPTED_RUNTIME,
+            'transition': 'code-update',
+            'codeScope': host.JAPAN_STABILITY_CODE_SCOPE,
+            'acceptancePolicy': host.JAPAN_OBSERVED_TIMING_POLICY,
+            'retainedRuntimeSha': host._JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME,
+            'retainedImageId': host._JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE,
+        }
+        self.assertTrue(host._japan_recovery_accepted_receipt(receipt))
+        self.assertTrue(host.japan_combined_receipt(receipt))
+        self.assertFalse(host._japan_recovery_accepted_receipt(
+            {**receipt, 'retainedRuntimeSha': host.JAPAN_RECOVERY_RUNTIME}))
+        self.assertFalse(host._japan_recovery_accepted_receipt(
+            {**receipt, 'retainedImageId': host.JAPAN_RECOVERY_RETAINED_IMAGE}))
+        self.assertFalse(host._japan_recovery_accepted_receipt({**receipt, 'countAcceptance': {}}))
 
     def test_wrong_scope_plan_predecessor_or_runtime_rejected(self):
         for index, changes in enumerate((
