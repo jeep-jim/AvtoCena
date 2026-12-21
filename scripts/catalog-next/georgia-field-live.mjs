@@ -13,7 +13,7 @@ export const GEORGIA_FIELD_LIVE_CITY='Красноярск';
 export const GEORGIA_FIELD_LIVE_LIMITS=Object.freeze({elapsedMs:300000,siteRequests:256,apiRequests:32,
  responseBytes:4*1024**2,apiResponseBytes:32*1024**2,screenshotBytes:2*1024**2});
 const ROOT=fileURLToPath(new URL('../../',import.meta.url)),ORIGIN=GEORGIA_FIELD_LIVE_ORIGIN,CITY=GEORGIA_FIELD_LIVE_CITY;
-const EXPECTED_ROWS=14600,CALCULATION_VERSION='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90';
+const EXPECTED_ROWS=14526,CALCULATION_VERSION='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90';
 const BODY_LABELS=Object.freeze({suv:'Кроссовер',offroad:'Внедорожник',sedan:'Седан',hatchback:'Хэтчбек',
  wagon:'Универсал',minivan:'Минивэн',coupe:'Купе',convertible:'Кабриолет',pickup:'Пикап',van:'Фургон'});
 const CHOICES=Object.freeze({transmission:['automatic','manual','cvt','dct'],drive:['fwd','rwd','awd']});

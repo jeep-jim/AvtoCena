@@ -34,7 +34,27 @@ const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...name
 const safe=error=>/^(?:georgia_|parser_|readonly_invocation_)[a-z0-9_:-]{1,150}$/.test(error?.message??'')?error.message:'georgia_field_native_failed';
 const model=parserMarketStateModel('georgia');
 const freeze=value=>{if(object(value)||Array.isArray(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
-export const GEORGIA_FIELD_PARENT=freeze({"generationId":"gen_georgia_47739901226_1","manifestSha256":"0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759","sourceObservedAt":"2026-12-06T10:42:25.698Z","pricingAsOf":"2026-12-06T11:22:14.100Z","sourceRoot":"catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/","receiptSha256":"ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918","runtimeSha":"1d5bb7455c162a65bf06e1b20f392122badfad66","sourceReceiptSha256":"529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a","owner":{"runId":"47739901226","attempt":"1","revision":"36c3030930bc5bb9a3032b4751d83d8e112176c8"}});
+export const GEORGIA_FIELD_SOURCE_ROWS=14558;
+export const GEORGIA_FIELD_ROWS=14526;
+export const GEORGIA_FIELD_REQUIRED_DRIVE=freeze({sourceId:'autopapa_georgia_open',sourceOfferId:'900410',
+ offerId:hash('autopapa_georgia_open:900410').slice(0,24),value:'awd'});
+export const GEORGIA_FIELD_PARENT=freeze({"generationId":"gen_georgia_50582648151_1","manifestSha256":"50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54","sourceObservedAt":"2026-12-19T16:41:11.210Z","pricingAsOf":"2026-12-20T09:31:34.673Z","sourceRoot":"catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/","receiptSha256":"90cbc50d4245fc8db29fbdf513689e88c7336d2264288001773da8cf723acc72","runtimeSha":"1d5bb7455c162a65bf06e1b20f392122badfad66","sourceReceiptSha256":"c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928","owner":{"runId":"50582648151","attempt":"1","revision":"1501f2d5398048967cd2f862631aab47a185a3f4"}});
+
+export function checkedGeorgiaFieldRequiredDrive(evidence){
+ const records=evidence?.records;need(Array.isArray(records),'required_drive_records');
+ const matches=records.filter(row=>row?.record?.sourceId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceId
+  &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_DRIVE.offerId);
+ need(matches.length===1,'required_drive_census');const row=matches[0],fact=row.record.fields?.drive,detail=row.detailDrive,decision=row.decisions?.drive;
+ need(fact?.status==='missing'&&fact.value===null&&fact.witness===null
+  &&detail?.version===1&&detail.kind==='georgia-autopapa-saved-drive-v1'
+  &&detail.offerId===GEORGIA_FIELD_REQUIRED_DRIVE.offerId&&detail.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId
+  &&detail.value===GEORGIA_FIELD_REQUIRED_DRIVE.value&&detail.source==='autopapa_detail_spec_v1'
+  &&/^[a-f0-9]{64}$/.test(detail.journalLineSha256??'')&&/^[a-f0-9]{64}$/.test(detail.body?.sha256??'')
+  &&natural(detail.body?.bytes)&&detail.body.bytes>0&&decision?.outcome==='filled'
+  &&decision.fullChanged===true&&decision.projectionChanged===true,'required_drive_evidence');
+ return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome:decision.outcome,
+  savedBodySha256:detail.body.sha256,journalLineSha256:detail.journalLineSha256});
+}
 
 export function validateGeorgiaFieldPlan(value){
  need(object(value)&&Object.keys(value).sort().join(',')==='kind,market,parent,version'&&value.version===1
@@ -67,7 +87,7 @@ export async function readGeorgiaFieldParent({restored,reference}){
  need(hash(manifestBytes)===reference.manifestSha256&&hash(sourceBytes)===receipt.binding.sourceDescriptorSha256,'parent_checksums');
  const manifest=JSON.parse(manifestBytes),source=georgiaProviderPreservingDescriptor(JSON.parse(sourceBytes));
  need(manifest.kind==='georgia-local-generation-v1'&&manifest.market==='georgia'&&manifest.minimumYear===2015
-  &&manifest.generationId===reference.generationId&&manifest.sourceRows===14600&&manifest.rows===14600
+  &&manifest.generationId===reference.generationId&&manifest.sourceRows===GEORGIA_FIELD_SOURCE_ROWS&&manifest.rows===GEORGIA_FIELD_ROWS
   &&manifest.sourceObservedAt===reference.sourceObservedAt&&manifest.pricingAsOf===reference.pricingAsOf
   &&manifest.pricingRuntimeSha===reference.runtimeSha&&same(manifest.source,source)
   &&source.sourceRoot===reference.sourceRoot&&source.sourceCollectionSha===reference.sourceReceiptSha256
@@ -144,7 +164,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    storage:createPrivateParserGenerationStorage({market:'georgia',owner:parent.owner,storage}),
    outputDirectory:path.join(directory,'parent'),names:GEORGIA_FIELD_PARENT_FILES,onProgress:progress});
   await guard();const checked=await readParent({restored,reference:parent}),source=checked.source;
-  need(source.market==='georgia'&&source.sourceCount===14600&&source.sourceRoot===parent.sourceRoot
+  need(source.market==='georgia'&&source.sourceCount===GEORGIA_FIELD_SOURCE_ROWS&&source.sourceRoot===parent.sourceRoot
    &&source.sourceCollectionSha===parent.sourceReceiptSha256&&source.providerReferences.length===1,'source_scope');
   const provider=source.providerReferences[0];need(provider.sourceId==='autopapa_georgia_open'
    &&provider.sourceRoot.startsWith(scope.root+'runs/')&&provider.sourceRoot.endsWith('/source/providers/autopapa_georgia_open/'),'provider_scope');
@@ -174,7 +194,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
   need(keys(completion,['version','kind','replayComplete','sourceRows','rows','retainedRows','sourceCollectionSha256',
     'providerCollectionSha256','recordsSha256','fields','publicationAuthority'])
    &&completion.version===1&&completion.kind==='georgia-saved-fields-completion-v1'&&completion.replayComplete===true
-   &&completion.sourceRows===source.sourceCount&&completion.rows===14600&&completion.retainedRows===0
+   &&completion.sourceRows===source.sourceCount&&completion.rows===GEORGIA_FIELD_SOURCE_ROWS&&completion.retainedRows===0
    &&completion.sourceRows===completion.rows+completion.retainedRows
    &&completion.sourceCollectionSha256===source.sourceCollectionSha
    &&completion.providerCollectionSha256===provider.collectionSha256
@@ -193,7 +213,8 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
     &&fieldStatuses.reduce((sum,status)=>sum+counts[status],0)===completion.rows
     &&object(savedCounts)&&fieldStatuses.every(status=>savedCounts[status]===counts[status]),'replay_field_counts');
   }
-  need(manifest.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&manifest.rows===14600&&manifest.sourceRows===14600
+  const requiredDrive=checkedGeorgiaFieldRequiredDrive(generation.fieldEvidence);
+  need(manifest.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&manifest.rows===GEORGIA_FIELD_ROWS&&manifest.sourceRows===GEORGIA_FIELD_SOURCE_ROWS
    &&manifest.sourceObservedAt===parent.sourceObservedAt&&manifest.pricingAsOf===parent.pricingAsOf
    &&manifest.pricingRuntimeSha===parent.runtimeSha&&same(manifest.source,source)
    &&enrichment?.version===1&&enrichment.kind==='georgia-saved-field-derivative-v1'
@@ -215,7 +236,8 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    receiptSha256:saved.receiptSha256,owner};model.validateReference(reference);
   Object.assign(report,{passed:true,completed:true,status:'prepared',phase:'complete',reference,
    sourceRows:manifest.sourceRows,rows:manifest.rows,sourceObservedAt:manifest.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,
-   fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),privateFiles:saved.receipt.files.length,
+   fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),requiredDrive,
+   privateFiles:saved.receipt.files.length,
    privateParts:saved.receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
    privateRawBytes:saved.receipt.totalBytes,privateStoredBytes:saved.receipt.storedBytes});
  }catch(error){

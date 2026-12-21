@@ -133,7 +133,7 @@ async function fixture(t,{servingRuntimeSha=runtime,servingCodePlan}={}){
     count:()=>restores,setRuntime:value=>{selectedRuntime=value;},pointer:()=>structuredClone(pointer)};
 }
 
-test('conditional cycle restoration downloads FIELD only for the typed derivative and verifies its actual private bytes',async t=>{
+test('conditional cycle restoration downloads only field evidence and its inherited raw gallery for the typed derivative',async t=>{
   const f=await fixture(t);let guards=0;const assertAuthority=async()=>{guards++;return true;};
   const parent=await restoreGeorgiaCycleGeneration({reference:f.previous.reference,storage:f.storage,runnerTemp:f.root,
     preparationPlan:f.preparationPlan,assertAuthority,restore:f.restore});
@@ -143,18 +143,21 @@ test('conditional cycle restoration downloads FIELD only for the typed derivativ
   const saved=await restoreGeorgiaCycleGeneration({reference:f.candidate.reference,storage:f.storage,runnerTemp:f.root,
     preparationPlan:f.preparationPlan,assertAuthority,restore:f.restore});
   assert.equal(saved.cleanupDirectories.length,2);assert.equal(saved.fieldEvidence.coverage.verifiedRows,7);
-  assert.deepEqual(f.events.filter(row=>row.kind==='restore').map(row=>row.names),[parserMarketInstallFiles('georgia'),['FIELD_ENRICHMENT.json']]);
+  assert.deepEqual(f.events.filter(row=>row.kind==='restore').map(row=>row.names),[parserMarketInstallFiles('georgia'),['FIELD_ENRICHMENT.json','GALLERY_SOURCE.ndjson']]);
   assert.equal(hash(await fs.readFile(saved.paths['FIELD_ENRICHMENT.json'])),f.generation.manifest.files.fieldEnrichment.sha256);
+  assert.equal(hash(await fs.readFile(saved.paths['GALLERY_SOURCE.ndjson'])),f.generation.manifest.files.gallerySource.sha256);
   assert.equal(await assertGeorgiaFieldCandidate(saved,f.replacement,{assertAuthority}),saved);assert.ok(guards<20);
 });
 
-test('missing private field part fails closed and removes both restore directories',async t=>{
-  const f=await fixture(t),part=f.candidate.receipt.files.find(row=>row.name==='FIELD_ENRICHMENT.json').parts[0],saved=f.objects.get(part.key);
-  f.objects.delete(part.key);
-  try{await assert.rejects(restoreGeorgiaCycleGeneration({reference:f.candidate.reference,storage:f.storage,runnerTemp:f.root,
-    preparationPlan:f.preparationPlan,restore:f.restore}),/parser_private_read_missing/);
-    assert.equal((await fs.readdir(f.root)).some(name=>name.startsWith('georgia-recover-')||name.startsWith('georgia-fields-recover-')),false);
-  }finally{f.objects.set(part.key,saved);}
+test('a missing private field or inherited gallery part fails closed and removes both restore directories',async t=>{
+  const f=await fixture(t);
+  for(const name of ['FIELD_ENRICHMENT.json','GALLERY_SOURCE.ndjson'])await t.test(name,async()=>{
+    const part=f.candidate.receipt.files.find(row=>row.name===name).parts[0],saved=f.objects.get(part.key);f.objects.delete(part.key);
+    try{await assert.rejects(restoreGeorgiaCycleGeneration({reference:f.candidate.reference,storage:f.storage,runnerTemp:f.root,
+      preparationPlan:f.preparationPlan,restore:f.restore}),/parser_private_read_missing/);
+      assert.equal((await fs.readdir(f.root)).some(entry=>entry.startsWith('georgia-recover-')||entry.startsWith('georgia-fields-recover-')),false);
+    }finally{f.objects.set(part.key,saved);}
+  });
   assert.deepEqual((await f.state.read('accepted')).value.current,f.previous.reference);
 });
 

@@ -11,6 +11,9 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from './georgia-saved-field-values.mjs';
+import {readGeorgiaSavedDriveJournal} from './georgia-field-generation.mjs';
+import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
+  japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from './catalog-recovery-scope.mjs';
 
 export const GEORGIA_FIELD_INSTALL_OPERATION='install-georgia-saved-fields-v1';
 export const GEORGIA_FIELD_INSTALL_PLAN='.github/operations/catalog-next/georgia-field-install-plan.json';
@@ -31,7 +34,8 @@ const reviewedServingRuntime=runtime=>georgiaFilterBindingReady()&&(runtime===GE
           ||georgiaGalleryBindingReady()&&GEORGIA_GALLERY_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
             &&runtime===GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha
           ||japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
-            &&runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha)));
+            &&runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha)))
+  ||catalogRecoveryReleaseBindingReady()&&runtime===CATALOG_RECOVERY_RUNTIME;
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt','sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
 const FIELDS=['mileageKm','bodyType','transmission','drive'],STATUSES=['exact','missing','ambiguous','conflict'];
@@ -42,12 +46,12 @@ const VALUES={bodyType:['suv','offroad','sedan','hatchback','wagon','minivan','c
 const invariantFlags=['sourceFilesPreserved','pricingInputsPreserved','cityLedgersPreserved','calculationsPreserved','monetaryFieldsPreserved',
   'galleriesPreserved','powerFieldsPreserved','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'];
 const enrichmentFlags=['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved'];
-export const GEORGIA_FIELD_INSTALL_PREVIOUS=freeze({generationId:'gen_georgia_47739901226_1',
-  manifestSha256:'0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759',sourceObservedAt:'2026-12-06T10:42:25.698Z',
-  pricingAsOf:'2026-12-06T11:22:14.100Z',sourceRoot:'catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/',
-  receiptSha256:'ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918',runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',
-  sourceReceiptSha256:'529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a',
-  owner:{runId:'47739901226',attempt:'1',revision:'36c3030930bc5bb9a3032b4751d83d8e112176c8'}});
+export const GEORGIA_FIELD_INSTALL_PREVIOUS=freeze({generationId:'gen_georgia_50582648151_1',
+  manifestSha256:'50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54',sourceObservedAt:'2026-12-19T16:41:11.210Z',
+  pricingAsOf:'2026-12-20T09:31:34.673Z',sourceRoot:'catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/',
+  receiptSha256:'90cbc50d4245fc8db29fbdf513689e88c7336d2264288001773da8cf723acc72',runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',
+  sourceReceiptSha256:'c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928',
+  owner:{runId:'50582648151',attempt:'1',revision:'1501f2d5398048967cd2f862631aab47a185a3f4'}});
 
 function replacementReferences(value){
   need(value?.previous!==null&&value?.candidate!==null,'unarmed');
@@ -196,6 +200,7 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
   }else need(inherited===null&&!manifest.files?.presentation,'inherited_presentation');
   const check=async()=>need(await assertAuthority()!==false,'authority');await check();
   const identities=new Map(),selected={manifest:'GENERATION.json',source:'SOURCE.json',details:'details.sqlite',query:'query.sqlite',fieldEnrichment:'FIELD_ENRICHMENT.json'};
+  if(manifest.files.gallerySource)selected.gallerySource='GALLERY_SOURCE.ndjson';
   for(const [key,name] of Object.entries(selected)){
     const receiptPin=receipt.files.find(pin=>pin.name===name);need(receiptPin,'saved_file');
     const pin={name,bytes:receiptPin.bytes,sha256:receiptPin.sha256};
@@ -232,17 +237,21 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
     need(same({...metadata,file:manifest.files.query},manifest.queryIndex)&&metadata.binding.generationId===candidate.generationId,'query_binding');
     const getOffer=db.prepare('SELECT * FROM offers WHERE id=?'),getCard=query.prepare('SELECT * FROM cards WHERE id=?'),
       getPayload=query.prepare('SELECT * FROM card_payloads WHERE id=?'),getLabels=query.prepare('SELECT * FROM facet_labels WHERE id=?');
-    const expected=new Set();for(const saved of db.prepare('SELECT id,full_json,full_sha256 FROM offers').iterate()){
+    const expected=new Map();for(const saved of db.prepare('SELECT id,full_json,full_sha256 FROM offers').iterate()){
       need(hash(saved.full_json)===saved.full_sha256,'detail_checksum');const full=JSON.parse(saved.full_json);
       need(full.id===saved.id&&['autopapa_georgia_open','myauto_georgia_list'].includes(full.sourceId),'detail_identity');
-      if(full.sourceId===AUTO)expected.add(saved.id);
+      if(full.sourceId===AUTO)expected.set(saved.id,{sourceOfferId:full.sourceOfferId,sourceUrl:full.operational?.sourceUrl});
     }
+    const detailJournal=manifest.files.gallerySource
+      ?await readGeorgiaSavedDriveJournal(saved.paths['GALLERY_SOURCE.ndjson'],{expected})
+      :{rows:0,facts:new Map()};
+    need(detailJournal.rows<=expected.size&&[...detailJournal.facts].every(([id])=>expected.has(id)),'detail_journal_census');
     const counts={eligibleRows:expected.size,verifiedRows:0,changedRows:0,unchangedRows:0,
       parentPreviewFields:Object.fromEntries(FIELDS.map(field=>[field,{absent:0,explicitNull:0,nonNull:0}])),
       fields:Object.fromEntries(FIELDS.map(field=>[field,Object.fromEntries([...STATUSES,...OUTCOMES].map(key=>[key,0]))]))};
     const seen=new Set();let previousId='';
     for(const summary of evidence.records){
-      need(exact(summary,['record','decisions','hashes']),'record_summary');const record=summary.record;
+      need(exact(summary,['record','detailDrive','decisions','hashes']),'record_summary');const record=summary.record;
       need(exact(record,['version','kind','sourceId','sourceOfferId','id','sourceUrl','observedAt','provenance','fields'])
         &&record.version===1&&record.kind==='georgia-verified-saved-field-record-v1'&&record.sourceId===AUTO
         &&typeof record.sourceOfferId==='string'&&/^[1-9]\d{4,31}$/.test(record.sourceOfferId)
@@ -262,8 +271,12 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
         &&provenance.providerCollectionSha256===value.providerCollectionSha256&&positive(provenance.sequence)&&positive(provenance.sourcePageNumber)
         &&['receiptSha256','rawSha256','rawRowSha256','rawCardSha256'].every(key=>SHA.test(provenance[key]??'')),'record_provenance');
       need(exact(record.fields,FIELDS)&&exact(summary.decisions,FIELDS),'record_fields');
+      const detailDrive=detailJournal.facts.get(record.id)??null;
+      need(same(summary.detailDrive,detailDrive),'detail_drive_evidence');
+      if(detailDrive&&record.fields.drive.status==='exact')need(record.fields.drive.value===detailDrive.value,'detail_drive_conflict');
       for(const field of FIELDS){const fact=record.fields[field],decision=summary.decisions[field];checkedFact(fact,field);
-        checkedDecision(decision,fact,field,{full,projection,card,labels});counts.fields[field][fact.status]++;
+        const appliedFact=field==='drive'&&detailDrive&&fact.status==='missing'?{status:'exact',value:detailDrive.value}:fact;
+        checkedDecision(decision,appliedFact,field,{full,projection,card,labels});counts.fields[field][fact.status]++;
         if(OUTCOMES.includes(decision.outcome))counts.fields[field][decision.outcome]++;
         const parameters=full.savedCalculationPreview?.parameters;
         counts.parentPreviewFields[field][!object(parameters)||!Object.hasOwn(parameters,field)?'absent':parameters[field]===null?'explicitNull':'nonNull']++;

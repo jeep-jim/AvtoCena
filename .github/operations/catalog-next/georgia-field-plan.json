@@ -3,18 +3,18 @@
   "kind": "georgia-saved-field-plan-v1",
   "market": "georgia",
   "parent": {
-    "generationId": "gen_georgia_47739901226_1",
-    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
-    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
-    "pricingAsOf": "2026-12-06T11:22:14.100Z",
-    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
-    "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+    "generationId": "gen_georgia_50582648151_1",
+    "manifestSha256": "50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54",
+    "sourceObservedAt": "2026-12-19T16:41:11.210Z",
+    "pricingAsOf": "2026-12-20T09:31:34.673Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/",
+    "receiptSha256": "90cbc50d4245fc8db29fbdf513689e88c7336d2264288001773da8cf723acc72",
     "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
-    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "sourceReceiptSha256": "c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928",
     "owner": {
-      "runId": "47739901226",
+      "runId": "50582648151",
       "attempt": "1",
-      "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+      "revision": "1501f2d5398048967cd2f862631aab47a185a3f4"
     }
   }
 }
