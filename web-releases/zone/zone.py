@@ -43,7 +43,7 @@ def get(port,path,tls=False,rsc=False):
         import ssl
         conn.sock=ssl.create_default_context().wrap_socket(socket.create_connection(('127.0.0.1',443),timeout=12),server_hostname=HOST)
     with contextlib.closing(conn):
-        headers={'Host':HOST,'Connection':'close','Cache-Control':'no-cache'}
+        headers={'Host':HOST,'Connection':'keep-alive','Accept':'text/html' if path.startswith('/login') else '*/*','Cache-Control':'no-cache'}
         if rsc:headers['RSC']='1'
         conn.request('GET',path,headers=headers)
         r=conn.getresponse()
@@ -52,8 +52,15 @@ def health(port,expected,tls=False):
     status,_,raw=get(port,'/api/health',tls)
     record=json.loads(raw)
     require(status==200 and record['ok'] is True and record['releaseSha']==expected and record['calculationVersion']==CALC,'release_health')
+def probe_login(port,tls):
+    for attempt in range(3):
+        try:return get(port,'/login',tls)
+        except (OSError,http.client.HTTPException) as e:
+            print('transport',type(e).__name__,'attempt',attempt+1,'partial',len(getattr(e,'partial',b'')),flush=True)
+            if attempt==2:raise
+            time.sleep(attempt+1)
 def login(port,tls=False):
-    status,mime,raw=get(port,'/login',tls)
+    status,mime,raw=probe_login(port,tls)
     require(status==200 and 'text/html' in mime,'login_status')
     html=raw.decode()
     require(all(x in html for x in ('Автодилер','Пользователь')) and all(x not in html for x in ('Автоблогер','Автопоставщик')),'role_labels')
@@ -89,7 +96,7 @@ def deploy_zone(c):
     require(all(re.fullmatch('[A-Za-z_][A-Za-z_0-9]*',k) and '\n' not in v and '\r' not in v for k,v in env.items()),'environment_format')
     pinned=checked_image(inspect('accounts:review'))
     stream=''.join(k+'='+v+'\n' for k,v in env.items()).encode()
-    ident=docker('create','--name',ZONE,'--env-file','/dev/stdin','--publish','127.0.0.1:'+str(PORT)+':3000','--mount','type=bind,src='+mount['Source']+',dst='+PRIVATE+',readonly','--memory','1024m','--cpus','1','--pids-limit','256','--security-opt','no-new-privileges','--log-opt','max-size=10m','--log-opt','max-file=2',pinned,body=stream).decode().strip()
+    ident=docker('create','--name',ZONE,'--env-file','/dev/stdin','--publish','127.0.0.1:'+str(PORT)+':3000','--mount','type=bind,src='+mount['Source']+',dst='+PRIVATE+',readonly','--memory','1536m','--cpus','1','--pids-limit','256','--security-opt','no-new-privileges','--log-opt','max-size=10m','--log-opt','max-file=2',pinned,body=stream).decode().strip()
     require(re.fullmatch('[a-f0-9]{64}',ident),'created_identity')
     return ident
 def check_zone(ident):
@@ -120,6 +127,13 @@ def restore(original,proposed):
     if CONFIG.read_bytes()!=original:change(proposed,original)
     health(None,BASE,True)
     print('catalog_retained',flush=True)
+def diagnostics(ident):
+    try:
+        state=inspect(ident)['State']
+        log=subprocess.run(['/usr/bin/docker','logs','--tail','100',ident],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=6).stdout.lower()
+        labels=('out of memory','heap limit','cannot find module','eacces','no such file','enoent','invalid','error','failed','timeout','denied','econnreset','storage','chassis','critical','unhandled','s3','fetch failed','abort','stream','sqlite','not found','missing','undefined','unavailable','request failed')
+        print('diagnostic',state['Running'],state['OOMKilled'],state['ExitCode'],[x for x in labels if x.encode() in log],flush=True)
+    except Exception:print('diagnostic unavailable',flush=True)
 def rotate():
     original=CONFIG.read_bytes()
     proposed=routing(original)
@@ -136,7 +150,9 @@ def rotate():
             try:health(PORT,WEB);break
             except (OSError,http.client.HTTPException):time.sleep(1)
         check_zone(ident)
+        time.sleep(2)
         login(PORT)
+        check_zone(ident)
         print('private_checks_passed',flush=True)
         lease=lock()
         try:
@@ -177,6 +193,7 @@ def rotate():
         finally:os.close(lease)
     except BaseException:
         if ident and CONFIG.read_bytes()==original:
+            diagnostics(ident)
             row=inspect(ident)
             if row['Image'] in (IMAGE,MANIFEST) and row['Name']=='/'+ZONE:docker('rm','-f',ident)
         raise
@@ -230,7 +247,7 @@ def routing(raw):
 def load_archive():
     import shutil
     require(shutil.disk_usage('/var/lib/docker').free>20*1024**3,'disk_capacity')
-    require(int(re.search(r'MemAvailable:\s+(\d+)',P('/proc/meminfo').read_text()).group(1))>1500000,'memory_capacity')
+    require(int(re.search(r'MemAvailable:\s+(\d+)',P('/proc/meminfo').read_text()).group(1))>2300000,'memory_capacity')
     require(not docker('ps','-aq','--filter','name=^/'+ZONE+'$').strip(),'zone_exists')
     with tempfile.TemporaryFile() as f:
         h=hashlib.sha256()

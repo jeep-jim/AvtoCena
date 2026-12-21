@@ -18,6 +18,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(z.checked_image(dict(img,Id=ident,Descriptor={'digest':desc})),ident)
     for ident,desc in [(z.MANIFEST,None),(z.IMAGE,'unknown'),('unknown',z.MANIFEST)]:
         with self.assertRaises(z.Stop): z.checked_image(dict(img,Id=ident,Descriptor={'digest':desc}))
+ def test_disconnected_login(self):
+    import http.client
+    interrupted=http.client.IncompleteRead(b'html')
+    with patch.object(z.time,'sleep'),patch.object(z,'get',side_effect=[interrupted,(200,'text/html',b'complete')]):
+        self.assertEqual(z.probe_login(1,False)[2],b'complete')
+    with patch.object(z.time,'sleep'),patch.object(z,'get',side_effect=interrupted):
+        with self.assertRaises(http.client.IncompleteRead):z.probe_login(1,False)
  def test_routes(self):
     raw=z.render(app)
     self.assertEqual(z.backend(raw),3006)
