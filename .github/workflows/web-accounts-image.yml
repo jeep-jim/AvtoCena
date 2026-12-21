@@ -1,7 +1,7 @@
 name: Isolated accounts web image
 on:
   push:
-    branches: [independent-web-accounts-20261221, main]
+    branches: [accounts-zone-build-20261221, main]
     paths: ['web-releases/accounts/**', '.github/workflows/web-accounts-image.yml']
   workflow_dispatch:
 permissions:
@@ -43,15 +43,33 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/web"
           git -C runtime archive HEAD | tar -x -C "$RUNNER_TEMP/web"
-          docker build --iidfile image.id -t accounts:review "$RUNNER_TEMP/web"
+          python3 - "$RUNNER_TEMP/web/apps/web/next.config.js" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          assert s.count('output: "standalone",')==1 and 'assetPrefix:' not in s
+          p.write_text(s.replace('output: "standalone",','output: "standalone", assetPrefix: "/_account-ui",'))
+          PY
+          docker build --label org.opencontainers.image.revision=${{ steps.source.outputs.sha }} --label avtocena.zone=accounts --iidfile image.id -t accounts:review "$RUNNER_TEMP/web"
           docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 accounts:review
           trap 'docker logs --tail 35 web; docker rm -f web' EXIT
           curl --max-time 15 --retry 10 --retry-delay 2 --retry-max-time 45 --retry-all-errors -fsS http://127.0.0.1:3311/login -o login.html
           grep -q 'Пользователь' login.html
           grep -q 'Автодилер' login.html
           if grep -Ei 'Автоблогер|Автопоставщик' login.html; then exit 1; fi
+          python3 - <<'PY'
+          import re,urllib.request
+          assets=set(re.findall('(?:src|href)="(/_account-ui/_next/static/[^"]+)"',open('login.html').read()))
+          assert any('.js' in a for a in assets) and any('.css' in a for a in assets)
+          for path in assets:
+              with urllib.request.urlopen('http://127.0.0.1:3311'+path.removeprefix('/_account-ui'),timeout=10) as r:
+                  assert r.status==200 and r.read(1)
+          print('Checked account resources',len(assets))
+          PY
+          cat image.id
           docker save accounts:review | gzip -1 > accounts.tar.gz
-          sha256sum accounts.tar.gz > accounts.sha256
+          sha256sum accounts.tar.gz | tee accounts.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: accounts-${{ steps.source.outputs.sha }}
