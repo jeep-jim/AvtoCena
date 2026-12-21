@@ -1,0 +1,9 @@
+{
+  "domain": "dealers",
+  "base": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
+  "revision": "7efd1d57cc470f99b3b751ec1e1fd20564b5039f",
+  "files": [
+    "apps/web/lib/dealers/program-store.ts",
+    "tests/dealer-platform-membership-read.test.ts"
+  ]
+}
