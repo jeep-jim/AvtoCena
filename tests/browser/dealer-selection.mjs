@@ -52,6 +52,17 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=`http://127.0.0.1:${server.address().port}`;
 async function openFilters(page,width){if(width===390)await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avtocena:dealer-selection-filters',{detail:{dealerId:'external'}})));}
+async function settleFixtureScroll(page,top,method=null){
+ return page.evaluate(async({top,method})=>{
+  const trace=window.dealerScrollTrace;
+  if(method==='button')trace?.start();trace?.mark('close-case:setup',{method});
+  const root=document.documentElement,saved=root.style.scrollBehavior;
+  root.style.scrollBehavior='auto';window.scrollTo({top,behavior:'instant'});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const y=window.scrollY;trace?.mark('close-case:position',{method,requested:top,actual:y});
+  root.style.scrollBehavior=saved;return y;
+ },{top,method});
+}
 // Temporary, bounded observation of the existing close assertion. No scroll,
 // history, focus or timing decision is changed by this diagnostic.
 function installDealerScrollTrace(){
@@ -159,7 +170,7 @@ try{for(const width of [390,1440]){
  const target=new URL(shares.at(-1).path,origin);assert.equal(target.hash,'#catalog');assert.equal(target.searchParams.get('city'),'Новокузнецк');assert.equal(target.searchParams.get('budget'),'2500000');
  for(const [key,value] of Object.entries({savedJapanChassis:'ZVW30',savedJapanFrameNumber:'ZVW30-1234567',savedJapanLotNumber:'12345',savedJapanAuctionGrade:'4.5',savedJapanSalePeriod:'month'}))assert.equal(target.searchParams.get(key),value,`shared selection retains ${key} after filters and reload`);
  if(width===390){for(const method of ['button','back']){
-  const beforeClose=await page.evaluate(method=>{if(method==='button')window.dealerScrollTrace?.start();window.dealerScrollTrace?.mark('close-case:setup',{method});window.scrollTo({top:900,behavior:'instant'});window.dealerScrollTrace?.mark('close-case:position',{method});return window.scrollY;},method);assert.ok(beforeClose>500);await openFilters(page,width);await page.getByRole('dialog',{name:'Фильтры каталога'}).waitFor();
+  const beforeClose=await settleFixtureScroll(page,900,method);assert.ok(beforeClose>500);await openFilters(page,width);await page.getByRole('dialog',{name:'Фильтры каталога'}).waitFor();
   await page.waitForFunction(()=>Boolean(history.state?.acOverlayStep));
   if(method==='button')await page.locator('button[data-ac-mobile-close="1"]').click();else await page.goBack();
   await page.getByRole('dialog',{name:'Фильтры каталога'}).waitFor({state:'hidden'});await page.waitForFunction(y=>Math.abs(scrollY-y)<3,beforeClose);console.log(`close ${method}: restored ${beforeClose}px`);
