@@ -1,4 +1,5 @@
 import * as recoveryNational from './catalog-recovery-scope.mjs';
+import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
@@ -68,9 +69,12 @@ const national = nationalEntry(currentNational,initial);
 const successor = nationalEntry(successorNational,national);
 const lifecycle = nationalEntry(lifecycleNational,successor);
 const first = nationalEntry(firstResults,lifecycle);
-const restored = nationalEntry(recoveryNational,first);
-const profile = sha => [restored,first,lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
-const retainedProducer = entry => entry === restored || entry === first || entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
+const acceptedRestored = nationalEntry(acceptedRecoveryNational,first);
+const restored = nationalEntry(recoveryNational,acceptedRestored);
+const profile = sha => [restored,acceptedRestored,first,lifecycle,successor,national,initial,identity,knowledge]
+  .find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === restored || entry === acceptedRestored || entry === first || entry === lifecycle
+  || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
