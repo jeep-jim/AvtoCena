@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verify} from '../scripts/verify-domain-release.mjs';
+import {verify,verifyDomainGraph} from '../scripts/verify-domain-release.mjs';
 const base='a'.repeat(40),revision='b'.repeat(40),history=revision+' '+base;
 for(const [domain,path] of Object.entries({interface:'components/home/Title.tsx',dealers:'components/dealers/Account.tsx',crm:'app/(crm)/crm/site/page.tsx',catalog:'app/(public)/cars/page.tsx',pricing:'lib/catalog/customs-pricing.ts',encyclopedia:'lib/encyclopedia/calculation-index.ts'}))
  test(domain+' binds exact parent and rejects unrelated publishers',()=>{
@@ -11,3 +11,9 @@ for(const [domain,path] of Object.entries({interface:'components/home/Title.tsx'
      const mix=[...files,other];assert.throws(()=>verify({...m,files:mix},domain,history,mix));
    }
  });
+test('current domains cannot inherit another domain revision',()=>{
+ const encyclopedia={domain:'encyclopedia',base,revision,files:['apps/web/lib/encyclopedia/calculation-index.ts']};
+ const dealers={domain:'dealers',base:'c'.repeat(40),revision:base,files:['apps/web/lib/dealers/Account.tsx']};
+ assert.throws(()=>verifyDomainGraph({encyclopedia,dealers}));
+ assert.ok(verifyDomainGraph({encyclopedia:{...encyclopedia,base:'d'.repeat(40)},dealers}));
+});
