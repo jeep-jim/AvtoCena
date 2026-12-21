@@ -102,7 +102,7 @@ test('the reviewed J1 successor arms the same strict field plan without broadeni
 
 test('the exact current catalog recovery runtime can serve the derivative without changing its data producer',()=>{
   assert.equal(catalogRecoveryReleaseBindingReady(),true);
-  assert.equal(CATALOG_RECOVERY_RUNTIME,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
+  assert.equal(CATALOG_RECOVERY_RUNTIME,'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296');
   const input=reviewedPlan(CATALOG_RECOVERY_RUNTIME),value=validateGeorgiaFieldInstallPlan(input,{plan,preparationPlan});
   assert.deepEqual(value,input);assert.equal(value.previous.runtimeSha,GEORGIA_FIELD_INSTALL_PREVIOUS.runtimeSha);
   assert.equal(value.candidate.runtimeSha,GEORGIA_FIELD_INSTALL_PREVIOUS.runtimeSha);
