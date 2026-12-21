@@ -35,8 +35,9 @@ jobs:
         run: |
           npm ci
           node --import tsx --test tests/account-appearance.test.ts tests/dealer-only-applications.test.mjs tests/dealer-program.test.ts tests/dealer-access.test.ts
-          npm run typecheck
-          git diff --exit-code
+          npm --workspace=@avtocena/web exec tsc -- --noEmit --incremental false
+          npm --workspace=@avtocena/engine exec tsc -- --noEmit --incremental false
+          git diff --exit-code --stat
       - name: Build exact tracked source and check login without production access
         run: |
           set -euo pipefail
