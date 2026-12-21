@@ -329,6 +329,8 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
   if(field==='drive'){
    // AJ has already checked private source fields and negative assertions.
    if(isAjesDrive(offer))continue;
+   // A source drivetrain can veto a donor but must not become inferred evidence.
+   if(['awd','fwd','rwd'].includes(normalized('drive',offer.drive)))continue;
    if(!exists(offer.drive)){
     if(offer.editorialSpecifications?.drive||sharedDriveBlocked(offer))continue;
     const chassis=sharedOfferChassis(offer);
