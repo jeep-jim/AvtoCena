@@ -13,3 +13,13 @@ test('recovery requires successful validation for the same version',async()=>{
  await retryHealthRead(async sha=>{assert.equal(sha,'expected');if(++n===1)throw Error('china_daily_release_health_timeout')},'expected',async()=>{});
  assert.equal(n,2);
 });
+
+test('a transport interruption followed by a revision mismatch never retries the mismatch',async()=>{
+ const seen=[],waits=[];
+ await assert.rejects(retryHealthRead(async sha=>{
+   seen.push(sha);
+   throw Error('china_daily_release_health_'+(seen.length===1?'transport':'identity'));
+ },'retained',async ms=>waits.push(ms)),/health_identity/);
+ assert.deepEqual(seen,['retained','retained']);
+ assert.deepEqual(waits,[1000]);
+});
