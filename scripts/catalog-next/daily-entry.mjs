@@ -1,3 +1,4 @@
+import {retryHealthRead} from './retry-health-read.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
 import {selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
 import fs from 'node:fs/promises';
@@ -134,7 +135,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     const acceptedServingPlan = selectChinaDailyServingPlan(planSet,reference.runtimeSha);
     need(chinaAcceptedPreparationReference(reference,pricingPlan),'accepted_runtime');
     const preparationPlan = selectManagementPreparationPlan(pricingPlan,acceptedServingPlan,reference.runtimeSha);
-    if (preparationPlan !== pricingPlan) await use.verifyServingHealth(preparationPlan.runtimeSha);
+    if (preparationPlan !== pricingPlan) await retryHealthRead(use.verifyServingHealth, preparationPlan.runtimeSha);
     const pricingRoot = await fs.realpath(path.join(runnerTemp,preparationPlan === pricingPlan
       ? 'china-pricing-runtime' : 'china-runtime-' + preparationPlan.runtimeSha));
     const pricingGit = use.runtimeGit(pricingRoot);
