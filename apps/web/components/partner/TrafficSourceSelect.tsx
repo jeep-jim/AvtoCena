@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 const trafficSourceOptions = [
   { value: "webmaster", label: "Вебмастер / арбитражник" },
-  { value: "blogger", label: "Блогер / владелец сообщества" },
   { value: "business", label: "Автобизнес / представитель" },
   { value: "cpa-network", label: "CPA-сеть" },
   { value: "other", label: "Другое" },

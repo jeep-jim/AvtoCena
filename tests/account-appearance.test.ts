@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import {normalizeAccountAppearance} from '../apps/web/lib/account-appearance';
 const require = createRequire(import.meta.url);
 
-test('account artwork accepts only uploaded media and keeps four independent roles', () => {
+test('account artwork accepts only uploaded media and keeps two independent roles', () => {
   const banner = '/api/site-media/' + 'a'.repeat(64), icon = '/api/site-media/' + 'b'.repeat(64);
-  const raw = {customer: {banner, icon}, dealer: {banner: icon, icon: banner}, blogger: {banner: '', icon: ''}, supplier: {banner, icon: ''}};
-  assert.deepEqual(normalizeAccountAppearance(raw), raw);
+  const raw = {customer: {banner, icon}, dealer: {banner: icon, icon: banner}};
+  assert.deepEqual(normalizeAccountAppearance({...raw, retired: {banner, icon}}), raw);
   for (const url of ['javascript:alert(1)', 'https://example.com/picture.png', '/api/site-media/../../secret', 'data:image/svg+xml,test']) {
     assert.throws(() => normalizeAccountAppearance({customer: {banner: url}}));
   }

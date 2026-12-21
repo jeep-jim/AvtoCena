@@ -1,8 +1,6 @@
 export const ACCOUNT_ROLES = [
   {id: 'customer', label: 'Пользователь'},
   {id: 'dealer', label: 'Автодилер'},
-  {id: 'blogger', label: 'Автоблогер'},
-  {id: 'supplier', label: 'Автопоставщик'},
 ] as const;
 export type AccountRole = typeof ACCOUNT_ROLES[number]['id'];
 export type AccountMedia = {url:string; type:'image'|'video'; caption:string};
