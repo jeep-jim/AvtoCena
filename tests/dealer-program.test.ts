@@ -64,11 +64,12 @@ test('program endpoints enforce owner, paid access, trial idempotency and hidden
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp,'data/dealers/sales.json'),'utf8'))[0].commissionRub,10000);
   assert.equal((await modules.program.POST(req({action:'settle',dealerId:'external',saleId:sales[0].id}))).status,200);
   assert.equal(JSON.parse(fs.readFileSync(path.join(tmp,'data/dealers/sales.json'),'utf8'))[0].status,'paid');
-  const form=()=>{const f=new FormData();for(const [k,v] of Object.entries({companyName:'Supplier',country:'China',city:'Shanghai',contactName:'Contact',contact:'test@example.com',consent:'yes',consentVersion:PARTNER_CONSENT_VERSION,partnerType:'supplier',lang:'zh'}))f.set(k,v);return f;};
+  const form=()=>{const f=new FormData();for(const [k,v] of Object.entries({companyName:'Dealer',country:'China',city:'Shanghai',contactName:'Contact',contact:'test@example.com',consent:'yes',consentVersion:PARTNER_CONSENT_VERSION,partnerType:'dealer',lang:'zh'}))f.set(k,v);return f;};
   const apply=(f:FormData)=>modules.apply.POST(new Request('https://avtocena.com/api/dealers/apply',{method:'POST',headers:{origin:'https://avtocena.com',accept:'application/json'},body:f}));
   (globalThis as any).__programActor=null;assert.equal((await apply(form())).status,404);
   (globalThis as any).__programActor=owner;const preview=form();preview.set('preview','1');assert.equal((await apply(preview)).status,200);assert.equal(fs.existsSync(path.join(tmp,'data/dealers/applications.json')),false);
   assert.equal((await modules.features.PUT(req({version:0,affiliatesEnabled:true,partnersEnabled:true,knowledgeEnabled:false}))).status,200);
+  const retired=form();retired.set('partnerType','supplier');assert.equal((await apply(retired)).status,400);
   (globalThis as any).__programActor=null;assert.equal((await apply(form())).status,200);
   (globalThis as any).__programActor=owner;assert.equal((await modules.features.PUT(req({version:1,affiliatesEnabled:true,partnersEnabled:false,knowledgeEnabled:false}))).status,200);
   (globalThis as any).__programActor=null;assert.equal((await apply(form())).status,404);
@@ -78,6 +79,7 @@ test('program endpoints enforce owner, paid access, trial idempotency and hidden
   assert.equal((await apply(directory)).status,200);
   const applicationIndex=JSON.parse(fs.readFileSync(path.join(tmp,'data/dealers/applications-index.json'),'utf8'));
   const applications=applicationIndex.chunks.flatMap((c:any)=>JSON.parse(fs.readFileSync(path.join(tmp,'data/dealers',c.file),'utf8')));
-  const submitted=applications.find((a:any)=>a.source==='dealer_directory');assert.ok(submitted);assert.equal(submitted.status,'new');assert.equal(submitted.companyName,'Supplier');assert.equal(submitted.email,'test@example.com');assert.ok(submitted.consentAt);
+  assert.ok(applications.every((a:any)=>a.partnerType==='dealer'));
+  const submitted=applications.find((a:any)=>a.source==='dealer_directory');assert.ok(submitted);assert.equal(submitted.status,'new');assert.equal(submitted.companyName,'Dealer');assert.equal(submitted.email,'test@example.com');assert.ok(submitted.consentAt);
  }finally{delete(globalThis as any).__programActor;process.chdir(cwd);if(driver===undefined)delete process.env.JSON_STORAGE_DRIVER;else process.env.JSON_STORAGE_DRIVER=driver;fs.rmSync(tmp,{recursive:true,force:true});}
 });
