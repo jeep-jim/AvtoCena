@@ -104,7 +104,9 @@ function preparationInput(source,items){
       if(priced)prices.patches[city]={totalRub:rub,deliveryQuote:quote,
         breakdownPatch:{replace:[{id:'rf-delivery',amountRub:quote.amountRub,amountType:'fixed'}],order:['car','rf-delivery']}};
     }
-    offers.push(offerWithSavedPreview(row));cityPrices[row.id]=prices;dispositions.push({id:row.id,sourceOfferId:row.sourceOfferId,admitted:row.year>=2015,
+    const preparedOffer=offerWithSavedPreview(row);
+    offers.push(row.sourceOfferId==='970004'?{...preparedOffer,powerHp:180,utilizationPowerKw:100}:preparedOffer);
+    cityPrices[row.id]=prices;dispositions.push({id:row.id,sourceOfferId:row.sourceOfferId,admitted:row.year>=2015,
       state:priced?'priced':'seller_only',reason:row.year<2015?'before_2015':priced?'saved_scenario':'needs_data',missing:[]});
   }
   return {source,normalizedSnapshot:snapshot,semanticModels,context,preparedBatch:{version:1,kind:'georgia-pricing-batch-v1',
