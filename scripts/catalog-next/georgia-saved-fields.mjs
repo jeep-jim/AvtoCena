@@ -12,7 +12,7 @@ const need=(value,code)=>{if(!value)throw Error('georgia_saved_fields_'+code);};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const freeze=value=>{if(value&&typeof value==='object'){Object.freeze(value);for(const v of Object.values(value))freeze(v);}return value;};
-const FIELDS=['mileageKm','bodyType','transmission','drive'],STATUSES=['exact','missing','ambiguous','conflict'];
+const FIELDS=['mileageKm','bodyType','transmission','drive','powerHp'],STATUSES=['exact','missing','ambiguous','conflict'];
 const capabilities=new WeakMap();
 
 /** A JSON clone, forged record or abandoned replay has no field authority. */

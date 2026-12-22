@@ -27,7 +27,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=
 const AUTO='autopapa_georgia_open',MY='myauto_georgia_list',at='2026-12-06T11:22:14.100Z',later='2026-12-07T09:00:00.000Z';
 const runtimeSha='1d5bb7455c162a65bf06e1b20f392122badfad66',cities=['Новокузнецк','Красноярск'];
 const execute=promisify(execFile),repoRoot=path.resolve(new URL('..',import.meta.url).pathname);
-const fields=['mileageKm','bodyType','transmission','drive'],id=n=>hash(AUTO+':'+n).slice(0,24);
+const fields=['mileageKm','bodyType','transmission','drive','powerHp'],id=n=>hash(AUTO+':'+n).slice(0,24);
 const readonly=storage=>({root:storage.root,read:storage.read,assertPrivateBucket:storage.assertPrivateBucket});
 const strip=row=>{const result=structuredClone(row);for(const field of fields)delete result[field];return result;};
 const open=filename=>new DatabaseSync(filename,{readOnly:true,allowExtension:false});
@@ -165,7 +165,7 @@ async function setup(t,{presentation=false}={}){
   return {root,saved,input,base,parent,args};
 }
 
-test('verified canonical saved fields fill list, count, facets and detail together without altering zero or power semantics',async t=>{
+test('verified canonical saved fields fill list, count, facets, source power and detail while preserving zero semantics',async t=>{
   const f=await setup(t),before=await filePins(f.args.parentDirectory),result=await buildGeorgiaFieldGeneration(f.args);
   assert.deepEqual(await filePins(f.args.parentDirectory),before);assert.equal(f.saved.requests(),2);
   assert.equal(result.manifest.rows,7);assert.equal(result.manifest.sourceRows,8);
@@ -185,8 +185,9 @@ test('verified canonical saved fields fill list, count, facets and detail togeth
   assert.equal(query.query({...semantics.compileRequest({bodyType:'hatchback'}),countOnly:true}).total,1);
   assert.deepEqual(query.facets(semantics.compileRequest({bodyType:'hatchback'})).bodyTypes,['hatchback']);
   assert.ok(query.facets().bodyTypes.includes('sedan'));assert.ok(query.facets().transmissions.includes('automatic'));
-  for(const request of [{powerTo:160},{powerFrom:160},{engineTo:2600},{hasPrice:'yes'},{hasPrice:'no'}])
+  for(const request of [{engineTo:2600},{hasPrice:'yes'},{hasPrice:'no'}])
     assert.deepEqual(search(request).items.map(row=>row.id),prior.query(semantics.compileRequest(request)).items.map(row=>row.id),JSON.stringify(request));
+  assert.equal(search({powerTo:160}).total,0);assert.equal(search({powerFrom:160}).total,7);
   const card=query.get(id('970002')),detail=details.prepare('SELECT * FROM offers WHERE id=?').get(card.id),full=JSON.parse(detail.full_json);
   assert.equal(full.mileageKm,32000);assert.equal(card.projection.mileageKm,32000);assert.equal(full.bodyType,'hatchback');
   assert.equal(card.detailLocator.sha256,hash(detail.full_json));assert.equal(card.projection.transmission,full.transmission);
@@ -194,9 +195,10 @@ test('verified canonical saved fields fill list, count, facets and detail togeth
   const witness=result.fieldEvidence.records.find(row=>row.record.id===id('970002')).record;
   assert.equal(witness.provenance.sequence,2);assert.equal(witness.provenance.sourcePageNumber,2);
   assert.equal(witness.observedAt,f.saved.items.find(row=>row.id===witness.id).operational.savedSourceObservedAt);
-  assert.equal(result.fieldEvidence.coverage.changedRows,6);assert.equal(result.fieldEvidence.coverage.unchangedRows,1);
+  assert.equal(result.fieldEvidence.coverage.changedRows,7);assert.equal(result.fieldEvidence.coverage.unchangedRows,0);
   assert.equal(result.fieldEvidence.coverage.fields.mileageKm.filled,4);assert.equal(result.fieldEvidence.coverage.fields.bodyType.filled,3);
   assert.equal(result.fieldEvidence.coverage.fields.transmission.filled,6);assert.equal(result.fieldEvidence.coverage.fields.drive.missing,7);
+  assert.equal(result.fieldEvidence.coverage.fields.powerHp.filled,1);assert.equal(result.fieldEvidence.coverage.fields.powerHp.already_equal,6);
   assert.equal(query.get(id('970006')),null,'historical pre-2015 exclusion remains');
   assert.equal(georgiaFieldGenerationProof(result).manifestSha256,result.manifestSha256);
   assert.throws(()=>georgiaFieldGenerationProof(structuredClone(result)),/result_authority/);

@@ -27,7 +27,7 @@ const PARENT='6e493dd3c8ddf86dc44904391ca69cd9454d39c5';
 const READER_SHA='77a05b416ac0e07ce21a93f47d31bd5acb192e47c80b13a7b29b08fbaf2c43f1';
 const SERVING=['GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json',
   'FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson','SOURCE.json'];
-const FIELDS=['mileageKm','bodyType','transmission','drive'];
+const FIELDS=['mileageKm','bodyType','transmission','drive','powerHp'];
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const clone=value=>JSON.parse(JSON.stringify(value));
 const ids=rows=>rows.map(row=>row.id).sort();
@@ -162,6 +162,7 @@ try{
   assert.equal(witness.mileageKm.witness.kind,'autopapa_saved_card_primary_km_v1');
   assert.equal(witness.bodyType.witness.kind,'autopapa_saved_card_body_badge_v1');
   assert.equal(witness.transmission.witness.kind,'autopapa_saved_card_transmission_v1');
+  assert.equal(witness.powerHp.status,'exact');assert.equal(witness.powerHp.value,180);
   report.checks.currentObservedDomWitnesses=true;
   const owner={runId:'73',attempt:'1',revision:'f'.repeat(40)};
   const child=await saveAndRestore(result,owner,storage,path.join(f.root,'restored-child'));
@@ -231,6 +232,7 @@ try{
   assert.equal(full[id('970004')].mileageKm,45000);assert.equal(full[id('970004')].bodyType,'suv');
   assert.equal(full[id('970004')].drive,'fwd');assert.equal(full[id('970005')].bodyType??null,null);
   assert.equal(full[id('970007')].mileageKm??null,null);assert.equal(full[id('970007')].bodyType,'offroad');
+  assert.equal(full[id('970003')].powerHp,180,'source-confirmed power fills the only missing public power value');
   assert.equal((await api.readLocalGeorgiaOffer(id('970006'),city,cut)).offer,null);
   const bodyParams={market:'georgia',city,preparedCut:cut,bodyType:'hatchback'};
   const bodyPage=await api.searchLocalGeorgia(bodyParams,{includeFacets:true});assert.deepEqual(ids(bodyPage.items),[id('970002')]);
@@ -256,6 +258,9 @@ try{
   const power={market:'georgia',city,powerTo:160,pageSize:48};
   assert.deepEqual(ids((await api.searchLocalGeorgia({...power,preparedCut:cut})).items),
     ids((await api.searchLocalGeorgia({...power,preparedCut:f.parent.manifest.generationId})).items));
+  const newPower=await api.searchLocalGeorgia({market:'georgia',city,powerFrom:160,pageSize:48,preparedCut:cut}),
+    oldPower=await api.searchLocalGeorgia({market:'georgia',city,powerFrom:160,pageSize:48,preparedCut:f.parent.manifest.generationId});
+  assert.equal(newPower.total,oldPower.total+1);assert.ok(newPower.items.some(row=>row.id===id('970003')));
   const retained=await api.searchLocalGeorgia({market:'georgia',city,pageSize:48,preparedCut:f.parent.manifest.generationId});
   assert.deepEqual(clone(retained.items),before[city].page.items,'retained cut stays readable with its original metadata');
   await assert.rejects(api.searchLocalGeorgia({preparedCut:'gen_georgia_999_1'}),/georgia_local_cut_changed/);
@@ -264,7 +269,8 @@ try{
   report.checks={...report.checks,servingSubsetOnly:true,actualC7Reader:true,sourceRows:result.manifest.sourceRows,publicRows:result.manifest.rows,
     duplicateLatestObservation:true,bodyPageCountFacets:true,mileagePageDetailPublicDto:true,trueZeroAndUnknownDistinct:true,
     zeroRangeContractUnchanged:true,previewAndExistingConflictsRetained:true,budgetAliasPageCountFacets:true,
-    cityMoneyAndFullLedgersUnchanged:true,gallery18Unchanged:true,sourceDatesIdsOrderAndPowerUnchanged:true,
+    cityMoneyAndFullLedgersUnchanged:true,gallery18Unchanged:true,sourceDatesIdsOrderAndExistingPowerPreserved:true,
+    sourceConfirmedPowerIndexed:true,
     retainedCutUnchanged:true,unknownCutRejected:true,externalReadsBlocked:true};
   assert.deepEqual(await exactRuntime(runtime),report.source);report.passed=true;
 }catch(error){

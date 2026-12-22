@@ -28,17 +28,20 @@ const need=(value,code)=>{if(!value)throw Error('georgia_field_native_'+code);};
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
 const same=(a,b)=>model.digest(a)===model.digest(b),object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
-const fieldNames=['mileageKm','bodyType','transmission','drive'];
+const SHA=/^[a-f0-9]{64}$/;
+const fieldNames=['mileageKm','bodyType','transmission','drive','powerHp'];
 const fieldStatuses=['exact','missing','ambiguous','conflict'];
 const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...names].sort());
 const safe=error=>/^(?:georgia_|parser_|readonly_invocation_)[a-z0-9_:-]{1,150}$/.test(error?.message??'')?error.message:'georgia_field_native_failed';
 const model=parserMarketStateModel('georgia');
 const freeze=value=>{if(object(value)||Array.isArray(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
-export const GEORGIA_FIELD_SOURCE_ROWS=14558;
-export const GEORGIA_FIELD_ROWS=14526;
+export const GEORGIA_FIELD_SOURCE_ROWS=14183;
+export const GEORGIA_FIELD_ROWS=14147;
 export const GEORGIA_FIELD_REQUIRED_DRIVE=freeze({sourceId:'autopapa_georgia_open',sourceOfferId:'900410',
  offerId:hash('autopapa_georgia_open:900410').slice(0,24),value:'awd'});
-export const GEORGIA_FIELD_PARENT=freeze({"generationId":"gen_georgia_50582648151_1","manifestSha256":"50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54","sourceObservedAt":"2026-12-19T16:41:11.210Z","pricingAsOf":"2026-12-20T09:31:34.673Z","sourceRoot":"catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/","receiptSha256":"90cbc50d4245fc8db29fbdf513689e88c7336d2264288001773da8cf723acc72","runtimeSha":"1d5bb7455c162a65bf06e1b20f392122badfad66","sourceReceiptSha256":"c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928","owner":{"runId":"50582648151","attempt":"1","revision":"1501f2d5398048967cd2f862631aab47a185a3f4"}});
+export const GEORGIA_FIELD_REQUIRED_MAZDA=freeze({sourceId:'autopapa_georgia_open',sourceOfferId:'951653',
+ offerId:hash('autopapa_georgia_open:951653').slice(0,24),drive:'awd',powerHp:156});
+export const GEORGIA_FIELD_PARENT=freeze({"generationId":"gen_georgia_50884504705_1","manifestSha256":"0b951cc815040151cbde0e553f77cccfa410cde3f7f1b00cde55abac314b72d1","sourceObservedAt":"2026-12-21T23:53:11.760Z","pricingAsOf":"2026-12-22T00:17:32.368Z","sourceRoot":"catalog/market-rebuild/v1/georgia/runs/50884504705/1/source/","receiptSha256":"08298d5d70db568f7cb34e9ace03e805298267acafc3e25c7f3f3144e12f696b","runtimeSha":"1d5bb7455c162a65bf06e1b20f392122badfad66","sourceReceiptSha256":"1d0edd50a5c66e6b3fddb8fde333ffb6ceb5b4a96384a39f07adf54e41070adc","owner":{"runId":"50884504705","attempt":"1","revision":"b97159c7eb674bf7c04f5e0dc3da0251cf8dcb26"}});
 
 export function checkedGeorgiaFieldRequiredDrive(evidence){
  const records=evidence?.records;need(Array.isArray(records),'required_drive_records');
@@ -54,6 +57,25 @@ export function checkedGeorgiaFieldRequiredDrive(evidence){
   &&decision.fullChanged===true&&decision.projectionChanged===true,'required_drive_evidence');
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome:decision.outcome,
   savedBodySha256:detail.body.sha256,journalLineSha256:detail.journalLineSha256});
+}
+export function checkedGeorgiaFieldRequiredMazda(evidence){
+ const records=evidence?.records;need(Array.isArray(records),'required_mazda_records');
+ const matches=records.filter(row=>row?.record?.sourceId===GEORGIA_FIELD_REQUIRED_MAZDA.sourceId
+  &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_MAZDA.offerId);
+ need(matches.length===1,'required_mazda_census');const row=matches[0],drive=row.detailDrive,power=row.detailPowerHp;
+ const driveFact=row.record.fields?.drive,powerFact=row.record.fields?.powerHp,driveDecision=row.decisions?.drive,powerDecision=row.decisions?.powerHp;
+ need(['missing','exact'].includes(driveFact?.status)&&(driveFact.status==='missing'?driveFact.value===null:driveFact.value===GEORGIA_FIELD_REQUIRED_MAZDA.drive)
+  &&['missing','exact'].includes(powerFact?.status)&&(powerFact.status==='missing'?powerFact.value===null:powerFact.value===GEORGIA_FIELD_REQUIRED_MAZDA.powerHp)
+  &&drive?.kind==='georgia-autopapa-saved-drive-v1'&&drive.value===GEORGIA_FIELD_REQUIRED_MAZDA.drive
+  &&power?.kind==='georgia-autopapa-saved-power-hp-v1'&&power.value===GEORGIA_FIELD_REQUIRED_MAZDA.powerHp
+  &&drive.source==='autopapa_detail_spec_v1'&&power.source==='autopapa_detail_spec_v1'
+  &&[drive,power].every(value=>SHA.test(value.journalLineSha256??'')&&SHA.test(value.body?.sha256??'')&&natural(value.body?.bytes)&&value.body.bytes>0)
+  &&driveDecision?.outcome==='filled'&&powerDecision?.outcome==='filled'
+  &&driveDecision.fullChanged===true&&driveDecision.projectionChanged===true
+  &&powerDecision.fullChanged===true&&powerDecision.projectionChanged===true,'required_mazda_evidence');
+ return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,drive:drive.value,powerHp:power.value,
+  driveOutcome:driveDecision.outcome,powerOutcome:powerDecision.outcome,savedBodySha256:power.body.sha256,
+  journalLineSha256:power.journalLineSha256});
 }
 
 export function validateGeorgiaFieldPlan(value){

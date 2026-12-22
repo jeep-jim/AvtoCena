@@ -11,7 +11,7 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from './georgia-saved-field-values.mjs';
-import {readGeorgiaSavedDriveJournal} from './georgia-field-generation.mjs';
+import {readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
 import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
   japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from './catalog-recovery-scope.mjs';
 
@@ -38,20 +38,20 @@ const reviewedServingRuntime=runtime=>georgiaFilterBindingReady()&&(runtime===GE
   ||catalogRecoveryReleaseBindingReady()&&runtime===CATALOG_RECOVERY_RUNTIME;
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt','sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
-const FIELDS=['mileageKm','bodyType','transmission','drive'],STATUSES=['exact','missing','ambiguous','conflict'];
+const FIELDS=['mileageKm','bodyType','transmission','drive','powerHp'],STATUSES=['exact','missing','ambiguous','conflict'];
 const OUTCOMES=['filled','already_equal','retained_existing_conflict','retained_index_conflict','retained_preview_conflict'];
-const KEYS={bodyType:'body_key',transmission:'transmission_key',drive:'drive_key'};
+const KEYS={bodyType:'body_key',transmission:'transmission_key',drive:'drive_key',powerHp:'filter_power_hp'};
 const VALUES={bodyType:['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'],
   transmission:['automatic','manual','cvt','dct'],drive:['fwd','rwd','awd']};
 const invariantFlags=['sourceFilesPreserved','pricingInputsPreserved','cityLedgersPreserved','calculationsPreserved','monetaryFieldsPreserved',
-  'galleriesPreserved','powerFieldsPreserved','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'];
+  'galleriesPreserved','existingPowerFieldsPreserved','sourceConfirmedPowerOnly','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'];
 const enrichmentFlags=['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved'];
-export const GEORGIA_FIELD_INSTALL_PREVIOUS=freeze({generationId:'gen_georgia_50582648151_1',
-  manifestSha256:'50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54',sourceObservedAt:'2026-12-19T16:41:11.210Z',
-  pricingAsOf:'2026-12-20T09:31:34.673Z',sourceRoot:'catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/',
-  receiptSha256:'90cbc50d4245fc8db29fbdf513689e88c7336d2264288001773da8cf723acc72',runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',
-  sourceReceiptSha256:'c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928',
-  owner:{runId:'50582648151',attempt:'1',revision:'1501f2d5398048967cd2f862631aab47a185a3f4'}});
+export const GEORGIA_FIELD_INSTALL_PREVIOUS=freeze({generationId:'gen_georgia_50884504705_1',
+  manifestSha256:'0b951cc815040151cbde0e553f77cccfa410cde3f7f1b00cde55abac314b72d1',sourceObservedAt:'2026-12-21T23:53:11.760Z',
+  pricingAsOf:'2026-12-22T00:17:32.368Z',sourceRoot:'catalog/market-rebuild/v1/georgia/runs/50884504705/1/source/',
+  receiptSha256:'08298d5d70db568f7cb34e9ace03e805298267acafc3e25c7f3f3144e12f696b',runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',
+  sourceReceiptSha256:'1d0edd50a5c66e6b3fddb8fde333ffb6ceb5b4a96384a39f07adf54e41070adc',
+  owner:{runId:'50884504705',attempt:'1',revision:'b97159c7eb674bf7c04f5e0dc3da0251cf8dcb26'}});
 
 function replacementReferences(value){
   need(value?.previous!==null&&value?.candidate!==null,'unarmed');
@@ -94,7 +94,7 @@ function checkedWitness(witness,field,value,{observedOnly=false}={}){
   if(witness.kind==='historical_parser_fact'){
     const extra=Object.hasOwn(witness,'corroboratingSavedCard');
     need(!observedOnly&&field!=='drive'&&exact(witness,['kind','field','originalValue',...(extra?['corroboratingSavedCard']:[])])
-      &&witness.field===field&&(field==='mileageKm'?witness.originalValue===value:
+      &&witness.field===field&&(['mileageKm','powerHp'].includes(field)?witness.originalValue===value:
         typeof witness.originalValue==='string'&&witness.originalValue.trim().toLowerCase()===value),'historical_witness');
     if(extra)checkedWitness(witness.corroboratingSavedCard,field,value,{observedOnly:true});return;
   }
@@ -121,7 +121,8 @@ function checkedWitness(witness,field,value,{observedOnly=false}={}){
 function checkedFact(fact,field){
   need(exact(fact,['status','value','witness'])&&STATUSES.includes(fact.status),'field_fact');
   if(fact.status==='exact'){
-    need(field==='mileageKm'?typeof fact.value==='number'&&Number.isFinite(fact.value)&&fact.value>=0:VALUES[field].includes(fact.value),'field_value');
+    need(field==='mileageKm'?typeof fact.value==='number'&&Number.isFinite(fact.value)&&fact.value>=0:
+      field==='powerHp'?typeof fact.value==='number'&&Number.isFinite(fact.value)&&fact.value>0&&fact.value<=2500:VALUES[field].includes(fact.value),'field_value');
     checkedWitness(fact.witness,field,fact.value);
   }
   else need(fact.value===null&&fact.witness===null,'unknown_value');
@@ -138,7 +139,7 @@ function checkedDecision(decision,fact,field,{full,projection,card,labels}){
       &&(outcome==='filled'?decision.fullChanged||decision.projectionChanged||decision.indexChanged:
         !decision.fullChanged&&!decision.projectionChanged&&!decision.indexChanged)
       &&full[field]===fact.value&&projection[field]===fact.value,'applied_field');
-    if(key&&card)need(card[key]===fact.value&&labels[field]===fact.value,'applied_index');
+    if(key&&card)need(card[key]===fact.value&&(field==='powerHp'||labels[field]===fact.value),'applied_index');
     need(!decision.indexChanged||Boolean(key&&card),'index_decision');
   }else if(outcome==='retained_existing_conflict'){
     need(exact(decision,['outcome','fullValue','projectionValue'])&&same(decision.fullValue,full[field]??null)
@@ -243,15 +244,15 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       if(full.sourceId===AUTO)expected.set(saved.id,{sourceOfferId:full.sourceOfferId,sourceUrl:full.operational?.sourceUrl});
     }
     const detailJournal=manifest.files.gallerySource
-      ?await readGeorgiaSavedDriveJournal(saved.paths['GALLERY_SOURCE.ndjson'],{expected})
-      :{rows:0,facts:new Map()};
-    need(detailJournal.rows<=expected.size&&[...detailJournal.facts].every(([id])=>expected.has(id)),'detail_journal_census');
+      ?await readGeorgiaSavedDetailJournal(saved.paths['GALLERY_SOURCE.ndjson'],{expected})
+      :{rows:0,drives:new Map(),powers:new Map()};
+    need(detailJournal.rows<=expected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>expected.has(id)),'detail_journal_census');
     const counts={eligibleRows:expected.size,verifiedRows:0,changedRows:0,unchangedRows:0,
       parentPreviewFields:Object.fromEntries(FIELDS.map(field=>[field,{absent:0,explicitNull:0,nonNull:0}])),
       fields:Object.fromEntries(FIELDS.map(field=>[field,Object.fromEntries([...STATUSES,...OUTCOMES].map(key=>[key,0]))]))};
     const seen=new Set();let previousId='';
     for(const summary of evidence.records){
-      need(exact(summary,['record','detailDrive','decisions','hashes']),'record_summary');const record=summary.record;
+      need(exact(summary,['record','detailDrive','detailPowerHp','decisions','hashes']),'record_summary');const record=summary.record;
       need(exact(record,['version','kind','sourceId','sourceOfferId','id','sourceUrl','observedAt','provenance','fields'])
         &&record.version===1&&record.kind==='georgia-verified-saved-field-record-v1'&&record.sourceId===AUTO
         &&typeof record.sourceOfferId==='string'&&/^[1-9]\d{4,31}$/.test(record.sourceOfferId)
@@ -271,11 +272,14 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
         &&provenance.providerCollectionSha256===value.providerCollectionSha256&&positive(provenance.sequence)&&positive(provenance.sourcePageNumber)
         &&['receiptSha256','rawSha256','rawRowSha256','rawCardSha256'].every(key=>SHA.test(provenance[key]??'')),'record_provenance');
       need(exact(record.fields,FIELDS)&&exact(summary.decisions,FIELDS),'record_fields');
-      const detailDrive=detailJournal.facts.get(record.id)??null;
+      const detailDrive=detailJournal.drives.get(record.id)??null,detailPowerHp=detailJournal.powers.get(record.id)??null;
       need(same(summary.detailDrive,detailDrive),'detail_drive_evidence');
+      need(same(summary.detailPowerHp,detailPowerHp),'detail_power_evidence');
       if(detailDrive&&record.fields.drive.status==='exact')need(record.fields.drive.value===detailDrive.value,'detail_drive_conflict');
+      if(detailPowerHp&&record.fields.powerHp.status==='exact')need(record.fields.powerHp.value===detailPowerHp.value,'detail_power_conflict');
       for(const field of FIELDS){const fact=record.fields[field],decision=summary.decisions[field];checkedFact(fact,field);
-        const appliedFact=field==='drive'&&detailDrive&&fact.status==='missing'?{status:'exact',value:detailDrive.value}:fact;
+        const detail=field==='drive'?detailDrive:field==='powerHp'?detailPowerHp:null,
+          appliedFact=detail&&fact.status==='missing'?{status:'exact',value:detail.value}:fact;
         checkedDecision(decision,appliedFact,field,{full,projection,card,labels});counts.fields[field][fact.status]++;
         if(OUTCOMES.includes(decision.outcome))counts.fields[field][decision.outcome]++;
         const parameters=full.savedCalculationPreview?.parameters;
@@ -287,7 +291,8 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       if(card){const locator=JSON.parse(payload.locator_json),mileage=projection.mileageKm;
         need(payload.projection_json===row.projection_json&&locator.version===1&&locator.id===record.id&&locator.file==='details.sqlite'
           &&locator.sha256===pins.full&&card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
-          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null),'query_consistency');}
+          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
+          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null),'query_consistency');}
       counts.verifiedRows++;if(decisions.some(row=>row.outcome==='filled'))counts.changedRows++;else counts.unchangedRows++;
       if(seen.size%250===0)await check();
     }
