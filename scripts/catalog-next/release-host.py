@@ -5536,14 +5536,15 @@ def japan_recovery_receipt(receipt):
 
 def _japan_recovery_accepted_receipt(receipt):
     """Recognize the accepted 6721 receipt after its successor exists."""
-    return _accepted_recovery_producer_ready() and isinstance(receipt,dict) \
+    return isinstance(receipt,dict) \
         and receipt.get('release') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
         and receipt.get('transition') == 'code-update' \
         and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
         and receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
         and 'countAcceptance' not in receipt \
         and receipt.get('retainedRuntimeSha') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME \
-        and receipt.get('retainedImageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
+        and receipt.get('retainedImageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE \
+        and _accepted_recovery_producer_ready()
 
 
 def japan_recovery_knowledge_witness_passed(value,plan):
@@ -5618,11 +5619,12 @@ def _japan_recovery_accepted_plan(plan):
 def _japan_recovery_accepted_identity(plan):
     """Exact accepted 6721 host plan after the streaming successor exists."""
     p=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
-    return _accepted_recovery_producer_ready() and isinstance(plan,dict) \
+    return isinstance(plan,dict) \
         and all(plan.get(key) == p[key] for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
         and plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
         and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
-        and 'countAcceptance' not in plan
+        and 'countAcceptance' not in plan \
+        and _accepted_recovery_producer_ready()
 
 
 def _japan_recovery_accepted_knowledge_passed(value,plan):
