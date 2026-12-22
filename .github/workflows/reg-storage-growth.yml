@@ -224,7 +224,7 @@ jobs:
           # Metadata only. Never expose file names or follow links. Bound the walk.
           import time,stat
           from collections import Counter
-          shapes=Counter(); pairs={}; large=[]; profiles=Counter(); names=set()
+          shapes=Counter(); pairs={}; large=[]; bytes_by_type=Counter(); profiles=Counter(); names=set()
           for base in ('/opt','/var/www'):
               large.append(Counter())
               groups={}; seen=set(); start=time.monotonic(); complete=True
@@ -244,12 +244,13 @@ jobs:
                           if st.st_size>=50000000:
                               large[-1][st.st_size]+=1
                               parts=root.lower().split('/')
-                              known=('artifacts','incoming','images','archives','packages','bundles','deploy','staging','deployments','snapshots','releases','rollback','history','exports','cache','backup','backups','catalog','catalog-next','runtime','current','storage','data','app','builds','objects','uploads','logs','dumps','tmp','docker','green','china','site','standalone','versions')
-                              suffixes=('tar','tgz','tar.gz','tar.zst','tar.bz2','jsonl','sqlite3','sqlite','sql','zip','bak','gz','zst','bundle','image','img','pack','xz','bin','br','dat','dump','backup','tmp','sql.gz','deb','log','part','db','tzst','json','bz2','old','tar.xz','tar.lz4','blob','archive','save','gz.enc','cache','wpress','ndjson','tgz.enc')
+                              known=('mouse','downloads','download','updates','installers','artifacts','incoming','images','archives','packages','bundles','deploy','staging','deployments','snapshots','releases','rollback','history','exports','cache','backup','backups','catalog','catalog-next','runtime','current','storage','data','app','builds','objects','uploads','logs','dumps','tmp','docker','green','china','site','standalone','versions')
+                              suffixes=('exe','dmg','appimage','msi','apk','pkg','tar','tgz','tar.gz','tar.zst','tar.bz2','jsonl','sqlite3','sqlite','sql','zip','bak','gz','zst','bundle','image','img','pack','xz','bin','br','dat','dump','backup','tmp','sql.gz','deb','log','part','db','tzst','json','bz2','old','tar.xz','tar.lz4','blob','archive','save','gz.enc','cache','wpress','ndjson','tgz.enc')
                               key=(name,st.st_size)
                               if base=='/opt': names.add(key)
-                              label=(base,tuple(x for x in known if x in parts),next((x for x in suffixes if n.endswith('.'+x)),'unknown'),tuple(x for x in ('release','image','catalog','backup','deploy','site','build','web','app','server','avtocena','china','docker','bundle','archive','tar','snapshot','prod','next','sql','cache','database') if x in n),st.st_uid==0,base!='/opt' and key in names)
+                              label=(base,tuple(x for x in known if x in parts),next((x for x in suffixes if n.endswith('.'+x)),'unknown'),tuple(x for x in ('mouse','osminog','octopus','trader','mac','windows','linux','x64','arm64','release','image','catalog','backup','deploy','site','build','web','app','server','avtocena','china','docker','bundle','archive','tar','snapshot','prod','next','sql','cache','database') if x in n),st.st_uid==0,base!='/opt' and key in names)
                               profiles[label]+=1
+                              bytes_by_type[(base,label[2],'mouse' in n)]+=st.st_blocks*512
                               import re
                               def shape(v):
                                   v=re.sub(r'[a-f0-9]{12,}', 'H',v)
@@ -270,6 +271,7 @@ jobs:
               print(json.dumps({'anonymousFileTypes':base,'complete':complete,'countBytesMaxModified24h':groups}))
           print(json.dumps({'largeMetadataClasses':profiles.most_common(25)}))
           print(json.dumps({'maskedDeploymentShapes':shapes.most_common(18)}))
+          print(json.dumps({'installerBytesByRootExtensionMouse':bytes_by_type.most_common(20)}))
           overlap=large[0]&large[1]
           print(json.dumps({'sameSizeLargeFiles':sum(overlap.values()),'sameSizeBytes':sum(k*v for k,v in overlap.items())}))
           # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
