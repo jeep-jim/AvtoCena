@@ -22,7 +22,7 @@ test('actual complete preparation pins the JSON MyAuto adapter and its observed 
  assert.equal((await georgiaNormalizerPins('provider')).some(pin=>pin.file.includes('georgia-myauto-')),false);
 });
 test('every source mode pins the actual saved-field extractor bytes alongside all prior normalization dependencies',async()=>{
- const common=['georgia-normalized-source.mjs','georgia-saved-field-values.mjs','georgia-autopapa-html.mjs',
+ const common=['georgia-normalized-source.mjs','georgia-exact-field-retention.mjs','georgia-saved-field-values.mjs','georgia-autopapa-html.mjs',
   'georgia-saved-source.mjs','georgia-source-observation.mjs','parser-source-storage.mjs','private-storage.mjs']
   .map(file=>'scripts/catalog-next/'+file).concat('scripts/lib/catalog-raw-gc-s3.mjs');
  const complete=['georgia-complete-source.mjs','georgia-provider-capture.mjs','georgia-source-replay.mjs',
