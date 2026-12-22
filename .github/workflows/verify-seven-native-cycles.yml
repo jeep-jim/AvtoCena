@@ -1,0 +1,85 @@
+name: Verify seven native cycles offline
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-seven-native-cycles.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        market: [china, korea, uae, europe, green, georgia, japan]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --no-audit --no-fund
+      - name: Repeat three times without provider or host credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for round in 1 2 3; do
+            echo "Attempt $round"
+            case "${{ matrix.market }}" in
+              china)
+                bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
+                ;;
+              korea)
+                node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-korea-{collection-guard,cycle-recovery,generation,immutable-write,intake,reg-storage,source-adapter,source-archive,source-prefetch,source-resume,source-reuse,state-retention,candidate-identity,offer-price,offer-photos,prepare-deadline,owner-recovery}.test.mjs
+                python3 -I -B tests/catalog-next-korea-data-host.test.py
+                ;;
+              uae)
+                node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-uae-{collection-guard,cycle-recovery,generation,immutable-write,intake,reg-storage,source-adapter,source-archive,source-prefetch,source-resume,source-reuse,state-retention,checkout-fetch,logistics-reprice,pricing-audit,published-logistics}.test.mjs
+                python3 -I -B tests/catalog-next-uae-data-host.test.py
+                ;;
+              europe)
+                node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-skip-pattern='^(all three release followers|actual release followers resume)' tests/catalog-next-europe-{collection-guard,cycle-recovery,generation,immutable-write,intake,reg-storage,source-adapter,source-archive,source-prefetch,source-resume,source-reuse,state-retention,gallery-cadence,pricing-context,source-contract,source-policy,source-collector,stage-recovery,workflow-invocation}.test.mjs
+                python3 -I -B tests/catalog-next-europe-data-host.test.py
+                ;;
+              green)
+                node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+                tests/catalog-next-green-cycle-entry.test.mjs \
+                tests/catalog-next-green-retention-entry.test.mjs \
+                tests/catalog-next-parser-market-cycle.test.mjs
+                python3 -I -B tests/catalog-next-parser-market-data-host.test.py
+                ;;
+              georgia)
+                node --import tsx --import ./tests/helpers/offline-fetch.mjs --test \
+                tests/catalog-next-georgia-cycle-entry.test.mjs \
+                tests/catalog-next-georgia-prepared-presentation.test.mjs \
+                tests/catalog-next-georgia-retained-gallery-fields.test.mjs \
+                tests/catalog-next-georgia-retained-gallery-union.test.mjs \
+                tests/catalog-next-georgia-gallery-repair.test.mjs \
+                tests/catalog-next-georgia-gallery-repair-retention.test.mjs \
+                tests/catalog-next-georgia-gallery-repair-install.test.mjs \
+                tests/catalog-next-georgia-autopapa-gallery-v2-controls.test.mjs \
+                tests/catalog-next-georgia-presentation-install.test.mjs \
+                tests/catalog-next-georgia-field-install.test.mjs \
+                tests/catalog-next-georgia-field-cycle.test.mjs \
+                tests/catalog-next-georgia-gallery-install.test.mjs \
+                tests/catalog-next-georgia-gallery-cycle.test.mjs \
+                tests/catalog-next-georgia-provider-preserving-source.test.mjs \
+                tests/catalog-next-georgia-provider-preserving-cycle.test.mjs \
+                tests/catalog-next-georgia-cycle-host-source.test.mjs \
+                tests/catalog-next-georgia-retention-entry.test.mjs \
+                tests/catalog-next-georgia-operational-workflows.test.mjs \
+                tests/catalog-legacy-georgia-retirement.test.mjs \
+                tests/catalog-next-parser-market-cycle.test.mjs
+                python3 -I -B tests/catalog-next-parser-market-data-host.test.py georgia
+                python3 -I -B tests/catalog-next-georgia-gallery-repair-host.test.py
+                ;;
+              japan)
+                node --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-japan-cached-detail-refresh.test.mjs
+                ;;
+            esac
+            echo "passed $round"
+          done
