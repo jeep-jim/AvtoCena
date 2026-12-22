@@ -243,6 +243,39 @@ export function autoPapaDetailPriceUsd(markup: string, identity?: Pick<VehicleOf
   return autoPapaSellerDeclaredPriceUsd(markup) || autoPapaStructuredPrimaryPriceUsd(markup, identity);
 }
 
+const AUTO_PAPA_DETAIL_LABELS = ["Body Type","Year","Mileage","Engine","Engine capacity","Fuel Type","Fuel","Power","Transmission","Gearbox","Drive","Drive Type","Steering Wheel","Steering","Color","Doors","Seats","Airbags","VIN"];
+
+function autoPapaDetailSpecificationRows(markup: string) {
+  const text = plain(markup);
+  const start = text.search(/\bBody\s+Type\s*:/i);
+  const end = text.indexOf("Car description", start);
+  const bounded = start >= 0 ? text.slice(start, end > start ? end : start + 1800) : "";
+  const labels = AUTO_PAPA_DETAIL_LABELS.join("|");
+  const pattern = new RegExp(`\\b(${labels})\\s*:\\s*(.*?)(?=\\s+(?:${labels})\\s*:|$)`, "gi");
+  return [...bounded.matchAll(pattern)].map((match) => ({ name: match[1], value: match[2].trim() }));
+}
+
+function canonicalAutoPapaDetailDrive(value: string) {
+  const normalized = plain(value).toLowerCase().replace(/\s+/g, " ").trim();
+  if (/^(?:awd|4wd|4x4|all[- ]wheel(?: drive)?|four[- ]wheel(?: drive)?)$/.test(normalized)) return "awd";
+  if (/^(?:fwd|front[- ]wheel(?: drive)?)$/.test(normalized)) return "fwd";
+  if (/^(?:rwd|rear[- ]wheel(?: drive)?)$/.test(normalized)) return "rwd";
+  return undefined;
+}
+
+/** Only one exact Drive/Drive Type value from the identity-bound specification
+ * table is accepted. Unknown, generic 2WD and conflicting values remain absent. */
+export function autoPapaDetailDrive(markup: string) {
+  const rawValues = autoPapaDetailSpecificationRows(markup)
+    .filter((row) => /^(?:Drive|Drive Type)$/i.test(row.name))
+    .map((row) => row.value);
+  if (!rawValues.length) return undefined;
+  const values = rawValues.map(canonicalAutoPapaDetailDrive);
+  if (values.some((value) => value === undefined)) return undefined;
+  const unique = [...new Set(values)];
+  return unique.length === 1 ? unique[0] : undefined;
+}
+
 function autoPapaDetailIdentity(url: string) {
   try { return new URL(url).pathname.match(DETAIL_PATH_RE)?.[1] || ""; } catch { return ""; }
 }
@@ -258,19 +291,15 @@ export function autoPapaExactDetailFacts(offer: Partial<VehicleOffer>, markup: s
   const priceUsd = sellerDeclaredPriceUsd || structuredPriceUsd;
   const priceAuthority = sellerDeclaredPriceUsd ? "seller_declared_cena" : structuredPriceUsd ? "structured_primary" : undefined;
   const powerHp = String(offer.powertrainKind || "") === "combustion" ? autoPapaDetailPowerHp(markup) : undefined;
-  return { sourceOfferId, originals, powerHp, priceAuthority, sellerDeclaredPriceUsd, structuredPriceUsd, ...(priceUsd ? { priceUsd } : {}) };
+  const drive = autoPapaDetailDrive(markup);
+  return { sourceOfferId, originals, powerHp, drive, priceAuthority, sellerDeclaredPriceUsd, structuredPriceUsd, ...(priceUsd ? { priceUsd } : {}) };
 }
 
 export function enrichAutoPapaOfferFromExactDetail(offer: VehicleOffer, markup: string, responseUrl: string) {
   const facts = autoPapaExactDetailFacts(offer, markup, responseUrl);
   if (!facts) return null;
-  const text = plain(markup);
-  const start = text.search(/\bBody\s+Type\s*:/i);
-  const end = text.indexOf("Car description",start);
-  const bounded = start >= 0 ? text.slice(start,end>start?end:start+1800) : "";
-  const labels = ["Body Type","Year","Mileage","Engine","Engine capacity","Fuel Type","Fuel","Power","Transmission","Gearbox","Drive","Drive Type","Steering Wheel","Steering","Color","Doors","Seats","Airbags","VIN"];
-  const pattern = new RegExp(`\\b(${labels.join("|")})\\s*:\\s*(.*?)(?=\\s+(?:${labels.join("|")})\\s*:|$)`,"gi");
-  captureSourceTable(offer,namedTechnicalGroups([...bounded.matchAll(pattern)].map(match=>({name:match[1],value:match[2].trim()})),"Параметры AutoPapa"),"listing_fields");
+  const specificationRows = autoPapaDetailSpecificationRows(markup);
+  captureSourceTable(offer,namedTechnicalGroups(specificationRows,"Параметры AutoPapa"),"listing_fields");
   const raw = typeof offer.operational?.raw === "object" && offer.operational.raw
     ? offer.operational.raw as Record<string, unknown>
     : {};
@@ -286,11 +315,25 @@ export function enrichAutoPapaOfferFromExactDetail(offer: VehicleOffer, markup: 
       ...(facts.sellerDeclaredPriceUsd ? { autoPapaSellerDeclaredPriceUsd: facts.sellerDeclaredPriceUsd } : {}),
       ...(facts.structuredPriceUsd ? { autoPapaStructuredPriceUsd: facts.structuredPriceUsd } : {}),
       ...(facts.powerHp ? { autoPapaDetailPowerHp: facts.powerHp } : {}),
+      ...(facts.drive ? { autoPapaDetailDrive: facts.drive } : {}),
     },
   };
   if (facts.priceUsd) {
     offer.sourcePrice = facts.priceUsd;
     offer.sourceCurrency = "USD";
+  }
+  if (facts.drive) {
+    offer.drive = facts.drive;
+    const semanticEvidence = (offer.operational as any).semanticEvidence || {};
+    (offer.operational as any).semanticEvidence = {
+      ...semanticEvidence,
+      drive: {
+        source: "autopapa_identity_bound_detail_drive",
+        value: facts.drive,
+        rawValues: specificationRows.filter((row) => /^(?:Drive|Drive Type)$/i.test(row.name)).map((row) => row.value),
+        status: "exact",
+      },
+    };
   }
   if (facts.powerHp) {
     offer.powerHp = facts.powerHp;
