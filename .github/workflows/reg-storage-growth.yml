@@ -221,6 +221,29 @@ jobs:
               return found
           print(json.dumps({'sharedDirectoryIdentities':len(directory_ids('/opt',3)&directory_ids('/var/www',2))}))
           print(json.dumps({'rootFilesystemUsedBytes':(os.statvfs('/').f_blocks-os.statvfs('/').f_bfree)*os.statvfs('/').f_frsize}))
+          # Metadata only. Never expose file names or follow links. Bound the walk.
+          import time,stat
+          for base in ('/opt','/var/www'):
+              groups={}; seen=set(); start=time.monotonic(); complete=True
+              dev=os.lstat(base).st_dev
+              def walk_error(_): raise OSError()
+              try:
+                  for root,dirs,files in os.walk(base,onerror=walk_error,followlinks=False):
+                      dirs[:]=[d for d in dirs if not (root=='/opt' and d in ('avtocena','containerd')) and os.lstat(os.path.join(root,d)).st_dev==dev]
+                      if time.monotonic()-start>55: complete=False; break
+                      for name in files:
+                          if len(seen)>=500000 or time.monotonic()-start>55: complete=False; break
+                          st=os.lstat(os.path.join(root,name))
+                          if not stat.S_ISREG(st.st_mode) or st.st_dev!=dev or st.st_ino in seen: continue
+                          seen.add(st.st_ino)
+                          n=name.lower()
+                          kind=next((k for k,suffix in [('logs',('.log','.log.1','.log.gz')),('archives',('.zip','.tar','.tar.gz','.gz','.bz2','.zst','.xz','.tgz','.bak')),('db',('.sql','.sqlite','.sqlite3','.db','.ibd','.mdb')),('media',('.webp','.png','.jpeg','.jpg','.mp4')),('data',('.json','.ndjson','.xml','.csv')),('web',('.js','.php','.html','.css','.map'))] if n.endswith(suffix)), 'other')
+                          a=groups.setdefault(kind,[0,0,0,0]); b=st.st_blocks*512
+                          a[0]+=1; a[1]+=b; a[2]=max(a[2],b)
+                          if time.time()-st.st_mtime<86400: a[3]+=b
+                      if not complete: break
+              except OSError: complete=False
+              print(json.dumps({'anonymousFileTypes':base,'complete':complete,'countBytesMaxModified24h':groups}))
           # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
           for base in ('/opt','/var/www'):
               try:
