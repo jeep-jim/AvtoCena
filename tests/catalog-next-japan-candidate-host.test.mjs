@@ -46,6 +46,14 @@ assert m.checked_japan_stability_image_files(
  m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS,True,
  m._JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME,None
 ) == set(m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS)
+fixture={'version':1,'kind':'catalog-brand-model-fixtures-v1',
+ 'runtimeSha':accepted_plan['runtimeSha'],'runtimeTree':accepted_plan['runtimeTree'],
+ 'reviewedManifestSha256':m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'],
+ 'passed':True,'railCases':20,'railViewports':[390,1440],
+ 'railReportSha256':'1'*64,'sourceHashes':m._JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES}
+assert m._japan_recovery_accepted_fixture_passed(fixture,accepted_plan)
+changed_fixture=dict(fixture,reviewedManifestSha256='0'*64)
+assert not m._japan_recovery_accepted_fixture_passed(changed_fixture,accepted_plan)
 with patch.object(m,'_japan_recovery_accepted_pricing_passed',return_value=True) as pricing:
  assert m.europe_local_pricing_passed({},accepted_plan)
  assert m.serving_pricing_compatibility_passed({},accepted_plan)
