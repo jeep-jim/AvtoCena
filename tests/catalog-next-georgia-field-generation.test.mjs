@@ -268,6 +268,8 @@ test('an exact prepared-completion parent is inherited, while edited preparation
   assert.equal(result.manifest.presentationEnrichment.kind,'georgia-prepared-presentation-completion-v1');
   assert.deepEqual(result.manifest.presentationEnrichment.preparedInput,prepared.preparedInput);
   assert.equal(result.manifest.fieldEnrichment.inheritedPresentation.enrichmentSha256,digest(prepared.manifest.presentationEnrichment));
+  assert.equal(isGeorgiaFieldPresentationParent({manifest:result.manifest,parentManifestSha256:prepared.manifestSha256,
+    expectedGenerationId:prepared.manifest.generationId}),true,'install and retained-gallery readers accept the inherited binding');
   const retainedManifest=structuredClone(prepared.manifest),retainedPresentation=structuredClone(prepared.presentation),retainedPin={
     name:'RETAINED_GALLERY_SOURCE.ndjson',bytes:123,sha256:'b'.repeat(64)};
   retainedManifest.files.retainedGallerySource=retainedPin;
