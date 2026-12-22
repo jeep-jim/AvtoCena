@@ -17,7 +17,7 @@ import {buildGeorgiaGeneration,georgiaSourceDescriptor} from '../scripts/catalog
 import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgia-presentation-generation.mjs';
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
-import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact,
+import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact,isGeorgiaFieldPresentationParent,
   readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
 import {openGeorgiaQueryIndex,openGeorgiaQuerySemantics} from '../scripts/catalog-next/georgia-query-index.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
@@ -164,6 +164,24 @@ async function setup(t,{presentation=false}={}){
     outputDirectory:path.join(root,'derivative'),fieldRecords:await saved.records()};
   return {root,saved,input,base,parent,args};
 }
+async function preparedPresentationParent(f){
+  const manifest=f.parent.manifest,presentation=JSON.parse(await fs.readFile(f.parent.paths.presentation)),preparedInput={
+    generationId:manifest.generationId,manifestSha256:'a'.repeat(64),contextReceiptSha256:manifest.contextReceiptSha256};
+  delete presentation.parent;presentation.preparedInput=preparedInput;
+  const presentationBytes=Buffer.from(JSON.stringify(presentation)),presentationPin={name:'PRESENTATION.json',bytes:presentationBytes.length,
+    sha256:hash(presentationBytes)};
+  await fs.chmod(f.parent.paths.presentation,0o600);await fs.writeFile(f.parent.paths.presentation,presentationBytes);
+  manifest.files.presentation=presentationPin;manifest.presentationEnrichment={...manifest.presentationEnrichment,
+    kind:'georgia-prepared-presentation-completion-v1',preparedInput,evidence:presentationPin};delete manifest.presentationEnrichment.parent;
+  const manifestBytes=Buffer.from(JSON.stringify(manifest));await fs.chmod(f.parent.manifestPath,0o600);await fs.writeFile(f.parent.manifestPath,manifestBytes);
+  const manifestSha256=hash(manifestBytes);f.parent.manifestSha256=manifestSha256;
+  const generationPin={name:'GENERATION.json',bytes:manifestBytes.length,sha256:manifestSha256},receipt=f.args.parentReceipt;
+  receipt.files=receipt.files.map(pin=>pin.name==='PRESENTATION.json'?presentationPin:pin.name==='GENERATION.json'?generationPin:pin);
+  receipt.totalBytes=receipt.files.reduce((sum,pin)=>sum+pin.bytes,0);receipt.binding.generationManifestSha256=manifestSha256;
+  f.args.expectedParentReference={...f.args.expectedParentReference,manifestSha256,receiptSha256:digest(receipt)};
+  f.args.parentReceipt=receipt;
+  return {manifest,presentation,preparedInput,manifestSha256};
+}
 
 test('verified canonical saved fields fill list, count, facets, source power and detail while preserving zero semantics',async t=>{
   const f=await setup(t),before=await filePins(f.args.parentDirectory),result=await buildGeorgiaFieldGeneration(f.args);
@@ -240,6 +258,35 @@ test('inherited real presentation files, full galleries, normalized pricing inpu
     newLedger=(await fs.readFile(result.paths.dispositions,'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(newLedger.map(({detailSha256,projectionSha256,...row})=>row),oldLedger.map(({detailSha256,projectionSha256,...row})=>row));
   assert.deepEqual(result.reconciliation,{...f.parent.reconciliation,generationId:result.manifest.generationId});
+});
+
+test('an exact prepared-completion parent is inherited, while edited preparation and retained-gallery bindings are rejected',async t=>{
+  const f=await setup(t,{presentation:true}),prepared=await preparedPresentationParent(f);
+  assert.equal(isGeorgiaFieldPresentationParent({manifest:prepared.manifest,parentManifestSha256:prepared.manifestSha256,
+    presentation:prepared.presentation}),true);
+  const result=await buildGeorgiaFieldGeneration({...f.args,outputDirectory:path.join(f.root,'prepared-derivative')});
+  assert.equal(result.manifest.presentationEnrichment.kind,'georgia-prepared-presentation-completion-v1');
+  assert.deepEqual(result.manifest.presentationEnrichment.preparedInput,prepared.preparedInput);
+  assert.equal(result.manifest.fieldEnrichment.inheritedPresentation.enrichmentSha256,digest(prepared.manifest.presentationEnrichment));
+  const retainedManifest=structuredClone(prepared.manifest),retainedPresentation=structuredClone(prepared.presentation),retainedPin={
+    name:'RETAINED_GALLERY_SOURCE.ndjson',bytes:123,sha256:'b'.repeat(64)};
+  retainedManifest.files.retainedGallerySource=retainedPin;
+  Object.assign(retainedManifest.presentationEnrichment,{scope:'price_comparison_with_retained_galleries',
+    retainedGalleries:{version:1,file:retainedPin}});
+  Object.assign(retainedPresentation,{scope:'price_comparison_with_retained_galleries',
+    retainedGalleries:{version:1,file:retainedPin}});
+  assert.equal(isGeorgiaFieldPresentationParent({manifest:retainedManifest,parentManifestSha256:prepared.manifestSha256,
+    presentation:retainedPresentation}),true);
+  for(const mutate of [
+    value=>{value.presentationEnrichment.preparedInput.generationId='gen_georgia_71_1';},
+    value=>{value.presentationEnrichment.preparedInput.contextReceiptSha256='0'.repeat(64);},
+    value=>{value.presentationEnrichment.preparedInput.manifestSha256=prepared.manifestSha256;},
+    value=>{value.files.retainedGallerySource=retainedPin;},
+  ]){
+    const manifest=structuredClone(prepared.manifest);mutate(manifest);
+    assert.equal(isGeorgiaFieldPresentationParent({manifest,parentManifestSha256:prepared.manifestSha256,
+      presentation:prepared.presentation}),false);
+  }
 });
 
 test('an exact saved detail drive fills only a missing source fact and rejects a conflicting exact fact',()=>{
