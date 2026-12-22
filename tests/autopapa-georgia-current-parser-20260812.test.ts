@@ -128,6 +128,7 @@ test("AutoPapa exact detail facts require both requested and redirected URLs to 
     sourceOfferId: "932906",
     originals: ["https://autopapa.ge/system/car/photos/009/066/596/original.jpg?1770802545"],
     powerHp: 147,
+    drive: undefined,
     priceAuthority: undefined,
     sellerDeclaredPriceUsd: undefined,
     structuredPriceUsd: undefined,
