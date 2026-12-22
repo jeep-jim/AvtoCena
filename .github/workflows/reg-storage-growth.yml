@@ -208,7 +208,25 @@ jobs:
           sizes('/tmp',1,[])
           # Account for space outside /opt/avtocena and /var without exposing tenant names.
           sizes('/',1,['opt','var','home','root','usr','tmp','srv','boot','snap','data','mnt'])
-          sizes('/opt',1,['avtocena'])
+          sizes('/opt',1,['avtocena','containerd','docker','backups'])
+          # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
+          for base in ('/opt','/var/www'):
+              try:
+                  data=subprocess.check_output(['nice','-n','15','du','-x','-B1','--max-depth=3','--null','--',base],timeout=100,stderr=subprocess.DEVNULL)
+                  buckets={}
+                  for item in data.split(b'\0'):
+                      if not item: continue
+                      raw,p=item.split(b'\t',1)
+                      if p==base.encode() or p.split(b'/')[1:3]==[b'opt',b'avtocena']: continue
+                      depth=p.count(b'/')-base.count('/')
+                      size=int(raw)
+                      if size<100000000: continue
+                      age=int((__import__('time').time()-__import__('os').lstat(p).st_mtime)/86400)
+                      key=(depth,'100-400MB' if size<400000000 else '400MB-1GB' if size<1000000000 else '1GB+', '7d+' if age>=7 else 'recent')
+                      buckets.setdefault(key,[]).append(size)
+                  print(json.dumps({'anonymousDirectoryGroups':base,'depthBandAgeCountBytes':[[*k,len(v),sum(v)] for k,v in sorted(buckets.items())]}))
+              except (OSError,subprocess.SubprocessError,ValueError):
+                  print('::warning::Anonymous directory inventory incomplete')
           try:
               rows=subprocess.check_output(['nice','-n','15','du','-x','-B1','--max-depth=3','--null','--','/var/www'],timeout=80)
               by_depth={}
