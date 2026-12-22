@@ -7,7 +7,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {GEORGIA_FIELD_PLAN,GEORGIA_FIELD_MARKER,GEORGIA_FIELD_OPERATION,GEORGIA_FIELD_WORKFLOW,
-  GEORGIA_FIELD_PARENT,GEORGIA_FIELD_PARENT_FILES,GEORGIA_FIELD_SOURCE_ROWS,GEORGIA_FIELD_ROWS,GEORGIA_FIELD_REQUIRED_DRIVE,
+  GEORGIA_FIELD_PARENT,GEORGIA_FIELD_PARENT_FILES,GEORGIA_FIELD_ACCEPTED_PARENT_FILES,GEORGIA_FIELD_SOURCE_ROWS,GEORGIA_FIELD_ROWS,GEORGIA_FIELD_REQUIRED_DRIVE,
   GEORGIA_FIELD_REQUIRED_MAZDA,checkedGeorgiaFieldRequiredDrive,checkedGeorgiaFieldRequiredMazda,validateGeorgiaFieldPlan,readGeorgiaFieldPlan,
   verifyGeorgiaFieldInvocation,readGeorgiaFieldParent,runGeorgiaFieldPreparation} from '../scripts/catalog-next/georgia-field-entry.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
@@ -20,7 +20,7 @@ const execute=promisify(execFile),model=parserMarketStateModel('georgia'),scope=
 const AUTO='autopapa_georgia_open',CANARY='PRIVATE_FIELD_ENTRY_CANARY',hash=value=>createHash('sha256').update(value).digest('hex');
 const json=value=>Buffer.from(JSON.stringify(value)),digest=value=>hash(json(value));
 const git=async(root,...args)=>(await execute('git',['-c','user.name=Offline test','-c','user.email=offline@example.invalid',...args],{cwd:root})).stdout.trim();
-const candidateNames=[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'];
+const candidateNames=[...GEORGIA_FIELD_ACCEPTED_PARENT_FILES,'FIELD_ENRICHMENT.json'];
 const planValue=()=>({version:1,kind:'georgia-saved-field-plan-v1',market:'georgia',parent:structuredClone(GEORGIA_FIELD_PARENT)});
 const provider={sourceId:AUTO,identity:{runId:'47616667691',attempt:'1',revision:'a'.repeat(40)},
   sourceRoot:'catalog/market-rebuild/v1/georgia/runs/47616667691/1/source/providers/autopapa_georgia_open/',collectionSha256:'b'.repeat(64)};
@@ -40,6 +40,13 @@ const requiredMazdaRecord=()=>({record:{sourceId:AUTO,sourceOfferId:GEORGIA_FIEL
   body:{bytes:200,sha256:'3'.repeat(64)},journalLineSha256:'4'.repeat(64)},
  decisions:{drive:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true},
   powerHp:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true}}});
+
+test('the current accepted parent adds its retained gallery without changing historical gallery profiles',()=>{
+  assert.equal(GEORGIA_FIELD_PARENT_FILES.length,13);
+  assert.equal(GEORGIA_FIELD_PARENT_FILES.includes('RETAINED_GALLERY_SOURCE.ndjson'),false);
+  assert.deepEqual(GEORGIA_FIELD_ACCEPTED_PARENT_FILES,[...GEORGIA_FIELD_PARENT_FILES,'RETAINED_GALLERY_SOURCE.ndjson']);
+  assert.equal(new Set(GEORGIA_FIELD_ACCEPTED_PARENT_FILES).size,14);
+});
 
 // These collaborators exercise the native entry's authority and routing only.
 // They do not attest to a full source replay or implement the extractor,
@@ -81,7 +88,7 @@ async function fixture(t,{extra=false,operation=GEORGIA_FIELD_OPERATION,changePl
       write:async(key,bytes,condition)=>{calls.push('write:'+key);assert.deepEqual(condition,{ifNoneMatch:'*'});
         assert.equal(written.has(key),false);written.set(key,Buffer.from(bytes));}};},
     restore:async input=>{calls.push('restore');assert.equal(input.expectedReceiptSha256,GEORGIA_FIELD_PARENT.receiptSha256);
-      assert.deepEqual(input.names,GEORGIA_FIELD_PARENT_FILES);assert.equal(input.storage.list,undefined);assert.equal(input.storage.remove,undefined);
+      assert.deepEqual(input.names,GEORGIA_FIELD_ACCEPTED_PARENT_FILES);assert.equal(input.storage.list,undefined);assert.equal(input.storage.remove,undefined);
       await input.storage.getBinary(input.storage.root+'/complete.json');
       return {paths:{},receipt:{binding:{sourceDescriptorSha256:'d'.repeat(64)}}};},
     readParent:async()=>({manifest:{},source}),
@@ -131,7 +138,7 @@ test('the exact approved parent is compared structurally after the real canonica
     assert.equal(report.reference[key],GEORGIA_FIELD_PARENT[key],key);
   for(const key of ['sourceRequests','officialFxRequests','pricingCalculations','marketStateWrites','hostRequests','deletions'])assert.equal(report[key],0,key);
   for(const key of ['published','activated','runtimeChanged','power160Changed'])assert.equal(report[key],false,key);
-  assert.equal(report.privateFiles,14);assert.ok([...args.written.keys()].every(key=>key.startsWith(args.ownRoot+'/')));
+  assert.equal(report.privateFiles,candidateNames.length);assert.ok([...args.written.keys()].every(key=>key.startsWith(args.ownRoot+'/')));
   assert.deepEqual((await fs.readdir(args.environment.RUNNER_TEMP)).sort(),['event.json','repo']);
 });
 
@@ -481,7 +488,7 @@ async function parentMetadata(t,{changeSource,changeManifest,changeReceipt}={}){
     source:normalizedSource,files:{source:{name:'SOURCE.json',bytes:sourceBytes.length,sha256:hash(sourceBytes)}},presentationEnrichment:{version:1}};
   changeManifest?.(manifest);const manifestBytes=json(manifest);reference.manifestSha256=hash(manifestBytes);
   const receipt={version:1,kind:'georgia-private-generation-v1',market:'georgia',owner:reference.owner,published:false,liveCatalogWrites:0,deletions:0,
-    files:GEORGIA_FIELD_PARENT_FILES.map(name=>({name})),binding:{generationId:reference.generationId,generationManifestSha256:reference.manifestSha256,
+    files:GEORGIA_FIELD_ACCEPTED_PARENT_FILES.map(name=>({name})),binding:{generationId:reference.generationId,generationManifestSha256:reference.manifestSha256,
       runtimeSha:reference.runtimeSha,sourceDescriptorSha256:hash(sourceBytes)}};
   changeReceipt?.(receipt);reference.receiptSha256=digest(receipt);
   const paths={'GENERATION.json':path.join(directory,'GENERATION.json'),'SOURCE.json':path.join(directory,'SOURCE.json')};
@@ -489,7 +496,7 @@ async function parentMetadata(t,{changeSource,changeManifest,changeReceipt}={}){
   return {reference,restored:{receipt,paths}};
 }
 
-test('parent metadata checks use actual file hashes, exact thirteen names and original source and pricing dates',async t=>{
+test('parent metadata checks use actual file hashes, the retained gallery and original source and pricing dates',async t=>{
   const valid=await parentMetadata(t),checked=await readGeorgiaFieldParent(valid);assert.equal(checked.manifest.rows,GEORGIA_FIELD_ROWS);
   for(const [name,options] of [
     ['missing-file',{changeReceipt:r=>r.files.pop()}],['extra-file',{changeReceipt:r=>r.files.push({name:'OTHER.json'})}],
