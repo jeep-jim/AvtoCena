@@ -1,0 +1,63 @@
+name: Test market readers with unrelated plans missing or corrupt
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/market-plan-isolation.yml']
+  pull_request:
+    paths:
+      - scripts/catalog-next/data-serving-plan.mjs
+      - scripts/catalog-next/*-prepare.mjs
+      - scripts/catalog-next/*-cycle-entry.mjs
+      - scripts/catalog-next/daily-entry.mjs
+      - .github/operations/catalog-next/data-serving/**
+permissions:
+  contents: read
+jobs:
+  isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - run: npm ci --no-audit --no-fund
+      - name: Only change fixture copies on the disposable runner
+        run: |
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import assert from 'node:assert/strict'
+          import {execFileSync} from 'node:child_process'
+          const base='.github/operations/catalog-next/'
+          const readers={
+            china:['daily-entry','readChinaDailyPlans'], korea:['korea-prepare','readKoreaPlans'],
+            europe:['europe-prepare','readEuropePlans'], uae:['uae-prepare','readUaePlans'],
+            green:['green-cycle-entry','readGreenCyclePlans'], georgia:['georgia-cycle-entry','readGeorgiaCyclePlans']
+          }
+          const files=Object.keys(readers).map(n=>base+'data-serving/'+n+'.json').concat(base+'china-code-serving-plan.json')
+          const saved=new Map(files.map(p=>[p,fs.readFileSync(p)]))
+          function restore(){for(const [p,b] of saved)fs.writeFileSync(p,b)}
+          for(const [market,[mod,key]] of Object.entries(readers)){
+            try {
+              const read=(await import('./scripts/catalog-next/'+mod+'.mjs'))[key]
+              const own=base+'data-serving/'+market+'.json'
+              const expected=await read(process.cwd())
+              for(const p of files)if(p!==own)fs.unlinkSync(p)
+              assert.deepEqual(await read(process.cwd()),expected)
+              for(const p of files)if(p!==own)fs.writeFileSync(p,'{invalid')
+              assert.deepEqual(await read(process.cwd()),expected)
+              fs.writeFileSync(own,'{invalid')
+              await assert.rejects(()=>read(process.cwd()))
+              console.log(market,'OK: missing, malformed neighbors and rejected malformed own plan')
+            } catch(e){console.error(market,e.message.slice(0,180));process.exitCode=1} finally {restore()}
+          }
+          for(const mode of ['intact','missing','invalid']){
+            try{
+              if(mode!=='intact')for(const p of files)mode==='missing'?fs.unlinkSync(p):fs.writeFileSync(p,'{invalid')
+              execFileSync(process.execPath,['--import','./tests/helpers/offline-fetch.mjs','--test','tests/catalog-next-japan-cached-detail-refresh.test.mjs'],{stdio:'inherit'})
+              console.log('Japan detail OK',mode)
+            }finally{restore()}
+          }
+          JS

@@ -34,6 +34,20 @@ assert 'runtimeFiles' not in accepted
 assert m._japan_recovery_accepted_identity(accepted)
 assert m.japan_combined_identity(accepted)
 assert m.japan_candidate_policy(accepted)
+with patch.object(m,'JAPAN_RECOVERY_KNOWLEDGE_WITNESS',{}):
+ assert not m.japan_recovery_release_binding_ready()
+ assert m._accepted_recovery_producer_ready()
+ assert m.japan_candidate_policy(accepted)
+with patch.object(m,'JAPAN_RECOVERY_REVIEWED_FILES',[]):
+ assert not m.japan_recovery_release_binding_ready()
+ assert m.japan_candidate_policy(accepted)
+for name,bad in [('_JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES',[]),
+                 ('_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS',{}),
+                 ('_JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE',{}),
+                 ('_JAPAN_RECOVERY_ACCEPTED_RELEASE_READY',False)]:
+ with patch.object(m,name,bad):
+  assert not m._accepted_recovery_producer_ready()
+  assert not m.japan_candidate_policy(accepted)
 accepted_plan={**accepted,'runtimeFiles':m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS}
 assert m._japan_recovery_accepted_plan(accepted_plan)
 assert m.japan_combined_plan(accepted_plan)

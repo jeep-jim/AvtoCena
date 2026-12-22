@@ -5348,6 +5348,10 @@ JAPAN_RECOVERY_PRICING_ORIGINALS = JAPAN_FIRST_RESULTS_PRICING_ORIGINALS
 
 # The accepted 6721 profile remains the exact retained/rollback contract. The
 # current recovery candidate is its three-file Japan-only streaming successor.
+# Preserve the accepted producer independently of any future web candidate.
+_JAPAN_RECOVERY_ACCEPTED_CODE_FILES = set(JAPAN_RECOVERY_CODE_FILES)
+_JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE = copy.deepcopy(JAPAN_RECOVERY_PARENT_ACCEPTANCE)
+_JAPAN_RECOVERY_ACCEPTED_RELEASE_READY = JAPAN_RECOVERY_RELEASE_READY
 _JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS = JAPAN_RECOVERY_ALLOWED_PATHS
 _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF = JAPAN_RECOVERY_EXACT_SOURCE_PROOF
 _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES = JAPAN_RECOVERY_FIXTURE_SOURCE_HASHES
@@ -5458,15 +5462,15 @@ ENCYCLOPEDIA_DOMAIN_KNOWLEDGE_WITNESS = {
     'imageArchiveSha256':'c9fd939e0d679b58d705c1e973b702db8a7a7a086f781471b48a3330bbfe1f4f',
 }
 
-def japan_recovery_binding_ready():
-    p,rows=JAPAN_RECOVERY_EXACT_SOURCE_PROOF,JAPAN_RECOVERY_REVIEWED_FILES
-    retained=JAPAN_RECOVERY_RETAINED_SERVING_PLAN
+def _accepted_binding_ready_6721():
+    p,rows=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF,_JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES
+    retained=_JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN
     if not (isinstance(p,dict) and set(p) == {'version','kind','retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256','manifestSha256','files'}
             and type(p.get('version')) is int and p['version'] == 1 and p.get('kind') == 'japan-national-drive-source-v1' and JAPAN_RECOVERY_MODE == 'japan-national-drive'
-            and p.get('retainedRuntime') == JAPAN_RECOVERY_RETAINED_RUNTIME and p.get('runtimeSha') == JAPAN_RECOVERY_RUNTIME
+            and p.get('retainedRuntime') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME and p.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME
             and all(isinstance(p.get(key),str) and re.fullmatch(r'[a-f0-9]{40}',p[key]) and p[key] != '0'*40 for key in ('runtimeSha','runtimeTree'))
             and p['runtimeSha'] != p['retainedRuntime'] and type(p.get('files')) is int and 0 < p['files'] <= 9007199254740991
-            and p['files'] == len(JAPAN_RECOVERY_ALLOWED_PATHS) == len(rows) == len(JAPAN_RECOVERY_CODE_FILES)
+            and p['files'] == len(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS) == len(rows) == len(_JAPAN_RECOVERY_ACCEPTED_CODE_FILES)
             and all(isinstance(p.get(key),str) and re.fullmatch(r'[a-f0-9]{64}',p[key]) and p[key] != '0'*64 for key in ('runtimeDiffSha256','manifestSha256'))):return False
     for row in rows:
         if not (isinstance(row,dict) and set(row) == {'path','beforeMode','beforeSha256','afterMode','afterSha256'}
@@ -5476,21 +5480,21 @@ def japan_recovery_binding_ready():
                 and (row['beforeMode'] is None and row['beforeSha256'] is None or row['beforeMode'] == '100644'
                     and isinstance(row['beforeSha256'],str) and re.fullmatch(r'[a-f0-9]{64}',row['beforeSha256']) and row['beforeSha256'] != '0'*64)
                 and row['beforeSha256'] != row['afterSha256']):return False
-    return [row['path'] for row in rows] == list(JAPAN_RECOVERY_ALLOWED_PATHS) == sorted(JAPAN_RECOVERY_CODE_FILES) \
+    return [row['path'] for row in rows] == list(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS) == sorted(_JAPAN_RECOVERY_ACCEPTED_CODE_FILES) \
         and sha(json.dumps(rows,separators=(',',':'),ensure_ascii=False).encode()) == p['manifestSha256'] \
         and japan_first_results_plan(retained) and retained['runtimeSha'] == p['retainedRuntime'] == JAPAN_FIRST_RESULTS_RUNTIME \
         and [row['path'] for row in rows if row['path'].startswith('apps/web/lib/encyclopedia/')] == [
             'apps/web/lib/encyclopedia/calculation-evidence.ts','apps/web/lib/encyclopedia/calculation-index.ts'] \
         and [row['path'] for row in rows if row['path'] in JAPAN_RECOVERY_PRICING_ORIGINALS] == [
             'apps/web/lib/encyclopedia/calculation-index.ts'] \
-        and JAPAN_RECOVERY_ALLOWED_PATHS == ["apps/web/app/(public)/api/catalog/search/route.ts","apps/web/app/(public)/cars/offer/[id]/page.tsx","apps/web/app/api/catalog/offer-redirect/[id]/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/AjesRail.tsx","apps/web/components/catalog/BrandLogoRail.tsx","apps/web/components/catalog/CatalogCard.tsx","apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/PriceTrend.tsx","apps/web/components/catalog/RecoverablePhoto.tsx","apps/web/components/catalog/VehicleGallery.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/catalog/protected-photo-retry.ts","apps/web/components/home/HomeJapanFilteredRail.tsx","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/catalog-model-text-selection.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/europe-cover.ts","apps/web/lib/catalog/europe-local-reader.ts","apps/web/lib/catalog/georgia-advertised-volume.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/japan-projection-ready.ts","apps/web/lib/catalog/mercedes-g-discovery.ts","apps/web/lib/catalog/model-discovery-query.ts","apps/web/lib/catalog/presentation.ts","apps/web/lib/encyclopedia/calculation-evidence.ts","apps/web/lib/encyclopedia/calculation-index.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-count-display.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-empty-detail-validation.test.ts","tests/ajes-long-query-transport.test.ts","tests/ajes-model-recovery.test.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/ajes-pagination.mjs","tests/browser/catalog-load-more-feedback.mjs","tests/browser/catalog-load-more.mjs","tests/browser/catalog-sidebar-check.mjs","tests/browser/city-picker.mjs","tests/browser/collection-controls.mjs","tests/browser/europe-local-reader.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-photo-retry.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/encyclopedia-power-volume-consistency.test.ts","tests/europe-cover-recovery.test.ts","tests/georgia-advertised-volume.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/georgia-model-title.test.ts","tests/georgia-price-trend-render.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-japan-preview.test.ts","tests/home-showcase-priced-first.test.ts","tests/japan-count-list-recovery.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-filter-queue.test.ts","tests/japan-filtered-observation-publication.test.ts","tests/japan-model-directory-metadata.test.ts","tests/japan-projection-ready.test.ts","tests/japan-rail-visibility.test.ts","tests/japan-selected-count-recovery.test.ts","tests/japan-truck-tail.test.ts","tests/mercedes-g-discovery.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"] \
+        and _JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS == ["apps/web/app/(public)/api/catalog/search/route.ts","apps/web/app/(public)/cars/offer/[id]/page.tsx","apps/web/app/api/catalog/offer-redirect/[id]/route.ts","apps/web/components/catalog/AjesCatalog.tsx","apps/web/components/catalog/AjesRail.tsx","apps/web/components/catalog/BrandLogoRail.tsx","apps/web/components/catalog/CatalogCard.tsx","apps/web/components/catalog/CatalogContent.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogLoadMore.tsx","apps/web/components/catalog/JapanCatalogCount.tsx","apps/web/components/catalog/PriceTrend.tsx","apps/web/components/catalog/RecoverablePhoto.tsx","apps/web/components/catalog/VehicleGallery.tsx","apps/web/components/catalog/japan-count-request.ts","apps/web/components/catalog/protected-photo-retry.ts","apps/web/components/home/HomeJapanFilteredRail.tsx","apps/web/components/site/CollectionControls.tsx","apps/web/lib/catalog/ajes-catalog.ts","apps/web/lib/catalog/ajes-client.ts","apps/web/lib/catalog/ajes-query.ts","apps/web/lib/catalog/catalog-model-text-selection.ts","apps/web/lib/catalog/collection-controls-schema.ts","apps/web/lib/catalog/europe-cover.ts","apps/web/lib/catalog/europe-local-reader.ts","apps/web/lib/catalog/georgia-advertised-volume.ts","apps/web/lib/catalog/japan-awd-filtered.ts","apps/web/lib/catalog/japan-awd-summary.ts","apps/web/lib/catalog/japan-projection-ready.ts","apps/web/lib/catalog/mercedes-g-discovery.ts","apps/web/lib/catalog/model-discovery-query.ts","apps/web/lib/catalog/presentation.ts","apps/web/lib/encyclopedia/calculation-evidence.ts","apps/web/lib/encyclopedia/calculation-index.ts","tests/ajes-catalog-count-continuation.test.ts","tests/ajes-catalog-failure-diagnostic.test.ts","tests/ajes-count-display.test.ts","tests/ajes-count-unavailable.test.ts","tests/ajes-empty-detail-validation.test.ts","tests/ajes-long-query-transport.test.ts","tests/ajes-model-recovery.test.ts","tests/autocatalog-ui.test.ts","tests/autopapa-georgia-current-parser-20260812.test.ts","tests/browser/ajes-pagination.mjs","tests/browser/catalog-load-more-feedback.mjs","tests/browser/catalog-load-more.mjs","tests/browser/catalog-sidebar-check.mjs","tests/browser/city-picker.mjs","tests/browser/collection-controls.mjs","tests/browser/europe-local-reader.mjs","tests/browser/green-dealer-layout.mjs","tests/catalog-budget-eligibility-cache.test.ts","tests/catalog-card-contract.test.ts","tests/catalog-current-pipeline-contract.test.ts","tests/catalog-filter-ui.test.ts","tests/catalog-market-landing.test.ts","tests/catalog-market-section-result.test.ts","tests/catalog-mobile-de-identity-policy.test.ts","tests/catalog-mobile-pagination.test.ts","tests/catalog-photo-retry.test.ts","tests/catalog-price-trend.test.ts","tests/catalog-projection-reuse.test.ts","tests/catalog-public-truth-seo.test.ts","tests/catalog-ui-neutral-preliminary-20260812.test.ts","tests/catalog-v2-policy.test.ts","tests/catalog-v3-source-input-policy.test.ts","tests/encyclopedia-power-volume-consistency.test.ts","tests/europe-cover-recovery.test.ts","tests/georgia-advertised-volume.test.ts","tests/georgia-current-route-contract-20260812.test.ts","tests/georgia-model-title.test.ts","tests/georgia-price-trend-render.test.ts","tests/green-corner-dealer-layout.test.ts","tests/helpers/catalog-web-aliases.ts","tests/home-japan-preview.test.ts","tests/home-showcase-priced-first.test.ts","tests/japan-count-list-recovery.test.ts","tests/japan-drive-visible-pricing.test.ts","tests/japan-filter-queue.test.ts","tests/japan-filtered-observation-publication.test.ts","tests/japan-model-directory-metadata.test.ts","tests/japan-projection-ready.test.ts","tests/japan-rail-visibility.test.ts","tests/japan-selected-count-recovery.test.ts","tests/japan-truck-tail.test.ts","tests/mercedes-g-discovery.test.ts","tests/myauto-list-source.test.ts","tests/price-trend-direction.test.ts","tests/recycling-power-ui.test.ts","tests/vehicle-knowledge.test.ts"] \
         and JAPAN_RECOVERY_PROJECTED_PRICING_PATHS == () and JAPAN_RECOVERY_CHASSIS_PROJECTION == [] \
         and [row['path'] for row in rows if row['beforeMode'] is None] == ["apps/web/lib/catalog/europe-cover.ts","apps/web/lib/catalog/georgia-advertised-volume.ts","apps/web/lib/catalog/japan-projection-ready.ts","apps/web/lib/catalog/mercedes-g-discovery.ts","tests/ajes-long-query-transport.test.ts","tests/encyclopedia-power-volume-consistency.test.ts","tests/europe-cover-recovery.test.ts","tests/georgia-advertised-volume.test.ts","tests/georgia-model-title.test.ts","tests/helpers/catalog-web-aliases.ts","tests/japan-filter-queue.test.ts","tests/japan-filtered-observation-publication.test.ts","tests/japan-projection-ready.test.ts","tests/japan-selected-count-recovery.test.ts","tests/japan-truck-tail.test.ts","tests/mercedes-g-discovery.test.ts"] \
         and JAPAN_RECOVERY_PROTECTED_SOURCE_ENTRIES == JAPAN_FIRST_RESULTS_PROTECTED_SOURCE_ENTRIES \
-        and JAPAN_RECOVERY_FIXTURE_SOURCE_HASHES == {file:next((row['afterSha256'] for row in JAPAN_RECOVERY_REVIEWED_FILES if row['path']==file),before) for file,before in JAPAN_FIRST_RESULTS_FIXTURE_SOURCE_HASHES.items()} \
-        and JAPAN_RECOVERY_PRICING_FILES == sorted(set(retained['pricingToServingFiles']) | JAPAN_RECOVERY_CODE_FILES) \
-        and isinstance(JAPAN_RECOVERY_PRICING_DIFF,str) and re.fullmatch(r'[a-f0-9]{64}',JAPAN_RECOVERY_PRICING_DIFF) is not None \
-        and JAPAN_RECOVERY_PRICING_DIFF != '0'*64
+        and _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES == {file:next((row['afterSha256'] for row in _JAPAN_RECOVERY_ACCEPTED_REVIEWED_FILES if row['path']==file),before) for file,before in JAPAN_FIRST_RESULTS_FIXTURE_SOURCE_HASHES.items()} \
+        and _JAPAN_RECOVERY_ACCEPTED_PRICING_FILES == sorted(set(retained['pricingToServingFiles']) | _JAPAN_RECOVERY_ACCEPTED_CODE_FILES) \
+        and isinstance(_JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF,str) and re.fullmatch(r'[a-f0-9]{64}',_JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF) is not None \
+        and _JAPAN_RECOVERY_ACCEPTED_PRICING_DIFF != '0'*64
 
 
 def japan_recovery_identity(plan):
@@ -5506,20 +5510,20 @@ def japan_recovery_plan(plan):
         and set(plan['runtimeFiles']) == JAPAN_RECOVERY_CODE_FILES
 
 
-def japan_recovery_release_binding_ready():
-    return japan_recovery_binding_ready() and JAPAN_RECOVERY_RELEASE_READY is True and japan_first_results_release_binding_ready() \
-        and isinstance(JAPAN_RECOVERY_PARENT_ACCEPTANCE,dict) \
-        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get("runtimeSha") == JAPAN_RECOVERY_RETAINED_RUNTIME \
-        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get("imageId") == JAPAN_RECOVERY_RETAINED_IMAGE \
-        and JAPAN_RECOVERY_PARENT_ACCEPTANCE.get("reportSha256") == '58b268f7a91e9b3f8ea0dcb3dfd525f129e7e13abecdefc20e3c72be398ddfd5' \
-        and isinstance(JAPAN_RECOVERY_KNOWLEDGE_WITNESS,dict) and JAPAN_RECOVERY_KNOWLEDGE_WITNESS.get("passed") is True \
-        and JAPAN_RECOVERY_KNOWLEDGE_WITNESS.get("runtimeSha") == JAPAN_RECOVERY_RUNTIME \
-        and isinstance(JAPAN_RECOVERY_KNOWLEDGE_WITNESS.get("reportSha256"),str) \
-        and re.fullmatch(r'[a-f0-9]{64}',JAPAN_RECOVERY_KNOWLEDGE_WITNESS["reportSha256"]) is not None \
-        and JAPAN_RECOVERY_KNOWLEDGE_WITNESS["reportSha256"] != '0'*64 \
-        and isinstance(JAPAN_RECOVERY_RETAINED_IMAGE,str) \
-        and re.fullmatch(r'sha256:[a-f0-9]{64}',JAPAN_RECOVERY_RETAINED_IMAGE) is not None \
-        and JAPAN_RECOVERY_RETAINED_IMAGE != 'sha256:'+'0'*64
+def _accepted_release_binding_ready_6721():
+    return _accepted_binding_ready_6721() and _JAPAN_RECOVERY_ACCEPTED_RELEASE_READY is True and japan_first_results_release_binding_ready() \
+        and isinstance(_JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE,dict) \
+        and _JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE.get("runtimeSha") == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME \
+        and _JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE.get("imageId") == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE \
+        and _JAPAN_RECOVERY_ACCEPTED_PARENT_ACCEPTANCE.get("reportSha256") == '58b268f7a91e9b3f8ea0dcb3dfd525f129e7e13abecdefc20e3c72be398ddfd5' \
+        and isinstance(_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS,dict) and _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS.get("passed") is True \
+        and _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS.get("runtimeSha") == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
+        and isinstance(_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS.get("reportSha256"),str) \
+        and re.fullmatch(r'[a-f0-9]{64}',_JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS["reportSha256"]) is not None \
+        and _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS["reportSha256"] != '0'*64 \
+        and isinstance(_JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE,str) \
+        and re.fullmatch(r'sha256:[a-f0-9]{64}',_JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE) is not None \
+        and _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE != 'sha256:'+'0'*64
 
 
 def japan_recovery_receipt(receipt):
@@ -5532,14 +5536,15 @@ def japan_recovery_receipt(receipt):
 
 def _japan_recovery_accepted_receipt(receipt):
     """Recognize the accepted 6721 receipt after its successor exists."""
-    return _accepted_recovery_producer_ready() and isinstance(receipt,dict) \
+    return isinstance(receipt,dict) \
         and receipt.get('release') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME \
         and receipt.get('transition') == 'code-update' \
         and receipt.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
         and receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
         and 'countAcceptance' not in receipt \
         and receipt.get('retainedRuntimeSha') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME \
-        and receipt.get('retainedImageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
+        and receipt.get('retainedImageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE \
+        and _accepted_recovery_producer_ready()
 
 
 def japan_recovery_knowledge_witness_passed(value,plan):
@@ -5614,11 +5619,12 @@ def _japan_recovery_accepted_plan(plan):
 def _japan_recovery_accepted_identity(plan):
     """Exact accepted 6721 host plan after the streaming successor exists."""
     p=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
-    return _accepted_recovery_producer_ready() and isinstance(plan,dict) \
+    return isinstance(plan,dict) \
         and all(plan.get(key) == p[key] for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
         and plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
         and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
-        and 'countAcceptance' not in plan
+        and 'countAcceptance' not in plan \
+        and _accepted_recovery_producer_ready()
 
 
 def _japan_recovery_accepted_knowledge_passed(value,plan):
@@ -9908,11 +9914,12 @@ def accepted_reference_receipt(reference):
 
 
 def _accepted_recovery_producer_ready():
-    # The retained image may still own the next data-only cycle.
-    return (japan_recovery_release_binding_ready()
-            and _japan_recovery_accepted_plan(JAPAN_RECOVERY_RETAINED_SERVING_PLAN)
-            and _JAPAN_RECOVERY_ACCEPTED_RUNTIME == JAPAN_RECOVERY_RETAINED_RUNTIME
+    # A data-only run must verify the installed release, even when a different
+    # streaming UI candidate is incomplete or its witness is unavailable.
+    return (_accepted_release_binding_ready_6721()
+            and _JAPAN_RECOVERY_ACCEPTED_RUNTIME == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
             and _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME == JAPAN_FIRST_RESULTS_RUNTIME)
+
 
 
 def management_preparation_transition(plan, reference):

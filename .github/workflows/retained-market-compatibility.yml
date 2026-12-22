@@ -1,0 +1,47 @@
+name: Verify retained site compatibility before controller changes
+on:
+  pull_request:
+    paths:
+      - scripts/catalog-next/release-host.py
+      - scripts/catalog-next/*scope*.mjs
+      - .github/operations/catalog-next/china-code-serving-plan.json
+      - .github/workflows/retained-market-compatibility.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/catalog-next/release-host.py
+      - .github/workflows/retained-market-compatibility.yml
+permissions:
+  contents: read
+jobs:
+  accepted-history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check frozen acceptance independently of the current candidate or live market APIs
+        run: |
+          python3 -I -B - <<'PY'
+          import importlib.util
+          import sys
+          spec = importlib.util.spec_from_file_location('host','scripts/catalog-next/release-host.py')
+          host = importlib.util.module_from_spec(spec)
+          sys.modules['host'] = host
+          spec.loader.exec_module(host)
+          # Historical input must never be regenerated from the candidate under test.
+          accepted = dict(
+              retainedRuntime='9c045ef7a64c26c87da07f2534c66087c259b57d',
+              runtimeSha='6721b3804bb3d0d5d5668678f90fc0f8b518bab3',
+              runtimeTree='24b3d471dcc0119df1150dc9a52d028f0e8d931d',
+              runtimeDiffSha256='19cb0bd185dd71d7c78c5dbab918d37f9c7454569166f03ca7b4d61a53e18df4',
+              codeScope='catalog-japan-stability-v1',
+              acceptancePolicy='japan-functional-observed-timing-v1',
+              japanCandidateWarmupPolicy='japan-private-candidate-count-v1')
+          assert host.japan_candidate_policy(accepted), 'accepted site identity rejected'
+          for key, value in accepted.items():
+              assert not host.japan_candidate_policy({**accepted,key:'0'*len(value)}), key
+          assert not host.japan_candidate_policy(dict(accepted,countAcceptance=True))
+          print('Accepted history recognized, eight altered inputs refused')
+          PY
