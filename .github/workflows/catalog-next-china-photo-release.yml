@@ -266,7 +266,7 @@ jobs:
           set -euo pipefail
           JAPAN_DRIVE_COUNT_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$JAPAN_DRIVE_COUNT_SHA"
-          node --import tsx tests/browser/japan-drive-count.mjs
+          JAPAN_DRIVE_COUNT_RUNTIME_ROOT="$PWD" node "$GITHUB_WORKSPACE/scripts/catalog-next/japan-drive-count-browser-retry.mjs"
           cd "$GITHUB_WORKSPACE"
           node --input-type=module <<'JS'
           import fs from 'node:fs/promises';
