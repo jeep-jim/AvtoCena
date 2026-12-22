@@ -413,7 +413,7 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
     need(queryIndex.frozenPricesSha256===parent.queryIndex.frozenPricesSha256,'frozen_prices_changed');
     const nextQuery=new DatabaseSync(paths.query,{readOnly:true,allowExtension:false});
     try{
-      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort','filter_power_hp']);
+      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort','filter_power_hp','display_low_power']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM facet_labels ORDER BY id',['bodyType','transmission','drive']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM model_terms ORDER BY term,id');
       compareTables(parentQuery,nextQuery,'SELECT * FROM city_prices ORDER BY city,id');
@@ -427,7 +427,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         const mileage=projection.mileageKm;
         need(card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
           &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
-          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null),'field_semantics');
+          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null)
+          &&card.display_low_power===Number(typeof card.filter_power_hp==='number'&&card.filter_power_hp>0&&card.filter_power_hp<=160.01),'field_semantics');
       }
     }finally{nextQuery.close();}
     compareTables(parentDb,db,'SELECT * FROM calculations ORDER BY id');
