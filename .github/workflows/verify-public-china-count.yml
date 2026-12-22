@@ -1,0 +1,36 @@
+name: Read public China count and offer links
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-public-china-count.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Ordinary public GET only
+        run: |
+          python3 - <<'PY'
+          import urllib.request,html.parser,re,time
+          class Parser(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.words=[]; self.links=set(); self.skip=False
+              def handle_starttag(self,tag,attrs):
+                  if tag in ('script','style'):self.skip=True
+                  link=dict(attrs).get('href') or ''
+                  if tag=='a' and '/cars/offer/' in link and 'market=china' in link:self.links.add(link)
+              def handle_endtag(self,tag):
+                  if tag in ('script','style'):self.skip=False
+              def handle_data(self,d):
+                  if not self.skip:self.words.append(d)
+          for path in ('/cars','/cars/china'):
+              parser=Parser()
+              start=time.monotonic()
+              with urllib.request.urlopen('https://avtocena.com'+path,timeout=30) as response:
+                  parser.feed(response.read(10000000).decode('utf-8','replace'))
+                  words=' '.join(' '.join(parser.words).split())
+                  print(path,response.status,round(time.monotonic()-start,2),'seconds',len(parser.links),'China offers',re.findall(r'Китай\s*([0-9 ]{3,12})',words)[:3],'272298' in words.replace(' ',''),'fallback', 'Раздел временно' in words)
+          PY
