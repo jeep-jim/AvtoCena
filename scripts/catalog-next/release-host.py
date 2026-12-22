@@ -5607,6 +5607,16 @@ def _japan_recovery_accepted_plan(plan):
         and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and 'countAcceptance' not in plan
 
 
+def _japan_recovery_accepted_identity(plan):
+    """Exact accepted 6721 host plan after the streaming successor exists."""
+    p=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+    return _accepted_recovery_producer_ready() and isinstance(plan,dict) \
+        and all(plan.get(key) == p[key] for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
+        and plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
+        and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
+        and 'countAcceptance' not in plan
+
+
 def _japan_recovery_accepted_knowledge_passed(value,plan):
     return _japan_recovery_accepted_plan(plan) and value == _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS
 
@@ -13642,7 +13652,7 @@ def japan_candidate_observation(state, plan, step):
 
 
 def japan_candidate_policy(plan):
-    return japan_combined_identity(plan) and \
+    return (japan_combined_identity(plan) or _japan_recovery_accepted_identity(plan)) and \
         plan.get('japanCandidateWarmupPolicy') == JAPAN_CANDIDATE_WARMUP_POLICY
 
 
