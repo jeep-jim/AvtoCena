@@ -11,7 +11,7 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from './georgia-saved-field-values.mjs';
-import {readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
+import {isGeorgiaFieldPresentationParent,readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
 import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
   japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from './catalog-recovery-scope.mjs';
 
@@ -193,7 +193,8 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
   const presentation=manifest.presentationEnrichment,inherited=value.inheritedPresentation;
   if(presentation){
     const optional=['gallerySource','retainedGallerySource'].filter(key=>Object.hasOwn(manifest.files,key));
-    need(presentation.version===1&&presentation.kind==='georgia-saved-presentation-derivative-v1'
+    need(isGeorgiaFieldPresentationParent({manifest,parentManifestSha256:previous.manifestSha256,
+      expectedGenerationId:previous.generationId})
       &&exact(inherited,['generationId','manifestSha256','enrichmentSha256','evidence',...optional])
       &&inherited.generationId===previous.generationId&&inherited.manifestSha256===previous.manifestSha256
       &&inherited.enrichmentSha256===digest(presentation)&&same(inherited.evidence,manifest.files.presentation)
