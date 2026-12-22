@@ -5,7 +5,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const need=(value,code)=>{if(!value)throw Error('georgia_saved_fields_'+code);};
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const freeze=value=>{if(value&&typeof value==='object'){Object.freeze(value);for(const v of Object.values(value))freeze(v);}return value;};
-const FIELDS=['mileageKm','bodyType','transmission','drive'],STATUSES=['exact','missing','ambiguous','conflict'];
+const FIELDS=['mileageKm','bodyType','transmission','drive','powerHp'],STATUSES=['exact','missing','ambiguous','conflict'];
 const values={bodyType:new Set(['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van']),
   transmission:new Set(['automatic','manual','cvt','dct'])};
 export const GEORGIA_FIELD_CONTEXT_SHA256='c68c0b30f8949de4ea93cd9e4cb2ab6b865803c6ab3fa3c0afeed3d31afbfcaf';
@@ -26,8 +26,9 @@ function historical(raw,field){
     &&STATUSES.includes(fact.status)&&Array.isArray(fact.rawValues)&&fact.rawValues.every(value=>typeof value==='string')
     &&(fact.status==='exact'?fact.value!==null&&fact.value!==undefined&&fact.rawValues.length>0:fact.value===null),'historical_fact');
   if(fact.status!=='exact')return unknown(fact.status);
-  const value=field==='mileageKm'?fact.value:typeof fact.value==='string'?fact.value.trim().toLowerCase():null;
-  if(field==='mileageKm'?!Number.isFinite(value)||typeof value!=='number'||value<0:!values[field].has(value))return unknown('ambiguous');
+  const numeric=field==='mileageKm'||field==='powerHp',value=numeric?fact.value:typeof fact.value==='string'?fact.value.trim().toLowerCase():null;
+  if(numeric?!Number.isFinite(value)||typeof value!=='number'||value<(field==='powerHp'?1:0)
+    ||field==='powerHp'&&value>2500:!values[field].has(value))return unknown('ambiguous');
   return {status:'exact',value,witness:{kind:'historical_parser_fact',field,originalValue:fact.value}};
 }
 

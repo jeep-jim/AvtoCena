@@ -51,23 +51,31 @@ function directChildren(nodes,parent){
   const scoped=nodes.filter(node=>inside(parent,node));
   return scoped.filter(node=>!scoped.some(other=>other!==node&&inside(other,node)));
 }
-function exactDrive(nodes,html){
+function exactSpecificationValues(nodes,html){
   const sections=nodes.filter(node=>node.tag==='section'&&node.closed&&node.attrs['aria-labelledby']==='h-specs'&&hasClass(node,'box'));
   if(sections.length!==1)return null;
   const section=sections[0],headings=nodes.filter(node=>node.tag==='h2'&&node.closed&&node.attrs.id==='h-specs'&&inside(section,node));
   if(headings.length!==1||plain(html.slice(headings[0].content,headings[0].end))!=='Specifications')return null;
   const specs=nodes.filter(node=>node.tag==='div'&&node.closed&&hasClass(node,'specs')&&inside(section,node));
   if(specs.length!==1)return null;
-  const values=[];
+  const values=new Map();
   for(const row of directChildren(nodes,specs[0]).filter(node=>node.tag==='div'&&node.closed)){
     const spans=directChildren(nodes,row).filter(node=>node.tag==='span'&&node.closed);
     if(spans.length!==2||!hasClass(spans[0],'k')||!hasClass(spans[1],'v'))continue;
-    if(plain(html.slice(spans[0].content,spans[0].end)).toLowerCase()==='drive')
-      values.push(plain(html.slice(spans[1].content,spans[1].end)));
+    const key=plain(html.slice(spans[0].content,spans[0].end)).toLowerCase(),value=plain(html.slice(spans[1].content,spans[1].end));
+    if(!values.has(key))values.set(key,[]);values.get(key).push(value);
   }
-  if(values.length!==1)return null;
-  const value={'four-wheel drive':'awd','all-wheel drive':'awd','front-wheel drive':'fwd','rear-wheel drive':'rwd'}[values[0].toLowerCase()];
-  return value?{status:'exact',value,rawValue:values[0],source:'autopapa_detail_spec_v1'}:null;
+  return values;
+}
+function exactDrive(values){
+  const raw=values?.get('drive');if(raw?.length!==1)return null;
+  const value={'four-wheel drive':'awd','all-wheel drive':'awd','front-wheel drive':'fwd','rear-wheel drive':'rwd'}[raw[0].toLowerCase()];
+  return value?{status:'exact',value,rawValue:raw[0],source:'autopapa_detail_spec_v1'}:null;
+}
+function exactPowerHp(values){
+  const raw=values?.get('power');if(raw?.length!==1)return null;
+  const match=/^([1-9]\d{0,3})\s+hp$/i.exec(raw[0]);if(!match)return null;
+  const value=Number(match[1]);return value<=2500?{status:'exact',value,rawValue:raw[0],source:'autopapa_detail_spec_v1'}:null;
 }
 
 /** Extracts only source-confirmed non-monetary facts from one immutable,
@@ -95,9 +103,10 @@ export function parseAutoPapaSavedFacts(input){
     if(node.tag==='meta'&&node.attrs.property==='og:url')bindings.push(node.attrs.content);
   }
   need(bindings.length>0&&bindings.every(value=>detailId(value)===a.sourceOfferId),'document_identity');
+  const specifications=exactSpecificationValues(nodes,html);
   const result=frozen({version:1,kind:'autopapa-saved-facts-v1',sourceId:SOURCE,sourceOfferId:a.sourceOfferId,
     offerId:a.offerId,sourceUrl:a.sourceUrl,observedAt:a.observedAt,body:{bytes:bytes.length,sha256:a.expectedSha256},
-    drive:exactDrive(nodes,html)});
+    drive:exactDrive(specifications),powerHp:exactPowerHp(specifications)});
   verified.add(result);return result;
 }
 export function isVerifiedAutoPapaSavedFacts(value){return object(value)&&verified.has(value);}

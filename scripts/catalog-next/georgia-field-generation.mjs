@@ -18,9 +18,10 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const empty=value=>value===undefined||value===null||value==='';
-const fields=Object.freeze(['mileageKm','bodyType','transmission','drive']);
+const fields=Object.freeze(['mileageKm','bodyType','transmission','drive','powerHp']);
 const galleryJournalFields=['version','sourceOfferId','offerId','sourceUrl','observedAt','responseUrl','httpStatus','contentType'];
-const fieldKeys={bodyType:'body_key',transmission:'transmission_key',drive:'drive_key'};
+const fieldKeys={bodyType:'body_key',transmission:'transmission_key',drive:'drive_key',powerHp:'filter_power_hp'};
+const queryKeyNames={powerHp:'filterPowerHp'};
 const fieldValues={bodyType:['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'],
   transmission:['automatic','manual','cvt','dct'],drive:['fwd','rwd','awd']};
 const baseFiles={details:'details.sqlite',query:'query.sqlite',semantics:'FILTER_SEMANTICS.json',fx:'FX_RECEIPT.json',
@@ -91,12 +92,12 @@ function checkedGalleryJournalRow(line){
   }
   return {row,bytes};
 }
-/** Replays only exact non-monetary drive facts from the already sealed gallery
+/** Replays only exact non-monetary drive and horsepower facts from the already sealed gallery
  * journal inherited by a field derivative. Parser failures remain unknown;
  * identity, body and journal hashes are still checked for every visited row. */
-export async function readGeorgiaSavedDriveJournal(filename,{expected}={}){
+export async function readGeorgiaSavedDetailJournal(filename,{expected}={}){
   need(path.isAbsolute(filename)&&path.normalize(filename)===filename&&expected instanceof Map,'gallery_journal_input');
-  const facts=new Map(),seen=new Set();let rows=0;
+  const drives=new Map(),powers=new Map(),seen=new Set();let rows=0;
   for await(const line of lines(filename)){
     const {row,bytes}=checkedGalleryJournalRow(line),identity=expected.get(row.offerId);
     need(identity&&identity.sourceOfferId===row.sourceOfferId&&identity.sourceUrl===row.sourceUrl&&!seen.has(row.offerId),'gallery_journal_binding');
@@ -108,11 +109,17 @@ export async function readGeorgiaSavedDriveJournal(filename,{expected}={}){
     need(isVerifiedAutoPapaSavedFacts(saved)&&saved.offerId===row.offerId&&saved.sourceOfferId===row.sourceOfferId
       &&saved.sourceUrl===row.sourceUrl&&saved.observedAt===row.observedAt&&same(saved.body,{bytes:row.body.bytes,sha256:row.body.sha256}),
     'gallery_journal_authority');
-    if(saved.drive)facts.set(row.offerId,Object.freeze({version:1,kind:'georgia-autopapa-saved-drive-v1',
-      offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
-      body:structuredClone(saved.body),journalLineSha256:hash(line),value:saved.drive.value,rawValue:saved.drive.rawValue,source:saved.drive.source}));
+    const common={offerId:row.offerId,sourceOfferId:row.sourceOfferId,sourceUrl:row.sourceUrl,observedAt:row.observedAt,
+      body:structuredClone(saved.body),journalLineSha256:hash(line)};
+    if(saved.drive)drives.set(row.offerId,Object.freeze({version:1,kind:'georgia-autopapa-saved-drive-v1',
+      ...common,value:saved.drive.value,rawValue:saved.drive.rawValue,source:saved.drive.source}));
+    if(saved.powerHp)powers.set(row.offerId,Object.freeze({version:1,kind:'georgia-autopapa-saved-power-hp-v1',
+      ...common,value:saved.powerHp.value,rawValue:saved.powerHp.rawValue,source:saved.powerHp.source}));
   }
-  return Object.freeze({rows,facts});
+  return Object.freeze({rows,drives,powers});
+}
+export async function readGeorgiaSavedDriveJournal(filename,options){
+  const detail=await readGeorgiaSavedDetailJournal(filename,options);return Object.freeze({rows:detail.rows,facts:detail.drives});
 }
 function stripped(row){const copy=structuredClone(row);for(const field of fields)delete copy[field];return copy;}
 function keysFromQuery(db,row){
@@ -145,21 +152,22 @@ function checkedRecord(record,{providerCollectionSha256,original,prepared}){
     need(object(fact)&&['exact','missing','ambiguous','conflict'].includes(fact.status),'field_status');
     if(fact.status==='exact')need(object(fact.witness)&&(field==='mileageKm'
       ?typeof fact.value==='number'&&Number.isFinite(fact.value)&&fact.value>=0
+      :field==='powerHp'?typeof fact.value==='number'&&Number.isFinite(fact.value)&&fact.value>0&&fact.value<=2500
       :fieldValues[field].includes(fact.value)),'field_value');
     else need(fact.value===null,'unknown_value');
   }
   return value;
 }
-export function georgiaFieldEffectiveFact(record,field,detailDrive){
+export function georgiaFieldEffectiveFact(record,field,detailFact){
   const fact=record.fields[field];
-  if(field!=='drive'||!detailDrive)return fact;
-  if(fact.status==='exact')need(fact.value===detailDrive.value,'detail_drive_conflict');
-  if(fact.status==='missing')return {status:'exact',value:detailDrive.value,witness:null};
+  if(!['drive','powerHp'].includes(field)||!detailFact)return fact;
+  if(fact.status==='exact')need(fact.value===detailFact.value,'detail_'+field+'_conflict');
+  if(fact.status==='missing')return {status:'exact',value:detailFact.value,witness:null};
   return fact;
 }
-function applyFields(full,projection,queryRow,record,detailDrive){
+function applyFields(full,projection,queryRow,record,detailFacts){
   const decisions={},nextKeys={};
-  for(const field of fields){const fact=georgiaFieldEffectiveFact(record,field,detailDrive),a=full[field],b=projection[field],key=fieldKeys[field],oldKey=key?queryRow?.[key]:undefined;
+  for(const field of fields){const fact=georgiaFieldEffectiveFact(record,field,detailFacts?.[field]),a=full[field],b=projection[field],key=fieldKeys[field],oldKey=key?queryRow?.[key]:undefined;
     if(fact.status!=='exact'){decisions[field]={outcome:'source_'+fact.status};continue;}
     const overlays=[full.savedCalculationPreview?.parameters,projection.savedCalculationPreview?.parameters];
     const conflictingOverlay=overlays.find(value=>object(value)&&Object.hasOwn(value,field)&&value[field]!==fact.value);
@@ -175,7 +183,7 @@ function applyFields(full,projection,queryRow,record,detailDrive){
     }
     const fillFull=empty(a),fillProjection=empty(b),fillIndex=Boolean(key&&queryRow&&empty(oldKey));
     if(fillFull)full[field]=fact.value;if(fillProjection)projection[field]=fact.value;
-    if(key&&queryRow)nextKeys[field]=fact.value;
+    if(key&&queryRow)nextKeys[queryKeyNames[field]??field]=fact.value;
     decisions[field]={outcome:fillFull||fillProjection||fillIndex?'filled':'already_equal',
       fullChanged:fillFull,projectionChanged:fillProjection,indexChanged:fillIndex};
     need(full[field]===fact.value&&projection[field]===fact.value,'field_consistency');
@@ -186,7 +194,7 @@ function applyFields(full,projection,queryRow,record,detailDrive){
 /** Create a new immutable local derivative using only verified saved-source
  * field capabilities. This function has no source, FX, pricing, remote-storage
  * or publication clients. Original pricing inputs and gallery evidence remain
- * exact bytes; only four public fields and their index/locator proofs may move.
+ * exact bytes; only five public fields and their index/locator proofs may move.
  * Existing known values and keys win over a conflicting source observation. */
 export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt,expectedParentReference,
   generationId,outputDirectory,fieldRecords,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
@@ -277,9 +285,9 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
   const detailExpected=new Map([...originals.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
     {sourceOfferId:row.sourceOfferId,sourceUrl:row.operational?.sourceUrl}]));
   const detailJournal=parent.files.gallerySource
-    ?await readGeorgiaSavedDriveJournal(path.join(parentDirectory,parent.files.gallerySource.name),{expected:detailExpected})
-    :{rows:0,facts:new Map()};
-  need(detailJournal.rows<=detailExpected.size&&[...detailJournal.facts].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
+    ?await readGeorgiaSavedDetailJournal(path.join(parentDirectory,parent.files.gallerySource.name),{expected:detailExpected})
+    :{rows:0,drives:new Map(),powers:new Map()};
+  need(detailJournal.rows<=detailExpected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
   const parentDb=new DatabaseSync(path.join(parentDirectory,'details.sqlite'),{readOnly:true,allowExtension:false});
   const parentQuery=new DatabaseSync(path.join(parentDirectory,'query.sqlite'),{readOnly:true,allowExtension:false});
   let db,ledger,closed=false,ledgerClosed=false,manifestWritten=false;
@@ -326,8 +334,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
       const full=JSON.parse(saved.full_json),projection=JSON.parse(saved.projection_json),beforeFull=structuredClone(full),beforeProjection=structuredClone(projection),record=records.get(saved.id);
       need(full.id===saved.id&&projection.id===saved.id,'offer_identity');let decisions=null;
       if(record){const queryRow=getQuery.get(saved.id);need(Boolean(queryRow)===(saved.admitted===1),'query_admission');
-        const detailDrive=detailJournal.facts.get(saved.id)??null,
-          applied=applyFields(full,projection,queryRow,record,detailDrive);decisions=applied.decisions;updatedKeys.set(saved.id,applied.nextKeys);
+        const detailDrive=detailJournal.drives.get(saved.id)??null,detailPowerHp=detailJournal.powers.get(saved.id)??null,
+          applied=applyFields(full,projection,queryRow,record,{drive:detailDrive,powerHp:detailPowerHp});decisions=applied.decisions;updatedKeys.set(saved.id,applied.nextKeys);
         for(const field of fields){const counts=coverage.fields[field],fact=record.fields[field],decision=decisions[field];
           counts[fact.status]++;if(!decision.outcome.startsWith('source_'))counts[decision.outcome]++;
           const parameters=beforeFull.savedCalculationPreview?.parameters;
@@ -339,7 +347,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       if(fullJson!==saved.full_json||projectionJson!==saved.projection_json)setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       const pin={previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha};hashes.set(saved.id,pin);
-      if(record)summaries.push({record,detailDrive:detailJournal.facts.get(saved.id)??null,decisions,hashes:pin});
+      if(record)summaries.push({record,detailDrive:detailJournal.drives.get(saved.id)??null,
+        detailPowerHp:detailJournal.powers.get(saved.id)??null,decisions,hashes:pin});
       rows++;if(rows%250===0){db.exec('COMMIT;BEGIN;');await check();}
     }
     need(rows===parent.sourceRows&&coverage.changedRows+coverage.unchangedRows===eligible.size,'row_cardinality');db.exec('COMMIT;');
@@ -370,7 +379,7 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
     need(queryIndex.frozenPricesSha256===parent.queryIndex.frozenPricesSha256,'frozen_prices_changed');
     const nextQuery=new DatabaseSync(paths.query,{readOnly:true,allowExtension:false});
     try{
-      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort']);
+      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort','filter_power_hp']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM facet_labels ORDER BY id',['bodyType','transmission','drive']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM model_terms ORDER BY term,id');
       compareTables(parentQuery,nextQuery,'SELECT * FROM city_prices ORDER BY city,id');
@@ -379,11 +388,12 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
           labels=nextQuery.prepare('SELECT * FROM facet_labels WHERE id=?').get(payload.id),locator=JSON.parse(payload.locator_json);
         need(payload.projection_json===offer.projection_json&&locator.sha256===offer.full_sha256
           &&payload.price_ledger_sha256===oldPayload.get(payload.id).price_ledger_sha256,'query_payload_consistency');
-        for(const [field,key] of Object.entries(fieldKeys))if(Object.hasOwn(updatedKeys.get(payload.id)??{},field))
-          need(card[key]===projection[field]&&labels[field]===projection[field],'query_field_consistency');
+        for(const [field,key] of Object.entries(fieldKeys))if(Object.hasOwn(updatedKeys.get(payload.id)??{},queryKeyNames[field]??field))
+          need(card[key]===projection[field]&&(field==='powerHp'||labels[field]===projection[field]),'query_field_consistency');
         const mileage=projection.mileageKm;
         need(card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
-          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null),'mileage_semantics');
+          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
+          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null),'field_semantics');
       }
     }finally{nextQuery.close();}
     compareTables(parentDb,db,'SELECT * FROM calculations ORDER BY id');
@@ -399,7 +409,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
       records:summaries,invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
         frozenPricesSha256:queryIndex.frozenPricesSha256,sourceRows:parent.sourceRows,admittedRows:parent.rows,
         sourceFilesPreserved:true,pricingInputsPreserved:true,cityLedgersPreserved:true,calculationsPreserved:true,monetaryFieldsPreserved:true,
-        galleriesPreserved:true,powerFieldsPreserved:true,canonicalOrderPreserved:true,mileageZeroFilterSemanticsPreserved:true},published:false};
+        galleriesPreserved:true,existingPowerFieldsPreserved:true,sourceConfirmedPowerOnly:true,
+        canonicalOrderPreserved:true,mileageZeroFilterSemanticsPreserved:true},published:false};
     files.fieldEnrichment=await writeJson(paths.fieldEnrichment,fieldEvidence);
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
       fieldEnrichment:{version:1,kind:'georgia-saved-field-derivative-v1',parent:{generationId:reference.generationId,

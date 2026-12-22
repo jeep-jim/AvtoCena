@@ -209,8 +209,11 @@ test('FIELD inheritance rejects edited metadata and internally rehashed row corr
     gallery_invariant:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.invariants.galleriesPreserved=false;}),
     duplicate_record:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.records[1]=structuredClone(value.records[0]);}),
     partial_detail_drive_schema:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{delete value.records[1].detailDrive;}),
+    partial_detail_power_schema:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{delete value.records[1].detailPowerHp;}),
     changed_detail_drive:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{
       value.records[0].detailDrive={value:'rwd'};}),
+    changed_detail_power:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{
+      value.records[0].detailPowerHp={value:155};}),
     row_hash:field=>editJson(field,'FIELD_ENRICHMENT.json',value=>{value.records.find(row=>row.record.id===id('970001')).hashes.full='0'.repeat(64);}),
     changed_gallery:field=>editDetail(field,full=>{full.images.pop();}),
     changed_identity:field=>editDetail(field,full=>{full.operational.sourceUrl=full.operational.sourceUrl.replace('/camry/','/hilux/');}),

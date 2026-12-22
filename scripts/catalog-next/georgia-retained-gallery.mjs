@@ -14,7 +14,7 @@ import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PH
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
 import {verifyGeorgiaGalleryRepairInheritance,GEORGIA_GALLERY_REPAIR_PRIVATE_FILES} from './georgia-gallery-repair.mjs';
 import {GEORGIA_GALLERY_V2_SELECTION_SHA256,checkedGeorgiaGalleryV2ReplayPlan} from './inspect-georgia-gallery-v2-replay.mjs';
-import {readGeorgiaSavedDriveJournal} from './georgia-field-generation.mjs';
+import {readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
@@ -176,10 +176,12 @@ function fieldPresentationInheritance(manifest,reference,byName){
 
 async function checkedFieldEvidence({field,manifest,reference,restored,byName,oldRows}){
  const evidence=await checkedJson(restored.paths['FIELD_ENRICHMENT.json'],byName.get('FIELD_ENRICHMENT.json'));
+ const legacyFields=['mileageKm','bodyType','transmission','drive'],currentFields=[...legacyFields,'powerHp'],
+  currentSchema=same(evidence.fields,currentFields);
  need(exactKeys(evidence,['version','kind','market','generationId','parent','source','policy','fields','coverage','records','invariants','published'])
   &&evidence.version===1&&evidence.kind==='georgia-saved-field-evidence-v1'&&evidence.market==='georgia'
   &&evidence.generationId===reference.generationId&&evidence.published===false&&evidence.policy===field.value.policy
-  &&same(evidence.fields,['mileageKm','bodyType','transmission','drive']),'field_evidence_binding');
+  &&(currentSchema||same(evidence.fields,legacyFields)),'field_evidence_binding');
  const parent=model.validateReference(evidence.parent);
  need(same({generationId:parent.generationId,manifestSha256:parent.manifestSha256,receiptSha256:parent.receiptSha256},field.parent)
   &&parent.owner&&['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'].every(key=>parent[key]===reference[key]),
@@ -191,29 +193,39 @@ async function checkedFieldEvidence({field,manifest,reference,restored,byName,ol
   &&invariant.pricingRuntimeSha===reference.runtimeSha&&invariant.frozenPricesSha256===manifest.queryIndex.frozenPricesSha256
   &&invariant.sourceRows===manifest.sourceRows&&invariant.admittedRows===manifest.rows
   &&['sourceFilesPreserved','pricingInputsPreserved','cityLedgersPreserved','calculationsPreserved','monetaryFieldsPreserved',
-   'galleriesPreserved','powerFieldsPreserved','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'].every(key=>invariant[key]===true),
+   'galleriesPreserved','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'].every(key=>invariant[key]===true)
+  &&(currentSchema?invariant.existingPowerFieldsPreserved===true&&invariant.sourceConfirmedPowerOnly===true
+   :invariant.powerFieldsPreserved===true),
   'field_evidence_binding');
  const records=new Map();need(Array.isArray(evidence.records),'field_records');
  const detailDriveSchema=evidence.records.length>0&&Object.hasOwn(evidence.records[0]??{},'detailDrive');
+ const detailPowerSchema=evidence.records.length>0&&Object.hasOwn(evidence.records[0]??{},'detailPowerHp');
+ need(detailDriveSchema&&(currentSchema?detailPowerSchema:!detailPowerSchema),'field_detail_schema');
  const detailExpected=new Map([...oldRows.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
   {sourceOfferId:row.sourceOfferId,sourceUrl:checkedGeorgiaGalleryTarget(row).sourceUrl}]));
- const detailJournal=detailDriveSchema&&manifest.files.gallerySource
-  ?await readGeorgiaSavedDriveJournal(restored.paths['GALLERY_SOURCE.ndjson'],{expected:detailExpected})
-  :{rows:0,facts:new Map()};
- need(detailJournal.rows<=detailExpected.size&&[...detailJournal.facts].every(([id])=>detailExpected.has(id)),'field_detail_drive');
+ const detailJournal=manifest.files.gallerySource
+  ?await readGeorgiaSavedDetailJournal(restored.paths['GALLERY_SOURCE.ndjson'],{expected:detailExpected})
+  :{rows:0,drives:new Map(),powers:new Map()};
+ need(detailJournal.rows<=detailExpected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),
+  'field_detail_journal');
  for(const entry of evidence.records){
   const row=entry?.record,original=oldRows.get(row?.id);
-  need(Object.hasOwn(entry??{},'detailDrive')===detailDriveSchema
-   &&exactKeys(entry,['record',...(detailDriveSchema?['detailDrive']:[]),'decisions','hashes'])
+  need(Object.hasOwn(entry??{},'detailDrive')===detailDriveSchema&&Object.hasOwn(entry??{},'detailPowerHp')===detailPowerSchema
+   &&exactKeys(entry,['record','detailDrive',...(detailPowerSchema?['detailPowerHp']:[]),'decisions','hashes'])
    &&row?.version===1&&row.kind==='georgia-verified-saved-field-record-v1'
    &&row.sourceId===AUTO&&original?.sourceId===AUTO&&row.id===hash(AUTO+':'+row.sourceOfferId).slice(0,24)
    &&row.sourceOfferId===original.sourceOfferId&&row.sourceUrl===checkedGeorgiaGalleryTarget(original).sourceUrl
    &&row.observedAt===original.operational?.savedSourceObservedAt&&row.provenance?.providerCollectionSha256===field.value.providerCollectionSha256
+   &&exactKeys(row.fields,currentSchema?currentFields:legacyFields)&&exactKeys(entry.decisions,currentSchema?currentFields:legacyFields)
    &&exactKeys(entry.hashes,['previousFull','previousProjection','full','projection'])
    &&Object.values(entry.hashes).every(value=>SHA.test(value??''))&&!records.has(row.id),'field_records');
-  if(detailDriveSchema){const detailDrive=detailJournal.facts.get(row.id)??null;
+  if(detailDriveSchema){const detailDrive=detailJournal.drives.get(row.id)??null;
    need(same(entry.detailDrive,detailDrive),'field_detail_drive');
    if(detailDrive&&row.fields?.drive?.status==='exact')need(row.fields.drive.value===detailDrive.value,'field_detail_drive');
+  }
+  if(detailPowerSchema){const detailPower=detailJournal.powers.get(row.id)??null;
+   need(same(entry.detailPowerHp,detailPower),'field_detail_power');
+   if(detailPower&&row.fields?.powerHp?.status==='exact')need(row.fields.powerHp.value===detailPower.value,'field_detail_power');
   }
   records.set(row.id,entry);
  }

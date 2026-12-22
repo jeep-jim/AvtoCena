@@ -8,7 +8,7 @@ import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {GEORGIA_FIELD_PLAN,GEORGIA_FIELD_MARKER,GEORGIA_FIELD_OPERATION,GEORGIA_FIELD_WORKFLOW,
   GEORGIA_FIELD_PARENT,GEORGIA_FIELD_PARENT_FILES,GEORGIA_FIELD_SOURCE_ROWS,GEORGIA_FIELD_ROWS,GEORGIA_FIELD_REQUIRED_DRIVE,
-  checkedGeorgiaFieldRequiredDrive,validateGeorgiaFieldPlan,readGeorgiaFieldPlan,
+  GEORGIA_FIELD_REQUIRED_MAZDA,checkedGeorgiaFieldRequiredDrive,checkedGeorgiaFieldRequiredMazda,validateGeorgiaFieldPlan,readGeorgiaFieldPlan,
   verifyGeorgiaFieldInvocation,readGeorgiaFieldParent,runGeorgiaFieldPreparation} from '../scripts/catalog-next/georgia-field-entry.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 import {parserMarketScope} from '../scripts/catalog-next/parser-market-scope.mjs';
@@ -30,6 +30,16 @@ const requiredDriveRecord=()=>({record:{sourceId:AUTO,sourceOfferId:GEORGIA_FIEL
   sourceOfferId:GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId,value:'awd',source:'autopapa_detail_spec_v1',
   body:{bytes:100,sha256:'1'.repeat(64)},journalLineSha256:'2'.repeat(64)},
  decisions:{drive:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true}}});
+const requiredMazdaRecord=()=>({record:{sourceId:AUTO,sourceOfferId:GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId,
+ id:GEORGIA_FIELD_REQUIRED_MAZDA.offerId,fields:{drive:{status:'missing',value:null,witness:null},powerHp:{status:'missing',value:null,witness:null}}},
+ detailDrive:{version:1,kind:'georgia-autopapa-saved-drive-v1',offerId:GEORGIA_FIELD_REQUIRED_MAZDA.offerId,
+  sourceOfferId:GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId,value:'awd',source:'autopapa_detail_spec_v1',
+  body:{bytes:200,sha256:'3'.repeat(64)},journalLineSha256:'4'.repeat(64)},
+ detailPowerHp:{version:1,kind:'georgia-autopapa-saved-power-hp-v1',offerId:GEORGIA_FIELD_REQUIRED_MAZDA.offerId,
+  sourceOfferId:GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId,value:156,source:'autopapa_detail_spec_v1',
+  body:{bytes:200,sha256:'3'.repeat(64)},journalLineSha256:'4'.repeat(64)},
+ decisions:{drive:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true},
+  powerHp:{outcome:'filled',fullChanged:true,projectionChanged:true,indexChanged:true}}});
 
 // These collaborators exercise the native entry's authority and routing only.
 // They do not attest to a full source replay or implement the extractor,
@@ -59,7 +69,7 @@ async function fixture(t,{extra=false,operation=GEORGIA_FIELD_OPERATION,changePl
     sourceCollectionSha:GEORGIA_FIELD_PARENT.sourceReceiptSha256,providerReferences:[structuredClone(provider)]};
   const completion={version:1,kind:'georgia-saved-fields-completion-v1',replayComplete:true,sourceRows:GEORGIA_FIELD_SOURCE_ROWS,rows:GEORGIA_FIELD_SOURCE_ROWS,retainedRows:0,
     sourceCollectionSha256:GEORGIA_FIELD_PARENT.sourceReceiptSha256,providerCollectionSha256:provider.collectionSha256,
-    recordsSha256:'c'.repeat(64),fields:Object.fromEntries(['mileageKm','bodyType','transmission','drive'].map(field=>
+    recordsSha256:'c'.repeat(64),fields:Object.fromEntries(['mileageKm','bodyType','transmission','drive','powerHp'].map(field=>
       [field,{exact:GEORGIA_FIELD_SOURCE_ROWS,missing:0,ambiguous:0,conflict:0}])),publicationAuthority:false};
   const coverageFields=structuredClone(completion.fields);
   let streamFinished=false,lastGeneration=null;
@@ -140,6 +150,18 @@ test('the retained 900410 page must prove exact AWD before the derivative can be
   }
   assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[]}),/georgia_field_native_required_drive/);
   assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[valid,structuredClone(valid)]}),/georgia_field_native_required_drive/);
+});
+
+test('the retained Mazda detail must prove the same exact AWD and 156 hp before it can be accepted',()=>{
+  const valid=requiredMazdaRecord();assert.deepEqual(checkedGeorgiaFieldRequiredMazda({records:[valid]}),{
+    sourceOfferId:'951653',offerId:GEORGIA_FIELD_REQUIRED_MAZDA.offerId,drive:'awd',powerHp:156,
+    driveOutcome:'filled',powerOutcome:'filled',savedBodySha256:'3'.repeat(64),journalLineSha256:'4'.repeat(64)});
+  for(const change of [value=>{value.detailPowerHp.value=155;},value=>{value.detailDrive.value='fwd';},
+    value=>{value.record.fields.powerHp.status='ambiguous';},value=>{value.decisions.powerHp.outcome='already_equal';},
+    value=>{value.detailPowerHp.body.sha256='bad';}]){
+    const altered=structuredClone(valid);change(altered);
+    assert.throws(()=>checkedGeorgiaFieldRequiredMazda({records:[altered]}),/georgia_field_native_required_mazda/);
+  }
 });
 
 test('field plans admit only the frozen parent and closed fields, while JSON member order is irrelevant',()=>{
@@ -262,7 +284,7 @@ test('completed replay must retain its typed source bindings, exact census and m
     rows:value=>{value.rows=14599;},retained:value=>{value.retainedRows=1;},sourceRows:value=>{value.sourceRows=14601;},
     source:value=>{value.sourceCollectionSha256='0'.repeat(64);},provider:value=>{value.providerCollectionSha256='0'.repeat(64);},
     digest:value=>{value.recordsSha256='short';},authority:value=>{value.publicationAuthority=true;},
-    missingField:value=>{delete value.fields.drive;},extraField:value=>{value.fields.powerHp={exact:GEORGIA_FIELD_SOURCE_ROWS,missing:0,ambiguous:0,conflict:0};},
+    missingField:value=>{delete value.fields.drive;},extraField:value=>{value.fields.engineCc={exact:GEORGIA_FIELD_SOURCE_ROWS,missing:0,ambiguous:0,conflict:0};},
     total:value=>{value.fields.mileageKm.exact=GEORGIA_FIELD_SOURCE_ROWS-1;},negative:value=>{value.fields.mileageKm.missing=-1;},
     fractional:value=>{value.fields.mileageKm.exact=GEORGIA_FIELD_SOURCE_ROWS-0.5;value.fields.mileageKm.missing=0.5;},
     coverage:value=>{value.fields.mileageKm.exact=0;value.fields.mileageKm.missing=GEORGIA_FIELD_SOURCE_ROWS;}};

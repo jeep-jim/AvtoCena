@@ -108,6 +108,9 @@ test('a standalone Miles annotation and unrelated automatic text are not the obs
 test('explicit historical parser facts are preserved, including zero and unknown units',()=>{
   let raw=original('',[car(id,0)]),fields=extractGeorgiaSavedFields(raw);assert.equal(fields.mileageKm.value,0);
   assert.equal(fields.mileageKm.witness.kind,'historical_parser_fact');assert.equal(fields.bodyType.value,'suv');assert.equal(fields.transmission.value,'automatic');
+  raw=original('156 hp');fields=extractGeorgiaSavedFields(raw);assert.equal(fields.powerHp.value,156);
+  assert.equal(fields.powerHp.witness.kind,'historical_parser_fact');
+  raw=original('3000 hp');fields=extractGeorgiaSavedFields(raw);assert.equal(fields.powerHp.status,'ambiguous');
   const unsupported=car(id,'12000');fields=extractGeorgiaSavedFields(original('',[unsupported]));assert.equal(fields.mileageKm.status,'missing');
   const unit=car(id,12);unit.mileageFromOdometer.unitCode='MI';fields=extractGeorgiaSavedFields(original('',[unit]));assert.equal(fields.mileageKm.status,'missing');
 });
