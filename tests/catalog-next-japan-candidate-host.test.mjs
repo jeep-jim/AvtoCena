@@ -32,7 +32,11 @@ accepted={**m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF,
  'japanCandidateWarmupPolicy':m.JAPAN_CANDIDATE_WARMUP_POLICY}
 assert 'runtimeFiles' not in accepted
 assert m._japan_recovery_accepted_identity(accepted)
+assert m.japan_combined_identity(accepted)
 assert m.japan_candidate_policy(accepted)
+accepted_plan={**accepted,'runtimeFiles':m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS}
+assert m._japan_recovery_accepted_plan(accepted_plan)
+assert m.japan_combined_plan(accepted_plan)
 without_policy=dict(accepted);del without_policy['japanCandidateWarmupPolicy']
 assert m._japan_recovery_accepted_identity(without_policy)
 assert not m.japan_candidate_policy(without_policy)
@@ -41,9 +45,11 @@ for field,value in [('retainedRuntime','0'*40),('runtimeSha','0'*40),('runtimeTr
                     ('acceptancePolicy','unknown-policy')]:
  changed=dict(accepted);changed[field]=value
  assert not m._japan_recovery_accepted_identity(changed)
+ assert not m.japan_combined_identity(changed)
  assert not m.japan_candidate_policy(changed)
 changed=dict(accepted);changed['countAcceptance']='unknown-count'
 assert not m._japan_recovery_accepted_identity(changed)
+assert not m.japan_combined_identity(changed)
 assert not m.japan_candidate_policy(changed)
 changed=dict(accepted);changed['japanCandidateWarmupPolicy']='unknown-warmup'
 assert m._japan_recovery_accepted_identity(changed)
