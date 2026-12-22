@@ -22,7 +22,7 @@ jobs:
     if: >-
       github.repository_id == '1289722938' && github.run_attempt == '1' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
+      contains(fromJSON('["cancelled","failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
