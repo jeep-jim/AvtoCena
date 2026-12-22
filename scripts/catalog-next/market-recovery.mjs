@@ -12,7 +12,7 @@ const targets = new Map([
 // ownership, pending-generation and acceptance checks. Never retry a retry.
 export async function recover(run, api) {
   if (run.head_branch !== 'main' || run.head_repository?.full_name !== repo ||
-      run.status !== 'completed' || !['failure','timed_out','startup_failure'].includes(run.conclusion) ||
+      run.status !== 'completed' || !['cancelled','failure','timed_out','startup_failure'].includes(run.conclusion) ||
       !['push','schedule','workflow_dispatch','workflow_run'].includes(run.event) ||
       run.run_attempt !== 1 || !Number.isSafeInteger(run.id)) return 'ineligible';
   const file = run.path?.split('/').at(-1);
@@ -25,13 +25,24 @@ export async function recover(run, api) {
   const definition = await api(base);
   if (definition.id !== run.workflow_id || definition.path !== run.path || definition.state !== 'active')
     throw Error('workflow identity or state changed');
+  // Cancellation alone never authorizes restarting a stopped run.
+  if (run.conclusion === 'cancelled') {
+    const jobs = await api('/actions/runs/'+run.id+'/attempts/1/jobs?per_page=100');
+    if (!Array.isArray(jobs.jobs) || jobs.jobs.length !== jobs.total_count ||
+        !jobs.jobs.every(j=>j.run_id===run.id && j.status==='completed') ||
+        !jobs.jobs.some(j=>j.conclusion==='timed_out')) return 'cancelled without confirmed timeout';
+  }
   const recent = await api(base+'/runs?branch=main&per_page=100');
   const original = recent.workflow_runs.find(r=>r.id===run.id);
   if (!original || original.run_attempt !== 1 || original.conclusion !== run.conclusion) return 'superseded';
   if (recent.workflow_runs.some(r => r.id !== run.id && (r.status !== 'completed'
-    || (r.id > run.id && r.conclusion === 'success')))) return 'covered';
+    || r.id > run.id))) return 'covered';
   const {sha} = await api('/commits/main');
   if (!/^[0-9a-f]{40}$/.test(sha)) throw Error('missing controller revision');
+  // Look for a new writer even when it was queued after the first read.
+  const check = await api(base+'/runs?branch=main&per_page=100');
+  if (!check.workflow_runs.some(r=>r.id===run.id && r.run_attempt===1 && r.conclusion===run.conclusion)
+      || check.workflow_runs.some(r=>r.id>run.id || r.status!=='completed')) return 'covered';
   const inputs = {controller_sha:sha};
   if (market === 'green' || market === 'georgia') inputs.action = 'cycle';
   await api(base+'/dispatches',{ref:'main',inputs});
