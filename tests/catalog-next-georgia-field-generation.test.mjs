@@ -214,7 +214,7 @@ test('verified canonical saved fields fill list, count, facets, source power and
   const lowPowerIndex=newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970003'));
   assert.equal(lowPowerIndex.filter_power_hp,150);assert.equal(lowPowerIndex.display_low_power,1);
   const certifiedExpensive=newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970004'));
-  assert.equal(certifiedExpensive.filter_power_hp,135.962);
+  assert.ok(Math.abs(certifiedExpensive.filter_power_hp-135.962)<1e-9);
   assert.equal(certifiedExpensive.display_low_power,0,'expensive display group keeps the runtime low-power rank disabled');
   const card=query.get(id('970002')),detail=details.prepare('SELECT * FROM offers WHERE id=?').get(card.id),full=JSON.parse(detail.full_json);
   assert.equal(full.mileageKm,32000);assert.equal(card.projection.mileageKm,32000);assert.equal(full.bodyType,'hatchback');
