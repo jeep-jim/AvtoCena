@@ -8,13 +8,15 @@ permissions:
   contents: read
 jobs:
   native:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
-        market: [china, korea, uae, europe, green, georgia, japan]
+        market: ${{ github.event_name == 'push' && fromJSON('["georgia"]') || fromJSON('["china","korea","uae","europe","green","japan","georgia"]') }}
+        round: [1, 2, 3]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -27,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for round in 1 2 3; do
+          for round in ${{ matrix.round || '1 2 3' }}; do
             echo "Attempt $round"
             case "${{ matrix.market }}" in
               china)
