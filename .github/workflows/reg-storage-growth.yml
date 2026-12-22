@@ -209,6 +209,18 @@ jobs:
           # Account for space outside /opt/avtocena and /var without exposing tenant names.
           sizes('/',1,['opt','var','home','root','usr','tmp','srv','boot','snap','data','mnt'])
           sizes('/opt',1,['avtocena','containerd','docker','backups'])
+          # Compare mount aliases by directory identity, never reveal tenant names.
+          import os
+          def directory_ids(base,depth):
+              found=set()
+              for root,dirs,_ in os.walk(base,followlinks=False):
+                  if root=='/opt': dirs[:]=[d for d in dirs if d!='avtocena']
+                  if root.count('/')-base.count('/')>=depth: dirs.clear()
+                  st=os.stat(root)
+                  found.add((st.st_dev,st.st_ino))
+              return found
+          print(json.dumps({'sharedDirectoryIdentities':len(directory_ids('/opt',3)&directory_ids('/var/www',2))}))
+          print(json.dumps({'rootFilesystemUsedBytes':(os.statvfs('/').f_blocks-os.statvfs('/').f_bfree)*os.statvfs('/').f_frsize}))
           # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
           for base in ('/opt','/var/www'):
               try:
