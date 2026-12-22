@@ -37,6 +37,19 @@ assert m.japan_candidate_policy(accepted)
 accepted_plan={**accepted,'runtimeFiles':m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS}
 assert m._japan_recovery_accepted_plan(accepted_plan)
 assert m.japan_combined_plan(accepted_plan)
+assert m.europe_local_plan(accepted_plan)
+assert m.europe_family_source(accepted) == m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+assert m.europe_family_retained_image(accepted) == m._JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
+assert m.japan_drive_family_source(accepted) == m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+assert m.japan_shared_links_family_source(accepted) == m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+assert m.checked_japan_stability_image_files(
+ m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS,True,
+ m._JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME,None
+) == set(m._JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS)
+with patch.object(m,'_japan_recovery_accepted_pricing_passed',return_value=True) as pricing:
+ assert m.europe_local_pricing_passed({},accepted_plan)
+ assert m.serving_pricing_compatibility_passed({},accepted_plan)
+ assert pricing.call_count==2
 without_policy=dict(accepted);del without_policy['japanCandidateWarmupPolicy']
 assert m._japan_recovery_accepted_identity(without_policy)
 assert not m.japan_candidate_policy(without_policy)
