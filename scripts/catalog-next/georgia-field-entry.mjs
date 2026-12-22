@@ -24,6 +24,7 @@ export const GEORGIA_FIELD_REPORT='catalog-next-georgia-field-report.json';
 export const GEORGIA_FIELD_PARENT_FILES=Object.freeze(['DISPOSITIONS.ndjson','FILTER_SEMANTICS.json','FX_RECEIPT.json',
  'GENERATION.json','NORMALIZED.json','PRICING_CONTEXT.tar.gz','RECONCILIATION.json','RUNTIME_CONTEXT.json','SOURCE.json',
  'details.sqlite','query.sqlite','PRESENTATION.json','GALLERY_SOURCE.ndjson']);
+export const GEORGIA_FIELD_ACCEPTED_PARENT_FILES=Object.freeze([...GEORGIA_FIELD_PARENT_FILES,'RETAINED_GALLERY_SOURCE.ndjson']);
 const need=(value,code)=>{if(!value)throw Error('georgia_field_native_'+code);};
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
 const same=(a,b)=>model.digest(a)===model.digest(b),object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -102,7 +103,7 @@ export async function readGeorgiaFieldParent({restored,reference}){
  need(object(receipt)&&digest(receipt)===reference.receiptSha256&&same(receipt.owner,reference.owner)
   &&receipt.kind==='georgia-private-generation-v1'&&receipt.market==='georgia'&&receipt.published===false
   &&receipt.liveCatalogWrites===0&&receipt.deletions===0
-  &&same(receipt.files.map(row=>row.name).sort(),[...GEORGIA_FIELD_PARENT_FILES].sort())
+  &&same(receipt.files.map(row=>row.name).sort(),[...GEORGIA_FIELD_ACCEPTED_PARENT_FILES].sort())
   &&receipt.binding?.generationId===reference.generationId&&receipt.binding.generationManifestSha256===reference.manifestSha256
   &&receipt.binding.runtimeSha===reference.runtimeSha,'parent_receipt');
  const manifestBytes=await fs.readFile(restored.paths['GENERATION.json']),sourceBytes=await fs.readFile(restored.paths['SOURCE.json']);
@@ -184,7 +185,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
   report.phase='restore_parent';
   const restored=await restore({market:'georgia',owner:parent.owner,expectedReceiptSha256:parent.receiptSha256,
    storage:createPrivateParserGenerationStorage({market:'georgia',owner:parent.owner,storage}),
-   outputDirectory:path.join(directory,'parent'),names:GEORGIA_FIELD_PARENT_FILES,onProgress:progress});
+   outputDirectory:path.join(directory,'parent'),names:GEORGIA_FIELD_ACCEPTED_PARENT_FILES,onProgress:progress});
   await guard();const checked=await readParent({restored,reference:parent}),source=checked.source;
   need(source.market==='georgia'&&source.sourceCount===GEORGIA_FIELD_SOURCE_ROWS&&source.sourceRoot===parent.sourceRoot
    &&source.sourceCollectionSha===parent.sourceReceiptSha256&&source.providerReferences.length===1,'source_scope');
@@ -244,7 +245,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    &&enrichment.policy==='fill_missing_preserve_existing_v1'
    &&['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved']
      .every(key=>enrichment[key]===true)
-   &&same(Object.keys(generation.files).sort(),[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'derivative_result');
+   &&same(Object.keys(generation.files).sort(),[...GEORGIA_FIELD_ACCEPTED_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'derivative_result');
   await guard();report.phase='save_derivative';
   const saved=await save({market:'georgia',owner,storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),
    files:generation.files,binding:{market:'georgia',generationId:manifest.generationId,runtimeSha:parent.runtimeSha,
@@ -252,7 +253,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    assertAuthority:guard,onProgress:progress});
   need(saved.receipt?.published===false&&saved.receipt.liveCatalogWrites===0&&saved.receipt.deletions===0
    &&same(saved.receipt.owner,owner)&&digest(saved.receipt)===saved.receiptSha256
-   &&same(saved.receipt.files.map(file=>file.name).sort(),[...GEORGIA_FIELD_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'private_result');
+   &&same(saved.receipt.files.map(file=>file.name).sort(),[...GEORGIA_FIELD_ACCEPTED_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'private_result');
   await guard();need((await privacy())?.verified===true,'final_privacy');
   const reference={...parent,generationId:manifest.generationId,manifestSha256:generation.manifestSha256,
    receiptSha256:saved.receiptSha256,owner};model.validateReference(reference);
