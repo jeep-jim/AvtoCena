@@ -24,6 +24,35 @@ function python(body) {
   return JSON.parse(result.stdout);
 }
 
+test('the exact accepted 6721 host plan retains its candidate policy after a successor is registered',()=>{
+  const result=python(String.raw`
+accepted={**m._JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF,
+ 'codeScope':m.JAPAN_STABILITY_CODE_SCOPE,
+ 'acceptancePolicy':m.JAPAN_OBSERVED_TIMING_POLICY,
+ 'japanCandidateWarmupPolicy':m.JAPAN_CANDIDATE_WARMUP_POLICY}
+assert 'runtimeFiles' not in accepted
+assert m._japan_recovery_accepted_identity(accepted)
+assert m.japan_candidate_policy(accepted)
+without_policy=dict(accepted);del without_policy['japanCandidateWarmupPolicy']
+assert m._japan_recovery_accepted_identity(without_policy)
+assert not m.japan_candidate_policy(without_policy)
+for field,value in [('retainedRuntime','0'*40),('runtimeSha','0'*40),('runtimeTree','0'*40),
+                    ('runtimeDiffSha256','0'*64),('codeScope','unknown-scope'),
+                    ('acceptancePolicy','unknown-policy')]:
+ changed=dict(accepted);changed[field]=value
+ assert not m._japan_recovery_accepted_identity(changed)
+ assert not m.japan_candidate_policy(changed)
+changed=dict(accepted);changed['countAcceptance']='unknown-count'
+assert not m._japan_recovery_accepted_identity(changed)
+assert not m.japan_candidate_policy(changed)
+changed=dict(accepted);changed['japanCandidateWarmupPolicy']='unknown-warmup'
+assert m._japan_recovery_accepted_identity(changed)
+assert not m.japan_candidate_policy(changed)
+print(json.dumps({'passed':True,'runtimeSha':accepted['runtimeSha'],'unknownPlansRejected':True}))
+`);
+  assert.deepEqual(result,{passed:true,runtimeSha:'6721b3804bb3d0d5d5668678f90fc0f8b518bab3',unknownPlansRejected:true});
+});
+
 test('the host embeds only the exact reviewed candidate helper bytes',()=>{
   const source=readFileSync(hostPath,'utf8');
   const block=readFileSync(new URL('../scripts/catalog-next/japan-candidate-warmup-host.py',import.meta.url),'utf8');
