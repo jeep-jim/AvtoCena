@@ -223,7 +223,10 @@ jobs:
           print(json.dumps({'rootFilesystemUsedBytes':(os.statvfs('/').f_blocks-os.statvfs('/').f_bfree)*os.statvfs('/').f_frsize}))
           # Metadata only. Never expose file names or follow links. Bound the walk.
           import time,stat
+          from collections import Counter
+          large=[]
           for base in ('/opt','/var/www'):
+              large.append(Counter())
               groups={}; seen=set(); start=time.monotonic(); complete=True
               dev=os.lstat(base).st_dev
               def walk_error(_): raise OSError()
@@ -238,12 +241,20 @@ jobs:
                           seen.add(st.st_ino)
                           n=name.lower()
                           kind=next((k for k,suffix in [('logs',('.log','.log.1','.log.gz')),('archives',('.zip','.tar','.tar.gz','.gz','.bz2','.zst','.xz','.tgz','.bak')),('db',('.sql','.sqlite','.sqlite3','.db','.ibd','.mdb')),('media',('.webp','.png','.jpeg','.jpg','.mp4')),('data',('.json','.ndjson','.xml','.csv')),('web',('.js','.php','.html','.css','.map'))] if n.endswith(suffix)), 'other')
+                          if st.st_size>=50000000:
+                              large[-1][st.st_size]+=1
+                              tags=('node_modules','.next','cache','backups','releases','logs','dist','build','uploads','.git','backup','versions','shared','public','standalone','tmp')
+                              tag=next((t for t in tags if t in root.split('/')),'uncategorized')
+                              ext=os.path.splitext(n)[1]
+                              kind='large/'+tag+'/'+(ext if ext in ('.pack','.bin','.db','.sqlite','.tar','.zst','.gz','.map','.node','.so','.zip','.log','.sql','.br','.wasm','.bak','.dat','.tsbuildinfo','.json','.js','.dump','.rdb','.snap') else ('other' if ext else 'none'))
                           a=groups.setdefault(kind,[0,0,0,0]); b=st.st_blocks*512
                           a[0]+=1; a[1]+=b; a[2]=max(a[2],b)
                           if time.time()-st.st_mtime<86400: a[3]+=b
                       if not complete: break
               except OSError: complete=False
               print(json.dumps({'anonymousFileTypes':base,'complete':complete,'countBytesMaxModified24h':groups}))
+          overlap=large[0]&large[1]
+          print(json.dumps({'sameSizeLargeFiles':sum(overlap.values()),'sameSizeBytes':sum(k*v for k,v in overlap.items())}))
           # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
           for base in ('/opt','/var/www'):
               try:
