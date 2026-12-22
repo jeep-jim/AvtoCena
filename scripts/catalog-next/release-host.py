@@ -5856,11 +5856,11 @@ def japan_combined_panel_paths(plan):
 
 
 def japan_combined_identity(plan):
-    return encyclopedia_domain_identity(plan) or japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
+    return encyclopedia_domain_identity(plan) or _japan_recovery_accepted_identity(plan) or japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
 
 
 def japan_combined_plan(plan):
-    return encyclopedia_domain_plan(plan) or japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
+    return encyclopedia_domain_plan(plan) or _japan_recovery_accepted_plan(plan) or japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
 
 
 def japan_combined_receipt(receipt):
@@ -13652,7 +13652,7 @@ def japan_candidate_observation(state, plan, step):
 
 
 def japan_candidate_policy(plan):
-    return (japan_combined_identity(plan) or _japan_recovery_accepted_identity(plan)) and \
+    return japan_combined_identity(plan) and \
         plan.get('japanCandidateWarmupPolicy') == JAPAN_CANDIDATE_WARMUP_POLICY
 
 
