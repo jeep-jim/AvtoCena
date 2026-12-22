@@ -36,6 +36,25 @@ test('zero remains a real source mileage and parsed field evidence can survive t
   assert.equal(next.offer.mileageKm,0);assert.ok(next.preservation.fields.includes('mileageKm'));
   assert.deepEqual(next.offer.operational.semanticEvidence.mileageKm,offer.operational.semanticEvidence.mileageKm);
 });
+test('accepted exact source fields survive the next matching native source cycle without guesses',()=>{
+  const raw=row(),baseline=structuredClone(normalizeGeorgiaSavedRow(raw,at).offer);
+  Object.assign(baseline,{fuel:'petrol',powertrainKind:'combustion',transmission:'automatic',bodyType:'suv',drive:'awd'});
+  Object.assign(baseline.operational.semanticEvidence,{
+    fuel:exact('petrol'),transmission:exact('automatic'),bodyType:exact('suv'),drive:{status:'exact',value:'awd',rawValues:['Four-wheel drive']}
+  });
+  const next=normalizeGeorgiaSavedRow(raw,'2026-12-06T19:00:00.000Z',{baselineOffer:baseline});
+  assert.deepEqual([next.offer.fuel,next.offer.powertrainKind,next.offer.transmission,next.offer.bodyType,next.offer.drive],
+    ['petrol','combustion','automatic','suv','awd']);
+  assert.deepEqual(next.offer.operational.semanticEvidence.drive,baseline.operational.semanticEvidence.drive);
+  assert.ok(['fuel','transmission','bodyType','drive'].every(field=>next.preservation.fields.includes(field)));
+  assert.ok(!next.reasons.includes('unknown_fuel'));
+
+  const nonCanonical=structuredClone(baseline);
+  nonCanonical.drive='4wd';nonCanonical.operational.semanticEvidence.drive=exact('4wd');
+  const rejected=normalizeGeorgiaSavedRow(raw,'2026-12-06T19:00:00.000Z',{baselineOffer:nonCanonical});
+  assert.equal(rejected.offer.drive,undefined);
+  assert.ok(!rejected.preservation.fields.includes('drive'));
+});
 test('existing exact specifications and power facts retain their values when a supplemental saved card conflicts',()=>{
   const raw=structuredClone(savedCard());Object.assign(raw.facts,{mileageKm:exact(9000),bodyType:exact('suv'),
     transmission:exact('manual'),powerHp:exact(160)});const before=JSON.stringify(raw),offer=normalizeGeorgiaSavedRow(raw,at).offer;
