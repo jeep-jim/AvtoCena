@@ -238,3 +238,28 @@ const firstDaily = [
   [
     "    const lifecycle = codeUpdate && servingPlan.runtimeSha === japanLifecycleFor(servingPlan?.runtimeSha).JAPAN_NATIONAL_RUNTIME;\n",
     "    const lifecycle = codeUpdate && servingPlan.runtimeSha === lifecycleNational.JAPAN_NATIONAL_RUNTIME;\n"
+  ],
+  [
+    "        && (national ? (lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).japanNationalCodeProducerPassed(servingPlan, prior.current) : successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))\n",
+    "        && (national ? (lifecycle ? lifecycleNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : successor ? successorNational.japanNationalCodeProducerPassed(servingPlan, prior.current) : japanNationalCodeProducerPassed(servingPlan, prior.current))\n"
+  ],
+  [
+    "              && (lifecycle ? japanLifecycleFor(servingPlan?.runtimeSha).isJapanNationalProfile(servingPlan) && japanLifecycleFor(servingPlan?.runtimeSha).japanNationalReleaseBindingReady()\n",
+    "              && (lifecycle ? lifecycleNational.isJapanNationalProfile(servingPlan) && lifecycleNational.japanNationalReleaseBindingReady()\n"
+  ]
+];
+const firstWorkflow = [
+  ["          if [[ \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          elif [[ \"${{ steps.photo_scope.outputs.numeric_count_ui_required }}\" == 'true' || \"${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}\" == 'true' ]]; then", "          if [[ \"${{ steps.photo_scope.outputs.numeric_count_ui_required }}\" == 'true' || \"${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}\" == 'true' ]]; then"],
+  [
+    "          import * as firstResults from './scripts/catalog-next/japan-first-results-scope.mjs';\n",
+    ""
+  ],
+  [
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (firstResults.isJapanNationalProfile(plan) ? 'first-results/japan-lifecycle-runtime-evidence.mjs' : lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (firstResults.isJapanNationalProfile(plan) || lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n",
+    "          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan) || isJapanNationalProfile(plan)&&JAPAN_NATIONAL_MODE==='japan-national-drive') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'national_producer=' + (lifecycleNational.isJapanNationalProfile(plan) ? 'japan-lifecycle-runtime-evidence.mjs' : successorNational.isJapanNationalProfile(plan) ? 'japan-national-successor-runtime-evidence.mjs' : 'japan-national-runtime-evidence.mjs') + '\\n');\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'successor_required=' + (lifecycleNational.isJapanNationalProfile(plan) || successorNational.isJapanNationalProfile(plan)) + '\\n');\n"
+  ],
+  [
+    "            first-results/japan-lifecycle-runtime-evidence.mjs|japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n",
+    "            japan-lifecycle-runtime-evidence.mjs|japan-national-successor-runtime-evidence.mjs)\n"
+  ]
+];
