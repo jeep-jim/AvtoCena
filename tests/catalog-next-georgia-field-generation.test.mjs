@@ -41,7 +41,7 @@ function sourceHtml(rows,page,last){
   // facts. Actual newly observed DOM extraction has its own dedicated suite.
   // The test parent deliberately loses metadata in preparation, while the
   // normalized source and saved raw archive remain unmodified.
-  return autoPapaHtml({page,last,rows:rows.map(row=>({id:row.id,year:row.year??2021,price:10000,extra:'2.5 l petrol 180 hp'})),
+  return autoPapaHtml({page,last,rows:rows.map(row=>({id:row.id,year:row.year??2021,price:10000,extra:'2.5 l petrol '+(row.id==='970003'?150:180)+' hp'})),
     jsonRows:rows.map(row=>({'@type':'Car',url:'https://autopapa.ge/en/usd/toyota/camry/'+row.id,brand:'Toyota',model:'Camry',
       vehicleModelDate:String(row.year??2021),fuelType:'petrol',offers:{price:10000,priceCurrency:'USD'},
       ...(row.mileage===undefined?{}:{mileageFromOdometer:{value:row.mileage,unitCode:'KMT'}}),
@@ -205,7 +205,12 @@ test('verified canonical saved fields fill list, count, facets, source power and
   assert.ok(query.facets().bodyTypes.includes('sedan'));assert.ok(query.facets().transmissions.includes('automatic'));
   for(const request of [{engineTo:2600},{hasPrice:'yes'},{hasPrice:'no'}])
     assert.deepEqual(search(request).items.map(row=>row.id),prior.query(semantics.compileRequest(request)).items.map(row=>row.id),JSON.stringify(request));
-  assert.equal(search({powerTo:160}).total,0);assert.equal(search({powerFrom:160}).total,7);
+  assert.deepEqual(search({powerTo:160}).items.map(row=>row.id),[id('970003')]);
+  assert.equal(search({powerFrom:160}).total,6);
+  const oldIndex=open(f.parent.paths.query),newIndex=open(result.paths.query);t.after(()=>{oldIndex.close();newIndex.close();});
+  assert.equal(oldIndex.prepare('SELECT display_low_power FROM cards WHERE id=?').get(id('970003')).display_low_power,0);
+  assert.deepEqual(newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970003')),
+    {filter_power_hp:150,display_low_power:1});
   const card=query.get(id('970002')),detail=details.prepare('SELECT * FROM offers WHERE id=?').get(card.id),full=JSON.parse(detail.full_json);
   assert.equal(full.mileageKm,32000);assert.equal(card.projection.mileageKm,32000);assert.equal(full.bodyType,'hatchback');
   assert.equal(card.detailLocator.sha256,hash(detail.full_json));assert.equal(card.projection.transmission,full.transmission);
