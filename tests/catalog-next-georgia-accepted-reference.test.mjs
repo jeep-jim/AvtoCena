@@ -5,14 +5,16 @@ import {EXPECTED,checkedGeorgiaAcceptedReference,inspectGeorgiaAcceptedReference
   from '../scripts/catalog-next/inspect-georgia-accepted-reference.mjs';
 import {parserMarketStateModel} from '../scripts/catalog-next/parser-market-state.mjs';
 
-const reference={...structuredClone(EXPECTED),receiptSha256:'a'.repeat(64)};
+const reference={...structuredClone(EXPECTED),sourceRoot:'catalog/market-rebuild/v1/georgia/runs/50880100637/1/source/',
+  sourceReceiptSha256:'d'.repeat(64),receiptSha256:'a'.repeat(64)};
 const invocation={version:1,event:'push',sourceSha:'b'.repeat(40),approvedSourceSha:'c'.repeat(40),markerPath:MARKER};
-test('the read-only profile pins every public accepted field and permits only the sealed receipt digest from state',()=>{
+test('the read-only profile pins the accepted generation while reading its unknown immutable storage digests from state',()=>{
   assert.equal(OPERATION,'inspect-georgia-accepted-reference-v1');
   assert.match(WORKFLOW,/inspect-georgia-accepted-reference\.yml/);
   assert.deepEqual(checkedGeorgiaAcceptedReference(reference),reference);
-  for(const change of [v=>{v.generationId='gen_georgia_1_1';},v=>{v.manifestSha256='d'.repeat(64);},
-    v=>{v.sourceRoot='catalog/market-rebuild/v1/georgia/runs/1/1/source/';},v=>{v.owner.runId='1';},v=>{delete v.receiptSha256;}]){
+  for(const change of [v=>{v.generationId='gen_georgia_1_1';},v=>{v.manifestSha256='e'.repeat(64);},
+    v=>{v.sourceRoot='catalog/market-rebuild/v1/china/runs/1/1/source/';},v=>{v.sourceReceiptSha256='bad';},
+    v=>{v.owner.runId='1';},v=>{delete v.receiptSha256;}]){
     const value=structuredClone(reference);change(value);assert.throws(()=>checkedGeorgiaAcceptedReference(value));
   }
 });

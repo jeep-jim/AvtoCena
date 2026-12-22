@@ -11,21 +11,21 @@ const same=(a,b)=>model.digest(a)===model.digest(b);
 export const MARKER='.github/market-runs/georgia-accepted-reference-readonly.json';
 export const OPERATION='inspect-georgia-accepted-reference-v1';
 export const WORKFLOW='jeep-jim/AvtoCena/.github/workflows/inspect-georgia-accepted-reference.yml@refs/heads/main';
-export const EXPECTED=Object.freeze({generationId:'gen_georgia_50582648151_1',
-  manifestSha256:'50491be8a7690f07d7fdaf4c1082c892a065daa9f77d73972b23b20acbdc5e54',
-  sourceObservedAt:'2026-12-19T16:41:11.210Z',pricingAsOf:'2026-12-20T09:31:34.673Z',
-  sourceRoot:'catalog/market-rebuild/v1/georgia/runs/50406916203/1/source/',
+export const EXPECTED=Object.freeze({generationId:'gen_georgia_50884504705_1',
+  manifestSha256:'0b951cc815040151cbde0e553f77cccfa410cde3f7f1b00cde55abac314b72d1',
+  sourceObservedAt:'2026-12-21T23:53:11.760Z',pricingAsOf:'2026-12-22T00:17:32.368Z',
   runtimeSha:'1d5bb7455c162a65bf06e1b20f392122badfad66',
-  sourceReceiptSha256:'c331441d461b53339a61646b619fcc7bbf0a0506003183c6feb8bc19c97ad928',
-  owner:Object.freeze({runId:'50582648151',attempt:'1',revision:'1501f2d5398048967cd2f862631aab47a185a3f4'})});
+  owner:Object.freeze({runId:'50884504705',attempt:'1',revision:'b97159c7eb674bf7c04f5e0dc3da0251cf8dcb26'})});
 
 export function verifyGeorgiaAcceptedReferenceInspection({root=ROOT,environment=process.env}={}){
   need(environment.GITHUB_ACTIONS==='true'&&environment.GITHUB_WORKFLOW_REF===WORKFLOW&&environment.GITHUB_JOB==='inspect','workflow');
   return verifyReadonlyInvocation({root,env:environment,markerPath:MARKER,operation:OPERATION});
 }
 export function checkedGeorgiaAcceptedReference(value){
-  const reference=model.validateReference(value),withoutReceipt=Object.fromEntries(Object.entries(reference).filter(([key])=>key!=='receiptSha256'));
-  need(/^[a-f0-9]{64}$/.test(reference.receiptSha256??'')&&same(withoutReceipt,EXPECTED),'identity');return reference;
+  const reference=model.validateReference(value),known=Object.fromEntries(Object.keys(EXPECTED).map(key=>[key,reference[key]]));
+  need(/^[a-f0-9]{64}$/.test(reference.receiptSha256??'')&&/^[a-f0-9]{64}$/.test(reference.sourceReceiptSha256??'')
+    &&/^catalog\/market-rebuild\/v1\/georgia\/runs\/[1-9]\d*\/[1-9]\d*\/source\/$/.test(reference.sourceRoot??'')
+    &&same(known,EXPECTED),'identity');return reference;
 }
 export async function inspectGeorgiaAcceptedReference({environment=process.env,root=ROOT,
   createStorage=createParserMarketRegStorage,verify=verifyGeorgiaAcceptedReferenceInspection}={}){
