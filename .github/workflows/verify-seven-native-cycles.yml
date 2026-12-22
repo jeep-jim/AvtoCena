@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        market: ${{ github.event_name == 'push' && fromJSON('["georgia"]') || fromJSON('["china","korea","uae","europe","green","japan","georgia"]') }}
+        market: [china, korea, uae, europe, green, japan, georgia]
         round: [1, 2, 3]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for round in ${{ matrix.round || '1 2 3' }}; do
+          for round in ${{ matrix.round }}; do
             echo "Attempt $round"
             case "${{ matrix.market }}" in
               china)
