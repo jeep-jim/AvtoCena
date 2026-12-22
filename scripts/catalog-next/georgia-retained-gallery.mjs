@@ -14,7 +14,7 @@ import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PH
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
 import {verifyGeorgiaGalleryRepairInheritance,GEORGIA_GALLERY_REPAIR_PRIVATE_FILES} from './georgia-gallery-repair.mjs';
 import {GEORGIA_GALLERY_V2_SELECTION_SHA256,checkedGeorgiaGalleryV2ReplayPlan} from './inspect-georgia-gallery-v2-replay.mjs';
-import {readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
+import {isGeorgiaFieldPresentationParent,readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
@@ -166,7 +166,8 @@ function fieldPresentationInheritance(manifest,reference,byName){
   &&Array.isArray(providers)&&providers.filter(row=>row?.sourceId===AUTO).length===1
   &&providers.find(row=>row?.sourceId===AUTO).collectionSha256===value.providerCollectionSha256,'field_source_binding');
  const rawKeys=['gallerySource','retainedGallerySource'].filter(key=>manifest.files[key]);
- need(enrichment?.kind==='georgia-saved-presentation-derivative-v1'
+ need(isGeorgiaFieldPresentationParent({manifest,parentManifestSha256:parent.manifestSha256,
+  expectedGenerationId:parent.generationId})
   &&exactKeys(inherited,['generationId','manifestSha256','enrichmentSha256','evidence',...rawKeys])
   &&inherited.generationId===parent.generationId&&inherited.manifestSha256===parent.manifestSha256
   &&inherited.enrichmentSha256===digest(enrichment)&&same(inherited.evidence,manifest.files.presentation)
