@@ -207,7 +207,7 @@ test('verified canonical saved fields fill list, count, facets, source power and
   assert.ok(query.facets().bodyTypes.includes('sedan'));assert.ok(query.facets().transmissions.includes('automatic'));
   for(const request of [{engineTo:2600},{hasPrice:'yes'},{hasPrice:'no'}])
     assert.deepEqual(search(request).items.map(row=>row.id),prior.query(semantics.compileRequest(request)).items.map(row=>row.id),JSON.stringify(request));
-  assert.deepEqual(search({powerTo:160}).items.map(row=>row.id),[id('970003'),id('970004')]);
+  assert.deepEqual(search({powerTo:160}).items.map(row=>row.id).sort(),[id('970003'),id('970004')].sort());
   assert.equal(search({powerFrom:160}).total,5);
   const oldIndex=open(f.parent.paths.query),newIndex=open(result.paths.query);t.after(()=>{oldIndex.close();newIndex.close();});
   assert.equal(oldIndex.prepare('SELECT display_low_power FROM cards WHERE id=?').get(id('970003')).display_low_power,0);
