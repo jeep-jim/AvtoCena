@@ -2207,6 +2207,7 @@ def europe_local_identity(plan):
 
 def europe_local_plan(plan):
     if encyclopedia_domain_identity(plan):return encyclopedia_domain_plan(plan)
+    if _japan_recovery_accepted_identity(plan):return _japan_recovery_accepted_plan(plan)
     if japan_recovery_identity(plan):return japan_recovery_plan(plan)
     if japan_first_results_identity(plan):return japan_first_results_plan(plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_plan(plan)
@@ -2375,6 +2376,7 @@ def add_europe_local_mount(plan,env,mounts,binds,candidate_env):
 
 def europe_local_pricing_passed(proof,plan):
     if encyclopedia_domain_identity(plan):return encyclopedia_domain_pricing_passed(proof,plan)
+    if _japan_recovery_accepted_identity(plan):return _japan_recovery_accepted_pricing_passed(proof,plan)
     if japan_recovery_identity(plan):return japan_recovery_pricing_passed(proof,plan)
     if japan_first_results_identity(plan):return japan_first_results_pricing_passed(proof,plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_pricing_passed(proof,plan)
@@ -3374,6 +3376,7 @@ def japan_drive_page_fill_europe_receipt(receipt):
 
 def europe_family_source(plan):
     if encyclopedia_domain_identity(plan):return ENCYCLOPEDIA_DOMAIN_EXACT_SOURCE_PROOF
+    if _japan_recovery_accepted_identity(plan):return _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
     if japan_recovery_identity(plan):return JAPAN_RECOVERY_EXACT_SOURCE_PROOF
     if japan_first_results_identity(plan):return JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF
     if japan_lifecycle_identity(plan):return JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF
@@ -3393,6 +3396,7 @@ def europe_family_source(plan):
 
 def europe_family_retained_image(plan):
     if encyclopedia_domain_identity(plan):return ENCYCLOPEDIA_DOMAIN_RETAINED_IMAGE
+    if _japan_recovery_accepted_identity(plan):return _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
     if japan_recovery_identity(plan):return JAPAN_RECOVERY_RETAINED_IMAGE
     if japan_first_results_identity(plan):return JAPAN_FIRST_RESULTS_RETAINED_IMAGE
     if japan_lifecycle_identity(plan):return JAPAN_LIFECYCLE_RETAINED_IMAGE
@@ -5607,8 +5611,33 @@ def _japan_recovery_accepted_plan(plan):
         and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and 'countAcceptance' not in plan
 
 
+def _japan_recovery_accepted_identity(plan):
+    """Exact accepted 6721 host plan after the streaming successor exists."""
+    p=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF
+    return _accepted_recovery_producer_ready() and isinstance(plan,dict) \
+        and all(plan.get(key) == p[key] for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
+        and plan.get('codeScope') == JAPAN_STABILITY_CODE_SCOPE \
+        and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY \
+        and 'countAcceptance' not in plan
+
+
 def _japan_recovery_accepted_knowledge_passed(value,plan):
     return _japan_recovery_accepted_plan(plan) and value == _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS
+
+
+def _japan_recovery_accepted_fixture_passed(value,plan):
+    try:
+        keys={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','passed','railCases','railViewports',
+              'railReportSha256','sourceHashes'}
+        digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item) is not None and item != '0'*64
+        return _japan_recovery_accepted_plan(plan) and isinstance(value,dict) and set(value) == keys \
+            and type(value.get('version')) is int and value['version'] == 1 and value.get('kind') == 'catalog-brand-model-fixtures-v1' \
+            and value.get('passed') is True and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree'] \
+            and value.get('reviewedManifestSha256') == _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and type(value.get('railCases')) is int and value['railCases'] == 20 and value.get('railViewports') == [390,1440] \
+            and digest(value.get('railReportSha256')) \
+            and value.get('sourceHashes') == _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES
+    except (KeyError,TypeError,AttributeError):return False
 
 
 def _japan_recovery_accepted_pricing_passed(proof,plan):
@@ -5846,11 +5875,11 @@ def japan_combined_panel_paths(plan):
 
 
 def japan_combined_identity(plan):
-    return encyclopedia_domain_identity(plan) or japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
+    return encyclopedia_domain_identity(plan) or _japan_recovery_accepted_identity(plan) or japan_recovery_identity(plan) or japan_first_results_identity(plan) or japan_lifecycle_identity(plan) or japan_national_successor_identity(plan)
 
 
 def japan_combined_plan(plan):
-    return encyclopedia_domain_plan(plan) or japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
+    return encyclopedia_domain_plan(plan) or _japan_recovery_accepted_plan(plan) or japan_recovery_plan(plan) or japan_first_results_plan(plan) or japan_lifecycle_plan(plan) or japan_national_successor_plan(plan)
 
 
 def japan_combined_receipt(receipt):
@@ -5885,11 +5914,11 @@ def europe_recommendations_live_passed(report):
 
 def japan_drive_family_identity(plan):return japan_combined_identity(plan) or japan_national_identity(plan) or japan_national_initial_identity(plan) or catalog_identity_identity(plan) or japan_drive_complete_identity(plan) or japan_drive_speed_identity(plan) or catalog_awd_identity(plan) or catalog_brand_model_identity(plan) or catalog_rail_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or japan_drive_identity(plan)
 def japan_drive_family_plan(plan):return japan_combined_plan(plan) or japan_national_plan(plan) or japan_national_initial_plan(plan) or catalog_identity_plan(plan) or japan_drive_complete_plan(plan) or japan_drive_speed_plan(plan) or catalog_awd_plan(plan) or catalog_brand_model_plan(plan) or catalog_rail_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or japan_drive_plan(plan)
-def japan_drive_family_source(plan):return JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF
+def japan_drive_family_source(plan):return _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF if _japan_recovery_accepted_identity(plan) else JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF
 
 def japan_shared_links_family_identity(plan):return japan_combined_identity(plan) or japan_national_identity(plan) or japan_national_initial_identity(plan) or catalog_identity_identity(plan) or japan_drive_complete_identity(plan) or japan_drive_speed_identity(plan) or catalog_awd_identity(plan) or catalog_brand_model_identity(plan) or catalog_rail_identity(plan) or catalog_recovery_identity(plan) or europe_model_search_speed_identity(plan) or europe_model_search_identity(plan) or japan_drive_page_fill_europe_identity(plan) or japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or japan_shared_links_identity(plan)
 def japan_shared_links_family_plan(plan):return japan_combined_plan(plan) or japan_national_plan(plan) or japan_national_initial_plan(plan) or catalog_identity_plan(plan) or japan_drive_complete_plan(plan) or japan_drive_speed_plan(plan) or catalog_awd_plan(plan) or catalog_brand_model_plan(plan) or catalog_rail_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or japan_shared_links_plan(plan)
-def japan_shared_links_family_source(plan):return JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
+def japan_shared_links_family_source(plan):return _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF if _japan_recovery_accepted_identity(plan) else JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF if japan_drive_count_identity(plan) else GEORGIA_GALLERY_EXACT_SOURCE_PROOF if georgia_gallery_identity(plan) else JAPAN_DRIVE_EXACT_SOURCE_PROOF if japan_drive_identity(plan) else JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF
 
 def georgia_recommendations_family_identity(plan):return japan_drive_page_fill_identity(plan) or japan_drive_count_identity(plan) or georgia_gallery_identity(plan) or japan_drive_identity(plan) or georgia_recommendations_identity(plan)
 def georgia_recommendations_family_plan(plan):return japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan) or georgia_gallery_plan(plan) or japan_drive_plan(plan) or georgia_recommendations_plan(plan)
@@ -5950,7 +5979,7 @@ JAPAN_DRIVE_COUNT_SCREENSHOTS=('japan-drive-count-390.png','japan-drive-count-12
 def japan_drive_count_fixture_passed(value,plan):
     try:
         digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item)
-        source=JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF
+        source=_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF if _japan_recovery_accepted_identity(plan) else JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF if japan_drive_page_fill_identity(plan) else JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF
         if not ((japan_combined_plan(plan) or japan_national_plan(plan) or japan_national_initial_plan(plan) or catalog_identity_plan(plan) or japan_drive_complete_plan(plan) or japan_drive_speed_plan(plan) or catalog_awd_plan(plan) or catalog_brand_model_plan(plan) or catalog_rail_plan(plan) or catalog_recovery_plan(plan) or europe_model_search_speed_plan(plan) or europe_model_search_plan(plan) or japan_drive_page_fill_europe_plan(plan) or japan_drive_page_fill_plan(plan) or japan_drive_count_plan(plan)) and isinstance(value,dict) and type(value.get('version')) is int and value['version'] == 1
                 and value.get('kind') == 'japan-drive-count-fixtures-v1' and value.get('mode') == 'controlled-runtime-fixture'
                 and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree']
@@ -6012,7 +6041,7 @@ def japan_drive_page_fill_fixture_passed(value,plan):
                 and type(value['version']) is int and value['version'] == 1 and value['kind'] == 'japan-drive-page-fill-fixtures-v1'
                 and value['mode'] == 'controlled-runtime-fixture' and value['runtimeSha'] == plan['runtimeSha']
                 and value['runtimeTree'] == plan['runtimeTree']
-                and value['reviewedManifestSha256'] == (JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF)['manifestSha256']
+                and value['reviewedManifestSha256'] == (_JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF if _japan_recovery_accepted_identity(plan) else JAPAN_RECOVERY_EXACT_SOURCE_PROOF if japan_recovery_identity(plan) else JAPAN_FIRST_RESULTS_EXACT_SOURCE_PROOF if japan_first_results_identity(plan) else JAPAN_LIFECYCLE_EXACT_SOURCE_PROOF if japan_lifecycle_identity(plan) else JAPAN_NATIONAL_SUCCESSOR_EXACT_SOURCE_PROOF if japan_national_successor_identity(plan) else JAPAN_NATIONAL_EXACT_SOURCE_PROOF if japan_national_identity(plan) else JAPAN_NATIONAL_INITIAL_EXACT_SOURCE_PROOF if japan_national_initial_identity(plan) else CATALOG_IDENTITY_EXACT_SOURCE_PROOF if catalog_identity_identity(plan) else JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF if japan_drive_complete_identity(plan) else JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF if japan_drive_speed_identity(plan) else CATALOG_AWD_EXACT_SOURCE_PROOF if catalog_awd_identity(plan) else CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF if catalog_brand_model_identity(plan) else CATALOG_RAIL_EXACT_SOURCE_PROOF if catalog_rail_identity(plan) else CATALOG_RECOVERY_EXACT_SOURCE_PROOF if catalog_recovery_identity(plan) else EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF if europe_model_search_speed_identity(plan) else EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF if europe_model_search_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF if japan_drive_page_fill_europe_identity(plan) else JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF)['manifestSha256']
                 and value['runtimeDirty'] is False and value['baselineRef'] is None and value['passed'] is True):return False
         pagination=value['pagination']
         if not (keys(pagination,('reportSha256','metadataSha256','externalRequests','unexpectedRequests','report'))
@@ -7761,6 +7790,12 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
     """Both image admission phases use the same exact historical profiles."""
     need(isinstance(files, list) and all(isinstance(name, str) for name in files)
          and len(files) == len(set(files)), 'code_image_receipt')
+    if retained_runtime == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME:
+        need(_accepted_recovery_producer_ready() and observed is True and count_acceptance is None
+             and len(files) == len(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS)
+             and set(files) == set(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS),
+             'japan_recovery_accepted_image_files')
+        return set(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS)
     if retained_runtime == JAPAN_RECOVERY_RETAINED_RUNTIME:
         need(japan_recovery_release_binding_ready() and observed is True and count_acceptance is None
              and len(files) == len(JAPAN_RECOVERY_CODE_FILES) and set(files) == JAPAN_RECOVERY_CODE_FILES,
@@ -7846,6 +7881,7 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
 
 def serving_pricing_compatibility_passed(proof, plan):
     if encyclopedia_domain_identity(plan):return encyclopedia_domain_pricing_passed(proof,plan)
+    if _japan_recovery_accepted_identity(plan):return _japan_recovery_accepted_pricing_passed(proof,plan)
     if japan_recovery_identity(plan):return japan_recovery_pricing_passed(proof,plan)
     if japan_first_results_identity(plan):return japan_first_results_pricing_passed(proof,plan)
     if japan_lifecycle_identity(plan):return japan_lifecycle_pricing_passed(proof,plan)
@@ -10000,6 +10036,17 @@ CHINA_PRODUCER_VERSIONS = {
 def china_code_image_pricing_matches(plan, image, previous):
     # accepted_predecessor already authenticated the host receipt and every
     # retained data reference. The image still proves the original comparison.
+    if plan.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RUNTIME:
+        retained = _JAPAN_RECOVERY_ACCEPTED_RETAINED_SERVING_PLAN
+        return (code_update(plan) and plan.get('market') == 'china'
+                and _accepted_recovery_producer_ready() and _japan_recovery_accepted_identity(plan)
+                and _japan_recovery_accepted_plan(image)
+                and previous.get('runtimeSha') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_RUNTIME
+                and previous.get('imageId') == _JAPAN_RECOVERY_ACCEPTED_RETAINED_IMAGE
+                and previous.get('pricingRuntimeSha') == plan.get('pricingRuntimeSha')
+                and plan.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
+                and image.get('pricingRuntimeSha') == retained['pricingRuntimeSha']
+                and image.get('pricingRuntimeTree') == retained['pricingRuntimeTree'])
     if plan.get('runtimeSha') == ENCYCLOPEDIA_DOMAIN_RUNTIME:
         retained = ENCYCLOPEDIA_DOMAIN_RETAINED_SERVING_PLAN
         return (code_update(plan) and plan.get('market') == 'china'
@@ -14073,6 +14120,10 @@ class Host:
                  'encyclopedia_domain_image_binding')
         elif catalog_rail_identity(self.plan):
             need(catalog_rail_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_rail_image_binding')
+        elif _japan_recovery_accepted_identity(self.plan):
+            need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
+                 and _japan_recovery_accepted_fixture_passed(image.get('catalogBrandModelFixtures'),image),
+                 'japan_recovery_accepted_image_binding')
         elif japan_recovery_identity(self.plan):
             need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
                  and japan_recovery_fixture_passed(image.get('catalogBrandModelFixtures'),image),'japan_recovery_image_binding')
