@@ -209,8 +209,8 @@ test('verified canonical saved fields fill list, count, facets, source power and
   assert.equal(search({powerFrom:160}).total,6);
   const oldIndex=open(f.parent.paths.query),newIndex=open(result.paths.query);t.after(()=>{oldIndex.close();newIndex.close();});
   assert.equal(oldIndex.prepare('SELECT display_low_power FROM cards WHERE id=?').get(id('970003')).display_low_power,0);
-  assert.deepEqual(newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970003')),
-    {filter_power_hp:150,display_low_power:1});
+  const lowPowerIndex=newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970003'));
+  assert.equal(lowPowerIndex.filter_power_hp,150);assert.equal(lowPowerIndex.display_low_power,1);
   const card=query.get(id('970002')),detail=details.prepare('SELECT * FROM offers WHERE id=?').get(card.id),full=JSON.parse(detail.full_json);
   assert.equal(full.mileageKm,32000);assert.equal(card.projection.mileageKm,32000);assert.equal(full.bodyType,'hatchback');
   assert.equal(card.detailLocator.sha256,hash(detail.full_json));assert.equal(card.projection.transmission,full.transmission);
