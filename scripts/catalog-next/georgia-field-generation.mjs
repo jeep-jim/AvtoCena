@@ -32,6 +32,50 @@ const archiveName='PRICING_CONTEXT.tar.gz',evidenceName='FIELD_ENRICHMENT.json';
 const statEqual=(a,b)=>a.ino===b.ino&&a.dev===b.dev&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
 const proofs=new WeakMap();
 
+/** A field derivative may inherit presentation bytes only from one of the two
+ * presentation producers which can create an accepted Georgia generation.
+ * The prepared-completion variant is bound to the exact unpublished input
+ * manifest and context that produced the accepted generation; merely changing
+ * the kind string is therefore not sufficient authority. */
+export function isGeorgiaFieldPresentationParent({manifest,parentManifestSha256,presentation,
+  expectedGenerationId=manifest?.generationId}={}){
+  const enrichment=manifest?.presentationEnrichment,files=manifest?.files;
+  if(!object(enrichment)||!object(files?.presentation)||!SHA.test(parentManifestSha256??'')
+    ||enrichment.version!==1||!['georgia-saved-presentation-derivative-v1','georgia-prepared-presentation-completion-v1'].includes(enrichment.kind)
+    ||!same(enrichment.evidence,files.presentation)
+    ||enrichment.parentFxReceiptSha256!==manifest.pricingReceiptSha256
+    ||enrichment.monetaryFieldsPreserved!==true||enrichment.cityLedgersPreserved!==true
+    ||enrichment.sourceAndPricingDatesPreserved!==true)return false;
+  if(files.gallerySource&&(!same(enrichment.gallerySource,files.gallerySource)
+    ||presentation&&!same(presentation.gallery?.sourceFile,files.gallerySource)))return false;
+  if(!files.gallerySource&&enrichment.gallerySource!==undefined)return false;
+  if(files.retainedGallerySource){
+    if(enrichment.scope!=='price_comparison_with_retained_galleries'
+      ||!same(enrichment.retainedGalleries?.file,files.retainedGallerySource)
+      ||presentation&&(!same(presentation.retainedGalleries?.file,files.retainedGallerySource)
+        ||presentation.scope!=='price_comparison_with_retained_galleries'))return false;
+  }else if(enrichment.retainedGalleries!==undefined)return false;
+  if(enrichment.kind==='georgia-prepared-presentation-completion-v1'){
+    const binding=enrichment.preparedInput;
+    if(!object(binding)||!same(Object.keys(binding).sort(),['contextReceiptSha256','generationId','manifestSha256'])
+      ||binding.generationId!==expectedGenerationId||binding.contextReceiptSha256!==manifest.contextReceiptSha256
+      ||!SHA.test(binding.manifestSha256??'')||binding.manifestSha256===parentManifestSha256
+      ||enrichment.parent!==undefined||presentation&&!same(presentation.preparedInput,binding))return false;
+  }else if(enrichment.preparedInput!==undefined||!object(enrichment.parent)
+    ||!same(Object.keys(enrichment.parent).sort(),['generationId','manifestSha256'])
+    ||!GEN.test(enrichment.parent.generationId??'')||!SHA.test(enrichment.parent.manifestSha256??''))return false;
+  if(presentation&&(presentation.version!==1||presentation.kind!=='georgia-saved-presentation-evidence-v1'
+    ||presentation.market!=='georgia'||presentation.generationId!==expectedGenerationId||presentation.published!==false
+    ||!same(enrichment.evidence,files.presentation)
+    ||presentation.invariants?.sourceObservedAt!==manifest.sourceObservedAt
+    ||presentation.invariants?.pricingAsOf!==manifest.pricingAsOf
+    ||presentation.invariants?.pricingRuntimeSha!==manifest.pricingRuntimeSha
+    ||presentation.invariants?.frozenPricesSha256!==manifest.queryIndex?.frozenPricesSha256
+    ||presentation.invariants?.sourceRows!==manifest.sourceRows||presentation.invariants?.admittedRows!==manifest.rows
+    ||presentation.invariants?.monetaryFieldsPreserved!==true||presentation.invariants?.cityLedgersPreserved!==true))return false;
+  return true;
+}
+
 /** Only the completed local builder issues this capability. Persisted JSON is
  * evidence, not authority to claim that this process checked a generation. */
 export function georgiaFieldGenerationProof(value){
@@ -264,18 +308,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
   let inheritedPresentation=null;
   if(parent.files.presentation){
     const presentation=await readJson(parentDirectory,'PRESENTATION.json'),enrichment=parent.presentationEnrichment;
-    // v1 inherits the accepted saved-presentation parent. A prepared-completion
-    // proof binds its own generation ID and needs a separately reviewed host
-    // inheritance contract before it can accompany a different generation.
-    need(enrichment?.version===1&&enrichment.kind==='georgia-saved-presentation-derivative-v1'
-      &&same(enrichment.evidence,parent.files.presentation)&&presentation.version===1&&presentation.kind==='georgia-saved-presentation-evidence-v1'
-      &&presentation.market==='georgia'&&presentation.generationId===parent.generationId&&presentation.published===false
-      &&presentation.invariants?.sourceObservedAt===parent.sourceObservedAt&&presentation.invariants.pricingAsOf===parent.pricingAsOf
-      &&presentation.invariants.frozenPricesSha256===parent.queryIndex?.frozenPricesSha256,'presentation_binding');
-    if(parent.files.gallerySource)need(same(enrichment.gallerySource,parent.files.gallerySource)
-      &&same(presentation.gallery?.sourceFile,parent.files.gallerySource),'gallery_binding');
-    if(parent.files.retainedGallerySource)need(same(enrichment.retainedGalleries?.file,parent.files.retainedGallerySource)
-      &&same(presentation.retainedGalleries?.file,parent.files.retainedGallerySource),'retained_gallery_binding');
+    need(isGeorgiaFieldPresentationParent({manifest:parent,parentManifestSha256:reference.manifestSha256,presentation}),
+      'presentation_binding');
     inheritedPresentation={generationId:parent.generationId,manifestSha256:reference.manifestSha256,enrichmentSha256:digest(enrichment),
       evidence:parent.files.presentation,...(parent.files.gallerySource?{gallerySource:parent.files.gallerySource}:{}),
       ...(parent.files.retainedGallerySource?{retainedGallerySource:parent.files.retainedGallerySource}:{})};
