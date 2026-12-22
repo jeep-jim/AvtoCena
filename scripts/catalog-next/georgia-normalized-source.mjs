@@ -86,16 +86,6 @@ function preserve(offer,old,observedAt) {
       offer[key]=value;offer.operational.semanticEvidence[key]=structuredClone(proof);report.fields.push(key);
     }
   }
-  for(const key of ['fuel','transmission','bodyType','drive']){
-    if(offer[key]!==undefined&&offer[key]!==null)continue;
-    const value=old[key],proof=old.operational?.semanticEvidence?.[key],text=typeof value==='string'?value.trim():'';
-    const canonical=key==='drive'?['awd','fwd','rwd'].includes(text)
-      :key==='fuel'?fuelKind(text.toLowerCase())!=='unknown':text.length>0&&text.length<=80;
-    if(canonical&&object(proof)&&proof.status==='exact'&&proof.value===value
-      &&Array.isArray(proof.rawValues)&&proof.rawValues.length>0&&proof.rawValues.every(token=>typeof token==='string'&&token.length>0)){
-      offer[key]=value;offer.operational.semanticEvidence[key]=structuredClone(proof);report.fields.push(key);
-    }
-  }
   if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=offer.sourceId;}
   if(!offer.images.length&&Array.isArray(old.images)) {
     const images=old.images.filter(image=>object(image)&&typeof image.id==='string'&&image.id.length>0&&photo(image.url,true,offer.sourceId));
@@ -133,10 +123,6 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   if(offer.powerHp!==undefined||offer.powerKw!==undefined){offer.powerDataConfidence='source_exact';offer.powerDataSource=raw.sourceId;}
   if(date(value('sourcePublishedAt')))offer.operational.sourcePublishedAt=value('sourcePublishedAt');
   const preservation=preserve(offer,baselineOffer,observedAt);
-  if(!fuel&&offer.fuel){
-    offer.powertrainKind=fuelKind(String(offer.fuel).toLowerCase());
-    if(offer.powertrainKind!=='unknown')delete offer.operational.fuelDefaultBlocked;
-  }
   // Saved HTML is supplemental evidence after the original receipt's raw-row
   // replay. Never change the parser's historical facts or raw-row digest.
   // Existing exact values remain authoritative; an unknown or conflicting
@@ -159,7 +145,7 @@ export function normalizeGeorgiaSavedRow(raw,observedAt,{baselineOffer=null}={})
   if(year===null)reasons.push(sourceYear===null?'unknown_year':'invalid_year');else if(year<2015)reasons.push('below_owner_year_scope');
   if(!currency)reasons.push('unknown_currency');else if(!CURRENCIES.has(currency))reasons.push('unsupported_currency');
   if(sourceAmount===null)reasons.push(value('sourcePrice')===null?'unknown_source_price':'invalid_source_price');
-  if(!offer.images.length)reasons.push('missing_photos');if(!offer.fuel)reasons.push('unknown_fuel');
+  if(!offer.images.length)reasons.push('missing_photos');if(!fuel)reasons.push('unknown_fuel');
   if(raw.imageUrls.some(url=>!photo(url,false,raw.sourceId)))reasons.push('unusable_source_photo_urls');
   if(raw.listingStatus!=='present')reasons.push(raw.listingStatus==='unknown'?'unknown_source_status':'inactive_source_status');
   if(preservation.identityConflicts.length)reasons.push('baseline_identity_conflict');
