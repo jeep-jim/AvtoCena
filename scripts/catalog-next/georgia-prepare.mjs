@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {openGeorgiaSavedSource} from './georgia-saved-source.mjs';
 import {openGeorgiaNormalizedSource,georgiaStableOfferId} from './georgia-normalized-source.mjs';
+import {openGeorgiaExactFieldBaseline,retainGeorgiaExactSourceFields} from './georgia-exact-field-retention.mjs';
 import {beginGeorgiaRuntimeContext,captureGeorgiaPricingFx,createGeorgiaBundledReader} from './georgia-runtime-context.mjs';
 import {inspectGeorgiaPricingRuntime,sealGeorgiaPricingContext,openGeorgiaPricingContext} from './georgia-pricing-context.mjs';
 import {openGeorgiaPricingSession} from './georgia-pricing-session.mjs';
@@ -21,7 +22,7 @@ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const safe=error=>/^georgia_[a-z_]{2,100}$/.test(error?.message??'')?error.message:'georgia_prepare_failed';
 const controllerDependencies=['scripts/catalog-next/georgia-normalized-source.mjs','scripts/catalog-next/georgia-autopapa-html.mjs',
- 'scripts/catalog-next/georgia-saved-field-values.mjs',
+ 'scripts/catalog-next/georgia-saved-field-values.mjs','scripts/catalog-next/georgia-exact-field-retention.mjs',
  'scripts/catalog-next/georgia-saved-source.mjs','scripts/catalog-next/georgia-source-observation.mjs',
  'scripts/catalog-next/parser-source-storage.mjs','scripts/catalog-next/private-storage.mjs','scripts/lib/catalog-raw-gc-s3.mjs'];
 const completeDependencies=['scripts/catalog-next/georgia-complete-source.mjs','scripts/catalog-next/georgia-provider-capture.mjs',
@@ -134,8 +135,10 @@ export async function prepareGeorgiaSavedGeneration({sourceIdentity,sourceStorag
   readObject:async input=>{await assertAuthority();return readObject(input);}});
  await assertAuthority();
  const normalized=await normalize(materialized.baseline),items=[];
+ const exactFieldBaseline=openGeorgiaExactFieldBaseline(materialized.baseline);
  const ledger=await fs.open(path.join(contextDirectory,'NORMALIZATION.ndjson'),'wx',0o600);
- try{for await(const row of normalized.rows){items.push(row.offer);const {offer:_offer,raw:_raw,...disposition}=row;
+ try{for await(const rawRow of normalized.rows){const row=retainGeorgiaExactSourceFields(rawRow,exactFieldBaseline.get(rawRow.id));
+   items.push(row.offer);const {offer:_offer,raw:_raw,...disposition}=row;
    await ledger.writeFile(JSON.stringify(disposition)+'\n');}await ledger.sync();}finally{await ledger.close();}
  const normalization=normalized.getCompletion();
  need(normalization.normalizationComplete===true&&normalization.rows===source.sourceCount&&items.length===source.sourceCount

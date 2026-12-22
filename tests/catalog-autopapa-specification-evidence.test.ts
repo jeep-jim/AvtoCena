@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   AutoPapaGeorgiaAdapter,
+  autoPapaDetailDrive,
   autoPapaSpecificationEvidence,
   enrichAutoPapaOfferFromExactDetail,
   parseAutoPapaGeorgiaListing,
@@ -67,4 +68,37 @@ test("AutoPapa identity-bound detail power upgrades only its own evidence", () =
   assert.equal(offer.powerDataConfidence, "source_exact");
   assert.equal((offer.operational as any).semanticEvidence.powerHp.status, "exact");
   assert.equal(classifySpecificationEvidence(offer, "powerHp").state, "exact");
+});
+
+
+test("AutoPapa identity-bound detail drive preserves only one exact source value", () => {
+  const offer = source.normalizeOffer({
+    id: "900410", detailUrl: "https://autopapa.ge/en/usd/chevrolet/trailblazer/900410", title: "Chevrolet Trail Blazer",
+    make: "Chevrolet", model: "Trail Blazer", year: 2022, price: 16_500, currency: "USD", images: [],
+    semanticEvidence: autoPapaSpecificationEvidence({ years: ["2022"], fuels: ["petrol"], engines: ["1.3 l"] }),
+  });
+  assert.ok(offer);
+  const markup = `
+    <section><div>
+      Body Type: Crossover Year: 2022 Mileage: 20 800 km Engine: 1.3 l
+      Fuel Type: Petrol Transmission: Automatic Drive: Four-wheel drive VIN: N/A
+    </div></section><div>Car description</div>
+  `;
+  assert.equal(autoPapaDetailDrive(markup), "awd");
+  const facts = enrichAutoPapaOfferFromExactDetail(offer, markup, offer.operational.sourceUrl!);
+  assert.ok(facts);
+  assert.equal(facts.drive, "awd");
+  assert.equal(offer.drive, "awd");
+  assert.deepEqual((offer.operational as any).semanticEvidence.drive, {
+    source: "autopapa_identity_bound_detail_drive",
+    value: "awd",
+    rawValues: ["Four-wheel drive"],
+    status: "exact",
+  });
+});
+
+test("AutoPapa ambiguous, generic and conflicting drive labels remain unknown", () => {
+  assert.equal(autoPapaDetailDrive("Body Type: SUV Drive: 2WD VIN: N/A Car description"), undefined);
+  assert.equal(autoPapaDetailDrive("Body Type: SUV Drive: Four-wheel drive Drive Type: Front-wheel drive VIN: N/A Car description"), undefined);
+  assert.equal(autoPapaDetailDrive("Body Type: SUV Drive: electronically controlled VIN: N/A Car description"), undefined);
 });
