@@ -224,7 +224,7 @@ jobs:
           # Metadata only. Never expose file names or follow links. Bound the walk.
           import time,stat
           from collections import Counter
-          large=[]; profiles=Counter(); names=set()
+          shapes=Counter(); pairs={}; large=[]; profiles=Counter(); names=set()
           for base in ('/opt','/var/www'):
               large.append(Counter())
               groups={}; seen=set(); start=time.monotonic(); complete=True
@@ -250,6 +250,14 @@ jobs:
                               if base=='/opt': names.add(key)
                               label=(base,tuple(x for x in known if x in parts),next((x for x in suffixes if n.endswith('.'+x)),'unknown'),tuple(x for x in ('release','image','catalog','backup','deploy','site','build','web','app','server','avtocena','china','docker','bundle','archive','tar','snapshot','prod','next','sql','cache','database') if x in n),st.st_uid==0,base!='/opt' and key in names)
                               profiles[label]+=1
+                              import re
+                              def shape(v):
+                                  v=re.sub(r'[a-f0-9]{12,}', 'H',v)
+                                  v=re.sub(r'[0-9]+','N',v)
+                                  return re.sub(r'[a-zA-Z]+',lambda m:m[0] if m[0] in ('H','N','tar','gz','gzipped','app','image','zip','tarball','part','bundle','tmp','upload','backup','release','sqlite','log','docker','bak','old','cache','deploy','sha','db','bin','json','zst','tgz','pack','staging','build','dump','sql','chunk','partial','xz','new','file','out','data','dat','next','js','ts','swp','lock','tmp','store','registry','artifact','ubuntu','linux','amd','amd64','server','sftp','ssh','releases','www','avtocena','runtime','images','transfer','uploads','incoming','opt','var','home','chroot','root','shared','web','temp','files','blobs','local','snapshots','dist','current','site','production','public','html','backup','backups','history','packages','archive','archives','artifacts','cache','app','storage','catalog','remote','work','actions','runner','docker','repository','objects','tmp','staged','host') else 'X',v)[:96]
+                              if base=='/opt': pairs[key]=st
+                              prev=pairs.get(key)
+                              shapes[(shape(root.lower()),shape(n),bool(prev and st.st_uid==prev.st_uid),bool(prev and st.st_mtime_ns==prev.st_mtime_ns),bool(prev and st.st_ino==prev.st_ino))]+=1
                               tags=('node_modules','.next','cache','backups','releases','logs','dist','build','uploads','.git','backup','versions','shared','public','standalone','tmp')
                               tag=next((t for t in tags if t in root.split('/')),'uncategorized')
                               ext=os.path.splitext(n)[1]
@@ -261,6 +269,7 @@ jobs:
               except OSError: complete=False
               print(json.dumps({'anonymousFileTypes':base,'complete':complete,'countBytesMaxModified24h':groups}))
           print(json.dumps({'largeMetadataClasses':profiles.most_common(25)}))
+          print(json.dumps({'maskedDeploymentShapes':shapes.most_common(18)}))
           overlap=large[0]&large[1]
           print(json.dumps({'sameSizeLargeFiles':sum(overlap.values()),'sameSizeBytes':sum(k*v for k,v in overlap.items())}))
           # Aggregate anonymous siblings by size and directory mtime. Age never authorizes removal.
