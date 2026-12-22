@@ -5625,6 +5625,21 @@ def _japan_recovery_accepted_knowledge_passed(value,plan):
     return _japan_recovery_accepted_plan(plan) and value == _JAPAN_RECOVERY_ACCEPTED_KNOWLEDGE_WITNESS
 
 
+def _japan_recovery_accepted_fixture_passed(value,plan):
+    try:
+        keys={'version','kind','runtimeSha','runtimeTree','reviewedManifestSha256','passed','railCases','railViewports',
+              'railReportSha256','sourceHashes'}
+        digest=lambda item:isinstance(item,str) and re.fullmatch(r'[a-f0-9]{64}',item) is not None and item != '0'*64
+        return _japan_recovery_accepted_plan(plan) and isinstance(value,dict) and set(value) == keys \
+            and type(value.get('version')) is int and value['version'] == 1 and value.get('kind') == 'catalog-brand-model-fixtures-v1' \
+            and value.get('passed') is True and value.get('runtimeSha') == plan['runtimeSha'] and value.get('runtimeTree') == plan['runtimeTree'] \
+            and value.get('reviewedManifestSha256') == _JAPAN_RECOVERY_ACCEPTED_EXACT_SOURCE_PROOF['manifestSha256'] \
+            and type(value.get('railCases')) is int and value['railCases'] == 20 and value.get('railViewports') == [390,1440] \
+            and digest(value.get('railReportSha256')) \
+            and value.get('sourceHashes') == _JAPAN_RECOVERY_ACCEPTED_FIXTURE_SOURCE_HASHES
+    except (KeyError,TypeError,AttributeError):return False
+
+
 def _japan_recovery_accepted_pricing_passed(proof,plan):
     try:
         p=proof.get('europeLocalPricingProjection');previous=p.get('retainedPricingProjection') if isinstance(p,dict) else None
@@ -14105,6 +14120,10 @@ class Host:
                  'encyclopedia_domain_image_binding')
         elif catalog_rail_identity(self.plan):
             need(catalog_rail_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_rail_image_binding')
+        elif _japan_recovery_accepted_identity(self.plan):
+            need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
+                 and _japan_recovery_accepted_fixture_passed(image.get('catalogBrandModelFixtures'),image),
+                 'japan_recovery_accepted_image_binding')
         elif japan_recovery_identity(self.plan):
             need(image.get('protectedPathExceptions') == japan_combined_panel_paths(self.plan)
                  and japan_recovery_fixture_passed(image.get('catalogBrandModelFixtures'),image),'japan_recovery_image_binding')
