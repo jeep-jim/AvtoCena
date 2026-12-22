@@ -9,6 +9,8 @@ import {buildGeorgiaQueryIndex,openGeorgiaQuerySemantics} from './georgia-query-
 import {isVerifiedGeorgiaSavedFieldRecord} from './georgia-saved-fields.mjs';
 import {parseAutoPapaSavedFacts,isVerifiedAutoPapaSavedFacts} from './georgia-autopapa-saved-facts.mjs';
 import {isGeorgiaGalleryAccessChallenge} from './georgia-presentation-capture.mjs';
+import {catalogDisplayGroup} from '../../apps/web/lib/catalog/display-order.ts';
+import {catalogPowerBand} from '../../apps/web/lib/catalog/power-mix.ts';
 
 const SHA=/^[a-f0-9]{64}$/,GEN=/^gen_georgia_[1-9]\d*_[1-9]\d*$/,AUTO='autopapa_georgia_open';
 const hash=value=>createHash('sha256').update(value).digest('hex'),digest=value=>hash(JSON.stringify(value));
@@ -419,6 +421,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
       compareTables(parentQuery,nextQuery,'SELECT * FROM city_prices ORDER BY city,id');
       for(const payload of nextQuery.prepare('SELECT * FROM card_payloads ORDER BY id').iterate()){
         const offer=newOffer.get(payload.id),projection=JSON.parse(payload.projection_json),card=nextQuery.prepare('SELECT * FROM cards WHERE id=?').get(payload.id),
+          parentCard=parentQuery.prepare('SELECT * FROM cards WHERE id=?').get(payload.id),
+          expectedKeys={...keysFromQuery(parentQuery,parentCard),...updatedKeys.get(payload.id)},
           labels=nextQuery.prepare('SELECT * FROM facet_labels WHERE id=?').get(payload.id),locator=JSON.parse(payload.locator_json);
         need(payload.projection_json===offer.projection_json&&locator.sha256===offer.full_sha256
           &&payload.price_ledger_sha256===oldPayload.get(payload.id).price_ledger_sha256,'query_payload_consistency');
@@ -427,8 +431,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         const mileage=projection.mileageKm;
         need(card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
           &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
-          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null)
-          &&card.display_low_power===Number(typeof card.filter_power_hp==='number'&&card.filter_power_hp>0&&card.filter_power_hp<=160.01),'field_semantics');
+          &&card.filter_power_hp===expectedKeys.filterPowerHp
+          &&card.display_low_power===Number(catalogDisplayGroup(projection)===2?0:catalogPowerBand(projection)==='low'),'field_semantics');
       }
     }finally{nextQuery.close();}
     compareTables(parentDb,db,'SELECT * FROM calculations ORDER BY id');

@@ -85,9 +85,9 @@ function preparationInput(source,items){
     georgiaBundledKnowledgeReceiptSha256:digest({version:1,kind:'synthetic-bundled-knowledge-fixture'})};
   const context={receipt,receiptSha256:digest(receipt)},offers=[],dispositions=[],calculations={},cityPrices={};
   for(const [index,raw] of items.entries()){
-    const row=structuredClone(raw),priced=row.sourceOfferId!=='970003',base=1000000+index*1000+.4;
+    const row=structuredClone(raw),priced=row.sourceOfferId!=='970003',base=row.sourceOfferId==='970004'?16000000.4:1000000+index*1000+.4;
     if(row.sourceId===AUTO)for(const field of fields)delete row[field];
-    if(row.sourceOfferId==='970004')Object.assign(row,{bodyType:'suv',mileageKm:45000,drive:'fwd'});
+    if(row.sourceOfferId==='970004')Object.assign(row,{bodyType:'suv',mileageKm:45000,drive:'fwd',powerHp:180,utilizationPowerKw:100});
     if(row.sourceOfferId==='970005')row.model='Hilux';
     Object.assign(row,{sellerPriceRub:833782,catalogPricingMode:'seller',calculationStatus:'needs_data',totalRub:priced?base:null});
     const currencyRate={...rate,sourcePrice:row.sourcePrice,sourcePriceRub:833782};
@@ -104,7 +104,9 @@ function preparationInput(source,items){
       if(priced)prices.patches[city]={totalRub:rub,deliveryQuote:quote,
         breakdownPatch:{replace:[{id:'rf-delivery',amountRub:quote.amountRub,amountType:'fixed'}],order:['car','rf-delivery']}};
     }
-    offers.push(offerWithSavedPreview(row));cityPrices[row.id]=prices;dispositions.push({id:row.id,sourceOfferId:row.sourceOfferId,admitted:row.year>=2015,
+    const preparedOffer=offerWithSavedPreview(row);
+    offers.push(row.sourceOfferId==='970004'?{...preparedOffer,powerHp:180,utilizationPowerKw:100}:preparedOffer);
+    cityPrices[row.id]=prices;dispositions.push({id:row.id,sourceOfferId:row.sourceOfferId,admitted:row.year>=2015,
       state:priced?'priced':'seller_only',reason:row.year<2015?'before_2015':priced?'saved_scenario':'needs_data',missing:[]});
   }
   return {source,normalizedSnapshot:snapshot,semanticModels,context,preparedBatch:{version:1,kind:'georgia-pricing-batch-v1',
@@ -205,12 +207,15 @@ test('verified canonical saved fields fill list, count, facets, source power and
   assert.ok(query.facets().bodyTypes.includes('sedan'));assert.ok(query.facets().transmissions.includes('automatic'));
   for(const request of [{engineTo:2600},{hasPrice:'yes'},{hasPrice:'no'}])
     assert.deepEqual(search(request).items.map(row=>row.id),prior.query(semantics.compileRequest(request)).items.map(row=>row.id),JSON.stringify(request));
-  assert.deepEqual(search({powerTo:160}).items.map(row=>row.id),[id('970003')]);
-  assert.equal(search({powerFrom:160}).total,6);
+  assert.deepEqual(search({powerTo:160}).items.map(row=>row.id).sort(),[id('970003'),id('970004')].sort());
+  assert.equal(search({powerFrom:160}).total,5);
   const oldIndex=open(f.parent.paths.query),newIndex=open(result.paths.query);t.after(()=>{oldIndex.close();newIndex.close();});
   assert.equal(oldIndex.prepare('SELECT display_low_power FROM cards WHERE id=?').get(id('970003')).display_low_power,0);
   const lowPowerIndex=newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970003'));
   assert.equal(lowPowerIndex.filter_power_hp,150);assert.equal(lowPowerIndex.display_low_power,1);
+  const certifiedExpensive=newIndex.prepare('SELECT filter_power_hp,display_low_power FROM cards WHERE id=?').get(id('970004'));
+  assert.ok(Math.abs(certifiedExpensive.filter_power_hp-135.962)<1e-9);
+  assert.equal(certifiedExpensive.display_low_power,0,'expensive display group keeps the runtime low-power rank disabled');
   const card=query.get(id('970002')),detail=details.prepare('SELECT * FROM offers WHERE id=?').get(card.id),full=JSON.parse(detail.full_json);
   assert.equal(full.mileageKm,32000);assert.equal(card.projection.mileageKm,32000);assert.equal(full.bodyType,'hatchback');
   assert.equal(card.detailLocator.sha256,hash(detail.full_json));assert.equal(card.projection.transmission,full.transmission);
@@ -221,7 +226,8 @@ test('verified canonical saved fields fill list, count, facets, source power and
   assert.equal(result.fieldEvidence.coverage.changedRows,7);assert.equal(result.fieldEvidence.coverage.unchangedRows,0);
   assert.equal(result.fieldEvidence.coverage.fields.mileageKm.filled,4);assert.equal(result.fieldEvidence.coverage.fields.bodyType.filled,3);
   assert.equal(result.fieldEvidence.coverage.fields.transmission.filled,6);assert.equal(result.fieldEvidence.coverage.fields.drive.missing,7);
-  assert.equal(result.fieldEvidence.coverage.fields.powerHp.filled,1);assert.equal(result.fieldEvidence.coverage.fields.powerHp.already_equal,6);
+  assert.equal(result.fieldEvidence.coverage.fields.powerHp.filled,1);assert.equal(result.fieldEvidence.coverage.fields.powerHp.already_equal,5);
+  assert.equal(result.fieldEvidence.coverage.fields.powerHp.retained_index_conflict,1);
   assert.equal(query.get(id('970006')),null,'historical pre-2015 exclusion remains');
   assert.equal(georgiaFieldGenerationProof(result).manifestSha256,result.manifestSha256);
   assert.throws(()=>georgiaFieldGenerationProof(structuredClone(result)),/result_authority/);
