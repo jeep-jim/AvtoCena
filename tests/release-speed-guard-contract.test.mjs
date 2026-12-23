@@ -173,6 +173,7 @@ test('code-only photo activation preserves the independent China fence and compl
  assert.deepEqual(triggerPaths,[
   '.github/market-runs/catalog-next-china-photo-release.json',
   '.github/market-runs/encyclopedia-domain-release.json',
+  '.github/market-runs/market-names-release.json',
  ]);
  assert.doesNotMatch(workflow,/AUTO_API_CHE168_KEY|schedule:|release\.mjs --/);
  const entry=fs.readFileSync(path.join(root,'scripts/catalog-next/code-entry.mjs'),'utf8');

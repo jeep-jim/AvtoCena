@@ -5,6 +5,7 @@ on:
     paths:
       - .github/market-runs/catalog-next-china-photo-release.json
       - .github/market-runs/encyclopedia-domain-release.json
+      - .github/market-runs/market-names-release.json
   workflow_dispatch:
     inputs:
       controller_sha:
@@ -289,7 +290,7 @@ jobs:
           PAGINATION_SHA=$(node -p "JSON.parse(require('fs').readFileSync('.github/operations/catalog-next/china-code-serving-plan.json')).runtimeSha")
           cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"
           JAPAN_CITY_REPORT="$RUNNER_TEMP/japan-catalog-city-report.json" node tests/browser/japan-catalog-city.mjs
-          if [[ "$PAGINATION_SHA" == 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296' || "$PAGINATION_SHA" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
+          if [[ "$PAGINATION_SHA" == 'b493a575093ab7ade1dafb6022cecd8853879e02' || "$PAGINATION_SHA" == 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296' || "$PAGINATION_SHA" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || "$PAGINATION_SHA" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx "$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs"
           elif [[ "${{ steps.photo_scope.outputs.numeric_count_ui_required }}" == 'true' || "${{ steps.photo_scope.outputs.japan_drive_page_fill_required }}" == 'true' ]]; then
             JAPAN_PAGINATION24_REPORT="$RUNNER_TEMP/japan-pagination24-browser-report.json" node --import tsx tests/browser/ajes-pagination.mjs
@@ -400,7 +401,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/green-local-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify saved EUROPE catalog and detail with controlled real components
-        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
+        if: steps.photo_scope.outputs.scope == 'catalog-market-names-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -469,7 +470,7 @@ jobs:
           await fs.writeFile(process.env.RUNNER_TEMP+'/catalog-brand-model-fixtures.json',JSON.stringify(proof)+'\n');
           JS
       - name: Verify EUROPE live navigation request budgets with real browser
-        if: steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
+        if: steps.photo_scope.outputs.scope == 'catalog-market-names-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -869,7 +870,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Build the verified source and check its image roundtrip
-        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-encyclopedia-domain-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
+        if: steps.photo_scope.outputs.scope == 'catalog-photo-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-recovery-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-completion-v2' || steps.photo_scope.outputs.scope == 'catalog-japan-usability-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-china-operations-v1' || steps.photo_scope.outputs.scope == 'catalog-crm-japan-photo-retry-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-pagination24-v1' || steps.photo_scope.outputs.scope == 'catalog-japan-stability-v1' || steps.photo_scope.outputs.scope == 'catalog-encyclopedia-domain-v1' || steps.photo_scope.outputs.scope == 'catalog-market-names-v1' || steps.photo_scope.outputs.scope == 'catalog-korea-local-v1' || steps.photo_scope.outputs.scope == 'catalog-uae-local-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.scope == 'catalog-green-local-v1' || steps.photo_scope.outputs.scope == 'catalog-georgia-local-v1'
         env:
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/code-entry.mjs --build
@@ -879,6 +880,17 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: node --import tsx scripts/catalog-next/restore-photo-image.mjs --run
+      - name: Restore the controller after verifying the exact temporary catalog plan
+        if: steps.photo_scope.outputs.scope == 'catalog-market-names-v1'
+        run: |
+          node --input-type=module <<'JS'
+          import {MARKET_NAMES_SERVING_PLAN} from './scripts/catalog-next/market-names-code-scope.mjs';
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          assert.equal(readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'),JSON.stringify(MARKET_NAMES_SERVING_PLAN,null,2)+'\n');
+          JS
+          git restore --source=HEAD --worktree -- .github/operations/catalog-next/china-code-serving-plan.json
+          git diff --exit-code HEAD --stat
       - name: Publish the code with existing China bytes and automatic rollback
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -1197,7 +1209,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Preserve EUROPE controlled fixture and actual live evidence
-        if: always() && (steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
+        if: always() && (steps.photo_scope.outputs.scope == 'catalog-market-names-v1' || steps.photo_scope.outputs.scope == 'catalog-europe-local-v1' || steps.photo_scope.outputs.successor_required == 'true')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: europe-local-code-evidence

@@ -1,5 +1,6 @@
 import * as acceptedRecovery from './catalog-budget-recovery-accepted-scope.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
+import * as namesDomain from './market-names-code-scope.mjs';
 import * as encyclopediaDomain from './encyclopedia-domain-code-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import * as lifecycleNational from './japan-lifecycle-scope.mjs';
@@ -72,9 +73,10 @@ const lifecycle = nationalEntry(lifecycleNational,successor);
 const first = nationalEntry(firstResults,lifecycle);
 const accepted = nationalEntry(acceptedRecovery,first);
 const restored = nationalEntry(recoveryNational,accepted);
+const names = nationalEntry(namesDomain,accepted);
 const encyclopedia = nationalEntry(encyclopediaDomain,accepted);
-const profile = sha => [encyclopedia,restored,accepted,first,lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
-const retainedProducer = entry => entry === encyclopedia || entry === restored || entry === accepted || entry === first || entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
+const profile = sha => [names,encyclopedia,restored,accepted,first,lifecycle,successor,national,initial,identity,knowledge].find(entry => sha && entry.proof?.runtimeSha === sha && entry.ready());
+const retainedProducer = entry => entry === names || entry === encyclopedia || entry === restored || entry === accepted || entry === first || entry === lifecycle || entry === successor || entry === national || entry === initial || entry === identity ? entry.retained : null;
 export const isManagementPreparationRuntime = runtimeSha => Boolean(profile(runtimeSha));
 const prior = plan => historical[plan?.market]?.some(([sha,tree]) => plan.runtimeSha === sha && plan.runtimeTree === tree);
 const pins = ['runtimeSha','runtimeTree','runtimeDiffSha256','retainedRuntime'];
@@ -82,6 +84,7 @@ const reviewedRuntime = entry => ({
   ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
 });
 const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
+  ...(entry===names?{codeScope:namesDomain.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:undefined}:{}),
   ...(entry===encyclopedia?{codeScope:encyclopediaDomain.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:undefined}:{}),
   ...(entry===accepted?{codeScope:acceptedRecovery.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:acceptedRecovery.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===restored?{codeScope:recoveryNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:recoveryNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),

@@ -150,6 +150,30 @@ const encyclopediaWorkflow = [
 ];
 function projectEncyclopediaWorkflow(value){
   let source=String(value);
+  if(source.includes('market-names-release.json')){
+    for(const [delta,count] of [
+    ["\"$PAGINATION_SHA\" == 'b493a575093ab7ade1dafb6022cecd8853879e02' || ", 1],
+    [
+        "      - .github/market-runs/market-names-release.json\n",
+        1
+    ],
+    [
+        " || steps.photo_scope.outputs.scope == 'catalog-market-names-v1'",
+        1
+    ],
+    [
+        "steps.photo_scope.outputs.scope == 'catalog-market-names-v1' || ",
+        3
+    ],
+    [
+        "      - name: Restore the controller after verifying the exact temporary catalog plan\n        if: steps.photo_scope.outputs.scope == 'catalog-market-names-v1'\n        run: |\n          node --input-type=module <<'JS'\n          import {MARKET_NAMES_SERVING_PLAN} from './scripts/catalog-next/market-names-code-scope.mjs';\n          import {readFileSync} from 'node:fs';\n          import assert from 'node:assert/strict';\n          assert.equal(readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'),JSON.stringify(MARKET_NAMES_SERVING_PLAN,null,2)+'\\n');\n          JS\n          git restore --source=HEAD --worktree -- .github/operations/catalog-next/china-code-serving-plan.json\n          git diff --exit-code HEAD --stat\n",
+        1
+    ]
+]){
+      assert.equal(source.split(delta).length,count+1,'Exact catalog release workflow delta');
+      source=source.replaceAll(delta,'');
+    }
+  }
   if(!source.includes('encyclopedia-domain-release.json'))return source;
   for(const [after,before] of encyclopediaWorkflow){
     assert.equal(source.split(after).length,2,'Encyclopedia workflow delta must match its exact reviewed bytes');
