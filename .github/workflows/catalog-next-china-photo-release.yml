@@ -880,6 +880,17 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
           CHINA_BUILD_DOCKER_HOST: ${{ steps.photo_docker.outputs.sock }}
         run: node --import tsx scripts/catalog-next/restore-photo-image.mjs --run
+      - name: Restore the controller after verifying the exact temporary catalog plan
+        if: steps.photo_scope.outputs.scope == 'catalog-market-names-v1'
+        run: |
+          node --input-type=module <<'JS'
+          import {MARKET_NAMES_SERVING_PLAN} from './scripts/catalog-next/market-names-code-scope.mjs';
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          assert.equal(readFileSync('.github/operations/catalog-next/china-code-serving-plan.json','utf8'),JSON.stringify(MARKET_NAMES_SERVING_PLAN,null,2)+'\n');
+          JS
+          git restore --source=HEAD --worktree -- .github/operations/catalog-next/china-code-serving-plan.json
+          git diff --exit-code HEAD --stat
       - name: Publish the code with existing China bytes and automatic rollback
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}

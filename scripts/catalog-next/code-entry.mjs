@@ -78,9 +78,11 @@ export async function readSiteRuntimePlans(root=ROOT) {
   return validatedRuntimePlans(root,plan);
 }
 
-async function configuration(root, temporary) {
+async function configuration(root, temporary, invocation) {
   const [pricingPlan, servingPlan, basePlan] = await Promise.all(['china-plan.json', 'china-code-serving-plan.json', 'china-serving-plan.json']
-    .map(async name => JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
+    .map(async name => name==='china-code-serving-plan.json' && invocation?.domain==='market-names'
+      ? MARKET_NAMES_SERVING_PLAN
+      : JSON.parse(await fs.readFile(path.join(root, '.github/operations/catalog-next', name)))));
   let expectedRetainedRuntime = basePlan.runtimeSha;
   if (isEuropeLocalProfile(servingPlan)) {
     const europeRetained=europeLocalRetainedServingPlan(servingPlan);
@@ -289,7 +291,7 @@ export async function runChinaPhotoCodeEntry({root = ROOT, environment = process
   verifyFrozenSpeedBaselines(root);
   need(environment.JSON_STORAGE_DRIVER === 'object', 'storage_driver');
   const runnerTemp = await fs.realpath(environment.RUNNER_TEMP);
-  const {pricingPlan, servingPlan, servingRoot} = await configuration(root, runnerTemp);
+  const {pricingPlan, servingPlan, servingRoot} = await configuration(root, runnerTemp, invocation);
   const image = JSON.parse(await fs.readFile(path.join(runnerTemp, 'china-release-build/image-receipt.json')));
   need(image.runtimeSha === servingPlan.runtimeSha && image.runtimeTree === servingPlan.runtimeTree
     && image.archiveRoundTripVerified === true && /^sha256:[a-f0-9]{64}$/.test(image.imageId ?? ''), 'image_binding');
