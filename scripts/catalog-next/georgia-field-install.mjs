@@ -1,3 +1,4 @@
+import {buildGeorgiaRowKeys} from './georgia-query-index.mjs';
 import * as acceptedGeorgiaHost from './catalog-budget-recovery-accepted-scope.mjs';
 import {conflictFields,conflictPolicy,isSellerOnly,verifyNoQuote} from './georgia-conflict-price.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
@@ -304,8 +305,11 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       if(card){const locator=JSON.parse(payload.locator_json),mileage=projection.mileageKm;
         need(payload.projection_json===row.projection_json&&locator.version===1&&locator.id===record.id&&locator.file==='details.sqlite'
           &&locator.sha256===pins.full&&card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
-          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
-          &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null),'query_consistency');}
+          &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null),'query_consistency');
+        // Exact applied fields write the source hp directly. Untouched keys retain the catalog's kW / hybrid semantics.
+        const expectedPower=['filled','already_equal'].includes(summary.decisions.powerHp.outcome)
+          ?projection.powerHp:buildGeorgiaRowKeys(projection).filterPowerHp;
+        need(card.filter_power_hp===expectedPower,'query_power_consistency');}
       counts.verifiedRows++;if(manual||decisions.some(row=>row.outcome==='filled'))counts.changedRows++;else counts.unchangedRows++;
       if(seen.size%250===0)await check();
     }
