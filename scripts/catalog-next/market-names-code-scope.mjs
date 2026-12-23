@@ -1,4 +1,5 @@
 // Exact catalog-only descendant of 6721. New paths must be absent on the parent.
+import {JAPAN_NATIONAL_RETAINED_IMAGE as installed6721Image} from './catalog-budget-recovery-binding.mjs';
 import {createHash} from 'node:crypto';
 import * as accepted from './catalog-budget-recovery-accepted-scope.mjs';
 
@@ -8,7 +9,7 @@ export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-market-names-v1';
 export const JAPAN_NATIONAL_MODE='japan-national-drive';
 export const JAPAN_NATIONAL_RETAINED_RUNTIME=accepted.JAPAN_NATIONAL_RUNTIME;
 export const JAPAN_NATIONAL_RUNTIME='b493a575093ab7ade1dafb6022cecd8853879e02';
-export const JAPAN_NATIONAL_RETAINED_IMAGE='sha256:802a750915e5f14c9449ec208645012d278394c8ff4d10f8788412c2fb6efbd7';
+export const JAPAN_NATIONAL_RETAINED_IMAGE='sha256:b05d313732a47d2274b34528216e700b73cb7f68b2e577babf6408c9688336c4';
 export const JAPAN_NATIONAL_RELEASE_READY=true;
 export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
   {
@@ -164,7 +165,7 @@ export function isJapanNationalProfile(plan){
 }
 export function japanNationalReleaseBindingReady(){
  return japanNationalBindingReady()&&JAPAN_NATIONAL_RELEASE_READY&&accepted.japanNationalReleaseBindingReady()
-  &&JAPAN_NATIONAL_RETAINED_IMAGE===accepted.JAPAN_NATIONAL_RETAINED_IMAGE
+  &&JAPAN_NATIONAL_RETAINED_IMAGE===installed6721Image
   &&japanNationalKnowledgeWitnessPassed(JAPAN_NATIONAL_KNOWLEDGE_WITNESS,MARKET_NAMES_SERVING_PLAN);
 }
 export function japanNationalReceipt(receipt){
