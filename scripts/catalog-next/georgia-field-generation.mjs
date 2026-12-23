@@ -1,3 +1,4 @@
+import {conflictPolicy,conflictFields,sellerOnly,clearQuote,verifyNoQuote} from './georgia-conflict-price.mjs';
 import fs from 'node:fs/promises';
 import {constants,createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -233,10 +234,10 @@ function keysFromQuery(db,row){
     transmission:row.transmission_key,drive:row.drive_key,auctionGrade:row.grade_key,filterPowerHp:row.filter_power_hp,
     modelTerms:db.prepare('SELECT term FROM model_terms WHERE id=? ORDER BY rowid').all(row.id).map(value=>value.term)};
 }
-function compareTables(parent,next,sql,allowed=[]){
+function compareTables(parent,next,sql,allowed=[],isolated=new Map(),priceKeys=[]){
   const before=parent.prepare(sql).iterate(),after=next.prepare(sql).iterate();
   try{for(;;){const a=before.next(),b=after.next();need(a.done===b.done,'table_cardinality');if(a.done)break;
-    for(const key of allowed){delete a.value[key];delete b.value[key];}
+    for(const key of (isolated.has(a.value.id)?[...allowed,...priceKeys]:allowed)){delete a.value[key];delete b.value[key];}
     need(same(a.value,b.value),'protected_table_changed');}}
   finally{before.return?.();after.return?.();}
 }
@@ -303,7 +304,7 @@ function applyFields(full,projection,queryRow,record,detailFacts){
  * exact bytes; only five public fields and their index/locator proofs may move.
  * Existing known values and keys win over a conflicting source observation. */
 export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt,expectedParentReference,
-  generationId,outputDirectory,fieldRecords,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
+  generationId,outputDirectory,fieldRecords,isolateConflicts=false,assertAuthority=async()=>{},onProgress=async()=>{}}={}){
   const reference=structuredClone(parserMarketStateModel('georgia').validateReference(expectedParentReference));
   need(reference.owner&&SHA.test(reference.receiptSha256??'')&&SHA.test(reference.sourceReceiptSha256??'')
     &&reference.runtimeSha&&iso(reference.pricingAsOf),'parent_reference');
@@ -419,6 +420,7 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
     db=new DatabaseSync(paths.details,{allowExtension:false});db.exec('PRAGMA trusted_schema=OFF;PRAGMA journal_mode=DELETE;BEGIN;');
     const setOffer=db.prepare('UPDATE offers SET full_json=?,full_sha256=?,projection_json=?,projection_sha256=? WHERE id=?');
     const getQuery=parentQuery.prepare('SELECT * FROM cards WHERE id=?'),hashes=new Map(),updatedKeys=new Map(),summaries=[];
+    const isolated=new Map(),adjusted={...reconciliation};
     const coverage={eligibleRows:eligible.size,verifiedRows:records.size,changedRows:0,unchangedRows:0,
       parentPreviewFields:Object.fromEntries(fields.map(field=>[field,{absent:0,explicitNull:0,nonNull:0}])),
       fields:Object.fromEntries(fields.map(field=>[field,{exact:0,missing:0,ambiguous:0,conflict:0,filled:0,already_equal:0,
@@ -434,14 +436,20 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
           counts[fact.status]++;if(!decision.outcome.startsWith('source_'))counts[decision.outcome]++;
           const parameters=beforeFull.savedCalculationPreview?.parameters;
           coverage.parentPreviewFields[field][!object(parameters)||!Object.hasOwn(parameters,field)?'absent':parameters[field]===null?'explicitNull':'nonNull']++;}
-        if(Object.values(decisions).some(decision=>decision.outcome==='filled'))coverage.changedRows++;else coverage.unchangedRows++;
+        if(isolateConflicts&&conflictFields(decisions).length){
+          isolated.set(saved.id,{parameters:[full,projection].map(item=>Object.fromEntries(fields.filter(key=>Object.hasOwn(item.savedCalculationPreview?.parameters??{},key)).map(key=>[key,item.savedCalculationPreview.parameters[key]]))),admitted:Boolean(saved.admitted),seller:Number(full.sellerPriceRub)>0});
+          sellerOnly(full);sellerOnly(projection);
+          clearQuote(db,saved.id,parent.cityKeys);
+        }
+        if(isolated.has(saved.id)||Object.values(decisions).some(decision=>decision.outcome==='filled'))coverage.changedRows++;else coverage.unchangedRows++;
       }
+      if(isolated.has(saved.id)){sellerOnly(beforeFull);sellerOnly(beforeProjection);}
       need(same(stripped(full),stripped(beforeFull))&&same(stripped(projection),stripped(beforeProjection)),'protected_offer_changed');
       const fullJson=same(full,beforeFull)?saved.full_json:JSON.stringify(full),projectionJson=same(projection,beforeProjection)?saved.projection_json:JSON.stringify(projection),
         fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       if(fullJson!==saved.full_json||projectionJson!==saved.projection_json)setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);
       const pin={previousFull:saved.full_sha256,previousProjection:saved.projection_sha256,full:fullSha,projection:projectionSha};hashes.set(saved.id,pin);
-      if(record)summaries.push({record,detailDrive:detailJournal.drives.get(saved.id)??null,
+      if(record)summaries.push({record,...(isolated.has(saved.id)?{conflictParameters:isolated.get(saved.id).parameters}:{}),detailDrive:detailJournal.drives.get(saved.id)??null,
         detailPowerHp:detailJournal.powers.get(saved.id)??null,decisions,hashes:pin});
       rows++;if(rows%250===0){db.exec('COMMIT;BEGIN;');await check();}
     }
@@ -450,6 +458,15 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
     for await(const line of lines(path.join(parentDirectory,'DISPOSITIONS.ndjson'))){
       const row=JSON.parse(line),pin=hashes.get(row.id);
       need(pin&&!seen.has(row.id)&&row.detailSha256===pin.previousFull&&row.projectionSha256===pin.previousProjection,'disposition_binding');
+      if(isolated.has(row.id)){
+        const state=isolated.get(row.id).seller?'seller_only':'unpriced';
+        const countKey=v=>({priced:'pricedRows',seller_only:'sellerOnlyRows',unpriced:'unpricedRows'})[v];
+        if(row.admitted&&row.state!==state){
+          need(adjusted[countKey(row.state)]>0&&natural(adjusted[countKey(state)]),'conflict_counts');
+          adjusted[countKey(row.state)]--;adjusted[countKey(state)]++;
+        }
+        row.state=state;row.missing=[...new Set([...(row.missing??[]),'manual_parameters_required'])];
+      }
       seen.add(row.id);await ledger.writeFile(JSON.stringify({...row,detailSha256:pin.full,projectionSha256:pin.projection})+'\n');
       if(seen.size%1000===0)await check();
     }
@@ -463,27 +480,29 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         const locator=JSON.parse(payload.locator_json);
         need(locator.version===1&&locator.file==='details.sqlite'&&locator.id===saved.id&&locator.sha256===hashes.get(saved.id).previousFull,'detail_locator');
         const cityPrices={};for(const key of parent.cityKeys){const price=oldCity.get(key,saved.id);
-          need(price,'query_city');cityPrices[key]={totalRub:price.filter_rub,ledgerSha256:price.ledger_sha256};}
+          need(price,'query_city');cityPrices[key]=isolated.has(saved.id)?{totalRub:null,ledgerSha256:null}:{totalRub:price.filter_rub,ledgerSha256:price.ledger_sha256};}
         yield {projection:JSON.parse(offer.projection_json),keys:{...keysFromQuery(parentQuery,saved),...updatedKeys.get(saved.id)},canonicalOrdinal:ordinal++,
-          detailLocator:{...locator,sha256:offer.full_sha256},frozenPrice:{totalRub:saved.filter_rub,ledgerSha256:payload.price_ledger_sha256},cityPrices};
+          detailLocator:{...locator,sha256:offer.full_sha256},frozenPrice:isolated.has(saved.id)?{totalRub:null,ledgerSha256:null}:{totalRub:saved.filter_rub,ledgerSha256:payload.price_ledger_sha256},cityPrices};
       }
     };
     const queryIndex=await buildGeorgiaQueryIndex({filename:paths.query,binding:{...queryMetadata.binding,generationId},rows:queryRows(),
       expectedRows:parent.rows,cityKeys:parent.cityKeys,assertAuthority:check});
-    need(queryIndex.frozenPricesSha256===parent.queryIndex.frozenPricesSha256,'frozen_prices_changed');
+    const changed=isolated.size>0,policy=changed?conflictPolicy:'fill_missing_preserve_existing_v1';
+    need(changed||queryIndex.frozenPricesSha256===parent.queryIndex.frozenPricesSha256,'frozen_prices_changed');
     const nextQuery=new DatabaseSync(paths.query,{readOnly:true,allowExtension:false});
     try{
-      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort','filter_power_hp','display_low_power']);
+      compareTables(parentQuery,nextQuery,'SELECT * FROM cards ORDER BY id',['body_key','transmission_key','drive_key','mileage_filter','mileage_sort','filter_power_hp','display_low_power'],isolated,['filter_rub','display_calculated','display_group','display_expensive_price']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM facet_labels ORDER BY id',['bodyType','transmission','drive']);
       compareTables(parentQuery,nextQuery,'SELECT * FROM model_terms ORDER BY term,id');
-      compareTables(parentQuery,nextQuery,'SELECT * FROM city_prices ORDER BY city,id');
+      compareTables(parentQuery,nextQuery,'SELECT * FROM city_prices ORDER BY city,id',[],isolated,['filter_rub','ledger_sha256']);
+      for(const [id,info] of isolated)verifyNoQuote(db,nextQuery,id,parent.cityKeys,info.admitted);
       for(const payload of nextQuery.prepare('SELECT * FROM card_payloads ORDER BY id').iterate()){
         const offer=newOffer.get(payload.id),projection=JSON.parse(payload.projection_json),card=nextQuery.prepare('SELECT * FROM cards WHERE id=?').get(payload.id),
           parentCard=parentQuery.prepare('SELECT * FROM cards WHERE id=?').get(payload.id),
           expectedKeys={...keysFromQuery(parentQuery,parentCard),...updatedKeys.get(payload.id)},
           labels=nextQuery.prepare('SELECT * FROM facet_labels WHERE id=?').get(payload.id),locator=JSON.parse(payload.locator_json);
         need(payload.projection_json===offer.projection_json&&locator.sha256===offer.full_sha256
-          &&payload.price_ledger_sha256===oldPayload.get(payload.id).price_ledger_sha256,'query_payload_consistency');
+          &&payload.price_ledger_sha256===(isolated.has(payload.id)?null:oldPayload.get(payload.id).price_ledger_sha256),'query_payload_consistency');
         for(const [field,key] of Object.entries(fieldKeys))if(Object.hasOwn(updatedKeys.get(payload.id)??{},queryKeyNames[field]??field))
           need(card[key]===projection[field]&&(field==='powerHp'||labels[field]===projection[field]),'query_field_consistency');
         const mileage=projection.mileageKm;
@@ -493,27 +512,33 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
           &&card.display_low_power===Number(catalogDisplayGroup(projection)===2?0:catalogPowerBand(projection)==='low'),'field_semantics');
       }
     }finally{nextQuery.close();}
-    compareTables(parentDb,db,'SELECT * FROM calculations ORDER BY id');
+    const getCalc=db.prepare('SELECT * FROM calculations WHERE id=?');let unchangedCalculations=0;
+    for(const calc of parentDb.prepare('SELECT * FROM calculations').iterate()){
+      if(isolated.has(calc.id))continue;
+      need(same(getCalc.get(calc.id),calc),'protected_calculation');unchangedCalculations++;
+    }
+    need(db.prepare('SELECT COUNT(*) n FROM calculations').get().n===unchangedCalculations,'calculation_census');
     const cities=db.prepare('SELECT prices_gzip,sha256 FROM city_ledgers WHERE id=?');
     for(const row of parentDb.prepare('SELECT * FROM city_ledgers').iterate()){
+      if(isolated.has(row.id))continue;
       const actual=cities.get(row.id);need(actual&&actual.sha256===row.sha256&&Buffer.from(actual.prices_gzip).equals(row.prices_gzip),'city_ledger_changed');}
     need(db.prepare('PRAGMA integrity_check').get().integrity_check==='ok','details_integrity');db.close();closed=true;
-    const nextReconciliation={...reconciliation,generationId},files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
+    const nextReconciliation={...adjusted,generationId},files={...parent.files,details:await sealFile(paths.details),query:queryIndex.file,
       reconciliation:await writeJson(paths.reconciliation,nextReconciliation),dispositions:await sealFile(paths.dispositions)};
     const fieldEvidence={version:1,kind:'georgia-saved-field-evidence-v1',market:'georgia',generationId,parent:reference,
       source:{sourceDescriptorSha256:pins['SOURCE.json'].sha256,sourceCollectionSha256:source.sourceCollectionSha,
-        providerCollectionSha256,sourceObservedAt:parent.sourceObservedAt},policy:'fill_missing_preserve_existing_v1',fields:[...fields],coverage,
+        providerCollectionSha256,sourceObservedAt:parent.sourceObservedAt},policy,fields:[...fields],coverage,
       records:summaries,invariants:{sourceObservedAt:parent.sourceObservedAt,pricingAsOf:parent.pricingAsOf,pricingRuntimeSha:parent.pricingRuntimeSha,
         frozenPricesSha256:queryIndex.frozenPricesSha256,sourceRows:parent.sourceRows,admittedRows:parent.rows,
-        sourceFilesPreserved:true,pricingInputsPreserved:true,cityLedgersPreserved:true,calculationsPreserved:true,monetaryFieldsPreserved:true,
+        sourceFilesPreserved:true,pricingInputsPreserved:true,cityLedgersPreserved:!changed,calculationsPreserved:!changed,monetaryFieldsPreserved:!changed,
         galleriesPreserved:true,existingPowerFieldsPreserved:true,sourceConfirmedPowerOnly:true,
         canonicalOrderPreserved:true,mileageZeroFilterSemanticsPreserved:true},published:false};
     files.fieldEnrichment=await writeJson(paths.fieldEnrichment,fieldEvidence);
     const manifest={...parent,generationId,queryIndex,files,reconciliation:nextReconciliation,
       fieldEnrichment:{version:1,kind:'georgia-saved-field-derivative-v1',parent:{generationId:reference.generationId,
         manifestSha256:reference.manifestSha256,receiptSha256:reference.receiptSha256},evidence:files.fieldEnrichment,
-        sourceDescriptorSha256:pins['SOURCE.json'].sha256,providerCollectionSha256,policy:'fill_missing_preserve_existing_v1',inheritedPresentation,
-        monetaryFieldsPreserved:true,cityLedgersPreserved:true,sourceAndPricingDatesPreserved:true,galleriesPreserved:true,pricingInputsPreserved:true}};
+        sourceDescriptorSha256:pins['SOURCE.json'].sha256,providerCollectionSha256,policy,inheritedPresentation,
+        monetaryFieldsPreserved:!changed,cityLedgersPreserved:!changed,sourceAndPricingDatesPreserved:true,galleriesPreserved:true,pricingInputsPreserved:true}};
     await check();await checkParent(true);checkRecords();
     for(const pin of copied)await checkedFile(outputDirectory,pins[pin.name]);
     for(const pin of Object.values(files)){await checkedFile(outputDirectory,pin);await fs.chmod(path.join(outputDirectory,pin.name),0o400);}

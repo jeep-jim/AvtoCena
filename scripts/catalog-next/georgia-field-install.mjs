@@ -1,3 +1,4 @@
+import {conflictFields,conflictPolicy,isSellerOnly,verifyNoQuote} from './georgia-conflict-price.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
@@ -180,11 +181,12 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
     &&receipt.binding.runtimeSha===candidate.runtimeSha,'saved_receipt');
   const expectedNames=[...Object.values(manifest.files??{}).map(pin=>pin.name),'GENERATION.json','PRICING_CONTEXT.tar.gz'].sort();
   need(same(receipt.files.map(pin=>pin.name).sort(),expectedNames),'saved_file_set');
-  const value=manifest.fieldEnrichment,source=manifest.source;
+  const value=manifest.fieldEnrichment,source=manifest.source,isolating=value?.policy===conflictPolicy;
+  const preserved=key=>!(isolating&&['monetaryFieldsPreserved','cityLedgersPreserved','calculationsPreserved'].includes(key));
   need(exact(value,['version','kind','parent','evidence','sourceDescriptorSha256','providerCollectionSha256','policy','inheritedPresentation',...enrichmentFlags])
-    &&value.version===1&&value.kind==='georgia-saved-field-derivative-v1'&&value.policy==='fill_missing_preserve_existing_v1'
+    &&value.version===1&&value.kind==='georgia-saved-field-derivative-v1'&&(isolating||value.policy==='fill_missing_preserve_existing_v1')
     &&same(value.parent,{generationId:previous.generationId,manifestSha256:previous.manifestSha256,receiptSha256:previous.receiptSha256})
-    &&enrichmentFlags.every(key=>value[key]===true)&&same(value.evidence,manifest.files?.fieldEnrichment),'saved_parent');
+    &&enrichmentFlags.every(key=>value[key]===preserved(key))&&same(value.evidence,manifest.files?.fieldEnrichment),'saved_parent');
   need(source?.version===2&&source.kind==='georgia-provider-preserving-source-v2'&&source.sourceRoot===previous.sourceRoot
     &&source.sourceCollectionSha===previous.sourceReceiptSha256&&source.sourceObservedAt===previous.sourceObservedAt
     &&source.sourceCount===manifest.sourceRows&&source.providerReferences?.length===1
@@ -224,7 +226,7 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
     &&evidence.source.providerCollectionSha256===value.providerCollectionSha256&&evidence.source.sourceObservedAt===previous.sourceObservedAt,'evidence_source');
   const invariants=evidence.invariants;
   need(exact(invariants,['sourceObservedAt','pricingAsOf','pricingRuntimeSha','frozenPricesSha256','sourceRows','admittedRows',...invariantFlags])
-    &&invariantFlags.every(key=>invariants[key]===true)&&invariants.sourceObservedAt===previous.sourceObservedAt
+    &&invariantFlags.every(key=>invariants[key]===preserved(key))&&invariants.sourceObservedAt===previous.sourceObservedAt
     &&invariants.pricingAsOf===previous.pricingAsOf&&invariants.pricingRuntimeSha===previous.runtimeSha
     &&invariants.frozenPricesSha256===manifest.queryIndex?.frozenPricesSha256&&invariants.sourceRows===manifest.sourceRows
     &&invariants.admittedRows===manifest.rows,'evidence_invariants');
@@ -250,8 +252,10 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       parentPreviewFields:Object.fromEntries(FIELDS.map(field=>[field,{absent:0,explicitNull:0,nonNull:0}])),
       fields:Object.fromEntries(FIELDS.map(field=>[field,Object.fromEntries([...STATUSES,...OUTCOMES].map(key=>[key,0]))]))};
     const seen=new Set();let previousId='';
+    let manualCount=0;
     for(const summary of evidence.records){
-      need(exact(summary,['record','detailDrive','detailPowerHp','decisions','hashes']),'record_summary');const record=summary.record;
+      const manual=isolating&&conflictFields(summary.decisions).length>0;
+      need(exact(summary,['record','detailDrive','detailPowerHp','decisions','hashes',...(manual?['conflictParameters']:[])]),'record_summary');const record=summary.record;
       need(exact(record,['version','kind','sourceId','sourceOfferId','id','sourceUrl','observedAt','provenance','fields'])
         &&record.version===1&&record.kind==='georgia-verified-saved-field-record-v1'&&record.sourceId===AUTO
         &&typeof record.sourceOfferId==='string'&&/^[1-9]\d{4,31}$/.test(record.sourceOfferId)
@@ -270,6 +274,14 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       need(exact(provenance,['providerCollectionSha256','sequence','sourcePageNumber','receiptSha256','rawSha256','rawRowSha256','rawCardSha256'])
         &&provenance.providerCollectionSha256===value.providerCollectionSha256&&positive(provenance.sequence)&&positive(provenance.sourcePageNumber)
         &&['receiptSha256','rawSha256','rawRowSha256','rawCardSha256'].every(key=>SHA.test(provenance[key]??'')),'record_provenance');
+      if(manual){
+        manualCount++;
+        need(isSellerOnly(full)&&isSellerOnly(projection)&&Array.isArray(summary.conflictParameters)
+          &&summary.conflictParameters.length===2&&summary.conflictParameters.every(p=>object(p)&&Object.keys(p).every(k=>FIELDS.includes(k))),'conflict_snapshot');
+        verifyNoQuote(db,query,record.id,manifest.cityKeys,Boolean(card));
+      }
+      const originalFull=manual?{...full,savedCalculationPreview:{parameters:summary.conflictParameters[0]}}:full;
+      const originalProjection=manual?{...projection,savedCalculationPreview:{parameters:summary.conflictParameters[1]}}:projection;
       need(exact(record.fields,FIELDS)&&exact(summary.decisions,FIELDS),'record_fields');
       const detailDrive=detailJournal.drives.get(record.id)??null,detailPowerHp=detailJournal.powers.get(record.id)??null;
       need(same(summary.detailDrive,detailDrive),'detail_drive_evidence');
@@ -279,12 +291,12 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       for(const field of FIELDS){const fact=record.fields[field],decision=summary.decisions[field];checkedFact(fact,field);
         const detail=field==='drive'?detailDrive:field==='powerHp'?detailPowerHp:null,
           appliedFact=detail&&fact.status==='missing'?{status:'exact',value:detail.value}:fact;
-        checkedDecision(decision,appliedFact,field,{full,projection,card,labels});counts.fields[field][fact.status]++;
+        checkedDecision(decision,appliedFact,field,{full:originalFull,projection:originalProjection,card,labels});counts.fields[field][fact.status]++;
         if(OUTCOMES.includes(decision.outcome))counts.fields[field][decision.outcome]++;
-        const parameters=full.savedCalculationPreview?.parameters;
+        const parameters=originalFull.savedCalculationPreview?.parameters;
         counts.parentPreviewFields[field][!object(parameters)||!Object.hasOwn(parameters,field)?'absent':parameters[field]===null?'explicitNull':'nonNull']++;
       }
-      const decisions=Object.values(summary.decisions),fullChanged=decisions.some(row=>row.fullChanged),projectionChanged=decisions.some(row=>row.projectionChanged);
+      const decisions=Object.values(summary.decisions),fullChanged=manual||decisions.some(row=>row.fullChanged),projectionChanged=manual||decisions.some(row=>row.projectionChanged);
       need(fullChanged?(pins.previousFull!==pins.full):pins.previousFull===pins.full,'full_change_proof');
       need(projectionChanged?(pins.previousProjection!==pins.projection):pins.previousProjection===pins.projection,'projection_change_proof');
       if(card){const locator=JSON.parse(payload.locator_json),mileage=projection.mileageKm;
@@ -292,10 +304,10 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
           &&locator.sha256===pins.full&&card.mileage_filter===(typeof mileage==='number'&&mileage>0?mileage:null)
           &&card.mileage_sort===(typeof mileage==='number'&&mileage>=0?mileage:null)
           &&card.filter_power_hp===(typeof projection.powerHp==='number'&&projection.powerHp>0?projection.powerHp:null),'query_consistency');}
-      counts.verifiedRows++;if(decisions.some(row=>row.outcome==='filled'))counts.changedRows++;else counts.unchangedRows++;
+      counts.verifiedRows++;if(manual||decisions.some(row=>row.outcome==='filled'))counts.changedRows++;else counts.unchangedRows++;
       if(seen.size%250===0)await check();
     }
-    need(seen.size===expected.size&&expected.size===source.providers?.[0]?.sourceCount&&same(evidence.coverage,counts),'record_coverage');
+    need((manualCount>0)===isolating&&seen.size===expected.size&&expected.size===source.providers?.[0]?.sourceCount&&same(evidence.coverage,counts),'record_coverage');
     await check();
     for(const [filename,identity] of identities)need(identitySame(identity,await fs.lstat(filename)),'saved_file_changed');
     return saved;

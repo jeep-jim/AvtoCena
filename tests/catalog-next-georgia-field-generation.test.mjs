@@ -479,3 +479,30 @@ test('actual derivative producer output passes the Python host manifest and inhe
   assert.equal(checked.presentationSha256,digest(f.parent.manifest.presentationEnrichment));
   assert.equal(hash(await fs.readFile(result.manifestPath)),result.manifestSha256);
 });
+
+test('conflict isolation keeps listings, gallery, seller amount and unrelated quotes while removing every conflicting city quote',async t=>{
+  const f=await setup(t),result=await buildGeorgiaFieldGeneration({...f.args,isolateConflicts:true});
+  const old=open(f.parent.paths.details),next=open(result.paths.details),query=open(result.paths.query);
+  t.after(()=>{old.close();next.close();query.close();});
+  assert.equal(result.manifest.rows,f.parent.manifest.rows);
+  const row=(db,n)=>db.prepare('SELECT * FROM offers WHERE id=?').get(id(n));
+  const before=row(old,'970007'),after=row(next,'970007');
+  assert.ok(JSON.parse(before.full_json).savedCalculationPreview);
+  for(const key of ['full_json','projection_json']){
+    const a=JSON.parse(before[key]),b=JSON.parse(after[key]);
+    assert.equal(b.savedCalculationPreview,undefined);
+    assert.equal(b.totalRub,null);
+    assert.equal(b.catalogPricingMode,'seller');
+    assert.equal(b.sourcePrice,a.sourcePrice);
+    assert.deepEqual(b.images,a.images);
+  }
+  const calc=(db,n)=>db.prepare('SELECT * FROM calculations WHERE id=?').get(id(n));
+  assert.equal(calc(next,'970007'),undefined);
+  assert.ok(calc(old,'970007'));
+  assert.equal(query.prepare('SELECT filter_rub FROM cards WHERE id=?').get(id('970007')).filter_rub,null);
+  assert.equal(query.prepare('SELECT COUNT(*) n FROM city_prices WHERE id=? AND filter_rub IS NOT NULL').get(id('970007')).n,0);
+  assert.ok(result.fieldEvidence.records.some(row=>row.record.id===id('970007')&&row.conflictParameters));
+  const unchanged=result.fieldEvidence.records.filter(row=>!row.conflictParameters&&calc(old,row.record.sourceOfferId));
+  assert.ok(unchanged.length>0);
+  for(const row of unchanged)assert.deepEqual(calc(next,row.record.sourceOfferId),calc(old,row.record.sourceOfferId));
+});
