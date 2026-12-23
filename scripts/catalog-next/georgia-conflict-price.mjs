@@ -40,3 +40,10 @@ export function verifyNoQuote(db,query,id,keys,admitted){
  if(row?.filter_rub!==null||row.display_calculated!==0||row.price_ledger_sha256!==null||
    prices.length!==keys.length||prices.some(p=>p.filter_rub!==null||p.ledger_sha256!==null))throw Error('georgia_field_generation_index_quote_leak');
 }
+
+// The caller needs the original row again when deciding whether to reuse
+// serialized bytes. Never turn its baseline into the already-cleared row.
+export function verifyProtectedOffer(current,previous,manual){
+ const expected=manual?sellerOnly(structuredClone(previous)):previous;
+ if(JSON.stringify(current)!==JSON.stringify(expected))throw Error('georgia_field_generation_protected_offer_changed');
+}

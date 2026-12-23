@@ -1,4 +1,4 @@
-import {conflictPolicy,conflictFields,sellerOnly,clearQuote,verifyNoQuote} from './georgia-conflict-price.mjs';
+import {conflictPolicy,conflictFields,sellerOnly,verifyProtectedOffer,clearQuote,verifyNoQuote} from './georgia-conflict-price.mjs';
 import fs from 'node:fs/promises';
 import {constants,createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -443,8 +443,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
         }
         if(isolated.has(saved.id)||Object.values(decisions).some(decision=>decision.outcome==='filled'))coverage.changedRows++;else coverage.unchangedRows++;
       }
-      if(isolated.has(saved.id)){sellerOnly(beforeFull);sellerOnly(beforeProjection);}
-      need(same(stripped(full),stripped(beforeFull))&&same(stripped(projection),stripped(beforeProjection)),'protected_offer_changed');
+      verifyProtectedOffer(stripped(full),stripped(beforeFull),isolated.has(saved.id));
+      verifyProtectedOffer(stripped(projection),stripped(beforeProjection),isolated.has(saved.id));
       const fullJson=same(full,beforeFull)?saved.full_json:JSON.stringify(full),projectionJson=same(projection,beforeProjection)?saved.projection_json:JSON.stringify(projection),
         fullSha=hash(fullJson),projectionSha=hash(projectionJson);
       if(fullJson!==saved.full_json||projectionJson!==saved.projection_json)setOffer.run(fullJson,fullSha,projectionJson,projectionSha,saved.id);

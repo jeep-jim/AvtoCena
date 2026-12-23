@@ -515,3 +515,14 @@ test('conflict isolation keeps listings, gallery, seller amount and unrelated qu
   assert.ok(unchanged.length>0);
   for(const row of unchanged)assert.deepEqual(calc(next,row.record.sourceOfferId),calc(old,row.record.sourceOfferId));
 });
+
+test('a quote-only conflict keeps original comparison bytes separate from seller output',async()=>{
+ const {sellerOnly,verifyProtectedOffer}=await import('../scripts/catalog-next/georgia-conflict-price.mjs');
+ const original={id:'offer',sourcePrice:34500,images:['cover','detail'],totalRub:2000000,savedCalculationPreview:{totalRub:2000000}};
+ const bytes=JSON.stringify(original),next=sellerOnly(structuredClone(original));
+ verifyProtectedOffer(next,original,true);
+ assert.equal(JSON.stringify(original),bytes);
+ assert.notEqual(JSON.stringify(next),bytes);
+ assert.throws(()=>verifyProtectedOffer({...next,sourcePrice:1},original,true),/protected_offer_changed/);
+ assert.throws(()=>verifyProtectedOffer({...next,images:[]},original,true),/protected_offer_changed/);
+});
