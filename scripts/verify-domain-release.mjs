@@ -7,7 +7,7 @@ const groups={
  interface:/^apps\/web\/components\/(?:home|layout|ui|site|account)\//,
  crm:/^apps\/web\/(?:app\/\(crm\)\/(?:api\/)?crm\/|(?:components|lib)\/crm\/)/,
  dealers:/^apps\/web\/(?:app\/\(public\)\/(?:dealer-cabinet|dealers)\/|(?:components|lib)\/dealers\/)/,
- catalog:/^apps\/web\/(?:app\/\(public\)\/cars\/|components\/catalog\/|lib\/catalog\/(?:filter|search|model-discovery))/,
+ catalog:/^apps\/web\/(?:app\/\(public\)\/cars\/|components\/catalog\/|lib\/catalog\/(?:filter|search|model-discovery|model-suggestion-search\.ts$))/,
  pricing:/^apps\/web\/(?:lib\/(?:autocalc\/|catalog\/(?:customs-pricing|live-business-pricing|rates)\.ts$)|components\/autocalc\/)/,
  encyclopedia:/^apps\/web\/(?:lib|components)\/encyclopedia\//
 };

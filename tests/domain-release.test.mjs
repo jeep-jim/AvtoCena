@@ -17,3 +17,12 @@ test('current domains cannot inherit another domain revision',()=>{
  assert.throws(()=>verifyDomainGraph({encyclopedia,dealers}));
  assert.ok(verifyDomainGraph({encyclopedia:{...encyclopedia,base:'d'.repeat(40)},dealers}));
 });
+test('catalog picker belongs to catalog while neighboring knowledge and pricing modules stay outside',()=>{
+ const path='apps/web/lib/catalog/model-suggestion-search.ts';
+ const plan={base,revision,domain:'catalog',files:[path]};
+ assert.ok(verify(plan,'catalog',history,plan.files).includes('catalog'));
+ for(const name of ['model-suggestion-loader','model-suggestion-search-other','model-filter','customs-pricing']){
+  const files=[path.replace('model-suggestion-search',name)];
+  assert.throws(()=>verify({...plan,files},'catalog',history,files));
+ }
+});
