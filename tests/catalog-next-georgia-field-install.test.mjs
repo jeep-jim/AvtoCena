@@ -37,8 +37,8 @@ async function mutateEvidence(generation,mutate){
   const evidence=JSON.parse(await fs.readFile(generation.paths.fieldEnrichment,'utf8'));mutate(evidence);
   await writeFile(generation.paths.fieldEnrichment,JSON.stringify(evidence)+'\n');await repin(generation,'fieldEnrichment');
 }
-async function fixture(t,mutate,{dom=false,serving=servingRuntimeSha}={}){
-  const f=await setup(t,{presentation:true,dom}),generation=await buildGeorgiaFieldGeneration(f.args);
+async function fixture(t,mutate,{dom=false,isolateConflicts=false,serving=servingRuntimeSha}={}){
+  const f=await setup(t,{presentation:true,dom}),generation=await buildGeorgiaFieldGeneration({...f.args,isolateConflicts});
   // Positive cases use only the actual producer. Negative cases deliberately
   // corrupt that output before the real private saver seals it, so rejection
   // must come from the content proof rather than a stale transport checksum.
@@ -231,4 +231,14 @@ test('authority loss and a file mutation during the final guard block verified c
     ['final lease loss',()=>{let checks=0;return async()=>{if(++checks===2)throw Error('synthetic lease lost');return true;};},/synthetic lease lost/],
     ['final file mutation',f=>{let checks=0;return async()=>{if(++checks===2)await fs.utimes(f.saved.paths['FIELD_ENRICHMENT.json'],new Date(0),new Date(0));return true;};},/saved_file_changed/],
   ])await t.test(name,async t=>{const f=await fixture(t);await assert.rejects(assertGeorgiaFieldCandidate(f.saved,f.replacement,{assertAuthority:guard(f)}),error);});
+});
+
+test('seller-only conflicts pass full restored proof on the accepted site and retain known gallery facts',async t=>{
+  const serving='6721b3804bb3d0d5d5668678f90fc0f8b518bab3';
+  const f=await fixture(t,null,{isolateConflicts:true,serving});
+  assert.equal(f.saved.manifest.fieldEnrichment.policy,'georgia_conflicts_seller_only_v2');
+  await assertGeorgiaFieldCandidate(f.saved,f.replacement);
+  const row=f.saved.fieldEvidence.records.find(row=>row.record.id===id('970007'));
+  assert.equal(row.decisions.mileageKm.outcome,'retained_preview_conflict');
+  assert.ok(row.conflictParameters);
 });
