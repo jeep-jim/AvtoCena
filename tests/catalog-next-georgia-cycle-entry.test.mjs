@@ -23,6 +23,30 @@ const selectedChild=plan=>[gallery.runtimeSha,JAPAN_DRIVE_EXACT_SOURCE_PROOF.run
 const input=f=>({root:f.root,environment:f.environment,...f.deps});
 const run=(f,overrides={})=>f.cycle.runGeorgiaNativeCycle({...input(f),...overrides});
 
+test('saved replacement receipt preserves only the exact accepted serving runtime and candidate',()=>{
+ const replacement={market:'georgia',servingRuntimeSha:'f'.repeat(40),
+  candidate:{generationId:'gen_georgia_123_1',manifestSha256:'a'.repeat(64)}};
+ const accepted={completed:true,published:true,status:'accepted',leaseReleased:true,
+  generationId:replacement.candidate.generationId,manifestSha256:replacement.candidate.manifestSha256,
+  servingRuntimeSha:replacement.servingRuntimeSha};
+ for(const value of [accepted,{...accepted,status:'already_accepted',published:false}]){
+  const result=production.pickGeorgiaCycleResult(value,replacement);
+  assert.equal(result.servingRuntimeSha,replacement.servingRuntimeSha);
+  assert.equal(result.generationId,replacement.candidate.generationId);
+  assert.equal(result.manifestSha256,replacement.candidate.manifestSha256);
+ }
+ for(const change of [
+  value=>{delete value.servingRuntimeSha;},
+  value=>{value.servingRuntimeSha='e'.repeat(40);},
+  value=>{value.generationId='gen_georgia_124_1';},
+  value=>{value.manifestSha256='b'.repeat(64);},
+ ]){
+  const value=structuredClone(accepted);change(value);
+  assert.throws(()=>production.pickGeorgiaCycleResult(value,replacement),/georgia_cycle_native_saved_replacement_result/);
+ }
+});
+
+
 for(const [name,runtime]of [['Japan',JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha],
  ['Georgia recommendations',GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha],
  ...(japanDriveBindingReady()?[['Japan drive',JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]]:[]),
