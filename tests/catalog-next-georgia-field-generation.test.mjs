@@ -349,6 +349,34 @@ test('failed and access-challenge gallery rows remain verified unknown facts ins
   assert.equal(replay.rows,2);assert.equal(replay.facts.size,0);
 });
 
+test('protected retained gallery wrappers expose only their pinned raw observation and reject wrapper drift',async t=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'georgia-field-retained-gallery-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const filename=path.join(root,'RETAINED_GALLERY_SOURCE.ndjson'),expected=new Map(),observations=[];
+  for(const sourceOfferId of ['970021','970022']){
+    const offerId=id(sourceOfferId),sourceUrl='https://autopapa.ge/en/usd/toyota/camry/'+sourceOfferId,body=Buffer.alloc(0);
+    expected.set(offerId,{sourceOfferId,sourceUrl});observations.push({version:1,sourceOfferId,offerId,sourceUrl,observedAt:later,
+      responseUrl:sourceUrl,httpStatus:503,contentType:'text/html',body:{bytes:0,sha256:hash(body),base64:''}});
+  }
+  const cover='https://autopapa.ge/system/car/photos/123/456/789/example.jpg',
+    reference={generationId:'gen_georgia_702_1',manifestSha256:'a'.repeat(64),sourceObservedAt:later,pricingAsOf:later,
+      sourceRoot:'catalog/market-rebuild/v1/georgia/runs/702/1/source/',receiptSha256:'b'.repeat(64),
+      runtimeSha:'c'.repeat(40),sourceReceiptSha256:'d'.repeat(64),owner:{runId:'702',attempt:'1',revision:'e'.repeat(40)}},
+    wrappers=[
+      {version:1,kind:'georgia-retained-gallery-record-v1',mode:'current_capture',listingCoverUrl:cover,
+        origin:{kind:'current_capture',generationId:'gen_georgia_701_1',gallerySourceSha256:'f'.repeat(64)},observation:observations[0]},
+      {version:2,kind:'georgia-retained-gallery-record-v2',mode:'retained',listingCoverUrl:cover,
+        origin:{kind:'accepted_generation',reference},
+        parser:{version:2,kind:'autopapa-saved-gallery-v2',format:'photo-video-tail-v1',
+          selectionPlanSha256:'1'.repeat(64),repairReference:reference},observation:observations[1]},
+    ];
+  await fs.writeFile(filename,wrappers.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  const replay=await readGeorgiaSavedDriveJournal(filename,{expected});
+  assert.equal(replay.rows,2);assert.equal(replay.facts.size,0);
+  await fs.writeFile(filename,JSON.stringify({...wrappers[0],unexpected:true})+'\n');
+  await assert.rejects(readGeorgiaSavedDriveJournal(filename,{expected}),/georgia_field_generation_gallery_journal_wrapper/);
+});
+
 test('known values, accepted pickup keys, explicit saved-preview values/null and unresolved source facts remain protected and counted',async t=>{
   const f=await setup(t),result=await buildGeorgiaFieldGeneration(f.args),db=open(result.paths.details),index=open(result.paths.query);
   t.after(()=>{db.close();index.close();});
