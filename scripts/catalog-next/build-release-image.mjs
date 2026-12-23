@@ -3,6 +3,7 @@ import {JAPAN_NATIONAL_RUNTIME as acceptedCatalogRuntime, JAPAN_NATIONAL_REVIEWE
 import {japanLifecycleFor} from './japan-first-results-select.mjs';
 import * as successorNational from './japan-national-successor-scope.mjs';
 import {isJapanNationalProfile,JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,verifyJapanNationalPricingProjection} from './japan-national-code-scope.mjs';
+import {JAPAN_SUCCESSOR_CODE_SCOPE as MARKET_NAMES_SCOPE} from './market-names-code-scope.mjs';
 import {JAPAN_SUCCESSOR_CODE_SCOPE as ENCYCLOPEDIA_DOMAIN_CODE_SCOPE} from './encyclopedia-domain-code-scope.mjs';
 import {isCatalogIdentityProfile,CATALOG_IDENTITY_PROJECTED_PRICING_PATHS,verifyCatalogIdentityPricingProjection} from './catalog-identity-code-scope.mjs';
 import {isCatalogBrandModelProfile} from './catalog-brand-model-code-scope.mjs';
@@ -208,7 +209,7 @@ export async function verifyChinaImageRuntime({runtimeRoot, plan, execute = exec
   // successor's signed image receipt. Historical profiles retain their exact
   // receipt shape.
   const receiptExceptions = nationalReview
-    ? plan.codeScope===ENCYCLOPEDIA_DOMAIN_CODE_SCOPE ? exceptions
+    ? [ENCYCLOPEDIA_DOMAIN_CODE_SCOPE,MARKET_NAMES_SCOPE].includes(plan.codeScope) ? exceptions
       : [...JAPAN_NATIONAL_PROJECTED_PRICING_PATHS,...reviewedPanel]
     : exceptions;
   await git(['diff', '--quiet', '--no-ext-diff', plan.retainedRuntime, plan.runtimeSha, '--', ...protectedPaths,
@@ -409,7 +410,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
-  const encyclopediaDomain = plan.codeScope===ENCYCLOPEDIA_DOMAIN_CODE_SCOPE;
+  const encyclopediaDomain = [ENCYCLOPEDIA_DOMAIN_CODE_SCOPE,MARKET_NAMES_SCOPE].includes(plan.codeScope);
   const europeLocalFixtures = isEuropeLocalProfile(plan) ? await readEuropeLocalFixtures({runtimeRoot,plan}) : null;
   const catalogBrandModelFixtures = isCatalogBrandModelProfile(plan) ? await readCatalogBrandModelFixtures({runtimeRoot,plan}) : null;
   const japanDrivePageFillEuropeFixtures = (!encyclopediaDomain&&(isCatalogBrandModelProfile(plan)||isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan))) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
