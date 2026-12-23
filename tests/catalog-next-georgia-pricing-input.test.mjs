@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {georgiaManagementInput} from '../scripts/catalog-next/georgia-pricing-input.mjs';
+import {georgiaManagementInput,georgiaSavedScenarioCompatible} from '../scripts/catalog-next/georgia-pricing-input.mjs';
 
 const original={id:'test-900410',market:'georgia',sourceId:'autopapa_georgia_open',sourceOfferId:'900410',
  updatedAt:'2026-12-06T03:38:53.000Z',make:'Chevrolet',model:'Trailblazer',year:2022,sourcePrice:16500,
@@ -27,4 +27,17 @@ test('verified values survive on both providers and cannot cross offer or genera
   for(const key of ['updatedAt','market','id','sourceId','sourceOfferId'])
     assert.throws(()=>georgiaManagementInput(base,{...offer,[key]:'different'}),/calculation_identity/);
  }
+});
+
+test('saved Georgia scenario is rejected when verified source fields changed',()=>{
+ const offer={...original,engineCc:1332,powerHp:156,fuel:'petrol',drive:'awd',bodyType:'suv',transmission:'automatic'};
+ const exact={year:2022,engineCc:1332,powerHp:156,fuel:'PETROL',drive:'AWD',bodyType:'SUV',transmission:'AUTOMATIC',deliveryCity:''};
+ assert.equal(georgiaSavedScenarioCompatible(offer,exact),true);
+ for(const [field,value] of [['powerHp',180],['engineCc',1500],['drive','fwd'],['bodyType','offroad'],['transmission','manual'],['year',2021]]){
+  assert.equal(georgiaSavedScenarioCompatible(offer,{...exact,[field]:value}),false,field);
+ }
+ assert.equal(georgiaSavedScenarioCompatible(offer,{year:2022,powerHp:156,fuel:'petrol'}),true,
+  'missing optional display parameters do not override the verified offer');
+ assert.equal(georgiaSavedScenarioCompatible(null,exact),false);
+ assert.equal(georgiaSavedScenarioCompatible(offer,null),false);
 });

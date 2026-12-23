@@ -1,4 +1,4 @@
-import {clearDerivedPrices,georgiaManagementInput} from './georgia-pricing-input.mjs';
+import {clearDerivedPrices,georgiaManagementInput,georgiaSavedScenarioCompatible} from './georgia-pricing-input.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -138,8 +138,11 @@ async function openWorker(input,{persistent=false}={}){
    if(visiblePrice.calculatedCatalogPrice(offer)>0){selected=calculationFromFull(offer);selectedPath='active_business';}
    if(Object.hasOwn(previewIndex.entries,offer.id)&&positive(offer.sourcePrice)&&rateSupported(offer)){
     const record=await savedRuntime.getSavedOfferCalculation(offer,undefined,managementIndex),entry=record&&savedPreviews.savedPreviewEntry(record,offer);
-    if(entry){offer={...offer,savedCalculationPreview:entry.preview};selected=record.calculation;
-     selectedParameters=customerParameters.validateCustomerParameters(record.draft);selectedPath='saved_scenario';assertCalculation(selected);}
+    if(entry){
+     const draft=customerParameters.validateCustomerParameters(record.draft);
+     if(georgiaSavedScenarioCompatible(offer,draft)){offer={...offer,savedCalculationPreview:entry.preview};selected=record.calculation;
+      selectedParameters=draft;selectedPath='saved_scenario';assertCalculation(selected);}
+    }
    }
    if(!selected&&offer.catalogPricingMode==='seller'){
     let parameters;try{parameters=customerParameters.validateCustomerParameters(precedent.offerPrecedentParameterDraft(offer));}
