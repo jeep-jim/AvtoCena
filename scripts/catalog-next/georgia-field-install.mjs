@@ -11,7 +11,7 @@ import {JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF,japanSharedLinksBindingReady} from
 import {GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF,georgiaRecommendationsBindingReady} from './georgia-recommendations-code-scope.mjs';
 import {JAPAN_DRIVE_EXACT_SOURCE_PROOF,japanDriveBindingReady} from './japan-drive-code-scope.mjs';
 import {GEORGIA_FIELD_CONTEXT_SHA256,GEORGIA_BODY_CONTEXT_SHA256} from './georgia-saved-field-values.mjs';
-import {isGeorgiaFieldPresentationParent,readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
+import {isGeorgiaFieldPresentationParent,readGeorgiaFieldJournals} from './georgia-field-generation.mjs';
 import {JAPAN_NATIONAL_RUNTIME as CATALOG_RECOVERY_RUNTIME,
   japanNationalReleaseBindingReady as catalogRecoveryReleaseBindingReady} from './catalog-recovery-scope.mjs';
 
@@ -203,6 +203,7 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
   const check=async()=>need(await assertAuthority()!==false,'authority');await check();
   const identities=new Map(),selected={manifest:'GENERATION.json',source:'SOURCE.json',details:'details.sqlite',query:'query.sqlite',fieldEnrichment:'FIELD_ENRICHMENT.json'};
   if(manifest.files.gallerySource)selected.gallerySource='GALLERY_SOURCE.ndjson';
+  if(manifest.files.retainedGallerySource)selected.retainedGallerySource='RETAINED_GALLERY_SOURCE.ndjson';
   for(const [key,name] of Object.entries(selected)){
     const receiptPin=receipt.files.find(pin=>pin.name===name);need(receiptPin,'saved_file');
     const pin={name,bytes:receiptPin.bytes,sha256:receiptPin.sha256};
@@ -244,10 +245,7 @@ export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAutho
       need(full.id===saved.id&&['autopapa_georgia_open','myauto_georgia_list'].includes(full.sourceId),'detail_identity');
       if(full.sourceId===AUTO)expected.set(saved.id,{sourceOfferId:full.sourceOfferId,sourceUrl:full.operational?.sourceUrl});
     }
-    const detailJournal=manifest.files.gallerySource
-      ?await readGeorgiaSavedDetailJournal(saved.paths['GALLERY_SOURCE.ndjson'],{expected})
-      :{rows:0,drives:new Map(),powers:new Map()};
-    need(detailJournal.rows<=expected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>expected.has(id)),'detail_journal_census');
+    const detailJournal=await readGeorgiaFieldJournals(manifest.files,saved.paths,expected);
     const counts={eligibleRows:expected.size,verifiedRows:0,changedRows:0,unchangedRows:0,
       parentPreviewFields:Object.fromEntries(FIELDS.map(field=>[field,{absent:0,explicitNull:0,nonNull:0}])),
       fields:Object.fromEntries(FIELDS.map(field=>[field,Object.fromEntries([...STATUSES,...OUTCOMES].map(key=>[key,0]))]))};

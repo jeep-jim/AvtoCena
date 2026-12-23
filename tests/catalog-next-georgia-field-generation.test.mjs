@@ -18,7 +18,7 @@ import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgi
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact,isGeorgiaFieldPresentationParent,
-  mergeGeorgiaSavedDetailJournals,readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
+  mergeGeorgiaSavedDetailJournals,readGeorgiaFieldJournals,readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
 import {openGeorgiaQueryIndex,openGeorgiaQuerySemantics} from '../scripts/catalog-next/georgia-query-index.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
 import {offerWithSavedPreview} from '../apps/web/lib/catalog/saved-calculation-preview.ts';
@@ -373,6 +373,13 @@ test('protected retained gallery wrappers expose only their pinned raw observati
   await fs.writeFile(filename,wrappers.map(row=>JSON.stringify(row)).join('\n')+'\n');
   const replay=await readGeorgiaSavedDriveJournal(filename,{expected});
   assert.equal(replay.rows,2);assert.equal(replay.facts.size,0);
+  const current=path.join(root,'GALLERY_SOURCE.ndjson');
+  await fs.writeFile(current,observations.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  const pins={gallerySource:{name:path.basename(current)},retainedGallerySource:{name:path.basename(filename)}};
+  const paths={[path.basename(current)]:current,[path.basename(filename)]:filename};
+  const both=await readGeorgiaFieldJournals(pins,paths,expected);
+  assert.equal(both.rows,4,'each journal may cover the same two identities');
+  await assert.rejects(readGeorgiaFieldJournals(pins,{[path.basename(current)]:current},expected),/gallery_journal_binding/);
   await fs.writeFile(filename,JSON.stringify({...wrappers[0],unexpected:true})+'\n');
   await assert.rejects(readGeorgiaSavedDriveJournal(filename,{expected}),/georgia_field_generation_gallery_journal_wrapper/);
 });

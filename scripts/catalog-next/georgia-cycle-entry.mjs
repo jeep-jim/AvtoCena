@@ -312,21 +312,23 @@ export async function restoreGeorgiaCycleGeneration({reference,storage,runnerTem
  }
  const fieldPin=manifest.files.fieldEnrichment,hasField=manifest.fieldEnrichment!==undefined;
  need(hasField===(fieldPin!==undefined)&&hasField===receipt.files.some(file=>file.name==='FIELD_ENRICHMENT.json'),'restored_field_presence');
- const fieldGalleryPin=manifest.files.gallerySource;
- need(!hasField||Boolean(fieldGalleryPin)===receipt.files.some(file=>file.name==='GALLERY_SOURCE.ndjson'),'restored_field_gallery_presence');
+ const fieldGalleries=[[manifest.files.gallerySource,'GALLERY_SOURCE.ndjson'],
+  [manifest.files.retainedGallerySource,'RETAINED_GALLERY_SOURCE.ndjson']];
+ for(const [pin,name] of fieldGalleries)
+  need(!hasField||Boolean(pin)===receipt.files.some(file=>file.name===name),'restored_field_gallery_presence');
  let fieldEvidence;
  if(hasField){
   await assertAuthority();
   const fieldDirectory=path.join(runnerTemp,'georgia-fields-recover-'+randomBytes(8).toString('hex'));cleanupDirectories.push(fieldDirectory);
-  const fieldNames=['FIELD_ENRICHMENT.json',...(fieldGalleryPin?['GALLERY_SOURCE.ndjson']:[])];
+  const fieldNames=['FIELD_ENRICHMENT.json',...fieldGalleries.filter(([pin])=>pin).map(([,name])=>name)];
   const fieldResult=await restore({market:'georgia',storage:createPrivateParserGenerationStorage({market:'georgia',owner:reference.owner,storage}),
    owner:reference.owner,expectedReceiptSha256:reference.receiptSha256,outputDirectory:fieldDirectory,names:fieldNames});
   need(same(fieldResult.receipt,receipt)&&fieldPin?.name==='FIELD_ENRICHMENT.json'&&sha(fieldPin.sha256)
    &&Number.isSafeInteger(fieldPin.bytes)&&fieldPin.bytes>0,'restored_field_binding');
   const bytes=await fs.readFile(fieldResult.paths['FIELD_ENRICHMENT.json']);
   need(bytes.length===fieldPin.bytes&&hash(bytes)===fieldPin.sha256,'restored_field_checksum');
-  if(fieldGalleryPin){const galleryBytes=await fs.readFile(fieldResult.paths['GALLERY_SOURCE.ndjson']);
-   need(fieldGalleryPin.name==='GALLERY_SOURCE.ndjson'&&Number.isSafeInteger(fieldGalleryPin.bytes)&&fieldGalleryPin.bytes>0
+  for(const [fieldGalleryPin,name] of fieldGalleries)if(fieldGalleryPin){const galleryBytes=await fs.readFile(fieldResult.paths[name]);
+   need(fieldGalleryPin.name===name&&Number.isSafeInteger(fieldGalleryPin.bytes)&&fieldGalleryPin.bytes>0
     &&sha(fieldGalleryPin.sha256)&&galleryBytes.length===fieldGalleryPin.bytes&&hash(galleryBytes)===fieldGalleryPin.sha256,
    'restored_field_gallery_checksum');}
   fieldEvidence=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));

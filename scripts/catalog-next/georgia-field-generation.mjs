@@ -194,6 +194,19 @@ export async function readGeorgiaSavedDetailJournal(filename,{expected}={}){
   }
   return Object.freeze({rows,drives,powers});
 }
+export async function readGeorgiaFieldJournals(files,paths,expected){
+  const journals=[];
+  for(const [key,name] of [['gallerySource','GALLERY_SOURCE.ndjson'],['retainedGallerySource','RETAINED_GALLERY_SOURCE.ndjson']]){
+    if(!files[key])continue;
+    need(files[key].name===name&&typeof paths[name]==='string','gallery_journal_binding');
+    const journal=await readGeorgiaSavedDetailJournal(paths[name],{expected});
+    need(journal.rows<=expected.size,'gallery_journal_census');
+    journals.push(journal);
+  }
+  const combined=journals.length?mergeGeorgiaSavedDetailJournals(journals):{rows:0,drives:new Map(),powers:new Map()};
+  need([...combined.drives,...combined.powers].every(([id])=>expected.has(id)),'gallery_journal_census');
+  return combined;
+}
 export function mergeGeorgiaSavedDetailJournals(journals){
   need(Array.isArray(journals)&&journals.length>0,'gallery_journal_merge_input');
   const drives=new Map(),powers=new Map();let rows=0;
@@ -367,12 +380,8 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
   for(const row of normalized.items){need(typeof row?.id==='string'&&!originals.has(row.id),'normalized_identity');originals.set(row.id,row);}
   const detailExpected=new Map([...originals.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
     {sourceOfferId:row.sourceOfferId,sourceUrl:row.operational?.sourceUrl}]));
-  const detailJournals=[];
-  for(const pin of [parent.files.gallerySource,parent.files.retainedGallerySource].filter(Boolean))
-    detailJournals.push(await readGeorgiaSavedDetailJournal(path.join(parentDirectory,pin.name),{expected:detailExpected}));
-  const detailJournal=detailJournals.length?mergeGeorgiaSavedDetailJournals(detailJournals):{rows:0,drives:new Map(),powers:new Map()};
-  need(detailJournals.every(journal=>journal.rows<=detailExpected.size)
-    &&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
+  const journalPaths=Object.fromEntries(['GALLERY_SOURCE.ndjson','RETAINED_GALLERY_SOURCE.ndjson'].map(name=>[name,path.join(parentDirectory,name)]));
+  const detailJournal=await readGeorgiaFieldJournals(parent.files,journalPaths,detailExpected);
   const parentDb=new DatabaseSync(path.join(parentDirectory,'details.sqlite'),{readOnly:true,allowExtension:false});
   const parentQuery=new DatabaseSync(path.join(parentDirectory,'query.sqlite'),{readOnly:true,allowExtension:false});
   let db,ledger,closed=false,ledgerClosed=false,manifestWritten=false;
