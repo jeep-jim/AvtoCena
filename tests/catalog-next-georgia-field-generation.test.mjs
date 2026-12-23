@@ -18,7 +18,7 @@ import {buildGeorgiaPresentationGeneration} from '../scripts/catalog-next/georgi
 import {parseAutoPapaSavedGallery} from '../scripts/catalog-next/georgia-autopapa-gallery.mjs';
 import {createGeorgiaHistoricalFx,historicalGeorgiaFxRequest} from '../scripts/catalog-next/georgia-presentation-fx.mjs';
 import {buildGeorgiaFieldGeneration,georgiaFieldGenerationProof,georgiaFieldEffectiveFact,isGeorgiaFieldPresentationParent,
-  readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
+  mergeGeorgiaSavedDetailJournals,readGeorgiaSavedDriveJournal} from '../scripts/catalog-next/georgia-field-generation.mjs';
 import {openGeorgiaQueryIndex,openGeorgiaQuerySemantics} from '../scripts/catalog-next/georgia-query-index.mjs';
 import {quoteCityDelivery,DELIVERY_TARIFF_VERSION} from '../apps/web/lib/catalog/city-delivery.ts';
 import {offerWithSavedPreview} from '../apps/web/lib/catalog/saved-calculation-preview.ts';
@@ -300,6 +300,26 @@ test('an exact prepared-completion parent is inherited, while edited preparation
     assert.equal(isGeorgiaFieldPresentationParent({manifest,parentManifestSha256:prepared.manifestSha256,
       presentation:prepared.presentation}),false);
   }
+});
+
+test('retained saved detail evidence fills gaps without overriding current facts or hiding conflicts',()=>{
+  const currentDrive=Object.freeze({value:'awd',journalLineSha256:'a'.repeat(64)}),
+    retainedDrive=Object.freeze({value:'awd',journalLineSha256:'b'.repeat(64)}),
+    retainedPower=Object.freeze({value:156,journalLineSha256:'c'.repeat(64)}),offer=id('970001');
+  const merged=mergeGeorgiaSavedDetailJournals([
+    {rows:2,drives:new Map(),powers:new Map()},
+    {rows:1,drives:new Map([[offer,retainedDrive]]),powers:new Map([[offer,retainedPower]])},
+  ]);
+  assert.equal(merged.rows,3);assert.equal(merged.drives.get(offer),retainedDrive);assert.equal(merged.powers.get(offer),retainedPower);
+  const identical=mergeGeorgiaSavedDetailJournals([
+    {rows:1,drives:new Map([[offer,currentDrive]]),powers:new Map()},
+    {rows:1,drives:new Map([[offer,retainedDrive]]),powers:new Map()},
+  ]);
+  assert.equal(identical.drives.get(offer),currentDrive,'the current sealed journal wins when exact values agree');
+  assert.throws(()=>mergeGeorgiaSavedDetailJournals([
+    {rows:1,drives:new Map([[offer,currentDrive]]),powers:new Map()},
+    {rows:1,drives:new Map([[offer,{...retainedDrive,value:'fwd'}]]),powers:new Map()},
+  ]),/georgia_field_generation_gallery_journal_drive_conflict/);
 });
 
 test('an exact saved detail drive fills only a missing source fact and rejects a conflicting exact fact',()=>{
