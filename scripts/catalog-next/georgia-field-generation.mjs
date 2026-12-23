@@ -164,6 +164,23 @@ export async function readGeorgiaSavedDetailJournal(filename,{expected}={}){
   }
   return Object.freeze({rows,drives,powers});
 }
+export function mergeGeorgiaSavedDetailJournals(journals){
+  need(Array.isArray(journals)&&journals.length>0,'gallery_journal_merge_input');
+  const drives=new Map(),powers=new Map();let rows=0;
+  for(const journal of journals){
+    need(object(journal)&&natural(journal.rows)&&journal.drives instanceof Map&&journal.powers instanceof Map,'gallery_journal_merge_input');
+    rows+=journal.rows;
+    for(const [field,target] of [['drive',drives],['power_hp',powers]]){
+      const facts=field==='drive'?journal.drives:journal.powers;
+      for(const [id,fact] of facts){
+        const previous=target.get(id);
+        if(previous)need(previous.value===fact.value,'gallery_journal_'+field+'_conflict');
+        else target.set(id,fact);
+      }
+    }
+  }
+  return Object.freeze({rows,drives,powers});
+}
 export async function readGeorgiaSavedDriveJournal(filename,options){
   const detail=await readGeorgiaSavedDetailJournal(filename,options);return Object.freeze({rows:detail.rows,facts:detail.drives});
 }
@@ -320,10 +337,12 @@ export async function buildGeorgiaFieldGeneration({parentDirectory,parentReceipt
   for(const row of normalized.items){need(typeof row?.id==='string'&&!originals.has(row.id),'normalized_identity');originals.set(row.id,row);}
   const detailExpected=new Map([...originals.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
     {sourceOfferId:row.sourceOfferId,sourceUrl:row.operational?.sourceUrl}]));
-  const detailJournal=parent.files.gallerySource
-    ?await readGeorgiaSavedDetailJournal(path.join(parentDirectory,parent.files.gallerySource.name),{expected:detailExpected})
-    :{rows:0,drives:new Map(),powers:new Map()};
-  need(detailJournal.rows<=detailExpected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
+  const detailJournals=[];
+  for(const pin of [parent.files.gallerySource,parent.files.retainedGallerySource].filter(Boolean))
+    detailJournals.push(await readGeorgiaSavedDetailJournal(path.join(parentDirectory,pin.name),{expected:detailExpected}));
+  const detailJournal=detailJournals.length?mergeGeorgiaSavedDetailJournals(detailJournals):{rows:0,drives:new Map(),powers:new Map()};
+  need(detailJournals.every(journal=>journal.rows<=detailExpected.size)
+    &&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),'gallery_journal_census');
   const parentDb=new DatabaseSync(path.join(parentDirectory,'details.sqlite'),{readOnly:true,allowExtension:false});
   const parentQuery=new DatabaseSync(path.join(parentDirectory,'query.sqlite'),{readOnly:true,allowExtension:false});
   let db,ledger,closed=false,ledgerClosed=false,manifestWritten=false;
