@@ -131,7 +131,7 @@ test('foreign workflow, attempts, operations, source-plus-marker and a substitut
 });
 test('plan has no quota, source override or alternate parent and binds the actual FIELD install8 reference',async()=>{
   const plan=await readGeorgiaGalleryHostCapturePlan();assert.deepEqual(plan.parent,GEORGIA_GALLERY_HOST_CAPTURE_PARENT);
-  const install=JSON.parse(await fs.readFile(new URL('../.github/operations/catalog-next/georgia-field-install-plan.json',import.meta.url),'utf8'));
+  const install=JSON.parse(await fs.readFile(new URL('./fixtures/georgia-field-install-47780624586.json',import.meta.url),'utf8'));
   assert.deepEqual(plan.parent,install.candidate);
   for(const patch of [{maxOffers:1},{url:'https://example.invalid'},{scope:'all_sources'},{market:'green'},
     {priorityOfferIds:[...plan.priorityOfferIds].reverse()},{priorityOfferIds:[plan.priorityOfferIds[0],plan.priorityOfferIds[0]]}])
