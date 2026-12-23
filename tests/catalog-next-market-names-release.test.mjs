@@ -41,6 +41,8 @@ test('Python host independently binds the same plan, retained image and protecte
   const script=String.raw`import importlib.util,json,sys
 s=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 p,r=json.load(sys.stdin)
+for source in (m.japan_shared_links_family_source,m.japan_drive_family_source,m.europe_family_source):
+    assert source(p) == m.MARKET_NAMES_EXACT_SOURCE_PROOF
 out=dict(binding=m.market_names_binding_ready(),release=m.market_names_release_binding_ready(),
  profile=m.market_names_plan(p),combined=m.japan_combined_plan(p),europe=m.europe_local_plan(p),
  receipt=m.market_names_receipt(r),panels=m.japan_combined_panel_paths(p),
