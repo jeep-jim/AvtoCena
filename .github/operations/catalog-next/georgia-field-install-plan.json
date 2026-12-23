@@ -3,34 +3,34 @@
   "kind": "georgia-saved-field-install-v1",
   "market": "georgia",
   "previous": {
-    "generationId": "gen_georgia_47739901226_1",
-    "manifestSha256": "0a2847c351b3185b27c319c0f4a1a5257da416236228acb53d13e3db02c6b759",
-    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
-    "pricingAsOf": "2026-12-06T11:22:14.100Z",
-    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
-    "receiptSha256": "ba9b5134172d2c28ca538a17a608d556dedaf2a72301f3727b3d54dc95765918",
+    "generationId": "gen_georgia_50884504705_1",
+    "manifestSha256": "0b951cc815040151cbde0e553f77cccfa410cde3f7f1b00cde55abac314b72d1",
+    "sourceObservedAt": "2026-12-21T23:53:11.760Z",
+    "pricingAsOf": "2026-12-22T00:17:32.368Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50884504705/1/source/",
+    "receiptSha256": "08298d5d70db568f7cb34e9ace03e805298267acafc3e25c7f3f3144e12f696b",
     "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
-    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "sourceReceiptSha256": "1d0edd50a5c66e6b3fddb8fde333ffb6ceb5b4a96384a39f07adf54e41070adc",
     "owner": {
-      "runId": "47739901226",
+      "runId": "50884504705",
       "attempt": "1",
-      "revision": "36c3030930bc5bb9a3032b4751d83d8e112176c8"
+      "revision": "b97159c7eb674bf7c04f5e0dc3da0251cf8dcb26"
     }
   },
   "candidate": {
-    "generationId": "gen_georgia_47780624586_1",
-    "manifestSha256": "017f9130f93045f906c19f486704bf27b7d8332f34c31102a817c93873a07910",
-    "sourceObservedAt": "2026-12-06T10:42:25.698Z",
-    "pricingAsOf": "2026-12-06T11:22:14.100Z",
-    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/47640686836/1/source/",
-    "receiptSha256": "f87b1f973bfd140335a44738f4a3992e86efb6dfdc3aee1b150c4d71e1e2e837",
+    "generationId": "gen_georgia_51312777543_1",
+    "manifestSha256": "21f247e6331fce49fde56640f7a95840cf8210d7067224eb6fcc9b88085ed26b",
+    "sourceObservedAt": "2026-12-21T23:53:11.760Z",
+    "pricingAsOf": "2026-12-22T00:17:32.368Z",
+    "sourceRoot": "catalog/market-rebuild/v1/georgia/runs/50884504705/1/source/",
+    "receiptSha256": "1737b3982ff1635f7ad60bf6a05f906114976853b65a97fda52e828bc95ec596",
     "runtimeSha": "1d5bb7455c162a65bf06e1b20f392122badfad66",
-    "sourceReceiptSha256": "529c79fba5114414338da3631f606d58eeda453a450761ed081592bc35e2250a",
+    "sourceReceiptSha256": "1d0edd50a5c66e6b3fddb8fde333ffb6ceb5b4a96384a39f07adf54e41070adc",
     "owner": {
-      "runId": "47780624586",
+      "runId": "51312777543",
       "attempt": "1",
-      "revision": "b35cc2540896c611a73b2a8648cdbd39cf2761cf"
+      "revision": "1e6e99953f65f91f786cb7134bc3375dd3585b15"
     }
   },
-  "servingRuntimeSha": "4acf5fe2613fc5ed7142a066c4041e8e80c7cc1e"
+  "servingRuntimeSha": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3"
 }
