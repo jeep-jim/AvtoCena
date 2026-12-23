@@ -524,3 +524,15 @@ test('parent metadata checks use actual file hashes, the retained gallery and or
     });
   await fs.appendFile(valid.restored.paths['SOURCE.json'],' ');await assert.rejects(readGeorgiaFieldParent(valid),/parent_checksums/);
 });
+
+test('Mazda refusal distinguishes missing detail, conflicting value and rejected index without raw data',()=>{
+ const bad=(change,re)=>{
+  const row=requiredMazdaRecord();change(row);
+  assert.throws(()=>checkedGeorgiaFieldRequiredMazda({records:[row]}),error=>
+   re.test(error.message)&&!error.message.includes('PRIVATE')&&error.message.length<=150);
+ };
+ bad(row=>{row.detailPowerHp=null;},/_hp_ok_absent_/);
+ bad(row=>{row.detailDrive.value='PRIVATE';},/drive_ok_value_/);
+ bad(row=>{row.decisions.powerHp.outcome='retained_index_conflict';},/_hp_ok_ok_retained_index_conflict/);
+ bad(row=>{row.detailPowerHp.body.bytes=0;},/_hp_ok_integrity_/);
+});

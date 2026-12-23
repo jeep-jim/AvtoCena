@@ -77,15 +77,22 @@ export function checkedGeorgiaFieldRequiredMazda(evidence){
   &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_MAZDA.offerId);
  need(matches.length===1,'required_mazda_census');const row=matches[0],drive=row.detailDrive,power=row.detailPowerHp;
  const driveFact=row.record.fields?.drive,powerFact=row.record.fields?.powerHp,driveDecision=row.decisions?.drive,powerDecision=row.decisions?.powerHp;
- need(exactOrMissing(driveFact,GEORGIA_FIELD_REQUIRED_MAZDA.drive)
-  &&exactOrMissing(powerFact,GEORGIA_FIELD_REQUIRED_MAZDA.powerHp)
-  &&drive?.kind==='georgia-autopapa-saved-drive-v1'&&drive.value===GEORGIA_FIELD_REQUIRED_MAZDA.drive
-  &&power?.kind==='georgia-autopapa-saved-power-hp-v1'&&power.value===GEORGIA_FIELD_REQUIRED_MAZDA.powerHp
-  &&drive.source==='autopapa_detail_spec_v1'&&power.source==='autopapa_detail_spec_v1'
-  &&[drive,power].every(value=>SHA.test(value.journalLineSha256??'')&&SHA.test(value.body?.sha256??'')&&natural(value.body?.bytes)&&value.body.bytes>0),
- 'required_mazda_evidence');
- const driveOutcome=checkedAppliedDecision(driveDecision,'required_mazda_evidence'),
-  powerOutcome=checkedAppliedDecision(powerDecision,'required_mazda_evidence');
+ // Report only bounded classifications, never supplier payloads or raw values.
+ const classify=(fact,detail,decision,kind,value)=>{
+  const input=exactOrMissing(fact,value)?'ok':'mismatch';
+  const proof=!detail?'absent':detail.kind!==kind?'kind':detail.value!==value?'value'
+   :detail.source!=='autopapa_detail_spec_v1'?'source'
+   :!SHA.test(detail.journalLineSha256??'')||!SHA.test(detail.body?.sha256??'')||!natural(detail.body?.bytes)||detail.body.bytes===0?'integrity':'ok';
+  const outcome=['filled','already_equal','retained_preview_conflict','retained_existing_conflict','retained_index_conflict',
+   'source_missing','source_ambiguous','source_conflict'].includes(decision?.outcome)?decision.outcome:'other';
+  return {valid:input==='ok'&&proof==='ok',label:[input,proof,outcome].join('_')};
+ };
+ const d=classify(driveFact,drive,driveDecision,'georgia-autopapa-saved-drive-v1',GEORGIA_FIELD_REQUIRED_MAZDA.drive);
+ const h=classify(powerFact,power,powerDecision,'georgia-autopapa-saved-power-hp-v1',GEORGIA_FIELD_REQUIRED_MAZDA.powerHp);
+ const code='required_mazda_drive_'+d.label+'_hp_'+h.label;
+ need(d.valid&&h.valid,code);
+ const driveOutcome=checkedAppliedDecision(driveDecision,code),
+  powerOutcome=checkedAppliedDecision(powerDecision,code);
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,drive:drive.value,powerHp:power.value,
   driveOutcome,powerOutcome,savedBodySha256:power.body.sha256,
   journalLineSha256:power.journalLineSha256});
