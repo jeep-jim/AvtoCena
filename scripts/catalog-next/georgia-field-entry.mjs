@@ -60,13 +60,14 @@ export function checkedGeorgiaFieldRequiredDrive(evidence){
  const matches=records.filter(row=>row?.record?.sourceId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceId
   &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_DRIVE.offerId);
  need(matches.length===1,'required_drive_census');const row=matches[0],fact=row.record.fields?.drive,detail=row.detailDrive,decision=row.decisions?.drive;
- need(exactOrMissing(fact,GEORGIA_FIELD_REQUIRED_DRIVE.value)
-  &&detail?.version===1&&detail.kind==='georgia-autopapa-saved-drive-v1'
-  &&detail.offerId===GEORGIA_FIELD_REQUIRED_DRIVE.offerId&&detail.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId
-  &&detail.value===GEORGIA_FIELD_REQUIRED_DRIVE.value&&detail.source==='autopapa_detail_spec_v1'
-  &&/^[a-f0-9]{64}$/.test(detail.journalLineSha256??'')&&/^[a-f0-9]{64}$/.test(detail.body?.sha256??'')
-  &&natural(detail.body?.bytes)&&detail.body.bytes>0,'required_drive_evidence');
- const outcome=checkedAppliedDecision(decision,'required_drive_evidence');
+ need(exactOrMissing(fact,GEORGIA_FIELD_REQUIRED_DRIVE.value),'required_drive_fact');
+ need(detail?.version===1&&detail.kind==='georgia-autopapa-saved-drive-v1'
+  &&detail.offerId===GEORGIA_FIELD_REQUIRED_DRIVE.offerId
+  &&detail.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId,'required_drive_detail_identity');
+ need(detail.value===GEORGIA_FIELD_REQUIRED_DRIVE.value&&detail.source==='autopapa_detail_spec_v1','required_drive_detail_value');
+ need(/^[a-f0-9]{64}$/.test(detail.journalLineSha256??'')&&/^[a-f0-9]{64}$/.test(detail.body?.sha256??'')
+  &&natural(detail.body?.bytes)&&detail.body.bytes>0,'required_drive_detail_body');
+ const outcome=checkedAppliedDecision(decision,'required_drive_decision');
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome,
   savedBodySha256:detail.body.sha256,journalLineSha256:detail.journalLineSha256});
 }
