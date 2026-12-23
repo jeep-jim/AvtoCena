@@ -522,6 +522,33 @@ class GeorgiaReleaseHostTests(unittest.TestCase):
             self.assertFalse((directory/'PRESENTATION.json').exists())
             self.assertFalse((directory/'GALLERY_SOURCE.ndjson').exists())
 
+    def test_prepared_presentation_inherited_by_saved_fields(self):
+        manifest,target=self.presentation_manifest('full')
+        parent=manifest['presentationEnrichment']['preparedInput']['generationId']
+        files=manifest['files']
+        files['fieldEnrichment']={'name':'FIELD_ENRICHMENT.json','bytes':100,'sha256':'a'*64}
+        original=manifest['generationId']
+        manifest['generationId']='gen_georgia_981234_1'
+        target={**target,'generationId':manifest['generationId']}
+        field=manifest['fieldEnrichment']=dict(version=1,kind='georgia-saved-field-derivative-v1',
+            parent=dict(generationId=parent,manifestSha256='b'*64,receiptSha256='c'*64),
+            evidence=files['fieldEnrichment'],sourceDescriptorSha256=files['source']['sha256'],
+            providerCollectionSha256=manifest['source']['providerReferences'][0]['collectionSha256'],
+            policy='fill_missing_preserve_existing_v1',monetaryFieldsPreserved=True,cityLedgersPreserved=True,
+            sourceAndPricingDatesPreserved=True,galleriesPreserved=True,pricingInputsPreserved=True,
+            inheritedPresentation=dict(generationId=parent,manifestSha256='b'*64,
+                enrichmentSha256=host.sha(host.json_bytes(manifest['presentationEnrichment'])),
+                evidence=files['presentation'],gallerySource=files['gallerySource']))
+        def rebind(obj):
+            for key,val in obj.items():
+                if isinstance(val,dict):rebind(val)
+                elif val==original:obj[key]=target['generationId']
+        rebind(manifest['queryIndex'])
+        rebind(manifest['reconciliation'])
+        host.checked_georgia_manifest(manifest,target)
+        field['inheritedPresentation']['enrichmentSha256']='e'*64
+        self.assert_refused(lambda:host.checked_georgia_manifest(manifest,target),'georgia_field_inherited_binding')
+
     def test_presentation_file_set_remains_closed_and_bound_to_enrichment(self):
         original,target=self.presentation_manifest()
         for name in ['presentation','gallerySource','source']:
