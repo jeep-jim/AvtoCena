@@ -106,8 +106,38 @@ async function* lines(filename){
   try{for await(const line of reader){need(line.length>0,'blank_disposition');yield line;}}
   finally{reader.close();stream.destroy();}
 }
+function checkedRetainedGalleryWrapper(value){
+  const v2=value?.version===2&&value.kind==='georgia-retained-gallery-record-v2',
+    expected=v2?['version','kind','mode','listingCoverUrl','origin','parser','observation']:
+      ['version','kind','mode','listingCoverUrl','origin','observation'];
+  need(object(value)&&same(Object.keys(value).sort(),expected.sort())
+    &&(v2||value.version===1&&value.kind==='georgia-retained-gallery-record-v1')
+    &&['retained','current_capture'].includes(value.mode)&&typeof value.listingCoverUrl==='string','gallery_journal_wrapper');
+  let cover;
+  try{cover=new URL(value.listingCoverUrl);}catch{need(false,'gallery_journal_wrapper');}
+  need(cover.protocol==='https:'&&cover.hostname==='autopapa.ge'&&!cover.port&&!cover.username&&!cover.password&&!cover.hash
+    &&cover.href===value.listingCoverUrl&&/^\/system\/car\/photos\/\d{3}\/\d{3}\/\d{3}\/[^/]+\.(?:jpe?g|png|webp|avif)$/i.test(cover.pathname)
+    &&![...cover.searchParams.keys()].some(key=>/token|signature|credential|session|auth/i.test(key)),'gallery_journal_wrapper');
+  const origin=value.origin;
+  if(origin?.kind==='accepted_generation'){
+    need(same(Object.keys(origin).sort(),['kind','reference'])&&object(origin.reference),'gallery_journal_wrapper');
+    const reference=parserMarketStateModel('georgia').validateReference(origin.reference);
+    need(object(reference.owner)&&SHA.test(reference.receiptSha256??''),'gallery_journal_wrapper');
+  }else need(object(origin)&&same(Object.keys(origin).sort(),['gallerySourceSha256','generationId','kind'])
+    &&origin.kind==='current_capture'&&GEN.test(origin.generationId??'')&&SHA.test(origin.gallerySourceSha256??''),'gallery_journal_wrapper');
+  if(v2){
+    const parser=value.parser;
+    need(object(parser)&&same(Object.keys(parser).sort(),['format','kind','repairReference','selectionPlanSha256','version'])
+      &&parser.version===2&&parser.kind==='autopapa-saved-gallery-v2'
+      &&['photo-video-tail-v1','counterless-single-photo-v1'].includes(parser.format)&&SHA.test(parser.selectionPlanSha256??'')
+      &&origin.kind==='accepted_generation'&&same(parser.repairReference,origin.reference),'gallery_journal_wrapper');
+  }
+  return value.observation;
+}
 function checkedGalleryJournalRow(line){
-  const row=JSON.parse(line),extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
+  const saved=JSON.parse(line),row=saved?.kind==='georgia-retained-gallery-record-v1'
+    ||saved?.kind==='georgia-retained-gallery-record-v2'?checkedRetainedGalleryWrapper(saved):saved,
+    extra=Object.hasOwn(row??{},'attempts')?['attempts']:[];
   if(row?.errorCode==='gallery_access_challenge')extra.push('errorCode');
   const expected=[...galleryJournalFields,'body',...extra];
   need(object(row)&&same(Object.keys(row).sort(),expected.sort())&&row.version===1,'gallery_journal_shape');
