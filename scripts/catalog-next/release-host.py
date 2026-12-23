@@ -7068,6 +7068,12 @@ def checked_georgia_manifest(manifest,target):
              'georgia_presentation_manifest')
         saved=enrichment['kind'] == 'georgia-saved-presentation-derivative-v1'
         provenance='parent' if saved else 'preparedInput';binding=enrichment.get(provenance)
+        # Prepared evidence stays pinned to the generation that produced it.
+        # A field derivative has a new ID and explicitly binds the inherited bytes.
+        presentation_generation=target['generationId']
+        if 'fieldEnrichment' in manifest:
+            field=checked_georgia_field_enrichment(manifest,target)
+            presentation_generation=field['inheritedPresentation']['generationId']
         fields={'version','kind',provenance,'parentFxReceiptSha256','normalizedHistoricalRates','gallery','evidence',
                 'monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved'}
         need(fields <= set(enrichment) <= fields | {'scope','gallerySource','retainedGalleries'}
@@ -7075,8 +7081,8 @@ def checked_georgia_manifest(manifest,target):
                  {'generationId','manifestSha256','contextReceiptSha256'})
              and isinstance(binding.get('generationId'),str) and re.fullmatch(r'gen_georgia_[1-9]\d*_[1-9]\d*',binding['generationId'])
              and digest(binding.get('manifestSha256'))
-             and (binding['generationId'] != target['generationId'] if saved else
-                 binding['generationId'] == target['generationId'] and binding['contextReceiptSha256'] == manifest['contextReceiptSha256']),
+             and (binding['generationId'] != presentation_generation if saved else
+                 binding['generationId'] == presentation_generation and binding['contextReceiptSha256'] == manifest['contextReceiptSha256']),
              'georgia_presentation_binding')
         scope=enrichment.get('scope')
         need('scope' not in enrichment or scope in ('partial_saved_gallery','price_comparison_only','price_comparison_with_retained_galleries'),
