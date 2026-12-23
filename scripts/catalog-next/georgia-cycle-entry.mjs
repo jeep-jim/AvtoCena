@@ -677,9 +677,9 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    ...(replacement?{savedReplacement:replacement}:{}),
    onProgress:value=>onProgress(georgiaCycleProgress(value))});
   await unchanged();
-  Object.assign(report,pickCycleResult(result));
+  Object.assign(report,pickGeorgiaCycleResult(result,replacement));
  }catch(error){
-  Object.assign(report,pickCycleResult(error?.report));report.completed=false;report.errorCode=safe(error);
+  Object.assign(report,pickGeorgiaCycleResult(error?.report,replacement));report.completed=false;report.errorCode=safe(error);
   if(!['accepted_needs_reconciliation','accepted'].includes(report.status))report.status='failed';
  }finally{
   for(const directory of temporaryDirectories.reverse())await fs.rm(directory,{recursive:true,force:true}).catch(()=>{});
@@ -687,7 +687,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
  }
  return report;
 }
-function pickCycleResult(value){
+export function pickGeorgiaCycleResult(value,replacement=null){
  if(!value||typeof value!=='object')return {};
  const result={};
  for(const key of ['completed','published','leaseReleased','rolledBack','reconciliationRequired','hostSessionClosed',
@@ -698,6 +698,16 @@ function pickCycleResult(value){
  if(sha(value.manifestSha256))result.manifestSha256=value.manifestSha256;
  if(sha(value.sourceFileSha256))result.sourceFileSha256=value.sourceFileSha256;
  if([GEORGIA_SERVING_RUNTIME_SHA,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,...(georgiaUiBindingReady()?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaFilterBindingReady()?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSharedLinksBindingReady()?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaRecommendationsBindingReady()?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveBindingReady()?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveCountBindingReady()?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDrivePageFillBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(europeLocalBindingReady()?[EUROPE_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDrivePageFillEuropeBindingReady()?[JAPAN_DRIVE_PAGE_FILL_EUROPE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(europeModelSearchBindingReady()?[EUROPE_MODEL_SEARCH_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(europeModelSearchSpeedBindingReady()?[EUROPE_MODEL_SEARCH_SPEED_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(catalogRecoveryBindingReady()?[CATALOG_RECOVERY_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(catalogRailBindingReady()?[CATALOG_RAIL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(catalogBrandModelBindingReady()?[CATALOG_BRAND_MODEL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(catalogAwdBindingReady()?[CATALOG_AWD_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveSpeedBindingReady()?[JAPAN_DRIVE_SPEED_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanDriveCompleteBindingReady()?[JAPAN_DRIVE_COMPLETE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(catalogIdentityBindingReady()?[CATALOG_IDENTITY_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(initialNational.japanNationalBindingReady()?[initialNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanNationalBindingReady()?[JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(successorNational.japanNationalBindingReady()?[successorNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(lifecycleNational.japanNationalBindingReady()?[lifecycleNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recoveryNational.japanNationalBindingReady()?[recoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(firstResults.japanNationalBindingReady()?[firstResults.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(georgiaGalleryBindingReady()?[GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha]:[])].includes(value.servingRuntimeSha))result.servingRuntimeSha=value.servingRuntimeSha;
+ if(replacement!==null&&value.completed===true&&['accepted','already_accepted'].includes(value.status)){
+  need(replacement?.market==='georgia'&&/^[a-f0-9]{40}$/.test(replacement.servingRuntimeSha??'')
+   &&value.servingRuntimeSha===replacement.servingRuntimeSha
+   &&value.generationId===replacement.candidate?.generationId
+   &&value.manifestSha256===replacement.candidate?.manifestSha256,'saved_replacement_result');
+  // runParserMarketCycle already observed this exact runtime and refused any
+  // other saved replacement. Preserve that sealed binding even after the
+  // historical serving allowlist has advanced beyond this accepted runtime.
+  result.servingRuntimeSha=value.servingRuntimeSha;
+ }
  for(const key of ['sourceObservedAt','pricingAsOf','nextDueAt'])if(iso(value[key]))result[key]=value[key];
  const storageDiagnostic=safeParserStorageDiagnostic(value.storageDiagnostic),immutableDiagnostic=safeParserImmutableDiagnostic(value.immutableDiagnostic);
  if(storageDiagnostic)result.storageDiagnostic=storageDiagnostic;if(immutableDiagnostic)result.immutableDiagnostic=immutableDiagnostic;
