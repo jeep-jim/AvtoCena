@@ -69,3 +69,10 @@ test('release workflow keeps marker isolation, global install serialization and 
   assert.match(entry,/activate-market-names/);
   assert.match(entry,/await fs\.writeFile\(path\.join\(root,'\.github\/operations\/catalog-next\/china-code-serving-plan\.json'\)/);
 });
+
+test('accepted 6721 image from run 50680504632 is the parent, never its rollback',()=>{
+ const current={market:'china',runtimeSha:plan.retainedRuntime,proof:{kind:'china-accepted-proof-v1'},
+  imageId:'sha256:b05d313732a47d2274b34528216e700b73cb7f68b2e577babf6408c9688336c4'};
+ assert.equal(domain.japanNationalCodeProducerPassed(plan,current),true);
+ assert.equal(domain.japanNationalCodeProducerPassed(plan,{...current,imageId:accepted.JAPAN_NATIONAL_RETAINED_IMAGE}),false);
+});
