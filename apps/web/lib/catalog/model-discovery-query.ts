@@ -1,4 +1,4 @@
-import {isMercedesGFamily,isMercedesGBadge,mercedesGFamilyMember} from './mercedes-g-discovery';
+import {isMercedesGFamily,isMercedesGBadge,mercedesSeries,matchesMercedesSeries} from './mercedes-g-discovery';
 import {matchesCatalogModel} from './model-filter';
 import {suggestionKey} from './model-suggestion-search';
 
@@ -18,10 +18,12 @@ export function matchesCatalogDiscoveryModel(value:unknown,query:unknown,make?:u
   const name=suggestionKey(clean(value)),words=name.split(' ');
   if(!name)return false;
   return selections(query).some(selection=>{
-    if(mercedesGFamilyMember(clean(make),clean(value),selection))return true;
+    const family=mercedesSeries(clean(make),selection);
+    if(family)return matchesMercedesSeries(clean(value),family);
     if(matchesCatalogModel(value,selection,make))return true;
     const requested=suggestionKey(selection);
     if(!requested)return false;
+    if(/^[a-zа-я]$/i.test(selection))return name.startsWith(requested)&&/^(?:$|[0-9 ])/.test(name.slice(requested.length));
     if(name.replace(/\s/g,'')===requested.replace(/\s/g,''))return true;
     if(!/\d/.test(requested)&&name.includes(requested))return true;
     return requested.split(' ').every(token=>words.some(word=>word.startsWith(token)
@@ -43,13 +45,16 @@ export function matchesCatalogDiscoveryFamily(value:unknown,family:unknown,make?
  */
 export function catalogDiscoveryCandidates(models:readonly DiscoveryDirectoryModel[],query:unknown,makes:readonly string[]=[]):DiscoveryModelPair[] {
   const requestedMakes=new Set(makes.map(makeKey)),result=new Map<string,DiscoveryModelPair>();
+  const parts=selections(query);
   for(const row of models){
     if(requestedMakes.size&&![row.make,...(row.makeAliases||[])].some(make=>requestedMakes.has(makeKey(make))))continue;
     const names=[row.model,...(row.aliases||[])];
+    // Match class queries directly against inventory, never through sibling aliases.
+    const terms=parts.filter(value=>!mercedesSeries(row.make,value));
     // A shared directory entry is a family, not an equivalence between badges.
     // Exclude only the badge terms for this entry, preserving other selections.
     const term=isMercedesGFamily(row.make,row.model)
-      ?selections(query).filter(value=>!isMercedesGBadge(value)).join('|'):query;
+      ?terms.filter(value=>!isMercedesGBadge(value)).join('|'):terms.join('|');
     if(!term||!names.some(name=>matchesCatalogDiscoveryModel(name,term,row.make)))continue;
     for(const model of names)result.set(JSON.stringify([lower(row.make),model]),{make:row.make,model});
   }
