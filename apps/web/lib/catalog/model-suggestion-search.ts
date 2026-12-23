@@ -1,3 +1,4 @@
+import {mercedesSeries,matchesMercedesSeries} from './mercedes-g-discovery';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
 export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
@@ -63,6 +64,11 @@ function* compileSearch(data:ModelSearchData){
   const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   for(const index of candidates){const row=rows[index];
    if(brands.size&&!brands.has(row.brand))continue;
+   const family=mercedesSeries(row.make,raw===q?query:q);
+   if(family){
+    if(matchesMercedesSeries(row.model,family))results.push({row,score:1000,related:false});
+    continue;
+   }
    let score=q?0:100,related=false;
    for(const name of row.names){
     let rank=0;
