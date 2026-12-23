@@ -116,7 +116,7 @@ function checkedRetainedGalleryWrapper(value){
   let cover;
   try{cover=new URL(value.listingCoverUrl);}catch{need(false,'gallery_journal_wrapper');}
   need(cover.protocol==='https:'&&cover.hostname==='autopapa.ge'&&!cover.port&&!cover.username&&!cover.password&&!cover.hash
-    &&cover.href===value.listingCoverUrl&&/^\\/system\\/car\\/photos\\/\\d{3}\\/\\d{3}\\/\\d{3}\\/[^/]+\\.(?:jpe?g|png|webp|avif)$/i.test(cover.pathname)
+    &&cover.href===value.listingCoverUrl&&/^\/system\/car\/photos\/\d{3}\/\d{3}\/\d{3}\/[^/]+\.(?:jpe?g|png|webp|avif)$/i.test(cover.pathname)
     &&![...cover.searchParams.keys()].some(key=>/token|signature|credential|session|auth/i.test(key)),'gallery_journal_wrapper');
   const origin=value.origin;
   if(origin?.kind==='accepted_generation'){
