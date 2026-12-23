@@ -33,6 +33,17 @@ const SHA=/^[a-f0-9]{64}$/;
 const fieldNames=['mileageKm','bodyType','transmission','drive','powerHp'];
 const fieldStatuses=['exact','missing','ambiguous','conflict'];
 const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...names].sort());
+const exactOrMissing=(fact,value)=>fact?.status==='missing'
+ ?fact.value===null&&fact.witness===null
+ :fact?.status==='exact'&&fact.value===value&&object(fact.witness);
+function checkedAppliedDecision(decision,code){
+ need(object(decision)&&['filled','already_equal'].includes(decision.outcome)
+  &&['fullChanged','projectionChanged','indexChanged'].every(key=>typeof decision[key]==='boolean')
+  &&(decision.outcome==='filled'
+   ?decision.fullChanged||decision.projectionChanged||decision.indexChanged
+   :!decision.fullChanged&&!decision.projectionChanged&&!decision.indexChanged),code);
+ return decision.outcome;
+}
 const safe=error=>/^(?:georgia_|parser_|readonly_invocation_)[a-z0-9_:-]{1,150}$/.test(error?.message??'')?error.message:'georgia_field_native_failed';
 const model=parserMarketStateModel('georgia');
 const freeze=value=>{if(object(value)||Array.isArray(value)){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;};
@@ -49,14 +60,14 @@ export function checkedGeorgiaFieldRequiredDrive(evidence){
  const matches=records.filter(row=>row?.record?.sourceId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceId
   &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_DRIVE.offerId);
  need(matches.length===1,'required_drive_census');const row=matches[0],fact=row.record.fields?.drive,detail=row.detailDrive,decision=row.decisions?.drive;
- need(fact?.status==='missing'&&fact.value===null&&fact.witness===null
+ need(exactOrMissing(fact,GEORGIA_FIELD_REQUIRED_DRIVE.value)
   &&detail?.version===1&&detail.kind==='georgia-autopapa-saved-drive-v1'
   &&detail.offerId===GEORGIA_FIELD_REQUIRED_DRIVE.offerId&&detail.sourceOfferId===GEORGIA_FIELD_REQUIRED_DRIVE.sourceOfferId
   &&detail.value===GEORGIA_FIELD_REQUIRED_DRIVE.value&&detail.source==='autopapa_detail_spec_v1'
   &&/^[a-f0-9]{64}$/.test(detail.journalLineSha256??'')&&/^[a-f0-9]{64}$/.test(detail.body?.sha256??'')
-  &&natural(detail.body?.bytes)&&detail.body.bytes>0&&decision?.outcome==='filled'
-  &&decision.fullChanged===true&&decision.projectionChanged===true,'required_drive_evidence');
- return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome:decision.outcome,
+  &&natural(detail.body?.bytes)&&detail.body.bytes>0,'required_drive_evidence');
+ const outcome=checkedAppliedDecision(decision,'required_drive_evidence');
+ return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome,
   savedBodySha256:detail.body.sha256,journalLineSha256:detail.journalLineSha256});
 }
 export function checkedGeorgiaFieldRequiredMazda(evidence){
@@ -65,17 +76,17 @@ export function checkedGeorgiaFieldRequiredMazda(evidence){
   &&row.record.sourceOfferId===GEORGIA_FIELD_REQUIRED_MAZDA.sourceOfferId&&row.record.id===GEORGIA_FIELD_REQUIRED_MAZDA.offerId);
  need(matches.length===1,'required_mazda_census');const row=matches[0],drive=row.detailDrive,power=row.detailPowerHp;
  const driveFact=row.record.fields?.drive,powerFact=row.record.fields?.powerHp,driveDecision=row.decisions?.drive,powerDecision=row.decisions?.powerHp;
- need(['missing','exact'].includes(driveFact?.status)&&(driveFact.status==='missing'?driveFact.value===null:driveFact.value===GEORGIA_FIELD_REQUIRED_MAZDA.drive)
-  &&['missing','exact'].includes(powerFact?.status)&&(powerFact.status==='missing'?powerFact.value===null:powerFact.value===GEORGIA_FIELD_REQUIRED_MAZDA.powerHp)
+ need(exactOrMissing(driveFact,GEORGIA_FIELD_REQUIRED_MAZDA.drive)
+  &&exactOrMissing(powerFact,GEORGIA_FIELD_REQUIRED_MAZDA.powerHp)
   &&drive?.kind==='georgia-autopapa-saved-drive-v1'&&drive.value===GEORGIA_FIELD_REQUIRED_MAZDA.drive
   &&power?.kind==='georgia-autopapa-saved-power-hp-v1'&&power.value===GEORGIA_FIELD_REQUIRED_MAZDA.powerHp
   &&drive.source==='autopapa_detail_spec_v1'&&power.source==='autopapa_detail_spec_v1'
-  &&[drive,power].every(value=>SHA.test(value.journalLineSha256??'')&&SHA.test(value.body?.sha256??'')&&natural(value.body?.bytes)&&value.body.bytes>0)
-  &&driveDecision?.outcome==='filled'&&powerDecision?.outcome==='filled'
-  &&driveDecision.fullChanged===true&&driveDecision.projectionChanged===true
-  &&powerDecision.fullChanged===true&&powerDecision.projectionChanged===true,'required_mazda_evidence');
+  &&[drive,power].every(value=>SHA.test(value.journalLineSha256??'')&&SHA.test(value.body?.sha256??'')&&natural(value.body?.bytes)&&value.body.bytes>0),
+ 'required_mazda_evidence');
+ const driveOutcome=checkedAppliedDecision(driveDecision,'required_mazda_evidence'),
+  powerOutcome=checkedAppliedDecision(powerDecision,'required_mazda_evidence');
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,drive:drive.value,powerHp:power.value,
-  driveOutcome:driveDecision.outcome,powerOutcome:powerDecision.outcome,savedBodySha256:power.body.sha256,
+  driveOutcome,powerOutcome,savedBodySha256:power.body.sha256,
   journalLineSha256:power.journalLineSha256});
 }
 
@@ -236,7 +247,8 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
     &&fieldStatuses.reduce((sum,status)=>sum+counts[status],0)===completion.rows
     &&object(savedCounts)&&fieldStatuses.every(status=>savedCounts[status]===counts[status]),'replay_field_counts');
   }
-  const requiredDrive=checkedGeorgiaFieldRequiredDrive(generation.fieldEvidence);
+  const requiredDrive=checkedGeorgiaFieldRequiredDrive(generation.fieldEvidence),
+   requiredMazda=checkedGeorgiaFieldRequiredMazda(generation.fieldEvidence);
   need(manifest.generationId==='gen_georgia_'+owner.runId+'_'+owner.attempt&&manifest.rows===GEORGIA_FIELD_ROWS&&manifest.sourceRows===GEORGIA_FIELD_SOURCE_ROWS
    &&manifest.sourceObservedAt===parent.sourceObservedAt&&manifest.pricingAsOf===parent.pricingAsOf
    &&manifest.pricingRuntimeSha===parent.runtimeSha&&same(manifest.source,source)
@@ -259,7 +271,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    receiptSha256:saved.receiptSha256,owner};model.validateReference(reference);
   Object.assign(report,{passed:true,completed:true,status:'prepared',phase:'complete',reference,
    sourceRows:manifest.sourceRows,rows:manifest.rows,sourceObservedAt:manifest.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,
-   fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),requiredDrive,
+   fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),requiredDrive,requiredMazda,
    privateFiles:saved.receipt.files.length,
    privateParts:saved.receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
    privateRawBytes:saved.receipt.totalBytes,privateStoredBytes:saved.receipt.storedBytes});

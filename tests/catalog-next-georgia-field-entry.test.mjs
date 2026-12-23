@@ -114,7 +114,7 @@ async function fixture(t,{extra=false,operation=GEORGIA_FIELD_OPERATION,changePl
         fieldEvidence:{source:{sourceDescriptorSha256:'d'.repeat(64),sourceCollectionSha256:source.sourceCollectionSha,
           providerCollectionSha256:provider.collectionSha256,sourceObservedAt:GEORGIA_FIELD_PARENT.sourceObservedAt},coverage:{eligibleRows:GEORGIA_FIELD_SOURCE_ROWS,verifiedRows:GEORGIA_FIELD_SOURCE_ROWS,changedRows:GEORGIA_FIELD_SOURCE_ROWS,unchangedRows:0,
           fields:Object.fromEntries(Object.entries(coverageFields).map(([field,counts])=>[field,{...counts,filled:GEORGIA_FIELD_SOURCE_ROWS,already_equal:0,
-            retained_existing_conflict:0,retained_index_conflict:0,retained_preview_conflict:0}]))},records:[requiredDriveRecord()]}};
+            retained_existing_conflict:0,retained_index_conflict:0,retained_preview_conflict:0}]))},records:[requiredDriveRecord(),requiredMazdaRecord()]}};
       return lastGeneration;},
     resultProof:value=>{assert.equal(value,lastGeneration);return {version:1,kind:'georgia-field-generation-proof-v1',generationId:value.manifest.generationId,
       directory:path.dirname(value.manifestPath),manifestSha256:value.manifestSha256,fieldEvidenceSha256:'e'.repeat(64),
@@ -133,6 +133,7 @@ test('the exact approved parent is compared structurally after the real canonica
   assert.equal(report.passed,true,JSON.stringify({error:report.errorCode,phase:report.phase,calls:args.calls}));
   assert.equal(report.completed,true);assert.equal(report.status,'prepared');
   assert.deepEqual(report.requiredDrive,checkedGeorgiaFieldRequiredDrive({records:[requiredDriveRecord()]}));
+  assert.deepEqual(report.requiredMazda,checkedGeorgiaFieldRequiredMazda({records:[requiredMazdaRecord()]}));
   assert.equal(report.reference.generationId,'gen_georgia_77001_1');assert.equal(args.written.size,2);
   for(const key of ['sourceObservedAt','pricingAsOf','runtimeSha','sourceReceiptSha256','sourceRoot'])
     assert.equal(report.reference[key],GEORGIA_FIELD_PARENT[key],key);
@@ -142,31 +143,45 @@ test('the exact approved parent is compared structurally after the real canonica
   assert.deepEqual((await fs.readdir(args.environment.RUNNER_TEMP)).sort(),['event.json','repo']);
 });
 
-test('the retained 900410 page must prove exact AWD before the derivative can be prepared',()=>{
-  const valid=requiredDriveRecord();
+test('the retained 900410 page proves exact AWD whether it is newly filled or already identical',()=>{
+  const filled=requiredDriveRecord();
+  assert.equal(checkedGeorgiaFieldRequiredDrive({records:[filled]}).outcome,'filled');
+  const equal=structuredClone(filled);Object.assign(equal.decisions.drive,
+    {outcome:'already_equal',fullChanged:false,projectionChanged:false,indexChanged:false});
+  assert.equal(checkedGeorgiaFieldRequiredDrive({records:[equal]}).outcome,'already_equal');
+  const exact=structuredClone(equal);Object.assign(exact.record.fields.drive,{status:'exact',value:'awd',witness:{source:'saved_card'}});
+  assert.equal(checkedGeorgiaFieldRequiredDrive({records:[exact]}).outcome,'already_equal');
   for(const change of [
     value=>{value.record.fields.drive.status='ambiguous';},
     value=>{value.record.sourceOfferId='900411';},
     value=>{value.detailDrive.value='fwd';},
     value=>{value.detailDrive.body.sha256='invalid';},
     value=>{value.decisions.drive.outcome='already_equal';},
-    value=>{value.decisions.drive.projectionChanged=false;}
+    value=>{value.decisions.drive.fullChanged=false;value.decisions.drive.projectionChanged=false;value.decisions.drive.indexChanged=false;},
   ]){
-    const altered=structuredClone(valid);change(altered);
+    const altered=structuredClone(filled);change(altered);
     assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[altered]}),/georgia_field_native_required_drive/);
   }
   assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[]}),/georgia_field_native_required_drive/);
-  assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[valid,structuredClone(valid)]}),/georgia_field_native_required_drive/);
+  assert.throws(()=>checkedGeorgiaFieldRequiredDrive({records:[filled,structuredClone(filled)]}),/georgia_field_native_required_drive/);
 });
 
-test('the retained Mazda detail must prove the same exact AWD and 156 hp before it can be accepted',()=>{
-  const valid=requiredMazdaRecord();assert.deepEqual(checkedGeorgiaFieldRequiredMazda({records:[valid]}),{
+test('the retained Mazda detail proves exact AWD and 156 hp without requiring an unnecessary rewrite',()=>{
+  const filled=requiredMazdaRecord();assert.deepEqual(checkedGeorgiaFieldRequiredMazda({records:[filled]}),{
     sourceOfferId:'951653',offerId:GEORGIA_FIELD_REQUIRED_MAZDA.offerId,drive:'awd',powerHp:156,
     driveOutcome:'filled',powerOutcome:'filled',savedBodySha256:'3'.repeat(64),journalLineSha256:'4'.repeat(64)});
+  const equal=structuredClone(filled);
+  for(const decision of [equal.decisions.drive,equal.decisions.powerHp])Object.assign(decision,
+    {outcome:'already_equal',fullChanged:false,projectionChanged:false,indexChanged:false});
+  Object.assign(equal.record.fields.drive,{status:'exact',value:'awd',witness:{source:'saved_card'}});
+  Object.assign(equal.record.fields.powerHp,{status:'exact',value:156,witness:{source:'saved_card'}});
+  const checked=checkedGeorgiaFieldRequiredMazda({records:[equal]});
+  assert.equal(checked.driveOutcome,'already_equal');assert.equal(checked.powerOutcome,'already_equal');
   for(const change of [value=>{value.detailPowerHp.value=155;},value=>{value.detailDrive.value='fwd';},
     value=>{value.record.fields.powerHp.status='ambiguous';},value=>{value.decisions.powerHp.outcome='already_equal';},
+    value=>{value.decisions.powerHp.fullChanged=false;value.decisions.powerHp.projectionChanged=false;value.decisions.powerHp.indexChanged=false;},
     value=>{value.detailPowerHp.body.sha256='bad';}]){
-    const altered=structuredClone(valid);change(altered);
+    const altered=structuredClone(filled);change(altered);
     assert.throws(()=>checkedGeorgiaFieldRequiredMazda({records:[altered]}),/georgia_field_native_required_mazda/);
   }
 });
