@@ -14324,7 +14324,7 @@ class Host:
             need(catalog_brand_model_fixture_passed(image.get('catalogBrandModelFixtures'),image),'catalog_brand_model_image_binding')
         else:
             need('catalogBrandModelFixtures' not in image,'catalog_brand_model_image_scope')
-        if not market_names_identity(self.plan) and not encyclopedia_domain_identity(self.plan) and (japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or japan_combined_identity(self.plan) or japan_national_identity(self.plan) or japan_national_initial_identity(self.plan) or catalog_identity_identity(self.plan) or japan_drive_complete_identity(self.plan) or japan_drive_speed_identity(self.plan) or catalog_awd_identity(self.plan) or catalog_brand_model_identity(self.plan) or catalog_recovery_identity(self.plan)):
+        if not encyclopedia_domain_identity(self.plan) and (japan_drive_page_fill_europe_identity(self.plan) or europe_model_search_identity(self.plan) or europe_model_search_speed_identity(self.plan) or japan_combined_identity(self.plan) or japan_national_identity(self.plan) or japan_national_initial_identity(self.plan) or catalog_identity_identity(self.plan) or japan_drive_complete_identity(self.plan) or japan_drive_speed_identity(self.plan) or catalog_awd_identity(self.plan) or catalog_brand_model_identity(self.plan) or catalog_recovery_identity(self.plan)):
             need(japan_drive_page_fill_europe_fixture_passed(image.get('japanDrivePageFillEuropeFixtures'),image),'japan_page_fill_europe_image_binding')
         else:
             need('japanDrivePageFillEuropeFixtures' not in image,'japan_page_fill_europe_image_scope')

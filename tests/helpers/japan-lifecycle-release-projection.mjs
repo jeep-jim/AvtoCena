@@ -152,6 +152,7 @@ function projectEncyclopediaWorkflow(value){
   let source=String(value);
   if(source.includes('market-names-release.json')){
     for(const [delta,count] of [
+    ["\"$PAGINATION_SHA\" == 'b493a575093ab7ade1dafb6022cecd8853879e02' || ", 1],
     [
         "      - .github/market-runs/market-names-release.json\n",
         1

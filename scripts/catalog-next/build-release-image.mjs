@@ -410,7 +410,7 @@ export async function buildChinaReleaseImage({runtimeRoot, plan, pricingPlan, ru
     ? await readSelectionCitySharingFixtures({runtimeRoot, plan}) : null;
   const koreaLocalFixtures = isKoreaLocalProfile(plan) ? await readKoreaLocalFixtures({runtimeRoot,plan}) : null;
   const uaeLocalFixtures = isUaeLocalProfile(plan) ? await readUaeLocalFixtures({runtimeRoot,plan}) : null;
-  const encyclopediaDomain = [ENCYCLOPEDIA_DOMAIN_CODE_SCOPE,MARKET_NAMES_SCOPE].includes(plan.codeScope);
+  const encyclopediaDomain = plan.codeScope===ENCYCLOPEDIA_DOMAIN_CODE_SCOPE;
   const europeLocalFixtures = isEuropeLocalProfile(plan) ? await readEuropeLocalFixtures({runtimeRoot,plan}) : null;
   const catalogBrandModelFixtures = isCatalogBrandModelProfile(plan) ? await readCatalogBrandModelFixtures({runtimeRoot,plan}) : null;
   const japanDrivePageFillEuropeFixtures = (!encyclopediaDomain&&(isCatalogBrandModelProfile(plan)||isJapanDrivePageFillEuropeProfile(plan)||isEuropeModelSearchProfile(plan)||isCatalogRecoveryProfile(plan)||isEuropeModelSearchSpeedProfile(plan))) ? await readJapanDrivePageFillEuropeFixtures({runtimeRoot,plan}) : null;
