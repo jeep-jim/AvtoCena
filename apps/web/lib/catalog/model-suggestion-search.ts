@@ -1,6 +1,7 @@
+import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
-export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
+export type ModelSearchData = {version:1;allowSingleLetter?:boolean;models:[string,string,string[],number][];brands:[string,string[]][]};
 export type ModelSuggestion = {id?:string;make:string;model:string;aliases:string[];related?:boolean};
 const letters:Record<string,string>={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya'};
 export function suggestionKey(value:string){return value.normalize('NFKC').toLowerCase().replace(/х(?=[\s-]*\d)/g,'x').replace(/(^|[^\p{L}\p{N}])([a-zа-яё]{1,3})[\s-]+(?=\d)/gu,'$1$2').replace(/[а-яё]/g,c=>letters[c]).replace(/y/g,'i').replace(/c(?=[aourl])/g,'k').replace(/([lrs])\1+/g,'$1').replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
@@ -55,16 +56,22 @@ function* compileSearch(data:ModelSearchData){
   // A complete leading make is optional; the selected make always wins.
   for(const [alias,brand] of brandEntries)if(raw.startsWith(alias+' ')){if(!brands.size)brands.add(brand);q=raw.slice(alias.length+1);break;}
   if(brandAliases.has(raw)&&!brands.size){brands.add(brandAliases.get(raw)!);q='';}
-  if(q.length<2&&q&&!brands.size)return [];
+  if(q.length<2&&q&&!brands.size&&!data.allowSingleLetter)return [];
   const tokens=q.split(' ').filter(Boolean),significant=tokens.filter(t=>t.length>=4);
-  const results:{row:typeof rows[number];score:number;related:boolean}[]=[];
+  let results:{row:typeof rows[number];score:number;related:boolean}[]=[];
   const typoQuery=tokens.length===1&&/^[a-z]{4,}$/.test(q);
   const fragmentCandidates=typoQuery?[...new Set(Array.from({length:q.length-1},(_,i)=>fragmentRows.get(q.slice(i,i+2))||[]).flat())]:fragmentRows.get(tokens[0]?.slice(0,2))||[];
   const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   for(const index of candidates){const row=rows[index];
    if(brands.size&&!brands.has(row.brand))continue;
+   const family=seriesMatcher(row.make,raw===q?query:q);
+   if(family){
+    if(family(row.model))results.push({row,score:1000,related:false});
+    continue;
+   }
    let score=q?0:100,related=false;
    for(const name of row.names){
+    if(shortCodeMatch(name,q)===false)continue;
     let rank=0;
     if(name===q||(q&&name.replace(/\s/g,'')===q.replace(/\s/g,'')))rank=1000;
     else if(q&&name.startsWith(q))rank=900;
@@ -77,6 +84,17 @@ function* compileSearch(data:ModelSearchData){
     if(rank>score){score=rank;related=rank===300||rank===200;}
    }
    if(score)results.push({row,score:score+(row.canonical?20:0),related});
+  }
+  // Keep incremental input (e.g. 32 → 320) useful until a real code
+  // matches. Then use the same numeric boundaries as the inventory filter.
+  if(make&&/\d/.test(q)&&results.some(({row})=>row.names.includes(q)||row.names.includes(raw))){
+   const target=results.some(({row})=>row.names.includes(raw))?raw:q;
+   const parts=target.split(' ');
+   const bounded=results.filter(({row})=>seriesMatcher(row.make,query)?.(row.model)||row.names.some(name=>
+    name.replace(/\s/g,'')===target.replace(/\s/g,'')||
+    parts.every(token=>name.split(' ').some(word=>word.startsWith(token)&&
+      (!/\d/.test(token)||/^[a-z]*$/.test(word.slice(token.length)))))));
+   if(bounded.length)results=bounded;
   }
   results.sort((a,b)=>b.score-a.score||a.row.model.length-b.row.model.length||a.row.model.localeCompare(b.row.model,'ru'));
   return results.slice(0,Math.max(1,limit)).map(({row,related})=>({make:row.make,model:row.model,aliases:row.aliases,...(related?{related:true}:{})}));
@@ -105,7 +123,9 @@ export function mergeModelSuggestions(inventory:ModelSuggestion[], directory:Mod
   merged.set(key,{...row,aliases:[...new Set([...(previous?.aliases||[]),...row.aliases])]});
  }
  const q=suggestionKey(query);
- const rank=(row:ModelSuggestion)=>[row.model,...row.aliases].some(name=>suggestionKey(name)===q)?0:row.related?2:1;
+ const literal=query.trim().toLowerCase();
+ const rank=(row:ModelSuggestion)=>row.model===query.trim()?-3:row.model.toLowerCase()===literal?-2:suggestionKey(row.model)===q?-1:
+  row.aliases.some(name=>suggestionKey(name)===q)?0:row.related?2:1;
  return [...merged.values()].sort((a,b)=>rank(a)-rank(b)||a.model.length-b.model.length||a.model.localeCompare(b.model,'ru'));
 }
 
@@ -147,4 +167,16 @@ export function typedModelMake(selection:string,items:ModelSuggestion[]):string{
   for(const match of matches)makes.add(canonicalCatalogBrand(match.make));
  }
  return makes.size===1?[...makes][0]:'';
+}
+
+// A market list is already authoritative. Never collapse P7+ into P7 or
+// substitute a directory heading for an actual version offered by this market.
+export function marketModelChoices(rows:ModelSuggestion[],query:string){
+ const literal=query.trim();
+ const lower=literal.toLowerCase(),key=suggestionKey(literal);
+ const rank=(row:ModelSuggestion)=>row.model===literal?0:row.model.toLowerCase()===lower?1:
+   row.aliases.includes(lower)?2:suggestionKey(row.model)===key?3:
+   row.aliases.some(alias=>suggestionKey(alias)===key)?4:row.related?6:5;
+ const ranked=rows.map(row=>({row,order:rank(row)}));
+ return ranked.sort((a,b)=>a.order-b.order).map(item=>item.row);
 }
