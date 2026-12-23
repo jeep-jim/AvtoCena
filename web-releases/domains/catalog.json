@@ -1,0 +1,14 @@
+{
+  "domain": "catalog",
+  "base": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
+  "revision": "b62ed5edfab9a0101764a44cbe807731c470e4c2",
+  "files": [
+    "apps/web/lib/catalog/model-discovery-query.ts",
+    "apps/web/lib/catalog/model-discovery-series.ts",
+    "apps/web/lib/catalog/model-suggestion-search.ts",
+    "tests/market-model-discovery.test.ts",
+    "tests/mercedes-g-discovery.test.ts",
+    "tests/model-discovery-query.test.ts",
+    "tests/model-suggestion-search.test.ts"
+  ]
+}
