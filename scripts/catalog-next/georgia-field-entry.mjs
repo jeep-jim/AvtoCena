@@ -1,3 +1,4 @@
+import {conflictFields,conflictPolicy} from './georgia-conflict-price.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -36,7 +37,11 @@ const keys=(value,names)=>object(value)&&same(Object.keys(value).sort(),[...name
 const exactOrMissing=(fact,value)=>fact?.status==='missing'
  ?fact.value===null&&fact.witness===null
  :fact?.status==='exact'&&fact.value===value&&object(fact.witness);
-function checkedAppliedDecision(decision,code){
+function checkedAppliedDecision(decision,code,row,evidence){
+ if(evidence.policy===conflictPolicy&&Array.isArray(row.conflictParameters)&&row.conflictParameters.length===2
+   &&['retained_preview_conflict','retained_existing_conflict','retained_index_conflict','source_conflict'].includes(decision?.outcome))
+  return 'seller_only';
+
  need(object(decision)&&['filled','already_equal'].includes(decision.outcome)
   &&['fullChanged','projectionChanged','indexChanged'].every(key=>typeof decision[key]==='boolean')
   &&(decision.outcome==='filled'
@@ -67,7 +72,7 @@ export function checkedGeorgiaFieldRequiredDrive(evidence){
  need(detail.value===GEORGIA_FIELD_REQUIRED_DRIVE.value&&detail.source==='autopapa_detail_spec_v1','required_drive_detail_value');
  need(/^[a-f0-9]{64}$/.test(detail.journalLineSha256??'')&&/^[a-f0-9]{64}$/.test(detail.body?.sha256??'')
   &&natural(detail.body?.bytes)&&detail.body.bytes>0,'required_drive_detail_body');
- const outcome=checkedAppliedDecision(decision,'required_drive_decision');
+ const outcome=checkedAppliedDecision(decision,'required_drive_decision',row,evidence);
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,value:detail.value,outcome,
   savedBodySha256:detail.body.sha256,journalLineSha256:detail.journalLineSha256});
 }
@@ -91,8 +96,8 @@ export function checkedGeorgiaFieldRequiredMazda(evidence){
  const h=classify(powerFact,power,powerDecision,'georgia-autopapa-saved-power-hp-v1',GEORGIA_FIELD_REQUIRED_MAZDA.powerHp);
  const code='required_mazda_drive_'+d.label+'_hp_'+h.label;
  need(d.valid&&h.valid,code);
- const driveOutcome=checkedAppliedDecision(driveDecision,code),
-  powerOutcome=checkedAppliedDecision(powerDecision,code);
+ const driveOutcome=checkedAppliedDecision(driveDecision,code,row,evidence),
+  powerOutcome=checkedAppliedDecision(powerDecision,code,row,evidence);
  return freeze({sourceOfferId:row.record.sourceOfferId,offerId:row.record.id,drive:drive.value,powerHp:power.value,
   driveOutcome,powerOutcome,savedBodySha256:power.body.sha256,
   journalLineSha256:power.journalLineSha256});
@@ -227,7 +232,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
   report.phase='build_field_derivative';
   const generation=await build({parentDirectory:path.join(directory,'parent'),parentReceipt:restored.receipt,
    expectedParentReference:parent,generationId:'gen_georgia_'+owner.runId+'_'+owner.attempt,
-   outputDirectory:path.join(directory,'generation'),fieldRecords:fields.records,assertAuthority:guard,onProgress:progress});
+   outputDirectory:path.join(directory,'generation'),fieldRecords:fields.records,isolateConflicts:true,assertAuthority:guard,onProgress:progress});
   const proof=resultProof(generation),completion=fields.getCompletion(),manifest=generation.manifest,enrichment=manifest?.fieldEnrichment;
   need(proof?.version===1&&proof.kind==='georgia-field-generation-proof-v1'
    &&proof.generationId===generation.manifest.generationId&&proof.directory===path.join(directory,'generation')
@@ -262,9 +267,9 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    &&manifest.pricingRuntimeSha===parent.runtimeSha&&same(manifest.source,source)
    &&enrichment?.version===1&&enrichment.kind==='georgia-saved-field-derivative-v1'
    &&same(enrichment.parent,{generationId:parent.generationId,manifestSha256:parent.manifestSha256,receiptSha256:parent.receiptSha256})
-   &&enrichment.policy==='fill_missing_preserve_existing_v1'
+   &&[conflictPolicy,'fill_missing_preserve_existing_v1'].includes(enrichment.policy)
    &&['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved']
-     .every(key=>enrichment[key]===true)
+     .every(key=>enrichment[key]===!(enrichment.policy===conflictPolicy&&['monetaryFieldsPreserved','cityLedgersPreserved'].includes(key)))
    &&same(Object.keys(generation.files).sort(),[...GEORGIA_FIELD_ACCEPTED_PARENT_FILES,'FIELD_ENRICHMENT.json'].sort()),'derivative_result');
   await guard();report.phase='save_derivative';
   const saved=await save({market:'georgia',owner,storage:createPrivateParserGenerationStorage({market:'georgia',owner,storage}),
@@ -279,6 +284,7 @@ export async function runGeorgiaFieldPreparation({root=ROOT,environment=process.
    receiptSha256:saved.receiptSha256,owner};model.validateReference(reference);
   Object.assign(report,{passed:true,completed:true,status:'prepared',phase:'complete',reference,
    sourceRows:manifest.sourceRows,rows:manifest.rows,sourceObservedAt:manifest.sourceObservedAt,pricingAsOf:manifest.pricingAsOf,
+   manualReviewRows:enrichment.policy===conflictPolicy?generation.fieldEvidence.records.filter(row=>conflictFields(row.decisions).length).length:0,
    fieldEnrichment:enrichment,fieldCoverage:structuredClone(generation.fieldEvidence.coverage),requiredDrive,requiredMazda,
    privateFiles:saved.receipt.files.length,
    privateParts:saved.receipt.files.reduce((sum,file)=>sum+file.parts.length,0),
