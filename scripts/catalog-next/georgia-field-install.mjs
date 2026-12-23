@@ -1,3 +1,4 @@
+import * as acceptedGeorgiaHost from './catalog-budget-recovery-accepted-scope.mjs';
 import {conflictFields,conflictPolicy,isSellerOnly,verifyNoQuote} from './georgia-conflict-price.mjs';
 import {isGeorgiaGalleryProfile,GEORGIA_GALLERY_EXACT_SOURCE_PROOF,georgiaGalleryBindingReady} from './georgia-gallery-code-scope.mjs';
 import fs from 'node:fs/promises';
@@ -36,7 +37,8 @@ const reviewedServingRuntime=runtime=>georgiaFilterBindingReady()&&(runtime===GE
             &&runtime===GEORGIA_GALLERY_EXACT_SOURCE_PROOF.runtimeSha
           ||japanDriveBindingReady()&&JAPAN_DRIVE_EXACT_SOURCE_PROOF.retainedRuntime===GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha
             &&runtime===JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha)))
-  ||catalogRecoveryReleaseBindingReady()&&runtime===CATALOG_RECOVERY_RUNTIME;
+  ||catalogRecoveryReleaseBindingReady()&&runtime===CATALOG_RECOVERY_RUNTIME
+  ||runtime===acceptedGeorgiaHost.JAPAN_NATIONAL_RUNTIME&&acceptedGeorgiaHost.japanNationalReleaseBindingReady();
 const referenceFields=['generationId','manifestSha256','owner','pricingAsOf','receiptSha256','runtimeSha','sourceObservedAt','sourceReceiptSha256','sourceRoot'];
 const retainedFields=['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'];
 const FIELDS=['mileageKm','bodyType','transmission','drive','powerHp'],STATUSES=['exact','missing','ambiguous','conflict'];
