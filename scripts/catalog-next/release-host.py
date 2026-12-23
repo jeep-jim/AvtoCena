@@ -6709,9 +6709,10 @@ def checked_georgia_field_enrichment(manifest,target):
     value=manifest['fieldEnrichment'];parent=value.get('parent');files=manifest.get('files');source=manifest.get('source')
     need(set(value) == fields and type(value.get('version')) is int and value['version'] == 1
          and value.get('kind') == 'georgia-saved-field-derivative-v1'
-         and value.get('policy') == 'fill_missing_preserve_existing_v1'
-         and all(value.get(key) is True for key in ('monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved',
-                                                   'galleriesPreserved','pricingInputsPreserved')),
+         and value.get('policy') in ('fill_missing_preserve_existing_v1','georgia_conflicts_seller_only_v2')
+         and all(value.get(key) is (value['policy']=='fill_missing_preserve_existing_v1')
+                 for key in ('monetaryFieldsPreserved','cityLedgersPreserved'))
+         and all(value.get(key) is True for key in ('sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved')),
          'georgia_field_manifest')
     need(isinstance(parent,dict) and set(parent) == {'generationId','manifestSha256','receiptSha256'}
          and generation(parent.get('generationId')) and parent['generationId'] != target['generationId']
