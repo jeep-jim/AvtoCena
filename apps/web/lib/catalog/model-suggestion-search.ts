@@ -1,3 +1,4 @@
+import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
 export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
@@ -57,14 +58,20 @@ function* compileSearch(data:ModelSearchData){
   if(brandAliases.has(raw)&&!brands.size){brands.add(brandAliases.get(raw)!);q='';}
   if(q.length<2&&q&&!brands.size)return [];
   const tokens=q.split(' ').filter(Boolean),significant=tokens.filter(t=>t.length>=4);
-  const results:{row:typeof rows[number];score:number;related:boolean}[]=[];
+  let results:{row:typeof rows[number];score:number;related:boolean}[]=[];
   const typoQuery=tokens.length===1&&/^[a-z]{4,}$/.test(q);
   const fragmentCandidates=typoQuery?[...new Set(Array.from({length:q.length-1},(_,i)=>fragmentRows.get(q.slice(i,i+2))||[]).flat())]:fragmentRows.get(tokens[0]?.slice(0,2))||[];
   const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   for(const index of candidates){const row=rows[index];
    if(brands.size&&!brands.has(row.brand))continue;
+   const family=seriesMatcher(row.make,raw===q?query:q);
+   if(family){
+    if(family(row.model))results.push({row,score:1000,related:false});
+    continue;
+   }
    let score=q?0:100,related=false;
    for(const name of row.names){
+    if(shortCodeMatch(name,q)===false)continue;
     let rank=0;
     if(name===q||(q&&name.replace(/\s/g,'')===q.replace(/\s/g,'')))rank=1000;
     else if(q&&name.startsWith(q))rank=900;
@@ -77,6 +84,17 @@ function* compileSearch(data:ModelSearchData){
     if(rank>score){score=rank;related=rank===300||rank===200;}
    }
    if(score)results.push({row,score:score+(row.canonical?20:0),related});
+  }
+  // Keep incremental input (e.g. 32 → 320) useful until a real code
+  // matches. Then use the same numeric boundaries as the inventory filter.
+  if(make&&/\d/.test(q)&&results.some(({row})=>row.names.includes(q)||row.names.includes(raw))){
+   const target=results.some(({row})=>row.names.includes(raw))?raw:q;
+   const parts=target.split(' ');
+   const bounded=results.filter(({row})=>seriesMatcher(row.make,query)?.(row.model)||row.names.some(name=>
+    name.replace(/\s/g,'')===target.replace(/\s/g,'')||
+    parts.every(token=>name.split(' ').some(word=>word.startsWith(token)&&
+      (!/\d/.test(token)||/^[a-z]*$/.test(word.slice(token.length)))))));
+   if(bounded.length)results=bounded;
   }
   results.sort((a,b)=>b.score-a.score||a.row.model.length-b.row.model.length||a.row.model.localeCompare(b.row.model,'ru'));
   return results.slice(0,Math.max(1,limit)).map(({row,related})=>({make:row.make,model:row.model,aliases:row.aliases,...(related?{related:true}:{})}));
@@ -105,7 +123,9 @@ export function mergeModelSuggestions(inventory:ModelSuggestion[], directory:Mod
   merged.set(key,{...row,aliases:[...new Set([...(previous?.aliases||[]),...row.aliases])]});
  }
  const q=suggestionKey(query);
- const rank=(row:ModelSuggestion)=>[row.model,...row.aliases].some(name=>suggestionKey(name)===q)?0:row.related?2:1;
+ const literal=query.trim().toLowerCase();
+ const rank=(row:ModelSuggestion)=>row.model===query.trim()?-3:row.model.toLowerCase()===literal?-2:suggestionKey(row.model)===q?-1:
+  row.aliases.some(name=>suggestionKey(name)===q)?0:row.related?2:1;
  return [...merged.values()].sort((a,b)=>rank(a)-rank(b)||a.model.length-b.model.length||a.model.localeCompare(b.model,'ru'));
 }
 

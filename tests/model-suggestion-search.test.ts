@@ -122,3 +122,14 @@ test('catalog short codes and word prefixes resolve only a unique real model',as
  assert.equal(typedModelSelection('X3',[{model:'Vision X30'},{model:'GX3 Pro'}],true,true),'X3','no substring or neighboring number substitution');
  assert.equal(typedModelSelection('Corolla Z',[{model:'Corolla Cross'}],true,true),'Corolla Z','no fuzzy substitution');
 });
+
+test('selected brand keeps real numeric codes separate and prioritizes literal stock names',()=>{
+ const models:ModelSearchData['models']=[['Audi','Q5',[],1],['Audi','SQ5',[],1],['Audi','Q50',[],1],
+  ['BMW','3 Series',[],1],['BMW','330i',[],1],['BMW','320',[],1]];
+ const find=createModelSuggestionSearch({version:1,brands:[],models});
+ assert.deepEqual(find('Q5','Audi').map(x=>x.model),['Q5']);
+ assert.equal(find('3 Series','BMW').length,3);
+ assert.equal(find('32','BMW')[0].model,'320');
+ assert.equal(mergeModelSuggestions([{make:'DS',model:'DS 7 Crossback',aliases:[]}],
+  [{make:'DS',model:'DS 7',aliases:['DS 7 Crossback']}],'DS 7 Crossback')[0].model,'DS 7 Crossback');
+});
