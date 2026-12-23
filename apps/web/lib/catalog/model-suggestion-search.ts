@@ -1,3 +1,4 @@
+import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
 export type ModelSearchData = {version:1;models:[string,string,string[],number][];brands:[string,string[]][]};
@@ -63,8 +64,14 @@ function* compileSearch(data:ModelSearchData){
   const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   for(const index of candidates){const row=rows[index];
    if(brands.size&&!brands.has(row.brand))continue;
+   const family=seriesMatcher(row.make,raw===q?query:q);
+   if(family){
+    if(family(row.model))results.push({row,score:1000,related:false});
+    continue;
+   }
    let score=q?0:100,related=false;
    for(const name of row.names){
+    if(shortCodeMatch(name,q)===false)continue;
     let rank=0;
     if(name===q||(q&&name.replace(/\s/g,'')===q.replace(/\s/g,'')))rank=1000;
     else if(q&&name.startsWith(q))rank=900;

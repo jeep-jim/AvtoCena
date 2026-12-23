@@ -1,4 +1,5 @@
-import {isMercedesGFamily,isMercedesGBadge,mercedesGFamilyMember} from './mercedes-g-discovery';
+import {isMercedesGFamily,isMercedesGBadge} from './mercedes-g-discovery';
+import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {matchesCatalogModel} from './model-filter';
 import {suggestionKey} from './model-suggestion-search';
 
@@ -18,10 +19,13 @@ export function matchesCatalogDiscoveryModel(value:unknown,query:unknown,make?:u
   const name=suggestionKey(clean(value)),words=name.split(' ');
   if(!name)return false;
   return selections(query).some(selection=>{
-    if(mercedesGFamilyMember(clean(make),clean(value),selection))return true;
+    const family=seriesMatcher(clean(make),selection);
+    if(family)return family(clean(value));
     if(matchesCatalogModel(value,selection,make))return true;
     const requested=suggestionKey(selection);
     if(!requested)return false;
+    const short=shortCodeMatch(name,requested);
+    if(short!==undefined)return short;
     if(name.replace(/\s/g,'')===requested.replace(/\s/g,''))return true;
     if(!/\d/.test(requested)&&name.includes(requested))return true;
     return requested.split(' ').every(token=>words.some(word=>word.startsWith(token)
@@ -43,13 +47,18 @@ export function matchesCatalogDiscoveryFamily(value:unknown,family:unknown,make?
  */
 export function catalogDiscoveryCandidates(models:readonly DiscoveryDirectoryModel[],query:unknown,makes:readonly string[]=[]):DiscoveryModelPair[] {
   const requestedMakes=new Set(makes.map(makeKey)),result=new Map<string,DiscoveryModelPair>();
+  const parts=selections(query);
   for(const row of models){
     if(requestedMakes.size&&![row.make,...(row.makeAliases||[])].some(make=>requestedMakes.has(makeKey(make))))continue;
     const names=[row.model,...(row.aliases||[])];
+    // Match class queries directly against inventory, never through sibling aliases.
+    const terms=parts.filter(value=>!seriesMatcher(row.make,value)
+      && !(/\d/.test(value)&&!matchesCatalogDiscoveryModel(row.model,value,row.make)
+        && /^[a-z]{1,3}[ -]*\d{2,3}(?:[a-z]+)?(?:\s|$)/i.test(value)&&/class|klasse/i.test(row.model)));
     // A shared directory entry is a family, not an equivalence between badges.
     // Exclude only the badge terms for this entry, preserving other selections.
     const term=isMercedesGFamily(row.make,row.model)
-      ?selections(query).filter(value=>!isMercedesGBadge(value)).join('|'):query;
+      ?terms.filter(value=>!isMercedesGBadge(value)).join('|'):terms.join('|');
     if(!term||!names.some(name=>matchesCatalogDiscoveryModel(name,term,row.make)))continue;
     for(const model of names)result.set(JSON.stringify([lower(row.make),model]),{make:row.make,model});
   }
@@ -60,12 +69,29 @@ export function catalogDiscoveryCandidates(models:readonly DiscoveryDirectoryMod
  * to their unchanged stored SQL terms. No feed/storage/price reader is called.
  */
 export function matchingCatalogModelPairs<T extends DiscoveryModelPair>(pairs:readonly T[],models:readonly DiscoveryDirectoryModel[],query:unknown,makes:readonly string[]=[]):T[] {
-  const requestedMakes=new Set(makes.map(lower)),candidatesByMake=new Map<string,string[]>();
-  for(const row of catalogDiscoveryCandidates(models,query,makes)){
-    const key=lower(row.make),names=candidatesByMake.get(key)||[];
-    names.push(row.model);candidatesByMake.set(key,names);
+  const requestedMakes=new Set(makes.map(lower));
+  const scoped=pairs.filter(pair=>!requestedMakes.size||requestedMakes.has(lower(pair.make)));
+  const found=new Set<T>();
+  // A directory groups trims and translations together. Only fall back to it
+  // where a make has no direct hit for this term. Never expand a direct badge
+  // into every sibling listed under its parent. Preserve order and multi-select.
+  for(const term of selections(query)){
+    const directMakes=new Set<string>();
+    for(const pair of scoped){
+      if(!matchesCatalogDiscoveryModel(pair.model,term,pair.make))continue;
+      found.add(pair);
+      directMakes.add(lower(pair.make));
+    }
+    const missing=[...new Set(scoped.map(pair=>lower(pair.make)).filter(make=>!directMakes.has(make)))];
+    if(!missing.length)continue;
+    const candidatesByMake=new Map<string,string[]>();
+    for(const row of catalogDiscoveryCandidates(models,term,missing)){
+      const key=lower(row.make),names=candidatesByMake.get(key)||[];
+      names.push(row.model);candidatesByMake.set(key,names);
+    }
+    for(const pair of scoped){
+      if((candidatesByMake.get(lower(pair.make))||[]).some(model=>matchesCatalogDiscoveryFamily(pair.model,model,pair.make)))found.add(pair);
+    }
   }
-  return pairs.filter(pair=>(!requestedMakes.size||requestedMakes.has(lower(pair.make)))
-    &&(matchesCatalogDiscoveryModel(pair.model,query,pair.make)
-      ||(candidatesByMake.get(lower(pair.make))||[]).some(model=>matchesCatalogDiscoveryFamily(pair.model,model,pair.make))));
+  return scoped.filter(pair=>found.has(pair));
 }

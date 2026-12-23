@@ -46,13 +46,17 @@ for(const [market,spec] of Object.entries(specs))test(market+': d507 receipts an
   assert.equal(sha(JSON.stringify(fresh.receipt)),expected.receiptSha256);
   const rowInputs=frozen.rowInputs.map((row:any)=>({...row,market:market==='green'?'japan':market}));
   assert.deepEqual(rowInputs.map((row:any)=>spec.keys(row)),expected.rowKeys);
-  const semantics=spec.open(expected.receipt,expected.receiptSha256);
+  spec.open(expected.receipt,expected.receiptSha256);
   assert.throws(()=>spec.open({...expected.receipt,pricingAsOf:'2026-12-10T00:00:00Z'},expected.receiptSha256));
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'model-discovery-'+market+'-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
   const binding:any={version:1,market,minimumYear:2015,generationId:'gen_'+market+'_314159_1',sourceRunId:'314159',sourceAttempt:'1',sourceCursor:0,
     pricingRuntimeSha:frozen.native,sourceObservedAt:'2026-12-09T06:38:31.106Z',pricingAsOf:frozen.args.pricingAsOf,filterSemanticsSha256:expected.receiptSha256};
   for(const field of ['sourceSha256','sourceReceiptSha256','sourceCollectionSha','contextReceiptSha256','pricingReceiptSha256','calculationVersion','encyclopediaSha256','editorialSha256','deliveryTariffSha256'])binding[field]=sha('synthetic-fixture:'+field);
-  const projections=frozen.args.modelPairs.map((pair:any,index:number)=>{
+  const badges=['C 300','C350e','CLA 250','G 500','AMG G63','GLC 300','GLE 350','G-Class 450','C-Class'];
+  const expanded=spec.create({...structuredClone(frozen.args),modelPairs:[...frozen.args.modelPairs,...badges.map(model=>({make:'Mercedes-Benz',model}))]});
+  const semantics=spec.open(expanded.receipt,expanded.receiptSha256);
+  binding.filterSemanticsSha256=expanded.receiptSha256;
+  const projections=[...frozen.args.modelPairs,...badges.map(model=>({make:'Mercedes-Benz',model}))].map((pair:any,index:number)=>{
     const sourceOfferId=String(index+1),sourceId=market==='georgia'?'autopapa_georgia_open':market==='green'?'akebono_green_japan_open':'fixture_'+market;
     return {...pair,id:market==='green'?'green-'+sourceOfferId:sha(sourceId+':'+sourceOfferId).slice(0,24),sourceId,sourceOfferId,
       market:market==='green'?'japan':market,year:2024,mileageKm:10000,engineCc:1500,powerHp:120,fuel:'petrol',bodyType:'suv',drive:'fwd',transmission:'automatic',
@@ -64,7 +68,10 @@ for(const [market,spec] of Object.entries(specs))test(market+': d507 receipts an
   const before=sha(await fs.readFile(filename)),reader=await spec.reader({filename,manifest});t.after(()=>reader.close());
   assert.equal(reader.facets().models.length,projections.length);
   const expectedNames=(positions:number[])=>positions.map(index=>projections[index].make+':'+projections[index].model).sort();
+  const offset=frozen.args.modelPairs.length;
   const cases=[
+    ...['C','С-класс','C Class'].map(model=>({model,make:'Mercedes-Benz',positions:[offset,offset+1,offset+8]})),
+    ...['G','Г','G Klasse'].map(model=>({model,make:'Mercedes-Benz',positions:[offset+3,offset+4,offset+7]})),
     {model:'ярис',positions:[0,1,2,3]}, {model:'Yaris',positions:[0,1,2,3]},
     {model:'ЯРИС КРОСС',positions:[1]}, {model:'Yaris Cross',positions:[1]},
     {model:'кросс',positions:[1,4,5,6,7,8,9]}, {model:'Cross',positions:[1,4,5,6,7,8,9]},
