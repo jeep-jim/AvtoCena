@@ -1,6 +1,8 @@
 "use client";
 import {MarketResultCount} from '../catalog/MarketResultCount';
 import { useHomeCatalogCount } from "./useHomeCatalogCount";
+import {JapanTradesRail} from "../catalog/JapanTradesRail";
+import type {PublicVehicleOffer} from "@/lib/catalog/types";
 import { GreenCornerRail } from "@/components/catalog/GreenCornerRail";
 import {HomeJapanFilteredRail} from './HomeJapanFilteredRail';
 
@@ -34,6 +36,7 @@ type Props = {
   specialRailSlot?:ReactNode;
   specialRail?: {heading:string;items:SpecialRailItem[]};
   japanAuctions?: ReactNode;
+  initialTrades?: {items:PublicVehicleOffer[];total:number};
   initialGreen?: {items:any[];total:number};
   initialCity?: string;
   initialOffers?: any[];
@@ -229,7 +232,7 @@ function CatalogLoadingSkeleton() {
   </div>;
 }
 
-export default function HomePageClient({ japanAuctions, dealerGallerySlot, specialRailSlot, dealerGallery = buyers, specialRail, initialGreen = {items:[],total:0}, initialCity = "", initialOffers = [], initialMarketCounts = {}, initialCount, initialCountIncomplete=false, initialMarketCountInfo={} }: Props) {
+export default function HomePageClient({ japanAuctions, dealerGallerySlot, specialRailSlot, dealerGallery = buyers, specialRail, initialTrades, initialGreen = {items:[],total:0}, initialCity = "", initialOffers = [], initialMarketCounts = {}, initialCount, initialCountIncomplete=false, initialMarketCountInfo={} }: Props) {
   const [marketCountInfo,setMarketCountInfo]=useState(initialMarketCountInfo);
 
   const router = useRouter();
@@ -324,7 +327,7 @@ export default function HomePageClient({ japanAuctions, dealerGallerySlot, speci
 
   const marketGroups = useMemo(() => marketIds.filter((id) => !catalogMarket || id === catalogMarket).map((id) => { const matches = availableItems.filter((item) => item.market === id && (!catalogMake || item.make === catalogMake)); return { id, total: matches.length, items: balancedMarketItems(matches, 10) }; }), [availableItems, catalogMarket, catalogMake]);
   const japanParams={...(city?{city}:{}),...(catalogMake?{make:catalogMake}:{}),...(electricOnly?{fuel:'electric'}:{})};
-  const japanSection=<div key="japan" className="space-y-8">{!catalogMake&&!electricOnly&&city===initialCity?japanAuctions:<HomeJapanFilteredRail params={japanParams}/>} {!catalogMake&&!electricOnly?<GreenCornerRail {...initialGreen}/>:null}</div>;
+  const japanSection=<div key="japan" className="space-y-8">{!catalogMake&&!electricOnly&&city===initialCity?japanAuctions:<HomeJapanFilteredRail params={japanParams}/>} {initialTrades&&!catalogMake&&!electricOnly&&city===initialCity?<JapanTradesRail {...initialTrades} params={japanParams}/>:null} {!catalogMake&&!electricOnly?<GreenCornerRail {...initialGreen}/>:null}</div>;
   const setElectric = (checked: boolean) => { setElectricOnly(checked); setFuelItems(null); setMake(""); setModel(""); setBody(""); setMarket(""); setCatalogMake(""); setCatalogMarket(""); };
   const submit = () => { const params = new URLSearchParams(); if (selectedBudget.min) params.set("budgetFrom", String(selectedBudget.min)); if (selectedBudget.max) params.set("budget", String(selectedBudget.max)); if (make) params.set("make", make); if (model) params.set("model", model); if (market) params.set("market", market); if (body && !model) params.set("bodyType", body); if (year === "older") params.set("yearTo", "2017"); else if (year) params.set("yearFrom", year); if (powerLimited) params.set("powerTo", "160"); if (electricOnly) params.set("fuel", "electric"); if (city) params.set("city", city); router.push(`/cars${params.toString() ? `?${params}` : ""}`); };
   const modelSearch = <VehicleModelSearch value={model} make={make} placeholder="Модель" onValueChange={setModel} onMakeChange={setMake} onSubmit={submit} />;

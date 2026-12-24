@@ -1,0 +1,69 @@
+import './helpers/server-only-hook.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {aleadoOffer,type AleadoLot} from '../apps/web/lib/catalog/aleado-lot';
+import {japanSectionLinks} from '../apps/web/lib/catalog/aleado-tabs';
+import {ajesResultFilter} from '../apps/web/lib/catalog/ajes-result-filter';
+const now='2026-12-24T04:00:00Z';
+const base={day:'2026-12-24',auctionId:'73',auction:'Example',lot:'3041',make:'Honda',
+ model:'CR-V',year:2016,chassisCode:'RE4',photoNumbers:[1,1,2],sheet:true};
+const sold:AleadoLot={...base,section:'sold',confirmedSold:true,endJpy:999000};
+const trades:AleadoLot={...base,section:'trades',startJpy:100000};
+for(const row of [sold,trades]){
+ test(row.section+' uses the same drive resolution and multi-chassis filter',()=>{
+   const offer=aleadoOffer(row,now);
+   assert.equal(offer.drive,'awd');
+   const f=ajesResultFilter({market:'japan',drive:'awd',chassis:'RE3|RE4'});
+   assert.equal(f.matches(offer),true);
+   assert.equal(f.matches(aleadoOffer({...row,chassisCode:'RE3'},now)),false);
+   assert.equal(f.matches(aleadoOffer({...row,sourceDrive:'FF'},now)),false);
+   assert.equal(f.matches(aleadoOffer({...row,chassisCode:undefined},now)),false);
+   assert.equal(aleadoOffer({...row,chassisCode:'DBA-RE4'},now).drive,'awd');
+   assert.equal(aleadoOffer({...row,trim:'2WD'},now).drive,undefined);
+ });
+}
+test('sale and start prices stay separate',()=>{
+ const s=aleadoOffer(sold,now), t=aleadoOffer(trades,now);
+ assert.notEqual(s.id,t.id);
+ assert.equal(s.sourcePrice,999000);
+ assert.equal(t.sourcePrice,100000);
+ assert.equal(t.priceMode,'auction_start');
+ assert.equal(t.auctionResult,undefined);
+ assert.equal(t.totalRub,null);
+ assert.throws(()=>aleadoOffer({...sold,endJpy:0},now));
+ assert.throws(()=>aleadoOffer({...trades,closesAt:now},now));
+});
+test('sheet follows unique direct photos and is never the first car photo',()=>{
+ const {images}=aleadoOffer(sold,now);
+ assert.deepEqual(images.map(x=>x.role),['vehicle','vehicle','auction_sheet']);
+ assert.equal(images[2].url,'https://i.aleado.ru/pic/?system=auto&date=2026-12-24&auct=73&bid=3041&number=0');
+ assert.throws(()=>aleadoOffer({...sold,photoNumbers:[0]},now));
+});
+test('navigation retains multi-chassis, AWD, sanctions, city and dealer but resets paging',()=>{
+ const params={drive:'awd',chassis:'RP6|RP7',city:'Омск',hideSanctioned:'1',dealer:'abc'};
+ const links=japanSectionLinks({...params,after:'old',page:'9',salePeriod:'week',stock:'green'});
+ const q=new URL(links.trades,'https://avtocena.com').searchParams;
+ assert.deepEqual(Object.fromEntries(q),{...params,market:'japan',stock:'trades'});
+ assert.match(links.auction,/salePeriod=week/);
+ assert.match(links.green,/^\/cars\/green\?/);
+});
+import {DatabaseSync} from 'node:sqlite';
+import {buildAleadoIndex,aleadoPage} from '../apps/web/lib/catalog/aleado-index';
+test('separate exact counts, OR chassis, grade, expiry, paging and failed snapshot rollback',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  assert.throws(()=>buildAleadoIndex(db,[aleadoOffer(sold,now)]),/incomplete/);
+  const rows=Array.from({length:55},(_,i)=>aleadoOffer({...trades,lot:String(i+1),
+    grade:i%2?'4':'5',chassisCode:i<50?'RE4':'RE3'},now));
+  buildAleadoIndex(db,[...rows,aleadoOffer(sold,now)]);
+  const p={market:'japan',stock:'trades',drive:'awd',chassis:'RE3%7CRE4'};
+  const load=(params:Record<string,string>)=>aleadoPage(db,{...p,...params},new Date(now));
+  assert.equal(load({}).total,50);
+  assert.equal(load({page:'3'}).items.length,2);
+  assert.equal(load({page:'4'}).total,50);
+  assert.equal(load({auctionGrade:'4'}).total,25);
+  assert.equal(load({stock:''}).total,1);
+  assert.equal(load({drive:'fwd'}).total,5);
+  assert.equal(aleadoPage(db,p,new Date('2026-12-24T15:00:00Z')).total,0);
+ }finally{db.close()}
+});

@@ -1,5 +1,19 @@
 import {DealerLink as Link} from '@/components/dealers/DealerBrowsingContext';
-export function JapanSectionTabs({active,params={}}: {active:"all"|"auction"|"green";params?:Record<string,string|undefined>}) {
- const query=new URLSearchParams(Object.entries(params).filter(([k,v])=>!!v&&!['market','stock','page'].includes(k)) as [string,string][]);
- return <nav aria-label="Автомобили из Японии" className="flex flex-wrap gap-2 text-xs sm:text-sm font-black"><Link href={`/cars?market=japan${query.size?'&'+query:''}`} aria-current={active!=='green'?'page':undefined} className="ac-market-all-link shrink-0 whitespace-nowrap rounded-xl px-3 py-3 sm:px-4" style={active!=='green'?{background:'#ff353d',color:'#fff'}:undefined}>Аукционы Японии</Link><Link href={`/cars/green${query.size?'?'+query:''}`} aria-current={active==='green'?'page':undefined} className="ac-market-all-link ac-green-button shrink-0 whitespace-nowrap rounded-xl px-3 py-3 sm:px-4" style={active==='green'?{background:'#1db65d',color:'#fff'}:undefined}>В наличии</Link></nav>;
+import {japanSectionLinks} from '@/lib/catalog/aleado-tabs';
+
+export function JapanSectionTabs({active,params={},tradesReady=false}:{
+ active:'all'|'auction'|'trades'|'green';params?:Record<string,string|undefined>;tradesReady?:boolean
+}){
+ const href=japanSectionLinks(params);
+ const current=active==='all'?'auction':active;
+ const sections=tradesReady?(['auction','trades','green'] as const):(['auction','green'] as const);
+ const labels={auction:'Аукционы Японии',trades:'Торги',green:'В наличии'};
+ return <nav aria-label="Автомобили из Японии" className="flex flex-wrap gap-2 text-xs sm:text-sm font-black">
+  {sections.map(section=><Link key={section} href={href[section]}
+    aria-current={current===section?'page':undefined}
+    className={'ac-market-all-link '+(section==='green'?'ac-green-button ':'')+'shrink-0 whitespace-nowrap rounded-xl px-3 py-3 sm:px-4'}
+    style={current===section?{background:section==='green'?'#1db65d':'#ff353d',color:'#fff'}:undefined}>
+    {labels[section]}
+  </Link>)}
+ </nav>;
 }
