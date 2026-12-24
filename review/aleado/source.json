@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "9b877e3f4bb649291caf0f64d0a5e07a350c7e31",
-  "runtimeTree": "c0a4ecf5d2cca71796072240a42432555b6362ad",
-  "runtimeDiffSha256": "bc8be2e9e8eb02731c7d8e70e07cdcc4109c4d05b4d8c14d209cd50606fe963a",
+  "runtimeSha": "066794562321651607b99ff21ac356a99b5bd58c",
+  "runtimeTree": "6da37d6676e7104413509028b01eb16cd5d00689",
+  "runtimeDiffSha256": "0b3341c0ca8fbea7ca1682615f61fe9f17d9b2c139b47f4bcaf80ec492da4d82",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -53,6 +53,7 @@
     "apps/web/lib/catalog/offer-page-data.ts",
     "apps/web/lib/catalog/publication-policy.ts",
     "apps/web/lib/catalog/rates.ts",
+    "apps/web/lib/encyclopedia/calculation-index.ts",
     "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
     "tests/aleado-controls.test.ts",
     "tests/aleado-japan.test.ts",
@@ -247,7 +248,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "50d8928c4f06321b063c09aee5b7f556649883d1706909a793728235aba4d96c"
+      "afterSha256": "00f0978b68668db4e59ea3cd19bd01381b869555fd504b0e4415fccb989b2908"
     },
     {
       "path": "apps/web/lib/catalog/aleado-identity.ts",
@@ -418,6 +419,13 @@
       "afterSha256": "0be84b61f68b05b362e1ceca1141fca6c6deb39bf4f896cb9f3ddc36cab5ae32"
     },
     {
+      "path": "apps/web/lib/encyclopedia/calculation-index.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "25f2da8d125f4b9f4dfdc404770214b58449146691338a2132a689003cb5eb9a",
+      "afterMode": "100644",
+      "afterSha256": "22f6c607ca54e0c2eb1ce66894abf190fadc60bcc6b8b8b4be670632cafab45f"
+    },
+    {
       "path": "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
       "beforeMode": "100644",
       "beforeSha256": "da2638c89a020e41a3c8d19333028e9bd40afa5c01665805c2303abbd1d6a7ed",
@@ -436,7 +444,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "859c0a0d3d71960159937d717add650b157dcfff3c203f22b83f0cdb9b66fc47"
+      "afterSha256": "f0c686a8d24c141e2eb2106dbe9cce04f258ecceb97390302f3184a7422478f5"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
