@@ -1,0 +1,67 @@
+name: Read Aleado public specification tables on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-reference.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-reference
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Read technical facts only, no photos or public changes
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import re,html,http.cookiejar,urllib.request,urllib.parse,time,sqlite3,os,hashlib,json
+          from pathlib import Path
+          base=Path('/var/lib/avtocena-aleado')
+          assert not base.is_symlink() and base.stat().st_mode&0o077==0
+          os.umask(0o077)
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          client.addheaders=[('User-Agent','AvtoCena/1.0 (+https://avtocena.com)')]
+          url='https://cabinet.aleado.com/autocatalog/'
+          def get(path,params=None):
+              time.sleep(1.2)
+              with client.open(url+path,urllib.parse.urlencode(params).encode() if params else None,timeout=30) as resp:
+                  assert urllib.parse.urlparse(resp.url).hostname=='cabinet.aleado.com'
+                  return resp.read(3000000).decode('utf-8')
+          fields='model_date company model_name model_grade model_type output drive_system trans_type displacement fuel_use engine_model'.split()
+          def parse(s):
+              total=int(re.search(r'Всего найдено записей:\s*<b><font[^>]*>([0-9 ]+)',s)[1].replace(' ',''))
+              rows=[]
+              for tr in re.findall('<tr\\b[^>]*>(.*?)</tr>',s,re.S|re.I):
+                  values={k:' '.join(html.unescape(re.sub('<[^>]*>','',v)).split()) for k,v in re.findall(r'<td\b[^>]*id="([a-z_]+)_\d+"[^>]*>(.*?)</td>',tr,re.S|re.I) if k in fields}
+                  if not values:continue
+                  assert set(values)==set(fields)
+                  lot=int(re.search(r'project/lot(?:&amp;|&)id=(\d+)',tr)[1])
+                  rows.append((lot,*(values[k] for k in fields)))
+              return total,rows
+          def fetch(pg,**kw):
+              s=get('?p=project/findlots&s&ld',dict(pg=pg,vs=100,s='',o='d',**kw))
+              total,rows=parse(s)
+              print('aleado_result',pg,total,len(rows),sum(x[3]=='TIIDA LATIO' for x in rows),flush=True) if pg<=2 or pg%100==0 else None
+              assert len(rows)==min(100,total-(pg-1)*100) and rows
+              return total,rows
+          get('?mrk=6&p=project%2Fmodels')
+          n,r=fetch(1,mrk=6,mdl=425)
+          print('aleado_match',sum(x[4]=='15S' and x[5]=='DBA-SC11' and x[6]=='109' for x in r))
+          PY
