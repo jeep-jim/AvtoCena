@@ -196,21 +196,10 @@ jobs:
                           pos=line.find(b'(',pos)
           import sqlite3,subprocess
           snap=max(base.glob('snapshot-*'))
-          with tempfile.TemporaryDirectory(dir=snap) as tmp:
-              path=Path(tmp)/'input.sqlite'
-              db=sqlite3.connect(path)
-              sqlite3.connect((snap/'passenger-v1.sqlite').as_uri()+'?mode=ro',uri=True).backup(db)
-              db.execute('ALTER TABLE lots ADD COLUMN mileageKm INTEGER')
-              db.execute('UPDATE lots SET mileageKm=mileageRaw*1000 WHERE mileageRaw BETWEEN 1 AND 999')
-              for stats,p in [(False,CURRENT),(True,'/stats_lots_full.sql.bz2')]:
-                  s='sold' if stats else 'trades'
-                  for r in rows(snap/Path(p).name):
-                      if not r['mileage_en'].isdigit() or not r['mileage_num'].isdigit() or int(r['mileage_en'])!=int(r['mileage_num'] or b'0'):
-                          key=tuple(r[k].decode().strip() for k in ('lot_date' if stats else 'date','auct_ref','bid'))
-                          db.execute('UPDATE lots SET mileageKm=NULL WHERE section=? AND day=? AND auctionId=? AND lot=?',(s,key[0][:10],*key[1:]))
-                  print('aleado_verified_mileage',s,db.execute('select count(mileageKm),count(*) from lots where section=?',(s,)).fetchone(),flush=True)
-              db.commit()
-              assert db.execute('PRAGMA quick_check').fetchone()[0]=='ok'
-              db.close()
-              os.replace(path,snap/'passenger-v2.sqlite')
+          db=sqlite3.connect((snap/'passenger-v1.sqlite').as_uri()+'?mode=ro',uri=True)
+          print('aleado_cc',db.execute('select section,count(engineCc),sum(engineCc between 1901 and 10000),min(engineCc),max(engineCc) from lots group by section').fetchall())
+          print('aleado_cc_popular',db.execute('select engineCc,count(*) from lots group by engineCc order by count(*) desc limit 10').fetchall())
+          db=sqlite3.connect((snap/'candidate-v2.sqlite').as_uri()+'?mode=ro',uri=True)
+          for s in ('sold','trades'):
+              print('aleado_flags',s,db.execute('select count(cc),sum(cc>1900),sum(allowed),count(fuel),count(body),sum(gear is not null) from lots where section=?',(s,)).fetchone(),flush=True)
           PY
