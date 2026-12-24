@@ -43,7 +43,7 @@ PHOTO_CODE_FILES = {'apps/web/components/catalog/CatalogCover.tsx', 'apps/web/co
                     'apps/web/components/catalog/protected-photo-retry.ts', 'tests/catalog-photo-retry.test.ts',
                     'tests/browser/catalog-photo-recovery-fixture.tsx', 'tests/browser/catalog-photo-recovery.mjs'}
 PHOTO_CODE_SCOPE = 'catalog-photo-recovery-v1'
-MARKET_NAMES_CODE_SCOPE = 'catalog-market-names-v1'
+MARKET_NAMES_CODE_SCOPE = 'catalog-japan-stability-v1'
 MARKET_NAMES_ALLOWED_PATHS = ['apps/web/components/catalog/CatalogBrandMultiSelect.tsx', 'apps/web/components/catalog/CatalogFilters.tsx', 'apps/web/components/catalog/MarketFilterInventory.ts', 'apps/web/components/catalog/VehicleModelSearch.tsx', 'apps/web/lib/catalog/model-discovery-pinyin.ts', 'apps/web/lib/catalog/model-discovery-query.ts', 'apps/web/lib/catalog/model-discovery-series.ts', 'apps/web/lib/catalog/model-discovery-spelling.ts', 'apps/web/lib/catalog/model-suggestion-search.ts', 'tests/catalog-market-model-availability.test.ts', 'tests/market-model-discovery.test.ts', 'tests/mercedes-g-discovery.test.ts', 'tests/model-discovery-query.test.ts', 'tests/model-suggestion-search.test.ts']
 MARKET_NAMES_CODE_FILES = set(MARKET_NAMES_ALLOWED_PATHS)
 ENCYCLOPEDIA_DOMAIN_CODE_SCOPE = 'catalog-encyclopedia-domain-v1'
@@ -1455,7 +1455,7 @@ GEORGIA_FILTER_RUNTIME_TEST_NAMES = ['Georgia actual year control uses the fixed
 GEORGIA_FILTER_CODE_FILES = {row['path'] for row in GEORGIA_FILTER_REVIEWED_FILES}
 
 
-CODE_SCOPE_FILES = {MARKET_NAMES_CODE_SCOPE: MARKET_NAMES_CODE_FILES, ENCYCLOPEDIA_DOMAIN_CODE_SCOPE: ENCYCLOPEDIA_DOMAIN_CODE_FILES, EUROPE_LOCAL_CODE_SCOPE: EUROPE_LOCAL_CODE_FILES, GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
+CODE_SCOPE_FILES = {ENCYCLOPEDIA_DOMAIN_CODE_SCOPE: ENCYCLOPEDIA_DOMAIN_CODE_FILES, EUROPE_LOCAL_CODE_SCOPE: EUROPE_LOCAL_CODE_FILES, GEORGIA_LOCAL_CODE_SCOPE: GEORGIA_LOCAL_CODE_FILES, GREEN_LOCAL_CODE_SCOPE: GREEN_LOCAL_CODE_FILES, UAE_LOCAL_CODE_SCOPE: UAE_LOCAL_CODE_FILES, KOREA_LOCAL_CODE_SCOPE: KOREA_LOCAL_CODE_FILES, PHOTO_CODE_SCOPE: PHOTO_CODE_FILES, PHOTO_JAPAN_CODE_SCOPE: PHOTO_JAPAN_CODE_FILES,
                     JAPAN_CODE_SCOPE: JAPAN_CODE_FILES, JAPAN_COMPLETION_CODE_SCOPE: JAPAN_COMPLETION_CODE_FILES,
                     JAPAN_COMPLETION_V2_CODE_SCOPE: JAPAN_COMPLETION_V2_CODE_FILES,
                     JAPAN_USABILITY_CODE_SCOPE: JAPAN_USABILITY_CODE_FILES,
@@ -5806,7 +5806,7 @@ def market_names_identity(plan):
         and plan.get('codeScope') == MARKET_NAMES_CODE_SCOPE \
         and all(plan.get(key) == MARKET_NAMES_EXACT_SOURCE_PROOF[key]
                 for key in ('retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256')) \
-        and 'acceptancePolicy' not in plan and 'countAcceptance' not in plan
+        and plan.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and 'countAcceptance' not in plan
 
 
 def market_names_plan(plan):
@@ -5818,14 +5818,14 @@ def market_names_release_binding_ready():
     return market_names_binding_ready() and MARKET_NAMES_RETAINED_IMAGE == 'sha256:b05d313732a47d2274b34528216e700b73cb7f68b2e577babf6408c9688336c4' \
         and market_names_knowledge_witness_passed(MARKET_NAMES_KNOWLEDGE_WITNESS,
             {**MARKET_NAMES_EXACT_SOURCE_PROOF,'runtimeFiles':MARKET_NAMES_ALLOWED_PATHS,
-             'codeScope':MARKET_NAMES_CODE_SCOPE})
+             'codeScope':MARKET_NAMES_CODE_SCOPE,'acceptancePolicy':JAPAN_OBSERVED_TIMING_POLICY})
 
 
 def market_names_receipt(receipt):
     return market_names_release_binding_ready() and isinstance(receipt,dict) \
         and receipt.get('release') == MARKET_NAMES_RUNTIME and receipt.get('transition') == 'code-update' \
         and receipt.get('codeScope') == MARKET_NAMES_CODE_SCOPE \
-        and 'acceptancePolicy' not in receipt and 'countAcceptance' not in receipt \
+        and receipt.get('acceptancePolicy') == JAPAN_OBSERVED_TIMING_POLICY and 'countAcceptance' not in receipt \
         and receipt.get('retainedRuntimeSha') == MARKET_NAMES_RETAINED_RUNTIME \
         and receipt.get('retainedImageId') == MARKET_NAMES_RETAINED_IMAGE
 
@@ -7928,6 +7928,10 @@ def checked_japan_stability_image_files(files, observed, retained_runtime=JAPAN_
              and set(files) == set(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS),
              'japan_recovery_accepted_image_files')
         return set(_JAPAN_RECOVERY_ACCEPTED_ALLOWED_PATHS)
+    if retained_runtime == MARKET_NAMES_RETAINED_RUNTIME and set(files) == MARKET_NAMES_CODE_FILES:
+        need(market_names_release_binding_ready() and observed is True and count_acceptance is None,
+             'market_names_image_files')
+        return MARKET_NAMES_CODE_FILES
     if retained_runtime == JAPAN_RECOVERY_RETAINED_RUNTIME:
         need(japan_recovery_release_binding_ready() and observed is True and count_acceptance is None
              and len(files) == len(JAPAN_RECOVERY_CODE_FILES) and set(files) == JAPAN_RECOVERY_CODE_FILES,

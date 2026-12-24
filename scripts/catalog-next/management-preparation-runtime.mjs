@@ -84,7 +84,7 @@ const reviewedRuntime = entry => ({
   ...Object.fromEntries(pins.map(key => [key,entry.proof[key]])),runtimeFiles:[...entry.files],
 });
 const reviewedServingPlan = entry => ({...entry.retained,...reviewedRuntime(entry),
-  ...(entry===names?{codeScope:namesDomain.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:undefined}:{}),
+  ...(entry===names?{codeScope:namesDomain.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:namesDomain.MARKET_NAMES_SERVING_PLAN.acceptancePolicy}:{}),
   ...(entry===encyclopedia?{codeScope:encyclopediaDomain.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:undefined}:{}),
   ...(entry===accepted?{codeScope:acceptedRecovery.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:acceptedRecovery.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),
   ...(entry===restored?{codeScope:recoveryNational.JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:recoveryNational.JAPAN_SUCCESSOR_TIMING_POLICY}:{}),

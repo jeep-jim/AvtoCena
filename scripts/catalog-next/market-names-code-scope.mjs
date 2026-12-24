@@ -3,7 +3,7 @@ import {JAPAN_NATIONAL_RETAINED_IMAGE as installed6721Image} from './catalog-bud
 import {createHash} from 'node:crypto';
 import * as accepted from './catalog-budget-recovery-accepted-scope.mjs';
 
-export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-market-names-v1';
+export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-japan-stability-v1';
 // Reuse the established app-only producer family while keeping a distinct
 // codeScope; this is required for future data-only preparation selection.
 export const JAPAN_NATIONAL_MODE='japan-national-drive';
@@ -133,7 +133,7 @@ export const MARKET_NAMES_SERVING_PLAN=Object.freeze({...JAPAN_NATIONAL_RETAINED
  ...JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
  retainedRuntime:JAPAN_NATIONAL_RETAINED_RUNTIME,runtimeSha:JAPAN_NATIONAL_RUNTIME,
  runtimeTree:JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeTree,runtimeDiffSha256:JAPAN_NATIONAL_EXACT_SOURCE_PROOF.runtimeDiffSha256,
- runtimeFiles:[...JAPAN_NATIONAL_CODE_PATHS],codeScope:JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:undefined,
+ runtimeFiles:[...JAPAN_NATIONAL_CODE_PATHS],codeScope:JAPAN_SUCCESSOR_CODE_SCOPE,acceptancePolicy:accepted.JAPAN_SUCCESSOR_TIMING_POLICY,
  pricingToServingDiffSha256:JAPAN_NATIONAL_PRICING_DIFF,pricingToServingFiles:[...JAPAN_NATIONAL_PRICING_FILES]});
 export {JAPAN_NATIONAL_PRICING_ORIGINALS} from './catalog-budget-recovery-accepted-scope.mjs';
 
@@ -156,7 +156,7 @@ export function japanNationalIdentity(plan){
  const p=JAPAN_NATIONAL_EXACT_SOURCE_PROOF;
  return japanNationalBindingReady()&&plan?.codeScope===JAPAN_SUCCESSOR_CODE_SCOPE
   &&['retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'].every(key=>plan[key]===p[key])
-  &&plan.acceptancePolicy===undefined&&plan.countAcceptance===undefined;
+  &&plan.acceptancePolicy===accepted.JAPAN_SUCCESSOR_TIMING_POLICY&&plan.countAcceptance===undefined;
 }
 export function isJapanNationalProfile(plan){
  return japanNationalIdentity(plan)&&same([...plan.runtimeFiles].sort(),[...JAPAN_NATIONAL_CODE_PATHS].sort())
@@ -170,7 +170,7 @@ export function japanNationalReleaseBindingReady(){
 }
 export function japanNationalReceipt(receipt){
  return japanNationalReleaseBindingReady()&&receipt?.release===JAPAN_NATIONAL_RUNTIME&&receipt.transition==='code-update'
-  &&receipt.codeScope===JAPAN_SUCCESSOR_CODE_SCOPE&&receipt.acceptancePolicy===undefined
+  &&receipt.codeScope===JAPAN_SUCCESSOR_CODE_SCOPE&&receipt.acceptancePolicy===accepted.JAPAN_SUCCESSOR_TIMING_POLICY
   &&receipt.countAcceptance===undefined&&receipt.retainedRuntimeSha===JAPAN_NATIONAL_RETAINED_RUNTIME
   &&receipt.retainedImageId===JAPAN_NATIONAL_RETAINED_IMAGE;
 }
