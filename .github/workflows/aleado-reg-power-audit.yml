@@ -46,7 +46,8 @@ jobs:
            for(const row of db.prepare("SELECT offer FROM lots WHERE section='sold' AND price IS NULL AND json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog'").iterate()){
             const o=JSON.parse(String(row.offer));
             const x=safePublicPricing(o);
-            let flags=[!!japanSupplierPower(x),!!aleadoReportedVolume(x),!!x.powertrainKind,!!x.operational?.semanticEvidence?.engineCc,x.fuel==='petrol',!!x.editorialSpecifications].map(Number).join('');
+            const a=x.japanSupplierPower;
+            let flags=[...['make','model','year','trim','fuel'].map(k=>a[k]===x[k]),a.cc===x.operational?.raw?.aleadoVolume?.cc,!!x.operational?.fuelDefaultBlocked,!!x.operational?.semanticEvidence?.powerHp,!!x.operational?.semanticEvidence?.powerKw,a.offerId===x.id,a.combustionPreviewEligible===true,String(a.make).toUpperCase()===String(x.make).toUpperCase(),String(a.model).toUpperCase()===String(x.model).toUpperCase(),!!japanSupplierPower(x),!!aleadoReportedVolume(x),!!x.powertrainKind,!!x.operational?.semanticEvidence?.engineCc,x.fuel==='petrol',!!x.editorialSpecifications].map(Number).join('');
             try{
              const draft=japanPreviewParameters(o);
              flags+='_'+[!!draft.powerHp,!!draft.engineCc,!!draft.fuel].map(Number).join('');
@@ -54,7 +55,7 @@ jobs:
               const quote=await calculateOfferWithCustomerParametersDetailed(o,draft);
               console.log('aleado_reason',flags,quote.ok,Object.keys(quote).filter(k=>/^[a-zA-Z]+$/.test(k)).join(','),JSON.stringify(quote).match(/missing_[a-z_]+|not_supported|not_enough_data|requires_confirmation|source_conflict|needs_data|unknown_power|unconfirmed_[a-z_]+/g)?.slice(0,4));
              }
-            }catch(e){flags+='_exception'}
+            }catch(e){flags+='_exception_'+(e instanceof Error?e.name:'unknown')}
             seen.set(flags,(seen.get(flags)||0)+1)
            }
            console.log('aleado_summary',JSON.stringify(Object.fromEntries(seen)));
