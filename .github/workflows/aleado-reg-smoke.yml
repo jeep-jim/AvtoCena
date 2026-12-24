@@ -57,6 +57,22 @@ jobs:
            (data/'catalog/manifest.json').write_text('{"version":2,"generationId":"jp-demo","updatedAt":"2026-12-24T00:00:00Z","markets":{}}')
            (index/'facets.json').write_text('{"generationId":"jp-demo","makes":[],"models":[],"markets":[],"bodyTypes":[],"fuels":[],"transmissions":[],"drives":[]}')
            for x in [data,*data.rglob('*')]:x.chmod(0o555 if x.is_dir() else 0o444)
+           import re
+           ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+           assert len(ports)==1
+           containers=json.loads(docker('inspect',*docker('ps','-q').split()))
+           active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+           assert len(active)==1
+           app=active[0]
+           assert 'AVTOCENA_RELEASE_SHA=6721b3804bb3d0d5d5668678f90fc0f8b518bab3' in app['Config']['Env']
+           knowledge=data/'knowledge/encyclopedia'
+           knowledge.mkdir(parents=True)
+           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+           for name,digest in [('calculation-v1.json','66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'),('shared-chassis-'+pin+'.json',pin)]:
+            dest=knowledge/name
+            docker('cp',app['Id']+':/app/data/knowledge/encyclopedia/'+name,str(dest))
+            assert not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest()==digest
+            dest.chmod(0o600)
            cid=docker('run','-d','--network=none','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL','--memory=1536m','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image)
            try:
             time.sleep(4)
