@@ -41,13 +41,39 @@ jobs:
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           root=Path('/var/lib/avtocena-aleado')
           src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
-          import sqlite3
-          print('LIVE',app['Name'],shutil.disk_usage(root))
-          db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
-          print('INDEX',db.execute('pragma table_info(lots)').fetchall())
-          row=db.execute("select offer from lots where id='aleado-trades-2026-12-25-10-1'").fetchone()
-          o=json.loads(row[0])
-          print('LOT',{k:o.get(k) for k in ['year','sourcePrice','sourceCurrency','mileageKm','engineCc','powerHp','fuel','drive','trim','auctionGrade']},o['operational'].get('chassisCode'))
-          print('STATS',db.execute("select chassis,year,grade,drive,count(*),min(price),max(price),min(day),max(day),min(cc),max(cc),sum(json_extract(offer,'$.totalRub')>0) from lots where section='sold' and make='NISSAN' and model='SERENA' and year=2015 and mileage between 56000 and 116000 group by chassis,year,grade,drive order by count(*) desc limit 10").fetchall())
-          print('EXAMPLE',db.execute("select id,price,json_extract(offer,'$.sourcePrice'),json_extract(offer,'$.sourceCurrency'),json_extract(offer,'$.totalRub'),json_extract(offer,'$.powerHp') from lots where section='sold' and make='NISSAN' and model='SERENA' and year=2015 limit 4").fetchall())
+          import sqlite3,tempfile,statistics
+          assert src.is_file() and not src.is_symlink() and root.stat().st_uid==0
+          os.umask(0o077)
+          dst=src.with_suffix('.sales-v1.sqlite')
+          def info():
+           s=src.stat()
+           return (s.st_size,s.st_mtime_ns//1000000)
+          if not dst.exists():
+           with tempfile.TemporaryDirectory(dir=root) as temp:
+            out=Path(temp)/'sales.sqlite'
+            db=sqlite3.connect(out)
+            db.execute("attach database ? as src",(src.as_uri()+"?mode=ro",))
+            before=info()
+            db.executescript("""pragma cache_size=-30000;
+            create table meta(bytes integer,mtime integer);
+            create table sales as select id,section,day,expiry,make,model,chassis,drive,year,mileage,grade,cc,fuel,
+             case when section='sold' and json_extract(offer,'$.sourceCurrency')='JPY' and json_extract(offer,'$.auctionResult')='sold' then json_extract(offer,'$.sourcePrice') end as yen
+            from src.lots not indexed;
+            create index siblings on sales(section,make,model,chassis,year,grade,drive,mileage);
+            create index recent on sales(section,make,model,day desc,id);
+            create index brand on sales(section,make,day desc,id);
+            create unique index identity on sales(id);
+            """)
+            assert before==info()
+            assert db.execute('select count(*) from sales').fetchone()==(654932,)
+            db.execute('insert into meta values(?,?)',before)
+            db.commit()
+            assert db.execute('pragma quick_check').fetchone()==('ok',)
+            db.close()
+            os.link(out,dst)
+          db=sqlite3.connect(dst.as_uri()+'?mode=ro',uri=True)
+          assert db.execute('select * from meta').fetchone()==info()
+          p=[x[0] for x in db.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' order by yen")]
+          print('STATS',len(p),statistics.median(p),p[(len(p)-1)//4],p[(len(p)-1)*3//4],dst.stat().st_size)
+          print('EXAMPLE',db.execute("select id,year,cc,fuel from sales where section='trades' and id='aleado-trades-2026-12-25-10-1'").fetchone())
           PY
