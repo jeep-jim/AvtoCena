@@ -137,3 +137,25 @@ test('Aleado uses verified kilometres only and decodes Japanese gearbox position
  assert.equal(mapAleadoSource({...source,gearRaw:'F5'}).transmission,'manual');
  assert.equal(mapAleadoSource({...source,gearRaw:'?'}).transmission,undefined);
 });
+import {catalogAuctionSheetUrls,rankedCatalogImageUrls,isLikelyVehicleImage} from '../apps/web/lib/catalog/image-quality';
+test('Aleado direct photos keep numeric query identity and sheet after cover',()=>{
+ for(const row of [sold,trades]){
+  const o=aleadoOffer(row,now);
+  const client={id:o.id,market:o.market,images:o.images};
+  assert.deepEqual(rankedCatalogImageUrls(client).map(url=>new URL(url).searchParams.get('number')),['1','2','0']);
+  assert.deepEqual(catalogAuctionSheetUrls(client),[o.images[2].url]);
+  assert.equal(isLikelyVehicleImage({url:o.images[0].url+'&untrusted=1'}),false);
+ }
+});
+import {assessJapanExportRestriction} from '../apps/web/lib/catalog/japan-export-restriction';
+test('Rounded volumes trigger review without claiming a certified displacement',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const a=aleadoOffer({...sold,engineCc:2000},now);
+  assert.equal(assessJapanExportRestriction(a)?.status,'needs_review');
+  assert.equal(assessJapanExportRestriction({...a,id:a.id+'1'}),undefined);
+  buildAleadoIndex(db,[a,aleadoOffer({...sold,lot:'42',engineCc:1500},now),aleadoOffer({...trades,engineCc:2500},now)]);
+  assert.equal(aleadoPage(db,{market:'japan',hideSanctioned:'1'},new Date(now)).total,1);
+  assert.equal(aleadoPage(db,{market:'japan',stock:'trades',hideSanctioned:'1'},new Date(now)).total,0);
+ }finally{db.close()}
+});

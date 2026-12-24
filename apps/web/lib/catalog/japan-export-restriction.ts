@@ -1,3 +1,4 @@
+import {aleadoIdentity} from './aleado-identity';
 import { proAuctionsReportedVolume } from "./proauctions-source-parameters";
 import type { VehicleOffer } from "./types";
 import { classifySpecificationEvidence } from "./specification-evidence-audit";
@@ -34,6 +35,15 @@ export function assessJapanExportRestriction(offer: Partial<VehicleOffer>): Japa
     // Export classification does not require a hybrid subtype or certified motor power.
     const confirmedFuel = ["exact", "verified"].includes(semantic?.fuel?.status || "");
     return { status: fuel.state === "exact" || confirmedFuel ? "restricted" : "needs_review", reason: electrifiedReason, ruleUrl: JAPAN_EXPORT_RULE_URL, ruleVersion: "jp-2023-08-09" };
+  }
+  // Rounded auction displacement warrants review, never a certified tax input.
+  if(aleadoIdentity(offer)){
+    const report=(offer.operational?.raw as {aleadoVolume?:{id?:unknown;cc?:unknown}}|undefined)?.aleadoVolume;
+    const cc=Number(report?.cc);
+    if(report?.id===offer.id&&Number.isSafeInteger(cc)&&cc>1900&&cc<=10000
+      &&(offer.engineCc==null||offer.engineCc===cc)&&!['exact','verified','conflict'].includes(semantic?.engineCc?.status||'')){
+      return {status:'needs_review',reason:'engine_over_1900cc',ruleUrl:JAPAN_EXPORT_RULE_URL,ruleVersion:'jp-2023-08-09'};
+    }
   }
   if (fuel.state !== "exact") return undefined;
   const engineEvidence = semantic?.engineCc;

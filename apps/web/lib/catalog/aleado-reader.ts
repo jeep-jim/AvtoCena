@@ -25,7 +25,7 @@ export function mapAleadoSource(row:SourceRow):AleadoLot{
    day:row.day,auctionId:row.auctionId,lot:row.lot,auction:row.auction,
    make:row.make,model:row.model,year:row.year,trim:row.trim,
    chassisCode:row.chassisCode||undefined,sourceDrive:row.sourceDrive||undefined,
-   grade:row.grade||undefined,engineCc:row.engineCc&&row.engineCc>0?row.engineCc:undefined,
+   grade:row.grade||undefined,engineCc:row.engineCc&&row.engineCc>0&&row.engineCc<=10000?row.engineCc:undefined,
    color:row.color||undefined,transmission,
    mileageKm:row.mileageKm&&Number.isSafeInteger(row.mileageKm)&&row.mileageKm>0?row.mileageKm:undefined,
    photoNumbers:numbers.filter(n=>n>0),sheet:numbers.includes(0)

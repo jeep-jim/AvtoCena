@@ -1,3 +1,4 @@
+import {aleadoIdentity} from './aleado-identity';
 import {canonicalCatalogBrand} from './brands';
 import {japanSourceBody} from './japan-source-body';
 
@@ -94,8 +95,10 @@ export function japanBodyReferences(registry:JapanBodyReferenceRegistry=JAPAN_BO
  return registry.references;
 }
 function identity(offer:any):string|undefined {
- if(offer?.market!=='japan'||offer.sourceId!=='ajes_japan_feed'||typeof offer.sourceOfferId!=='string'
-  ||!/^[A-Za-z0-9_-]{1,64}$/.test(offer.sourceOfferId)||offer.id!==`ajes-stats-${offer.sourceOfferId}`
+ const supplier=offer?.sourceId==='ajes_japan_feed'&&offer.id===`ajes-stats-${offer.sourceOfferId}`;
+ const local=offer&&aleadoIdentity(offer)&&offer.id===`aleado-${offer.status==='sold'?'sold':'trades'}-${offer.sourceOfferId}`;
+ if(offer?.market!=='japan'||(!supplier&&!local)||typeof offer.sourceOfferId!=='string'
+  ||!/^[A-Za-z0-9_-]{1,64}$/.test(offer.sourceOfferId)
   ||typeof offer.make!=='string'||!make(offer.make)||typeof offer.model!=='string'||!token(offer.model)
   ||!Number.isSafeInteger(offer.year)||offer.year<=0)return;
  // Bind the same make/model identities used by the reviewed-reference match.

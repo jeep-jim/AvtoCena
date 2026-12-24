@@ -1,3 +1,4 @@
+import {aleadoId} from './aleado-identity';
 import {isAllMobiledeOffer} from './mobilede-owner-policy';
 import {ajesImageUrl} from './ajes-query';
 import { reviewedCatalogImageExclusion } from "./source-gallery-review";
@@ -63,7 +64,7 @@ function canonicalUrl(value: unknown) {
     // Aleado serves the inspection sheet and each same-lot vehicle photo from
     // one `/pic/` path. Their identity lives in the query, so stripping every
     // parameter collapsed number=0/1/2 into one image and preserved the sheet.
-    if (/(?:^|\.)aleado\.com$/i.test(hostname)) {
+    if (hostname==="i.aleado.ru" || /(?:^|\.)aleado\.com$/i.test(hostname)) {
       const identity = new URLSearchParams();
       for (const key of ["system", "sys", "date", "auct", "bid", "id", "number"]) {
         const value = url.searchParams.get(key);
@@ -115,6 +116,7 @@ function hasImageEvidence(image: CatalogImageLike) {
 
   // Stored binaries were already decoded/validated by the importer.
   if (id && objectKey) return true;
+  if (/^https:\/\/i\.aleado\.ru\/pic\/\?system=auto&date=\d{4}-\d{2}-\d{2}&auct=\d{1,12}&bid=\d{1,12}&number=\d{1,3}$/.test(url)) return true;
   if (ajesImageUrl(url)) return true;
   if (/^image\/(?:jpe?g|png|webp|avif|gif)$/i.test(mime)) return true;
   if (/\.(?:jpe?g|png|webp|avif|gif)(?:[?#]|$)/i.test(url)) return true;
@@ -173,6 +175,7 @@ export function isLikelyVehicleImage(image: CatalogImageLike) {
  * vehicle-image sequence, but the counter is global and is NOT always _1.
  */
 function isPublishedAuctionSheet(offer: any, image: CatalogImageLike) {
+  if (offer?.market==='japan'&&aleadoId(offer.id))return image.role==='auction_sheet';
   if (/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(String(offer?.id)) && offer?.market === 'japan') return image.role === 'auction_sheet';
   if (offer?.market !== "japan" || offer?.sourceId !== "proauctions_japan_stat") return false;
   const identity = (value: unknown) => text(value).match(/^https:\/\/jp\d+\.pa-server\.ru(\/auc_auto\/\d{4}_\d{2}_\d{2}\/\d+\/)[^/?#]+_(\d+)\.(?:webp|jpe?g|png)$/i);

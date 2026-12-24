@@ -38,6 +38,10 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
     CREATE INDEX by_drive ON lots(section,drive,day,id);
     CREATE INDEX by_code ON lots(section,chassis,drive,day,id);
     CREATE INDEX by_make ON lots(section,make,model,day,id);
+    CREATE INDEX by_mileage ON lots(section,mileage,day,id,expiry);
+    CREATE INDEX by_year ON lots(section,year,day,id,expiry);
+    CREATE INDEX by_volume ON lots(section,cc,day,id,expiry);
+    CREATE INDEX by_gear ON lots(section,gear,day,id,expiry);
     CREATE INDEX by_allowed ON lots(section,allowed,day,id);
     CREATE INDEX by_grade ON lots(section,grade,day,id);
     CREATE INDEX by_body ON lots(section,body,day,id);
@@ -84,7 +88,8 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const page=q.page??1,size=q.pageSize??24;
  if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(size)||size<1||size>100)throw Error('aleado_page');
  const offset=(page-1)*size,items:VehicleOffer[]=[];
- const from=' FROM lots WHERE '+where.join(' AND ');
+ const rangeIndex=where.every(c=>/^(section=|mileage[<>]|day>=|day<|\(expiry)/.test(c))&&where.some(c=>c.startsWith('mileage'))?' INDEXED BY by_mileage':'';
+ const from=' FROM lots'+rangeIndex+' WHERE '+where.join(' AND ');
  const sort=parseCatalogSort(q.sort);
  if(!sort)throw Error('aleado_sort');
  const columns={auctionDateDesc:'day DESC',auctionDateAsc:'day ASC',year:'year DESC',yearAsc:'year ASC',
@@ -96,7 +101,9 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const residual=Boolean(params.color||filter.powerFilter||filter.priceFilter);
  if(!residual){
   const total=Number(db.prepare('SELECT count(*) AS n'+from).get(...args)?.n);
-  const rows=db.prepare('SELECT offer'+from+order+' LIMIT ? OFFSET ?').all(...args,size,offset);
+  const keys=db.prepare('SELECT id'+from+order+' LIMIT ? OFFSET ?').all(...args,size,offset);
+  const read=db.prepare('SELECT offer FROM lots WHERE id=?');
+  const rows=keys.map(key=>read.get(String(key.id))!);
   return {total,items:rows.map(r=>JSON.parse(String(r.offer)) as VehicleOffer)};
  }
  let total=0;

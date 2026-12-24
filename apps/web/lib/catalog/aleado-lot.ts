@@ -50,7 +50,7 @@ export function aleadoOffer(row:AleadoLot, observedAt:string, index:CalculationI
         auct:row.auctionId,bid:row.lot,number:String(n)}),
       objectKey:'',size:0,checksum:'',mimeType:''
     })),
-    operational:{chassisCode,raw:{chassisCode,sourceDrive:row.sourceDrive}}
+    operational:{chassisCode,raw:{chassisCode,sourceDrive:row.sourceDrive,aleadoVolume:{id,cc:row.engineCc}}}
   };
   return enrichJapanDrive(offer,index);
 }

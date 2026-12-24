@@ -1,3 +1,4 @@
+import {aleadoIdentity} from '../catalog/aleado-identity';
 import {namedElectrifiedPowertrainKind} from '../catalog/powertrain-safety';
 // Reviewed fuel-only factory identities. They do not assert model years, trim,
 // horsepower, displacement or certified power; all original fields are retained.
@@ -17,7 +18,7 @@ const references=[
 ];
 const token=(s:unknown)=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 export function applyJapanFactoryFuel<T extends Record<string,any>>(offer:T):T{
- if(offer.market!=='japan'||offer.sourceId!=='ajes_japan_feed'||offer.fuel&&offer.fuel!=='unknown'||offer.powertrainKind&&offer.powertrainKind!=='unknown'&&offer.powertrainKind!=='combustion'||namedElectrifiedPowertrainKind(offer))return offer;
+ if(offer.market!=='japan'||(offer.sourceId!=='ajes_japan_feed'&&!aleadoIdentity(offer))||offer.fuel&&offer.fuel!=='unknown'||offer.powertrainKind&&offer.powertrainKind!=='unknown'&&offer.powertrainKind!=='combustion'||namedElectrifiedPowertrainKind(offer))return offer;
  const evidence=offer.operational?.semanticEvidence||{};
  if(['fuel','powertrainKind'].some(f=>['conflict','ambiguous'].includes(evidence[f]?.status)))return offer;
  // A nonempty unknown supplier fuel code is not permission to override it.
