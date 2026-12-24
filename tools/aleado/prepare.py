@@ -71,14 +71,25 @@ def fetch(ftp,path,out):
     os.fsync(out.fileno())
     return size
 
-def collect():
+ARCHIVE='/stats_lots_full.sql.bz2'
+def feeds(mode):
+    if mode not in ('all','sold','trades'):
+        raise ValueError('unknown Aleado section')
+    return [(stats,path) for stats,path in ((False,CURRENT),(True,ARCHIVE))
+            if mode=='all' or mode==('sold' if stats else 'trades')]
+
+def downloads(mode):
+    return [p for p in paths if p not in (ARCHIVE,CURRENT)]+[p for _,p in feeds(mode)]
+
+def collect(mode='all'):
     if shutil.disk_usage(base).free<16*1024**3:raise RuntimeError('space')
     data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
     pair=data['login'],data['password']
     tmp=Path(tempfile.mkdtemp(dir=base,prefix='incoming-'))
     try:
         with connect(pair) as ftp:
-            for path in paths:
+            for path in downloads(mode):
+                check_owner()
                 with (tmp/Path(path).name).open('xb') as out:
                     print('aleado_fetched',path,fetch(ftp,path,out),flush=True)
         return tmp
@@ -118,7 +129,7 @@ def val(r,k):
     return r.get(k,b'').decode('utf8','replace').replace("\\'","'").strip()[:256]
 def number(v):
     return int(v) if v and len(v)<=12 and v.isdigit() else None
-def build(snapshot):
+def build(snapshot,mode="all"):
     auctions={r['id']:val(r,'name') for r in rows(snapshot/'auct_auctions_xml.sql.bz2')}
     makes={r['company_id']:val(r,'name') for r in rows(snapshot/'auct_companies_xml.sql.bz2')}
     if not auctions or not makes:raise ValueError('dictionaries')
@@ -134,7 +145,7 @@ def build(snapshot):
     CREATE TABLE conflicts(section TEXT,day TEXT,auctionId TEXT,lot TEXT,PRIMARY KEY(section,day,auctionId,lot)) WITHOUT ROWID;""")
     insert='INSERT OR IGNORE INTO lots VALUES('+','.join(['?']*21)+')'
     now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
-    for stats,p in [(False,CURRENT),(True,'/stats_lots_full.sql.bz2')]:
+    for stats,p in feeds(mode):
         section='sold' if stats else 'trades'
         count=Counter()
         patterns=Counter()
@@ -198,8 +209,9 @@ def build(snapshot):
     totals=db.execute("""SELECT section,count(*),sum(chassisCode<>''),sum(sourceDrive='4WD'),sum(priceJpy>0),
     sum(pictures NOT IN ('','0')),min(day),max(day),sum(auction<>'') FROM lots GROUP BY section""").fetchall()
     print('aleado_staged',json.dumps(totals),flush=True)
-    if len(totals)!=2 or not all(x[2] and x[5] for x in totals) or db.execute('pragma quick_check').fetchone()!=('ok',):raise ValueError('quality')
-    for section in ['sold','trades']:
+    expected={'sold','trades'} if mode=='all' else {mode}
+    if {x[0] for x in totals}!=expected or not all(x[2] and x[5] for x in totals) or db.execute('pragma quick_check').fetchone()!=('ok',):raise ValueError('quality')
+    for section in sorted(expected):
         start=time.monotonic()
         n=db.execute("SELECT COUNT(*) FROM lots WHERE section=? AND chassisCode IN ('RP6','RP7','RP8') AND sourceDrive='4WD'",(section,)).fetchone()[0]
         print('aleado_index_test',section,n,round(1000*(time.monotonic()-start),2),flush=True)
@@ -208,7 +220,32 @@ def build(snapshot):
     print('aleado_private_bytes',target.stat().st_size,flush=True)
 
 
+def combine(snapshot,mode,accepted):
+    # Only the deployment controller may select the accepted source.
+    if mode not in ('sold','trades'):raise ValueError('invalid section')
+    keep='sold' if mode=='trades' else 'trades'
+    target=snapshot/'passenger-v2.sqlite'
+    if not accepted.is_file() or accepted.samefile(target):raise ValueError('missing accepted source')
+    db=sqlite3.connect(target.as_uri()+'?mode=rw',uri=True)
+    try:
+        db.execute('ATTACH DATABASE ? AS retained',(accepted.as_uri()+'?mode=ro',))
+        with db:
+            if db.execute('SELECT DISTINCT section FROM main.lots').fetchall()!=[(mode,)]:
+                raise ValueError('wrong incoming section')
+            total=db.execute('SELECT count(*) FROM retained.lots WHERE section=?',(keep,)).fetchone()[0]
+            if not total:raise ValueError('empty retained section')
+            n=db.execute('INSERT INTO main.lots SELECT * FROM retained.lots WHERE section=?',(keep,)).rowcount
+            if n!=total or db.execute('PRAGMA main.quick_check').fetchone()!=('ok',):
+                raise ValueError('retained section damaged')
+            db.execute('ANALYZE main.lots')
+    finally:
+        db.close()
+
 def main():
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--section',choices=['sold','trades','all'],default='all')
+    mode=parser.parse_args().section
     os.umask(0o077)
     if base.is_symlink() or base.stat().st_uid or base.stat().st_mode & 0o077:sys.exit('unsafe directory')
     with (base/'import.lock').open('a') as lock:
@@ -216,11 +253,16 @@ def main():
         resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
         os.nice(12)
         check_owner()
-        snapshot=collect()
+        snapshot=collect(mode)
         try:
-            build(snapshot)
+            build(snapshot,mode)
             check_owner()
-            snapshot.rename(base/('prepared-'+str(time.time_ns())))
+            # Keep partial imports outside the complete-generation namespace.
+            prefix='prepared-' if mode=='all' else 'partial-'+mode+'-'
+            if mode!='all':
+                combine(snapshot,mode,base/'accepted'/'passenger-v2.sqlite')
+                check_owner()
+            snapshot.rename(base/(prefix+str(time.time_ns())))
         except Exception:
             shutil.rmtree(snapshot)
             raise

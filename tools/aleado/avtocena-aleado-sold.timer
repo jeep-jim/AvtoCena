@@ -1,0 +1,8 @@
+[Unit]
+Description=Schedule Aleado sold import
+[Timer]
+OnCalendar=*-*-01,15 01:00:00 Asia/Krasnoyarsk
+Persistent=true
+Unit=avtocena-aleado@sold.service
+[Install]
+WantedBy=timers.target

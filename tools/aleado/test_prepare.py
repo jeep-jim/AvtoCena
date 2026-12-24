@@ -28,3 +28,32 @@ class TestDump(unittest.TestCase):
             self.assertEqual(db.execute('SELECT section,lot,mileageKm,priceJpy FROM lots ORDER BY section,lot').fetchall(),
                 [('sold','123',52000,123000),('sold','4',None,123000),('trades','123',52000,80000),('trades','4',None,80000)])
             db.close()
+            for mode,source,excluded in [('trades',prepare.CURRENT,prepare.ARCHIVE),('sold',prepare.ARCHIVE,prepare.CURRENT)]:
+                self.assertIn(source,prepare.downloads(mode))
+                self.assertNotIn(excluded,prepare.downloads(mode))
+                part=root/mode
+                part.mkdir()
+                for name in ['auct_auctions_xml.sql.bz2','auct_companies_xml.sql.bz2',Path(source).name]:
+                    (part/name).write_bytes((root/name).read_bytes())
+                with patch.object(prepare,'check_owner'),patch.object(prepare,'base',root),patch.object(prepare.shutil,'disk_usage',return_value=type('Disk',(),{'free':20*1024**3})):
+                    prepare.build(part,mode)
+                db=sqlite3.connect(part/'passenger-v2.sqlite')
+                self.assertEqual(db.execute('SELECT section,count(*) FROM lots GROUP BY section').fetchall(),[(mode,2)])
+                db.close()
+                accepted=root/'passenger-v2.sqlite'
+                before=accepted.read_bytes()
+                db=sqlite3.connect(part/'passenger-v2.sqlite')
+                db.execute('UPDATE lots SET priceJpy=777')
+                db.commit()
+                db.close()
+                with self.assertRaises(ValueError):
+                    prepare.combine(part,mode,root/'missing.sqlite')
+                prepare.combine(part,mode,accepted)
+                self.assertEqual(accepted.read_bytes(),before)
+                db=sqlite3.connect(part/'passenger-v2.sqlite')
+                self.assertEqual(db.execute('SELECT section,count(*),min(priceJpy) FROM lots GROUP BY section ORDER BY section').fetchall(),
+                    [('sold',2,777 if mode=='sold' else 123000),('trades',2,777 if mode=='trades' else 80000)])
+                db.close()
+    def test_invalid_section(self):
+        with self.assertRaises(ValueError):
+            prepare.downloads('invalid')

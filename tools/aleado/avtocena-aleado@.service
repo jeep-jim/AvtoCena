@@ -1,0 +1,16 @@
+[Unit]
+Description=Prepare Aleado Japan %i on REG.RU
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=3h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/avtocena/aleado
+EnvironmentFile=/etc/avtocena/aleado-owner.env
+ExecStart=/usr/bin/python3 /opt/avtocena/aleado/prepare.py --section %i
+UMask=0077
+TimeoutStartSec=2h
+Restart=on-failure
+RestartSec=20min
