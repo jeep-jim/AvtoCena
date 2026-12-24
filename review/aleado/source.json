@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "066794562321651607b99ff21ac356a99b5bd58c",
-  "runtimeTree": "6da37d6676e7104413509028b01eb16cd5d00689",
-  "runtimeDiffSha256": "0b3341c0ca8fbea7ca1682615f61fe9f17d9b2c139b47f4bcaf80ec492da4d82",
+  "runtimeSha": "dc42e3e827f242c7e1a1005de045184a23600776",
+  "runtimeTree": "3ff2a195cb77d04d6cd7baf510b6e4695c5444de",
+  "runtimeDiffSha256": "d5ff15d6d4e3f9a0f69508c61a2e229cdbbd3946d54928a7dfbcbe1db802d8b4",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -53,10 +53,12 @@
     "apps/web/lib/catalog/offer-page-data.ts",
     "apps/web/lib/catalog/publication-policy.ts",
     "apps/web/lib/catalog/rates.ts",
+    "apps/web/lib/encyclopedia/aleado-reference.ts",
     "apps/web/lib/encyclopedia/calculation-index.ts",
     "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
     "tests/aleado-controls.test.ts",
     "tests/aleado-japan.test.ts",
+    "tests/aleado-reference.test.ts",
     "tests/browser/model-suggestions-fixture.tsx",
     "tests/browser/model-suggestions.mjs",
     "tests/browser/sticky-catalog.mjs",
@@ -69,10 +71,14 @@
     "tools/aleado/avtocena-aleado-trades.timer",
     "tools/aleado/avtocena-aleado@.service",
     "tools/aleado/build.ts",
+    "tools/aleado/freeze_reference.py",
     "tools/aleado/owner.ts",
     "tools/aleado/prepare.py",
     "tools/aleado/price.ts",
-    "tools/aleado/test_prepare.py"
+    "tools/aleado/reference.md",
+    "tools/aleado/reference.py",
+    "tools/aleado/test_prepare.py",
+    "tools/aleado/test_reference.py"
   ],
   "files": [
     {
@@ -248,7 +254,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "00f0978b68668db4e59ea3cd19bd01381b869555fd504b0e4415fccb989b2908"
+      "afterSha256": "fa11cce3cdcaf6fadd9e5a056db649271baa2ed2f6c7924b49e94847fd0173d8"
     },
     {
       "path": "apps/web/lib/catalog/aleado-identity.ts",
@@ -419,6 +425,13 @@
       "afterSha256": "0be84b61f68b05b362e1ceca1141fca6c6deb39bf4f896cb9f3ddc36cab5ae32"
     },
     {
+      "path": "apps/web/lib/encyclopedia/aleado-reference.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "ffc206883bf20778089732c53188846f36f22a1e27dd56e80ee1423c5e1468fa"
+    },
+    {
       "path": "apps/web/lib/encyclopedia/calculation-index.ts",
       "beforeMode": "100644",
       "beforeSha256": "25f2da8d125f4b9f4dfdc404770214b58449146691338a2132a689003cb5eb9a",
@@ -445,6 +458,13 @@
       "beforeSha256": null,
       "afterMode": "100644",
       "afterSha256": "f0c686a8d24c141e2eb2106dbe9cce04f258ecceb97390302f3184a7422478f5"
+    },
+    {
+      "path": "tests/aleado-reference.test.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "ccefb580f84cfdba5e65be5300130569fff44a0ad5fa768578d8e471949583b4"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
@@ -528,7 +548,14 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "c124491087e2d2b16f4603efd10a50bc123d9f2015b71cc36850280431382bce"
+      "afterSha256": "de57a50d410a6e7d54882be535910f5944bd22e07040ea223f105b72a5556d6d"
+    },
+    {
+      "path": "tools/aleado/freeze_reference.py",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "aaf2d176566beecde01717e172906008326642100683e8bc8168fa4a8e0985c4"
     },
     {
       "path": "tools/aleado/owner.ts",
@@ -552,11 +579,32 @@
       "afterSha256": "6272324d961d22850b121a4f52faf6d09d5d2607c861363e17b6bf9e1d3c8046"
     },
     {
+      "path": "tools/aleado/reference.md",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "51c8bc1b01c870baafd4c66099752a50ca563693f38f84bb7fc45d44c626fdf5"
+    },
+    {
+      "path": "tools/aleado/reference.py",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "f873d3907f34cb98cb24be11a026d57a3eb633cc2e46067f168a778f28758475"
+    },
+    {
       "path": "tools/aleado/test_prepare.py",
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
       "afterSha256": "4e5bbc1d3e030b3951e55445583e57a58267fed0e83cbd8b84cb0987fdc49bc5"
+    },
+    {
+      "path": "tools/aleado/test_reference.py",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "e6a05dc5d082c5d36a2d9f21ad0e628dda6e28807685e8925ab63cab7850ae78"
     }
   ]
 }

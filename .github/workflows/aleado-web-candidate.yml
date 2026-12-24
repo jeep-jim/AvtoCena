@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 066794562321651607b99ff21ac356a99b5bd58c
+          ref: dc42e3e827f242c7e1a1005de045184a23600776
           fetch-depth: 25
           persist-credentials: false
           path: runtime
@@ -44,7 +44,7 @@ jobs:
           assert.equal(git('rev-parse','HEAD^{tree}').toString().trim(),proof.runtimeTree);
           const files=git('diff','--no-renames','--name-only','-z',base,revision).toString().split('\0').slice(0,-1);
           assert.deepEqual(files,proof.runtimeFiles);
-          assert.equal(files.length,69);
+          assert.equal(files.length,75);
           assert.equal(proof.files.length,files.length);
           for(const [i,path] of files.entries()){
             const row=proof.files[i];
@@ -90,7 +90,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: private-test-aleado-web-06679456
+          name: private-test-aleado-web-dc42e3e8
           retention-days: 3
           if-no-files-found: error
           path: |
