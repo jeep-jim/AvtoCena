@@ -159,3 +159,10 @@ test('Rounded volumes trigger review without claiming a certified displacement',
   assert.equal(aleadoPage(db,{market:'japan',stock:'trades',hideSanctioned:'1'},new Date(now)).total,0);
  }finally{db.close()}
 });
+import {upcomingAleado} from '../apps/web/lib/catalog/aleado-identity';
+test('Only an active Japanese auction with matching lot identity can show a missing starting price',()=>{
+ const o=aleadoOffer({...trades,startJpy:null},now);
+ assert.equal(upcomingAleado({...o,sourceId:undefined}),true);
+ for(const invalid of [{market:'china'},{sourceId:'legacy'},{auctionDate:'2021-09-01'},{offerType:'sale'},{priceMode:'fixed'},{status:'sold'},{id:aleadoOffer(sold,now).id}])
+  assert.equal(upcomingAleado({...o,...invalid}),false);
+});

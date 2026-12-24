@@ -1,5 +1,5 @@
 "use client";
-import {aleadoId} from '@/lib/catalog/aleado-identity';
+import {upcomingAleado} from '@/lib/catalog/aleado-identity';
 import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
 import {useObserveJapanChassis} from './CatalogChassisContext';
 import {japanPowerEstimateLabel} from "@/lib/catalog/ajes-power-estimate";
@@ -89,7 +89,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     : !cut&&!europeCut && savedCalculationPreviewRub(candidatePreview) ? candidatePreview : undefined;
   offer = {...(selection?withoutManagementCalculation(offer):offer),savedCalculationPreview:savedPreview};
   const selectionRequired = !retro && !savedPreview && hasModificationSelection(offer);
-  const upcoming=offer.market==='japan'&&aleadoId(offer.id)&&offer.id.startsWith('aleado-trades-')&&offer.priceMode==='auction_start';
+  const upcoming=upcomingAleado(offer);
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
   const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : europeCut || greenCut || georgiaCut || selectionRequired || sellerPricing || upcoming ? offer : normalizeVehicleOfferSpecs(offer);
   const projectedCover = catalogImageDeliveryUrl((offer as any)?.cardImageUrl);
@@ -122,7 +122,9 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   // Defence in depth for an older immutable generation during deployment: the
   // publication gate removes these rows permanently on the next market write,
   // while the card renderer hides them immediately.
-  if (!upcoming && !retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null;
+  if (!upcoming) {
+    if (!retro && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(normalizedOffer) && !isPriceOnRequestMobiledeOffer(normalizedOffer) && !europeCut && !greenCut && !georgiaCut) return null;
+  }
   const displayOffer = {
     ...o,
     ...(upcoming?{aleadoTrade:true,sourcePrice:offer.sourcePrice,sellerPriceRub:offer.sellerPriceRub,auctionDate:offer.auctionDate}:{}),
