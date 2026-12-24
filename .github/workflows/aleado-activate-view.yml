@@ -46,8 +46,10 @@ jobs:
           for c in apps:
            if not c['Name'].startswith('/avtocena-japan-'):continue
            print('WEB',c['Name'],c['State']['Status'],c['State']['StartedAt'],c['NetworkSettings']['Ports'])
-           for b in c['NetworkSettings']['Ports'].get('3000/tcp') or []:
-            for url in ['/api/health','/api/dealers/auction-recipients']:
-             res=sp.run(['curl','--max-time','6','-s','-o','/dev/null','-w','%{http_code}',f"http://127.0.0.1:{b['HostPort']}"+url],capture_output=True)
-             print('RESULT',url,res.stdout)
+           if '5f64cb346957' not in c['Name']:continue
+           print("TOP",docker('top',c['Id'],'-eo','pid,etime,pcpu,rss,stat,comm')[:600])
+           print("STATS",docker('stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}',c['Id']))
+           log=sp.run(['docker','logs','--tail','80',c['Id']],capture_output=True,text=True)
+           for line in (log.stdout+log.stderr).splitlines():
+            if re.search(r'(?i)error|failed|starting|ready|listen|invalid|missing|EACCES|ENOENT',line):print('LOG',re.sub(r'[^ ]{30,}','...',line)[:130])
           PY
