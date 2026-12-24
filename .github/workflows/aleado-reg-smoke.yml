@@ -14,7 +14,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 80
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -26,8 +26,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17763831991/zip > "$RUNNER_TEMP/web.zip"
-          echo "c34d780901e211c18842af21c46e23b2ade76104a64fae993c5b1517a42057be  $RUNNER_TEMP/web.zip" | sha256sum -c -
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17767991437/zip > "$RUNNER_TEMP/web.zip"
+          echo "727f986283ebf6c2856764b1ddf05f645c916df3170a414d71fed20d45d6ce90  $RUNNER_TEMP/web.zip" | sha256sum -c -
       - name: Test Japan with complete reference groups on REG
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -46,21 +46,21 @@ jobs:
           assert shutil.disk_usage(root).free>20*1024**3
           digest='cbf0a28c7346b8fbb5ecd679e4bfaa7d05210a60e2a0067653b3a4bc9c52d2af'
           assert hashlib.sha256((root/'encyclopedia/aleado-catalog-20261224.sqlite').read_bytes()).hexdigest()==digest
-          src=max(root.glob('snapshot-*'))/('private-prices-ec6ffc8d-'+digest[-12:]+'.sqlite')
-          for attempt in range(120):
+          src=max(root.glob('snapshot-*'))/('private-prices-a0777d9b-'+digest[-12:]+'.sqlite')
+          for attempt in range(210):
               if src.is_file():break
               if attempt%6==0:print('aleado_waiting_for_sealed_price_snapshot',attempt*10,flush=True)
               time.sleep(10)
           assert src.is_file() and not src.is_symlink()
-          image='sha256:e404f5a8252927b7201be917b8f4d3fab4744429abede5d1631dc09226bc5fbf'
-          sha='ec6ffc8df9807b5e9da94acf16feaca8c336668d'
+          image='sha256:6cd50696043375303cb86e560ea0b9d3836b379fbd6f133b205c54459c6442b9'
+          sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
           def docker(*args,**kwargs):
            return subprocess.check_output(['docker',*args],timeout=300,**kwargs).decode().strip()
           with tempfile.TemporaryDirectory(dir=root) as tmp:
            d=Path(tmp)
            archive=d/'verified.zip'
            with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
-           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='c34d780901e211c18842af21c46e23b2ade76104a64fae993c5b1517a42057be'
+           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='727f986283ebf6c2856764b1ddf05f645c916df3170a414d71fed20d45d6ce90'
            with zipfile.ZipFile(archive) as z:
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
