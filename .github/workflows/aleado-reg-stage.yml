@@ -194,42 +194,59 @@ jobs:
                           if len(values)!=len(keys):raise ValueError('columns')
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
-          def survey(path):
-              freq=collections.defaultdict(Counter)
-              n=0
-              dates=Counter()
-              nonempty=Counter()
-              positive=Counter()
+          from urllib.parse import urlsplit,parse_qs
+          snapshot=max(base.glob('snapshot-*'))
+          for p in paths[-2:]:
+              path=snapshot/Path(p).name
+              stats=p.startswith('/stats')
+              print('aleado_source',path.name,flush=True)
+              with bz2.open(path,'rb') as f:
+                  for line in f:
+                      if line.startswith(b'INSERT'):break
+                      if b'COMMENT' in line and re.match(rb'^\s*`(mileage|end_price|start_price|result|awd|model_type|pics|pictures|bid|auction_system|date|displacement)',line):
+                          print('aleado_column',line.decode('utf8','ignore').strip()[:145])
+              counts=Counter()
+              joins=Counter()
+              pictures=Counter()
+              terms=Counter()
+              shapes=Counter()
               for r in rows(path):
-                  n+=1
-                  if 'bid' not in r:
-                      if 'result_id' in r and re.fullmatch(rb'[a-zA-Z -]{1,40}',r['name']):freq['results'][r['result_id'].decode()+':'+r['name'].decode()]+=1
-                      continue
-                  day=r.get('date',r.get('lot_date',b''))[:10]
-                  if re.fullmatch(rb'[0-9-]{10}',day):dates[day.decode()]+=1
-                  for k in ['awd','awd_num','result_en','result_ref','result_num','model_type_en','model_year_en','start_price','start_price_num','end_price_num','end_price_en','pictures','pics_list','chassis_no','vin','mileage_num','displacement_num','model_name_en','company_en','scores_en','auction_system','datetime']:
-                      if k not in r:continue
-                      v=r[k].strip()
-                      if v:nonempty[k]+=1
-                      if k in ('result_ref','result_num','result_en','awd_num','awd','auction_system') and re.fullmatch(rb'[a-zA-Z0-9 ._-]{0,36}',v):
-                          freq[k][v.decode()]+=1
-                      elif k in ('model_type_en','pictures','pics_list','end_price_en','start_price','start_price_num','model_year_en','mileage_num','displacement_num','datetime'):
-                          shape=re.sub(rb'[A-Za-z]',b'A',re.sub(rb'\d',b'9',v[:35]))
-                          freq[k][re.sub(rb'[^9A ,./:;_+-]',b'?',shape).decode()]+=1
-                      if 'price' in k and re.fullmatch(rb'[1-9][0-9]*',v):
-                          positive[k]+=1
-                          if k.startswith('end'):freq['priced_status'][str(int(r.get('result_num',r.get('result_ref')) or b'0'))]+=1
-              print('aleado_summary',path.name,json.dumps(dict(rows=n,dates=[min(dates,default=None),max(dates,default=None)],days=len(dates),filled=nonempty,positive=positive)),flush=True)
-              for k,c in freq.items():print('aleado_group',k,json.dumps(c.most_common(12 if k in ['results','awd','awd_num','result_num','result_ref','result_en'] else 4)),flush=True)
-          def main():
-              snapshot=collect()
-              for path in paths:
-                  try:survey(snapshot/Path(path).name)
-                  except Exception as e:
-                      print('aleado_parser',path,type(e).__name__,str(e) if type(e)==ValueError and str(e) in ('token','columns','insert') else '',flush=True)
-                      raise
-          try:main()
-          except Exception as e:
-              print('aleado_failure',type(e).__name__,flush=True)
-              sys.exit(1)
+                  result=r['result_num' if stats else 'result_ref']
+                  text=r.get('result_en',b'')
+                  price=r.get('end_price_en',r.get('end_price_num')) or b'0'
+                  year=r['model_year_en']
+                  if stats and result in (b'1',b'3'):
+                      joins[(result.decode(),text.decode() if text in (b'sold',b'negotiate sold',b'available',b'unsold',b'removed',b'cancel') else 'other')]+=1
+                  if stats:
+                      if (result,text) not in ((b'1',b'sold'),(b'3',b'negotiate sold')) or not price.isdigit() or int(price)<=0:continue
+                  elif result!=b'5':continue
+                  counts['status']+=1
+                  if not year.isdigit() or not 2008<=int(year)<=2027:continue
+                  counts['year']+=1
+                  if r.get('awd',r.get('awd_num'))==b'4':counts['awd4']+=1
+                  if not r['model_type_en']:counts['missing_code']+=1
+                  if r['model_type_en'] in (b'RP6',b'RP7',b'RP8',b'RE4',b'RE3',b'MXPJ15',b'MXPJ10'):
+                      terms[(r['model_type_en'].decode(),r.get('awd',r.get('awd_num')).decode())]+=1
+                  if not r['bid'].isdigit() or not r['auct_ref'].isdigit():counts['bad_id']+=1
+                  if stats:
+                      pics=r['pics_list']
+                      if not pics:counts['missing_pics']+=1
+                      elif b'0' in pics.split(b','):counts['sheet0']+=1
+                      if not re.fullmatch(rb'[0-9]+(?:,[0-9]+)*',pics):counts['odd_pics']+=1
+                      if int(price)%1000==0:counts['price_exact_thousand']+=1
+                      if int(price)<10000:counts['price_under_10000']+=1
+                  else:
+                      urls=r['pictures'].decode('utf8','ignore')
+                      for u in re.split('[; ,|\\r\\n]+',urls)[:1]:
+                          t=urlsplit(u)
+                          if re.fullmatch(r'[a-z0-9.-]+',t.hostname or ''):pictures[t.hostname]+=1
+                      if b'number=0' in r['pictures']:counts['sheet0']+=1
+                      if r['start_price_num'].isdigit() and int(r['start_price_num'])>0:counts['start']+=1
+                      shapes[re.sub(r'[^0-9a-zA-Z:/?&=_.|,;-]','?',re.sub('[0-9]','9',urls[:155]))]+=1
+                  if r['mileage_num'].isdigit() and 0<int(r['mileage_num'])<1000:counts['mileage_under_1000']+=1
+              print('aleado_counts',dict(counts),flush=True)
+              print('aleado_results',joins.most_common(15),flush=True)
+              print('aleado_drives',terms.most_common(20),flush=True)
+              print('aleado_pictures',pictures.most_common(5),flush=True)
+              print('aleado_shape',[(re.sub('[a-zA-Z0-9]{10,}','...',v),n) for v,n in shapes.most_common(1)],flush=True)
           PY
