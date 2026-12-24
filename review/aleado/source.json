@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "45da68c778610654df82a264c80e6967b44481c6",
-  "runtimeTree": "9a98e34d49af44d0fef98b90f4a4f0055e789f91",
-  "runtimeDiffSha256": "e7f26395f767c26163c716c004c60d4281587dbd55ab035e2d187827b4598ae9",
+  "runtimeSha": "bcce984247c250855ad902572f4674d53dff3cc3",
+  "runtimeTree": "798dc40d06c3944222eb019491d83efe925f6572",
+  "runtimeDiffSha256": "dce618c3a5c61b557c089cfa2ac37b6dd4f3b83d3ab0bf740b827fde652e44d9",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -26,6 +26,7 @@
     "apps/web/components/home/HomeJapanFilteredRail.tsx",
     "apps/web/components/home/HomePageClient.tsx",
     "apps/web/components/site/CollectionControls.tsx",
+    "apps/web/lib/catalog/ajes-access-policy.ts",
     "apps/web/lib/catalog/ajes-model-resolution.ts",
     "apps/web/lib/catalog/aleado-admission.ts",
     "apps/web/lib/catalog/aleado-identity.ts",
@@ -154,7 +155,7 @@
       "beforeMode": "100644",
       "beforeSha256": "695799c6333bdb17f48c6891ae08b873d9ea8bcb0e78562d5cc90e0c6f923a39",
       "afterMode": "100644",
-      "afterSha256": "c27a0476431c5a63e0e20ca18971e1a1c9a6fe40196da164742b3ebd13ae02cd"
+      "afterSha256": "32b4750f6f0d74f3f377c744e03e465e4d24d1bfa6da8903c967b1ad605f4050"
     },
     {
       "path": "apps/web/components/catalog/CatalogFilters.tsx",
@@ -225,6 +226,13 @@
       "beforeSha256": "422314ee791363d60a4961928761b7351b74c237af00c971a9700c0637018158",
       "afterMode": "100644",
       "afterSha256": "d4e116eb4a5167beca551c80b868413b2122c48d0af6c4537b64f94780cf0439"
+    },
+    {
+      "path": "apps/web/lib/catalog/ajes-access-policy.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "5ae0f5cb0ec8b02792816e47ee9861c8b0cd6651bf7917a8cc85a4575f50ab38",
+      "afterMode": "100644",
+      "afterSha256": "c185568268f4e017a1d0b352000c4a25e598c782da36cd53a6424b3a6f4d86c3"
     },
     {
       "path": "apps/web/lib/catalog/ajes-model-resolution.ts",
@@ -343,7 +351,7 @@
       "beforeMode": "100644",
       "beforeSha256": "d985e1effb491e041371d8ea6caa92c67a675d9a0fe65b2d5c4270e901ae194c",
       "afterMode": "100644",
-      "afterSha256": "786debd00ae044c960b77b821e26b05cd7c5fab318fbc88743d6482ef882c3f4"
+      "afterSha256": "25a58533d4176389bd93a152e8ba22b609f49a8a3748f787038fae9f0b03cab7"
     },
     {
       "path": "apps/web/lib/catalog/model-discovery-pinyin.ts",
@@ -420,7 +428,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "bff97db1b9c1dfa38cb1f83f329318ec46ab9e3677b91921e2ddb10cdfde8fbc"
+      "afterSha256": "88e7aa2ba3aaab610a1654a067d5e183436c056fc6bdfc8472011bdf74dd129e"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
