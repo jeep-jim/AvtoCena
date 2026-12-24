@@ -1,4 +1,4 @@
-name: Freeze complete Aleado model groups in local encyclopedia
+name: Seal read-only full local encyclopedia edition for all market builders
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 170
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Read private reference totals
+      - name: Read technical facts only, no photos or public changes
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -36,50 +36,56 @@ jobs:
           base=Path('/var/lib/avtocena-aleado')
           assert not base.is_symlink() and base.stat().st_mode&0o077==0
           os.umask(0o077)
-          """Copy only independently complete model groups into a private immutable generation."""
-          import hashlib
-          import os
-          import sqlite3
-          import tempfile
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          client.addheaders=[('User-Agent','AvtoCena/1.0 (+https://avtocena.com)')]
+          url='https://cabinet.aleado.com/autocatalog/'
+          def get(path,params=None):
+              time.sleep(1.2)
+              with client.open(url+path,urllib.parse.urlencode(params).encode() if params else None,timeout=30) as resp:
+                  assert urllib.parse.urlparse(resp.url).hostname=='cabinet.aleado.com'
+                  return resp.read(3000000).decode('utf-8')
+          fields='model_date company model_name model_grade model_type output drive_system trans_type displacement fuel_use engine_model'.split()
+          def parse(s):
+              total=int(re.search(r'Всего найдено записей:\s*<b><font[^>]*>([0-9 ]+)',s)[1].replace(' ',''))
+              rows=[]
+              for tr in re.findall('<tr\\b[^>]*>(.*?)</tr>',s,re.S|re.I):
+                  values={k:' '.join(html.unescape(re.sub('<[^>]*>','',v)).split()) for k,v in re.findall(r'<td\b[^>]*id="([a-z_]+)_\d+"[^>]*>(.*?)</td>',tr,re.S|re.I) if k in fields}
+                  if not values or not re.search(r'project/lot',tr):continue
+                  assert set(values)==set(fields)
+                  lot=int(re.search(r'project/lot(?:&amp;|&)id=(\d+)',tr)[1])
+                  rows.append((lot,*(values[k] for k in fields)))
+              return total,rows
+          def fetch(pg,**kw):
+              s=get('?p=project/findlots&s&ld',dict(pg=pg,vs=100,s='',o='d',**kw))
+              total,rows=parse(s)
+              print('aleado_result',pg,total,len(rows),sum(x[3]=='TIIDA LATIO' for x in rows),flush=True) if pg<=2 or pg%100==0 else None
+              assert len(rows)==min(100,total-(pg-1)*100) and rows
+              return total,rows
+          import sqlite3,hashlib,os
           from pathlib import Path
-          
-          def freeze(folder: Path):
-              if folder.is_symlink() or folder.stat().st_mode & 0o077:
-                  raise ValueError('private directory required')
-              with tempfile.TemporaryDirectory(dir=folder) as tmp:
-                  path=Path(tmp)/'reference.sqlite'
-                  db=sqlite3.connect(path,uri=True,timeout=30)
-                  try:
-                      for name,filename in [('incoming','by-model-v1.sqlite'),('catalog','model-map-v1.sqlite')]:
-                          p=folder/filename
-                          if p.is_symlink() or not p.is_file():raise ValueError('invalid reference file')
-                          db.execute('attach database ? as '+name,(p.as_uri()+'?mode=ro',))
-                      db.execute('BEGIN')
-                      src,n=db.execute('select source,expected from incoming.meta').fetchone()
-                      if src!='https://cabinet.aleado.com/autocatalog/' or n!=db.execute('select sum(expected) from catalog.models').fetchone()[0]:
-                          raise ValueError('reference revision changed')
-                      db.execute('create table main.verified as select c.brand,c.model,c.n from incoming.covered c join catalog.models m on c.brand=m.brand and c.model=m.id where c.n=m.expected and c.n>0')
-                      db.execute('create unique index main.variant_group on verified(brand,model)')
-                      db.execute('create table main.facts as select f.* from incoming.facts f join main.verified v using(brand,model)')
-                      db.execute('create unique index main.supplier_identity on facts(id)')
-                      db.execute('create index main.by_model on facts(brand,model)')
-                      if db.execute('select 1 from main.verified v left join main.facts f using(brand,model) group by v.brand,v.model having count(f.id)<>v.n limit 1').fetchone():
-                          raise ValueError('incomplete model')
-                      total,with_hp=db.execute('select count(*),sum(cast(output as integer)>0) from main.facts').fetchone()
-                      if not 0<total<=n:raise ValueError('invalid coverage')
-                      db.execute('create table main.meta(source TEXT,expected INTEGER,supplier_total INTEGER,status TEXT)')
-                      db.execute("insert into main.meta values(?,?,?,'verified_groups')",(src,total,n))
-                      db.commit()
-                      if db.execute('pragma main.quick_check').fetchone()!=('ok',):raise ValueError('damaged database')
-                      groups=db.execute('select count(*) from main.verified').fetchone()[0]
-                  finally:db.close()
-                  path.chmod(0o400)
-                  with path.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
-                  dest=folder/('reference-'+digest+'.sqlite')
-                  if not dest.exists():os.link(path,dest)
-                  if dest.is_symlink() or hashlib.sha256(dest.read_bytes()).hexdigest()!=digest:raise ValueError('invalid destination')
-                  print('aleado_reference_saved',groups,total,with_hp,n,digest,flush=True)
-                  return dest
-          
-          freeze(base/'encyclopedia')
+          base=Path('/var/lib/avtocena-aleado/encyclopedia')
+          assert not base.is_symlink() and base.stat().st_mode&0o077==0
+          os.umask(0o077)
+          valid=[]
+          for p in base.glob('reference-*.sqlite'):
+              assert not p.is_symlink() and not p.stat().st_mode&0o277
+              db=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True)
+              if db.execute('select expected,supplier_total,status from meta').fetchone()!=(156391,156391,'verified_groups'):
+                  db.close()
+                  continue
+              digest=hashlib.sha256(p.read_bytes()).hexdigest()
+              assert p.stem=='reference-'+digest
+              assert db.execute('pragma integrity_check').fetchone()==('ok',)
+              db.execute('attach database ? as cat',((base/'model-map-v1.sqlite').as_uri()+'?mode=ro',))
+              assert db.execute('select count(*),count(distinct id),count(distinct brand) from facts').fetchone()==(156391,156391,66)
+              assert db.execute('select count(*) from verified').fetchone() == (1752,)
+              assert not db.execute('select brand,id,expected from cat.models except select brand,model,count(*) from main.facts group by brand,model').fetchone()
+              print('aleado_verified',digest,db.execute("select count(*),sum(cast(output as integer)>0),count(distinct model_type),count(distinct engine_model),min(model_date),max(model_date) from facts").fetchone(),flush=True)
+              valid.append(p)
+              db.close()
+          assert len(valid)==1
+          dest=base/'aleado-catalog-20261224.sqlite'
+          if not dest.exists():os.link(valid[0],dest)
+          assert not dest.is_symlink() and os.path.samefile(valid[0],dest)
+          print('aleado_local_reference',dest.stat().st_size)
           PY
