@@ -27,16 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51597375312
+          api=repos/jeep-jim/AvtoCena/actions/runs/51602705922
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="e3b91eea9788abccc9cc8f9721167aaeea9345e4" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="34aeccd90b309484793d296ada983170475428fa" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-4a4c80c8" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-60f4bea3" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -69,7 +69,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='4a4c80c81e89252e473ab625c305cac8f1fca175'
+          sha='60f4bea3773913cd9a4e468db6db142c6d4bbf9e'
           def get(p,path,page=False):
            args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -92,7 +92,20 @@ jobs:
            for path in ['/cars/offer/aleado-trades-2026-12-25-10-1/nissan-serena-hs-v-selection-seftishv-2015?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA','/cars/offer/aleado-trades-2026-12-25-10-1/nissan-serena-hs-v-selection-seftishv-2015?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA','/cars/offer/aleado-trades-2026-12-25-10-11043']:
             html=get(p,path,True)
             assert 'data-aleado-auction' in html and 'АвтоЦена не принимает ставки' in html and 'Расчёт временно недоступен' not in html and 'i.aleado.ru' in html
-            if '10-1/' in path:assert 'SERENA' in html.upper()
+            if '10-1/' in path:
+             print('ESTIMATE',re.findall(r'data-aleado-sales="(\d+)"',html),flush=True)
+             assert 'SERENA' in html.upper() and 'data-aleado-sales="109"' in html and 'Медиана продаж' in html
+           lot='aleado-trades-2026-12-25-10-1'
+           related=get(p,'/api/catalog/recommendations?kind=related&id='+lot)
+           print('RELATED',related.get('aleado'),related.get('partial'),[len(related.get(k,[])) for k in ['sameModel','stockModels','marketRows','crossMarketGroups']],flush=True)
+           assert related.get('aleado') and related.get('matchedSales') and related['sameModel'] and related['stockModels'] and related['marketRows']
+           assert all(o['id'].startswith('aleado-sold-') for o in related['sameModel'])
+           assert all(o['id']!=lot and o['id'].startswith('aleado-trades-') for o in related['stockModels'])
+           if p:
+            payload=json.dumps({'year':'2015','engineCc':'2000','fuel':'petrol','powerHp':'145','vehicleCategory':'M1','deliveryCity':'Новокузнецк'})
+            answer=json.loads(sp.check_output(['curl','-sS','--max-time','35','-H','Content-Type: application/json','-H','Host: avtocena.com','--data',payload,f'http://127.0.0.1:{p}/api/catalog/offer/{lot}/calculate']))
+            print('SCENARIO',bool(answer.get('totalRub')),answer.get('missing'),answer.get('error','')[:140],(answer.get('currencyRate') or {}).get('sourcePrice'),flush=True)
+            if answer.get('totalRub'):assert answer['currencyRate']['sourcePrice']==320000
            html=get(p,'/cars?market=japan&stock=trades&make=Nissan',True)
            assert 'Завершённые аукционы' in html and 'Текущие аукционы Японии' in html and 'Стартовая цена не объявлена' in html
            html=get(p,'/cars/japan',True)
@@ -106,7 +119,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='955df46fd7ac7f47f174f6e94c3a4c5d7b2276ec'
+            assert json.loads(z.read('release.json'))['tree']=='b02f157cd1933e88d675057461aa730b62e49c7c'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -132,14 +145,16 @@ jobs:
             image=ids[0]
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
-          assert 'AVTOCENA_RELEASE_SHA=a0777d9bf9d54dfe946b820ade93ee9336c36d6e' in app['Config']['Env']
+          assert 'AVTOCENA_RELEASE_SHA=4a4c80c81e89252e473ab625c305cac8f1fca175' in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==11
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
           env.pop('AJES_API_PASSWORD',None)
           env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
           assert all('\n' not in v and '\r' not in v for v in env.values())
-          binds=[]
+          sales=src.with_suffix('.sales-v1.sqlite')
+          assert sales.is_file() and not sales.is_symlink()
+          binds=['-v',str(sales)+':/run/avtocena-japan/sales.sqlite:ro']
           for b in h['Binds']:binds+=['-v',b]
           for k,v in app['Config']['Labels'].items():
            if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
