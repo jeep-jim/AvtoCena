@@ -1,0 +1,85 @@
+name: Build Aleado auction detail and photo presentation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-auction-view.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    concurrency:
+      group: aleado-web-candidate
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2b9312b72e93ee4e944fdf3b951c3a18ee4f0768
+          fetch-depth: 60
+          persist-credentials: false
+          path: runtime
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify the full cumulative diff from the live revision without authorizing a rollout
+        shell: bash
+        run: |
+          node --input-type=module <<'JS' >release.json
+          import {affected} from './scripts/check-web-domains.mjs';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const git=(...args)=>execFileSync('git',['-C','runtime',...args],{encoding:'utf8'}).trim();
+          const base='a0777d9bf9d54dfe946b820ade93ee9336c36d6e',revision='2b9312b72e93ee4e944fdf3b951c3a18ee4f0768';
+          assert.equal(git('rev-parse','HEAD'),revision);
+          assert.equal(git('rev-parse','HEAD^'),base);
+          const tree=git('rev-parse','HEAD^{tree}');
+          assert.equal(tree,'b4c21f40081bbd9814680889e754c3556494121e');
+          const files=git('diff','--name-only',base,revision).split('\n');
+          assert.deepEqual(files.sort(),["apps/web/app/(public)/cars/offer/[id]/page.tsx","apps/web/components/catalog/AleadoCatalog.tsx","apps/web/components/catalog/JapanSectionTabs.tsx","apps/web/components/catalog/JapanTradesRail.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/CatalogPrice.tsx","apps/web/components/catalog/RecoverablePhoto.tsx","apps/web/components/catalog/VehicleGallery.tsx"].sort());
+          console.log(JSON.stringify({domain:'aleado-view',base,revision,files,readers:affected(files),tree}));
+          JS
+      - run: node --test tests/domain-release.test.mjs tests/check-web-domains.test.mjs
+      - name: Verify consumers on the actual source without credentials
+        shell: bash
+        run: |
+          cd runtime
+          npm ci
+          (cd tools/aleado && python3 -m unittest test_prepare)
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-*.test.ts tests/catalog-collection-controls.test.ts tests/japan-vehicle-policy.test.ts tests/catalog-image-quality.test.ts
+          for reader in $(jq -r '.readers[]' ../release.json); do
+            node ../scripts/check-web-domains.mjs "$reader"
+          done
+          if jq -e '.readers | index("encyclopedia") != null' ../release.json; then
+            test -s tests/encyclopedia-power-volume-consistency.test.ts
+            node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/management-*.test.ts tests/encyclopedia-*.test.ts
+          fi
+          git diff --exit-code --stat
+      - name: Build exact tree separately from market updates
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/web"
+          git -C runtime archive HEAD | tar -x -C "$RUNNER_TEMP/web"
+          docker build --label "org.opencontainers.image.revision=$(jq -r .revision release.json)" --iidfile image.id "$RUNNER_TEMP/web"
+          docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 "$(cat image.id)"
+          trap 'docker rm -f web' EXIT
+          curl --max-time 12 --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3311/api/health -o health.json
+          jq -e '.ok==true' health.json
+          docker save "$(cat image.id)" | gzip -1 > web.tar.gz
+          sha256sum web.tar.gz release.json image.id > checksums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aleado-view-2b9312b7
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            release.json
+            checksums.txt
+            image.id
+            web.tar.gz
+
