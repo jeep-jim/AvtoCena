@@ -218,9 +218,9 @@ jobs:
               db.commit()
               db.execute('VACUUM')
               assert db.execute('pragma integrity_check').fetchone()[0]=='ok'
-              totals=db.execute("""SELECT section,count(*),sum(resolvedDrive='4WD'),sum(upper(model) like '%HIACE%'),sum(upper(model) like '%STEP WGN%'),sum(upper(model) like '%BOTTLE%') FROM lots GROUP BY section""").fetchall()
+              totals=db.execute("""SELECT section,count(*),sum(resolvedDrive='awd'),sum(upper(model) like '%HIACE%'),sum(chassisCode='RP7' AND resolvedDrive='awd'),sum(upper(model) like '%BOTTLE%') FROM lots GROUP BY section""").fetchall()
               print('aleado_private',totals,flush=True)
-              assert len(totals)==2 and all(n>0 and h and w and not b for _,n,d,h,w,b in totals)
+              assert sum(t[4] for t in totals)>0 and len(totals)==2 and all(n>0 and d and h and not b for _,n,d,h,w,b in totals)
               db.close()
               os.replace(path,out)
           PY
