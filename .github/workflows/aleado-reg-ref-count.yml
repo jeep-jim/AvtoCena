@@ -45,8 +45,10 @@ jobs:
           image='sha256:18fdf92809ab1c2e921800dd6b579d41bae3f2a43fe38cc21407c573985037fe'
           sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
           print('LIVE',port,app['Name'],shutil.disk_usage(root))
-          page='/cars/offer/aleado-trades-2026-12-25-10-1/nissan-serena-hs-v-selection-seftishv-2015?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA'
-          for label,path in [('search','/api/catalog/search?market=japan&stock=trades&make=Nissan'),('first',page),('repeat',page),('second',page.replace('10-1/','10-2/')),('health','/api/health')]:
-           print('TIME',label,sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-sSL','--max-time','45','-o','/dev/null','-w','%{http_code} %{time_starttransfer} %{time_total} %{size_download}','https://avtocena.com'+path],text=True),flush=True)
-          print('USAGE',docker('stats','--no-stream','--format','{{.MemUsage}} {{.CPUPerc}}',app['Id']))
+          for a in apps:
+           if a['Name'].startswith('/avtocena-japan-'):
+            print('STATUS',a['Name'],a['State']['StartedAt'],a['NetworkSettings']['Ports'],docker('stats','--no-stream','--format','{{.MemUsage}} {{.CPUPerc}}',a['Id']),flush=True)
+            logs=sp.check_output(['docker','logs','--tail','100',a['Id']],stderr=sp.STDOUT,text=True)
+            print('FLAGS',[k for k in ['Starting','Ready','ENOENT','Error','EACCES','timeout','failed','ETIMEDOUT'] if k in logs])
+            print('IO',docker('exec',a['Id'],'cat','/proc/1/io').splitlines()[0])
           PY
