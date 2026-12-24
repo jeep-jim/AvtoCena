@@ -11,6 +11,7 @@ import {CatalogChevron as Chevron} from "./CatalogChevron";
 import {CatalogSortSelect} from "./CatalogSortSelect";
 import {normalizedCatalogSort} from "@/lib/catalog/catalog-sort";
 import {catalogBrandSelections} from '@/lib/catalog/brands';
+import {matchesCatalogDiscoveryModel} from '@/lib/catalog/model-discovery-query';
 import {filterSelections} from '@/lib/catalog/filter-selections';
 import {CHINA_MIN_MODEL_YEAR} from "@/lib/catalog/china-year-policy";
 import {KOREA_MIN_MODEL_YEAR} from "@/lib/catalog/korea-year-policy";
@@ -547,7 +548,34 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{model:"",chassis:"",bodyType:"",fuel:"",drive:"",transmission:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{chassis:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  // Wait for the destination market before removing unavailable choices.
+  const previousScope=useRef(scope);
+  useEffect(() => {
+    if(!scope){previousScope.current=scope;return;}
+    const available=pinned?activeFacets:inventory.data;
+    if(previousScope.current===scope||!available?.models)return;
+    previousScope.current=scope;
+    setDraft(current=>{
+      if(inventoryScope(current.market,current.stock)!==scope)return current;
+      const next={...current};
+      let changed=false;
+      if(current.model){
+        const makes=new Set(splitMakeValues(current.make));
+        const keep=filterSelections(current.model).filter(term=>available.models.some(row=>
+          (!makes.size||catalogBrandSelections([row.make]).some(make=>makes.has(make)))&&
+          [row.model,...(row.aliases||[])].some(name=>matchesCatalogDiscoveryModel(name,term,row.make)))).join('|');
+        if(keep!==current.model){next.model=keep;next.chassis='';changed=true;}
+      }
+      for(const [key,values] of [['bodyType',available.bodyTypes],['fuel',available.fuels],
+        ['drive',available.drives],['transmission',available.transmissions]] as const){
+        if(!current[key]||!values)continue;
+        const keep=filterSelections(current[key]).filter(value=>values.includes(value)).join('|');
+        if(keep!==current[key]){next[key]=keep;changed=true;}
+      }
+      return changed?next:current;
+    });
+  },[scope,inventory.data,pinned,activeFacets]);
   useEffect(() => {
     if (!draft.make||scope&&!pinned&&!inventory.data) return;
     const allowed = new Set(makeOptions.map((option) => option.value).filter(Boolean));

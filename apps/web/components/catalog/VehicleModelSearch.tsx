@@ -257,7 +257,7 @@ export function VehicleModelSearch({
     if(!rows)return null;
     const makes=new Set(make.split(',').filter(Boolean).map(canonicalCatalogBrand));
     const present=rows.filter(row=>!makes.size||makes.has(canonicalCatalogBrand(row.make)));
-    return createModelSuggestionSearch({version:1,allowSingleLetter:Boolean(scope),brands:[],models:present.map(row=>[row.make,row.model,
+    return createModelSuggestionSearch({version:1,allowSingleLetter:Boolean(scope||!sourceMarket),brands:[],models:present.map(row=>[row.make,row.model,
       [...new Set([...(row.aliases||[]),...inventorySpellings(row.model)])],1])});
   },[scope,open,sourceItems,loadedKey,inventoryKey,inventory,make,contextual,japaneseAuctions,sourceMarket]);
   const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
@@ -367,7 +367,7 @@ export function VehicleModelSearch({
   const suggestionError = scope?!marketSearch&&inventoryError:japaneseAuctions?supplierError:directoryError || inventoryError || supplierError;
 
   const multipleMakes = String(make || "").split(",").map(clean).filter(Boolean).length > 1;
-  const canSearch = Boolean(scope || !clean(searchQuery) || clean(make) || compact(searchQuery).length >= 2);
+  const canSearch = Boolean(scope || (contextual&&!sourceMarket) || !clean(searchQuery) || clean(make) || compact(searchQuery).length >= 2);
   useEffect(() => {
     if(sourceItems||contextual)return;
     if (!open || !canSearch) {

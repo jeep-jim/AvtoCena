@@ -9,7 +9,11 @@ import type {AjesResolvedModels} from './ajes-query';
 export function resolveAjesModelNames(selected:string,models:Array<{model:string}>,make?:unknown):string {
  const names=[...new Set(models.map(x=>x.model.trim()).filter(Boolean))];
  const resolved=selected.split('|').flatMap(value=>{
-  const family=names.filter(n=>matchesCatalogDiscoveryModel(n,value,make));
+  // The legacy Mazda resolver below has already established which source
+  // spellings are safe. Never expand a bare 3 a second time via public aliases.
+  const literalMazda=canonicalCatalogBrand(String(make??''))==='Mazda'
+   && /^(?:MAZDA\s*)?3$/i.test(value.normalize('NFKC').trim());
+  const family=names.filter(n=>literalMazda?matchesCatalogModel(n,value,make):matchesCatalogDiscoveryModel(n,value,make));
   return family.length?family:[value];
  });
  return [...new Set(resolved)].join('|');

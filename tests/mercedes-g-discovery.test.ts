@@ -48,3 +48,14 @@ test('selected Mercedes series agree in picker and saved inventory, without sibl
   }
  }
 });
+
+test('Mercedes G nicknames and one letter narrow the all-market picker and inventory identically',()=>{
+ const expected=['G-Class','G 500','G 63 AMG','G-Klasse','AMG G63'];
+ const models=['GL','ML','SL','AMG','CLA','CLE','CLS','GLA','GLB','GLC','GLE','GLS',...expected];
+ const find=createModelSuggestionSearch({version:1,brands:[],models:models.map(model=>[make,model,[],1])});
+ for(const query of ['g','г','Гелик','гелики','Гелендваген','геленваген','Geländewagen','G-Wagen']){
+  assert.deepEqual(find(query,make).map(row=>row.model).sort(),[...expected].sort(),query);
+  assert.deepEqual(matchingCatalogModelPairs(models.map(model=>({make,model})),directory,query,[make]).map(row=>row.model),expected,query);
+  assert.deepEqual(matchingCatalogModelPairs([{make,model:'GLC'}],directory,query,[make]),[],query);
+ }
+});

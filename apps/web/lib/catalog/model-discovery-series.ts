@@ -7,7 +7,7 @@ const code=/^(gl[abceks]?|cl[asek]?|sl[ack]?|ml|eq[abcesvt]|[abcegmrstvxабвс
 export function seriesMatcher(make:string,query:string):((model:string)=>boolean)|undefined {
  const q=query.trim().toLowerCase();
  if(mercedes.test(make)){
-  const family=code.exec(q);
+  const family=code.exec(/^(?:гелик(?:и)?|геленд?ваген(?:ы)?|gel[aä]ndewagen|g[ -]?wagen)$/.test(q)?'g':q);
   if(!family)return;
   const requested=fold(family[1]);
   return model=>{
