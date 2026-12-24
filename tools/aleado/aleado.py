@@ -1,10 +1,6 @@
 """Inspect Aleado FTP without downloading images or executing supplier SQL."""
-import argparse
 import bz2
 import datetime
-import ftplib
-import json
-import os
 import re
 from urllib.parse import urlencode
 
@@ -57,25 +53,3 @@ def schema(ftp, path):
         raise ValueError('Unsupported SQL header')
     return dict(table=match[1].decode('ascii'), columns=[
         col.decode('ascii') for col in re.findall(rb'(?m)^\s*`(\w+)`', match[2])])
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--schema', metavar='DUMP')
-    parser.add_argument('--plain-ftp', action='store_true',
-                        help='Use only when unencrypted FTP is explicitly approved')
-    args = parser.parse_args()
-    import ssl
-    ftp = ftplib.FTP() if args.plain_ftp else ftplib.FTP_TLS(context=ssl.create_default_context())
-    try:
-        ftp.connect(HOST, timeout=30)
-        ftp.login(os.environ['ALEADO_USER'], os.environ['ALEADO_PASSWORD'])
-        if isinstance(ftp, ftplib.FTP_TLS):
-            ftp.prot_p()
-        print(json.dumps(schema(ftp, args.schema) if args.schema else inventory(ftp)))
-    finally:
-        ftp.close()
-
-
-if __name__ == '__main__':
-    main()

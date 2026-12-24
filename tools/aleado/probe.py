@@ -7,10 +7,12 @@ import ssl
 import sys
 from contextlib import contextmanager
 from aleado import HOST, schema
+import stat
+from pathlib import Path
 
 
 @contextmanager
-def connect():
+def connect(credentials):
     # Negotiate TLS first. Only use the supplier's documented FTP protocol
     # when AUTH TLS is explicitly unsupported, never on certificate errors.
     ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
@@ -24,7 +26,7 @@ def connect():
             ftp.close()
             ftp = ftplib.FTP()
             ftp.connect(HOST, timeout=25)
-        ftp.login(os.environ['ALEADO_USER'], os.environ['ALEADO_PASSWORD'])
+        ftp.login(*credentials)
         if isinstance(ftp, ftplib.FTP_TLS):
             ftp.prot_p()
         yield ftp
@@ -65,9 +67,15 @@ def discover(ftp):
 
 
 def main():
-    if not all(os.getenv(key) for key in ('ALEADO_USER', 'ALEADO_PASSWORD')):
-        sys.exit('Aleado credentials missing')
-    with connect() as ftp:
+    # systemd LoadCredentialEncrypted on REG. Never use runner secrets.
+    path = Path(os.environ['CREDENTIALS_DIRECTORY']) / 'aleado.json'
+    if not path.is_file() or path.is_symlink() or stat.S_IMODE(path.stat().st_mode) & 0o077:
+        sys.exit('Private credential file required')
+    settings = json.loads(path.read_bytes())
+    credentials = (settings['login'], settings['password'])
+    if not all(isinstance(v, str) and v and not any(c in v for c in '\r\n') for v in credentials):
+        sys.exit('Invalid credentials')
+    with connect(credentials) as ftp:
         print('Transport:', 'FTPS' if isinstance(ftp, ftplib.FTP_TLS) else 'FTP')
         files = discover(ftp)
     print(json.dumps({'files': files}))
@@ -76,7 +84,7 @@ def main():
     for path in [p for p in files if p.endswith('.sql.bz2') and
                  re.search('lots|stat|result|sold|history', p, re.I) and
                  p != '/auct_lots_full.sql.bz2'][:12]:
-        with connect() as ftp:
+        with connect(credentials) as ftp:
             print(json.dumps({'path': path, **schema(ftp, path)}))
 
 
