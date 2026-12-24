@@ -1,0 +1,103 @@
+name: Verify Aleado private preview index on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-priced.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 45da68c778610654df82a264c80e6967b44481c6
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          cat > drive-check.ts <<'JS'
+          import {buildPrivateIndex} from './tools/aleado/build';
+          import {DatabaseSync} from 'node:sqlite';
+          import {aleadoPage} from './apps/web/lib/catalog/aleado-index';
+          buildPrivateIndex().then(result=>{
+           console.log('aleado_sample',JSON.stringify(result));
+           const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
+           for(const city of ['','Новокузнецк','Владивосток']){
+            const page=aleadoPage(db,{market:'japan',city,budgetTo:'100000000',page:'2'});
+            console.log('aleado_budget',city||'base',page.total,page.items.length);
+           }
+           db.close()
+          }).catch(e=>{console.log('aleado_failure',String(e.message).slice(0,140).replace(/[^a-zA-Z0-9_ ]/g,''));process.exitCode=1});
+          JS
+          node_modules/.bin/esbuild drive-check.ts --bundle --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile=drive.cjs
+          python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
+      - name: Validate private catalog without publishing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >>"$RUNNER_TEMP/aleado_check.py" <<'PY'
+          import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
+          os.nice(10)
+          snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
+          import re,hashlib
+          from pathlib import Path
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
+          
+          assert rev=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          image=app['Image']
+          calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
+          source=Path(next(x['Source'] for x in app['Mounts'] if x['Destination']==calc and not x['RW']))
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'
+          import shutil
+          assert shutil.disk_usage(snap).free>16*1024**3
+          with tempfile.TemporaryDirectory(dir=snap) as tmp:
+              root=pathlib.Path(tmp)
+              knowledge=root/'calc.json'
+              shutil.copyfile(source,knowledge)
+              knowledge.chmod(0o444)
+              bundle=root/'builder.cjs'
+              bundle.write_bytes(bz2.decompress(base64.b64decode(script)))
+              bundle.chmod(0o444)
+              out=root/'out'
+              out.mkdir()
+              os.chown(out,65534,65534)
+              src=root/'in.sqlite'
+              db=sqlite3.connect(src,uri=True)
+              db.execute("ATTACH DATABASE ? AS old",((snap/'passenger-v2.sqlite').as_uri()+'?mode=ro',))
+              db.execute("CREATE TABLE lots AS SELECT * FROM old.lots WHERE section='sold' ORDER BY day DESC LIMIT 256")
+              db.execute("INSERT INTO lots SELECT * FROM old.lots WHERE section='trades' ORDER BY day DESC LIMIT 64")
+              db.commit()
+              db.close()
+              src.chmod(0o444)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
+          PY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
