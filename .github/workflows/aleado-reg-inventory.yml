@@ -235,7 +235,8 @@ jobs:
                   if len(seen)>=60:raise ValueError('limit')
                   seen.add(folder)
                   ftp.cwd(folder)
-                  for item in ftp.nlst():
+                  items=ftp.nlst()
+                  for item in items:
                       name=item.rstrip('/').split('/')[-1]
                       if name in ('','.','..'):continue
                       if any(c in name for c in '\n\r\0'):raise ValueError('unsafe name')
@@ -246,6 +247,14 @@ jobs:
                           if not str(e).startswith('550'):raise
                           ext=Path(name).suffix.lower()
                           if ext not in ('.zip','.bz2'):count['kind_'+(ext if re.fullmatch(r'\.[a-z]{1,8}',ext) else 'unknown')]+=1
+                          if ext not in ('.zip','.bz2'):
+                              category=re.sub('[^a-zA-Z_]+','_',name.lower())
+                              known=re.findall(r'auct|lot|stat|zip|bz|sql|xml|upd|time|size|date|ready|check|md|sha|sum|hash|last|full|result|color|model|compan|price|truck|info',category)
+                              count['tokens_'+'_'.join(known)]+=1
+                              ftp.voidcmd('TYPE I')
+                              try:sz=ftp.size(path)
+                              except ftplib.error_perm:sz=None
+                              count['unknown_size' if sz is None else 'under_1k' if sz<1024 else 'larger']+=1
                           count[ext if ext in ('.zip','.gz','.sql','.bz2','.xls','.xlsx','.7z','.txt','.xml','.rar','.csv','.json','.pdf','.mysql') else 'other']+=1
                       else:
                           ftp.cwd(folder)
