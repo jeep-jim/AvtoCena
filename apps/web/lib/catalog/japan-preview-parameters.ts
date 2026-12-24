@@ -1,3 +1,4 @@
+import {aleadoIdentity} from './aleado-identity';
 import {ajesPowerEstimateHp} from './ajes-power-estimate';
 import { restoreProAuctionsPower, proAuctionsReportedVolume } from "./proauctions-source-parameters";
 import { safePublicPricing } from "./safe-public-pricing";
@@ -16,10 +17,22 @@ export function japanPreviewParameters(input: VehicleOffer) {
   const scenario = readCatalogPowerScenario(offer);
   return validateCustomerParameters({
     year: offer.year, productionMonth: confirmedProductionMonth(offer), productionDay: confirmedProductionDay(offer),
-    fuel: offer.fuel, engineCc: offer.engineCc || proAuctionsReportedVolume(offer),
+    fuel: offer.fuel, engineCc: offer.engineCc || aleadoReportedVolume(offer) || proAuctionsReportedVolume(offer),
     powerHp: scenario?.source === "fallback_100" ? undefined : publicCatalogPowerHp(offer)||ajesPowerEstimateHp(offer), powerKw: scenario ? undefined : recyclingPowerInfo(offer)?.kw, hybridKind: offer.powertrainKind,
     power30MinKw: catalogPowerDisplay(offer)?.thirtyMinutePowerKw, icePowerKw: offer.icePowerKw,
     vehicleCategory: /pickup|pick-up|пикап/i.test(String(offer.bodyType || "")) ? "N1" : offer.vehicleCategory === "unknown" ? "" : offer.vehicleCategory,
     grossVehicleWeightKg: offer.grossVehicleWeightKg, n1IceFuel: offer.n1IceFuel, transportToBorderRub: offer.transportToBorderRub,
   });
+}
+
+// Display-only auction value, never used to certify specifications.
+export function aleadoReportedVolume(offer:VehicleOffer){
+ const evidence=(offer.operational as any)?.semanticEvidence?.engineCc;
+ const reported=(offer.operational?.raw as {aleadoVolume?:{id?:string;cc?:number}})?.aleadoVolume;
+ if(!aleadoIdentity(offer)||!offer.id.startsWith('aleado-sold-')||offer.engineCc||offer.fuel==='electric'||
+    offer.powertrainKind==='electric'||!reported||reported.id!==offer.id||
+    ['exact','verified','conflict'].includes(evidence?.status)||
+    (evidence?.value!=null&&Number(evidence.value)!==reported.cc))return undefined;
+ const cc=reported.cc;
+ return typeof cc==='number'&&Number.isSafeInteger(cc)&&cc>=300&&cc<=10000?cc:undefined;
 }

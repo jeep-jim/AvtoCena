@@ -199,3 +199,13 @@ test('AJ is unavailable after cutover, including its old ids, but recoverable on
   assert.equal(retiredAjesOffer('ajes-stats-13'),false);
  }finally{if(saved===undefined)delete process.env.JAPAN_CATALOG_PROVIDER;else process.env.JAPAN_CATALOG_PROVIDER=saved}
 });
+
+import {aleadoReportedVolume} from '../apps/web/lib/catalog/japan-preview-parameters';
+test('editable Aleado volume is limited to its sold lot without conflicting evidence',()=>{
+ const a={...aleadoOffer({...sold,engineCc:2000},now),engineCc:undefined};
+ assert.equal(aleadoReportedVolume(a),2000);
+ assert.equal(aleadoReportedVolume({...a,id:a.id+'2'}),undefined);
+ assert.equal(aleadoReportedVolume({...a,engineCc:1998}),undefined);
+ assert.equal(aleadoReportedVolume({...a,operational:{...a.operational,semanticEvidence:{engineCc:{status:'conflict'}}} as any}),undefined);
+ assert.equal(aleadoReportedVolume({...aleadoOffer({...trades,engineCc:2000},now),engineCc:undefined}),undefined);
+});
