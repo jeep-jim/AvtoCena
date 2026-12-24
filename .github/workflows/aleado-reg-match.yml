@@ -1,0 +1,93 @@
+name: Check chassis and power coverage against Japan sales
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-match.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-match
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Stage private snapshots without changing public catalog
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
+          os.nice(10)
+          snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
+          import re,hashlib
+          from pathlib import Path
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
+          
+          assert rev=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          image=app['Image']
+          calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
+          source=Path(next(x['Source'] for x in app['Mounts'] if x['Destination']==calc and not x['RW']))
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'
+          from collections import defaultdict,Counter
+          import unicodedata
+          facts=json.loads(source.read_bytes())['models']
+          def norm(v):
+           return ''.join(c for c in unicodedata.normalize('NFKC',str(v or '')).lower() if c.isalnum())
+          def body(v):
+           return norm(re.split('[-－]',v or '')[-1])
+          by=defaultdict(list)
+          tot=Counter()
+          for name,variants in facts.items():
+           for v in variants:
+            tot['facts']+=1
+            c=v['constraints']
+            p=v['values'].get('powerHp') or v['values'].get('powerKw')
+            if p:tot['power']+=1
+            if c.get('chassisCode'):
+             tot['chassis']+=1
+             if p:tot['both']+=1
+             by[body(c['chassisCode'])].append((name,v['year'],norm(c['chassisCode']),bool(p),v['variantId']))
+          print('aleado_index',len(facts),dict(tot),len(by),flush=True)
+          db=sqlite3.connect((snap/'private-prices-a449e9b8.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
+          db.execute('pragma cache_size=-32000')
+          for section in ['sold','trades']:
+           totals=Counter()
+           for make,model,year,code,n in db.execute('select make,model,year,chassis,count(*) from lots not indexed where section=? group by 1,2,3,4',(section,)):
+            name=norm(make)+':'+norm(model)
+            totals['rows']+=n
+            if name in facts:totals['name']+=n
+            group=by.get(body(code),[])
+            if not group:continue
+            totals['chassis']+=n
+            g=[v for v in group if v[1]==year]
+            if g:totals['year']+=n
+            g=[v for v in g if v[3]]
+            if g:totals['hp']+=n
+            if any(v[0]==name for v in g):totals['name_hp']+=n
+            if any(v[0]==name and v[2]==norm(code) for v in g):totals['rawhp']+=n
+           print('aleado_match',section,dict(totals),flush=True)
+          PY
