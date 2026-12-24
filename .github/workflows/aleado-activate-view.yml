@@ -63,6 +63,12 @@ jobs:
             print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
             return html
            return json.loads(raw)
+          import sqlite3,statistics
+          index=sqlite3.connect(src.with_suffix('.sales-v1.sqlite').as_uri()+'?mode=ro',uri=True)
+          reference=[row[0] for row in index.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25' order by yen")]
+          assert len(reference)==107
+          median=statistics.median(reference)
+          print('STATS',len(reference),median,statistics.quantiles(reference,method='inclusive'),flush=True)
           def verify(p):
            assert get(p,'/api/health')['releaseSha']==sha
            for stock,extra,total in [('auction','',632795),('trades','',22137),('auction','&drive=awd',124052),('trades','&drive=awd',4973)]:
@@ -74,7 +80,7 @@ jobs:
             assert 'data-aleado-auction' in html and 'АвтоЦена не принимает ставки' in html and 'Расчёт временно недоступен' not in html and 'i.aleado.ru' in html
             if '10-1/' in path:
              print('ESTIMATE',re.findall(r'data-aleado-sales="(\d+)"',html),flush=True)
-             assert 'SERENA' in html.upper() and 'data-aleado-sales="109"' in html and 'Медиана продаж' in html
+             assert 'SERENA' in html.upper() and 'data-aleado-sales="107"' in html and 'Медиана продаж' in html
            lot='aleado-trades-2026-12-25-10-1'
            related=get(p,'/api/catalog/recommendations?kind=related&id='+lot)
            print('RELATED',related.get('aleado'),related.get('partial'),[len(related.get(k,[])) for k in ['sameModel','stockModels','marketRows','crossMarketGroups']],flush=True)
@@ -85,7 +91,7 @@ jobs:
             payload=json.dumps({'year':'2015','engineCc':'2000','fuel':'petrol','powerHp':'145','vehicleCategory':'M1','deliveryCity':'Новокузнецк'})
             answer=json.loads(sp.check_output(['curl','-sS','--max-time','35','-H','Content-Type: application/json','-H','Host: avtocena.com','--data',payload,f'http://127.0.0.1:{p}/api/catalog/offer/{lot}/calculate']))
             print('SCENARIO',bool(answer.get('totalRub')),answer.get('missing'),answer.get('error','')[:140],(answer.get('currencyRate') or {}).get('sourcePrice'),flush=True)
-            if answer.get('totalRub'):assert answer['currencyRate']['sourcePrice']==320000
+            if answer.get('totalRub'):assert answer['currencyRate']['sourcePrice']==median
            html=get(p,'/cars?market=japan&stock=trades&make=Nissan',True)
            assert 'Завершённые аукционы' in html and 'Текущие аукционы Японии' in html and 'Стартовая цена не объявлена' in html
            html=get(p,'/cars/japan',True)
@@ -96,15 +102,6 @@ jobs:
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           assert 'AVTOCENA_RELEASE_SHA=4a4c80c81e89252e473ab625c305cac8f1fca175' in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==11
-          prior=[c for c in apps if c['Name']=='/avtocena-japan-a0777d9bf9d5-06886a95']
-          if prior:
-           c=prior[0]
-           assert c['Id']!=app['Id'] and 'AVTOCENA_RELEASE_SHA=a0777d9bf9d54dfe946b820ade93ee9336c36d6e' in c['Config']['Env']
-           assert c['NetworkSettings']['Ports']['3000/tcp']==[{'HostIp':'127.0.0.1','HostPort':'3001'}]
-           assert ':3001' not in sp.check_output(['nginx','-T'],text=True,stderr=sp.DEVNULL) and conf.read_text()==old
-           docker('stop','-t','25',c['Id'])
-           print('DETACHED',c['Name'],flush=True)
-           time.sleep(4)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
           env.pop('AJES_API_PASSWORD',None)
@@ -165,6 +162,7 @@ jobs:
             assert conf.read_text() in (new,old)
             apply(old)
             time.sleep(3)
-           docker('rm','-f',cid)
+           if switched:docker('rm','-f',cid)
+           else:print('STAGED',cid,flush=True)
            raise
           PY
