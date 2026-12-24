@@ -52,6 +52,21 @@ function reverse(value, changes) {
 // Reverse only the reviewed local SSH shutdown call before older projections.
 // Preserve every historical digest; unrelated edits remain visible to them.
 export function projectPriorRemoval163(source) {
+  if (source.includes('prior-removalB493') || source.includes('searchRollback')) {
+    for (const [after,before] of [
+    [
+        "import {priorRemovalB493,verificationRootB493} from './prior-removalB493.mjs';\n",
+        ""
+    ],
+    [
+        "      const searchRollback = priorRemovalB493(witnessSha256, intent);\n      const historical = searchRollback || priorRemoval163(witnessSha256, intent);\n      const verificationRoot = searchRollback ? await verificationRootB493(root, directory)\n        : historical ? await verificationRoot163(root, directory) : root;\n",
+        "      const historical = priorRemoval163(witnessSha256, intent);\n      const verificationRoot = historical ? await verificationRoot163(root, directory) : root;\n"
+    ]
+]) {
+      assert.equal(source.split(after).length,2,'B493 delta must match its exact reviewed bytes');
+      source=source.replace(after,()=>before);
+    }
+  }
   if (!source.includes('prior-removal163.mjs') && !source.includes('requireAbsent163')) return source;
   for (const [after,before] of [
   [
