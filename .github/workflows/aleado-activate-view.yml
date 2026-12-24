@@ -27,16 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51602705922
+          api=repos/jeep-jim/AvtoCena/actions/runs/51603003345
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="34aeccd90b309484793d296ada983170475428fa" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="34145e0e45ce8d3357b589f47d08b83b04314b9a" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-60f4bea3" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-aae0a45c" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -69,7 +69,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='60f4bea3773913cd9a4e468db6db142c6d4bbf9e'
+          sha='aae0a45c6985191358802d67fb1dd8ccfff70791'
           def get(p,path,page=False):
            args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -119,7 +119,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='b02f157cd1933e88d675057461aa730b62e49c7c'
+            assert json.loads(z.read('release.json'))['tree']=='68f779de0edf207529e5a1b4e332ffa513adbb8d'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
