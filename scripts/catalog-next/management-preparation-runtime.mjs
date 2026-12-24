@@ -125,6 +125,10 @@ export function selectManagementPreparationPlan(plan,servingPlan,observedRuntime
   if (candidate === plan) return plan;
   if (candidate.runtimeSha === observedRuntimeSha) return candidate;
   const retained = retainedProducer(profile(candidate.runtimeSha));
+  // The search-only sibling uses the same already verified parent checkout.
+  if (candidate.runtimeSha===restored.proof.runtimeSha && observedRuntimeSha===names.proof.runtimeSha
+      && names.ready() && retained?.runtimeSha===names.proof.retainedRuntime && ['korea','uae','europe'].includes(plan.market))
+    return managementPreparationPlan(plan,retained);
   if (retained && observedRuntimeSha === retained.runtimeSha) return managementPreparationPlan(plan,retained);
   return plan;
 }
@@ -174,7 +178,7 @@ const acceptedProducer = (reference,historicalSha) => {
     || entry === national && reference.pricingRuntimeSha === identity.proof.runtimeSha
     || entry === successor && [identity.proof.runtimeSha,initial.proof.runtimeSha].includes(reference.pricingRuntimeSha)
     || entry === restored && reference.pricingRuntimeSha === first.proof.runtimeSha
-    || (entry === restored || entry === accepted) && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha,lifecycle.proof.runtimeSha].includes(reference.pricingRuntimeSha)
+    || (entry === restored || entry === accepted || entry === names) && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha,lifecycle.proof.runtimeSha].includes(reference.pricingRuntimeSha)
     || entry === first && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha,successor.proof.runtimeSha].includes(reference.pricingRuntimeSha)
     || entry === lifecycle && [identity.proof.runtimeSha,initial.proof.runtimeSha,national.proof.runtimeSha].includes(reference.pricingRuntimeSha));
 };

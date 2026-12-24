@@ -1,3 +1,5 @@
+import {conflictPolicy,conflictFields} from './georgia-conflict-price.mjs';
+import {verifySavedFieldArchive} from './georgia-field-install.mjs';
 import fs from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import path from 'node:path';
@@ -14,7 +16,7 @@ import {verifyGeorgiaGalleryInheritance,GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PH
 import {parseAutoPapaSavedGalleryV2,isVerifiedAutoPapaGalleryV2} from './georgia-autopapa-gallery-v2-controls.mjs';
 import {verifyGeorgiaGalleryRepairInheritance,GEORGIA_GALLERY_REPAIR_PRIVATE_FILES} from './georgia-gallery-repair.mjs';
 import {GEORGIA_GALLERY_V2_SELECTION_SHA256,checkedGeorgiaGalleryV2ReplayPlan} from './inspect-georgia-gallery-v2-replay.mjs';
-import {isGeorgiaFieldPresentationParent,readGeorgiaSavedDetailJournal} from './georgia-field-generation.mjs';
+import {isGeorgiaFieldPresentationParent,readGeorgiaFieldJournals} from './georgia-field-generation.mjs';
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
@@ -150,10 +152,12 @@ function summaryFor(row,gallery,mode,cover,origin,parser){
 function fieldPresentationInheritance(manifest,reference,byName){
  const value=manifest.fieldEnrichment;
  if(value===undefined){need(!byName.has('FIELD_ENRICHMENT.json'),'field_binding');return null;}
+ const isolated=value?.policy===conflictPolicy;
  need(exactKeys(value,['version','kind','parent','evidence','sourceDescriptorSha256','providerCollectionSha256','policy','inheritedPresentation',
   'monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved'])
-  &&value.version===1&&value.kind==='georgia-saved-field-derivative-v1'&&value.policy==='fill_missing_preserve_existing_v1'
-  &&['monetaryFieldsPreserved','cityLedgersPreserved','sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved']
+  &&value.version===1&&value.kind==='georgia-saved-field-derivative-v1'&&(isolated||value.policy==='fill_missing_preserve_existing_v1')
+  &&value.monetaryFieldsPreserved===!isolated&&value.cityLedgersPreserved===!isolated
+  &&['sourceAndPricingDatesPreserved','galleriesPreserved','pricingInputsPreserved']
    .every(key=>value[key]===true),'field_binding');
  const parent=value.parent,inherited=value.inheritedPresentation,enrichment=manifest.presentationEnrichment;
  need(exactKeys(parent,['generationId','manifestSha256','receiptSha256'])&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(parent.generationId??'')
@@ -172,7 +176,7 @@ function fieldPresentationInheritance(manifest,reference,byName){
   &&inherited.generationId===parent.generationId&&inherited.manifestSha256===parent.manifestSha256
   &&inherited.enrichmentSha256===digest(enrichment)&&same(inherited.evidence,manifest.files.presentation)
   &&rawKeys.every(key=>same(inherited[key],manifest.files[key])),'field_inherited_binding');
- return {value,parent,inherited};
+ return {value,parent,inherited,isolated};
 }
 
 async function checkedFieldEvidence({field,manifest,reference,restored,byName,oldRows}){
@@ -193,7 +197,8 @@ async function checkedFieldEvidence({field,manifest,reference,restored,byName,ol
  need(invariant?.sourceObservedAt===reference.sourceObservedAt&&invariant.pricingAsOf===reference.pricingAsOf
   &&invariant.pricingRuntimeSha===reference.runtimeSha&&invariant.frozenPricesSha256===manifest.queryIndex.frozenPricesSha256
   &&invariant.sourceRows===manifest.sourceRows&&invariant.admittedRows===manifest.rows
-  &&['sourceFilesPreserved','pricingInputsPreserved','cityLedgersPreserved','calculationsPreserved','monetaryFieldsPreserved',
+  &&['cityLedgersPreserved','calculationsPreserved','monetaryFieldsPreserved'].every(key=>invariant[key]===!field.isolated)
+  &&['sourceFilesPreserved','pricingInputsPreserved',
    'galleriesPreserved','canonicalOrderPreserved','mileageZeroFilterSemanticsPreserved'].every(key=>invariant[key]===true)
   &&(currentSchema?invariant.existingPowerFieldsPreserved===true&&invariant.sourceConfirmedPowerOnly===true
    :invariant.powerFieldsPreserved===true),
@@ -204,15 +209,12 @@ async function checkedFieldEvidence({field,manifest,reference,restored,byName,ol
  need(detailDriveSchema&&(currentSchema?detailPowerSchema:!detailPowerSchema),'field_detail_schema');
  const detailExpected=new Map([...oldRows.values()].filter(row=>row.sourceId===AUTO).map(row=>[row.id,
   {sourceOfferId:row.sourceOfferId,sourceUrl:checkedGeorgiaGalleryTarget(row).sourceUrl}]));
- const detailJournal=manifest.files.gallerySource
-  ?await readGeorgiaSavedDetailJournal(restored.paths['GALLERY_SOURCE.ndjson'],{expected:detailExpected})
-  :{rows:0,drives:new Map(),powers:new Map()};
- need(detailJournal.rows<=detailExpected.size&&[...detailJournal.drives,...detailJournal.powers].every(([id])=>detailExpected.has(id)),
-  'field_detail_journal');
+ const detailJournal=await readGeorgiaFieldJournals(manifest.files,restored.paths,detailExpected);
  for(const entry of evidence.records){
   const row=entry?.record,original=oldRows.get(row?.id);
   need(Object.hasOwn(entry??{},'detailDrive')===detailDriveSchema&&Object.hasOwn(entry??{},'detailPowerHp')===detailPowerSchema
-   &&exactKeys(entry,['record','detailDrive',...(detailPowerSchema?['detailPowerHp']:[]),'decisions','hashes'])
+   &&exactKeys(entry,['record','detailDrive',...(detailPowerSchema?['detailPowerHp']:[]),'decisions','hashes',
+    ...(field.isolated&&conflictFields(entry.decisions).length?['conflictParameters']:[])])
    &&row?.version===1&&row.kind==='georgia-verified-saved-field-record-v1'
    &&row.sourceId===AUTO&&original?.sourceId===AUTO&&row.id===hash(AUTO+':'+row.sourceOfferId).slice(0,24)
    &&row.sourceOfferId===original.sourceOfferId&&row.sourceUrl===checkedGeorgiaGalleryTarget(original).sourceUrl
@@ -343,12 +345,26 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  let field=fieldPresentationInheritance(manifest,reference,byName);
  const names=repaired?REPAIR_READ_FILES.filter(name=>name!=='GENERATION.json'):['PRESENTATION.json','NORMALIZED.json',...['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>byName.has(name)),
   ...(field?['FIELD_ENRICHMENT.json','details.sqlite']:[]),
+  ...(field?.isolated?['query.sqlite']:[]),
   ...(manifest.galleryEnrichment?[GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']:[])];
  need(names.every(name=>allowed.has(name)),'read_scope');
  const restored=await restorePrivateParserGeneration({market:'georgia',storage,owner:reference.owner,
-  expectedReceiptSha256:reference.receiptSha256,outputDirectory:path.join(directory,'proof'),names});
+  expectedReceiptSha256:reference.receiptSha256,outputDirectory:path.join(directory,'proof'),names:[...new Set(names)]});
  need(same(restored.receipt,receipt),'receipt_changed');
  const presentation=await checkedJson(restored.paths['PRESENTATION.json'],byName.get('PRESENTATION.json'));
+ if(field?.isolated){
+  // The presentation's prices predate conflict isolation. Its exact bytes
+  // are pinned by the inherited evidence. Check every current price index
+  // and require a cleared quote for each actual conflict before reuse.
+  const evidence=await checkedJson(restored.paths['FIELD_ENRICHMENT.json'],byName.get('FIELD_ENRICHMENT.json'));
+  // GENERATION.json embeds the identical descriptor. Match its receipt
+  // before local replay, without extending the previous archive read scope.
+  const source=Buffer.from(JSON.stringify(manifest.source)),filename=path.join(directory,'SOURCE.json');
+  need(hash(source)===manifest.files.source.sha256&&source.length===manifest.files.source.bytes,'field_source_binding');
+  await fs.writeFile(filename,source,{flag:'wx',mode:0o400});
+  await verifySavedFieldArchive({reference,manifest,receipt,paths:{...restored.paths,...metadata.paths,'SOURCE.json':filename}},
+   {previous:evidence.parent,candidate:reference},{assertAuthority:guard});
+ }
  const normalized=await checkedJson(restored.paths['NORMALIZED.json'],byName.get('NORMALIZED.json')),oldSnapshot=normalized.snapshot;
  need(normalized.version===1&&normalized.kind==='georgia-normalized-source-v1'&&normalized.market==='georgia'
   &&normalized.sourceCollectionSha===reference.sourceReceiptSha256&&normalized.sourceSnapshotSha256===manifest.sourceSnapshotSha256
@@ -359,7 +375,8 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   &&presentation.generationId===(field?field.inherited.generationId:reference.generationId)&&presentation.published===false
   &&presentation.invariants?.sourceObservedAt===reference.sourceObservedAt&&presentation.invariants.pricingAsOf===reference.pricingAsOf
   &&presentation.invariants.pricingRuntimeSha===reference.runtimeSha&&presentation.invariants.sourceRows===manifest.sourceRows
-  &&presentation.invariants.admittedRows===manifest.rows&&presentation.invariants.frozenPricesSha256===manifest.queryIndex.frozenPricesSha256
+  &&presentation.invariants.admittedRows===manifest.rows&&(field?.isolated?SHA.test(presentation.invariants.frozenPricesSha256??'')
+    :presentation.invariants.frozenPricesSha256===manifest.queryIndex.frozenPricesSha256)
   &&['sourceFilesPreserved','cityLedgersPreserved','monetaryFieldsPreserved','canonicalOrderPreserved'].every(key=>presentation.invariants[key]===true)
   &&same(presentation.gallery?.coverage,enrichment.gallery)&&presentation.scope===enrichment.scope,'presentation_binding');
  const oldRows=new Map(oldSnapshot.items.map(row=>[row.id,row]));

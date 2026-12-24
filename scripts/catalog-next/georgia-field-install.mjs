@@ -168,7 +168,13 @@ function checkedDecision(decision,fact,field,{full,projection,card,labels}){
 export async function assertGeorgiaFieldCandidate(saved,replacement,{assertAuthority=async()=>{}}={}){
   need(replacement?.version===1&&replacement.kind==='georgia-saved-field-install-v1'&&replacement.market==='georgia'
     &&reviewedServingRuntime(replacement.servingRuntimeSha),'replacement');
-  const {previous,candidate}=replacementReferences(replacement),manifest=saved?.manifest,receipt=saved?.receipt;
+  return verifySavedFieldArchive(saved,replacementReferences(replacement),{assertAuthority});
+}
+
+// Revalidate the immutable bytes of an already accepted field generation.
+// This has no installation authority and never selects a serving runtime.
+export async function verifySavedFieldArchive(saved,references,{assertAuthority}){
+  const {previous,candidate}=replacementReferences(references),manifest=saved?.manifest,receipt=saved?.receipt;
   need(saved&&same(saved.reference,candidate)&&manifest?.generationId===candidate.generationId
     &&manifest.kind==='georgia-local-generation-v1'&&manifest.market==='georgia'&&manifest.minimumYear===2015
     &&manifest.pricingRuntimeSha===previous.runtimeSha&&manifest.sourceObservedAt===previous.sourceObservedAt

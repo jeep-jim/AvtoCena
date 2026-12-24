@@ -1,3 +1,4 @@
+import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -73,7 +74,7 @@ export async function readEuropePlans(root) {
   // Europe starts with this exact reviewed runtime. Previous unrelated market
   // profiles are neither source authority nor compatible Europe readers.
   return {plan,codePlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:nationalDriveSuccessor
-    ?continuity.europeServingPlans.map(entry=>entry.runtimeSha)
+    ?catalogReaders(continuity.europeServingPlans.map(entry=>entry.runtimeSha))
     :identityTitleSuccessor
     ?[plan.runtimeSha,CATALOG_RECOVERY_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_RAIL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_BRAND_MODEL_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_AWD_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_SPEED_RETAINED_SERVING_PLAN.runtimeSha,JAPAN_DRIVE_COMPLETE_RETAINED_SERVING_PLAN.runtimeSha,CATALOG_IDENTITY_RETAINED_SERVING_PLAN.runtimeSha,publishedServingCodePlan.runtimeSha]
     :driveCompleteSuccessor
@@ -96,6 +97,11 @@ export async function readEuropePlans(root) {
 }
 
 export function europeServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===17&&runtimeShas.at(-1)===CATALOG_SEARCH_RUNTIME){
+    need(runtimeShas.at(-2)===recoveryNational.JAPAN_NATIONAL_RUNTIME,'serving_runtime_choices');
+    europeServingObservationParameters(runtimeShas.slice(0,-1));
+    return {runtimeShas:[...runtimeShas]};
+  }
   if(Array.isArray(runtimeShas)&&runtimeShas.length===16&&runtimeShas[15]===recoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF?.runtimeSha){
     need(recoveryNational.japanNationalBindingReady()&&runtimeShas[14]===recoveryNational.JAPAN_NATIONAL_EXACT_SOURCE_PROOF.retainedRuntime,'serving_runtime_choices');
     europeServingObservationParameters(runtimeShas.slice(0,-1));return {runtimeShas:[...runtimeShas]};

@@ -17,6 +17,7 @@ import {JAPAN_NATIONAL_EXACT_SOURCE_PROOF as proof,JAPAN_NATIONAL_RETAINED_SERVI
   JAPAN_NATIONAL_CODE_PATHS as files,JAPAN_NATIONAL_PRICING_FILES as pricingFiles,
   JAPAN_NATIONAL_PRICING_DIFF as pricingDiff} from '../scripts/catalog-next/catalog-recovery-scope.mjs';
 
+import {JAPAN_NATIONAL_RUNTIME as search} from '../scripts/catalog-next/market-names-code-scope.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const readers={korea:readKoreaPlans,uae:readUaePlans,green:readGreenCyclePlans,georgia:readGeorgiaCyclePlans,europe:readEuropePlans};
 const observers={korea:koreaServingObservationParameters,uae:uaeServingObservationParameters,europe:europeServingObservationParameters};
@@ -40,15 +41,16 @@ test('all five independent markets recognize both reviewed images and reject a s
     assert.equal(chain.length,lengths[market],market);
     assert.equal(old.at(-1),proof.retainedRuntime);
     assert.deepEqual(info.plan,before[market].plan,market);
-    assert.deepEqual(info.servingRuntimeShas,chain,market);
+    assert.deepEqual(info.servingRuntimeShas,[...chain,search],market);
     const check=values=>observers[market]?observers[market](values).runtimeShas:
       checkedParserServingRuntimeChoices(market,info.plan,values);
     assert.deepEqual(check(old),old);
     assert.deepEqual(check(chain),chain);
-    const invalid=[chain.toReversed(),chain.slice(0,-2).concat(proof.runtimeSha),[...chain,proof.runtimeSha],
+    assert.deepEqual(check([...chain,search]),[...chain,search]);
+    const invalid=[[...old,search],[...chain,search,search],[...chain.with(1,search),search],chain.toReversed(),chain.slice(0,-2).concat(proof.runtimeSha),[...chain,proof.runtimeSha],
       [...old,'1'.repeat(40)],chain.with(-2,'1'.repeat(40)),chain.with(1,'1'.repeat(40))];
     for(const values of invalid)assert.throws(()=>check(values),/serving_runtime_choices/,market);
-    cases[market]={chain,invalid};
+    cases[market]={chain,invalid,search};
   }
   for(const active of [parent.runtimeSha,proof.runtimeSha])
     assert.equal(uaeFreightPlan(after.uae.plan,after.uae.servingRuntimeShas,active).runtimeSha,UAE_FREIGHT_PRICING);
@@ -65,7 +67,8 @@ for market,test in json.load(sys.stdin).items():
     chain=test['chain']
     assert chain[-2:]==[host.JAPAN_ACCEPTED_RUNTIME,host.JAPAN_RECOVERY_RUNTIME]
     with tempfile.TemporaryDirectory() as tmp,patch.object(host,'ROOT',pathlib.Path(tmp)/'absent'):
-        for valid in (chain[:-2],chain[:-1],chain):
+        assert host.CATALOG_SEARCH_RUNTIME==test['search']
+        for valid in (chain[:-2],chain[:-1],chain,chain+[test['search']]):
             for sha in valid:
                 with patch.object(host,'running_runtime',return_value={'release':sha}):
                     assert host.Session().observe({'runtimeShas':valid})['runtimeSha']==sha
