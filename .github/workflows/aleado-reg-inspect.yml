@@ -1,0 +1,216 @@
+name: Inspect Japan Aleado feed on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-inspect.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Verify private Aleado configuration and inspect dump headers
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: us-east-1
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          umask 077
+          blob=$(mktemp)
+          trap 'rm -f "$key_file" "$blob"' EXIT
+          aws --endpoint-url https://s3.regru.cloud s3api get-object --bucket avtocena-staging-8120751 --key aleado-init-6d8c66f5.bin "$blob" >/dev/null
+          echo "6d8c66f5d2469a3ecf089b8737f81a0427947f33e28f355cbc28c9dee2d7afd0  $blob" | sha256sum -c - >/dev/null
+          { printf 'ENVELOPE="%s"\n' "$(base64 -w0 "$blob")"
+          cat <<'PY'
+          import os,subprocess,sys,json,hashlib,base64,pathlib,tempfile,ftplib,ssl,stat
+          from pathlib import Path
+          os.umask(0o077)
+          base=Path('/var/lib/avtocena-aleado')
+          base.mkdir(mode=0o700,exist_ok=True)
+          if base.is_symlink() or base.stat().st_uid or base.stat().st_mode & 0o077:sys.exit('unsafe directory')
+          target=base/'aleado.cred'
+          once=Path('/run/avtocena-aleado-initial/once.pem')
+          def command(argv,data=None):
+              return subprocess.run(argv,input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+          if not target.exists():
+              blob=base64.b64decode(ENVELOPE,validate=True)
+              if hashlib.sha256(blob).hexdigest()!='6d8c66f5d2469a3ecf089b8737f81a0427947f33e28f355cbc28c9dee2d7afd0':sys.exit('invalid envelope')
+              payload=command(['openssl','pkeyutl','-decrypt','-inkey',str(once),'-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],blob)
+              data=json.loads(payload)
+              if set(data)!=set(['login','password']) or not all(isinstance(x,str) and x and '\n' not in x and '\r' not in x for x in data.values()):sys.exit('invalid settings')
+              print('aleado_import_verified',flush=True)
+              protected=command(['systemd-creds','encrypt','--with-key=host','--name=aleado.json','-','-'],payload)
+              if command(['systemd-creds','decrypt','--name=aleado.json','-','-'],protected)!=payload:sys.exit('failed storage check')
+              with tempfile.NamedTemporaryFile(dir=base) as f:
+                  f.write(protected)
+                  f.flush()
+                  os.fsync(f.fileno())
+                  os.link(f.name,target)
+              once.unlink()
+              print('aleado_sealed_on_reg',flush=True)
+          """Inspect Aleado FTP without downloading images or executing supplier SQL."""
+          import bz2
+          import datetime
+          import re
+          from urllib.parse import urlencode
+          
+          HOST = 'auctionsdata.aleado.com'
+          CURRENT = '/jp/auct_lots_xml_jp.sql.bz2'
+          
+          
+          def picture(day, auction, bid, number, thumbnail=False):
+              """0 = auction sheet, 1..N = photos. Return only a direct supplier URL."""
+              date = datetime.date.fromisoformat(day)
+              if not all(re.fullmatch(r'[0-9]+', str(v)) for v in (auction, bid, number)):
+                  raise ValueError('Invalid picture key')
+              params = dict(system='auto', date=date.isoformat(), auct=auction,
+                            bid=bid, number=number)
+              if thumbnail:
+                  params['h'] = 96
+              return 'https://i.aleado.ru/pic/?' + urlencode(params)
+          
+          
+          def inventory(ftp):
+              entries = []
+              for folder in ('/', '/jp'):
+                  for item in ftp.nlst(folder):
+                      name = item.rstrip('/').split('/')[-1]
+                      if re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', name):
+                          entries.append(folder.rstrip('/') + '/' + name)
+              return sorted(set(entries))
+          
+          
+          def schema(ftp, path):
+              # Inspect only the first CREATE TABLE. Never emit data rows or raw SQL.
+              if not re.fullmatch(r'/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.sql\.bz2', path):
+                  raise ValueError('Invalid dump path')
+              ftp.voidcmd('TYPE I')
+              decoder = bz2.BZ2Decompressor()
+              prefix = bytearray()
+              limit = 2**20
+              with ftp.transfercmd('RETR ' + path) as stream:
+                  for _ in range(64):
+                      block = stream.recv(32768)
+                      if not block:
+                          break
+                      prefix.extend(decoder.decompress(block, max_length=limit-len(prefix)))
+                      if decoder.eof or len(prefix) >= limit or b'\n)' in prefix:
+                          break
+              # The partial download ends this connection.
+              match = re.search(rb'CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?(\w+)`?\s*\((.*?)\n\)',
+                                prefix, re.I | re.S)
+              if not match:
+                  raise ValueError('Unsupported SQL header')
+              return dict(table=match[1].decode('ascii'), columns=[
+                  col.decode('ascii') for col in re.findall(rb'(?m)^\s*`(\w+)`', match[2])])
+          
+          """Read-only discovery. Never print credentials, raw server replies or records."""
+          import ftplib
+          import json
+          import os
+          import re
+          import ssl
+          import sys
+          from contextlib import contextmanager
+          
+          import stat
+          from pathlib import Path
+          
+          
+          @contextmanager
+          def connect(credentials):
+              # Negotiate TLS first. Only use the supplier's documented FTP protocol
+              # when AUTH TLS is explicitly unsupported, never on certificate errors.
+              ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
+              try:
+                  ftp.connect(HOST, timeout=25)
+                  try:
+                      ftp.auth()
+                  except ftplib.error_perm as error:
+                      if str(error)[:3] not in ('500', '502', '504'):
+                          raise
+                      ftp.close()
+                      ftp = ftplib.FTP()
+                      ftp.connect(HOST, timeout=25)
+                  ftp.login(*credentials)
+                  if isinstance(ftp, ftplib.FTP_TLS):
+                      ftp.prot_p()
+                  yield ftp
+              finally:
+                  ftp.close()
+          
+          
+          def discover(ftp):
+              pending = ['/']
+              seen = set()
+              dumps = set()
+              while pending:
+                  folder = pending.pop(0)
+                  if folder in seen:
+                      continue
+                  if len(seen) >= 32:
+                      raise ValueError('directory limit')
+                  seen.add(folder)
+                  ftp.cwd(folder)
+                  for item in ftp.nlst():
+                      name = item.rstrip('/').split('/')[-1]
+                      if not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,119}', name):
+                          continue
+                      path = folder.rstrip('/') + '/' + name
+                      if name.endswith(('.bz2', '.gz', '.zip', '.sql', '.csv')):
+                          dumps.add(path)
+                      elif '.' not in name and folder.count('/') < 3 and not re.search(
+                              r'photo|image|picture|^pic|^img', name, re.I):
+                          try:
+                              ftp.cwd(path)
+                          except ftplib.error_perm as error:
+                              if not str(error).startswith('550'):
+                                  raise
+                          else:
+                              pending.append(path)
+                              ftp.cwd(folder)
+              return sorted(dumps)
+          
+          
+          def inspect_feed():
+              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
+              pair=data['login'],data['password']
+              with connect(pair) as ftp:
+                  print('aleado_login_ok',flush=True)
+                  paths=discover(ftp)
+                  print('aleado_files',json.dumps(paths[:80]),flush=True)
+                  ftp.voidcmd('TYPE I')
+                  for name in paths[:60]:
+                      try:print('aleado_bytes',name,ftp.size(name),flush=True)
+                      except ftplib.error_perm:pass
+              for name in [x for x in paths if x.endswith('.sql.bz2') and x!='/auct_lots_full.sql.bz2'][:20]:
+                  try:
+                      with connect(pair) as ftp:
+                          print('aleado_schema',name,json.dumps(schema(ftp,name)),flush=True)
+                  except Exception as e:
+                      print('aleado_schema_error',name,type(e).__name__,flush=True)
+          try:
+              inspect_feed()
+          except Exception as e:
+              print('aleado_failure',type(e).__name__,str(e)[:3] if isinstance(e,ftplib.Error) else '',flush=True)
+              sys.exit(1)
+          PY
+          } | ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -'
