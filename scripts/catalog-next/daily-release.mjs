@@ -1,3 +1,4 @@
+import {priorRemovalB493,verificationRootB493} from './prior-removalB493.mjs';
 import {retryHealthRead} from './retry-health-read.mjs';
 import {priorRemoval163,verificationRoot163,requireAbsent163} from './prior-removal163.mjs';
 import {japanLifecycleFor} from './japan-first-results-select.mjs';
@@ -1518,8 +1519,10 @@ export function createChinaDailyRelease({root, servingRoot, pricingPlan,preparat
       need(raw.length === before.size && sameFile(before, await fs.lstat(filename)), 'app_image_policy_changed');
       directory = await fs.mkdtemp(path.join(await fs.realpath(runnerTemp), 'china-terminal-app-image-'));
       phase = 'transport'; failurePhase = 'host_prepare';
-      const historical = priorRemoval163(witnessSha256, intent);
-      const verificationRoot = historical ? await verificationRoot163(root, directory) : root;
+      const searchRollback = priorRemovalB493(witnessSha256, intent);
+      const historical = searchRollback || priorRemoval163(witnessSha256, intent);
+      const verificationRoot = searchRollback ? await verificationRootB493(root, directory)
+        : historical ? await verificationRoot163(root, directory) : root;
       session = await use.openSession({root: verificationRoot, directory, privateKey});
       const currentState = await authority();
       phase = 'transport'; failurePhase = 'host_prepare';
