@@ -207,5 +207,8 @@ jobs:
           import shutil
           print('aleado_disk_gb',shutil.disk_usage(base).free//(1024**3))
           print('aleado_checks',[(x.name,x.stat().st_size//1048576) for x in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not x.is_symlink()])
-          PY
           print('aleado_progress',[(f.name,f.stat().st_size//1048576) for f in base.glob('snapshot-*/tmp*/out/candidate.sqlite*')],flush=True)
+          for c in containers:
+              if any(x['Destination']=='/in.sqlite' and x['Source'].startswith(str(base)+'/snapshot-') for x in c['Mounts']):
+                  print('aleado_cpu',subprocess.check_output(['docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}',c['Id']],text=True).strip())
+          PY
