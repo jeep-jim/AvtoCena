@@ -100,11 +100,15 @@ function priceRegularCardForCity(offer:any,city:string){
  if (!(totalRub > 0) || (!preview && !offer.savedCalculationPreview && offer.catalogPricingMode === "seller")) return {offer,quote,included:false};
  if (!basis) return {offer,quote,included:false};
  const nextDelivery = quote.status === "estimated" ? quote.amountRub : 0;
- const difference = nextDelivery - basis.deliveryRub;
- const delta = difference + basis.percents.reduce((sum:number,percent:number)=>sum
-  + Math.round((basis.subtotalRub + difference)*percent/100) - Math.round(basis.subtotalRub*percent/100),0);
+ const delta = deliveryAdjustment(basis,nextDelivery);
  const priced = {...offer,totalRub:totalRub+delta,
   previousTotalRub:Number(offer.previousTotalRub)>0 ? Number(offer.previousTotalRub)+delta : offer.previousTotalRub};
  if (preview) priced.japanDeliveredPreview = {...preview,totalRub:totalRub+delta};
  return {offer:priced,quote,included:quote.status === "estimated"};
+}
+
+export function deliveryAdjustment(basis:DeliveryPricingBasis,nextDelivery:number){
+ const difference = nextDelivery - basis.deliveryRub;
+ return difference + basis.percents.reduce((sum:number,percent:number)=>sum
+  + Math.round((basis.subtotalRub + difference)*percent/100) - Math.round(basis.subtotalRub*percent/100),0);
 }

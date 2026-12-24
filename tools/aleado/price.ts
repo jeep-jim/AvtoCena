@@ -13,6 +13,8 @@ export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:stri
  db.exec('BEGIN IMMEDIATE');
  try{
   db.exec('CREATE TABLE aleado_pricing(receipt TEXT NOT NULL,seen INTEGER,priced INTEGER)');
+  db.exec('CREATE TABLE aleado_delivery(id TEXT PRIMARY KEY, basis TEXT) WITHOUT ROWID');
+  const delivery=db.prepare('INSERT INTO aleado_delivery VALUES(?,?)');
   while(true){
    const rows=page.all(after);
    if(!rows.length)break;
@@ -26,6 +28,14 @@ export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:stri
     const rub=hasPrice.matches(o)?Number(card.savedCalculationPreview?o.totalRub:card.japanDeliveredPreview?.totalRub||card.deliveredCalculationPreview?.totalRub||o.totalRub):null;
     if(rub!==null){
      if(!Number.isSafeInteger(rub)||rub<=0)throw Error('aleado_price_invalid');
+     // Only the ordinary Japan preview has this exact representation.
+     // Saved quotes and other variants keep their full card pricing path.
+     const preview=(o as any).japanDeliveredPreview;
+     const basis=preview?.deliveryPricingBasis;
+     const compact=!card.savedCalculationPreview&&!card.deliveredCalculationPreview&&preview?.totalRub===rub&&
+      Number.isSafeInteger(basis?.subtotalRub)&&Number.isSafeInteger(basis?.deliveryRub)&&
+      Array.isArray(basis?.percents)&&basis.percents.every(Number.isFinite);
+     delivery.run(o.id,compact?JSON.stringify(basis):null);
      priced++;
     }
     save.run(JSON.stringify(o),rub,o.id);

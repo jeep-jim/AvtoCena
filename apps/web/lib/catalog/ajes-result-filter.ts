@@ -51,7 +51,7 @@ export function ajesResultFilter(params:Record<string,unknown>){
   // The public row and page summary keep that uncertainty visible.
   return japanUnknownPower(offer);
  };
- return {active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel||japanChassis||hideSanctioned,priceFilter,powerFilter,hideSanctioned,matchesPower,matchesSanctions,matches(offer:any){
+ return {budgetMinimum:from,budgetMaximum:to,priceCity:city,active:priceFilter||Boolean(body)||powerFilter||Boolean(params.color)||japanDrive||japanFuel||japanChassis||hideSanctioned,priceFilter,powerFilter,hideSanctioned,matchesPower,matchesSanctions,matches(offer:any){
   if(!matchesSanctions(offer))return false;
   if(japanChassis&&!selectedChassis.includes(String(offer.operational?.chassisCode??offer.operational?.raw?.chassisCode??offer.chassisCode??'').trim().toUpperCase()))return false;
   if(japanFuel&&!matchesFilterSelection(offer.fuel,fuel==='electrified'?'hybrid|electric':fuel.replaceAll('electrified','hybrid|electric')))return false;

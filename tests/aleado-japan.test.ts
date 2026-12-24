@@ -249,3 +249,21 @@ test('Aleado resolves a missing emissions prefix only for one consistent annual 
   assert.ok(!run({},[fact,{...fact,variantId:'b',values:{powerHp:155}}]));
  }
 });
+import {priceCardForCity} from '../apps/web/lib/catalog/card-city-delivery';
+test('indexed city budgets agree with full card pricing including percentages and exact edges',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const offers=Array.from({length:40},(_,i)=>aleadoOffer({...sold,lot:String(i+1)},now));
+  buildAleadoIndex(db,[...offers,aleadoOffer(trades,now)]);
+  const priced=offers.map((o,i)=>({...o,japanDeliveredPreview:{totalRub:1000000+1000*i,deliveryPricingBasis:{subtotalRub:955001+1000*i,deliveryRub:35200,percents:[1.2,2.5]}}}));
+  await prepareSoldPrices(db,async rows=>rows.map(o=>priced.find(v=>v.id===o.id) as typeof o),'fixture');
+  const city='Новокузнецк';
+  const edge=priceCardForCity(priced[20],city).offer.japanDeliveredPreview.totalRub;
+  const queries=[{city,budgetTo:String(edge)},{city,budgetFrom:String(edge),budgetTo:String(edge)},{city,budgetFrom:String(edge),page:'2'},{city:'Владивосток',budgetTo:'1100000'},{city:'Неизвестный город',budgetTo:'1100000'},{budgetTo:'1010000'}];
+  const read=()=>queries.map(q=>{const r=aleadoPage(db,{market:'japan',...q},new Date(now));return [r.total,r.items.map(o=>o.id)]});
+  const indexed=read();
+  assert.equal(indexed[1][0],1);
+  db.exec('DROP TABLE aleado_delivery');
+  assert.deepEqual(indexed,read());
+ }finally{db.close()}
+});

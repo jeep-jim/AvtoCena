@@ -1,3 +1,5 @@
+import {deliveryAdjustment,type DeliveryPricingBasis} from './card-city-delivery';
+import {quoteCityDelivery} from './city-delivery';
 import {parseCatalogSort} from './catalog-sort';
 import type {DatabaseSync,SQLInputValue} from 'node:sqlite';
 import type {VehicleOffer} from './types';
@@ -102,6 +104,33 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const terms=sort.map(k=>columns[k]);
  if(!sort.some(k=>k.startsWith('auctionDate')))terms.push(trades?'day ASC':'day DESC');
  const order=' ORDER BY '+[...terms,'id'].join(',');
+ // Keep the full predicates on the lots table. Only ordered identifiers,
+ // totals and the compact delivery ledger cross SQLite until a card is visible.
+ if(pricedSales&&!params.color&&!filter.powerFilter&&params.hasPrice!=='no'&&
+   db.prepare("SELECT 1 FROM sqlite_master WHERE name='aleado_delivery' AND type='table'").get()){
+  const city=filter.priceCity?quoteCityDelivery(filter.priceCity,'japan'):null;
+  const read=db.prepare('SELECT offer FROM lots WHERE id=?');
+  const card=(id:string)=>JSON.parse(String(read.get(id)!.offer)) as VehicleOffer;
+  const sql='SELECT id,price,(SELECT basis FROM aleado_delivery d WHERE d.id=lots.id) AS basis'+from+order;
+  let total=0;
+  for(const row of db.prepare(sql).iterate(...args)){
+   let value=Number(row.price),loaded:VehicleOffer|undefined;
+   if(city){
+    if(!row.basis){
+     loaded=card(String(row.id));
+     if(!filter.matches(loaded))continue;
+    }else{
+     if(city.status!=='estimated')continue;
+     value+=deliveryAdjustment(JSON.parse(String(row.basis)) as DeliveryPricingBasis,city.amountRub);
+    }
+   }
+   if(!loaded&&(!(value>0)||filter.budgetMinimum!==undefined&&value<filter.budgetMinimum||
+     filter.budgetMaximum!==undefined&&value>filter.budgetMaximum))continue;
+   if(total>=offset&&items.length<size)items.push(loaded||card(String(row.id)));
+   total++;
+  }
+  return {total,items};
+ }
  const residual=Boolean(params.color||filter.powerFilter||filter.priceFilter);
  if(!residual){
   const total=Number(db.prepare('SELECT count(*) AS n'+from).get(...args)?.n);
