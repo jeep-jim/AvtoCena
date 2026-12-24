@@ -211,4 +211,11 @@ jobs:
           for c in containers:
               if any(x['Destination']=='/in.sqlite' and x['Source'].startswith(str(base)+'/snapshot-') for x in c['Mounts']):
                   print('aleado_cpu',subprocess.check_output(['docker','stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}',c['Id']],text=True).strip())
+          for f in base.glob('snapshot-*/tmp*/out/candidate.sqlite'):
+              if f.is_symlink() or Path(str(f)+'-journal').exists():continue
+              db=sqlite3.connect(f.as_uri()+'?mode=ro',uri=True,timeout=1)
+              if db.execute("select 1 from sqlite_master where name='aleado_pricing'").fetchone():
+                  print('aleado_processed_sales',db.execute('select seen,priced from aleado_pricing').fetchone())
+                  print('aleado_order',db.execute("explain query plan select offer from lots where section='sold' order by day desc,id").fetchall())
+              db.close()
           PY
