@@ -1,4 +1,4 @@
-name: Validate loaded Aleado manifest and production data paths
+name: Publish verified Japan Aleado with live checks and rollback
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Validate loaded Aleado manifest and production data paths
+      - name: Publish verified Japan Aleado with live checks and rollback
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -31,6 +31,11 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import os
+          os.umask(0o077)
           import subprocess as sp,os,json,shutil,re,time,hashlib
           from pathlib import Path
           def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
@@ -44,8 +49,80 @@ jobs:
           h=app['HostConfig']
           image='sha256:18fdf92809ab1c2e921800dd6b579d41bae3f2a43fe38cc21407c573985037fe'
           sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
-          print('DATA',src.exists(),shutil.disk_usage(root),app['Config']['User'],app['Config']['Labels'].keys(),h['Binds'] and len(h['Binds']),[x for x in app['Config']['Env'] if x.startswith('AVTOCENA_RELEASE_SHA=')],flush=True)
-          print('CHANGES',[x for x in docker('diff',app['Id']).splitlines() if '/app/data' in x][:12],flush=True)
-          print('IMAGE',docker('image','inspect',image,'--format','{{.Config.User}} {{index .Config.Labels "org.opencontainers.image.revision"}}'))
-          print('FILES',docker('run','--rm','--network','none','--entrypoint','node',image,'-e',"const f=require('fs');for(const p of ['/app/data','/app/data/knowledge/encyclopedia'])console.log(p,f.existsSync(p)&&f.readdirSync(p).slice(0,10))"))
+          def get(p,path):
+           args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
+           if p:url='http://127.0.0.1:'+str(p)
+           else:
+            url='https://avtocena.com'
+            args+=['--resolve','avtocena.com:443:127.0.0.1']
+           return json.loads(sp.check_output(args+[url+path]))
+          def verify(p):
+           assert get(p,'/api/health')['releaseSha']==sha
+           for stock,extra,total in [('auction','',632795),('trades','',22137),('auction','&drive=awd',124052),('trades','&drive=awd',4973)]:
+            v=get(p,'/api/catalog/search?market=japan&stock='+stock+extra)
+            print('CHECK',p,stock,extra,v.get('provider'),v.get('total'),flush=True)
+            assert v['provider']=='aleado' and v['total']==total and v['items']
+          assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
+          assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
+          assert 'AVTOCENA_RELEASE_SHA=6721b3804bb3d0d5d5668678f90fc0f8b518bab3' in app['Config']['Env']
+          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==10
+          assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+          env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
+          env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
+          assert all('\n' not in v and '\r' not in v for v in env.values())
+          binds=[]
+          for b in h['Binds']:binds+=['-v',b]
+          for k,v in app['Config']['Labels'].items():
+           if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+          for p in range(3001,3011):
+           with socket.socket() as s:
+            try:s.bind(('127.0.0.1',p));break
+            except OSError:pass
+          else:raise RuntimeError('slot')
+          cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-v',str(src)+':/run/avtocena-japan/current.sqlite:ro','-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
+          switched=False
+          def apply(body):
+           tmp=conf.with_suffix('.aleado-tmp')
+           tmp.write_text(body)
+           shutil.copymode(conf,tmp)
+           os.replace(tmp,conf)
+           sp.check_call(['nginx','-t'])
+           sp.check_call(['systemctl','reload','nginx'])
+          try:
+           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+           f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
+           with tempfile.TemporaryDirectory(dir=root) as d:
+            dest=Path(d)/f
+            dest.parent.mkdir(parents=True)
+            docker('cp',app['Id']+':/app/data/'+f,str(dest))
+            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
+            docker('cp',d+'/.' ,cid+':/app/data/')
+           docker('start',cid)
+           print('START',p,flush=True)
+           for i in range(155):
+            time.sleep(3)
+            assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
+            if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
+           verify(p)
+           for m in ['china','korea','europe','georgia','uae','green']:
+            v=get(p,'/api/catalog/search?market='+m)
+            print('OTHER',m,len(v.get('items',[])),flush=True)
+            assert v.get('items')
+           assert conf.read_text()==old
+           new=old.replace('proxy_pass http://127.0.0.1:'+port+';',f'proxy_pass http://127.0.0.1:{p};')
+           assert new!=old
+           (root/('nginx-before-'+cid[:12])).write_text(old)
+           docker('update','--restart','unless-stopped',cid)
+           switched=True
+           apply(new)
+           time.sleep(3)
+           verify(None)
+           print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
+          except BaseException:
+           if switched:
+            assert conf.read_text() in (new,old)
+            apply(old)
+            time.sleep(3)
+           docker('rm','-f',cid)
+           raise
           PY
