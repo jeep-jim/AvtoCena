@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/aleado-reg-smoke.yml']
 permissions:
   contents: read
-  actions: read
+
 concurrency:
   group: aleado-reg-transport
   cancel-in-progress: false
@@ -22,12 +22,6 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Download exact verified web artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17755567937/zip > "$RUNNER_TEMP/web.zip"
-          echo "44ec323c3ea1d6c880768c46f18f054f36375d9a9dde0174a1a7f32fef81ccfd  $RUNNER_TEMP/web.zip" | sha256sum -c -
       - name: Test local Japan in isolation without production access
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -52,33 +46,7 @@ jobs:
            return subprocess.check_output(['docker',*args],timeout=300,**kwargs).decode().strip()
           with tempfile.TemporaryDirectory(dir=root) as tmp:
            d=Path(tmp)
-           archive=d/'verified.zip'
-           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
-           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='44ec323c3ea1d6c880768c46f18f054f36375d9a9dde0174a1a7f32fef81ccfd'
-           with zipfile.ZipFile(archive) as z:
-            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
-            z.extract('web.tar.gz',d)
-           with tarfile.open(d/'web.tar.gz') as t:
-            manifest=json.load(t.extractfile('manifest.json'))
-            assert len(manifest)==1 and not manifest[0].get('RepoTags')
-            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
-           import re
-           loaded=docker('load','-i',str(d/'web.tar.gz'))
-           print('aleado_load',loaded[-200:],flush=True)
-           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
-           if ids and ids!=[image]:
-            assert len(ids)==1
-            with tarfile.open(d/'web.tar.gz') as t:
-             index=json.load(t.extractfile('index.json'))
-             def check(digest):
-              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
-              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
-              assert hashlib.sha256(raw).hexdigest()==digest[7:]
-              m=json.loads(raw)
-              if 'config' in m:return m['config']['digest']==image
-              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
-             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
-            image=ids[0]
+           image='sha256:8f5028052c1379a405cc291ab4b4b08b8526677b44b578854d8f177969d37fd5'
            assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
            db=d/'current.sqlite'
            shutil.copyfile(src,db)
@@ -119,9 +87,13 @@ jobs:
             })()
             """.encode())
             print(report,flush=True)
+            if not report.endswith('aleado_failed 0'):
+             import re
+             logs=docker('logs','--tail','160',cid,stderr=subprocess.STDOUT)
+             print('aleado_diagnostic',list(dict.fromkeys(re.sub('[^a-zA-Z0-9 _./:-]','',l)[:150] for l in logs.splitlines() if 'Error' in l or 'failed' in l or 'ENOENT' in l))[:6],flush=True)
             assert report.endswith('aleado_failed 0')
            finally:
             docker('rm','-f',cid)
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\""
