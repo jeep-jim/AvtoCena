@@ -24,7 +24,7 @@ export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmis
   offer={...offer,catalogPricingMode:'seller',sellerPriceRub:sourcePriceRub,
    calculationSnapshot:{currencyRate:{...rate,sourcePrice,sourcePriceRub},sourcePriceRub,pricingConfidence:'unavailable'}};
  }
- offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(offer,context.calculationIndex));
+ offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(applyJapanFactoryFuel(offer),context.calculationIndex));
  if(editorialHidden(offer,context.editorial))return null;
  offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(applyCatalogEditorial(offer,context.editorial)));
  if(!catalogInventoryAgeDecision(offer).eligible||catalogVehicleExcluded(offer))return null;

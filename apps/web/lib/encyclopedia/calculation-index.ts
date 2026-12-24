@@ -258,12 +258,24 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  const trim=token(offer.trim);
  const identity={...offer,chassisCode:offer.chassisCode||offer.operational?.chassisCode};
  const annual=(index.models[modelKey(offer.make,offer.model)]||[]).filter(v=>v.year===offer.year);
+ // Aleado sometimes omits the Japanese emissions prefix. Never collapse two
+ // different explicit prefixes, and require independent fuel and volume evidence.
+ const agrees=(v:CalculationFact,f:string,value:any)=>{
+  if(same(f,identity[f],value))return true;
+  if(f!=='chassisCode'||offer.sourceId!=='aleado_japan'||offer.market!=='japan'
+    ||!['petrol','diesel'].includes(identity.fuel)||!same('fuel',identity.fuel,v.constraints.fuel)
+    ||!Number(identity.engineCc)||!same('engineCc',identity.engineCc,v.constraints.engineCc))return false;
+  const a=String(identity.chassisCode).normalize('NFKC').toUpperCase().trim();
+  const b=String(value).normalize('NFKC').toUpperCase().trim();
+  const bare=(s:string)=>s.match(/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-([A-Z0-9]{3,10})$/)?.[1];
+  return bare(a)===b||bare(b)===a;
+ };
  const roundedJapanVolume=(v:CalculationFact,f:string,value:any)=>options.technicalIdentity&&f==='engineCc'&&offer.market==='japan'
   &&exists(identity.chassisCode)&&same('chassisCode',identity.chassisCode,v.constraints.chassisCode)
   &&Number(identity.engineCc)%100===0&&Math.abs(Number(identity.engineCc)-Number(value))<=25;
- const nonConflicting=(v:CalculationFact)=>compatibleEngineFacts(identity,v)&&Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||same(f,identity[f],value)||roundedJapanVolume(v,f,value));
+ const nonConflicting=(v:CalculationFact)=>compatibleEngineFacts(identity,v)&&Object.entries(v.constraints).every(([f,value])=>!exists(identity[f])||agrees(v,f,value)||roundedJapanVolume(v,f,value));
  const compatible=(v:CalculationFact)=>nonConflicting(v)
-  &&['generation','chassisCode','engineCode'].every(f=>!exists(identity[f])||exists(v.constraints[f])&&same(f,identity[f],v.constraints[f]));
+  &&['generation','chassisCode','engineCode'].every(f=>!exists(identity[f])||exists(v.constraints[f])&&agrees(v,f,v.constraints[f]));
  const exact=annual.filter(v=>v.trims.includes(trim));
  const specificTrim=(/\d/u.test(trim)&&/[\p{L}]/u.test(trim))||identity.engineCode||identity.chassisCode;
  let candidates=specificTrim?exact.filter(compatible):[];
@@ -271,7 +283,7 @@ function applyAnnualEncyclopediaCalculation<T extends Record<string,any>>(offer:
  // A conflicting equipment name cannot block an independently matching
  // technical code. Real mechanical contradictions still exclude the donor.
  if(options.technicalIdentity&&!candidates.length&&(exists(identity.chassisCode)||exists(identity.engineCode))){
-  candidates=annual.filter(v=>compatible(v)&&['chassisCode','engineCode'].some(f=>exists(identity[f])&&exists(v.constraints[f])&&same(f,identity[f],v.constraints[f])));
+  candidates=annual.filter(v=>compatible(v)&&['chassisCode','engineCode'].some(f=>exists(identity[f])&&exists(v.constraints[f])&&agrees(v,f,v.constraints[f])));
   technicalMatch=candidates.length>0;
  }
  // Specification consensus: independent known mechanical anchors,

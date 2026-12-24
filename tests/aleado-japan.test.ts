@@ -237,3 +237,15 @@ test('unpriced sales remain in the catalog but never count as delivered prices',
   assert.equal(page({budgetTo:'900000'}).total,0);
  }finally{db.close()}
 });
+
+test('Aleado resolves a missing emissions prefix only for one consistent annual modification',()=>{
+ const rate={currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr' as const};
+ const fact={modelId:'m',variantId:'a',year:2016,trims:[],revision:'r',constraints:{fuel:'petrol',engineCc:2000,chassisCode:'DBA-RE4'},values:{powerHp:145},sources:{powerHp:{kind:'manufacturer',batchId:'test'}}};
+ for(const row of [sold,trades]){
+  const run=(patch:Partial<AleadoLot>={},facts=[fact])=>admitAleadoLot({...row,engineCc:2000,fuel:'petrol',...patch},now,
+   {editorial:{revision:'test',entries:{}},calculationIndex:{digest:'test',models:{'honda:crv':facts}} as any},rate)?.powerHp;
+  assert.equal(run(),145);
+  for(const change of [{year:2015},{make:'Other'},{model:'Other'},{fuel:'diesel'},{fuel:undefined},{engineCc:2400},{chassisCode:'ABA-RE4'}])assert.ok(!run(change));
+  assert.ok(!run({},[fact,{...fact,variantId:'b',values:{powerHp:155}}]));
+ }
+});
