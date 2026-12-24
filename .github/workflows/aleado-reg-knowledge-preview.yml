@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 07f75229b5305ee09febaa2a228938deae186464
+          ref: ec6ffc8df9807b5e9da94acf16feaca8c336668d
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -171,7 +171,7 @@ jobs:
               print('aleado_coverage',db.execute("select section,count(*),sum(case when json_extract(offer,'$.powerHp')>0 then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' and json_extract(offer,'$.power30MinKw') is not null then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' and price>0 and section='sold' then 1 else 0 end) from lots group by section").fetchall())
               db.close()
               result.chmod(0o600)
-              dest=snap/('private-prices-07f75229-'+reference.stem[-12:]+'.sqlite')
+              dest=snap/('private-prices-ec6ffc8d-'+reference.stem[-12:]+'.sqlite')
               os.link(result,dest)
               print('aleado_checked_bytes',dest.stat().st_size)
           PY
