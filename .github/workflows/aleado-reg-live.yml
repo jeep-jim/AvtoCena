@@ -218,4 +218,7 @@ jobs:
                   print('aleado_processed_sales',db.execute('select seen,priced from aleado_pricing').fetchone())
                   print('aleado_order',db.execute("explain query plan select offer from lots where section='sold' order by day desc,id").fetchall())
               db.close()
+          print('aleado_memory',app['HostConfig']['Memory'],app['HostConfig']['NanoCpus'],int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))//1024)
+          print('aleado_mount_modes',[(m['Destination'],m['RW']) for m in app['Mounts']])
+          print('aleado_reader_keys',[k for k in (e.split('=')[0] for e in app['Config']['Env']) if re.fullmatch('CATALOG_[A-Z0-9_]+',k) and ('LOCAL' in k or 'GENERATION' in k or 'CATALOG_CHINA' in k)])
           PY
