@@ -194,26 +194,33 @@ jobs:
                           if len(values)!=len(keys):raise ValueError('columns')
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
+          import sqlite3,os
           snap=max(base.glob('snapshot-*'))
-          trucks=snap/'auct_trucks_xml.sql.bz2'
-          if not trucks.exists():
-              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
-              with connect((data['login'],data['password'])) as ftp,tempfile.NamedTemporaryFile(dir=snap) as f:
-                  fetch(ftp,'/auct_trucks_xml.sql.bz2',f)
-                  os.link(f.name,trucks)
-          print('aleado_types',[(r['truck_id'].decode()[:6],r['name'].decode('utf8','replace')[:36]) for r in rows(trucks)][:60],flush=True)
-          import subprocess
-          info=json.loads(subprocess.check_output(['docker','inspect','avtocena-production']))[0]
-          print('aleado_live',info['Config']['Labels'].get('org.opencontainers.image.revision'),[x['Destination'] for x in info['Mounts']],flush=True)
-          for p in [CURRENT,'/stats_lots_full.sql.bz2']:
-              counts=Counter()
-              freight=Counter()
-              passenger=Counter()
-              for r in rows(snap/Path(p).name):
-                  k=(r.get('truck_ref',r.get('truck')),r.get('is_special',r.get('special_num')))
-                  name=r.get('model_name_en',b'').upper()
-                  counts[k]+=1
-                  if re.search(rb'CANTER|ELF|DUTRO|BOTTLE|TRUCK|TITAN|DYNA\b|CONDOR|FORWARD|RANGER',name):freight[k]+=1
-                  if re.fullmatch(rb'PRIUS|COROLLA|FIT|VEZEL|YARIS|STEP WGN',name):passenger[k]+=1
-              for tag,c in [('all',counts),('truck',freight),('car',passenger)]:print('aleado_class',tag,c.most_common(16),flush=True)
+          source=snap/'drive-v1.sqlite'
+          assert source.is_file()
+          out=snap/'passenger-v1.sqlite'
+          bad=re.compile(r'\b(TRUCKS?|BOTTLE|CANTER|ELF|DUTRO|TITAN|DYNA|TOYOACE|TOYO ACE|CONDOR|FORWARD|RANGER|GIGA|PROFIA|FIGHTER|SUPER GREAT|QUON|ATLAS|DUMP|CRANE|TANKER|FLAT ?BED|WING BODY|MIXER|REFRIGERATOR|CAR CARRIER|CARGO BOX|LIFT GATE|TRAILER|FORKLIFT|CAB OVER|W CAB|DOUBLE CAB|GARBAGE|UNIC|CEMENT|LOADER|TOWING|HAULER|BONGO BRAWNY TR|CARRY T|HIJET T)\b|トラック|ダンプ|クレーン',re.I)
+          with tempfile.TemporaryDirectory(dir=snap) as tmp:
+              path=Path(tmp)/'new.sqlite'
+              db=sqlite3.connect(path)
+              sqlite3.connect(source.as_uri()+'?mode=ro',uri=True).backup(db)
+              db.execute('PRAGMA cache_size=-64000')
+              db.execute('CREATE TEMP TABLE reject(section,day,auctionId,lot,PRIMARY KEY(section,day,auctionId,lot)) WITHOUT ROWID')
+              for stats,p in [(False,CURRENT),(True,'/stats_lots_full.sql.bz2')]:
+                  s='sold' if stats else 'trades'
+                  for r in rows(snap/Path(p).name):
+                      if r.get('truck_ref',r.get('truck')) not in (b'',b'0') or r.get('is_special',r.get('special_num'))!=b'0':
+                          db.execute('INSERT OR IGNORE INTO reject VALUES(?,?,?,?)',(s,*[r[k].decode().strip()[:10 if k in ('lot_date','date') else 256] for k in ('lot_date' if stats else 'date','auct_ref','bid')]))
+                  print('aleado_checked',s,flush=True)
+              db.execute('DELETE FROM lots WHERE (section,day,auctionId,lot) IN (SELECT * FROM reject)')
+              db.create_function('freight',1,lambda v:int(bool(bad.search(v.replace('_',' ')))))
+              db.execute("""DELETE FROM lots WHERE freight(make||' '||model||' '||trim) OR upper(make) IN ('HINO','UD TRUCKS','MITSUBISHI FUSO','FUSO') OR pictures IN ('','0')""")
+              db.commit()
+              db.execute('VACUUM')
+              assert db.execute('pragma integrity_check').fetchone()[0]=='ok'
+              totals=db.execute("""SELECT section,count(*),sum(resolvedDrive='4WD'),sum(upper(model) like '%HIACE%'),sum(upper(model) like '%STEP WGN%'),sum(upper(model) like '%BOTTLE%') FROM lots GROUP BY section""").fetchall()
+              print('aleado_private',totals,flush=True)
+              assert len(totals)==2 and all(n>0 and h and w and not b for _,n,d,h,w,b in totals)
+              db.close()
+              os.replace(path,out)
           PY
