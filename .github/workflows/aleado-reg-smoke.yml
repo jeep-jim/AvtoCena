@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Test private Japan with existing object storage and no public port
+      - name: Test listings and detail pages on private port with existing object storage
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -99,6 +99,24 @@ jobs:
               const ok=r.ok&&html.includes('aleado-'+(stock==='auction'?'sold':'trades')+'-')&&!html.includes('ajes-stats-');
               if(!ok)failed++;
               console.log('aleado_html',stock,r.status,ok);
+              const hrefs=[...html.matchAll(/href="([^"]*aleado-(?:sold|trades)-[^"]*)"/g)].map(m=>m[1].replaceAll('&amp;','&'));
+              const link=hrefs.find(x=>x.startsWith('/')&&!x.startsWith('//')&&x.includes('aleado-'+(stock==='auction'?'sold':'trades')+'-'));
+              const dest=link&&new URL(link,url);
+              if(!dest||dest.origin!==url){console.log('aleado_detail_missing',stock);failed++}
+              else {
+               const detail=await fetch(dest,{redirect:'manual'});
+               const body=await detail.text();
+               const okDetail=detail.status===200&&body.includes('aleado-')&&!body.includes('ajes-stats-')&&body.includes('i.aleado.ru');
+               console.log('aleado_detail',stock,detail.status,okDetail);
+               if(!okDetail)failed++;
+              }
+             }
+             for(const path of ['/','/cars','/cars/japan?stock=all']){
+              const r=await fetch(url+path,{redirect:'manual'});
+              const html=await r.text();
+              const state=['aleado-sold-','aleado-trades-','ajes-stats-','Торги'].map(x=>html.includes(x));
+              console.log('aleado_overview',path,r.status,...state);
+              if(!r.ok||!state[0]||!state[1]||state[2]||!state[3])failed++;
              }
              const admin=await fetch(url+'/api/crm/collection-controls');
              if(![401,403].includes(admin.status))failed++;
