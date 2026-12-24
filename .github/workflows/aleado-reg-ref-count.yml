@@ -57,4 +57,12 @@ jobs:
           print("aleado_missing_models",db.execute("select 1752-count(*) from covered").fetchone())
           db.execute('attach database ? as modelmap',((base/'encyclopedia/model-map-v1.sqlite').as_uri()+'?mode=ro',))
           print('aleado_partial_models',db.execute("select f.brand,f.model,m.expected,count(*) from facts f join modelmap.models m on f.brand=m.brand and f.model=m.id left join covered c on c.brand=f.brand and c.model=f.model where c.n is null group by f.brand,f.model limit 12").fetchall())
+          for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite'):
+              if p.is_symlink():continue
+              try:
+                  d=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=1)
+                  print('aleado_readable_rows',d.execute('select max(rowid) from lots').fetchone())
+                  d.close()
+              except sqlite3.Error:print('aleado_transaction_open',p.stat().st_size//1048576)
+          print('aleado_full_price_ready',bool(list(base.glob('snapshot-*/private-prices-ec6ffc8d-a4bc9c52d2af.sqlite'))))
           PY
