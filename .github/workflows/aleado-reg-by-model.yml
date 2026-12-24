@@ -1,0 +1,139 @@
+name: Verify model coverage of Aleado reference on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-by-model.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-by-model
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Read technical facts only, no photos or public changes
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import re,html,http.cookiejar,urllib.request,urllib.parse,time,sqlite3,os,hashlib,json
+          from pathlib import Path
+          base=Path('/var/lib/avtocena-aleado')
+          assert not base.is_symlink() and base.stat().st_mode&0o077==0
+          os.umask(0o077)
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          client.addheaders=[('User-Agent','AvtoCena/1.0 (+https://avtocena.com)')]
+          url='https://cabinet.aleado.com/autocatalog/'
+          def get(path,params=None):
+              time.sleep(1.2)
+              with client.open(url+path,urllib.parse.urlencode(params).encode() if params else None,timeout=30) as resp:
+                  assert urllib.parse.urlparse(resp.url).hostname=='cabinet.aleado.com'
+                  return resp.read(3000000).decode('utf-8')
+          fields='model_date company model_name model_grade model_type output drive_system trans_type displacement fuel_use engine_model'.split()
+          def parse(s):
+              total=int(re.search(r'Всего найдено записей:\s*<b><font[^>]*>([0-9 ]+)',s)[1].replace(' ',''))
+              rows=[]
+              for tr in re.findall('<tr\\b[^>]*>(.*?)</tr>',s,re.S|re.I):
+                  values={k:' '.join(html.unescape(re.sub('<[^>]*>','',v)).split()) for k,v in re.findall(r'<td\b[^>]*id="([a-z_]+)_\d+"[^>]*>(.*?)</td>',tr,re.S|re.I) if k in fields}
+                  if not values or not re.search(r'project/lot',tr):continue
+                  assert set(values)==set(fields)
+                  lot=int(re.search(r'project/lot(?:&amp;|&)id=(\d+)',tr)[1])
+                  rows.append((lot,*(values[k] for k in fields)))
+              return total,rows
+          def fetch(pg,**kw):
+              s=get('?p=project/findlots&s&ld',dict(pg=pg,vs=100,s='',o='d',**kw))
+              total,rows=parse(s)
+              print('aleado_result',pg,total,len(rows),sum(x[3]=='TIIDA LATIO' for x in rows),flush=True) if pg<=2 or pg%100==0 else None
+              assert len(rows)==min(100,total-(pg-1)*100) and rows
+              return total,rows
+          import fcntl,collections,unicodedata
+          folder=base/'encyclopedia'
+          assert not folder.is_symlink() and folder.stat().st_mode&0o077==0
+          lock=(folder/'model-details.lock').open('a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          norm=lambda s:' '.join(unicodedata.normalize('NFKC',s or '').upper().split())
+          def read(path):return sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=30)
+          catalog=read(folder/'model-map-v1.sqlite')
+          models=catalog.execute('select b.id,m.id,b.name,m.name,m.expected from models m join brands b on b.id=m.brand').fetchall()
+          expected=sum(x[4] for x in models)
+          print('aleado_models',len(models),expected,flush=True)
+          assert expected==156391
+          source=read(max(base.glob('snapshot-*'))/'passenger-v2.sqlite')
+          weights=collections.Counter()
+          for make,model in source.execute('select make,model from lots'):weights[norm(make),norm(model)]+=1
+          source.close()
+          models.sort(key=lambda x:(-weights[norm(x[2]),norm(x[3])]/max(1,(x[4]+99)//100),x[0],x[1]))
+          db=sqlite3.connect(folder/'by-model-v1.sqlite')
+          db.executescript('CREATE TABLE IF NOT EXISTS facts(id INTEGER PRIMARY KEY,'+','.join(x+' TEXT' for x in fields)+',brand INTEGER,model INTEGER,seen INTEGER);CREATE TABLE IF NOT EXISTS covered(brand INTEGER,model INTEGER,n INTEGER,primary key(brand,model));CREATE TABLE IF NOT EXISTS meta(source TEXT,expected INTEGER,status TEXT);')
+          if not db.execute('select 1 from meta').fetchone():
+              db.execute('insert into meta values(?,?,?)',(url,expected,'review'))
+              db.commit()
+          def stats():
+              print('aleado_verified_models',db.execute('select count(*),sum(n) from covered').fetchone(),db.execute('select count(*),sum(cast(output as integer)>0) from facts').fetchone(),flush=True)
+          def ingest(rows):
+              for r in rows:
+                  assert norm(r[2])==norm(make) and norm(r[3])==norm(model)
+                  if not db.execute('insert or ignore into facts values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(*r,a,i,int(time.time()))).rowcount:
+                      old=db.execute('select * from facts where id=?',(r[0],)).fetchone()
+                      if old[:-1]!=(*r,a,i):raise ValueError('inconsistent modification')
+          def count():
+              return db.execute('select count(*) from facts where brand=? and model=?',(a,i)).fetchone()[0]
+          db.execute('create index if not exists model_key on facts(brand,model)')
+          db.commit()
+          other=read(max(folder.glob('aleado-156391-*.sqlite'),key=lambda p:p.stat().st_size))
+          seed=collections.defaultdict(list)
+          last=0
+          def refresh():
+              global last
+              for row in other.execute('select * from facts where page>?',(last,)):
+                  seed[norm(row[2]),norm(row[3])].append(row[:-2])
+                  last=max(last,row[-2])
+          start=time.monotonic()
+          get('?p=project%2Fcompanies')
+          for idx,(a,i,make,model,n) in enumerate(models):
+              if time.monotonic()-start>9500:break
+              if db.execute('select 1 from covered where brand=? and model=?',(a,i)).fetchone():continue
+              if idx%50==0:refresh()
+              known=seed.get((norm(make),norm(model)),[])
+              if len(known)<=n:
+                  with db:ingest(known)
+              for order in [('model_date','d'),('output','a'),('displacement','a'),('model_date','a')]:
+                  if count()==n:break
+                  for page in range(1,(n+99)//100+1):
+                      if count()==n:break
+                      for retry in range(3):
+                          try:
+                              s=get('?p=project/findlots&s&ld',dict(pg=page,vs=100,mrk=a,mdl=i,s=order[0],o=order[1]))
+                              break
+                          except urllib.error.HTTPError as e:
+                              if e.code not in (502,503,504) or retry==2:raise
+                              time.sleep(15)
+                          except (TimeoutError,urllib.error.URLError):
+                              if retry==2:raise
+                              time.sleep(15)
+                      total,rows=parse(s)
+                      if total!=n or not rows:raise ValueError('model count changed')
+                      with db:ingest(rows)
+              size=count()
+              if size==n:
+                  with db:db.execute('insert into covered values(?,?,?)',(a,i,n))
+              else:print('aleado_short',a,i,n,size,flush=True)
+              if idx%50==0:stats()
+          stats()
+          db.close()
+          PY
