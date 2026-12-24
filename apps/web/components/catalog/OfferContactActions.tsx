@@ -13,7 +13,7 @@ type FavoriteProps = {offerId: string; snapshot: FavoriteSnapshot};
 
 function ActionButtons({ className = "", stacked = false, stickyContact=false, offerId, snapshot }: FavoriteProps & { className?: string; stacked?: boolean;stickyContact?:boolean }) {
   const buttonClass = "ac-offer-contact-button relative inline-flex h-14 min-w-0 items-center justify-center rounded-[1.05rem] px-12 text-base font-black leading-tight !text-white transition-[filter,transform] hover:brightness-95 active:scale-[.99] ";
-  const contact=<button type="button" data-offer-action="lead" className={`${buttonClass} bg-[#22B14C]`}><span className="pointer-events-none absolute left-4 inline-flex items-center justify-center xl:left-5"><PhoneIcon /></span><span>{stickyContact?'Оставить заявку':'Оставить заявку на расчёт'}</span></button>;
+  const contact=<button type="button" data-offer-action="lead" className={`${buttonClass} bg-[#22B14C]`}><span className="pointer-events-none absolute left-4 inline-flex items-center justify-center xl:left-5"><PhoneIcon /></span><span>{offerId.startsWith("aleado-trades-")?"Выбрать дилера":stickyContact?'Оставить заявку' :'Оставить заявку на расчёт'}</span></button>;
   return <div className={`ac-offer-action-row grid ${stacked ? "grid-cols-1 gap-3" : "grid-cols-2 gap-3 md:gap-4"} ${className}`}>
     {stickyContact?<StickyContact imageUrl={snapshot.imageUrl} title={snapshot.title}>{contact}</StickyContact>:contact}
     <ShareLinkButton compactMobile className={`${buttonClass} bg-[#00A2E8]`} />
@@ -144,6 +144,7 @@ export function OfferContactActionsStyles() {
       .ac-offer-actions-below[data-has-copy="true"] .ac-offer-contact-button>svg,.ac-offer-actions-below[data-has-copy="true"] .ac-offer-contact-button>span:has(>svg){left:20px!important}
       .ac-offer-actions-below[data-has-copy="true"] .ac-offer-contact-button>span{white-space:normal!important}
       .ac-offer-page .ac-offer-actions-sidebar{display:none}
+      .ac-offer-page [data-auction-request] .ac-offer-actions-sidebar{display:grid}
       .ac-offer-page:has([data-spec-desktop][data-open="true"]) .ac-offer-actions-sidebar{display:grid}
       .ac-offer-page:has([data-spec-desktop][data-open="true"]) .ac-offer-actions-below{display:none}
 

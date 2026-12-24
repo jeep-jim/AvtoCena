@@ -390,12 +390,12 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const yen=(n:number)=>n.toLocaleString('ru-RU')+' ¥';
   const auctionSummary=trade?<section data-aleado-auction className="min-w-0 flex-1">
     <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-      <span className="rounded-full bg-red-500/10 px-3 py-1 text-red-500">Аукцион в Японии</span>
+      <span className="rounded-full bg-red-500/10 px-3 py-1 text-red-500">Предстоящий аукцион</span>
       {storedOffer.lotNumber&&<span>Лот № {storedOffer.lotNumber}</span>}
     </div>
     <h2 className="mt-3 text-2xl font-black tracking-tight">{auctionDateLabel} · {storedOffer.auctionName||'Япония'}</h2>
     <p className="mt-2 text-sm font-bold">{Number(storedOffer.sourcePrice)>0?'Стартовая цена '+yen(Number(storedOffer.sourcePrice)):'Стартовая цена не указана'}</p>
-    <p className="mt-1 text-xs leading-5 text-[var(--ac-muted)]">АвтоЦена не принимает ставки.</p>
+    <p className="mt-2 text-sm font-bold">{[o.year && o.year+" г.",o.mileageKm!=null && o.mileageKm.toLocaleString("ru-RU")+" км",o.engineCc && o.engineCc+" см³",o.drive].filter(Boolean).join(" · ")}</p>
     <div className="mt-3"><JapanAuctionBadges offer={o} interactive /></div>
   </section>:null;
   const auctionStatus = japanAuction && !trade ? <div data-japan-auction-status className="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl bg-[var(--ac-surface-2)] px-4 py-2">
@@ -421,8 +421,9 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <div className="relative mt-2 min-w-0"><h1 className="min-w-0 break-words text-3xl font-black leading-[1.02] tracking-[-0.04em] md:text-5xl">{o.title}</h1></div>
           </header>
           <div className="mt-5 min-w-0 overflow-hidden"><VehicleGallery auctionSummary={auctionSummary} preserveAllImages={detail.prepared&&offer.market==='europe'} editor={canEditCatalog(currentUser)?<CatalogEditorialEditor offerId={o.id} originalTitle={o.title} sourcePrice={editorialSource?.editorialPriceKey?null:editorialSource?.sourcePrice} sourceCurrency={editorialSource?.sourceCurrency} sourcePhotos={rankedCatalogImageUrls(editorialSource)} sourceSpecifications={Object.fromEntries(['bodyType','drive','transmission','color'].map(key=>[key,editorialSource?.editorialSpecifications?.[key as keyof typeof editorialSource.editorialSpecifications]?undefined:(editorialSource as any)?.[key]]))} initial={editorialEntry||null}/>:undefined} images={o.images} title={o.title} offerId={o.id} snapshot={snapshot} auctionSheetUrls={catalogAuctionSheetUrls(storedOffer)} /></div>
-          {trade&&<div className="mt-4 rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5">
-            <h2 className="text-lg font-black">За сколько продавались похожие {storedOffer.model}</h2>
+          {trade&&<OfferMobileActions offerId={o.id} snapshot={snapshot}/>}
+          {trade&&<details className="mt-4 rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5">
+            <summary className="cursor-pointer font-bold">Похожие {storedOffer.model}{estimate?" · медиана "+yen(estimate.median):" · история продаж"}</summary>
             {estimate?<div data-aleado-sales={estimate.count}>
               <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
                 <div><div className="text-xs text-[var(--ac-muted)]">Медиана продаж</div><strong className="text-3xl font-black tabular-nums">{yen(estimate.median)}</strong></div>
@@ -431,15 +432,22 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
               <p className="mt-3 text-sm leading-6 text-[var(--ac-muted)]">Продано за 90 дней до аукциона: {estimate.count}. Кузов {estimate.chassis}, {estimate.year} г., оценка {estimate.grade}, тот же привод и топливо. Разница в пробеге до 30 000 км, в объёме до 50 см³.</p>
               <p className="mt-2 text-xs text-[var(--ac-muted)]">Цены в Японии без доставки и платежей. Итог этого аукциона пока неизвестен.</p>
             </div>:<p className="mt-2 text-sm text-[var(--ac-muted)]">Недостаточно сопоставимых продаж для оценки.</p>}
-          </div>}
+          </details>}
 
           <OfferSpecificationsDisclosure historyOfferId={history?.offerId} historyLot={history?.lot} historyPreparedCut={detail.prepared === true && offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : undefined} groups={specificationGroups} title={o.title} mode="desktop" sourceUrl={sourceUrl} headerAside={auctionStatus || updatedStatus} />
-          {!retro&&<OfferDesktopActions position="below" offerId={o.id} snapshot={snapshot} />}
+          {!trade&&!retro&&<OfferDesktopActions position="below" offerId={o.id} snapshot={snapshot} />}
         </div>
 
         <StickyOfferColumn>
           {auctionStatus ? <div className="mb-3 xl:hidden">{auctionStatus}</div> : null}
           <div id="offer-parameters" className="scroll-mt-24"/>
+          {trade&&<section className="hidden xl:block rounded-[1.35rem] bg-[var(--ac-surface)] p-5" data-auction-request>
+            <h2 className="text-xl font-black">Заявка дилеру</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--ac-muted)]">Выберите дилера, чтобы проверить лот и узнать стоимость с доставкой. Заявка не является ставкой.</p>
+            <OfferDesktopActions offerId={o.id} snapshot={snapshot} />
+          </section>}
+          <AuctionCalculationPanel trade={Boolean(trade)}>
+
           {retro ? <section className="rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5 text-[var(--ac-text)]" data-retro-offer>
             <span className="inline-flex rounded-full border border-[var(--ac-border)] px-3 py-1 text-xs font-bold">Ретро</span>
             <h2 className="mt-4 text-3xl font-black">Цена по запросу</h2>
@@ -447,7 +455,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <p className="mt-2 text-sm leading-6 text-[var(--ac-muted)]">Стоимость покупки и доставки уточним индивидуально.</p>
             <OfferSpecificationsDisclosure historyOfferId={history?.offerId} historyLot={history?.lot} historyPreparedCut={detail.prepared === true && offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : undefined} groups={specificationGroups} title={o.title} mode="mobile" sourceUrl={sourceUrl}/>
             <OfferLeadForm offerId={o.id} title="Уточнить стоимость"/>
-          </section> : <InlineOfferParameters calculationUnavailable={Boolean(preparedEditorial?.quoteInvalidated&&!savedCalculation?.calculation)} estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={detail.prepared === true && offer.market === "china" || offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} preparedEuropeCityContext={detail.prepared === true && offer.market === "europe"} preparedGeorgiaCityContext={detail.prepared === true && offer.market === "georgia"} preparedGreenCityContext={detail.prepared === true && isGreenCornerOffer(offer)} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{preparedGeorgiaSelection:(offer as any).preparedGeorgiaSelection,preparedGreenSelection:(offer as any).preparedGreenSelection,id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={trade?Boolean(estimate):!detail.prepared&&(sellerPricing || (selectionRequired && !selectedModification))} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={trade?<div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-5"><p className="text-sm font-bold">Предварительный расчёт</p><p className="mt-1 text-sm text-[var(--ac-muted)]">{estimate?'По медиане продаж '+yen(estimate.median):'Нет цены для расчёта по аналогам'}</p></div>:sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
+          </section> : <InlineOfferParameters calculationUnavailable={Boolean(preparedEditorial?.quoteInvalidated&&!savedCalculation?.calculation)} estimatedPowerHp={ajesPowerEstimateHp(offer)} initialCurrencyRate={raw.calculationSnapshot?.currencyRate} localCitySelection={Boolean(currentUser)} preparedChinaCityContext={detail.prepared === true && offer.market === "china" || offer.market === "china" && preparedCity.pinnedCity} preparedKoreaCityContext={detail.prepared === true && offer.market === "korea"} preparedUaeCityContext={detail.prepared === true && offer.market === "uae"} preparedEuropeCityContext={detail.prepared === true && offer.market === "europe"} preparedGeorgiaCityContext={detail.prepared === true && offer.market === "georgia"} preparedGreenCityContext={detail.prepared === true && isGreenCornerOffer(offer)} initialScenario={initialScenario} copyOffer={canCopyOffer(currentUser) ? {title:o.title,mileageKm:o.mileageKm} : undefined} priceIdentity={{preparedGeorgiaSelection:(offer as any).preparedGeorgiaSelection,preparedGreenSelection:(offer as any).preparedGreenSelection,id:offer.id,sourceId:offer.sourceId,offerType:offer.offerType,market:offer.market,auctionGrade:offer.auctionGrade}} afterPrice={trade?null:<OfferMobileActions offerId={o.id} snapshot={snapshot} />} originalBreakdown={!selectionRequired && visibleRub > 0 ? <div className="ac-original-calculation mt-4"><OfferPriceBreakdown offer={o} powerInfo={recyclingPowerInfo(raw)} /></div> : null} canSave={isCrmRole(currentUser?.role)} savedCalculation={savedCalculation ? {version:savedCalculation.version,draft:savedCalculation.draft,calculation:savedCalculation.calculation,savedAt:isCrmRole(currentUser?.role) ? savedCalculation.savedAt : undefined,savedByName} : null} deliveryMarket={offer.market} exportWarning={japanSanctionsDescription(o)} sourcePriceOnly={sellerPricing || (selectionRequired && !selectedModification)} autoCalculate={trade?Boolean(estimate):!detail.prepared&&(sellerPricing || (selectionRequired && !selectedModification))} isPickup={commercialParameters(offer).isPickup} researchContext={[offer.make,offer.model,offer.trim,offer.market].filter(Boolean).join(" ")} showCommercial={commercialParameters(offer).showCommercial} key={[offer.id,clientScenario?.version||'',query.estimate||''].join(':')} offerId={offer.id} reportedVolume={proAuctionsReportedVolume(offer)} initial={preparedCity.initialDraft} price={trade?<div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-5"><p className="text-sm font-bold">Предварительный расчёт</p><p className="mt-1 text-sm text-[var(--ac-muted)]">{estimate?'По медиане продаж '+yen(estimate.median):'Нет цены для расчёта по аналогам'}</p></div>:sellerPricing ? <SellerPrice hideJapanBadges offer={{...offer, japanExportRestriction:o.japanExportRestriction}} /> : selectionRequired
             ? <div className="ac-offer-price-panel rounded-[1.35rem] bg-[var(--ac-surface-2)] p-5"><p className="text-xs font-bold normal-case">Цена продавца</p><p className={`ac-price mt-2 text-3xl font-black ${electrified ? "ac-price--electrified" : ""}`}>{Number(offer.sourcePrice).toLocaleString("ru-RU")} {offer.sourceCurrency}</p><p className="mt-2 text-xs text-[var(--ac-muted)]">Без доставки и платежей. Уточните параметры ниже для расчёта.</p></div>
             : japanAuction
             ? <AuctionResultPrice offer={{...o,auctionGrade:undefined,japanExportRestriction:undefined}} label="Завершённый аукцион" priceClassName="text-3xl md:text-4xl" className="ac-offer-price-panel" panel />
@@ -464,15 +472,16 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             </div>
 
             {!japanAuction ? <div className="mt-3 xl:hidden">{updatedStatus}</div> : null}
-            <OfferDesktopActions offerId={o.id} snapshot={snapshot} />
+            {!trade&&<OfferDesktopActions offerId={o.id} snapshot={snapshot} />}
           </aside>
           </InlineOfferParameters>}
+          </AuctionCalculationPanel>
         </StickyOfferColumn>
       </div>
 
 
       <DeferredOfferRecommendations city={aleadoIdentity(storedOffer)?query.city:detail.prepared === true && (["korea","uae","georgia","europe"].includes(offer.market)||isGreenCornerOffer(offer)) ? query.city : undefined} preparedCut={detail.prepared === true ? (offer.market==='georgia'?raw.preparedGeorgiaSelection?.generationId:isGreenCornerOffer(offer) ? raw.preparedGreenSelection?.generationId : offer.market === "korea" ? raw.preparedKoreaSelection?.generationId : offer.market === "europe" ? raw.preparedEuropeSelection?.generationId : offer.market === "uae" ? raw.preparedUaeSelection?.generationId : undefined) : undefined} markets={dealer?.markets} offerId={offer.id} />
-      {!retro&&<PageLeadBanner kind="offer" />}
+      {!retro&&!trade&&<PageLeadBanner kind="offer" />}
     </section>
     <OfferContactActionsStyles />
     <style dangerouslySetInnerHTML={{ __html: `
@@ -500,4 +509,13 @@ export default async function OfferPage(props:Parameters<typeof OfferPageContent
  const query=await props.searchParams;
  const dealer=await resolveDealerBrowsingContext(query?.dealer||'',query?.preview==='1');
  return <DealerBrowsingProvider dealer={dealer}><OfferPageContent {...props}/></DealerBrowsingProvider>;
+}
+
+
+function AuctionCalculationPanel({trade,children}:{trade:boolean;children:React.ReactNode}){
+  if(!trade)return <>{children}</>;
+  return <details className="mt-3 rounded-2xl bg-[var(--ac-surface)] p-4">
+    <summary className="cursor-pointer font-bold">Предварительный расчёт</summary>
+    {children}
+  </details>;
 }

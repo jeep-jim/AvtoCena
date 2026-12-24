@@ -194,7 +194,7 @@ export async function createLead(
   const dealerProfile = body.dealerId ? await readShowcase(clean(body.dealerId,80)) : null;
   if(body.dealerId&&(!dealerProfile||(dealerProfile.dealerId!=="dealer_topavto"&&!dealerProfile.profileEnabled)||(await findDealer(dealerProfile.dealerId))?.status!=="verified"))return NextResponse.json({ok:false,error:'Страница дилера недоступна. Выберите другую компанию.'},{status:400});
   const requestedDealer = dealerProfile?.profileEnabled ? {requestedDealerId:dealerProfile.dealerId,requestedDealerName:dealerProfile.name} : {};
-  const customerComment = [clean(body.comment, 2000) || clean(body.message, 2000), requestedDealer.requestedDealerName ? `Обращение со страницы дилера: ${requestedDealer.requestedDealerName}` : ""].filter(Boolean).join("\n");
+  const customerComment = [clean(body.comment, 2000) || clean(body.message, 2000), requestedDealer.requestedDealerName ? `Дилер: ${requestedDealer.requestedDealerName}` : ""].filter(Boolean).join("\n");
   const contactPreference = normalizeContactPreference(
     body.contactPreference || body.contactMode,
   );
@@ -213,6 +213,8 @@ export async function createLead(
   try { entryPath = new URL(clean(body.pageUrl, 1500) || request.headers.get("referer") || "").pathname; } catch {}
   const genericRequest = body.requestMode === "generic" || entrySource.startsWith("home_") || entrySource === "telegram_bot_site_request" || entrySource === "offer_lead_banner" || entryPath === "/";
   const requestedPrimaryOfferId = genericRequest ? "" : clean(body.offerId, 200);
+  if(entrySource==="catalog_offer_request" && requestedPrimaryOfferId.startsWith("aleado-trades-") && (!dealerProfile?.profileEnabled || !(await (await import("./dealers/program-store")).availableShowcase(dealerProfile)).profileEnabled))
+    return NextResponse.json({ok:false,error:"Выберите дилера для заявки."},{status:400});
   const selectedOfferIds = normalizeSelectedOfferIds(
     genericRequest ? [] : body.selectedOfferIds,
     requestedPrimaryOfferId,

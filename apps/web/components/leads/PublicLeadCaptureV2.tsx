@@ -87,8 +87,8 @@ function formatBudgetInput(value: string) {
   return digits ? new Intl.NumberFormat("ru-RU").format(Number(digits)) : "";
 }
 
-function operationIdFor(request: LeadRequest, selectedIds: string[]) {
-  const scope = request.mode === "offer" ? request.offerId : request.mode === "favorites" ? selectedIds.slice().sort().join("_") || "none" : request.source;
+function operationIdFor(request: LeadRequest, selectedIds: string[], dealerId="") {
+  const scope = request.mode === "offer" ? (dealerId ? dealerId+"_"+request.offerId : request.offerId) : request.mode === "favorites" ? selectedIds.slice().sort().join("_") || "none" : request.source;
   const key = `avtocena_lead_operation_${request.mode}_${scope}`.slice(0, 220);
   try {
     let value = window.sessionStorage.getItem(key);
@@ -205,6 +205,22 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
 
   const isFavorites = request.mode === "favorites";
   const isOffer = request.mode === "offer";
+  const auction = isOffer && request.offerId.startsWith("aleado-trades-");
+  const [recipients,setRecipients] = useState<{id:string;name:string}[] | null>(null);
+  const [recipientId,setRecipientId] = useState("");
+  const [retry,setRetry] = useState(0);
+  const recipient = recipients?.find(d=>d.id===recipientId);
+  useEffect(()=>{
+    if(!auction)return;
+    const controller = new AbortController();
+    setRecipients(null);
+    setRecipientId("");
+    fetch("/api/dealers/auction-recipients",{cache:"no-store",signal:controller.signal})
+      .then(async r=>r.ok?(await r.json()).items:[])
+      .then(items=>{if(!controller.signal.aborted)setRecipients(Array.isArray(items)?items:[]);})
+      .catch(()=>{if(!controller.signal.aborted)setRecipients([]);});
+    return ()=>controller.abort();
+  },[auction,retry]);
   const selectedFavorites = useMemo(() => favorites.filter((item) => selectedIds.includes(item.id)), [favorites, selectedIds]);
   const dealers = useMemo(() => Array.from(new Map(favorites.map(item => {const d=favoriteDealer(item);return [d.id,d];})).values()), [favorites]);
   const [selectedDealer, setSelectedDealer] = useState(() => dealers.length===1 ? dealers[0].id : '');
@@ -243,6 +259,7 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
   const toggleFavorite = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length < 5 && favoriteDealer(favorites.find(item=>item.id===id)!).id===selectedDealer ? [...current, id] : current);
 
   function validate() {
+    if(auction && !recipient)return "Выберите дилера для заявки.";
     if (!cleanText(form.city)) return "Укажите ваш город.";
     if (!cleanText(form.name)) return "Укажите имя.";
     if (isFavorites && (!selectedDealer || selectedFavorites.some(item=>favoriteDealer(item).id!==selectedDealer))) return "Выберите одного дилера для этой заявки.";
@@ -268,7 +285,7 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
     if (validation) { setStatus("error"); setMessage(validation); return; }
     setStatus("sending"); setMessage("");
 
-    const operation = operationIdFor(request, selectedIds);
+    const operation = operationIdFor(request, selectedIds, recipient?.id);
     const carText = isFavorites ? selectedFavorites.map((item) => cleanText(item.title) || item.id).join("; ") : cleanText(form.car);
     const contact = messengerContactKind === "phone" ? normalizeRuPhone(messengerContact) : cleanText(messengerContact);
     const telegram = contactPreference === "message" && messenger === "telegram" ? contact : "";
@@ -278,7 +295,7 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
       const response = await leadFetch("/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         operationId: operation.value,
         requestMode: request.mode,
-        dealerId: isFavorites ? selectedDealer : isOffer && offerPreview ? (offerPreview.id.startsWith("special_")?favoriteDealer(offerPreview).id:ownerDocument.querySelector<HTMLElement>("[data-dealer-context]")?.dataset.dealerContext||favoriteDealer(offerPreview).id) : request.mode==="generic" ? request.dealerId : undefined,
+        dealerId: auction ? recipient?.id : isFavorites ? selectedDealer : isOffer && offerPreview ? (offerPreview.id.startsWith("special_")?favoriteDealer(offerPreview).id:ownerDocument.querySelector<HTMLElement>("[data-dealer-context]")?.dataset.dealerContext||favoriteDealer(offerPreview).id) : request.mode==="generic" ? request.dealerId : undefined,
         submissionThreadToken: isOffer ? threadToken() : "",
         pageUrl: window.location.href,
         offerId: isOffer ? request.offerId : "",
@@ -311,8 +328,8 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
     }
   }
 
-  const title = isFavorites ? "Рассчитать избранные автомобили" : isOffer ? "Оставить заявку на автомобиль" : "Оставить заявку";
-  const intro = isFavorites ? "Выберите до 5 автомобилей — рассчитаем стоимость по каждому варианту и свяжемся удобным способом." : isOffer ? "Автомобиль уже выбран. Оставьте контакты — менеджер проверит актуальность и подтвердит точный расчёт." : "Опишите, какой автомобиль нужен. Если его нет на сайте, мы всё равно проверим доступные рынки и подготовим расчёт.";
+  const title = auction ? "Заявка дилеру" : isFavorites ? "Рассчитать избранные автомобили" : isOffer ? "Оставить заявку на автомобиль" : "Оставить заявку";
+  const intro = auction ? "Выберите компанию для проверки лота и расчёта стоимости с доставкой. Заявку получит только выбранный дилер. Ставка на аукционе не размещается." : isFavorites ? "Выберите до 5 автомобилей — рассчитаем стоимость по каждому варианту и свяжемся удобным способом." : isOffer ? "Автомобиль уже выбран. Оставьте контакты — менеджер проверит актуальность и подтвердит точный расчёт." : "Опишите, какой автомобиль нужен. Если его нет на сайте, мы всё равно проверим доступные рынки и подготовим расчёт.";
 
   return createPortal(
     <div className="ac-lead-dialog-backdrop fixed inset-0 z-[20000] flex items-end justify-center bg-black/70 backdrop-blur-sm lg:items-center lg:p-6" role="dialog" aria-modal="true" aria-labelledby="ac-lead-dialog-title" onMouseDown={(event) => { if (event.target === event.currentTarget && status !== "sending") onClose(); }}>
@@ -325,6 +342,13 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
           </header>
 
           {status === "success" ? <div className="mt-4"><p className="text-sm leading-6 text-[var(--ac-muted)] md:text-base">{message}</p><a href="/account" className="inline-block mt-3">Войти в кабинет</a></div> : <form data-private="true" onSubmit={submit} className="mt-6 grid gap-4">
+            {auction && (recipients===null ? <p role="status">Загружаем дилеров…</p> : recipients.length ?
+              <label className="grid gap-2 text-sm font-bold">Кому отправить заявку
+                <select required aria-label="Дилер для заявки" className="soft-input h-[52px] w-full min-w-0 rounded-2xl bg-[var(--ac-surface-2)] px-4" disabled={status==="sending"} value={recipientId} onChange={e=>{setRecipientId(e.target.value);setStatus("idle");setMessage("");}}>
+                  <option value="" disabled>Выберите дилера</option>
+                  {recipients.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </label> : <p>Список дилеров недоступен. <button type="button" className="underline" onClick={()=>setRetry(n=>n+1)}>Повторить</button></p>)}
             {isFavorites ? <><label className="grid gap-2 text-sm font-bold">Кому отправить заявку<select aria-label="Дилер для заявки" value={selectedDealer} onChange={event=>{setSelectedDealer(event.target.value);setSelectedIds([]);setStatus('idle');setMessage('');}} className="soft-input h-[52px] w-full rounded-2xl bg-[var(--ac-surface-2)] px-4"><option value="" disabled>Выберите дилера</option>{dealers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><p className="text-xs leading-5 text-[var(--ac-muted)]">Одна заявка — одному дилеру. Для автомобилей другой компании создайте отдельную заявку.</p>{selectedDealer&&<FavoriteSelector items={dealerFavorites} selectedIds={selectedIds} onToggle={toggleFavorite} />}</> : null}
             <div className="grid gap-3 md:grid-cols-2"><div className="block min-w-0"><FieldLabel required>Ваш город</FieldLabel><LeadCityField value={form.city} onChange={city => setField("city", city)} /></div><label className="block min-w-0"><FieldLabel required>Имя</FieldLabel><input value={form.name} onChange={(event) => setField("name", event.target.value)} autoComplete="name" placeholder="Как к вам обращаться" className="soft-input h-[52px] w-full rounded-2xl bg-[var(--ac-surface-2)] px-4 outline-none" /></label></div>
 
@@ -340,7 +364,7 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
             <div className="rounded-2xl bg-[var(--ac-surface-2)] p-4"><label className="flex cursor-pointer items-start gap-5"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="peer sr-only" /><ConsentMark checked={consent}/><span className="text-xs font-semibold leading-5 text-[var(--ac-muted)]"><ConsentLinks/><span className="ac-lead-required" aria-label="обязательное поле"> *</span></span></label><details className="group mt-3 text-xs leading-5 text-[var(--ac-muted)]"><summary className="flex cursor-pointer list-none items-center font-black text-[var(--ac-text)] [&::-webkit-details-marker]:hidden"><span className="mr-2 inline-block transition-transform group-open:rotate-90">▸</span><span>Что происходит с данными</span></summary><p className="mt-2">Используем имя, город, контакт и параметры автомобиля только для обработки этой заявки, подготовки подбора/расчёта и связи по заявке. Номер, время и стадия заявки связываются с посещением сайта для оценки рекламы. Рекламные рассылки без отдельного согласия не подключаются. Согласие можно отозвать через контакты сервиса.</p></details></div>
 
             {status === "error" && message ? <div className="ac-lead-error rounded-2xl bg-red-500/10 p-3 text-sm font-bold leading-5">{message}</div> : null}
-            <button type="submit" disabled={status === "sending"} className="avto-button ac-colored-button min-h-14 rounded-2xl px-6 text-base font-black disabled:opacity-55">{status === "sending" ? "Отправляем…" : "Отправить заявку"}</button>
+            <button type="submit" disabled={status === "sending" || (auction && !recipient)} className="avto-button ac-colored-button min-h-14 rounded-2xl px-6 text-base font-black disabled:opacity-55">{status === "sending" ? "Отправляем…" : recipient ? "Отправить заявку · "+recipient.name : "Отправить заявку"}</button>
           </form>}
         </section>
       </div>
