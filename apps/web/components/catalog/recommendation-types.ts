@@ -2,7 +2,7 @@ import type {PublicVehicleOffer} from '@/lib/catalog/types';
 import type {AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 
 export type RelatedRecommendations = {
-  kind: 'related';
+  kind: 'related';aleado?:boolean;matchedSales?:boolean;
   current: {id:string;market:string};
   make:string; familyModel:string; greenCurrent:boolean;
   modelTitle:string; marketLabel:string; marketTotal:number|null;
