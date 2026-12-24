@@ -155,7 +155,7 @@ function projectEncyclopediaWorkflow(value){
     assert.equal(source.split(namesStep).length,2);
     source=source.replace(namesStep,"          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\\n');");
     for(const [delta,count] of [
-    ["\"$PAGINATION_SHA\" == 'b493a575093ab7ade1dafb6022cecd8853879e02' || ", 1],
+    ["\"$PAGINATION_SHA\" == '0b4841bcc6ce0642f4617a3fd075040e8cf48b30' || ", 1],
     [
         "      - .github/market-runs/market-names-release.json\n",
         1

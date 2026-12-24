@@ -317,6 +317,34 @@ export function japanDriveFailureDiagnostic(error,{phase,viewport,budgetExceeded
    browserTimeout?'japan_drive_live_browser_timeout':'japan_drive_live_operation_failed'),
   ...(observed?{request:observed.request}:{})};
 }
+// The public page aborts its own request at 90 s. Observe the actual
+// request before the click and retry once only after that client abort.
+// Any HTTP response (including supplier denials) goes to the original checks.
+export async function combinedNextResponse({page,more,cursor,deadline,canRetry,now=Date.now}){
+ const matches=request=>{
+  const url=new URL(request.url()),p=url.searchParams;
+  return url.origin===ORIGIN&&url.pathname==='/api/catalog/search'&&p.get('market')==='japan'&&p.get('drive')==='awd'
+   &&p.get('powerTo')==='160'&&p.get('hideSanctioned')==='1'&&p.get('page')==='2'&&p.get('after')===cursor;
+ };
+ let previous;
+ for(let attempt=0;attempt<2;attempt++){
+  const started=now();
+  need(deadline>started,'budget');
+  const [request]=await Promise.all([page.waitForRequest(matches,{timeout:Math.min(20000,deadline-started)}),more.click()]);
+  need(request.method()==='GET'&&!request.redirectedFrom()&&(!previous||previous===request.url()),'combined_continuation_request');
+  const response=await request.response();
+  if(response)return response;
+  const elapsed=now()-started;
+  need(attempt===0&&elapsed>=89500&&elapsed<=110000&&request.failure()?.errorText==='net::ERR_ABORTED'
+   &&deadline-now()>95000&&canRetry(),'combined_continuation_transport');
+  await page.locator('main.ac-ajes-catalog [role="alert"]').first().waitFor({state:'attached',timeout:3000});
+  need(canRetry()&&await more.getAttribute('aria-busy')==='false'
+   &&japanCombinedUrlMatches(new URL(await more.getAttribute('href'),ORIGIN),{page:2,after:cursor}),'combined_retry_state');
+  previous=request.url();
+  console.log(JSON.stringify({phase:'combined_append_client_timeout',retry:1}));
+ }
+}
+
 export function japanDriveRequestTimeoutMs(kind,{deadline,now=Date.now()}={}){
  need(['health','catalog_search','catalog_count'].includes(kind),'request_kind');
  const remaining=deadline-now;need(Number.isFinite(remaining)&&remaining>=1,'budget');
@@ -803,12 +831,9 @@ export async function runJapanDriveLive({environment=process.env,fetcher=globalT
     phase='combined_append';const more=page.locator('a.ac-catalog-more[href]').first();await more.waitFor({state:'visible'});
     const nextUrl=new URL(await more.getAttribute('href'),ORIGIN),cursor=first.nextCursor;
     need(japanCombinedUrlMatches(nextUrl,{page:2,after:cursor}),'combined_continuation_query');
-    const waiting=page.waitForResponse(response=>{
-     const url=new URL(response.url()),p=url.searchParams;
-     return url.origin===ORIGIN&&url.pathname==='/api/catalog/search'&&p.get('market')==='japan'&&p.get('drive')==='awd'
-      &&p.get('powerTo')==='160'&&p.get('hideSanctioned')==='1'&&p.get('page')==='2'&&p.get('after')===cursor;
-    },{timeout:Math.min(90000,Math.max(1,deadline-Date.now()))});
-    const [response]=await Promise.all([waiting,more.click()]);const request=response.request(),p=new URL(response.url()).searchParams;
+    const response=await combinedNextResponse({page,more,cursor,deadline,
+     canRetry:()=>!sourceRefused&&!deliveryError&&!budgetExceeded&&report.apiRequests<limits.api&&report.siteRequests<limits.site});
+    const request=response.request(),p=new URL(response.url()).searchParams;
     need(response.status()===200&&/^application\/json(?:;|$)/i.test(response.headers()['content-type']||'')
      &&request.method()==='GET'&&!request.redirectedFrom()&&p.get('city')===CITY&&p.get('marketPage')==='1'
      &&[...p.keys()].every(key=>['market','drive','powerTo','hideSanctioned','city','page','after','marketPage','pageSize'].includes(key))

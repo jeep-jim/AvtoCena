@@ -8,7 +8,7 @@ export const JAPAN_SUCCESSOR_CODE_SCOPE='catalog-japan-stability-v1';
 // codeScope; this is required for future data-only preparation selection.
 export const JAPAN_NATIONAL_MODE='japan-national-drive';
 export const JAPAN_NATIONAL_RETAINED_RUNTIME=accepted.JAPAN_NATIONAL_RUNTIME;
-export const JAPAN_NATIONAL_RUNTIME='b493a575093ab7ade1dafb6022cecd8853879e02';
+export const JAPAN_NATIONAL_RUNTIME='0b4841bcc6ce0642f4617a3fd075040e8cf48b30';
 export const JAPAN_NATIONAL_RETAINED_IMAGE='sha256:b05d313732a47d2274b34528216e700b73cb7f68b2e577babf6408c9688336c4';
 export const JAPAN_NATIONAL_RELEASE_READY=true;
 export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
@@ -24,7 +24,7 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "10635043495c9298991c58a34882817b57f927fe6dc9f1f59fe0249705f900fc",
     "afterMode": "100644",
-    "afterSha256": "c17ade037f00b530a8c365d74fb242c4d3f967678b7914d34cb8c60007a9db2a"
+    "afterSha256": "d661e4cf08638b1247cc8b7531f3acafaa1f383bcba3bd814874332e5a46273b"
   },
   {
     "path": "apps/web/components/catalog/MarketFilterInventory.ts",
@@ -38,7 +38,14 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "e299d4dfa4d8a1bb28418548043ef10d6ad5f73cc428699921586094a78336a8",
     "afterMode": "100644",
-    "afterSha256": "50ff4071655657d5a27bd9c53c8f0fa6ba446e9a4ebb78f42672e65ac9305c22"
+    "afterSha256": "6ed5e176ff0d6a494b5ef49adf6b7ef81dca23c88f2df7ffe2b28a054386c172"
+  },
+  {
+    "path": "apps/web/lib/catalog/ajes-model-resolution.ts",
+    "beforeMode": "100644",
+    "beforeSha256": "3f942c5b3c1b7ee9150c52f6f142df289f23612dc38c8c2d04a0175cd1a6afc6",
+    "afterMode": "100644",
+    "afterSha256": "fa13e6d06f45ff272e73f1fd6518ac06577864196fdd1b76ceb0882bf02067c8"
   },
   {
     "path": "apps/web/lib/catalog/model-discovery-pinyin.ts",
@@ -59,7 +66,7 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": null,
     "beforeSha256": null,
     "afterMode": "100644",
-    "afterSha256": "4bd3127a599af8b1daef3ce61815670b586c32924ea85aed19faf4a79032166b"
+    "afterSha256": "9e1552120fc4651694b2eb7f2434db27ff54c8fb49c08311a9bcad265590842c"
   },
   {
     "path": "apps/web/lib/catalog/model-discovery-spelling.ts",
@@ -73,7 +80,28 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "aa6e3c0f1354469a4bd81e2ce63e9f85cc5369a99734e507ac2ef856bdb598a2",
     "afterMode": "100644",
-    "afterSha256": "849cec19e05985b7526dfbe4eb6c61598523e233148299bed40293332071bb6d"
+    "afterSha256": "fae2a5a23224b730813170cf701727031897d98d199fff49451e6e512bd69041"
+  },
+  {
+    "path": "tests/browser/model-suggestions-fixture.tsx",
+    "beforeMode": "100644",
+    "beforeSha256": "43176ff0530ac2d210d7f060af15f565622b1c7f2b015d9a4a24010e2772fc7a",
+    "afterMode": "100644",
+    "afterSha256": "8eb42fdfbf34f4e1e99c0dd4c129f4441386a44fd0cb750bb6a0f2f2206b9a15"
+  },
+  {
+    "path": "tests/browser/model-suggestions.mjs",
+    "beforeMode": "100644",
+    "beforeSha256": "cd646e6b835283517e3df45b4b6753f0572842c949b3f6982f5e4789ea71ff8d",
+    "afterMode": "100644",
+    "afterSha256": "e9c67fc63a13cb49a73467e3f46e81ff38f37bfbb1a5d2c78a9bfb5c4a853284"
+  },
+  {
+    "path": "tests/browser/sticky-catalog.mjs",
+    "beforeMode": "100644",
+    "beforeSha256": "b408111457e57472f82cd256589bef058bfd57e057eac5ce8487530d1a73329e",
+    "afterMode": "100644",
+    "afterSha256": "e4a446bd1ea39e08a1fff0b06ac9dfee3025d4ff3ec0aa375fde9e62614b1e55"
   },
   {
     "path": "tests/catalog-market-model-availability.test.ts",
@@ -94,7 +122,7 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "7b24dc8b67bd9f41d4bdc1253d64b214b3af6de7e8f58eff0720bf84a307b6dd",
     "afterMode": "100644",
-    "afterSha256": "3097f0e94ca7190327d53203e55ab4d2594cd5cd5c563137a98e02f70a869206"
+    "afterSha256": "8b93dbdf2ab5a2758c2bea710f89221aa028c14c2ab1c55fb075a93065dde95d"
   },
   {
     "path": "tests/model-discovery-query.test.ts",
@@ -108,12 +136,12 @@ export const JAPAN_NATIONAL_REVIEWED_FILES=Object.freeze([
     "beforeMode": "100644",
     "beforeSha256": "a50a9af11c76e8371cf601bfad38499d6660f4e7d395c0a00fcc824afc2331fd",
     "afterMode": "100644",
-    "afterSha256": "70ca6f6d150817033fd8d78541154715b34d45ce83088437217f4b932fee5125"
+    "afterSha256": "d52d66a7098b36360e189aa4d1b5cf698dde2e6bb6281def934d55203f200a81"
   }
 ]);
 export const JAPAN_NATIONAL_ALLOWED_PATHS=Object.freeze(JAPAN_NATIONAL_REVIEWED_FILES.map(row=>row.path));
 export const JAPAN_NATIONAL_CODE_PATHS=JAPAN_NATIONAL_ALLOWED_PATHS;
-export const JAPAN_NATIONAL_EXACT_SOURCE_PROOF=Object.freeze({"version":1,"kind":"market-names-source-v1","retainedRuntime":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3","runtimeSha":"b493a575093ab7ade1dafb6022cecd8853879e02","runtimeTree":"9ef8a3a571e122e8a37b52ffbca6d86319617d34","runtimeDiffSha256":"43059e2aae90d4abed0e24f0a7e0e546c07a75ba21a4cceb4e13f40b5b4fe6a1","manifestSha256":"314baa5bc14dd6248c968378913e21f19a5aa705c8873d9651fdfd20dd03e6ec","files":14});
+export const JAPAN_NATIONAL_EXACT_SOURCE_PROOF=Object.freeze({"version":1,"kind":"market-names-source-v1","retainedRuntime":"6721b3804bb3d0d5d5668678f90fc0f8b518bab3","runtimeSha":"0b4841bcc6ce0642f4617a3fd075040e8cf48b30","runtimeTree":"eab1bf278e42040536abcb9fa1cfa38022003b77","runtimeDiffSha256":"f3ffba485d955a9f558dfd75f9bae8c7fbf52cd1d6571806a4e54c1f57408bea","manifestSha256":"1bc9e8cf6728de6344f167e836a349b5b943c9d5115187eebfbd2741c0d0b0d9","files":18});
 export const JAPAN_NATIONAL_RETAINED_SERVING_PLAN=accepted.MARKET_NAMES_SERVING_PLAN??Object.freeze({
  ...accepted.JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
  ...Object.fromEntries(['retainedRuntime','runtimeSha','runtimeTree','runtimeDiffSha256'].map(key=>[key,accepted.JAPAN_NATIONAL_EXACT_SOURCE_PROOF[key]])),
@@ -122,13 +150,13 @@ export const JAPAN_NATIONAL_RETAINED_SERVING_PLAN=accepted.MARKET_NAMES_SERVING_
  pricingToServingDiffSha256:accepted.JAPAN_NATIONAL_PRICING_DIFF,
  pricingToServingFiles:[...accepted.JAPAN_NATIONAL_PRICING_FILES],
 });
-export const JAPAN_NATIONAL_PRICING_DIFF='e40c07bd7a6e3a50abaf22b035f1c7ff956c6f9516c666327e8911f2d3818510';
-export const JAPAN_NATIONAL_PRICING_FILES=Object.freeze([...accepted.JAPAN_NATIONAL_PRICING_FILES,...["apps/web/components/catalog/MarketFilterInventory.ts","apps/web/lib/catalog/model-discovery-pinyin.ts","apps/web/lib/catalog/model-discovery-series.ts","apps/web/lib/catalog/model-discovery-spelling.ts","apps/web/lib/catalog/model-suggestion-search.ts","tests/catalog-market-model-availability.test.ts","tests/model-suggestion-search.test.ts"]].sort());
+export const JAPAN_NATIONAL_PRICING_DIFF='2abf546fd83e9348df391c993855c292f6abe7123d23ea8e2d1098c028ecf017';
+export const JAPAN_NATIONAL_PRICING_FILES=Object.freeze([...accepted.JAPAN_NATIONAL_PRICING_FILES,...["apps/web/components/catalog/MarketFilterInventory.ts","apps/web/lib/catalog/model-discovery-pinyin.ts","apps/web/lib/catalog/model-discovery-series.ts","apps/web/lib/catalog/model-discovery-spelling.ts","apps/web/lib/catalog/model-suggestion-search.ts","tests/browser/model-suggestions-fixture.tsx","tests/catalog-market-model-availability.test.ts","tests/model-suggestion-search.test.ts"]].sort());
 export const JAPAN_NATIONAL_PROJECTED_PRICING_PATHS=Object.freeze([]);
 export const JAPAN_NATIONAL_PROTECTED_SOURCE_ENTRIES=accepted.JAPAN_NATIONAL_PROTECTED_SOURCE_ENTRIES;
 export const JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES=Object.freeze({...accepted.JAPAN_NATIONAL_FIXTURE_SOURCE_HASHES,
- 'apps/web/components/catalog/CatalogFilters.tsx':'c17ade037f00b530a8c365d74fb242c4d3f967678b7914d34cb8c60007a9db2a'});
-export const JAPAN_NATIONAL_KNOWLEDGE_WITNESS=Object.freeze({"version":1,"kind":"market-names-image-evidence-v1","runtimeSha":"b493a575093ab7ade1dafb6022cecd8853879e02","runtimeTree":"9ef8a3a571e122e8a37b52ffbca6d86319617d34","reviewedManifestSha256":"314baa5bc14dd6248c968378913e21f19a5aa705c8873d9651fdfd20dd03e6ec","passed":true,"cases":219,"actionRunId":"51361602200","artifactId":"17675711241","artifactSha256":"de8992a954696b80c38c19d5c7ec68ad1850045ad49581ee8f9d2a39a7189cae","imageId":"sha256:9e2a476e8a9df8b85558551c12e12aeb3e6cef7d96c20dee7537a23f36d8cb61","imageArchiveSha256":"2f90dd9f9d7800b4634eb276e10ceaa8a33e8579cdab73926925854f65b10a30"});
+ 'apps/web/components/catalog/CatalogFilters.tsx':'d661e4cf08638b1247cc8b7531f3acafaa1f383bcba3bd814874332e5a46273b'});
+export const JAPAN_NATIONAL_KNOWLEDGE_WITNESS=Object.freeze({"version":1,"kind":"market-names-image-evidence-v1","runtimeSha":"0b4841bcc6ce0642f4617a3fd075040e8cf48b30","runtimeTree":"eab1bf278e42040536abcb9fa1cfa38022003b77","reviewedManifestSha256":"1bc9e8cf6728de6344f167e836a349b5b943c9d5115187eebfbd2741c0d0b0d9","passed":true,"cases":219,"actionRunId":"51497670741","artifactId":"17731128846","artifactSha256":"539ec03bf2b0097356c56208bd9aa49b984b86b83648f8ac7ad6131a8270f1e5","imageId":"sha256:e8cd170ff9136e267068cc95dc02498fc73f67430d0471affc71d5c6f3c629a8","imageArchiveSha256":"8332950897d69bd7ce8c4244c633890c8d78a34e8ddd21f93f61879435936b91"});
 export const MARKET_NAMES_SERVING_PLAN=Object.freeze({...JAPAN_NATIONAL_RETAINED_SERVING_PLAN,
  ...JAPAN_NATIONAL_EXACT_SOURCE_PROOF,
  retainedRuntime:JAPAN_NATIONAL_RETAINED_RUNTIME,runtimeSha:JAPAN_NATIONAL_RUNTIME,
@@ -146,11 +174,11 @@ const need=(value,code)=>{if(!value)throw Error('market_names_'+code);};
 export function japanNationalBindingReady(){
  const p=JAPAN_NATIONAL_EXACT_SOURCE_PROOF,rows=JAPAN_NATIONAL_REVIEWED_FILES;
  return p.kind==='market-names-source-v1'&&p.retainedRuntime===accepted.JAPAN_NATIONAL_RUNTIME
-  &&p.runtimeSha===JAPAN_NATIONAL_RUNTIME&&p.files===14&&rows.length===14
+  &&p.runtimeSha===JAPAN_NATIONAL_RUNTIME&&p.files===18&&rows.length===18
   &&same(rows.map(row=>row.path),JAPAN_NATIONAL_CODE_PATHS)&&hash(JSON.stringify(rows))===p.manifestSha256
   &&digest(p.runtimeDiffSha256)&&accepted.isJapanNationalProfile(JAPAN_NATIONAL_RETAINED_SERVING_PLAN)
   &&JAPAN_NATIONAL_RETAINED_SERVING_PLAN.runtimeSha===p.retainedRuntime
-  &&same(rows.map(row=>row.path),["apps/web/components/catalog/CatalogBrandMultiSelect.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/MarketFilterInventory.ts","apps/web/components/catalog/VehicleModelSearch.tsx","apps/web/lib/catalog/model-discovery-pinyin.ts","apps/web/lib/catalog/model-discovery-query.ts","apps/web/lib/catalog/model-discovery-series.ts","apps/web/lib/catalog/model-discovery-spelling.ts","apps/web/lib/catalog/model-suggestion-search.ts","tests/catalog-market-model-availability.test.ts","tests/market-model-discovery.test.ts","tests/mercedes-g-discovery.test.ts","tests/model-discovery-query.test.ts","tests/model-suggestion-search.test.ts"]);
+  &&same(rows.map(row=>row.path),["apps/web/components/catalog/CatalogBrandMultiSelect.tsx","apps/web/components/catalog/CatalogFilters.tsx","apps/web/components/catalog/MarketFilterInventory.ts","apps/web/components/catalog/VehicleModelSearch.tsx","apps/web/lib/catalog/ajes-model-resolution.ts","apps/web/lib/catalog/model-discovery-pinyin.ts","apps/web/lib/catalog/model-discovery-query.ts","apps/web/lib/catalog/model-discovery-series.ts","apps/web/lib/catalog/model-discovery-spelling.ts","apps/web/lib/catalog/model-suggestion-search.ts","tests/browser/model-suggestions-fixture.tsx","tests/browser/model-suggestions.mjs","tests/browser/sticky-catalog.mjs","tests/catalog-market-model-availability.test.ts","tests/market-model-discovery.test.ts","tests/mercedes-g-discovery.test.ts","tests/model-discovery-query.test.ts","tests/model-suggestion-search.test.ts"]);
 }
 export function japanNationalIdentity(plan){
  const p=JAPAN_NATIONAL_EXACT_SOURCE_PROOF;
