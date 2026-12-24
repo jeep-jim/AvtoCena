@@ -39,5 +39,6 @@ jobs:
           for path in (base/'encyclopedia').glob('aleado-*.sqlite'):
               db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
               print('aleado_stats',db.execute("select expected,status from meta").fetchone(),db.execute("select max(page),count(*),count(distinct company),sum(cast(output as integer)>0),min(model_date),max(model_date) from facts").fetchone())
+              print("aleado_counts",db.execute("select count(*),max(page) from pages").fetchone(),db.execute("select max(page),count(*) from facts").fetchone())
               db.close()
           PY
