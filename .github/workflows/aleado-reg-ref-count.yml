@@ -1,0 +1,43 @@
+name: Verify private Aleado reference counts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-ref-count.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-ref-count
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Read private reference totals
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import re,html,http.cookiejar,urllib.request,urllib.parse,time,sqlite3,os,hashlib,json
+          from pathlib import Path
+          base=Path('/var/lib/avtocena-aleado')
+          assert not base.is_symlink() and base.stat().st_mode&0o077==0
+          os.umask(0o077)
+          for path in (base/'encyclopedia').glob('aleado-*.sqlite'):
+              db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
+              print('aleado_stats',db.execute("select expected,status from meta").fetchone(),db.execute("select max(page),count(*),count(distinct company),sum(cast(output as integer)>0),min(model_date),max(model_date) from facts").fetchone())
+              db.close()
+          PY
