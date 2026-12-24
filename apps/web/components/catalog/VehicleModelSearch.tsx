@@ -324,7 +324,7 @@ export function VehicleModelSearch({
     const markets=modelDirectoryMarkets(sourceMarket,make,Boolean(sourceItems));
     let cancelled=false;setSupplierLoading(markets.length);
     // Each directory can extend the picker immediately, independently of peers.
-    for(const market of markets)loadModelSuggestions(true,{market,make}).then(search=>{
+    for(const market of markets)loadModelSuggestions(true,{market,make,...(sourceStock==='trades'?{stock:'trades'}:{})}).then(search=>{
       if(!cancelled){
         setSupplierResult(current=>{
           const previous=current.key===supplierKey?current.searches:[];

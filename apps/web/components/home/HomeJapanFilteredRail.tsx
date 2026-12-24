@@ -7,7 +7,7 @@ import {JapanCatalogCount} from '@/components/catalog/JapanCatalogCount';
 import {MARKET_RAIL_CLASS} from '@/components/catalog/market-rail-layout';
 import {exactAjesCount,type AjesCountSummary} from '@/lib/catalog/ajes-count-display';
 
-type Preview={disabled:boolean;items:any[];count:AjesCountSummary|null;stale:boolean;partial:boolean;hasMore:boolean;observedAt?:string};
+type Preview={localTotal?:number;disabled:boolean;items:any[];count:AjesCountSummary|null;stale:boolean;partial:boolean;hasMore:boolean;observedAt?:string};
 
 /** One user-requested preview; the catalogue link owns normal continuation. */
 export async function readHomeJapanPreview(params:JapanRailParams,signal:AbortSignal):Promise<Preview> {
@@ -19,7 +19,7 @@ export async function readHomeJapanPreview(params:JapanRailParams,signal:AbortSi
  if(response.status===503&&result?.ok===false&&result.error==='japan_search_unavailable'&&result.reason==='source_disabled')return {disabled:true,items:[],count:null,stale:false,partial:false,hasMore:false};
  if(!response.ok)throw Error('japan_preview_unavailable');
  if(result?.ok!==true||!Array.isArray(result.items))throw Error('japan_preview_invalid');
- return {disabled:false,items:result.items.slice(0,6),count:result.countSummary??null,stale:Boolean(result.stale),partial:Boolean(result.partial),hasMore:Boolean(result.hasMore),observedAt:typeof result.observedAt==='string'?result.observedAt:undefined};
+ return {localTotal:result.provider==="aleado"?result.total:undefined,disabled:false,items:result.items.slice(0,6),count:result.countSummary??null,stale:Boolean(result.stale),partial:Boolean(result.partial),hasMore:Boolean(result.hasMore),observedAt:typeof result.observedAt==='string'?result.observedAt:undefined};
 }
 
 export function HomeJapanFilteredRail({params}:{params:JapanRailParams}) {
@@ -40,7 +40,7 @@ export function HomeJapanFilteredRail({params}:{params:JapanRailParams}) {
  const count=current?loaded.count:null;
  const pending=status==='loading'||(!current&&status!=='error');
  if(current&&loaded.disabled)return null;
- return <JapanRailFrame params={params} busy={pending} status={pending?'loading':status==='error'?'unavailable':loaded?.items.length?'ready':'empty'} count={<JapanCatalogCount queryKey={queryKey} summary={count} initialCount={current?loaded.items.length:undefined} request={params} retryKey={attempt}/>}>
+ return <JapanRailFrame params={params} busy={pending} status={pending?'loading':status==='error'?'unavailable':loaded?.items.length?'ready':'empty'} count={current&&loaded.localTotal!==undefined?loaded.localTotal.toLocaleString("ru-RU"):<JapanCatalogCount queryKey={queryKey} summary={count} initialCount={current?loaded.items.length:undefined} request={params} retryKey={attempt}/>}>
   {pending?<CatalogSectionLoading active/>:null}
   {status==='error'?<button type="button" aria-label="Обновить автомобили" onClick={()=>setAttempt(value=>value+1)}>↻</button>:null}
   {current&&loaded.items.length?<div className={MARKET_RAIL_CLASS}>{loaded.items.map(offer=><div key={offer.id} className="min-w-0"><CatalogCard offer={offer} compact dense/></div>)}</div>:current&&status==='ready'&&!loaded.partial&&!loaded.stale&&!loaded.hasMore&&exactAjesCount(count)===0?<p role="status" className="text-sm text-[var(--ac-muted)]">По выбранным параметрам автомобилей нет. Попробуйте изменить параметры.</p>:null}

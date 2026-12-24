@@ -1,3 +1,5 @@
+import {aleadoPublished} from '@/lib/catalog/aleado-local';
+import {AleadoRails,readJapanRails} from '@/components/catalog/AleadoRails';
 import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import {createHomePhaseTiming} from "@/lib/catalog/home-phase-timing";
 import {BuyerGallery} from '@/components/home/BuyerGallery';
@@ -76,7 +78,12 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     timing.setGeneration(value.generationId);return value;
   });
   let catalogFailed=false;
-  const catalogPromise=snapshotPromise.then(value=>timing.measure("counts",()=>withAjesCount(value))).catch((error) => {
+  const localRails=aleadoPublished()?readJapanRails({city:fromQuery||fromCookie}):null;
+  const catalogPromise=snapshotPromise.then(value=>timing.measure("counts",async ()=>{
+    if(!localRails)return withAjesCount(value);
+    const rails=await localRails;
+    return {...value,total:value.total+rails.total,marketCountInfo:{},marketCounts:{...value.marketCounts,japan:rails.total}};
+  })).catch((error) => {
     console.error("home_initial_catalog_failed", error);
     catalogFailed=true;
     return { items: [], marketCounts: {}, total: 0, countIncomplete:true, marketCountInfo:{} };
@@ -118,7 +125,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     <DealerCitySync/>
     <div className={styles.scope}>
       <HomePageClient
-        japanAuctions={<Suspense fallback={<JapanRailLoading params={{city:fromQuery||fromCookie}}/>}><HomeJapanRail timing={timing} city={fromQuery||fromCookie}/></Suspense>}
+        japanAuctions={localRails?<AleadoRails data={await localRails} params={{city:fromQuery||fromCookie}}/>:<Suspense fallback={<JapanRailLoading params={{city:fromQuery||fromCookie}}/>}><HomeJapanRail timing={timing} city={fromQuery||fromCookie}/></Suspense>}
         dealerGallerySlot={<Suspense fallback={<div className="min-h-[160px]" aria-busy="true"/>}><DealerGallery dealer={dealer}/></Suspense>}
         specialRailSlot={<Suspense fallback={null}><DealerSpecials dealer={dealer} city={fromQuery || fromCookie} timing={timing}/></Suspense>}
         initialGreen={{items:greenItems,total:green?.total || 0}}

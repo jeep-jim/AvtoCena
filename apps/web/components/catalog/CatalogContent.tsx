@@ -1,3 +1,6 @@
+import {aleadoPublished} from '@/lib/catalog/aleado-local';
+import {AleadoRails,readJapanRails} from '@/components/catalog/AleadoRails';
+import {AleadoCatalog} from './AleadoCatalog';
 import {attachCatalogPreviewGroups} from '@/lib/catalog/catalog-saved-previews';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
 import {GeorgiaCatalog} from './GeorgiaCatalog';
@@ -93,7 +96,7 @@ export async function CatalogContent(props:CatalogContentProps){
    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:'{}'}}/>
    <section className={embedded?'ac-catalog-shell w-full py-5':'ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10'}>
     <CatalogSidebar dealerLayout={embedded} resultScope={catalogResultScope(params,dealer)} resultError="Выбранные условия сохранены. Попробуйте обновить подборку."
-     header={<h1 className="text-3xl font-black">{embedded?"Авто под заказ":catalogSearchHeading(params)}</h1>} filters={<CatalogFilters initial={initial}/>}>{null}</CatalogSidebar>
+     header={<h1 className="text-3xl font-black">{embedded?"Авто под заказ":catalogSearchHeading(params)}</h1>} filters={<CatalogFilters aleadoReady={aleadoPublished()} initial={initial}/>}>{null}</CatalogSidebar>
    </section>
   </Container>;
  }
@@ -154,10 +157,14 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
     return {...market,items:current.items.map(publicOffer),total:current.total,page:1,pageSize:OVERVIEW_CARDS};
   };
   const liveMarket=(id:string)=>id==='china'&&liveChina||id==='korea'&&liveKorea;
+  const localJapan=aleadoPublished()&&!chinaCut&&(!dealer||dealer.markets.includes('japan'));
+  if(localJapan&&first(params.market)==='japan'&&first(params.stock)!=='all')
+    return <AleadoCatalog params={params} embedded={embedded} dealer={dealer}/>;
   if(!chinaCut&&(!dealer||dealer.markets.includes(first(params.market) as any))&&await usesAjesMarket(first(params.market),first(params.source)))
    return <AjesCatalog params={params} embedded={embedded} dealer={dealer}/>;
   // Start supplier previews alongside local indexes instead of after all local work.
-  const railReads=new Map<string,ReturnType<typeof readAjesRailData>>(markets.filter(m=>liveMarket(m.id)||m.id==='japan').map(m=>[m.id,readAjesRailData(m.id as 'japan'|'china'|'korea',params)]));
+  const japanRails=localJapan&&markets.some(m=>m.id==='japan')?await readJapanRails(params):null;
+  const railReads=new Map<string,ReturnType<typeof readAjesRailData>>(markets.filter(m=>liveMarket(m.id)||(!localJapan&&m.id==='japan')).map(m=>[m.id,readAjesRailData(m.id as 'japan'|'china'|'korea',params)]));
   // Stock and market snapshots are independent; start both storage reads together.
   const greenRead = showGreen ? readGreenCornerSelection({...Object.fromEntries(Object.entries(params).map(([key,value])=>[key,first(value)])),page:"1"},true,OVERVIEW_CARDS).catch(()=>null) : Promise.resolve(null);
   const overview = overviewEligible ? await readPublicCatalogOverview().catch((error) => {
@@ -239,7 +246,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   }
   const visibleMarkets = selectedMarket ? groupedMarkets : groupedMarkets.filter((market) => market.unavailable || market.total > 0 || liveMarket(market.id) || market.id === "japan");
   const localIncomplete=groupedMarkets.some(m=>m.unavailable);
-  const localTotal=groupedMarkets.reduce((sum, market) => sum + market.total, 0) + ((japanAll || !selectedMarket) ? greenTotal : 0);
+  const localTotal=(japanRails?.total||0)+groupedMarkets.reduce((sum, market) => sum + market.total, 0) + ((japanAll || !selectedMarket) ? greenTotal : 0);
   const countSummary:Promise<CatalogCountSummary>=Promise.all([...railReads].map(async([market,read])=>{
     const rail=await read;if(rail.disabled)return {total:0,incomplete:false,precision:'exact' as const};
     // Match the section's already requested, memoized counter. A source scalar
@@ -299,9 +306,9 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
     {!embedded&&<PublicHeader backHref="/" backLabel="На главную" />}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd }} />
     <section className={embedded?"ac-catalog-shell w-full py-5":"ac-catalog-shell mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-10"}>
-      <CatalogSidebar dealerLayout={embedded} resultScope={catalogResultScope(params,dealer)} brandRail={embedded?undefined:<BrandLogoRail initial={initial} brands={brandNames} resultCount={countIncomplete?undefined:total}/>} headerAfterBrands={!embedded&&!selectedMarket?countLabel:undefined} filters={<CatalogFilters initial={initial} facets={catalogFilterFacetsForClient(facets,initial.stock==='green')} resultCount={countIncomplete?undefined:total} />} header={<>
+      <CatalogSidebar dealerLayout={embedded} resultScope={catalogResultScope(params,dealer)} brandRail={embedded?undefined:<BrandLogoRail initial={initial} brands={brandNames} resultCount={countIncomplete?undefined:total}/>} headerAfterBrands={!embedded&&!selectedMarket?countLabel:undefined} filters={<CatalogFilters aleadoReady={localJapan} initial={initial} facets={catalogFilterFacetsForClient(facets,initial.stock==='green')} resultCount={countIncomplete?undefined:total} />} header={<>
       <div className={embedded?"ac-dealer-catalog-title":"max-w-4xl"}>
-        {selectedMarket === "japan" ? <JapanSectionTabs active={japanAll ? "all" : "auction"} params={Object.fromEntries(Object.entries(params).map(([k,v])=>[k,first(v)]))} /> : null}
+        {selectedMarket === "japan" ? <JapanSectionTabs tradesReady={localJapan} active={japanAll ? "all" : "auction"} params={Object.fromEntries(Object.entries(params).map(([k,v])=>[k,first(v)]))} /> : null}
         {!embedded&&<CatalogBreadcrumbs items={breadcrumbItems}/>}
         <div className={embedded?"ac-dealer-catalog-title-line":"contents"}>
         <h1 className="whitespace-nowrap text-[30px] font-black leading-none tracking-[-0.04em] sm:text-4xl md:text-6xl">{embedded ? "Авто под заказ" : catalogSearchHeading(params)}</h1>
@@ -312,7 +319,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
       </div>
       </>}>
       {embedded&&<div className="hidden md:block"><BrandLogoRail initial={initial} brands={brandNames} resultCount={countIncomplete?undefined:total} /></div>}
-      <div className="mt-8 grid gap-10 md:mt-9 md:gap-12">{visibleMarkets.map((market, marketIndex) => liveMarket(market.id) ? <Suspense key={market.id} fallback={<CatalogSectionLoading active/>}><AjesRail market={market.id as "china"|"korea"} params={params} prepared={railReads.get(market.id)}/></Suspense> : market.id === "japan" ? <div key="japan" className="min-w-0"><Suspense fallback={<JapanRailLoading params={params}/>}><AjesRail params={params} prepared={railReads.get("japan")}/></Suspense>{showGreen&&<GreenCornerRail items={greenItems} total={greenTotal} href={pageHref({...params,stock:"green",market:"japan"},1)} />}</div> : <div key={market.id} className="min-w-0"><section><CatalogSectionLoading/><div className="mb-4 flex items-end justify-between gap-4"><h2 className="flex min-w-0 flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market.id} className="h-5 w-7 md:h-6 md:w-9" /><span>{market.label}</span><MarketResultCount total={market.unavailable?undefined:market.total}>{market.unavailable?"":formatCatalogCount(market.total)}</MarketResultCount></h2>{!selectedMarket ? <Link href={pageHref({...params, market: market.id}, 1)} className="ac-market-all-link shrink-0 text-sm font-black">Все →</Link> : null}</div>{market.unavailable ? <p role="status" className="rounded-xl border border-[var(--ac-border)] p-4 text-sm">Не удалось загрузить автомобили этого направления. <Link href={pageHref({...params,market:market.id},requestedPage)} className="underline">Повторить</Link></p> : market.items.length ? selectedMarket ? <CatalogLoadMore key={pageHref(params, requestedPage)+(chinaCut?':'+chinaCut.generationId:'')} query={{...common, market: market.id,...(chinaCut?{preparedCut:chinaCut.generationId}:{})}} initialPage={requestedPage} initialTotal={market.total} initialCount={market.items.length} initialCards={market.items.map((offer: any, index: number) => <CatalogCard key={offer.id} offer={offer} compact dense eagerPrefetch={index < 4} />)} /> : <div className={MARKET_RAIL_CLASS}>{market.items.map((offer: any, index: number) => <div key={offer.id} className="min-w-0"><CatalogCard offer={offer} compact dense eagerPrefetch={marketIndex === 0 && index < 4} /></div>)}</div> : <div className="rounded-[1.5rem] bg-white/[0.04] px-6 py-7 text-sm font-bold text-white/55">По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска.</div>}</section></div>)}</div>
+      <div className="mt-8 grid gap-10 md:mt-9 md:gap-12">{visibleMarkets.map((market, marketIndex) => liveMarket(market.id) ? <Suspense key={market.id} fallback={<CatalogSectionLoading active/>}><AjesRail market={market.id as "china"|"korea"} params={params} prepared={railReads.get(market.id)}/></Suspense> : market.id === "japan" ? <div key="japan" className="min-w-0">{japanRails?<AleadoRails data={japanRails} params={params}/>:<Suspense fallback={<JapanRailLoading params={params}/>}><AjesRail params={params} prepared={railReads.get("japan")}/></Suspense>}{showGreen&&<GreenCornerRail items={greenItems} total={greenTotal} href={pageHref({...params,stock:"green",market:"japan"},1)} />}</div> : <div key={market.id} className="min-w-0"><section><CatalogSectionLoading/><div className="mb-4 flex items-end justify-between gap-4"><h2 className="flex min-w-0 flex-wrap items-center gap-2 text-[26px] font-black tracking-[-0.04em] md:text-4xl"><CatalogMarketFlag market={market.id} className="h-5 w-7 md:h-6 md:w-9" /><span>{market.label}</span><MarketResultCount total={market.unavailable?undefined:market.total}>{market.unavailable?"":formatCatalogCount(market.total)}</MarketResultCount></h2>{!selectedMarket ? <Link href={pageHref({...params, market: market.id}, 1)} className="ac-market-all-link shrink-0 text-sm font-black">Все →</Link> : null}</div>{market.unavailable ? <p role="status" className="rounded-xl border border-[var(--ac-border)] p-4 text-sm">Не удалось загрузить автомобили этого направления. <Link href={pageHref({...params,market:market.id},requestedPage)} className="underline">Повторить</Link></p> : market.items.length ? selectedMarket ? <CatalogLoadMore key={pageHref(params, requestedPage)+(chinaCut?':'+chinaCut.generationId:'')} query={{...common, market: market.id,...(chinaCut?{preparedCut:chinaCut.generationId}:{})}} initialPage={requestedPage} initialTotal={market.total} initialCount={market.items.length} initialCards={market.items.map((offer: any, index: number) => <CatalogCard key={offer.id} offer={offer} compact dense eagerPrefetch={index < 4} />)} /> : <div className={MARKET_RAIL_CLASS}>{market.items.map((offer: any, index: number) => <div key={offer.id} className="min-w-0"><CatalogCard offer={offer} compact dense eagerPrefetch={marketIndex === 0 && index < 4} /></div>)}</div> : <div className="rounded-[1.5rem] bg-white/[0.04] px-6 py-7 text-sm font-bold text-white/55">По выбранным параметрам автомобили не найдены. Попробуйте изменить условия поиска.</div>}</section></div>)}</div>
 {showGreen&&!markets.some(m=>m.id==="japan")&&<GreenCornerRail items={greenItems} total={greenTotal} href={pageHref({...params,stock:"green",market:"japan"},1)}/>}
 {!selectedMarket&&!localIncomplete&&<Suspense fallback={null}><CatalogEmptyResults localTotal={localTotal} reads={[...railReads.values()]}/></Suspense>}
 </CatalogSidebar>

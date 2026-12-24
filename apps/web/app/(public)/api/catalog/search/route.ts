@@ -1,3 +1,4 @@
+import {aleadoPublished,aleadoSelection} from '@/lib/catalog/aleado-local';
 import {attachCatalogSavedPreviews} from '@/lib/catalog/catalog-saved-previews';
 import {europeLocalRuntimeConfigured,searchLocalEurope} from '@/lib/catalog/europe-local-reader';
 import {georgiaLocalRuntimeConfigured,searchLocalGeorgia} from '@/lib/catalog/georgia-local-reader';
@@ -61,6 +62,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ok:true,...counts,items:[]},{headers:{'Cache-Control':counts.countIncomplete?'no-store':'private, max-age=15'}});
   }
   if(p.get('stock')==='green'&&(!p.get('market')||p.get('market')==='japan'))return greenSearch(request);
+  if(p.get('market')==='japan'&&aleadoPublished()){
+    try{
+      const page=await aleadoSelection(japanCatalogSearchParams(p));
+      return NextResponse.json({ok:true,provider:'aleado',...page,items:p.get('countOnly')==='1'?[]:page.items},{headers:{'Cache-Control':'no-store'}});
+    }catch{return NextResponse.json({ok:false,error:'japan_search_unavailable'},{status:503});}
+  }
   const chinaPrepared=p.get('market')==='china'&&hasPreparedChinaHttpFixture();
   const koreaPrepared=p.get('market')==='korea'&&koreaLocalRuntimeConfigured();
   const europePrepared=p.get('market')==='europe'&&europeLocalRuntimeConfigured();

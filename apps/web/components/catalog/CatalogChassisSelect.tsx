@@ -32,13 +32,14 @@ function loadOptions(query:string){
 
 /** Preserve manual chassis entry while adding source-backed choices only when
  * a Japanese model is selected. No catalogue/list read is performed here. */
-export function CatalogChassisSelect({value,make,model,onChange}:{value:string;make:string;model:string;onChange:(value:string)=>void}){
+export function CatalogChassisSelect({value,make,model,stock,onChange}:{stock?:string;value:string;make:string;model:string;onChange:(value:string)=>void}){
  const root=useRef<HTMLDivElement>(null);
  const [open,setOpen]=useState(false),[search,setSearch]=useState(''),[retry,setRetry]=useState(0);
  const [manualValue,setManualValue]=useState(()=>value.replaceAll('|',', '));
  useEffect(()=>{setManualValue(value.replaceAll('|',', '));},[value,make,model]);
  const [state,setState]=useState<{query:string|null;loading:boolean;failed:boolean;result:JapanChassisOptions|null}>({query:null,loading:false,failed:false,result:null});
- const query=japanChassisOptionsQuery(make,model);
+ const baseQuery=japanChassisOptionsQuery(make,model);
+ const query=baseQuery&&stock==='trades'?baseQuery+'&stock=trades':baseQuery;
  const readObservedCodes=useObservedJapanChassisCodes(make,model);
  const observedCodes=readObservedCodes();
  const selected=useMemo(()=>filterSelections(value.toUpperCase()),[value]);

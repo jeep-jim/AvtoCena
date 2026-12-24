@@ -1,3 +1,5 @@
+import {aleadoId} from './aleado-identity';
+import {aleadoDetail} from './aleado-local';
 import {europeLocalRuntimeConfigured,readLocalEuropeOffer,europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
 import {georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer,georgiaLocalOfferGuard,PreparedGeorgiaUnavailable} from './georgia-local-reader';
 import {greenLocalRuntimeConfigured,readLocalGreenOffer,greenLocalOfferGuard,PreparedGreenUnavailable} from './green-local-reader';
@@ -46,6 +48,7 @@ async function resilientOfferLookup(id: string) {
 
 // Metadata and the page render also share the lookup inside one request.
 export const getOfferForPage = cache(async (id: string) => {
+ if(aleadoId(id))return aleadoDetail(id);
  if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured())return (await readLocalGreenOffer(id))?.offer||null;
  if(retiredAjesOffer(id))return null;
  if(georgiaLocalRuntimeConfigured()){
@@ -79,6 +82,7 @@ export const getOfferForPage = cache(async (id: string) => {
 
 // The same authoritative record feeds the page and its share preview.
 export const getOfferDetailRecord = cache(async (id:string)=>{
+ if(aleadoId(id))return aleadoDetail(id);
  if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured())return (await readLocalGreenOffer(id))?.offer||null;
   if(retiredAjesOffer(id))return null;
   if(georgiaLocalRuntimeConfigured()){

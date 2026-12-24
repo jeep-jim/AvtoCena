@@ -1,3 +1,4 @@
+import {aleadoPublished,aleadoDirectory} from '@/lib/catalog/aleado-local';
 import {georgiaLocalRuntimeConfigured,localGeorgiaCounts} from '@/lib/catalog/georgia-local-reader';
 import {greenLocalRuntimeConfigured,localGreenCounts} from '@/lib/catalog/green-local-reader';
 import {selectedCatalogMarkets,marketSelectionUrl} from "@/lib/catalog/market-selection";
@@ -59,7 +60,7 @@ export async function GET(request: Request) {
   if(await usesAjesMarket(url.searchParams.get('market'),url.searchParams.get('source'))){
     try{
       const params={...Object.fromEntries(url.searchParams),make:undefined,model:undefined};
-      const result=await readAjesMakes(JSON.stringify(params)),counts:Record<string,number>={},modelCounts:Record<string,number>={};
+      const result=aleadoPublished()?aleadoDirectory(url.searchParams,'makes'):await readAjesMakes(JSON.stringify(params)),counts:Record<string,number>={},modelCounts:Record<string,number>={};
       for(const row of result.makes)counts[row.make]=row.total;
       return NextResponse.json({generationId:result.observedAt,counts,modelCounts,stale:Boolean(result.stale)},{headers:{'Cache-Control':result.stale?'no-store':'private, max-age=30, stale-while-revalidate=60'}});
     }catch{return NextResponse.json({error:'japan_counts_unavailable'},{status:503});}

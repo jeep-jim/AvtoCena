@@ -1,3 +1,4 @@
+import {aleadoPublished,aleadoDirectory} from '@/lib/catalog/aleado-local';
 import {NextResponse} from 'next/server';
 import {readAjesChassis} from '@/lib/catalog/ajes-catalog';
 import {AjesUnavailable} from '@/lib/catalog/ajes-client';
@@ -13,7 +14,7 @@ export async function GET(request:Request){
   // Validate the mandatory bounded selection before credentials, source names,
   // quota or cache access. Caller-provided SQL/projection/table is never used.
   ajesQuery({table:'stats',aggregate:'chassis',make,model});
-  const result=await readAjesChassis({market:'japan',make,model});
+  const result=aleadoPublished()?aleadoDirectory(params,'chassis'):await readAjesChassis({market:'japan',make,model});
   return NextResponse.json({version:1,...result},{headers:{'Cache-Control':'no-store'}});
  }catch(error){
   const reason=error instanceof AjesUnavailable?ajesPublicFailureReason(error.reason):error instanceof AjesInputError?'invalid_query':'operation_failed';

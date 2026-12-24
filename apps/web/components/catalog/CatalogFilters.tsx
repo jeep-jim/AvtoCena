@@ -133,7 +133,7 @@ function SimpleSelect({ name, value, options, placeholder, onChange, className =
   const chosen=(item:string)=>item?selected.includes(item):!selected.length;
   const choose=(next:string)=>{
     // Green Corner is a separate stock route, not an additional source market.
-    if(name==="market"&&(next==="green"||selected.includes("green"))){onChange(next===value?"":next);return;}
+    if(name==="market"&&(next==="trades"||selected.includes("trades")||next==="green"||selected.includes("green"))){onChange(next===value?"":next);return;}
     if(multiple){onChange(!next?"":selected.includes(next)?selected.filter(v=>v!==next).join("|"):[...selected,next].join("|"));}else{onChange(next);close();}
   };
   const title=multiple&&selected.length?selected.map(v=>options.find(o=>o.value===v)?.label||v).join(", "):active?.label||placeholder;
@@ -319,10 +319,10 @@ function FilterChips({ chips, onRemove, compact = false }: { chips: FilterChip[]
 
 function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptions, transmissionOptions, fuelOptions, driveOptions, brandStatsContext, sourceModels, auctionResults=false, includePrimary = false, includeFuel = true }: { draft: FilterDraft; setField: (key: keyof FilterDraft, value: string) => void; makeOptions: Option[]; marketOptions: Option[]; bodyOptions: Option[]; transmissionOptions: Option[]; fuelOptions: Option[]; driveOptions: Option[]; brandStatsContext: string; sourceModels?:Facets["models"]; auctionResults?:boolean; includePrimary?: boolean; includeFuel?: boolean }) {
   return <>
-    {includePrimary ? <div className="grid gap-2.5"><SimpleSelect name="market" value={draft.market==="japan"&&draft.stock==="green"?"green":draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} /><CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} /><VehicleModelSearch multiple sourceItems={sourceModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} /></div> : null}
+    {includePrimary ? <div className="grid gap-2.5"><SimpleSelect name="market" value={draft.market==="japan"&&["green","trades"].includes(draft.stock)?draft.stock:draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} /><CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} /><VehicleModelSearch multiple sourceItems={sourceModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} /></div> : null}
     <div className={`ac-advanced-select-row grid grid-cols-2 gap-2.5 lg:grid-cols-4 ${includePrimary ? "mt-2.5" : ""}`}>{bodyOptions.length > 1 ? <SimpleSelect name="bodyType" value={draft.bodyType} placeholder="Любой кузов" options={bodyOptions} onChange={(value) => setField("bodyType", value)} /> : null}{transmissionOptions.length > 1 ? <SimpleSelect name="transmission" value={draft.transmission} placeholder="Любая КПП" options={transmissionOptions} onChange={(value) => setField("transmission", value)} /> : null}{includeFuel && fuelOptions.length > 1 ? <FuelCheckboxes value={draft.fuel} options={fuelOptions} onChange={(value) => setField("fuel", value)} /> : null}{driveOptions.length > 1 ? <SimpleSelect name="drive" value={draft.drive} placeholder="Любой привод" options={driveOptions} onChange={(value) => setField("drive", value)} /> : null}</div>
     {auctionResults&&draft.market==='japan'&&draft.stock!=='green'&&<div className="ac-japan-search-fields mt-2.5 grid grid-cols-2 gap-2.5">
-      <CatalogChassisSelect value={draft.chassis} make={draft.make} model={draft.model} onChange={value=>setField("chassis",value)}/>
+      <CatalogChassisSelect stock={draft.stock} value={draft.chassis} make={draft.make} model={draft.model} onChange={value=>setField("chassis",value)}/>
       <input aria-label="Номер лота" name="lotNumber" value={draft.lotNumber} onChange={e=>setField('lotNumber',e.target.value.replace(/[^0-9]/g,''))} inputMode="numeric" maxLength={10} placeholder="Номер лота" className="ac-filter-control min-w-0 h-13 w-full rounded-[15px] px-3 text-sm font-black outline-none"/>
       <div className="col-span-2 min-w-0"><AuctionGradeSelect value={draft.auctionGrade} onChange={v=>setField('auctionGrade',v)}/></div>
     </div>}
@@ -343,7 +343,7 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
 }
 
 
-export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false }: { initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
+export function CatalogFilters({ initial: rawInitial, facets, resultCount, auctionResults=false, aleadoReady=false }: { aleadoReady?:boolean; initial: Record<string, string>; facets?: Facets; resultCount?: number; auctionResults?:boolean }) {
   const initial=useMemo(()=>rawInitial.market==='japan'&&rawInitial.stock!=='green'?normalizeJapanCatalogParams(rawInitial):rawInitial,[rawInitial]);
   const dealer=useDealerBrowsing();
   const sourceModels=auctionResults||initial.stock==="green"||initial.market==="georgia"&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||'')?facets?.models:undefined;
@@ -535,12 +535,13 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const scopedModels=scope?(pinned?sourceModels:inventory.data?.models):(sameMarket?sourceModels:undefined);
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
   const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...(scope?[]:selectedMakes)]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes,scope]);
-  const marketOptions = dealer ? markets.filter(m=>!m.value||dealer.markets.includes((m.value==="green"?"japan":m.value) as any)) : markets;
+  const availableMarkets=aleadoReady?markets.flatMap(m=>m.value==="japan"?[m,{value:"trades",label:"Япония · Торги"}]:[m]):markets;
+  const marketOptions = dealer ? availableMarkets.filter(m=>!m.value||dealer.markets.includes((["green","trades"].includes(m.value)?"japan":m.value) as any)) : availableMarkets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the
     // currently filtered 24-card slice. A powerTo=160 selection can have
     // cards while source COUNT/makes for that narrowed query returns zero.
-    if(draft.market==='japan'&&draft.stock!=='green')return new URLSearchParams({market:'japan'}).toString();
+    if(draft.market==='japan'&&draft.stock!=='green')return new URLSearchParams({market:'japan',...(draft.stock==='trades'?{stock:'trades'}:{})}).toString();
     const contextDraft: FilterDraft = { ...draft, make: "", model: "" };
     const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)params.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))params.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
   }, [draft]);
@@ -551,7 +552,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{chassis:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{chassis:"",color:""}:{}),market:["green","trades"].includes(value)?"japan":value,stock:["green","trades"].includes(value)?value:"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
   // Wait for the destination market before removing unavailable choices.
   const previousScope=useRef(scope);
   useEffect(() => {
@@ -599,7 +600,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     if (draft.market === "japan") auctionGradeSelections(draft.auctionGrade).forEach(grade => rows.push({key: `auctionGrade:${grade}`, label: `Оценка ${grade}`, grade}));
     if (draft.market === "japan" && draft.stock === "green") rows.push({key:"stock",label:"В наличии · Зелёный угол"});
     draft.model.split("|").filter(Boolean).forEach(model => rows.push({key:`model:${model}`,label:model}));
-    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: optionLabel(markets, market) }));
+    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: draft.stock==="trades"&&market==="japan"?"Япония · Торги":optionLabel(markets, market) }));
     if (draft.bodyType) rows.push({ key: "bodyType", label: optionLabel(bodies, draft.bodyType) });
     if (draft.transmission) rows.push({ key: "transmission", label: optionLabel(transmissions, draft.transmission) });
     if (draft.fuel) rows.push({ key: "fuel", label: optionLabel(fuels, draft.fuel) });
@@ -656,7 +657,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     <form data-no-route-loader="true" aria-busy={updating} data-japan-drive-preview={waitingForAwd ? previewAwd ? "awd" : "pending" : undefined} method="get" onKeyDownCapture={captureFilterKeyDown} onBlurCapture={captureFilterBlur} onPointerDownCapture={captureFilterPointerDown} onSubmit={(event) => event.preventDefault()} className="ac-catalog-filter-panel mt-6 hidden lg:block">
       <div className="mb-2.5"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></div>
       <div className="grid grid-cols-3 gap-2.5">
-        <SimpleSelect name="market" value={draft.market==="japan"&&draft.stock==="green"?"green":draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} />
+        <SimpleSelect name="market" value={draft.market==="japan"&&["green","trades"].includes(draft.stock)?draft.stock:draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} />
         <CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} />
         <VehicleModelSearch multiple sourceItems={scopedModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} />
       </div>
