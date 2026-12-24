@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "13370d7d293cc4e4104647e9c170cc794b056b4d",
-  "runtimeTree": "f7a62021947427caef84065a437f50fcf11f6fe0",
-  "runtimeDiffSha256": "a7c3c4aee7849e95e6eff715425f0c1569bc245bf652245d55ff53f157536c8e",
+  "runtimeSha": "4f990fa398357d84839dbb758fd25c334009b885",
+  "runtimeTree": "198ae0ccf03fe1f78160d0e0aa5f9da71f0f90ca",
+  "runtimeDiffSha256": "c34b52ea6df49d8cf61e0563045139482710cd0e7d6a51d41fa28f5a1429b6b8",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -133,7 +133,7 @@
       "beforeMode": "100644",
       "beforeSha256": "567fd273ed51d841149bc08c5cb272e8abc9bccc9445af76f02d5f1098d55399",
       "afterMode": "100644",
-      "afterSha256": "89cd5b068b868381c2f70bf5f01af85f0412d19facb75a7f122c93ed0c56e273"
+      "afterSha256": "381aef1e0e0bc4d17d8931320c20201ba3d4ff3a13ef2366f76f3cb651d31933"
     },
     {
       "path": "apps/web/components/catalog/CatalogChassisSelect.tsx",
@@ -238,7 +238,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "7ed64abcc90201e0459000d1b3df7cd1e53aa73ea882ded550f69eb8a2d23197"
+      "afterSha256": "11282be889c84b131633e3b7dc679ca314878d59215c7c9de85ec5c3e20668f0"
     },
     {
       "path": "apps/web/lib/catalog/aleado-index.ts",
@@ -399,7 +399,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "bb60d317832a517482b6afe84129872d326363f139494e61660f0dcbe1e8a82a"
+      "afterSha256": "b0fd69e65781181445953d23fb16be816822d44fff0c57ea31996ade91f36e03"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
