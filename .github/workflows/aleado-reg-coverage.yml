@@ -1,0 +1,49 @@
+name: Measure private Japan sale price coverage
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-coverage.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Count missing specifications without writing data
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import sqlite3,os
+          from pathlib import Path
+          os.nice(15)
+          path=max(Path('/var/lib/avtocena-aleado').glob('snapshot-*'))/'private-prices-a449e9b8.sqlite'
+          assert not path.is_symlink()
+          db=sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)
+          db.execute('pragma query_only=ON')
+          db.execute('pragma cache_size=-16000')
+          print('coverage',db.execute("""select price is not null, count(*),sum(json_extract(offer,'$.sourcePrice')>0),
+          sum(coalesce(json_extract(offer,'$.powerHp'),0)>0),sum(coalesce(json_extract(offer,'$.powerKw'),0)>0),
+          sum(coalesce(cc,0)>0),sum(coalesce(chassis,'')<>''),sum(coalesce(fuel,'') not in ('','unknown')),
+          sum(coalesce(json_extract(offer,'$.powerHp'),0)<=0 and coalesce(json_extract(offer,'$.powerKw'),0)<=0 and coalesce(cc,0)>0),
+          sum(coalesce(json_extract(offer,'$.japanDeliveredPreview.totalRub'),0)>0)
+          from lots not indexed where section='sold' group by price is not null""").fetchall(),flush=True)
+          db.close()
+          PY
