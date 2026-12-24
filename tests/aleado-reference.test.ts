@@ -20,3 +20,19 @@ test('reference requires a complete snapshot and a unique compatible engine',()=
  assert.equal(loadAleadoReference(db)(v),undefined);
  }finally{db.close()}
 });
+
+import {admitAleadoLot} from '../apps/web/lib/catalog/aleado-admission';
+import {safePublicPricing} from '../apps/web/lib/catalog/safe-public-pricing';
+import {japanSupplierPower} from '../apps/web/lib/catalog/japan-source-power';
+import {japanPreviewParameters} from '../apps/web/lib/catalog/japan-preview-parameters';
+test('reference survives price validation as a bound editable estimate, never a certified output',()=>{
+ const offer=admitAleadoLot({section:'sold',confirmedSold:true,endJpy:97000,day:'2026-12-23',auctionId:'23',auction:'Test',lot:'11',make:'Test',model:'Example',trim:'15S',chassisCode:'AB12',engineCc:1500,year:2019,photoNumbers:[1],sheet:false},
+ '2026-12-24T00:00:00Z',{editorial:{revision:'test',entries:{}},calculationIndex:null,reference:()=>({ids:[1],fuel:'petrol',powerHp:100,engineCode:'XYZ'})},
+ {currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr'})!;
+ const checked=safePublicPricing(offer);
+ assert.equal(checked.powerHp,undefined);
+ assert.equal(checked.power30MinKw,undefined);
+ assert.equal(japanSupplierPower(checked)?.hp,100);
+ assert.equal(Number(japanPreviewParameters(checked).powerHp),100);
+ for(const patch of [{id:'aleado-sold-2026-12-23-23-99'},{year:2017},{powerHp:155},{engineCc:1800},{fuel:'hybrid'},{power30MinKw:40}])assert.equal(japanSupplierPower({...checked,...patch}),undefined);
+});

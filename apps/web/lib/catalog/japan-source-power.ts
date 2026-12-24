@@ -5,7 +5,7 @@ import {namedElectrifiedPowertrainKind} from './powertrain-safety';
 /** AJ confirmed PW is one integer horsepower value. The wire column is varchar(30).
  * Keep this supplier fact separate from local/edited and certified calculation power.
  */
-export type JapanSupplierPower={offerId:string;hp:number;unit:'hp';source:'ajes_pw';combustionPreviewEligible?:true};
+export type JapanSupplierPower={offerId:string;hp:number;unit:'hp';source:'ajes_pw'|'aleado_catalog';combustionPreviewEligible?:true;year?:number;make?:string;model?:string;trim?:string;fuel?:string;cc?:number};
 
 export function parseJapanSourcePower(value:unknown):number|undefined {
  if(typeof value!=='string'&&typeof value!=='number')return undefined;
@@ -45,6 +45,20 @@ function supplierFact(offer:any,hp:number,previouslyEligible=false):JapanSupplie
 
 /** A compact public fact is bound to one listing; it does not rewrite verified specifications. */
 export function japanSupplierPower(offer:any):JapanSupplierPower|undefined {
+ if(aleadoIdentity(offer)){
+  const saved=offer.japanSupplierPower;
+  if(saved?.source!=='aleado_catalog'||saved.offerId!==offer.id||saved.unit!=='hp'||
+    !Number.isInteger(saved.hp)||saved.hp<1||saved.hp>2500||saved.combustionPreviewEligible!==true||
+    japanLocalPowerHp(offer)!==undefined||!combustionPreviewEligible(offer)||
+    offer.power30MinKw||offer.power30MinKwByMotor?.length||offer.editorialSpecifications||
+    !['year','make','model','trim','fuel'].every(k=>saved[k]&&saved[k]===offer[k]))return;
+  const evidence=offer.operational?.semanticEvidence;
+  if(['powerHp','powerKw','engineCc'].some(k=>['conflict','ambiguous'].includes(evidence?.[k]?.status)))return;
+  const raw=offer.operational?.raw?.aleadoVolume;
+  if(!saved.cc||saved.cc!==(offer.engineCc||(raw?.id===offer.id&&raw.cc)))return;
+  return {source:'aleado_catalog',offerId:offer.id,hp:saved.hp,unit:'hp',combustionPreviewEligible:true,
+   year:offer.year,make:offer.make,model:offer.model,trim:offer.trim,fuel:offer.fuel,cc:saved.cc};
+ }
  if(!isAjesJapanOffer(offer)||japanLocalPowerHp(offer)!==undefined)return undefined;
  const saved=offer.japanSupplierPower;
  if(saved?.offerId===offer.id&&saved.unit==='hp'&&saved.source==='ajes_pw'
@@ -66,6 +80,7 @@ export function japanSupplierPreviewPower(offer:any):JapanSupplierPower|undefine
 
 export function japanSupplierPowerLabel(offer:any):string {
  const power=japanSupplierPower(offer);
+ if(power?.source==='aleado_catalog')return String(power.hp)+' л.с. · справочно';
  return power?`${power.hp} л.с. · поставщик`:'';
 }
 

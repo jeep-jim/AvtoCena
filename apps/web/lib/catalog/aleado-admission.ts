@@ -29,8 +29,9 @@ export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmis
  offer=applyCatalogEditorial(offer,context.editorial);
  const reference=context.reference?.(offer);
  if(reference&&!('manualEditedAt' in offer)&&!offer.editorialSpecifications){
-  offer={...offer,powerHp:reference.powerHp,powerDataConfidence:'reference',
-   powerDataSource:'aleado_catalog',fuel:reference.fuel,
+  offer={...offer,fuel:reference.fuel,
+   japanSupplierPower:{source:'aleado_catalog',offerId:offer.id,hp:reference.powerHp,unit:'hp',
+    combustionPreviewEligible:true,year:offer.year,make:offer.make,model:offer.model,trim:offer.trim,fuel:reference.fuel,cc:offer.engineCc},
    operational:{...offer.operational,aleadoReference:{ids:reference.ids,engineCode:reference.engineCode}}};
  }
  offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(offer));
