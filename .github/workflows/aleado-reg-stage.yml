@@ -195,11 +195,39 @@ jobs:
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
           import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
           snap=max(base.glob('snapshot-*'))
-          db=sqlite3.connect((snap/'passenger-v1.sqlite').as_uri()+'?mode=ro',uri=True)
-          print('aleado_cc',db.execute('select section,count(engineCc),sum(engineCc between 1901 and 10000),min(engineCc),max(engineCc) from lots group by section').fetchall())
-          print('aleado_cc_popular',db.execute('select engineCc,count(*) from lots group by engineCc order by count(*) desc limit 10').fetchall())
-          db=sqlite3.connect((snap/'candidate-v2.sqlite').as_uri()+'?mode=ro',uri=True)
-          for s in ('sold','trades'):
-              print('aleado_flags',s,db.execute('select count(cc),sum(cc>1900),sum(allowed),count(fuel),count(body),sum(gear is not null) from lots where section=?',(s,)).fetchone(),flush=True)
+          import tempfile
+          def countlots(path,label):
+              c=Counter()
+              days=Counter()
+              now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+              for r in rows(path):
+                  c['total']+=1
+                  if r['result_ref']!=b'5':c['other']+=1;continue
+                  y=r['model_year_en']
+                  if not y.isdigit() or not 2008<=int(y)<=now.year+1:c['year']+=1;continue
+                  d=r['date'][:10].decode()
+                  if d<now.date().isoformat():c['past']+=1;continue
+                  days[d]+=1
+                  c['midnight' if r['datetime'].endswith(b'00:00:00') else 'timed']+=1
+              print('aleado_counts',label,now.isoformat(),dict(c),days.most_common(8),flush=True)
+          countlots(snap/Path(CURRENT).name,'snapshot')
+          for name in ['private-v1','passenger-v2','candidate-v3']:
+              db=sqlite3.connect((snap/(name+'.sqlite')).as_uri()+'?mode=ro',uri=True)
+              print('aleado_days',name,db.execute("select day,count(*) from lots where section='trades' group by day").fetchall()[:10],flush=True)
+              db.close()
+          data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
+          with tempfile.NamedTemporaryFile(dir=base) as f:
+              with connect((data['login'],data['password'])) as ftp:
+                  fetch(ftp,CURRENT,f)
+              countlots(Path(f.name),'fresh')
           PY
