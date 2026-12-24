@@ -194,33 +194,18 @@ jobs:
                           if len(values)!=len(keys):raise ValueError('columns')
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
-          import sqlite3,os
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
           snap=max(base.glob('snapshot-*'))
-          source=snap/'drive-v1.sqlite'
-          assert source.is_file()
-          out=snap/'passenger-v1.sqlite'
-          bad=re.compile(r'\b(TRUCKS?|BOTTLE|CANTER|ELF|DUTRO|TITAN|DYNA|TOYOACE|TOYO ACE|CONDOR|FORWARD|RANGER|GIGA|PROFIA|FIGHTER|SUPER GREAT|QUON|ATLAS|DUMP|CRANE|TANKER|FLAT ?BED|WING BODY|MIXER|REFRIGERATOR|CAR CARRIER|CARGO BOX|LIFT GATE|TRAILER|FORKLIFT|CAB OVER|W CAB|DOUBLE CAB|GARBAGE|UNIC|CEMENT|LOADER|TOWING|HAULER|BONGO BRAWNY TR|CARRY T|HIJET T)\b|トラック|ダンプ|クレーン',re.I)
-          with tempfile.TemporaryDirectory(dir=snap) as tmp:
-              path=Path(tmp)/'new.sqlite'
-              db=sqlite3.connect(path)
-              sqlite3.connect(source.as_uri()+'?mode=ro',uri=True).backup(db)
-              db.execute('PRAGMA cache_size=-64000')
-              db.execute('CREATE TEMP TABLE reject(section,day,auctionId,lot,PRIMARY KEY(section,day,auctionId,lot)) WITHOUT ROWID')
-              for stats,p in [(False,CURRENT),(True,'/stats_lots_full.sql.bz2')]:
-                  s='sold' if stats else 'trades'
-                  for r in rows(snap/Path(p).name):
-                      if r.get('truck_ref',r.get('truck')) not in (b'',b'0') or r.get('is_special',r.get('special_num'))!=b'0':
-                          db.execute('INSERT OR IGNORE INTO reject VALUES(?,?,?,?)',(s,*[r[k].decode().strip()[:10 if k in ('lot_date','date') else 256] for k in ('lot_date' if stats else 'date','auct_ref','bid')]))
-                  print('aleado_checked',s,flush=True)
-              db.execute('DELETE FROM lots WHERE (section,day,auctionId,lot) IN (SELECT * FROM reject)')
-              db.create_function('freight',1,lambda v:int(bool(bad.search(v.replace('_',' ')))))
-              db.execute("""DELETE FROM lots WHERE freight(make||' '||model||' '||trim) OR upper(make) IN ('HINO','UD TRUCKS','MITSUBISHI FUSO','FUSO') OR pictures IN ('','0')""")
-              db.commit()
-              db.execute('VACUUM')
-              assert db.execute('pragma integrity_check').fetchone()[0]=='ok'
-              totals=db.execute("""SELECT section,count(*),sum(resolvedDrive='awd'),sum(upper(model) like '%HIACE%'),sum(chassisCode='RP7' AND resolvedDrive='awd'),sum(upper(model) like '%BOTTLE%') FROM lots GROUP BY section""").fetchall()
-              print('aleado_private',totals,flush=True)
-              assert sum(t[4] for t in totals)>0 and len(totals)==2 and all(n>0 and d and h and not b for _,n,d,h,w,b in totals)
-              db.close()
-              os.replace(path,out)
+          db=sqlite3.connect((snap/'passenger-v1.sqlite').as_uri()+'?mode=ro',uri=True)
+          print('aleado_miles',db.execute('select section,count(*),sum(mileageRaw between 1 and 999),sum(mileageRaw>=1000),sum(mileageRaw=0),min(day),max(day) from lots group by section').fetchall())
+          print('aleado_remaining',db.execute("""select section,sum(upper(model||' '||trim) like '%TRUCK%'),sum(upper(model||' '||trim) like '%BOTTLE%'),sum(upper(model) like '%ELF%'),sum(upper(model) like '%CANTER%') from lots group by section""").fetchall())
           PY
