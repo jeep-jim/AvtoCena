@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 591e25419dff1065dfab7d967160da70ce16cebd
+          ref: dd25e18a3daf68d969aa8d1ea78547768bb80b68
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -43,6 +43,7 @@ jobs:
            if(!rate||!['cbr','cbr_live'].includes(rate.rateSource))throw Error('rate');
            const calculationIndex=readCalculationIndex();
            console.log('aleado_context',rate.rateDate,Boolean(calculationIndex));
+           if(!calculationIndex)throw Error('knowledge');
            const context={calculationIndex,editorial:await readCatalogEditorialFresh()};
            const db=new DatabaseSync('/out/candidate.sqlite');
            db.exec('PRAGMA cache_size=-48000');
@@ -58,13 +59,15 @@ jobs:
            const totals=buildAleadoIndex(db,project());
            console.log('aleado_normalized',JSON.stringify(totals),rejected);
            for(const stock of ['auction','trades']){
-            for(const query of [{},{drive:'awd'},{chassis:'RP7',drive:'awd'}]){
+            for(const query of [{},{drive:'awd'},{chassis:'RP7',drive:'awd'},{hideSanctioned:'1'},{mileageTo:'100000'},{auctionGrade:'4'},{page:'2'}]){
              const t=performance.now();
              const {items,total}=aleadoPage(db,{market:'japan',stock,...query},now);
              if(!items.length||!total||items.some(x=>!x.images.some(i=>i.role==='vehicle')||query.drive&&x.drive!=='awd'||query.chassis&&x.operational.chassisCode!=='RP7'))throw Error('sample');
-             console.log('aleado_page',stock,Object.keys(query).length,total,Math.round(performance.now()-t));
+             console.log('aleado_page',stock,Object.keys(query).join('+')||'base',total,Math.round(performance.now()-t));
             }
            }
+           const check=db.prepare("SELECT section,count(*),sum(mileage>0),sum(gear IS NOT NULL),sum(grade IS NOT NULL),sum(upper(model) LIKE '%BOTTLE%') FROM lots GROUP BY section").all();
+           console.log('aleado_coverage',JSON.stringify(check));
            raw.close();db.close();
           }
           prepare().catch(e=>{console.log('aleado_error',String(e?.message).replace(/[^a-zA-Z0-9_ ]/g,'').slice(0,64));process.exitCode=1});
@@ -84,11 +87,31 @@ jobs:
           import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
           os.nice(10)
           snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
-          image=subprocess.check_output(['docker','inspect','--format','{{.Image}}','avtocena-production'],text=True).strip()
+          import re,hashlib
+          from pathlib import Path
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
+          
+          assert rev=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          image=app['Image']
+          calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
+          source=Path(next(x['Source'] for x in app['Mounts'] if x['Destination']==calc and not x['RW']))
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'
           import shutil
           assert shutil.disk_usage(snap).free>16*1024**3
           with tempfile.TemporaryDirectory(dir=snap) as tmp:
               root=pathlib.Path(tmp)
+              knowledge=root/'calc.json'
+              shutil.copyfile(source,knowledge)
+              knowledge.chmod(0o444)
               bundle=root/'builder.cjs'
               bundle.write_bytes(bz2.decompress(base64.b64decode(script)))
               bundle.chmod(0o444)
@@ -96,13 +119,13 @@ jobs:
               out.mkdir()
               os.chown(out,65534,65534)
               src=root/'in.sqlite'
-              shutil.copyfile(snap/'passenger-v1.sqlite',src)
+              shutil.copyfile(snap/'passenger-v2.sqlite',src)
               src.chmod(0o444)
-              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
               result=out/'candidate.sqlite'
               assert not result.is_symlink() and result.is_file()
               assert sqlite3.connect(result.as_uri()+'?mode=ro',uri=True).execute('pragma quick_check').fetchone()[0]=='ok'
               result.chmod(0o600)
-              os.replace(result,snap/'candidate-v1.sqlite')
+              os.replace(result,snap/'candidate-v2.sqlite')
           PY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
