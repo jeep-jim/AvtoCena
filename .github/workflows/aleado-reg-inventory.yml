@@ -245,6 +245,7 @@ jobs:
                       except ftplib.error_perm as e:
                           if not str(e).startswith('550'):raise
                           ext=Path(name).suffix.lower()
+                          if ext not in ('.zip','.bz2'):count['kind_'+(ext if re.fullmatch(r'\.[a-z]{1,8}',ext) else 'unknown')]+=1
                           count[ext if ext in ('.zip','.gz','.sql','.bz2','.xls','.xlsx','.7z','.txt','.xml','.rar','.csv','.json','.pdf','.mysql') else 'other']+=1
                       else:
                           ftp.cwd(folder)
