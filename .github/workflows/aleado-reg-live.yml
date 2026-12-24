@@ -1,4 +1,4 @@
-name: Publish verified Japan Aleado with live checks and rollback
+name: Publish Aleado and verify Green Corner through stock green
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Publish verified Japan Aleado with live checks and rollback
+      - name: Publish Aleado and verify Green Corner through stock green
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -68,6 +68,7 @@ jobs:
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==10
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
+          env.pop('AJES_API_PASSWORD',None)
           env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
           assert all('\n' not in v and '\r' not in v for v in env.values())
           binds=[]
@@ -104,7 +105,7 @@ jobs:
             assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
             if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
            verify(p)
-           for m in ['china','korea','europe','georgia','uae','green']:
+           for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
             v=get(p,'/api/catalog/search?market='+m)
             print('OTHER',m,len(v.get('items',[])),flush=True)
             assert v.get('items')
