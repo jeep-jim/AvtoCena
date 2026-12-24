@@ -62,3 +62,24 @@ test('queries cannot silently become an empty filter and complete inventory has 
   assert.equal(matchingCatalogModelPairs(all,all,'Cross',['One']).length,602);
   assert.equal(catalogDiscoveryCandidates(all,'Cross').length,1205);
 });
+
+test('short codes do not match interior letters and series stay separate',()=>{
+ for(const [make,model,query,expected] of [
+  ['Audi','quattro','TT',false],['Cadillac','Lyriq','IQ',false],
+  ['Volkswagen','Multivan','LT',false],['Mercedes-Benz','A-Class','CLA',false],
+  ['Mercedes-Benz','CLA 200','CLA-Class',true],['Mercedes-Benz','GLC 300','GL',false],
+  ['BMW','320i','3 серия',true],['BMW','330','3',true],['BMW','X3','3',false],
+  ['BMW','507','5 Series',false],['Mazda','MAZDA3','3',true],['Mazda','CX-30','3',false],
+  ['Tesla','Model Y','Y',true],['Lexus','RX350','RX',true],['Lexus','NX350','RX',false]
+ ] as const)assert.equal(matchesCatalogDiscoveryModel(model,query,make),expected,make+' '+model+' / '+query);
+});
+test('aliases cannot widen a direct badge or suppress fallback for another selection',()=>{
+ const make='Mercedes-Benz';
+ const rows=['C 200','C 300','C 350','E 220'].map(model=>({make,model}));
+ const directory=[{make,model:'C-Class',aliases:['C 200','C 300','C 350']},{make,model:'E 220',aliases:['ExampleAlias']}];
+ assert.deepEqual(matchingCatalogModelPairs(rows,directory,'C 300|ExampleAlias'),[rows[1],rows[3]]);
+});
+test('an unavailable badge must not select another badge from the same class',()=>{
+ const make='Mercedes-Benz';
+ assert.deepEqual(matchingCatalogModelPairs([{make,model:'C 200'}],[{make,model:'C-Class',aliases:['C 300','C 200']}],'C 300'),[]);
+});

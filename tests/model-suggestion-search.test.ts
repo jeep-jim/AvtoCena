@@ -122,3 +122,42 @@ test('catalog short codes and word prefixes resolve only a unique real model',as
  assert.equal(typedModelSelection('X3',[{model:'Vision X30'},{model:'GX3 Pro'}],true,true),'X3','no substring or neighboring number substitution');
  assert.equal(typedModelSelection('Corolla Z',[{model:'Corolla Cross'}],true,true),'Corolla Z','no fuzzy substitution');
 });
+
+test('selected brand keeps real numeric codes separate and prioritizes literal stock names',()=>{
+ const models:ModelSearchData['models']=[['Audi','Q5',[],1],['Audi','SQ5',[],1],['Audi','Q50',[],1],
+  ['BMW','3 Series',[],1],['BMW','330i',[],1],['BMW','320',[],1]];
+ const find=createModelSuggestionSearch({version:1,brands:[],models});
+ assert.deepEqual(find('Q5','Audi').map(x=>x.model),['Q5']);
+ assert.equal(find('3 Series','BMW').length,3);
+ assert.equal(find('32','BMW')[0].model,'320');
+ assert.equal(mergeModelSuggestions([{make:'DS',model:'DS 7 Crossback',aliases:[]}],
+  [{make:'DS',model:'DS 7',aliases:['DS 7 Crossback']}],'DS 7 Crossback')[0].model,'DS 7 Crossback');
+});
+
+test('direct names with omitted separators remain searchable across makes and markets',()=>{
+ const models:ModelSearchData['models']=[['Honda','CR-V',[],1],['Toyota','C-HR',[],1],['Nissan','GT-R',[],1],['Lexus','RC F',[],1],['Mercedes-Benz','GLC AMG',[],1],['BYD','L EV',[],1],['Lexus','RC F Sport',[],1]];
+ const find=createModelSuggestionSearch({version:1,brands:[],models});
+ for(const [make,model] of models){
+  const q=model.replace(/[ -]/g,'');
+  for(const brand of [make,''])assert.ok(find(q,brand).some(x=>x.model===model),q);
+ }
+ assert.equal(find('CRV','Toyota').length,0);
+ assert.equal(find('CHR','Lexus').length,0);
+});
+test('global merge preserves a typed spelling and keeps Plus variants distinct',()=>{
+ const rows=['RAV4','RAV 4','P7','P7+'].map(model=>({make:'Example',model,aliases:[]}));
+ for(const row of rows)assert.equal(mergeModelSuggestions(rows,[],row.model)[0].model,row.model);
+ assert.equal(mergeModelSuggestions(rows,[],'P7').length,3);
+});
+
+test('without a make, a real model may share its name with a brand',()=>{
+ const find=createModelSuggestionSearch({version:1,brands:[],models:[
+  ['Hyundai','Genesis',[],1],['Genesis','GV80',[],1],
+  ['Hyundai','Genesis Coupe',[],1],['Volkswagen','Jetta',[],1],['Jetta','VS5',[],1]
+ ]});
+ assert.ok(find('Genesis').some(item=>item.make==='Hyundai'&&item.model==='Genesis'));
+ assert.equal(find('Genesis Coupe')[0]?.model,'Genesis Coupe');
+ assert.ok(find('Jetta').some(item=>item.make==='Volkswagen'&&item.model==='Jetta'));
+ assert.ok(find('Jetta','Jetta').every(item=>item.make==='Jetta'));
+ assert.equal(find('Genesis Coupe','Volkswagen').length,0);
+});

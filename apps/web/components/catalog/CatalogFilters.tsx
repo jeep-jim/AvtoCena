@@ -1,4 +1,5 @@
 "use client";
+import {inventoryScope,inventoryOptions,useMarketInventory} from './MarketFilterInventory';
 import {CatalogChassisSelect} from "./CatalogChassisSelect";
 import {JapanSanctionsCheckbox} from "./JapanSanctionsCheckbox";
 import {changedJapanChassisScope} from "@/lib/catalog/japan-chassis-options";
@@ -10,6 +11,7 @@ import {CatalogChevron as Chevron} from "./CatalogChevron";
 import {CatalogSortSelect} from "./CatalogSortSelect";
 import {normalizedCatalogSort} from "@/lib/catalog/catalog-sort";
 import {catalogBrandSelections} from '@/lib/catalog/brands';
+import {matchesCatalogDiscoveryModel} from '@/lib/catalog/model-discovery-query';
 import {filterSelections} from '@/lib/catalog/filter-selections';
 import {CHINA_MIN_MODEL_YEAR} from "@/lib/catalog/china-year-policy";
 import {KOREA_MIN_MODEL_YEAR} from "@/lib/catalog/korea-year-policy";
@@ -161,7 +163,7 @@ function AuctionGradeSelect({value, onChange}: {value: string; onChange: (value:
 }
 
 const markets: Option[] = [{ value: "", label: "Все рынки" }, ...PUBLIC_CATALOG_MARKETS.flatMap((value) => value==="japan"?[{value:"japan",label:"Япония · Аукционы"},{value:"green",label:"Япония · Зелёный угол"}]:[{ value, label: CATALOG_MARKET_LABELS[value] }])];
-const bodies: Option[] = [{ value: "", label: "Любой кузов" }, { value: "suv", label: "Кроссовер" }, { value: "offroad", label: "Внедорожник" }, { value: "sedan", label: "Седан" }, { value: "hatchback", label: "Хэтчбек" }, { value: "wagon", label: "Универсал" }, { value: "minivan", label: "Минивэн" }, { value: "coupe", label: "Купе" }, { value: "convertible", label: "Кабриолет" }, { value: "pickup", label: "Пикап" }, { value: "van", label: "Фургон" }];
+const bodies: Option[] = [{ value: "", label: "Любой кузов" }, { value: "suv", label: "Кроссовер" }, { value: "offroad", label: "Внедорожник" }, { value: "sedan", label: "Седан" }, { value: "hatchback", label: "Хэтчбек" }, { value: "wagon", label: "Универсал" }, { value: "minivan", label: "Минивэн" }, { value: "coupe", label: "Купе" }, { value: "convertible", label: "Кабриолет" }, { value: "pickup", label: "Пикап" }, { value: "van", label: "Фургон" },{value:"bus",label:"Автобус"},{value:"truck",label:"Грузовик"}];
 const fuels: Option[] = [{ value: "", label: "Любое топливо" }, { value: "petrol", label: "Бензин" }, { value: "diesel", label: "Дизель" }, { value: "hybrid", label: "Гибрид" }, { value: "electric", label: "Электро" }, { value: "lpg", label: "Газ" }];
 const transmissions: Option[] = [{ value: "", label: "Любая КПП" }, { value: "automatic", label: "Автомат" }, { value: "manual", label: "Механика" }, { value: "cvt", label: "Вариатор" }, { value: "dct", label: "Робот" }];
 const drives: Option[] = [{ value: "", label: "Любой привод" }, { value: "fwd", label: "Передний" }, { value: "rwd", label: "Задний" }, { value: "awd", label: "Полный" }];
@@ -520,10 +522,16 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     const url=new URL(window.location.href);url.searchParams.delete('filters');window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
   },[dealer?.id]);
 
-  // Reuse the server's directory; a toggle must not launch a second full search.
-  const activeFacets = facets;
+  // A pinned generation owns its directory. For other markets use one
+  // inventory request shared by the desktop and mobile controls.
+  const scope=inventoryScope(draft.market,draft.stock);
+  const sameMarket=initial.market===draft.market&&(initial.stock||'')===draft.stock;
+  const pinned=sameMarket&&sourceModels!==undefined;
+  const inventory=useMarketInventory(pinned?'':scope);
+  const activeFacets=scope?(inventory.data||(sameMarket?facets:undefined)):facets;
+  const scopedModels=scope?(pinned?sourceModels:inventory.data?.models):(sameMarket?sourceModels:undefined);
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
-  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...selectedMakes]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes]);
+  const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...(scope?[]:selectedMakes)]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes,scope]);
   const marketOptions = dealer ? markets.filter(m=>!m.value||dealer.markets.includes((m.value==="green"?"japan":m.value) as any)) : markets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the
@@ -533,21 +541,48 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     const contextDraft: FilterDraft = { ...draft, make: "", model: "" };
     const params=new URLSearchParams(catalogQuery(contextDraft, '', 'asc'));if(draft.market==='japan'&&draft.stock==='green'&&initial.preparedCut)params.set('preparedCut',initial.preparedCut);if(draft.market==='georgia'&&/^gen_georgia_[1-9]\d*_[1-9]\d*$/.test(initial.preparedCut||''))params.set('preparedCut',initial.preparedCut);if(initial.source&&draft.market===initial.market)params.set('source',initial.source);return params.toString();
   }, [draft]);
-  const bodyOptions = useMemo(() => catalogFilterOptions(bodies, bodies.slice(1).map(option => option.value), draft.bodyType), [activeFacets, draft.bodyType,auctionResults]);
-  const fuelOptions = useMemo(() => catalogFilterOptions(fuels, fuels.slice(1).map(option=>option.value), draft.fuel), [activeFacets, draft.fuel]);
-  const transmissionOptions = useMemo(() => catalogFilterOptions(draft.stock === "green" ? [transmissions[0], ...(activeFacets?.transmissions||[]).map(value=>({value,label:`КПП: ${value}`}))] : transmissions, activeFacets?.transmissions, draft.transmission), [activeFacets, draft.transmission, draft.stock]);
-  const driveOptions = useMemo(() => catalogFilterOptions(drives, activeFacets?.drives, draft.drive), [activeFacets, draft.drive]);
+  const bodyOptions = useMemo(() => scope?inventoryOptions(bodies,activeFacets?.bodyTypes):catalogFilterOptions(bodies, bodies.slice(1).map(option => option.value), draft.bodyType), [scope,activeFacets, draft.bodyType,auctionResults]);
+  const fuelOptions = useMemo(() => scope?inventoryOptions(fuels,activeFacets?.fuels):catalogFilterOptions(fuels, fuels.slice(1).map(option=>option.value), draft.fuel), [scope,activeFacets, draft.fuel]);
+  const transmissionOptions = useMemo(() => scope?inventoryOptions(transmissions,activeFacets?.transmissions):catalogFilterOptions(draft.stock === "green" ? [transmissions[0], ...(activeFacets?.transmissions||[]).map(value=>({value,label:`КПП: ${value}`}))] : transmissions, activeFacets?.transmissions, draft.transmission), [scope,activeFacets, draft.transmission, draft.stock]);
+  const driveOptions = useMemo(() => scope?inventoryOptions(drives,activeFacets?.drives):catalogFilterOptions(drives, activeFacets?.drives, draft.drive), [scope,activeFacets, draft.drive]);
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{chassis:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  // Wait for the destination market before removing unavailable choices.
+  const previousScope=useRef(scope);
   useEffect(() => {
-    if (!draft.make) return;
+    if(!scope){previousScope.current=scope;return;}
+    const available=pinned?activeFacets:inventory.data;
+    if(previousScope.current===scope||!available?.models)return;
+    previousScope.current=scope;
+    setDraft(current=>{
+      if(inventoryScope(current.market,current.stock)!==scope)return current;
+      const next={...current};
+      let changed=false;
+      if(current.model){
+        const makes=new Set(splitMakeValues(current.make));
+        const keep=filterSelections(current.model).filter(term=>available.models.some(row=>
+          (!makes.size||catalogBrandSelections([row.make]).some(make=>makes.has(make)))&&
+          [row.model,...(row.aliases||[])].some(name=>matchesCatalogDiscoveryModel(name,term,row.make)))).join('|');
+        if(keep!==current.model){next.model=keep;next.chassis='';changed=true;}
+      }
+      for(const [key,values] of [['bodyType',available.bodyTypes],['fuel',available.fuels],
+        ['drive',available.drives],['transmission',available.transmissions]] as const){
+        if(!current[key]||!values)continue;
+        const keep=filterSelections(current[key]).filter(value=>values.includes(value)).join('|');
+        if(keep!==current[key]){next[key]=keep;changed=true;}
+      }
+      return changed?next:current;
+    });
+  },[scope,inventory.data,pinned,activeFacets]);
+  useEffect(() => {
+    if (!draft.make||scope&&!pinned&&!inventory.data) return;
     const allowed = new Set(makeOptions.map((option) => option.value).filter(Boolean));
     const next = selectedMakes.filter((make) => allowed.has(make));
     const joined = joinMakeValues(next);
     if (joined !== draft.make) setDraft((current) => ({ ...current, make: joined, model: "", chassis: "" }));
-  }, [draft.make, makeOptions, selectedMakes]);
+  }, [draft.make, makeOptions, selectedMakes,scope,pinned,inventory.data]);
 
   const chips = useMemo<FilterChip[]>(() => {
     const rows: FilterChip[] = [];
@@ -619,13 +654,13 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
       <div className="grid grid-cols-3 gap-2.5">
         <SimpleSelect name="market" value={draft.market==="japan"&&draft.stock==="green"?"green":draft.market} placeholder="Все рынки" options={marketOptions} onChange={(value) => setField("market", value)} />
         <CatalogBrandMultiSelect value={draft.make} options={makeOptions} contextQuery={brandStatsContext} onChange={(value) => { setField("make", value); setField("model", ""); }} />
-        <VehicleModelSearch multiple sourceItems={sourceModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} />
+        <VehicleModelSearch multiple sourceItems={scopedModels} contextQuery={brandStatsContext} value={draft.model} make={draft.make} onMakeChange={(value) => setField("make", value)} onValueChange={(value) => setField("model", value)} />
       </div>
       <div className={`ac-filter-quick-row mt-2.5 grid grid-cols-4 items-center gap-2.5`}>
         <div className="ac-sidebar-sort"><SortControl showAuctionDate={draft.market==="japan"&&draft.stock!=="green"} hidePrice={false} sortKey={sortKey} direction={sortDirection} onChange={chooseSort} /></div>
         <button type="button" disabled={!interactive} aria-busy={!interactive} onClick={() => setExpanded((current) => !current)} className={`ac-filter-settings relative flex h-13 min-w-0 items-center justify-center gap-2 rounded-[15px] px-3 text-xs font-black ${expanded ? "is-active" : ""}`} aria-label="Расширенные фильтры" aria-expanded={expanded}><SlidersIcon /><span className="whitespace-nowrap">{expanded ? "Скрыть" : "Ещё фильтры"}</span></button>
       </div>
-      <section className="ac-advanced-fields mt-3"><AdvancedFields sourceModels={sourceModels} auctionResults={auctionResults} draft={draft} setField={setField} makeOptions={makeOptions} marketOptions={marketOptions} bodyOptions={bodyOptions} transmissionOptions={transmissionOptions} fuelOptions={fuelOptions} driveOptions={driveOptions} brandStatsContext={brandStatsContext} includeFuel /></section>
+      {inventory.failed&&<button type="button" onClick={inventory.retry}>Повторить загрузку фильтров</button>}<section className="ac-advanced-fields mt-3"><AdvancedFields sourceModels={scopedModels} auctionResults={auctionResults} draft={draft} setField={setField} makeOptions={makeOptions} marketOptions={marketOptions} bodyOptions={bodyOptions} transmissionOptions={transmissionOptions} fuelOptions={fuelOptions} driveOptions={driveOptions} brandStatsContext={brandStatsContext} includeFuel /></section>
       <CatalogDesktopSelection><FilterChips chips={chips} onRemove={removeFilter} /></CatalogDesktopSelection>
       <p aria-hidden="true" className="h-4 text-xs text-[var(--ac-muted)]">{updating ? "Обновляем результаты…" : ""}</p>
     </form>
@@ -640,7 +675,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
         <section className="ac-mobile-filter-section"><CatalogCityFilter city={selectedCity} onChange={changeCity} /></section>
         {chips.length ? <section className="mb-4"><div className="mb-2 text-[10px] font-black normal-case tracking-normal text-[var(--ac-muted)]">Выбрано</div><FilterChips chips={chips} onRemove={removeFilter} compact /></section> : null}
         <section className="ac-mobile-filter-section"><div className="ac-mobile-filter-section__title">Сортировка</div><div className="ac-sidebar-sort"><SortControl showAuctionDate={draft.market==="japan"&&draft.stock!=="green"} hidePrice={false} sortKey={sortKey} direction={sortDirection} onChange={chooseSort} /></div></section>
-        <section className="ac-mobile-filter-section"><div className="ac-mobile-filter-section__title">Автомобиль</div><AdvancedFields sourceModels={sourceModels} auctionResults={auctionResults} draft={draft} setField={setField} makeOptions={makeOptions} marketOptions={marketOptions} bodyOptions={bodyOptions} transmissionOptions={transmissionOptions} fuelOptions={fuelOptions} driveOptions={driveOptions} brandStatsContext={brandStatsContext} includePrimary includeFuel /></section>
+        {inventory.failed&&<button type="button" onClick={inventory.retry}>Повторить загрузку фильтров</button>}<section className="ac-mobile-filter-section"><div className="ac-mobile-filter-section__title">Автомобиль</div><AdvancedFields sourceModels={scopedModels} auctionResults={auctionResults} draft={draft} setField={setField} makeOptions={makeOptions} marketOptions={marketOptions} bodyOptions={bodyOptions} transmissionOptions={transmissionOptions} fuelOptions={fuelOptions} driveOptions={driveOptions} brandStatsContext={brandStatsContext} includePrimary includeFuel /></section>
       </div>
       <div className="shrink-0 border-t border-[var(--ac-border)] bg-[var(--ac-surface)] px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <button type="button" data-ac-react-close="1" onClick={() => setMobileOpen(false)} className="min-h-12 w-full rounded-2xl bg-red-500 px-4 text-sm font-black text-white">Показать автомобили</button>

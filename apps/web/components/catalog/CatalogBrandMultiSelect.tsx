@@ -140,7 +140,8 @@ export function CatalogBrandMultiSelect({
     // Known brand names remain searchable during an inventory metadata outage;
     // they carry no invented availability/count. Green stock remains source-only.
     const known=!japaneseAuctions&&statsUnavailable&&needle.length>=2&&new URLSearchParams(contextQuery).get('stock')!=='green'?CATALOG_BRANDS.map(brand=>brand.name):[];
-    const source = [...liveMakes, ...(japaneseAuctions&&statsLoaded?[]:options.map((option) => option.value)), ...selected, ...known];
+    const scoped=!japaneseAuctions&&Boolean(new URLSearchParams(contextQuery).get("market"));
+    const source = scoped?options.map(option=>option.value):[...liveMakes, ...(japaneseAuctions&&statsLoaded?[]:options.map((option) => option.value)), ...selected, ...known];
     const seen = new Map<string, Option>();
     for (const make of catalogBrandSelections(source)) {
       const key = make.toLocaleLowerCase("ru-RU");

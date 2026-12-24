@@ -1,10 +1,12 @@
 "use client";
+import {inventoryScope} from './MarketFilterInventory';
+import {inventorySpellings} from '@/lib/catalog/model-discovery-spelling';
 import {groupFilterModels} from "@/lib/catalog/model-filter-options";
 import {CatalogChevron} from "./CatalogChevron";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import {createModelSuggestionSearch, mergeModelSuggestions, typedModelSelection, typedModelMake} from "@/lib/catalog/model-suggestion-search";
+import {marketModelChoices,createModelSuggestionSearch, mergeModelSuggestions, typedModelSelection, typedModelMake} from "@/lib/catalog/model-suggestion-search";
 import {canonicalCatalogBrand} from "@/lib/catalog/brands";
 import {loadModelSuggestions} from "@/lib/catalog/model-suggestion-loader";
 import {modelDirectoryMarkets} from "@/lib/catalog/market-selection";
@@ -237,25 +239,41 @@ export function VehicleModelSearch({
   const [inventoryLoading,setInventoryLoading]=useState(false);
   const [directoryError,setDirectoryError]=useState(false),[retry,setRetry]=useState(0);
   const searchQuery = multiple ? query.split(",").at(-1)?.trim() || "" : query;
+  const [open, setOpen] = useState(false);
   const sourceStock=new URLSearchParams(contextQuery||'').get('stock')||'';
   const sourceMarket=new URLSearchParams(contextQuery||'').get('market')||'';
   const japaneseAuctions=contextual&&sourceMarket==='japan'&&sourceStock!=='green';
   const supplierKey=JSON.stringify([sourceMarket,sourceStock,make,Boolean(sourceItems)]);
   const supplierSearches=supplierResult.key===supplierKey?supplierResult.searches:[];
-  const sourceOnly=japaneseAuctions||Boolean(sourceItems)&&(sourceStock==='green'||sourceMarket==='georgia');
-  const sourceSearch=useMemo(()=>sourceItems?createModelSuggestionSearch({version:1,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems]);
+  const scope=contextual?inventoryScope(sourceMarket,sourceStock):'';
+  const inventoryKey=JSON.stringify([scope||sourceMarket,make]);
+  const [loadedKey,setLoadedKey]=useState('');
+  const sourceOnly=Boolean(scope)||japaneseAuctions||Boolean(sourceItems)&&(sourceStock==='green'||sourceMarket==='georgia');
+  const marketSearch=useMemo(()=>{
+    // Global discovery may also use spellings of live rows. Never use a
+    // previous market's cached rows to populate a different market.
+    if(!open||!contextual||japaneseAuctions||(!scope&&sourceMarket))return null;
+    const rows=sourceItems??(loadedKey===inventoryKey?inventory?.('',make):undefined);
+    if(!rows)return null;
+    const makes=new Set(make.split(',').filter(Boolean).map(canonicalCatalogBrand));
+    const present=rows.filter(row=>!makes.size||makes.has(canonicalCatalogBrand(row.make)));
+    return createModelSuggestionSearch({version:1,allowSingleLetter:Boolean(scope||!sourceMarket),brands:[],models:present.map(row=>[row.make,row.model,
+      [...new Set([...(row.aliases||[]),...inventorySpellings(row.model)])],1])});
+  },[scope,open,sourceItems,loadedKey,inventoryKey,inventory,make,contextual,japaneseAuctions,sourceMarket]);
+  const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
   const items=useMemo(()=>{
     // A Japanese auction option must come from this source's directory or an
     // actual visible auction row. Encyclopedia/stock names are not availability.
     if(japaneseAuctions)return japanSourceModelOptions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(sourceSearch?.(searchQuery,make)||[])]);
-    const local=sourceSearch?mergeModelSuggestions(inventory?.(searchQuery,make)||[],mergeModelSuggestions(sourceSearch(searchQuery,make),sourceOnly?[]:directory?.(searchQuery,make)||[],searchQuery),searchQuery):contextual?mergeModelSuggestions(inventory?.(searchQuery,make)||[],directory?.(searchQuery,make)||[],searchQuery):remoteItems.map(item=>({...item,aliases:item.aliases||[]}));
+    if(scope)return marketModelChoices(marketSearch?.(searchQuery,make)||[],searchQuery);
+    const stockMatches=marketSearch?.(searchQuery,make)??(loadedKey===inventoryKey?inventory?.(searchQuery,make):undefined)??[];
+    const local=sourceSearch?mergeModelSuggestions(stockMatches,mergeModelSuggestions(sourceSearch(searchQuery,make),sourceOnly?[]:directory?.(searchQuery,make)||[],searchQuery),searchQuery):contextual?mergeModelSuggestions(stockMatches,directory?.(searchQuery,make)||[],searchQuery):remoteItems.map(item=>({...item,aliases:item.aliases||[]}));
     const merged=mergeModelSuggestions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(stockDirectory?.(searchQuery,make)||[])],local,searchQuery);
     // A typed family must expose its distinct model names, including Cross/L
     // variants. The merge above already removes normalized-equal duplicates.
     return contextual&&!searchQuery.trim()?groupFilterModels(merged):merged;
-  },[sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
+  },[scope,inventoryKey,loadedKey,marketSearch,sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
   useEffect(()=>setVisibleCount(60),[searchQuery,make]);
-  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -302,7 +320,7 @@ export function VehicleModelSearch({
   useEffect(()=>{
     setSupplierResult(current=>japaneseAuctions&&current.key===supplierKey?current:{key:supplierKey,searches:[],complete:false});
     setSupplierError(false);setSupplierLoading(0);
-    if(!contextual||!open||sourceStock==='green'||sourceMarket==='georgia'&&sourceItems)return;
+    if(scope||!contextual||!open||sourceStock==='green'||sourceMarket==='georgia'&&sourceItems)return;
     const markets=modelDirectoryMarkets(sourceMarket,make,Boolean(sourceItems));
     let cancelled=false;setSupplierLoading(markets.length);
     // Each directory can extend the picker immediately, independently of peers.
@@ -333,23 +351,23 @@ export function VehicleModelSearch({
   useEffect(()=>{
     if(japaneseAuctions||sourceItems||!contextual||!open)return;
     let cancelled=false;setInventoryLoading(true);setInventoryError(false);
-    loadModelSuggestions(true,undefined,make,sourceMarket).then(search=>{if(!cancelled){setInventoryLoading(false);setInventory(()=>search);}})
+    loadModelSuggestions(true,undefined,make,scope||sourceMarket).then(search=>{if(!cancelled){setLoadedKey(inventoryKey);setInventoryLoading(false);setInventory(()=>search);}})
       .catch(()=>{if(!cancelled)setInventoryError(true);})
       .finally(()=>{if(!cancelled)setInventoryLoading(false);});
     return()=>{cancelled=true;};
-  },[japaneseAuctions,sourceItems,contextual,open,retry,make,sourceMarket]);
+  },[scope,inventoryKey,japaneseAuctions,sourceItems,contextual,open,retry,make,sourceMarket]);
   useEffect(()=>{
-    if(japaneseAuctions||sourceItems||!contextual||!open||sourceMarket&&!sourceMarket.split('|').some(market=>market==='japan'||market==='green'))return;
+    if(scope||japaneseAuctions||sourceItems||!contextual||!open||sourceMarket&&!sourceMarket.split('|').some(market=>market==='japan'||market==='green'))return;
     let cancelled=false;
     loadModelSuggestions(true,undefined,make,'green').then(search=>{if(!cancelled)setStockDirectory(()=>search);})
       .catch(()=>{if(!cancelled)setInventoryError(true);});
     return()=>{cancelled=true;};
-  },[japaneseAuctions,sourceItems,contextual,open,retry,make,sourceMarket]);
-  const searching = japaneseAuctions?supplierLoading>0:loading || (contextual && ((!directory&&!directoryError&&!sourceOnly) || inventoryLoading || supplierLoading>0));
-  const suggestionError = japaneseAuctions?supplierError:directoryError || inventoryError || supplierError;
+  },[scope,inventoryKey,japaneseAuctions,sourceItems,contextual,open,retry,make,sourceMarket]);
+  const searching = scope?!marketSearch&&!inventoryError:japaneseAuctions?supplierLoading>0:loading || (contextual && ((!directory&&!directoryError&&!sourceOnly) || inventoryLoading || supplierLoading>0));
+  const suggestionError = scope?!marketSearch&&inventoryError:japaneseAuctions?supplierError:directoryError || inventoryError || supplierError;
 
   const multipleMakes = String(make || "").split(",").map(clean).filter(Boolean).length > 1;
-  const canSearch = Boolean(!clean(searchQuery) || clean(make) || compact(searchQuery).length >= 2);
+  const canSearch = Boolean(scope || (contextual&&!sourceMarket) || !clean(searchQuery) || clean(make) || compact(searchQuery).length >= 2);
   useEffect(() => {
     if(sourceItems||contextual)return;
     if (!open || !canSearch) {
