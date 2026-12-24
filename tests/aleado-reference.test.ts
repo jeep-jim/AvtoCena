@@ -13,11 +13,18 @@ test('reference requires a complete snapshot and a unique compatible engine',()=
  const match=loadAleadoReference(db);
  const v={market:'japan' as const,year:2019,make:'Test',model:'Example',trim:'15S',chassisCode:'AB12',engineCc:1500};
  assert.equal(match(v)?.powerHp,100);
+ const auto={...v,transmission:'automatic',sourceId:'aleado_japan',id:'aleado-sold-2026-12-23-23-11'};
+ assert.equal(match(auto)?.powerHp,100);
+ assert.equal(auto.transmission,'automatic');
+ assert.equal(match({...auto,transmission:'manual'}),undefined);
+ assert.equal(match({...auto,sourceId:'other'}),undefined);
+ assert.equal(match({...auto,operational:{semanticEvidence:{transmission:{status:'exact'}}}}),undefined);
  for(const patch of [{power30MinKw:20},{power30MinKwByMotor:[22]},{powerHp:80},{year:2017},{chassisCode:'ABA-AB12'},{trim:'15'},{engineCc:1700},{drive:'awd'},{fuel:'diesel'},{engineCode:'OTHER'},{fuel:'hybrid'}])assert.equal(match({...v,...patch}),undefined);
  assert.equal(match({...v,market:'china'}),undefined);
  assert.equal(match({...v,market:'china',engineCc:1498,engineCode:'XYZ',fuel:'petrol'})?.powerHp,100);
  db.exec("insert into facts select 2,'2019-02',company,model_name,model_grade,model_type,'110',drive_system,trans_type,displacement,fuel_use,engine_model from facts;update meta set expected=2");
  assert.equal(loadAleadoReference(db)(v),undefined);
+ assert.equal(loadAleadoReference(db)(auto),undefined);
  }finally{db.close()}
 });
 

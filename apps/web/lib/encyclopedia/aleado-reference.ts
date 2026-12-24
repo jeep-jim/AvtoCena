@@ -1,3 +1,4 @@
+import {aleadoIdentity} from '../catalog/aleado-identity';
 import type {DatabaseSync} from 'node:sqlite';
 import type {VehicleOffer} from '../catalog/types';
 import {namedElectrifiedPowertrainKind} from '../catalog/powertrain-safety';
@@ -53,9 +54,16 @@ export function loadAleadoReference(db:DatabaseSync){
   const f=matches[0],hp=Number(f.output),fuel=norm(f.fuel_use).toLowerCase();
   if(!Number.isInteger(hp)||hp<1||hp>2500||!['petrol','diesel'].includes(fuel)||!valid(f.engine_model)||
      !drive[norm(f.drive_system)]||!gear[norm(f.trans_type)])return;
+  // The auction reader groups AT, FA, IA, FAT and other selector labels
+  // under 'automatic'. It does not identify a torque converter. Only allow
+  // a single catalog CVT AFTER every mechanical variant agrees. Never change
+  // the displayed gearbox or transfer this rule to another provider.
+  const auctionAutomatic=aleadoIdentity(o)&&o.transmission==='automatic'&&
+   gear[norm(f.trans_type)]==='cvt'&&!o.editorialSpecifications&&
+   !op?.semanticEvidence?.transmission&&!op?.managementKnowledge?.parameters?.transmission;
   if(o.fuel&&o.fuel!=='unknown'&&o.fuel!==fuel||o.engineCode&&norm(o.engineCode)!==norm(f.engine_model)||
      o.drive&&o.drive!=='unknown'&&o.drive!==drive[norm(f.drive_system)]||
-     o.transmission&&o.transmission!=='unknown'&&o.transmission!==gear[norm(f.trans_type)])return;
+     o.transmission&&o.transmission!=='unknown'&&o.transmission!==gear[norm(f.trans_type)]&&!auctionAutomatic)return;
   // Allow only explicit combustion type prefixes if independent fuel evidence is absent.
   if(!/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-/.test(norm(f.model_type)))return;
   if(o.market!=='japan'&&(!o.engineCode||o.fuel!==fuel||op?.fuelDefault))return;
