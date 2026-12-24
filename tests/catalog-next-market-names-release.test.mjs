@@ -13,7 +13,7 @@ import {japanNationalProtectedPathExceptions} from '../scripts/catalog-next/buil
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const plan=domain.MARKET_NAMES_SERVING_PLAN;
-const receipt={release:plan.runtimeSha,transition:'code-update',codeScope:plan.codeScope,
+const receipt={release:plan.runtimeSha,transition:'code-update',acceptancePolicy:plan.acceptancePolicy,codeScope:plan.codeScope,
   retainedRuntimeSha:domain.JAPAN_NATIONAL_RETAINED_RUNTIME,retainedImageId:domain.JAPAN_NATIONAL_RETAINED_IMAGE};
 
 test('catalog successor binds the exact reviewed model filters',()=>{
@@ -41,6 +41,10 @@ test('Python host independently binds the same plan, retained image and protecte
   const script=String.raw`import importlib.util,json,sys
 s=importlib.util.spec_from_file_location('host',sys.argv[1]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 p,r=json.load(sys.stdin)
+candidate=dict(p,mode='code-update',japanCandidateWarmupPolicy=m.JAPAN_CANDIDATE_WARMUP_POLICY)
+assert m.japan_candidate_policy(candidate) and m.japan_observed_timing(candidate)
+assert m.checked_japan_stability_image_files(p['runtimeFiles'],True,p['retainedRuntime']) == set(p['runtimeFiles'])
+assert not m.japan_candidate_policy(dict(candidate,acceptancePolicy='wrong'))
 for source in (m.japan_shared_links_family_source,m.japan_drive_family_source,m.europe_family_source):
     assert source(p) == m.MARKET_NAMES_EXACT_SOURCE_PROOF
 out=dict(binding=m.market_names_binding_ready(),release=m.market_names_release_binding_ready(),

@@ -151,6 +151,9 @@ const encyclopediaWorkflow = [
 function projectEncyclopediaWorkflow(value){
   let source=String(value);
   if(source.includes('market-names-release.json')){
+    const namesStep="          import {isJapanNationalProfile as isMarketNames} from './scripts/catalog-next/market-names-code-scope.mjs';\n          const scope=checkedCatalogCodeScope(plan);\n          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + (isMarketNames(plan)?'catalog-market-names-v1':scope) + '\\n');";
+    assert.equal(source.split(namesStep).length,2);
+    source=source.replace(namesStep,"          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'scope=' + checkedCatalogCodeScope(plan) + '\\n');");
     for(const [delta,count] of [
     ["\"$PAGINATION_SHA\" == 'b493a575093ab7ade1dafb6022cecd8853879e02' || ", 1],
     [
