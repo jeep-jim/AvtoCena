@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/aleado-reg-smoke.yml']
 permissions:
   contents: read
-
+  actions: read
 concurrency:
   group: aleado-reg-transport
   cancel-in-progress: false
@@ -14,7 +14,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 42
+    timeout-minutes: 45
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -22,7 +22,13 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Check re-priced Japan database on REG without public traffic
+      - name: Download exact verified web artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17762632207/zip > "$RUNNER_TEMP/web.zip"
+          echo "ae9fbad2185c15d79016fecbf9e2a46e7264105dbff6c803b4a73a30d050276d  $RUNNER_TEMP/web.zip" | sha256sum -c -
+      - name: Test Japan with complete reference groups on REG
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -38,15 +44,41 @@ jobs:
           root=Path('/var/lib/avtocena-aleado')
           assert not root.is_symlink() and root.stat().st_uid==0 and root.stat().st_mode&0o077==0
           assert shutil.disk_usage(root).free>20*1024**3
-          src=max(root.glob('snapshot-*/private-prices-dc42e3e8-*.sqlite'),key=lambda p:p.stat().st_mtime_ns)
+          src=max(root.glob('snapshot-*/private-prices-07f75229-*.sqlite'),key=lambda p:p.stat().st_mtime_ns)
           assert src.is_file() and not src.is_symlink()
-          image='sha256:29987062ce3def4ca417beded8a12cbfb7299b3e3bf5dc562e1ff4b4ed4759da'
-          sha='dc42e3e827f242c7e1a1005de045184a23600776'
+          image='sha256:6e8a3398155d395e14116d304d2c2316198837367624b9f606ca836243ba3e8d'
+          sha='07f75229b5305ee09febaa2a228938deae186464'
           def docker(*args,**kwargs):
            return subprocess.check_output(['docker',*args],timeout=300,**kwargs).decode().strip()
           with tempfile.TemporaryDirectory(dir=root) as tmp:
            d=Path(tmp)
-           image='sha256:cba7724425ff0c62c9177d1501eed44cb926a373707f6a0d58d8e45265db44d5'
+           archive=d/'verified.zip'
+           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
+           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='ae9fbad2185c15d79016fecbf9e2a46e7264105dbff6c803b4a73a30d050276d'
+           with zipfile.ZipFile(archive) as z:
+            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
+            z.extract('web.tar.gz',d)
+           with tarfile.open(d/'web.tar.gz') as t:
+            manifest=json.load(t.extractfile('manifest.json'))
+            assert len(manifest)==1 and not manifest[0].get('RepoTags')
+            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
+           import re
+           loaded=docker('load','-i',str(d/'web.tar.gz'))
+           print('aleado_load',loaded[-200:],flush=True)
+           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
+           if ids and ids!=[image]:
+            assert len(ids)==1
+            with tarfile.open(d/'web.tar.gz') as t:
+             index=json.load(t.extractfile('index.json'))
+             def check(digest):
+              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
+              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
+              assert hashlib.sha256(raw).hexdigest()==digest[7:]
+              m=json.loads(raw)
+              if 'config' in m:return m['config']['digest']==image
+              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
+             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
+            image=ids[0]
            assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
            db=d/'current.sqlite'
            shutil.copyfile(src,db)
@@ -160,4 +192,4 @@ jobs:
             docker('rm','-f',cid)
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\""
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
