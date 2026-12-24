@@ -1,3 +1,4 @@
+import {aleadoIdentity,upcomingAleado} from './aleado-identity';
 import {getPreparedManagementCalculation} from './prepared-management-calculation';
 import {readPreparedEditorialIndex,matchingDetailEditorial,editorialCalculationOffer} from './prepared-editorial-detail';
 import {withCatalogEditorialSnapshot} from './editorial';
@@ -45,7 +46,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  if(!detail.prepared){const explicit=await editorialCalculationOffer(stored);if(explicit.sourceResetPending||!explicit.offer)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:true}};stored=explicit.offer;}
  const [display,client]=await withCatalogEditorialSnapshot(editorialIndex,()=>Promise.all([resolveOfferDisplay(stored!,safePower,q.modificationId||''),q.calculation?getSavedOfferCalculation(stored!,q.calculation):Promise.resolve(null)]));
  if(display.preparedEditorial?.hidden)return {title:'Автомобиль — АвтоЦена',robots:{index:false,follow:true}};
- const saved=detail.prepared?await getPreparedSavedCalculation(display.offer,q.city??stored.deliveryCity??'',!display.preparedEditorial?.sourceResetPending):await withCatalogEditorialSnapshot(editorialIndex,()=>getSavedOfferEditForEditor(stored!));
+ const saved=aleadoIdentity(stored)&&upcomingAleado(stored)?null:detail.prepared?await getPreparedSavedCalculation(display.offer,q.city??stored.deliveryCity??'',!display.preparedEditorial?.sourceResetPending):await withCatalogEditorialSnapshot(editorialIndex,()=>getSavedOfferEditForEditor(stored!));
  const explicit=q.estimate?await withCatalogEditorialSnapshot(editorialIndex,()=>sharedOfferScenario(stored!,q.estimate!)):null;
  const learned=detail.prepared&&!client&&!saved&&!display.preparedEditorial?.quoteInvalidated&&!q.estimate
   ?await withCatalogEditorialSnapshot(editorialIndex,()=>getPreparedManagementCalculation(stored!,display.offer,q.city??stored!.deliveryCity??'')).catch(()=>null):null;
@@ -55,7 +56,7 @@ export async function generateOfferMetadata({params,searchParams}:{params:Promis
  const presented=presentCatalogOffer(raw);
  const totalRub=scenario?scenario.calculation?.totalRub||null:(sellerPricing?null:visibleRub);
  const title=offerShareTitle({title:presented.title,year:scenario?.draft.year||offer.year,engineCc:scenario?.draft.engineCc||offer.engineCc,fuel:scenario?.draft.fuel||offer.fuel,totalRub});
- const description=`${scenario?.draft.deliveryCity?`Доставка: ${scenario.draft.deliveryCity}. `:''}Фотографии, характеристики и состав стоимости — в карточке автомобиля.`;
+ const description=aleadoIdentity(stored)&&upcomingAleado(stored)?`Аукцион в Японии · ${stored.auctionDate?.split("-").reverse().join(".")}. Фотографии и характеристики лота.`:`${scenario?.draft.deliveryCity?`Доставка: ${scenario.draft.deliveryCity}. `:''}Фотографии, характеристики и состав стоимости — в карточке автомобиля.`;
  const query=new URLSearchParams();for(const key of ['calculation','powerHp','modificationId','estimate','share','dealer'] as const)if(q[key])query.set(key,q[key]!);
  if(detail.prepared)for(const key of ['market','preparedCut','city'] as const)if(q[key])query.set(key,q[key]!);
  if(stored.market==='georgia'){

@@ -17,6 +17,33 @@ function dominantWheelDelta(event: WheelEvent) {
 
 export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor, preserveAllImages = false }: { preserveAllImages?: boolean; editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
   const cleanImages = preserveAllImages ? [...new Set(images.filter(Boolean))] : offerImages(images);
+  const galleryTouched=useRef(false);
+  useEffect(()=>{
+    galleryTouched.current=false;
+    if(!offerId?.startsWith('aleado-trades-')||cleanImages.length<2)return;
+    let active=true;
+    const photos=cleanImages.filter(src=>src.startsWith('https://i.aleado.ru/pic/?')&&!auctionSheetUrls.includes(src));
+    if(photos.length<2||photos[0]!==cleanImages[0])return;
+    const first=new Image();
+    let next:HTMLImageElement|undefined;
+    let pos=1;
+    function tryNext(){
+      if(!active||galleryTouched.current||pos>=photos.length)return;
+      const src=photos[pos++];
+      next=new Image();
+      next.onload=()=>{
+        if(!active||galleryTouched.current)return;
+        if(next && next.naturalWidth>=480)setActiveIndex(cleanImages.indexOf(src));
+        else tryNext();
+      };
+      next.onerror=tryNext;
+      next.src=src;
+    }
+    first.onload=()=>{if(first.naturalWidth<320)tryNext()};
+    first.onerror=tryNext;
+    first.src=photos[0];
+    return ()=>{active=false;};
+  },[offerId,cleanImages.join("|")]);
   const album = cleanImages.join("|");
   const [decoded, setDecoded] = useState({album, sources: [] as string[]});
   const decodedImages = decoded.album === album ? decoded.sources : [];
@@ -301,7 +328,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
 
   return (
     <>
-      <div ref={galleryRoot} className="min-w-0 max-w-full overflow-hidden">
+      <div ref={galleryRoot} onPointerDownCapture={()=>{galleryTouched.current=true}} onKeyDownCapture={()=>{galleryTouched.current=true}} onWheelCapture={()=>{galleryTouched.current=true}} className="min-w-0 max-w-full overflow-hidden">
         <div className={`min-w-0 ${cleanImages.length > 1 ? "md:grid md:grid-cols-[minmax(0,1fr)_104px] md:gap-3 xl:block" : ""}`}>
           <div className="relative min-w-0">
           <button

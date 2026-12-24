@@ -7,7 +7,7 @@ export function JapanSectionTabs({active,params={},tradesReady=false}:{
  const href=japanSectionLinks(params);
  const current=active==='all'?'auction':active;
  const sections=tradesReady?(['auction','trades','green'] as const):(['auction','green'] as const);
- const labels={auction:'Аукционы Японии',trades:'Торги',green:'В наличии'};
+ const labels={auction:tradesReady?'Результаты аукционов':'Аукционы Японии',trades:'Текущие аукционы',green:'В наличии'};
  return <nav aria-label="Автомобили из Японии" className="flex flex-wrap gap-2 text-xs sm:text-sm font-black">
   {sections.map(section=><Link key={section} href={href[section]}
     aria-current={current===section?'page':undefined}

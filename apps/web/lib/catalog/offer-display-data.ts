@@ -1,3 +1,4 @@
+import {aleadoIdentity,upcomingAleado} from './aleado-identity';
 import {preparedEditorialDisplay} from './prepared-editorial-detail';
 import {preparedManagementVisibleRub} from './prepared-management-calculation';
 import {europeLocalOfferGuard,PreparedEuropeUnavailable} from './europe-local-reader';
@@ -30,6 +31,12 @@ import {koreaLocalOfferGuard,PreparedKoreaUnavailable} from './korea-local-reade
 
 // One request-local calculation feeds the visible page and link metadata.
 export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeRequestedPowerHp=0,modificationId='')=>{
+  // Active auction lots are informational. The page and metadata already applied editorial visibility.
+  if(aleadoIdentity(storedOffer)&&upcomingAleado(storedOffer)){
+    const raw=publicOffer(storedOffer) as any;
+    return {offer:storedOffer,sellerPricing:false,selectionRequired:false,selectedModification:null,enrichedOffer:storedOffer,
+      normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub:0,preparedEditorial:null};
+  }
   const georgia=georgiaLocalOfferGuard(storedOffer);
   if(georgia&&!(safeRequestedPowerHp||modificationId)){
     georgia();const raw=publicOffer(storedOffer) as any;

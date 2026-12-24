@@ -16,7 +16,7 @@ import {CatalogMarketFlag} from './CatalogMarketFlag';
 type Params=Record<string,string|string[]|undefined>;
 export async function AleadoCatalog({params,embedded=false,dealer}:{params:Params;embedded?:boolean;dealer?:DealerBrowsingContext|null}){
  params=normalizeJapanCatalogParams(params);
- const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));const market='japan';const trades=initial.stock==='trades';const label=trades?'Япония · Торги':'Япония';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
+ const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));const market='japan';const trades=initial.stock==='trades';const label=trades?'Текущие аукционы Японии':'Япония';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
  if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
 
  const result=await aleadoSelection(initial);
@@ -41,6 +41,7 @@ export async function AleadoCatalog({params,embedded=false,dealer}:{params:Param
  </div>
  </div>}>
 
+ {trades&&<p className="mb-4 text-sm text-[var(--ac-muted)]">Здесь можно посмотреть лоты и даты аукционов. АвтоЦена не принимает ставки.</p>}
  <BrandLogoRail initial={initial} brands={makes} resultCount={displayTotal}/>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
   <h2 className="flex flex-wrap items-center gap-2 text-2xl font-black md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7"/>{label}<MarketResultCount total={displayTotal}>{displayTotal.toLocaleString('ru-RU')}</MarketResultCount></h2>
