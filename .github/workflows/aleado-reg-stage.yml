@@ -195,6 +195,16 @@ jobs:
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
           import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q','--filter','publish='+ports[0].decode()],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,'mounted',any(x['Destination'].startswith('/run/avtocena-japan') for x in app['Mounts']),'enabled','JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env'],flush=True)
+          import sqlite3,subprocess
           snap=max(base.glob('snapshot-*'))
           import tempfile
           def countlots(path,label):
@@ -209,8 +219,10 @@ jobs:
                   d=r['date'][:10].decode()
                   if d<now.date().isoformat():c['past']+=1;continue
                   days[d]+=1
+                  if r['datetime'].endswith(b'00:00:00'):c['unknown_'+d]+=1
                   if r['datetime'].decode() > now.strftime('%F %T'):c['future']+=1
                   c['midnight' if r['datetime'].endswith(b'00:00:00') else 'timed']+=1
+              print('aleado_unknown',label,{k:v for k,v in c.items() if k.startswith('unknown')},flush=True)
               print('aleado_counts',label,now.isoformat(),dict(c),days.most_common(8),flush=True)
           countlots(snap/Path(CURRENT).name,'snapshot')
           for name in ['private-v1','passenger-v2','candidate-v3']:
