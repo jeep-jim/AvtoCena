@@ -30,6 +30,10 @@ jobs:
       - working-directory: runtime
         run: |
           npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
           cat > drive-check.ts <<'JS'
           import {buildPrivateIndex} from './tools/aleado/build';
           import {DatabaseSync} from 'node:sqlite';
