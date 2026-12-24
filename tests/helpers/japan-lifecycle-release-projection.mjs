@@ -51,7 +51,7 @@ function reverse(value, changes) {
 }
 // Reverse only the reviewed local SSH shutdown call before older projections.
 // Preserve every historical digest; unrelated edits remain visible to them.
-export function projectPriorRemoval163(source) {
+export function projectPriorRemovalB493(source) {
   if (source.includes('prior-removalB493') || source.includes('searchRollback')) {
     for (const [after,before] of [
     [
@@ -67,6 +67,10 @@ export function projectPriorRemoval163(source) {
       source=source.replace(after,()=>before);
     }
   }
+  return source;
+}
+export function projectPriorRemoval163(source) {
+  source=projectPriorRemovalB493(source);
   if (!source.includes('prior-removal163.mjs') && !source.includes('requireAbsent163')) return source;
   for (const [after,before] of [
   [
@@ -91,6 +95,7 @@ export function projectPriorRemoval163(source) {
 // Only the two exact additions for the failed China browser child are
 // reversible. No historical installer digest or admission rule changes.
 export function projectChinaBrowserDiagnostic(source) {
+  source=projectPriorRemovalB493(source);
   // Restore the exact prior code path for historical installer digest tests.
   if(source.includes('china-generation-health-v1')) {
     for(const [current,prior] of [
