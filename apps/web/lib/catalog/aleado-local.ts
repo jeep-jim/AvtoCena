@@ -29,11 +29,12 @@ export async function aleadoSelection(params:Record<string,string|string[]|undef
  const step=preview?6:24;
  const page=preview?1:Number(query.page||1);
  const result=withIndex(db=>aleadoPage(db,{...query,market:'japan',page:String(page),pageSize:String(step)}));
- const safe=result.items.slice(0,step).map(o=>{
+ const records=result.items.slice(0,step).map(o=>{
   if(!aleadoIdentity(o))throw Error('aleado_identity');
-  return publicOffer(o);
+  return o;
  });
- const items=query.stock==='trades'?safe:await applyActiveBusinessPricingBatch(safe);
+ const priced=query.stock==='trades'?records:await applyActiveBusinessPricingBatch(records);
+ const items=priced.map(o=>publicOffer(o));
  return {items,total:result.total,page,hasMore:page*step<result.total};
 }
 
