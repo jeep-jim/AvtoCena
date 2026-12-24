@@ -30,7 +30,7 @@ if(!live){
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));origin=`http://127.0.0.1:${server.address().port}`;
 }
 const browser=browserName==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
-const facets={makes:['Toyota','BMW','Mazda'],models:[{make:'Toyota',model:'Corolla'}],bodyTypes:['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'],transmissions:['automatic','manual','cvt','dct'],fuels:['petrol','diesel','hybrid','electric','lpg'],drives:['fwd','rwd','awd']};
+const facets={makes:['Toyota','BMW','Mazda'],models:[{make:'Toyota',model:'Corolla'},{make:'Toyota',model:'Corolla Cross'}],bodyTypes:['suv','offroad','sedan','hatchback','wagon','minivan','coupe','convertible','pickup','van'],transmissions:['automatic','manual','cvt','dct'],fuels:['petrol','diesel','hybrid','electric','lpg'],drives:['fwd','rwd','awd']};
 try{
  for(const theme of ['dark','light'])for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024}),page=await context.newPage();
@@ -82,5 +82,18 @@ try{
    assert.equal(await page.locator('.ac-mobile-filter-sheet').count(),0);
   }
   console.log(JSON.stringify({width,theme,greenPreservesFilters:true,stickyChips:true,sortPreservesFilters:true,backToTop:true}));await context.close();
+ }
+ // The same switch must remove Corolla Cross if only Corolla is available.
+ if(!live){
+  const context=await browser.newContext({viewport:{width:1440,height:900}}),page=await context.newPage();
+  const limited={...facets,models:[{make:'Toyota',model:'Corolla'}]};
+  await context.route('**/api/catalog/**',r=>r.fulfill({json:{counts:{Toyota:1},modelCounts:{Toyota:1},facets:limited,items:[]}}));
+  await page.goto(origin+'/cars');
+  const market=page.locator('.ac-catalog-filter-panel input[name="market"]').locator('..');
+  await market.locator(':scope > button').click();
+  await market.getByRole('button',{name:'Япония · Зелёный угол',exact:true}).click();
+  await page.waitForFunction(()=>location.pathname==='/cars/green'&&!new URLSearchParams(location.search).has('model'));
+  assert.equal(new URL(page.url()).searchParams.get('yearFrom'),'2024');
+  await context.close();
  }
 }finally{await browser.close();server?.close();}
