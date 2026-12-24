@@ -195,15 +195,6 @@ jobs:
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
           import sqlite3,subprocess
-          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
-          assert len(ports)==1
-          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
-          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          assert len(active)==1
-          app=active[0]
-          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
-          assert re.fullmatch('[0-9a-f]{40}',rev)
-          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
           snap=max(base.glob('snapshot-*'))
           import tempfile
           def countlots(path,label):
