@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "ec6ffc8df9807b5e9da94acf16feaca8c336668d",
-  "runtimeTree": "2ae80c20b3689c998ba605c55af01df73abae74f",
-  "runtimeDiffSha256": "e00960227c18fc0b4ab3e1f10888cf74ce109930c9760ae2fbaabc44bbc8e95b",
+  "runtimeSha": "d2dfbd5fea2c139031b5ac127b6c6a10b157ec0d",
+  "runtimeTree": "199dcf67d6cbf5d4755d9841b2e3708a91d29ba3",
+  "runtimeDiffSha256": "b24cda412d304d76cc64317e25082d5c0853f84cd25f0a3a23ea2863dbb627cd",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -429,7 +429,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "ffc206883bf20778089732c53188846f36f22a1e27dd56e80ee1423c5e1468fa"
+      "afterSha256": "a42b370fa02edb032ffba50b840d3a0ba0c95f702467ae0274f50235617cedca"
     },
     {
       "path": "apps/web/lib/encyclopedia/calculation-index.ts",
@@ -464,7 +464,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "b5d24eac30e93fb4e145e164569fcd1c18e9b66591996f725513451764164764"
+      "afterSha256": "17b0e0f2fe1eed363a2006b610580e669b366dfa832c100f767026d8ae926d57"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
