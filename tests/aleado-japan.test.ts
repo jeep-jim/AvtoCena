@@ -100,3 +100,13 @@ test('REG source bridge retains chassis evidence and never invents power or star
  assert.equal(publicJapanChassisEvidence({...offer,sourceId:'ajes_japan_feed'},'RE4',ts),undefined);
  assert.equal(japanObservedChassis({...offer,sourceId:undefined,japanChassisEvidence:proof},ts)?.code,'RE4');
 });
+test('auction day is scoped to trades, multi-sort retains items with unavailable starting price',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  buildAleadoIndex(db,[sold,trades,{...trades,lot:'3',startJpy:null},{...trades,day:'2026-12-25',lot:'2',startJpy:99000}].map(row=>aleadoOffer(row,now)));
+  const params={market:'japan',stock:'trades',sort:'totalRub,year'};
+  assert.deepEqual(aleadoPage(db,params,new Date(now)).items.map(o=>o.sourcePrice),[99000,100000,null]);
+  assert.equal(aleadoPage(db,{...params,tradeDay:'2026-12-25'},new Date(now)).total,1);
+  assert.equal(aleadoPage(db,{...params,stock:'',tradeDay:'2026-12-25'},new Date(now)).total,1);
+ }finally{db.close()}
+});

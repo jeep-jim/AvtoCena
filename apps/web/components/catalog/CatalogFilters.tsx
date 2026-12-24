@@ -54,6 +54,7 @@ type SortKey = string;
 type SortDir = "asc" | "desc";
 type FilterDraft = {
   salePeriod:string;
+  tradeDay:string;
   color: string;
   make: string;
   model: string;
@@ -173,6 +174,7 @@ function formatNumber(value: number) { return new Intl.NumberFormat("ru-RU").for
 function draftFromInitial(initial: Record<string, string>): FilterDraft {
   return {
     salePeriod:initial.salePeriod||"",
+    tradeDay:initial.tradeDay||"",
     color: initial.color || "",
     stock: initial.stock || "",
     chassis:initial.chassis||"",frameNumber:initial.frameNumber||"",lotNumber:initial.lotNumber||"",
@@ -195,7 +197,8 @@ function catalogQuery(draft: FilterDraft, sortKey: SortKey, sortDirection: SortD
   const params = new URLSearchParams();
   const add = (key: string, value: string) => { if (clean(value)) params.set(key, clean(value)); };
   if (draft.market === "japan") { add("chassis",draft.stock==='green'?draft.chassis:normalizeCatalogFilterValue('chassis',draft.chassis));add("frameNumber",draft.frameNumber);add("lotNumber",draft.lotNumber);add("auctionGrade", draft.auctionGrade); add("stock", draft.stock); }
-  if(filterSelections(draft.market).includes("japan")&&draft.stock!=="green")add("salePeriod",draft.salePeriod);
+  if(draft.market==="japan"&&draft.stock==="trades")add("tradeDay",draft.tradeDay);
+  else if(filterSelections(draft.market).includes("japan")&&draft.stock!=="green")add("salePeriod",draft.salePeriod);
   add("color", draft.color); add("make", catalogBrandSelections(draft.make).join(',')); add("model", draft.model); add("market", draft.market);
   add("bodyType", draft.bodyType); add("transmission", draft.transmission); add("fuel", draft.fuel); add("drive", draft.drive);
   add("yearFrom", draft.yearFrom); add("yearTo", draft.yearTo);
@@ -325,7 +328,7 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
     </div>}
     <div className="ac-range-fields-shell mt-2.5">
       <div className={`grid gap-3 md:grid-cols-2 xl:grid-cols-4`}>
-        {filterSelections(draft.market).includes("japan")&&draft.stock!=="green"&&<div className="mb-3"><p className="mb-2 text-xs font-semibold text-[var(--ac-muted)]">Дата продажи на аукционе</p><SimpleSelect name="salePeriod" value={draft.salePeriod} placeholder="За всё время" options={[{value:"",label:"За всё время"},...AUCTION_SALE_PERIODS]} onChange={value=>setField("salePeriod",value)}/></div>}
+        {draft.market==="japan"&&draft.stock==="trades"?<label className="mb-3 block min-w-0"><span className="mb-2 block text-xs font-semibold text-[var(--ac-muted)]">Дата торгов в Японии</span><input type="date" name="tradeDay" className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-transparent px-3 py-2" value={draft.tradeDay} onChange={e=>setField("tradeDay",e.target.value)}/></label>:filterSelections(draft.market).includes("japan")&&draft.stock!=="green"&&<div className="mb-3"><p className="mb-2 text-xs font-semibold text-[var(--ac-muted)]">Дата продажи на аукционе</p><SimpleSelect name="salePeriod" value={draft.salePeriod} placeholder="За всё время" options={[{value:"",label:"За всё время"},...AUCTION_SALE_PERIODS]} onChange={value=>setField("salePeriod",value)}/></div>}
         <DualRange title="Год" fromName="yearFrom" toName="yearTo" fromValue={draft.yearFrom} toValue={draft.yearTo} min={!draft.market || draft.market.includes("|") || draft.market === "uae" || (draft.market === "japan" && draft.stock === "green") ? 1886 : draft.market === "georgia" ? GEORGIA_MIN_MODEL_YEAR : draft.market === "china" ? CHINA_MIN_MODEL_YEAR : draft.market === "japan" ? JAPAN_MIN_MODEL_YEAR : draft.market === "korea" ? KOREA_MIN_MODEL_YEAR : new Date().getFullYear() - 6} max={new Date().getFullYear() + (!draft.market || draft.market === "uae" ? 1 : 0)} step={1} format={(value) => String(Math.round(value))} onChange={(from, to) => { setField("yearFrom", from); setField("yearTo", to); }} />
         {<DualRange title="Цена" fromName="budgetFrom" toName="budget" fromValue={draft.budgetFrom} toValue={draft.budget} min={0} max={30_000_000} step={100_000} unit=" ₽" onChange={(from, to) => { setField("budgetFrom", from); setField("budget", to); }} />}
         <DualRange title="Пробег" fromName="mileageFrom" toName="mileageTo" fromValue={draft.mileageFrom} toValue={draft.mileageTo} min={0} max={500_000} step={5_000} unit=" км" onChange={(from, to) => { setField("mileageFrom", from); setField("mileageTo", to); }} />
@@ -587,7 +590,8 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const chips = useMemo<FilterChip[]>(() => {
     const rows: FilterChip[] = [];
     if(draft.color) rows.push({key:"color",label:`Цвет: ${draft.color}`});
-    if(draft.salePeriod&&filterSelections(draft.market).includes("japan")&&draft.stock!=="green")rows.push({key:"salePeriod",label:filterSelections(draft.salePeriod).map(v=>AUCTION_SALE_PERIODS.find(p=>p.value===v)?.label||v).join(", ")});
+    if(draft.stock==="trades"&&draft.market==="japan"&&draft.tradeDay)rows.push({key:"tradeDay",label:"Торги "+draft.tradeDay.split("-").reverse().join(".")});
+    if(draft.stock!=="trades"&&draft.salePeriod&&filterSelections(draft.market).includes("japan")&&draft.stock!=="green")rows.push({key:"salePeriod",label:filterSelections(draft.salePeriod).map(v=>AUCTION_SALE_PERIODS.find(p=>p.value===v)?.label||v).join(", ")});
     if(draft.market==='japan'&&draft.frameNumber)rows.push({key:'frameNumber',label:`Номер кузова ${draft.frameNumber}`});
     if(draft.market==='japan')filterSelections(draft.chassis).forEach(code=>rows.push({key:`chassis:${code}`,label:`Кузов ${code}`}));
     if(draft.market==='japan'&&draft.lotNumber)rows.push({key:'lotNumber',label:`Лот ${draft.lotNumber}`});

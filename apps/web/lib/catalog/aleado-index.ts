@@ -1,3 +1,4 @@
+import {parseCatalogSort} from './catalog-sort';
 import type {DatabaseSync,SQLInputValue} from 'node:sqlite';
 import type {VehicleOffer} from './types';
 import {ajesResultFilter} from './ajes-result-filter';
@@ -13,8 +14,8 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
  try{
   db.exec(`CREATE TABLE lots(id TEXT PRIMARY KEY,section TEXT,day TEXT,expiry INTEGER,
     make TEXT,model TEXT,drive TEXT,chassis TEXT,lot TEXT,year INTEGER,mileage INTEGER,
-    cc INTEGER,gear TEXT,grade TEXT,offer TEXT NOT NULL)`);
-  const insert=db.prepare('INSERT INTO lots VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    cc INTEGER,gear TEXT,grade TEXT,price INTEGER,offer TEXT NOT NULL)`);
+  const insert=db.prepare('INSERT INTO lots VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
   let sales=0,trades=0,codes=0;
   for(const o of rows){
    if(o.market!=='japan'||o.sourceId!=='aleado_japan'||!o.auctionDate)throw Error('aleado_source');
@@ -23,7 +24,7 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
    const code=String(o.operational.chassisCode||'');
    insert.run(o.id,sold?'sold':'trades',o.auctionDate,o.expiresAt?Date.parse(o.expiresAt):null,
     o.make.toUpperCase(),o.model.toUpperCase(),o.drive??null,code,o.lotNumber??null,o.year,
-    o.mileageKm??null,o.engineCc??null,o.transmission??null,o.auctionGrade??null,JSON.stringify(o));
+    o.mileageKm??null,o.engineCc??null,o.transmission??null,o.auctionGrade??null,o.sourcePrice,JSON.stringify(o));
    if(sold)sales++;else trades++;
    if(code)codes++;
   }
@@ -71,7 +72,14 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(size)||size<1||size>100)throw Error('aleado_page');
  const offset=(page-1)*size,items:VehicleOffer[]=[];
  const from=' FROM lots WHERE '+where.join(' AND ');
- const order=' ORDER BY day '+(trades?'ASC':'DESC')+',id';
+ const sort=parseCatalogSort(q.sort);
+ if(!sort)throw Error('aleado_sort');
+ const columns={auctionDateDesc:'day DESC',auctionDateAsc:'day ASC',year:'year DESC',yearAsc:'year ASC',
+  mileage:'mileage ASC NULLS LAST',mileageDesc:'mileage DESC NULLS LAST',
+  totalRub:'price ASC NULLS LAST',totalRubDesc:'price DESC NULLS LAST'};
+ const terms=sort.map(k=>columns[k]);
+ if(!sort.some(k=>k.startsWith('auctionDate')))terms.push(trades?'day ASC':'day DESC');
+ const order=' ORDER BY '+[...terms,'id'].join(',');
  const residual=Boolean(q.auctionGrade||q.fuel||q.color||filter.powerFilter||filter.priceFilter||filter.hideSanctioned||params.bodyType||params.body);
  if(!residual){
   const total=Number(db.prepare('SELECT count(*) AS n'+from).get(...args)?.n);
