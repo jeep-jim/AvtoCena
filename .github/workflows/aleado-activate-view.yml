@@ -1,4 +1,4 @@
-name: Read Aleado container readiness only
+name: Activate verified Aleado local image with sales index
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: aleado-web-probe
+  group: regcloud-production-release
   cancel-in-progress: false
   queue: max
 jobs:
@@ -32,6 +32,8 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
           import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           import os
           os.umask(0o077)
           import subprocess as sp,os,json,shutil,re,time,hashlib
@@ -42,14 +44,135 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          print('LIVE',port,next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))
+          root=Path('/var/lib/avtocena-aleado')
+          src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
+          h=app['HostConfig']
+          import sys,zipfile,tarfile
+          assert shutil.disk_usage(root).free>20*1024**3
+          sha='5f64cb346957257b07a5c358fbb863c5e370b76d'
+          def get(p,path,page=False):
+           args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
+           if p:url='http://127.0.0.1:'+str(p)
+           else:
+            url='https://avtocena.com'
+            args+=['--resolve','avtocena.com:443:127.0.0.1']
+           t=time.monotonic()
+           raw=sp.check_output(args+['-L',url+path])
+           if page:
+            html=raw.decode()
+            print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
+            return html
+           return json.loads(raw)
+          import sqlite3,statistics
+          index=sqlite3.connect(src.with_suffix('.sales-v1.sqlite').as_uri()+'?mode=ro',uri=True)
+          reference=[row[0] for row in index.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25' order by yen")]
+          assert len(reference)==107
+          median=statistics.median(reference)
+          print('STATS',len(reference),median,statistics.quantiles(reference,method='inclusive'),flush=True)
+          checks=[('auction',''),('trades',''),('auction','&drive=awd'),('trades','&drive=awd')]
+          def verify(p):
+           assert get(p,'/api/health')['releaseSha']==sha
+           recipients=get(p,'/api/dealers/auction-recipients')['items']
+           print('DEALERS',len(recipients),flush=True)
+           assert len(recipients)>=2 and all(set(r)=={'id','name'} for r in recipients)
+           for stock,extra in checks:
+            path='/api/catalog/search?market=japan&stock='+stock+extra
+            v=get(p,path)
+            prior=get(int(port),path)
+            print('CHECK',p,stock,extra,v.get('provider'),v.get('total'),prior['total'],flush=True)
+            assert v['provider']=='aleado' and v['total']==prior['total'] and v['items']
+            if stock=='trades' and not extra:lots=v['items'][:2]
+           for item in lots:
+            lot=item['id']
+            html=get(p,'/cars/offer/'+lot,True)
+            assert 'data-aleado-auction' in html and 'Выбрать дилера' in html and 'Предварительный расчёт' in html and 'Заявка не является ставкой' in html and 'Расчёт временно недоступен' not in html and 'i.aleado.ru' in html
+            related=get(p,'/api/catalog/recommendations?kind=related&id='+lot)
+            print('RELATED',lot,related.get('aleado'),related.get('partial'),[len(related.get(k,[])) for k in ['sameModel','stockModels','marketRows','crossMarketGroups']],flush=True)
+            assert related.get('aleado') and related['marketRows']
+            assert all(o['id'].startswith('aleado-sold-') for o in related['sameModel'])
+            assert all(o['id']!=lot and o['id'].startswith('aleado-trades-') for o in related['stockModels'])
+           html=get(p,'/cars?market=japan&stock=trades&make=Nissan',True)
+           assert 'Завершённые аукционы' in html and 'Текущие аукционы Японии' in html and 'Стартовая цена не объявлена' in html
+           html=get(p,'/cars/japan',True)
+           assert 'Завершённые аукционы' in html and 'Текущие аукционы' in html and 'В наличии' in html
+          assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
+          image='sha256:ab11be1dd09db8b222b4782498ba973f02136bf3ace0c8c6c375b9ba7d02dcdf'
+          print("MEM",next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),len(app['Mounts']),flush=True)
+          print("WEB",[(c['Name'],c['HostConfig']['Memory'],c['State']['Status']) for c in apps if 'avtocena' in c['Name']],flush=True)
+          assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
+          assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
+          assert 'AVTOCENA_RELEASE_SHA=aae0a45c6985191358802d67fb1dd8ccfff70791' in app['Config']['Env']
+          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           for c in apps:
-           if not c['Name'].startswith('/avtocena-japan-'):continue
-           print('WEB',c['Name'],c['State']['Status'],c['State']['StartedAt'],c['NetworkSettings']['Ports'])
-           if '5f64cb346957' not in c['Name']:continue
-           print("TOP",docker('top',c['Id'],'-eo','pid,etime,pcpu,rss,stat,comm')[:600])
-           print("STATS",docker('stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}',c['Id']))
-           log=sp.run(['docker','logs','--tail','80',c['Id']],capture_output=True,text=True)
-           for line in (log.stdout+log.stderr).splitlines():
-            if re.search(r'(?i)error|failed|starting|ready|listen|invalid|missing|EACCES|ENOENT',line):print('LOG',re.sub(r'[^ ]{30,}','...',line)[:130])
+           if c['Name']!='/avtocena-japan-4a4c80c81e89-6931cfdf':continue
+           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']=='aae0a45c6985191358802d67fb1dd8ccfff70791'
+           b,=c['NetworkSettings']['Ports']['3000/tcp']
+           q=b['HostPort']
+           assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
+           assert not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip()
+           print('INACTIVE',q,docker('stop','-t','20',c['Id']),flush=True)
+           time.sleep(4)
+          print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
+          assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+          env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
+          env.pop('AJES_API_PASSWORD',None)
+          env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
+          assert all('\n' not in v and '\r' not in v for v in env.values())
+          assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(src.with_suffix('.sales-v1.sqlite')) for m in app['Mounts'])
+          binds=[]
+          for b in h['Binds']:binds+=['-v',b]
+          for k,v in app['Config']['Labels'].items():
+           if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+          for p in range(3001,3011):
+           with socket.socket() as s:
+            try:s.bind(('127.0.0.1',p));break
+            except OSError:pass
+          else:raise RuntimeError('slot')
+          cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
+          switched=False
+          def apply(body):
+           tmp=conf.with_suffix('.aleado-tmp')
+           tmp.write_text(body)
+           shutil.copymode(conf,tmp)
+           os.replace(tmp,conf)
+           sp.check_call(['nginx','-t'])
+           sp.check_call(['systemctl','reload','nginx'])
+          try:
+           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+           f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
+           with tempfile.TemporaryDirectory(dir=root) as d:
+            dest=Path(d)/f
+            dest.parent.mkdir(parents=True)
+            docker('cp',app['Id']+':/app/data/'+f,str(dest))
+            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
+            docker('cp',d+'/.' ,cid+':/app/data/')
+           docker('start',cid)
+           print('START',p,flush=True)
+           for i in range(240):
+            time.sleep(3)
+            assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
+            if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
+           verify(p)
+           for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
+            v=get(p,'/api/catalog/search?market='+m)
+            print('OTHER',m,len(v.get('items',[])),flush=True)
+            assert v.get('items')
+           assert conf.read_text()==old
+           new=old.replace('proxy_pass http://127.0.0.1:'+port+';',f'proxy_pass http://127.0.0.1:{p};')
+           assert new!=old
+           (root/('nginx-before-'+cid[:12])).write_text(old)
+           docker('update','--restart','unless-stopped',cid)
+           switched=True
+           apply(new)
+           time.sleep(3)
+           verify(None)
+           print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
+          except BaseException:
+           if switched:
+            assert conf.read_text() in (new,old)
+            apply(old)
+            time.sleep(3)
+           if switched:docker('rm','-f',cid)
+           else:print('STAGED',cid,flush=True)
+           raise
           PY
