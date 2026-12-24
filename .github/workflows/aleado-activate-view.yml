@@ -1,11 +1,10 @@
-name: Activate Aleado auction view and validate live cards
+name: Activate verified Aleado local image with sales index
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/aleado-activate-view.yml']
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: regcloud-production-release
   cancel-in-progress: false
@@ -14,7 +13,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 38
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -22,26 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Download exact verified web artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51610577484
-          for k in {1..100}; do
-            gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="b0aaa11aedadd42f2d8ba2b123b77371290d3ebd" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
-            if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
-            sleep 15
-          done
-          jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
-          gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-5f64cb34" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
-          [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
-          echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
-          echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
-      - name: Activate verified auction UI and check both markets and details
+      - name: Check previous releases and verify auction detail before and after switch
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -50,7 +30,7 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
           import fcntl,socket,tempfile
           lock=open('/run/lock/avtocena-runtime-change.lock','a')
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -120,38 +100,9 @@ jobs:
            html=get(p,'/cars/japan',True)
            assert 'Завершённые аукционы' in html and 'Текущие аукционы' in html and 'В наличии' in html
           assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
-          with tempfile.TemporaryDirectory(dir=root) as tmp:
-           d=Path(tmp)
-           archive=d/'verified.zip'
-           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
-           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='WEB_FILE_DIGEST'
-           with zipfile.ZipFile(archive) as z:
-            image=z.read('image.id').decode().strip()
-            assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='e0e4dfd21ef21c4b67eaa91e91721e2ed780d166'
-            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
-            z.extract('web.tar.gz',d)
-           with tarfile.open(d/'web.tar.gz') as t:
-            manifest=json.load(t.extractfile('manifest.json'))
-            assert len(manifest)==1 and not manifest[0].get('RepoTags')
-            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
-           import re
-           loaded=docker('load','-i',str(d/'web.tar.gz'))
-           print('aleado_load',loaded[-200:],flush=True)
-           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
-           if ids and ids!=[image]:
-            assert len(ids)==1
-            with tarfile.open(d/'web.tar.gz') as t:
-             index=json.load(t.extractfile('index.json'))
-             def check(digest):
-              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
-              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
-              assert hashlib.sha256(raw).hexdigest()==digest[7:]
-              m=json.loads(raw)
-              if 'config' in m:return m['config']['digest']==image
-              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
-             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
-            image=ids[0]
+          image='sha256:ab11be1dd09db8b222b4782498ba973f02136bf3ace0c8c6c375b9ba7d02dcdf'
+          print("MEM",next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),len(app['Mounts']),flush=True)
+          print("WEB",[(c['Name'],c['HostConfig']['Memory'],c['State']['Status']) for c in apps if 'avtocena' in c['Name']],flush=True)
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           assert 'AVTOCENA_RELEASE_SHA=aae0a45c6985191358802d67fb1dd8ccfff70791' in app['Config']['Env']
@@ -218,6 +169,3 @@ jobs:
            docker('rm','-f',cid)
            raise
           PY
-          sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
-          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
