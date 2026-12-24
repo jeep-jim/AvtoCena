@@ -7,9 +7,9 @@ type Price = (offers:VehicleOffer[])=>Promise<VehicleOffer[]>;
 // Only invoked on a private, disposable database. A failed batch rolls back the whole operation.
 export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:string){
  const hasPrice=ajesResultFilter({market:'japan',hasPrice:'yes'});
- const page=db.prepare("SELECT id,offer FROM lots WHERE id>? AND section='sold' ORDER BY id LIMIT 128");
+ const page=db.prepare("SELECT rowid AS seq,id,offer FROM lots NOT INDEXED WHERE rowid>? AND section='sold' ORDER BY rowid LIMIT 128");
  const save=db.prepare("UPDATE lots SET offer=?,price=? WHERE section='sold' AND id=?");
- let after='',seen=0,priced=0;
+ let after=0,seen=0,priced=0;
  db.exec('BEGIN IMMEDIATE');
  try{
   db.exec('CREATE TABLE aleado_pricing(receipt TEXT NOT NULL,seen INTEGER,priced INTEGER)');
@@ -29,7 +29,7 @@ export async function prepareSoldPrices(db:DatabaseSync,price:Price,receipt:stri
      priced++;
     }
     save.run(JSON.stringify(o),rub,o.id);
-    after=o.id;seen++;
+    after=Number(rows[i].seq);seen++;
    }
   }
   if(!priced||seen!==db.prepare("SELECT count(*) n FROM lots WHERE section='sold'").get()?.n)throw Error('aleado_prices_missing');

@@ -209,3 +209,17 @@ test('editable Aleado volume is limited to its sold lot without conflicting evid
  assert.equal(aleadoReportedVolume({...a,operational:{...a.operational,semanticEvidence:{engineCc:{status:'conflict'}}} as any}),undefined);
  assert.equal(aleadoReportedVolume({...aleadoOffer({...trades,engineCc:2000},now),engineCc:undefined}),undefined);
 });
+
+test('price batches cross the 128 boundary exactly once in physical order',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const sales=Array.from({length:260},(_,i)=>aleadoOffer({...sold,lot:String(700-i)},now));
+  buildAleadoIndex(db,[...sales,aleadoOffer(trades,now)]);
+  const ids:string[]=[];
+  const out=await prepareSoldPrices(db,async rows=>rows.map(o=>{
+   ids.push(o.id);return {...o,japanDeliveredPreview:{totalRub:1400000}} as typeof o;
+  }),'fixture');
+  assert.deepEqual(ids,sales.map(o=>o.id));
+  assert.deepEqual(out,{seen:260,priced:260});
+ }finally{db.close()}
+});
