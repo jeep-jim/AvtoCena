@@ -50,4 +50,7 @@ jobs:
               print('aleado_complete_models',db.execute("select count(distinct brand),count(*),sum(n) from covered").fetchone())
               print('aleado_verified_rows',db.execute("select count(*),sum(cast(output as integer)>0),count(distinct model_type) from facts join covered using(brand,model)").fetchone())
               print("aleado_gaps",db.execute("select count(*) from (select distinct brand,model from facts except select brand,model from covered)").fetchone())
+          import shutil
+          print('aleado_free_gb',shutil.disk_usage(base).free//1024**3)
+          print('aleado_progress_mb',[p.stat().st_size//1048576 for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not p.is_symlink()])
           PY
