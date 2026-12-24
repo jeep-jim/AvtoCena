@@ -209,6 +209,7 @@ jobs:
                   d=r['date'][:10].decode()
                   if d<now.date().isoformat():c['past']+=1;continue
                   days[d]+=1
+                  if r['datetime'].decode() > now.strftime('%F %T'):c['future']+=1
                   c['midnight' if r['datetime'].endswith(b'00:00:00') else 'timed']+=1
               print('aleado_counts',label,now.isoformat(),dict(c),days.most_common(8),flush=True)
           countlots(snap/Path(CURRENT).name,'snapshot')
@@ -221,4 +222,15 @@ jobs:
               with connect((data['login'],data['password'])) as ftp:
                   fetch(ftp,CURRENT,f)
               countlots(Path(f.name),'fresh')
+          import sqlite3,datetime
+          snap=max(base.glob('snapshot-*'))
+          db=sqlite3.connect((snap/'candidate-v3.sqlite').as_uri()+'?mode=ro',uri=True)
+          jst=datetime.timezone(datetime.timedelta(hours=9))
+          at=datetime.datetime.fromisoformat(db.execute("select json_extract(offer,'$.firstSeenAt') from lots where section='trades' limit 1").fetchone()[0].replace('Z','+00:00')).astimezone(jst)
+          now=datetime.datetime.now(jst)
+          print('aleado_at',at.isoformat(),now.isoformat(),flush=True)
+          print('aleado_available',db.execute("select day,count(*),sum(expiry>?) from lots where section='trades' group by day",(int(now.timestamp()*1000),)).fetchall(),flush=True)
+          db.close()
+          db=sqlite3.connect((snap/'passenger-v2.sqlite').as_uri()+'?mode=ro',uri=True)
+          print('aleado_at_build',db.execute("select day,count(*),sum(substr(timeRaw,12)='00:00:00'),sum(timeRaw<=?),sum(timeRaw>?) from lots where section='trades' group by day",(at.strftime('%F %T'),)*2).fetchall(),flush=True)
           PY
