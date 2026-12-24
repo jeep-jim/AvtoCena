@@ -10,7 +10,7 @@ import type {AjesAdmissionSnapshot} from './ajes-admission';
 import type {VehicleOffer} from './types';
 
 // A single immutable rates/knowledge snapshot is supplied for a whole generation.
-export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmissionSnapshot,
+export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmissionSnapshot & {reference?:ReturnType<typeof import('../encyclopedia/aleado-reference').loadAleadoReference>},
  rate:Omit<CurrencyRateSnapshot,'sourcePrice'|'sourcePriceRub'>):VehicleOffer|null{
  // Defense in depth for unclassified freight vehicles in either feed.
  const vehicle=[row.make,row.model,row.trim].join(' ').normalize('NFKC').replaceAll('_',' ');
@@ -26,7 +26,14 @@ export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmis
  }
  offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(applyJapanFactoryFuel(offer),context.calculationIndex));
  if(editorialHidden(offer,context.editorial))return null;
- offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(applyCatalogEditorial(offer,context.editorial)));
+ offer=applyCatalogEditorial(offer,context.editorial);
+ const reference=context.reference?.(offer);
+ if(reference&&!('manualEditedAt' in offer)&&!offer.editorialSpecifications){
+  offer={...offer,powerHp:reference.powerHp,powerDataConfidence:'reference',
+   powerDataSource:'aleado_catalog',fuel:reference.fuel,
+   operational:{...offer.operational,aleadoReference:{ids:reference.ids,engineCode:reference.engineCode}}};
+ }
+ offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(offer));
  if(!catalogInventoryAgeDecision(offer).eligible||catalogVehicleExcluded(offer))return null;
  if(row.section==='trades')return {...offer,status:'active',priceMode:'auction_start',calculationStatus:'auction_start',totalRub:null};
  return offer;

@@ -1,0 +1,64 @@
+import type {DatabaseSync} from 'node:sqlite';
+import type {VehicleOffer} from '../catalog/types';
+import {namedElectrifiedPowertrainKind} from '../catalog/powertrain-safety';
+
+type Fact={id:number;model_date:string;company:string;model_name:string;model_grade:string;
+ model_type:string;output:string;drive_system:string;trans_type:string;displacement:string;fuel_use:string;engine_model:string};
+const norm=(x:unknown)=>String(x??'').normalize('NFKC').trim().toUpperCase().replace(/\s+/g,' ');
+const bare=(x:string)=>x.replace(/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-/,'');
+const key=(...values:unknown[])=>JSON.stringify(values.map(norm));
+const drive:Record<string,string>={FF:'fwd',FR:'rwd',FULL4WD:'awd',PART4WD:'awd','4WD':'awd'};
+const gear:Record<string,string>={AT:'automatic',MT:'manual',CVT:'cvt',DCT:'dct'};
+const valid=(v:unknown)=>!!norm(v)&&!['-','UNKNOWN','N/A','?','0'].includes(norm(v));
+
+// For preparation only. No reference reads on visitor requests.
+export function loadAleadoReference(db:DatabaseSync){
+ const meta=db.prepare('select source,expected,status from meta').all() as {source:string;expected:number;status:string}[];
+ const total=db.prepare('select count(*) as n from facts').get()?.n;
+ if(meta.length!==1||meta[0].status!=='verified_groups'||meta[0].source!=='https://cabinet.aleado.com/autocatalog/'||
+    !total||total!==meta[0].expected||db.prepare('pragma quick_check').get()?.quick_check!=='ok')
+    throw Error('aleado_reference_incomplete');
+ const index=new Map<string,Fact[]>();
+ for(const f of db.prepare('select * from facts').iterate() as Iterable<Fact>){
+  const k=key(f.company,f.model_name,bare(norm(f.model_type)),f.model_grade);
+  const list=index.get(k)||[];list.push(f);index.set(k,list);
+ }
+ return (o:Partial<VehicleOffer>&{chassisCode?:string;engineCode?:string})=>{
+  const op=o.operational as any;
+  const code=norm(o.chassisCode||op?.chassisCode);
+  if(![o.make,o.model,o.trim,code].every(valid)||!Number.isInteger(o.year)||!o.engineCc||
+     o.powerHp!=null||o.powerKw!=null||o.icePowerKw!=null||o.power30MinKw!=null||o.power30MinKwByMotor?.length||o.utilizationPowerKw!=null||
+     op?.fuelDefaultBlocked||op?.managementKnowledge?.parameters?.powerHp||
+     o.powertrainKind&& !['combustion','unknown'].includes(o.powertrainKind)||
+     namedElectrifiedPowertrainKind(o))return;
+  if(o.chassisCode&&op?.chassisCode&&norm(op.chassisCode)!==code)return;
+  if(['powerHp','powerKw','fuel','engineCc','drive'].some(k=>['ambiguous','conflict'].includes(op?.semanticEvidence?.[k]?.status)))return;
+  const rows=index.get(key(o.make,o.model,bare(code),o.trim));
+  if(!rows)return;
+  const matches:Fact[]=[];
+  for(const f of rows){
+   const ref=norm(f.model_type);
+   if(ref!==code&&code!==bare(code)&&ref!==bare(ref))continue;
+   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(f.model_date))return;
+   // A launch month is not evidence of an end date. Older matching versions
+   // remain in the pool, so a change in output blocks the transfer.
+   if(Number(f.model_date.slice(0,4))>Number(o.year))continue;
+   const cc=Number(f.displacement);
+   if(!Number.isInteger(cc)||cc<=0)return;
+   if(cc!==o.engineCc&&!(o.market==='japan'&&o.engineCc%100===0&&Math.abs(o.engineCc-cc)<=25))continue;
+   matches.push(f);
+  }
+  if(!matches.length)return;
+  if(new Set(matches.map(f=>key(f.model_type,f.engine_model,f.fuel_use,f.output,f.displacement,f.drive_system,f.trans_type))).size!==1)return;
+  const f=matches[0],hp=Number(f.output),fuel=norm(f.fuel_use).toLowerCase();
+  if(!Number.isInteger(hp)||hp<1||hp>2500||!['petrol','diesel'].includes(fuel)||!valid(f.engine_model)||
+     !drive[norm(f.drive_system)]||!gear[norm(f.trans_type)])return;
+  if(o.fuel&&o.fuel!=='unknown'&&o.fuel!==fuel||o.engineCode&&norm(o.engineCode)!==norm(f.engine_model)||
+     o.drive&&o.drive!=='unknown'&&o.drive!==drive[norm(f.drive_system)]||
+     o.transmission&&o.transmission!=='unknown'&&o.transmission!==gear[norm(f.trans_type)])return;
+  // Allow only explicit combustion type prefixes if independent fuel evidence is absent.
+  if(!/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-/.test(norm(f.model_type)))return;
+  if(o.market!=='japan'&&(!o.engineCode||o.fuel!==fuel||op?.fuelDefault))return;
+  return {ids:matches.map(x=>x.id),powerHp:hp,fuel,engineCode:f.engine_model};
+ };
+}

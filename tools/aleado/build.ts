@@ -1,3 +1,4 @@
+import {loadAleadoReference} from '../../apps/web/lib/encyclopedia/aleado-reference';
 import {DatabaseSync} from 'node:sqlite';
 import {prepareSoldPrices} from './price';
 import {captureAleadoFxBatch,withCatalogFxBatch,convertToRub} from '../../apps/web/lib/catalog/rates';
@@ -19,7 +20,12 @@ export async function buildPrivateIndex(){
   const calculationIndex=readCalculationIndex();
   const rate=await convertToRub(1,'JPY');
   if(!version||!rate||!calculationIndex)throw Error('aleado_missing_inputs');
-  const context={calculationIndex,editorial:await readCatalogEditorialFresh()};
+  const referencePath='/run/avtocena-japan/encyclopedia.sqlite';
+  const reference=existsSync(referencePath)?(()=>{
+   const source=new DatabaseSync(referencePath,{readOnly:true});
+   try{return loadAleadoReference(source)}finally{source.close()}
+  })():undefined;
+  const context={calculationIndex,reference,editorial:await readCatalogEditorialFresh()};
   const db=new DatabaseSync('/out/candidate.sqlite');
   const raw=new DatabaseSync('/in.sqlite',{readOnly:true});
   const now=new Date();
