@@ -1,4 +1,4 @@
-name: Measure Aleado detail and search on live Japan
+name: Inspect Aleado matched auction sales
 on:
   push:
     branches: [main]
@@ -41,14 +41,13 @@ jobs:
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           root=Path('/var/lib/avtocena-aleado')
           src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
-          h=app['HostConfig']
-          image='sha256:18fdf92809ab1c2e921800dd6b579d41bae3f2a43fe38cc21407c573985037fe'
-          sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
-          print('LIVE',port,app['Name'],shutil.disk_usage(root))
-          for a in apps:
-           if a['Name'].startswith('/avtocena-japan-'):
-            print('STATUS',a['Name'],a['State']['StartedAt'],a['NetworkSettings']['Ports'],docker('stats','--no-stream','--format','{{.MemUsage}} {{.CPUPerc}}',a['Id']),flush=True)
-            logs=sp.check_output(['docker','logs','--tail','100',a['Id']],stderr=sp.STDOUT,text=True)
-            print('FLAGS',[k for k in ['Starting','Ready','ENOENT','Error','EACCES','timeout','failed','ETIMEDOUT'] if k in logs])
-            print('IO',docker('exec',a['Id'],'cat','/proc/1/io').splitlines()[0])
+          import sqlite3
+          print('LIVE',app['Name'],shutil.disk_usage(root))
+          db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
+          print('INDEX',db.execute('pragma table_info(lots)').fetchall())
+          row=db.execute("select offer from lots where id='aleado-trades-2026-12-25-10-1'").fetchone()
+          o=json.loads(row[0])
+          print('LOT',{k:o.get(k) for k in ['year','sourcePrice','sourceCurrency','mileageKm','engineCc','powerHp','fuel','drive','trim','auctionGrade']},o['operational'].get('chassisCode'))
+          print('STATS',db.execute("select chassis,year,grade,drive,count(*),min(price),max(price),min(day),max(day),min(cc),max(cc),sum(json_extract(offer,'$.totalRub')>0) from lots where section='sold' and make='NISSAN' and model='SERENA' and year=2015 and mileage between 56000 and 116000 group by chassis,year,grade,drive order by count(*) desc limit 10").fetchall())
+          print('EXAMPLE',db.execute("select id,price,json_extract(offer,'$.sourcePrice'),json_extract(offer,'$.sourceCurrency'),json_extract(offer,'$.totalRub'),json_extract(offer,'$.powerHp') from lots where section='sold' and make='NISSAN' and model='SERENA' and year=2015 limit 4").fetchall())
           PY
