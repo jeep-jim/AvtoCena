@@ -1,0 +1,29 @@
+import {aleadoOffer,type AleadoLot} from './aleado-lot';
+import {applyJapanFactoryFuel} from '../encyclopedia/japan-fuel-reference';
+import {applyEncyclopediaCalculation} from '../encyclopedia/calculation-index';
+import {applyCatalogEditorial,editorialHidden} from './editorial';
+import {applyJapanOwnerSpecifications} from './japan-owner-specifications';
+import {applyJapanBodyEvidence} from './japan-body-evidence';
+import {catalogInventoryAgeDecision,catalogVehicleExcluded} from './inventory-admission';
+import type {CurrencyRateSnapshot} from './rates';
+import type {AjesAdmissionSnapshot} from './ajes-admission';
+import type {VehicleOffer} from './types';
+
+// A single immutable rates/knowledge snapshot is supplied for a whole generation.
+export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmissionSnapshot,
+ rate:Omit<CurrencyRateSnapshot,'sourcePrice'|'sourcePriceRub'>):VehicleOffer|null{
+ let offer=aleadoOffer(row,observedAt,context.calculationIndex);
+ if(rate.currency!=='JPY'||!['cbr','cbr_live'].includes(rate.rateSource)||
+    !Number.isFinite(rate.effectiveRate)||rate.effectiveRate<=0)throw Error('aleado_invalid_rate');
+ if(offer.sourcePrice!==null&&offer.sourcePrice>0){
+  const sourcePrice=offer.sourcePrice,sourcePriceRub=Math.round(sourcePrice*rate.effectiveRate);
+  offer={...offer,catalogPricingMode:'seller',sellerPriceRub:sourcePriceRub,
+   calculationSnapshot:{currencyRate:{...rate,sourcePrice,sourcePriceRub},sourcePriceRub,pricingConfidence:'unavailable'}};
+ }
+ offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(offer,context.calculationIndex));
+ if(editorialHidden(offer,context.editorial))return null;
+ offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(applyCatalogEditorial(offer,context.editorial)));
+ if(!catalogInventoryAgeDecision(offer).eligible||catalogVehicleExcluded(offer))return null;
+ if(row.section==='trades')return {...offer,status:'active',priceMode:'auction_start',calculationStatus:'auction_start',totalRub:null};
+ return offer;
+}

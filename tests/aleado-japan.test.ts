@@ -67,3 +67,20 @@ test('separate exact counts, OR chassis, grade, expiry, paging and failed snapsh
   assert.equal(aleadoPage(db,p,new Date('2026-12-24T15:00:00Z')).total,0);
  }finally{db.close()}
 });
+import {admitAleadoLot} from '../apps/web/lib/catalog/aleado-admission';
+test('Japanese admission uses CBR in JPY, without substituting the start for a final quote',()=>{
+ const snapshot={calculationIndex:null,editorial:{revision:'test',entries:{}}};
+ const rate={currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr' as const};
+ assert.equal(admitAleadoLot(sold,now,snapshot,rate)?.sellerPriceRub,499500);
+ assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.calculationStatus,'auction_start');
+ assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.drive,'awd');
+ assert.throws(()=>admitAleadoLot(sold,now,snapshot,{...rate,currency:'USD'}));
+});
+import {publicationWithdrawn} from '../apps/web/lib/catalog/publication-policy';
+test('only the confirmed Aleado namespace is admitted, retired Japan providers remain withdrawn',()=>{
+ const o=aleadoOffer(trades,now);
+ assert.equal(publicationWithdrawn(o),false);
+ assert.equal(publicationWithdrawn({...o,sourceId:'proauctions'}),true);
+ assert.equal(publicationWithdrawn({...o,id:'japan-old-1'}),true);
+ assert.equal(publicationWithdrawn({...o,imageUrl:'https://jptrade.ru/old'}),true);
+});
