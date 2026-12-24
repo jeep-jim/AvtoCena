@@ -1,0 +1,101 @@
+name: Verify isolated Aleado candidate and affected web domains
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-web-candidate.yml','review/aleado/source.json']
+permissions:
+  contents: read
+jobs:
+  build:
+    concurrency:
+      group: aleado-web-candidate
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 13370d7d293cc4e4104647e9c170cc794b056b4d
+          fetch-depth: 13
+          persist-credentials: false
+          path: runtime
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Verify the full cumulative diff from the live revision without authorizing a rollout
+        shell: bash
+        run: |
+          node --input-type=module <<'JS' >release.json
+          import {affected} from './scripts/check-web-domains.mjs';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const proof=JSON.parse(readFileSync('review/aleado/source.json'));
+          const git=(...args)=>execFileSync('git',['-C','runtime',...args],{maxBuffer:32*1024*1024});
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const base=proof.retainedRuntime,revision=proof.runtimeSha;
+          assert.equal(base,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
+          assert.equal(git('rev-parse','HEAD').toString().trim(),revision);
+          git('merge-base','--is-ancestor',base,revision);
+          assert.equal(git('rev-parse','HEAD^{tree}').toString().trim(),proof.runtimeTree);
+          const files=git('diff','--no-renames','--name-only','-z',base,revision).toString().split('\0').slice(0,-1);
+          assert.deepEqual(files,proof.runtimeFiles);
+          assert.equal(files.length,59);
+          assert.equal(proof.files.length,files.length);
+          for(const [i,path] of files.entries()){
+            const row=proof.files[i];
+            assert.equal(row.path,path);
+            for(const [key,ref] of [['before',base],['after',revision]]){
+              const entry=git('ls-tree',ref,'--',path).toString();
+              if(!entry){assert.equal(key,'before');assert.equal(row.beforeSha256,null);continue}
+              assert.match(entry,/^100644 blob /);
+              assert.equal(hash(git('show',ref+':'+path)),row[key+'Sha256']);
+            }
+          }
+          const diffSha256=hash(git('diff','--no-ext-diff','--binary','--full-index','--no-renames',base,revision));
+          assert.equal(diffSha256,proof.runtimeDiffSha256);
+          console.log(JSON.stringify({domain:'aleado-candidate',base,revision,files,readers:affected(files),tree:proof.runtimeTree,diffSha256}));
+          JS
+      - run: node --test tests/domain-release.test.mjs tests/check-web-domains.test.mjs
+      - name: Verify consumers on the actual source without credentials
+        shell: bash
+        run: |
+          cd runtime
+          npm ci
+          (cd tools/aleado && python3 -m unittest test_prepare)
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-*.test.ts tests/catalog-collection-controls.test.ts tests/japan-vehicle-policy.test.ts tests/catalog-image-quality.test.ts
+          for reader in $(jq -r '.readers[]' ../release.json); do
+            node ../scripts/check-web-domains.mjs "$reader"
+          done
+          if jq -e '.readers | index("encyclopedia") != null' ../release.json; then
+            test -s tests/encyclopedia-power-volume-consistency.test.ts
+            node --import tsx --import ./tests/helpers/offline-fetch.mjs --test --test-concurrency=1 tests/management-*.test.ts tests/encyclopedia-*.test.ts
+          fi
+          git diff --exit-code --stat
+      - name: Build exact tree separately from market updates
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/web"
+          git -C runtime archive HEAD | tar -x -C "$RUNNER_TEMP/web"
+          docker build --label "org.opencontainers.image.revision=$(jq -r .revision release.json)" --iidfile image.id "$RUNNER_TEMP/web"
+          docker run -d --name web -e HOSTNAME=0.0.0.0 -p 127.0.0.1:3311:3000 "$(cat image.id)"
+          trap 'docker rm -f web' EXIT
+          curl --max-time 12 --retry 10 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3311/api/health -o health.json
+          jq -e '.ok==true' health.json
+          docker save "$(cat image.id)" | gzip -1 > web.tar.gz
+          sha256sum web.tar.gz release.json image.id > checksums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: private-test-aleado-web-13370d7d
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            release.json
+            checksums.txt
+            image.id
+            web.tar.gz
+
