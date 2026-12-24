@@ -194,59 +194,38 @@ jobs:
                           if len(values)!=len(keys):raise ValueError('columns')
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
-          from urllib.parse import urlsplit,parse_qs
+          import sqlite3
           snapshot=max(base.glob('snapshot-*'))
-          for p in paths[-2:]:
-              path=snapshot/Path(p).name
-              stats=p.startswith('/stats')
-              print('aleado_source',path.name,flush=True)
-              with bz2.open(path,'rb') as f:
-                  for line in f:
-                      if line.startswith(b'INSERT'):break
-                      if b'COMMENT' in line and re.match(rb'^\s*`(mileage|end_price|start_price|result|awd|model_type|pics|pictures|bid|auction_system|date|displacement)',line):
-                          print('aleado_column',line.decode('utf8','ignore').strip()[:145])
-              counts=Counter()
-              joins=Counter()
-              pictures=Counter()
-              terms=Counter()
-              shapes=Counter()
-              for r in rows(path):
-                  result=r['result_num' if stats else 'result_ref']
-                  text=r.get('result_en',b'')
-                  price=r.get('end_price_en',r.get('end_price_num')) or b'0'
-                  year=r['model_year_en']
-                  if stats and result in (b'1',b'3'):
-                      joins[(result.decode(),text.decode() if text in (b'sold',b'negotiate sold',b'available',b'unsold',b'removed',b'cancel') else 'other')]+=1
-                  if stats:
-                      if (result,text) not in ((b'1',b'sold'),(b'3',b'negotiate sold')) or not price.isdigit() or int(price)<=0:continue
-                  elif result!=b'5':continue
-                  counts['status']+=1
-                  if not year.isdigit() or not 2008<=int(year)<=2027:continue
-                  counts['year']+=1
-                  if r.get('awd',r.get('awd_num'))==b'4':counts['awd4']+=1
-                  if not r['model_type_en']:counts['missing_code']+=1
-                  if r['model_type_en'] in (b'RP6',b'RP7',b'RP8',b'RE4',b'RE3',b'MXPJ15',b'MXPJ10'):
-                      terms[(r['model_type_en'].decode(),r.get('awd',r.get('awd_num')).decode())]+=1
-                  if not r['bid'].isdigit() or not r['auct_ref'].isdigit():counts['bad_id']+=1
-                  if stats:
-                      pics=r['pics_list']
-                      if not pics:counts['missing_pics']+=1
-                      elif b'0' in pics.split(b','):counts['sheet0']+=1
-                      if not re.fullmatch(rb'[0-9]+(?:,[0-9]+)*',pics):counts['odd_pics']+=1
-                      if int(price)%1000==0:counts['price_exact_thousand']+=1
-                      if int(price)<10000:counts['price_under_10000']+=1
-                  else:
-                      urls=r['pictures'].decode('utf8','ignore')
-                      for u in re.split('[; ,|\\r\\n]+',urls)[:1]:
-                          t=urlsplit(u)
-                          if re.fullmatch(r'[a-z0-9.-]+',t.hostname or ''):pictures[t.hostname]+=1
-                      if b'number=0' in r['pictures']:counts['sheet0']+=1
-                      if r['start_price_num'].isdigit() and int(r['start_price_num'])>0:counts['start']+=1
-                      shapes[re.sub(r'[^0-9a-zA-Z:/?&=_.|,;-]','?',re.sub('[0-9]','9',urls[:155]))]+=1
-                  if r['mileage_num'].isdigit() and 0<int(r['mileage_num'])<1000:counts['mileage_under_1000']+=1
-              print('aleado_counts',dict(counts),flush=True)
-              print('aleado_results',joins.most_common(15),flush=True)
-              print('aleado_drives',terms.most_common(20),flush=True)
-              print('aleado_pictures',pictures.most_common(5),flush=True)
-              print('aleado_shape',[(re.sub('[a-zA-Z0-9]{10,}','...',v),n) for v,n in shapes.most_common(1)],flush=True)
+          legacy=snapshot/'auct_lots_full.sql.bz2'
+          if not legacy.exists():
+              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
+              with connect((data['login'],data['password'])) as ftp,tempfile.NamedTemporaryFile(dir=snapshot) as tmp:
+                  fetch(ftp,'/auct_lots_full.sql.bz2',tmp)
+                  os.link(tmp.name,legacy)
+          first=next(rows(legacy))
+          print('aleado_reference_columns',list(first),flush=True)
+          def identity(r):
+              return (r.get('lot_date',r.get('date'))[:10],r.get('auct_ref'),r.get('bid'))
+          def number(v):return int(v) if v and v.isdigit() else 0
+          def compare():
+              ref={}
+              for r in rows(legacy):
+                  if 'lot_date' not in r or 'bid' not in r:break
+                  ref[identity(r)]=[number(r.get(k)) for k in ('end_price_en','start_price_en','mileage_num')]
+              evidence=Counter()
+              units=Counter()
+              for r in rows(snapshot/Path(CURRENT).name):
+                  v=ref.get(identity(r))
+                  if v:
+                      evidence['matches']+=1
+                      for i,k in enumerate(('end_price_num','start_price_num','mileage_num')):
+                          actual=number(r[k])
+                          if actual and v[i]:
+                              evidence[k+('_same' if actual==v[i] else '_1000' if actual==1000*v[i] else '_other')]+=1
+                  if r['mileage_num'].isdigit() and int(r['mileage_num'])>0:
+                      s=r['mileage_en'].decode('utf8','ignore')
+                      units[re.sub(r'[0-9]+','N',s)[:18]]+=1
+              print('aleado_price_evidence',evidence,flush=True)
+              print('aleado_distance',[(x,n) for x,n in units.most_common(8) if re.fullmatch('[N kKmM.,-]+',x)],flush=True)
+          compare()
           PY
