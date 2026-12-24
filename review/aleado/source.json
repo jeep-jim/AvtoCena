@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "dc42e3e827f242c7e1a1005de045184a23600776",
-  "runtimeTree": "3ff2a195cb77d04d6cd7baf510b6e4695c5444de",
-  "runtimeDiffSha256": "d5ff15d6d4e3f9a0f69508c61a2e229cdbbd3946d54928a7dfbcbe1db802d8b4",
+  "runtimeSha": "07f75229b5305ee09febaa2a228938deae186464",
+  "runtimeTree": "6ff66de74844cef6d032eb0de716ff393aed96f5",
+  "runtimeDiffSha256": "fca2a227ab8e9f0c580ba0cae967871831fce4969a7836e00f1d9cd585ebf57f",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -254,7 +254,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "fa11cce3cdcaf6fadd9e5a056db649271baa2ed2f6c7924b49e94847fd0173d8"
+      "afterSha256": "29be1e89f1914843a5bde42de5b410c47504c0445a2e80dc58109905bb267b66"
     },
     {
       "path": "apps/web/lib/catalog/aleado-identity.ts",
@@ -359,7 +359,7 @@
       "beforeMode": "100644",
       "beforeSha256": "c97ebcef6887ab555f0b05f238aef9af9708867e8ff966e0615d9c1e1f613ec2",
       "afterMode": "100644",
-      "afterSha256": "f87548dcc8aa15c800130d1415ffd3fa052476f71cea5838b00ff9135c8d7967"
+      "afterSha256": "fb0a257ff2ed931ab4c3787a0fe90a7120374cfbff70b28f7505866286ca31c4"
     },
     {
       "path": "apps/web/lib/catalog/live-business-pricing.ts",
@@ -464,7 +464,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "ccefb580f84cfdba5e65be5300130569fff44a0ad5fa768578d8e471949583b4"
+      "afterSha256": "7deec8a4b08b1ca12c5dd2825c7a663134cd67b5dd986f17a6a0677f9b550532"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
