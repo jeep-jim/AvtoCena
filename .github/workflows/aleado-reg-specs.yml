@@ -246,5 +246,11 @@ jobs:
                   off=30+sum(struct.unpack_from('<HH',buf,26))
                   raw=zlib.decompressobj(-15).decompress(buf[off:],1048576) if buf[8]==8 else buf[off:]
                   fields=set(re.findall(rb'<([a-zA-Z0-9_]{1,64})(?:\s|/?>)',raw))
+                  attrs=set(re.findall(rb'\s([a-zA-Z0-9_]{1,64})\s*=',raw))
+                  print('aleado_attributes',name,len(attrs),sorted(x for x in attrs if re.search(b'power|horse|kw|hp|catalog|motor|engine',x,re.I)),flush=True)
                   print('aleado_xml',name,len(fields),sorted(x for x in fields if re.search(b'power|horse|kw|hp|spec|catalog|motor|engine',x,re.I)),flush=True)
+          
+          for r in rows(snap/'stats_lots_full.sql.bz2'):
+              if b'LATIO' in (r.get('model_name_en') or b'').upper() and r.get('model_year_en')==b'2011' and b'15S' in (r.get('grade_en') or b'').upper() and r.get('mileage_num') in [b'41',b'41000'] and r.get('end_price_en') in [b'97',b'97000',b'97,000']:
+                  print('aleado_same_model',r['model_type_en'].endswith(b'SC11'),r['grade_en']==b'15S',r['displacement_num'] in [b'1500',b'1498'],any(b'109' in (x or b'') for x in r.values()),flush=True)
           PY
