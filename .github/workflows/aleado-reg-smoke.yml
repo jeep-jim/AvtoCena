@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Measure private catalog with retained market readers and object storage
+      - name: Test private Japan with retained storage configuration
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -88,11 +88,11 @@ jobs:
            cid=docker('run','-d','--env-file','/dev/stdin','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL',*mounts,'--memory=4g','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image,input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode())
            try:
             time.sleep(4)
-            proc=subprocess.run(['docker','exec','-i',cid,'node','-'],stdout=subprocess.PIPE,timeout=300,input="""
+            try:proc=subprocess.run(['docker','exec','-i',cid,'node','-'],stdout=subprocess.PIPE,timeout=210,input="""
             (async()=>{
              const url='http://127.0.0.1:3000';
              let failed=0;
-             const fetch=async (target,options={})=>{const t=Date.now();try{return await globalThis.fetch(target,{...options,signal:AbortSignal.timeout(30000)})}catch{console.log('aleado_timeout',new URL(target).pathname.split('/')[1],Date.now()-t);return new Response('',{status:504})}};
+             const fetch=async (target,options={})=>{const t=Date.now();try{return await globalThis.fetch(target,{...options,signal:AbortSignal.timeout(10000)})}catch{console.log('aleado_timeout',new URL(target).pathname.split('/')[1],Date.now()-t);return new Response('',{status:504})}};
              for(const stock of ['auction','trades']){
               let prev=new Set();
               for(const more of ['','&page=2','&drive=awd','&chassis=RP7&drive=awd',...(stock==='auction'?['&budgetTo=100000000&city='+encodeURIComponent('Новокузнецк')]:[])]){
@@ -130,9 +130,12 @@ jobs:
              const admin=await fetch(url+'/api/crm/collection-controls');
              if(![401,403].includes(admin.status))failed++;
              console.log('aleado_anon_admin',admin.status);
-             console.log('aleado_failed',failed);
+             console.log('aleado_failed',failed);process.exitCode=failed?1:0;
             })()
             """.encode())
+            except subprocess.TimeoutExpired as exc:
+             print((exc.stdout or b"").decode(),flush=True)
+             raise
             report=proc.stdout.decode().strip()
             print(report,flush=True)
             if not report.endswith('aleado_failed 0'):
