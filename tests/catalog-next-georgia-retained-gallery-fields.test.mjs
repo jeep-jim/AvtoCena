@@ -63,7 +63,7 @@ async function archive(built,store,selectedOwner){
     sourceRoot:manifest.source.sourceRoot,sourceReceiptSha256:manifest.source.sourceCollectionSha,receiptSha256:saved.receiptSha256};
   return {...saved,reference,storage,previousGeneration:{reference,storage:store.raw}};
 }
-async function currentField(t,{mutate,sellerPreview=false}={}){
+async function currentField(t,{mutate,sellerPreview=false,isolateConflicts=false}={}){
   // Enter canonical photo paths in the synthetic HTTP bytes before the real
   // source collector records them; no successful source receipt is rewritten.
   const f=await setup(t,{sourceHtmlTransform:html=>html.replace(/https:\/\/autopapa\.ge\/photos\/(\d+)\.jpg/g,
@@ -90,7 +90,7 @@ async function currentField(t,{mutate,sellerPreview=false}={}){
     expectedParentReference:base.reference,generationId:'gen_georgia_72_1',outputDirectory:path.join(f.root,'presentation'),
     galleryRecords:verifiedGeorgiaGalleryRecords(capture.gallerySourceFile),gallerySourceFile:capture.gallerySourceFile,historicalFx:capture.historicalFx});
   const savedPresentation=await archive(presentation,store,owner(72));
-  const field=await buildGeorgiaFieldGeneration({...f.args,parentDirectory:path.dirname(presentation.manifestPath),
+  const field=await buildGeorgiaFieldGeneration({...f.args,isolateConflicts,parentDirectory:path.dirname(presentation.manifestPath),
     parentReceipt:savedPresentation.receipt,expectedParentReference:savedPresentation.reference});
   if(mutate){await mutate(field);await rewriteManifest(field);}
   const saved=await archive(field,store,owner(73));
@@ -288,4 +288,23 @@ test('an incomplete replacement also protects a gallery already carried through 
   next.args.request=async(url,options)=>url.endsWith('/970001')?response(url,'detail unavailable',404):ordinary(url,options);
   await assert.rejects(completeGeorgiaPreparedPresentation(next.args),/georgia_retained_gallery_unverified_gallery_regression/);
   assert.equal(field.store.events.some(row=>row.kind==='write'&&row.key===next.storage.root+'/complete.json'),false);
+});
+
+test('confirmed seller-only conflicts preserve inherited photos without carrying prices into a fresh cycle',async t=>{
+ const prior=await currentField(t,{isolateConflicts:true});
+ assert.equal(prior.field.manifest.fieldEnrichment.policy,'georgia_conflicts_seller_only_v2');
+ const next=await nextPrepared(prior,74);
+ const result=await completeGeorgiaPreparedPresentation(next.args);
+ assert.equal(result.generation.presentation.retainedGalleries.retainedRows,7);
+});
+
+test('isolation never authorizes missing evidence or a changed quote guarantee',async t=>{
+ for(const edit of [
+  value=>{value.invariants.cityLedgersPreserved=true;},
+  value=>{delete value.records.find(row=>row.conflictParameters).conflictParameters;},
+ ]){
+  const prior=await currentField(t,{isolateConflicts:true,mutate:field=>editJson(field,'FIELD_ENRICHMENT.json',edit)});
+  const next=await nextPrepared(prior,74);
+  await assert.rejects(completeGeorgiaPreparedPresentation(next.args),/georgia_field_install_(evidence_invariants|record_summary)/);
+ }
 });

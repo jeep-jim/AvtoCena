@@ -108,7 +108,12 @@ const presentationFailures = new Map([
  ['georgia_gallery_capture_ssh_', new Set(['source_clock','source_expired','fresh_source','fresh_census','parent',
   'ready','start_timeout','worker_shutdown_unverified','response_binding','close_receipt','protocol','closed','timeout'])],
  ['georgia_presentation_capture_', new Set(['challenge','http_status','transport','source_deadline','transport_unavailable','redirect','incomplete','batch_result','prefix_changed','journal_hash','part_decoded_readback'])],
- ['georgia_retained_gallery_', new Set(['manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover',
+ ['georgia_retained_gallery_', new Set([
+  'field_binding','field_detail_drive','field_detail_power','field_detail_schema',
+  'field_details','field_evidence_binding','field_file_changed','field_gallery_binding',
+  'field_inherited_binding','field_parent_binding','field_price_binding','field_records',
+  'field_row_binding','field_source_binding',
+  'manifest_binding','manifest_file','gallery_archive','gallery_missing','gallery_count','retained_missing','photo_file_changed','repair_file_changed','unverified_gallery_regression','unverified_gallery_regression_source','unverified_gallery_regression_old_cover','unverified_gallery_regression_new_cover','unverified_gallery_regression_changed_cover',
   'unverified_gallery_regression_changed_cover_unattempted',
   'unverified_gallery_regression_changed_cover_401',
   'unverified_gallery_regression_changed_cover_403',
