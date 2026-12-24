@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "07f75229b5305ee09febaa2a228938deae186464",
-  "runtimeTree": "6ff66de74844cef6d032eb0de716ff393aed96f5",
-  "runtimeDiffSha256": "fca2a227ab8e9f0c580ba0cae967871831fce4969a7836e00f1d9cd585ebf57f",
+  "runtimeSha": "ec6ffc8df9807b5e9da94acf16feaca8c336668d",
+  "runtimeTree": "2ae80c20b3689c998ba605c55af01df73abae74f",
+  "runtimeDiffSha256": "e00960227c18fc0b4ab3e1f10888cf74ce109930c9760ae2fbaabc44bbc8e95b",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -359,7 +359,7 @@
       "beforeMode": "100644",
       "beforeSha256": "c97ebcef6887ab555f0b05f238aef9af9708867e8ff966e0615d9c1e1f613ec2",
       "afterMode": "100644",
-      "afterSha256": "fb0a257ff2ed931ab4c3787a0fe90a7120374cfbff70b28f7505866286ca31c4"
+      "afterSha256": "bfc4b4c66874e77916a75ea7a3e75fce8028bca78813b20beffb9b5659de8ba7"
     },
     {
       "path": "apps/web/lib/catalog/live-business-pricing.ts",
@@ -464,7 +464,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "7deec8a4b08b1ca12c5dd2825c7a663134cd67b5dd986f17a6a0677f9b550532"
+      "afterSha256": "b5d24eac30e93fb4e145e164569fcd1c18e9b66591996f725513451764164764"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
