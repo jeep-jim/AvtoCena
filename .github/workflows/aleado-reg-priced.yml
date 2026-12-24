@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a3ba81a672718d6fe45d151e88430e92215f8183
+          ref: bcce984247c250855ad902572f4674d53dff3cc3
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -113,7 +113,14 @@ jobs:
               src=root/'in.sqlite'
               db=sqlite3.connect(src,uri=True)
               db.execute("ATTACH DATABASE ? AS old",((snap/'passenger-v2.sqlite').as_uri()+'?mode=ro',))
-              db.execute("CREATE TABLE lots AS SELECT * FROM old.lots WHERE section='sold' ORDER BY day DESC LIMIT 256")
+              db.execute("ATTACH DATABASE ? AS prior",((snap/'candidate-v3.sqlite').as_uri()+'?mode=ro',))
+              print('aleado_power',db.execute("SELECT count(*),sum(json_extract(offer,'$.powerHp')>0),sum(cc>0) FROM prior.lots WHERE section='sold'").fetchone(),flush=True)
+              db.execute("CREATE TABLE lots AS SELECT * FROM old.lots WHERE section='sold' ORDER BY random() LIMIT 512")
+              ids=db.execute("SELECT id FROM prior.lots WHERE section='sold' AND json_extract(offer,'$.powerHp')>0 LIMIT 128").fetchall()
+              for (key,) in ids:
+                  day=key[12:22]
+                  auction,lot=key[23:].split('-')
+                  db.execute("INSERT INTO lots SELECT * FROM old.lots WHERE section='sold' AND day=? AND auctionId=? AND lot=? AND NOT EXISTS(SELECT 1 FROM main.lots WHERE day=? AND auctionId=? AND lot=?)",(day,auction,lot)*2)
               db.execute("INSERT INTO lots SELECT * FROM old.lots WHERE section='trades' ORDER BY day DESC LIMIT 64")
               db.commit()
               db.close()
