@@ -1,0 +1,117 @@
+name: Verify Aleado private preview index on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-fullprice.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-pricing
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 165
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 11c7241c816ba3ac479ee05190c531fe1e625dc8
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+          cat > drive-check.ts <<'JS'
+          import {buildPrivateIndex} from './tools/aleado/build';
+          import {DatabaseSync} from 'node:sqlite';
+          import {aleadoPage} from './apps/web/lib/catalog/aleado-index';
+          import {calculateOfferWithCustomerParametersDetailed} from './apps/web/lib/catalog/customs-pricing';
+          import {japanPreviewParameters} from './apps/web/lib/catalog/japan-preview-parameters';
+          buildPrivateIndex().then(result=>{
+           console.log('aleado_sample',JSON.stringify(result));
+           const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
+           for(const city of ['','Новокузнецк','Владивосток']){
+            const page=aleadoPage(db,{market:'japan',city,budgetTo:'100000000',page:'2'});
+            if(page.items.length!==24||page.total<48)throw Error('aleado_city_page');console.log('aleado_budget',city||'base',page.total,page.items.length);
+           }
+           db.close()
+          }).catch(async e=>{
+          console.log('aleado_failure',String(e.message).replace(/[^a-zA-Z0-9_ ]/g,'').slice(0,96));process.exitCode=1});
+          JS
+          node_modules/.bin/esbuild drive-check.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile=drive.cjs
+          python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
+      - name: Validate private catalog without publishing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >>"$RUNNER_TEMP/aleado_check.py" <<'PY'
+          import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
+          os.nice(10)
+          snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
+          import re,hashlib
+          from pathlib import Path
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
+          
+          assert rev=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          image=app['Image']
+          calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
+          source=Path(next(x['Source'] for x in app['Mounts'] if x['Destination']==calc and not x['RW']))
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'
+          import shutil
+          assert shutil.disk_usage(snap).free>16*1024**3
+          with tempfile.TemporaryDirectory(dir=snap) as tmp:
+              root=pathlib.Path(tmp)
+              knowledge=root/'calc.json'
+              shutil.copyfile(source,knowledge)
+              knowledge.chmod(0o444)
+              bundle=root/'builder.cjs'
+              bundle.write_bytes(bz2.decompress(base64.b64decode(script)))
+              bundle.chmod(0o444)
+              out=root/'out'
+              out.mkdir()
+              os.chown(out,65534,65534)
+              src=root/'in.sqlite'
+              shutil.copyfile(snap/'passenger-v2.sqlite',src)
+              src.chmod(0o444)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1800m','--cpus=1','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/app/builder.cjs'],check=True,timeout=9000,stderr=subprocess.DEVNULL)
+          
+              result=out/'candidate.sqlite'
+              assert result.is_file() and not result.is_symlink()
+              db=sqlite3.connect(result.as_uri()+'?mode=ro',uri=True)
+              assert db.execute('pragma quick_check').fetchone()==('ok',)
+              assert db.execute('select seen,priced from aleado_pricing').fetchone()[0]==632795
+              assert not db.execute("select 1 from lots t join lots s on s.id=replace(t.id,'aleado-trades-','aleado-sold-') where t.section='trades' limit 1").fetchone()
+              db.close()
+              result.chmod(0o600)
+              dest=snap/'private-prices-11c7241c.sqlite'
+              os.link(result,dest)
+              print('aleado_checked_bytes',dest.stat().st_size)
+          PY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
