@@ -135,7 +135,7 @@ jobs:
           
           import bz2, re, collections, resource, datetime, shutil, time
           from collections import Counter
-          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
+          
           os.nice(12)
           paths=['/auct_results_xml.sql.bz2','/auct_auctions_xml.sql.bz2','/auct_companies_xml.sql.bz2','/auct_models_xml.sql.bz2','/auct_colors_xml.sql.bz2',CURRENT,'/stats_lots_full.sql.bz2']
           def fetch(ftp,path,out):
@@ -197,7 +197,7 @@ jobs:
           import sqlite3,subprocess
           ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
           assert len(ports)==1
-          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q','--filter','publish='+ports[0].decode()],text=True).split()]))
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
           active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           assert len(active)==1
           app=active[0]
@@ -205,6 +205,7 @@ jobs:
           assert re.fullmatch('[0-9a-f]{40}',rev)
           print('aleado_serving',rev,'mounted',any(x['Destination'].startswith('/run/avtocena-japan') for x in app['Mounts']),'enabled','JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env'],flush=True)
           import sqlite3,subprocess
+          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
           snap=max(base.glob('snapshot-*'))
           import tempfile
           def countlots(path,label):
@@ -235,6 +236,7 @@ jobs:
                   fetch(ftp,CURRENT,f)
               countlots(Path(f.name),'fresh')
           import sqlite3,datetime
+          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
           snap=max(base.glob('snapshot-*'))
           db=sqlite3.connect((snap/'candidate-v3.sqlite').as_uri()+'?mode=ro',uri=True)
           jst=datetime.timezone(datetime.timedelta(hours=9))
