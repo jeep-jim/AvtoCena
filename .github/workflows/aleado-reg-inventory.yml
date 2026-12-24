@@ -1,0 +1,254 @@
+name: Inspect Aleado file formats without downloading data
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-inventory.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Stage private snapshots without changing public catalog
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import os,subprocess,sys,json,hashlib,base64,pathlib,tempfile,ftplib,ssl,stat
+          from pathlib import Path
+          os.umask(0o077)
+          base=Path('/var/lib/avtocena-aleado')
+          base.mkdir(mode=0o700,exist_ok=True)
+          if base.is_symlink() or base.stat().st_uid or base.stat().st_mode & 0o077:sys.exit('unsafe directory')
+          target=base/'aleado.cred'
+          once=Path('/run/avtocena-aleado-initial/once.pem')
+          def command(argv,data=None):
+              return subprocess.run(argv,input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
+          """Inspect Aleado FTP without downloading images or executing supplier SQL."""
+          import bz2
+          import datetime
+          import re
+          from urllib.parse import urlencode
+          
+          HOST = 'auctionsdata.aleado.com'
+          CURRENT = '/jp/auct_lots_xml_jp.sql.bz2'
+          
+          
+          def picture(day, auction, bid, number, thumbnail=False):
+              """0 = auction sheet, 1..N = photos. Return only a direct supplier URL."""
+              date = datetime.date.fromisoformat(day)
+              if not all(re.fullmatch(r'[0-9]+', str(v)) for v in (auction, bid, number)):
+                  raise ValueError('Invalid picture key')
+              params = dict(system='auto', date=date.isoformat(), auct=auction,
+                            bid=bid, number=number)
+              if thumbnail:
+                  params['h'] = 96
+              return 'https://i.aleado.ru/pic/?' + urlencode(params)
+          
+          
+          def inventory(ftp):
+              entries = []
+              for folder in ('/', '/jp'):
+                  for item in ftp.nlst(folder):
+                      name = item.rstrip('/').split('/')[-1]
+                      if re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', name):
+                          entries.append(folder.rstrip('/') + '/' + name)
+              return sorted(set(entries))
+          
+          
+          def schema(ftp, path):
+              # Inspect only the first CREATE TABLE. Never emit data rows or raw SQL.
+              if not re.fullmatch(r'/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.sql\.bz2', path):
+                  raise ValueError('Invalid dump path')
+              ftp.voidcmd('TYPE I')
+              decoder = bz2.BZ2Decompressor()
+              prefix = bytearray()
+              limit = 2**20
+              with ftp.transfercmd('RETR ' + path) as stream:
+                  for _ in range(64):
+                      block = stream.recv(32768)
+                      if not block:
+                          break
+                      prefix.extend(decoder.decompress(block, max_length=limit-len(prefix)))
+                      if decoder.eof or len(prefix) >= limit or b'\n)' in prefix:
+                          break
+              # The partial download ends this connection.
+              match = re.search(rb'CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?(\w+)`?\s*\((.*?)\n\)',
+                                prefix, re.I | re.S)
+              if not match:
+                  raise ValueError('Unsupported SQL header')
+              return dict(table=match[1].decode('ascii'), columns=[
+                  col.decode('ascii') for col in re.findall(rb'(?m)^\s*`(\w+)`', match[2])])
+          
+          """Read-only discovery. Never print credentials, raw server replies or records."""
+          import ftplib
+          import json
+          import os
+          import re
+          import ssl
+          import sys
+          from contextlib import contextmanager
+          
+          import stat
+          from pathlib import Path
+          
+          
+          @contextmanager
+          def connect(credentials):
+              # Negotiate TLS first. Only use the supplier's documented FTP protocol
+              # when AUTH TLS is explicitly unsupported, never on certificate errors.
+              ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
+              try:
+                  ftp.connect(HOST, timeout=25)
+                  try:
+                      ftp.auth()
+                  except ftplib.error_perm as error:
+                      if str(error)[:3] not in ('500', '502', '504'):
+                          raise
+                      ftp.close()
+                      ftp = ftplib.FTP()
+                      ftp.connect(HOST, timeout=25)
+                  ftp.login(*credentials)
+                  if isinstance(ftp, ftplib.FTP_TLS):
+                      ftp.prot_p()
+                  yield ftp
+              finally:
+                  ftp.close()
+          
+          
+          def discover(ftp):
+              pending = ['/']
+              seen = set()
+              dumps = set()
+              while pending:
+                  folder = pending.pop(0)
+                  if folder in seen:
+                      continue
+                  if len(seen) >= 32:
+                      raise ValueError('directory limit')
+                  seen.add(folder)
+                  ftp.cwd(folder)
+                  for item in ftp.nlst():
+                      name = item.rstrip('/').split('/')[-1]
+                      if not re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,119}', name):
+                          continue
+                      path = folder.rstrip('/') + '/' + name
+                      if name.endswith(('.bz2', '.gz', '.zip', '.sql', '.csv')):
+                          dumps.add(path)
+                      elif '.' not in name and folder.count('/') < 3 and not re.search(
+                              r'photo|image|picture|^pic|^img', name, re.I):
+                          try:
+                              ftp.cwd(path)
+                          except ftplib.error_perm as error:
+                              if not str(error).startswith('550'):
+                                  raise
+                          else:
+                              pending.append(path)
+                              ftp.cwd(folder)
+              return sorted(dumps)
+          
+          
+          import bz2, re, collections, resource, datetime, shutil, time
+          from collections import Counter
+          
+          os.nice(12)
+          paths=['/auct_results_xml.sql.bz2','/auct_auctions_xml.sql.bz2','/auct_companies_xml.sql.bz2','/auct_models_xml.sql.bz2','/auct_colors_xml.sql.bz2',CURRENT,'/stats_lots_full.sql.bz2']
+          def fetch(ftp,path,out):
+              ftp.voidcmd('TYPE I')
+              size=ftp.size(path)
+              if not size or size>512*1024**2:raise ValueError('size')
+              def append(block):
+                  if out.tell()+len(block)>size:raise ValueError('size')
+                  out.write(block)
+              ftp.retrbinary('RETR '+path,append,blocksize=128*1024)
+              if out.tell()!=size or ftp.size(path)!=size:raise ValueError('truncated')
+              out.flush()
+              os.fsync(out.fileno())
+              return size
+          
+          def collect():
+              if shutil.disk_usage(base).free<5*1024**3:raise RuntimeError('space')
+              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
+              pair=data['login'],data['password']
+              tmp=Path(tempfile.mkdtemp(dir=base,prefix='incoming-'))
+              try:
+                  with connect(pair) as ftp:
+                      for path in paths:
+                          with (tmp/Path(path).name).open('xb') as out:
+                              print('aleado_fetched',path,fetch(ftp,path,out),flush=True)
+                  dest=base/('snapshot-'+str(time.time_ns()))
+                  tmp.rename(dest)
+                  return dest
+              except Exception:
+                  shutil.rmtree(tmp)
+                  raise
+          
+          field=re.compile(rb"""(?:'((?:[^'\\]++|\\.|'')*)'|([^,()']++))([,)])""")
+          def rows(path):
+              cols=[]
+              with bz2.open(path,'rb') as f:
+                  for line in f:
+                      if not line.startswith(b'INSERT '):
+                          m=re.match(rb'^\s*`(\w+)`',line)
+                          if m:cols.append(m[1].decode())
+                          continue
+                      at=line.find(b' VALUES')
+                      if at<0:raise ValueError('insert')
+                      names=re.findall(rb'`(\w+)`',line[:at])
+                      keys=[x.decode() for x in names[1:]] or cols
+                      pos=line.find(b'(',at)
+                      while pos>=0:
+                          values=[]
+                          pos+=1
+                          while True:
+                              m=field.match(line,pos)
+                              if not m:raise ValueError('token')
+                              values.append(m[1] if m[1]!=None else (b'' if m[2]==b'NULL' else m[2]))
+                              pos=m.end()
+                              if m[3]==b')':break
+                          if len(values)!=len(keys):raise ValueError('columns')
+                          yield dict(zip(keys,values))
+                          pos=line.find(b'(',pos)
+          data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
+          with connect((data['login'],data['password'])) as ftp:
+              pending=['/'];seen=set();count=Counter();suspects=0
+              while pending:
+                  folder=pending.pop()
+                  if folder in seen:continue
+                  if len(seen)>=60:raise ValueError('limit')
+                  seen.add(folder)
+                  ftp.cwd(folder)
+                  for item in ftp.nlst():
+                      name=item.rstrip('/').split('/')[-1]
+                      if name in ('','.','..'):continue
+                      if any(c in name for c in '\n\r\0'):raise ValueError('unsafe name')
+                      path=folder.rstrip('/')+'/'+name
+                      if re.search('catalog|catalogue|каталог|grade|specif|engine|modific|character|характер|power|autodb|carinfo',name,re.I):suspects+=1
+                      try:ftp.cwd(path)
+                      except ftplib.error_perm as e:
+                          if not str(e).startswith('550'):raise
+                          ext=Path(name).suffix.lower()
+                          count[ext if ext in ('.zip','.gz','.sql','.bz2','.xls','.xlsx','.7z','.txt','.xml','.rar','.csv','.json','.pdf','.mysql') else 'other']+=1
+                      else:
+                          ftp.cwd(folder)
+                          if not re.search('photo|image|picture|^pic|^img',name,re.I):pending.append(path)
+                          else:count['photo_folders']+=1
+              print('aleado_inventory',len(seen),dict(count),'catalog_name_hits',suspects,flush=True)
+          PY
