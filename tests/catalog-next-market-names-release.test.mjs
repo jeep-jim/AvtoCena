@@ -21,7 +21,7 @@ test('catalog successor binds the exact reviewed model filters',()=>{
   assert.equal(domain.japanNationalReleaseBindingReady(),true);
   assert.equal(domain.isJapanNationalProfile(plan),true);
   assert.equal(plan.retainedRuntime,accepted.JAPAN_NATIONAL_RUNTIME);
-  assert.equal(plan.runtimeFiles.length,14);
+  assert.equal(plan.runtimeFiles.length,18);
   assert.deepEqual(plan.runtimeFiles,domain.JAPAN_NATIONAL_REVIEWED_FILES.map(row=>row.path));
   assert.equal(japanLifecycleFor(plan.runtimeSha),domain);
   assert.equal(family.isEuropeLocalProfile(plan),true);
@@ -57,7 +57,7 @@ print(json.dumps(out))`;
   assert.equal(result.status,0,result.stderr||result.stdout);
   assert.deepEqual(JSON.parse(result.stdout),{binding:true,release:true,profile:true,combined:true,europe:true,receipt:true,
     panels:[],
-    calculation:'b089065d9d6d642f2c28c47e80c90d7b334d175a841bba74f69151d60ff90ddd'});
+    calculation:'f7222cd2a5bffc63e091ade573d15a0ecb1e983c19268a73a02b87fa49a9e342'});
 });
 
 test('release workflow keeps marker isolation, global install serialization and rollback-safe image build',()=>{

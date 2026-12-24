@@ -77,7 +77,7 @@ test('both required workflows run exact native page-fill and neutral recovery be
   // The automatic first page changes exactly one interaction. Pin both
   // the new test and its inverse against the candidate's original fixture.
   const namesCondition=file.endsWith('/catalog-next-china-photo-release.yml')
-    ? '"$PAGINATION_SHA" == \'b493a575093ab7ade1dafb6022cecd8853879e02\' || ' : '';
+    ? '"$PAGINATION_SHA" == \'0b4841bcc6ce0642f4617a3fd075040e8cf48b30\' || ' : '';
   const automaticBranch="          if [[ "+namesCondition+"\"$PAGINATION_SHA\" == 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296' || \"$PAGINATION_SHA\" == '6721b3804bb3d0d5d5668678f90fc0f8b518bab3' || \"$PAGINATION_SHA\" == '9c045ef7a64c26c87da07f2534c66087c259b57d' ]]; then\n            JAPAN_PAGINATION24_REPORT=\"$RUNNER_TEMP/japan-pagination24-browser-report.json\" node --import tsx \"$GITHUB_WORKSPACE/tests/browser/ajes-first-results.mjs\"\n          el";
   assert.equal(fill.split(automaticBranch).length,2);
   assert(fill.indexOf(automaticBranch)>fill.indexOf('cd "$RUNNER_TEMP/china-serving-runtime-$PAGINATION_SHA"'));

@@ -150,3 +150,25 @@ test('historic e0f national keeps its limits and cannot use the new combined tic
  assert.equal(japanCombinedLive(previous),false);assert.deepEqual(japanDriveLiveLimits(previous),{api:20,site:240,elapsedMs:580000});
  assert.throws(()=>createJapanCombinedDelivery({runtimeSha:previous}),/combined_runtime/);
 });
+
+import {combinedNextResponse} from '../scripts/catalog-next/japan-drive-live.mjs';
+test('combined continuation retries one real client timeout only, preserving the cursor and all HTTP failures',async()=>{
+ async function run({delay=90000,allowed=true,reply=null,changed=false,again=false}={}){
+  let clock=0,clicks=0;
+  const href=japanCombinedCatalogUrl()+'&page=2&after=cursor';
+  const more={click:()=>{clicks++;},getAttribute:key=>key==='aria-busy'?'false':href};
+  const page={locator:()=>({first:()=>({waitFor:async()=>{}})}),waitForRequest:async match=>{
+   const index=clicks;const req={url:()=>new URL(japanCombinedListApiUrl().replace('page=1','page=2')+'&after=cursor'+(changed&&index?'&other=1':''),'https://avtocena.com').href,
+    method:()=>'GET',redirectedFrom:()=>null,failure:()=>({errorText:'net::ERR_ABORTED'}),
+    response:async()=>{clock+=delay;return clicks===1||again?reply:'ok';}};
+   assert.ok(match(req));return req;
+  }};
+  try{return [await combinedNextResponse({page,more,cursor:'cursor',deadline:300000,canRetry:()=>allowed,now:()=>clock}),clicks];}
+  catch(error){return [error.message,clicks];}
+ }
+ assert.deepEqual(await run(),['ok',2]);
+ for(const reply of [403,429,503,200])assert.deepEqual(await run({reply}),[reply,1]);
+ for(const input of [{allowed:false},{delay:2000}])assert.deepEqual(await run(input),['japan_drive_live_combined_continuation_transport',1]);
+ assert.deepEqual(await run({again:true}),['japan_drive_live_combined_continuation_transport',2]);
+ assert.deepEqual(await run({changed:true}),['japan_drive_live_combined_continuation_request',2]);
+});
