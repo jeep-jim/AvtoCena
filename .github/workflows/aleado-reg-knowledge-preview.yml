@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ec6ffc8df9807b5e9da94acf16feaca8c336668d
+          ref: d2dfbd5fea2c139031b5ac127b6c6a10b157ec0d
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -178,7 +178,7 @@ jobs:
               print('aleado_previous_prices',db.execute("select count(*),sum(b.price is null) from old.lots a left join main.lots b using(id) where a.price>0 and a.section='sold'").fetchone(),flush=True)
               db.close()
               result.chmod(0o600)
-              dest=snap/('private-prices-ec6ffc8d-'+reference.stem[-12:]+'.sqlite')
+              dest=snap/('private-prices-d2dfbd5f-'+reference.stem[-12:]+'.sqlite')
               os.link(result,dest)
               print('aleado_checked_bytes',dest.stat().st_size)
           PY
