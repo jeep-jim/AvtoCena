@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 11c7241c816ba3ac479ee05190c531fe1e625dc8
+          ref: a449e9b82eb54e254e4e6ab158fd36505435f1f1
           fetch-depth: 25
           persist-credentials: false
           path: runtime
@@ -90,7 +90,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: private-test-aleado-web-11c7241c
+          name: private-test-aleado-web-a449e9b8
           retention-days: 3
           if-no-files-found: error
           path: |
