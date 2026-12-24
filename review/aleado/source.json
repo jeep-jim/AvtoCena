@@ -340,8 +340,8 @@
     },
     {
       "path": "apps/web/lib/catalog/live-business-pricing.ts",
-      "beforeMode": null,
-      "beforeSha256": null,
+      "beforeMode": "100644",
+      "beforeSha256": "d985e1effb491e041371d8ea6caa92c67a675d9a0fe65b2d5c4270e901ae194c",
       "afterMode": "100644",
       "afterSha256": "786debd00ae044c960b77b821e26b05cd7c5fab318fbc88743d6482ef882c3f4"
     },
@@ -396,8 +396,8 @@
     },
     {
       "path": "apps/web/lib/catalog/rates.ts",
-      "beforeMode": null,
-      "beforeSha256": null,
+      "beforeMode": "100644",
+      "beforeSha256": "8b0d69113ea576228835996ac00bf61a000cf9ae3bda28e3d1fb939e71ee4ed0",
       "afterMode": "100644",
       "afterSha256": "0be84b61f68b05b362e1ceca1141fca6c6deb39bf4f896cb9f3ddc36cab5ae32"
     },

@@ -1,4 +1,4 @@
-name: Verify isolated Aleado candidate and affected web domains
+name: Verify Aleado candidate against existing pricing modules
 on:
   push:
     branches: [main]
