@@ -14,7 +14,7 @@ export function validateCollectionControls(value:unknown):CollectionControls {
     for(const id of Object.keys(defaults[scope])){
       const row=v[scope][id];
       // New feed controls inherit their documented defaults without resetting saved switches or history.
-      if(scope==='sources'&&['ajes_japan_feed','dubicars_feed','encar_feed','mobilede_feed'].includes(id)&&!Object.prototype.hasOwnProperty.call(v[scope],id))continue;
+      if(scope==='sources'&&['aleado_japan_feed','ajes_japan_feed','dubicars_feed','encar_feed','mobilede_feed'].includes(id)&&!Object.prototype.hasOwnProperty.call(v[scope],id))continue;
       if(!row || (typeof row.enabled!=='boolean' || [row.enabledAt,row.disabledAt].some(t=>t!==null&&!Number.isFinite(Date.parse(t)))))throw Error('invalid_collection_controls');
     }
   }
