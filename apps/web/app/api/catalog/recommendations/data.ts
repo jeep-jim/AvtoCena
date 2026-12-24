@@ -1,3 +1,8 @@
+import {aleadoIdentity} from '@/lib/catalog/aleado-identity';
+import {aleadoDetail,aleadoPublished,aleadoSelection} from '@/lib/catalog/aleado-local';
+import {matchedSales,localComparables} from '@/lib/catalog/aleado-comparables';
+import {GET as localSearch} from '@/app/(public)/api/catalog/search/route';
+import {editorialHidden,readCatalogEditorial} from '@/lib/catalog/editorial';
 import {europeLocalOfferGuard,europeLocalRuntimeConfigured,readLocalEuropeOffer} from '@/lib/catalog/europe-local-reader';
 import {loadPreparedEuropeRecommendations} from '@/lib/catalog/europe-saved-recommendations';
 import {georgiaLocalOfferGuard,georgiaLocalRuntimeConfigured,readLocalGeorgiaOffer} from '@/lib/catalog/georgia-local-reader';
@@ -79,6 +84,44 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   if(uaeLocalOfferGuard(current))return loadPreparedUaeRecommendations(current,markets);
   if(koreaLocalOfferGuard(current))return loadPreparedKoreaRecommendations(current,markets);
   const make=String(current.make||'').trim();
+  if(aleadoIdentity(current)){
+    if(markets&&!markets.includes('japan'))throw Error('outside_scope');
+    const index=await readCatalogEditorial();
+    if(editorialHidden(current,index))throw Error('hidden');
+    const model=current.model,now=Date.now(),day=new Date(now+32400000).toISOString().slice(0,10);
+    const base=[make.toUpperCase(),model.toUpperCase()];
+    const rows=localComparables(current,db=>{
+      const sample=matchedSales(db,id);
+      const sales=sample?.ids||db.prepare("SELECT id FROM sales INDEXED BY recent WHERE section='sold' AND make=? AND model=? AND id<>? ORDER BY day DESC,id LIMIT 8").all(...base,id).map(x=>String(x.id));
+      const trades=db.prepare("SELECT id FROM sales INDEXED BY recent WHERE section='trades' AND make=? AND model=? AND id<>? AND day>=? AND (expiry IS NULL OR expiry>?) ORDER BY day,id LIMIT 8").all(...base,id,day,now).map(x=>String(x.id));
+      const others=db.prepare("SELECT id FROM sales INDEXED BY brand WHERE section='sold' AND make=? AND model<>? ORDER BY day DESC,id LIMIT 16").all(...base).map(x=>String(x.id));
+      return {sales,trades,others,matched:Boolean(sample)};
+    });
+    const take=(ids:string[])=>{
+      const items:ReturnType<typeof publicOffer>[]=[];
+      for(const key of ids){
+        const item=aleadoDetail(key);
+        if(!item||item.id===id||editorialHidden(item,index))continue;
+        items.push(publicOffer(item));
+        if(items.length===4)break;
+      }
+      return items;
+    };
+    const other=PUBLIC_CATALOG_MARKETS.filter(m=>m!=='japan'&&(!markets||markets.includes(m)));
+    const cross=await bounded(other.map(m=>async()=>{
+      const q=new URLSearchParams({market:m,make,...(city?{city}:{})});
+      const r=await localSearch(new Request('https://avtocena.com/api/catalog/search?'+q));
+      if(!r.ok)return {market:m,items:[],failed:true};
+      const list=(await r.json()).items||[];
+      return {market:m,items:list.filter((x:any)=>x.market===m&&x.make?.toUpperCase()===base[0]).slice(0,4),failed:false};
+    }).map(fn=>async()=>fn().catch(()=>({market:'',items:[],failed:true}))));
+    const fallback=async(stock:string)=> (await aleadoSelection({make,model,stock})).items.filter(x=>x.id!==id).slice(0,4);
+    return {kind:'related',current:{id,market:'japan'},make,familyModel:model,greenCurrent:false,modelTitle:make+' '+model,
+      marketLabel:'Япония',marketTotal:null,aleado:true,matchedSales:rows?.matched||false,
+      sameModel:rows?take(rows.sales):await fallback('auction'),stockModels:rows?take(rows.trades):await fallback('trades'),
+      marketRows:rows?take(rows.others):[],crossMarketScope:'make',
+      crossMarketGroups:cross.filter(x=>x.items.length).map(({market,items})=>({market,items})),partial:cross.some(x=>x.failed)};
+  }
   const familyModel=await readRelatedModelFamily(make,String(current.model||'').trim());
   const presented=presentCatalogOffer(current);
   let partial=false;
@@ -87,6 +130,7 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
   const safeSearch=async(params:Parameters<typeof searchOffers>[0])=>{
     try {
       if(params.market!=='japan')return await searchOffers(params,48,'related');
+      if(aleadoPublished()){const page=await aleadoSelection({market:'japan',make:String(params.make||''),model:String(params.model||'')});return {items:page.items,total:page.total};}
       const result=await readAjesResolvedPublic({...params,market:'japan',pageSize:24});
       if(result.partial||result.stale)partial=true;
       return {items:result.items,total:null};

@@ -38,6 +38,7 @@ async function fixture(t:any){
  (globalThis as any).__japanRecommendations=state;t.after(()=>{delete (globalThis as any).__japanRecommendations;});
  const data=await compile(['apps/web/app/api/catalog/recommendations/data.ts'],{
   'server-only':'',
+  route:'export async function GET(){throw Error("Unexpected Aleado cross-market search in the legacy Japan fixture")}',
   'offer-page-data':'export const getOfferDetailRecord=async()=>globalThis.__japanRecommendations.current;',
   storage:'export const publicOffer=row=>globalThis.__japanRecommendations.project(row);export const getUnavailableOffer=async()=>null;export const searchOffers=async(...args)=>{const s=globalThis.__japanRecommendations;s.searches.push(args);return {items:[],total:s.localTotal};};export const readSavedNeighborRecommendationCandidates=async()=>{throw Error("unexpected prepared neighbor recommendations");};',
   'ajes-catalog':'export const readAjesCountSummary=async key=>{const s=globalThis.__japanRecommendations;s.countKeys.push(key);if(s.countFailure)throw Error("source_count_unavailable");return s.japanCount;};export const readAjesResolvedPublic=async query=>{const s=globalThis.__japanRecommendations;s.japanQueries.push(query);if(s.failure)throw Error("source_unavailable");return s.japan;};',

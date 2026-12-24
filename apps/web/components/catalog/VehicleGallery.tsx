@@ -15,7 +15,7 @@ function dominantWheelDelta(event: WheelEvent) {
   return Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
 }
 
-export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor, preserveAllImages = false }: { preserveAllImages?: boolean; editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
+export function VehicleGallery({ images, title, auctionSummary, auctionSheetUrls = [], offerId, snapshot, editor, preserveAllImages = false }: { auctionSummary?:ReactNode; preserveAllImages?: boolean; editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
   const originalImages = preserveAllImages ? [...new Set(images.filter(Boolean))] : offerImages(images);
   const [previewOnly,setPreviewOnly]=useState("");
   const imageKey=originalImages.join("|");
@@ -332,7 +332,14 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
 
   return (
     <>
-      <div ref={galleryRoot} onPointerDownCapture={()=>{galleryTouched.current=true}} onKeyDownCapture={()=>{galleryTouched.current=true}} onWheelCapture={()=>{galleryTouched.current=true}} className="min-w-0 max-w-full overflow-hidden">
+      {previewOnly===imageKey&&previewOnly&&auctionSummary?<div className="relative flex flex-wrap items-center gap-5 rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5" data-compact-auction>
+        <figure className="m-0 w-40 max-w-full shrink-0">
+          <img src={cleanImages[0]} width={160} height={120} alt={title} className="aspect-[4/3] w-full rounded-xl object-contain"/>
+          <figcaption className="mt-2 text-xs text-[var(--ac-muted)]">Только миниатюра. Аукционный лист пока недоступен.</figcaption>
+        </figure>
+        <div className="min-w-[min(100%,240px)] flex-1">{auctionSummary}</div>
+        {editor&&<div className="relative h-14 w-full">{editor}</div>}
+      </div>:<div ref={galleryRoot} onPointerDownCapture={()=>{galleryTouched.current=true}} onKeyDownCapture={()=>{galleryTouched.current=true}} onWheelCapture={()=>{galleryTouched.current=true}} className="min-w-0 max-w-full overflow-hidden">
         <div className={`min-w-0 ${cleanImages.length > 1 ? "md:grid md:grid-cols-[minmax(0,1fr)_104px] md:gap-3 xl:block" : ""}`}>
           <div className="relative min-w-0">
           <button
@@ -373,7 +380,8 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
             </div>
           </div>
         </> : null}
-      </div>
+        {auctionSummary&&<div className="mt-4 rounded-[1.35rem] bg-[var(--ac-surface)] p-5">{auctionSummary}</div>}
+      </div>}
 
       <style>{`@media(max-width:639px){.ac-offer-page button[aria-label="Открыть фотографии автомобиля"]{height:auto!important;aspect-ratio:4/3!important}.ac-offer-page .ac-vehicle-thumbnails{margin-top:10px!important}}`}</style>
       {browserOpen && typeof document !== "undefined" ? createPortal(<PhotoBrowser images={cleanImages.filter(src=>!auctionSheetUrls.includes(src))} decodedImages={decodedImages} title={title} initialIndex={Math.max(0,cleanImages.filter(src=>!auctionSheetUrls.includes(src)).indexOf(cleanImages[activeIndex]))} offerId={offerId} snapshot={snapshot} onClose={()=>setBrowserOpen(false)} />, document.body) : null}

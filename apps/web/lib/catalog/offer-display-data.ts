@@ -1,3 +1,4 @@
+import {enrichOfferWithKnowledgeCore} from './knowledge-core';
 import {aleadoIdentity,upcomingAleado} from './aleado-identity';
 import {preparedEditorialDisplay} from './prepared-editorial-detail';
 import {preparedManagementVisibleRub} from './prepared-management-calculation';
@@ -33,9 +34,10 @@ import {koreaLocalOfferGuard,PreparedKoreaUnavailable} from './korea-local-reade
 export const resolveOfferDisplay = cache(async (storedOffer:VehicleOffer,safeRequestedPowerHp=0,modificationId='')=>{
   // Active auction lots are informational. The page and metadata already applied editorial visibility.
   if(aleadoIdentity(storedOffer)&&upcomingAleado(storedOffer)){
-    const raw=publicOffer(storedOffer) as any;
-    return {offer:storedOffer,sellerPricing:false,selectionRequired:false,selectedModification:null,enrichedOffer:storedOffer,
-      normalizedEnrichedOffer:storedOffer,initialPublic:raw,pricedOffer:storedOffer,raw,visibleRub:0,preparedEditorial:null};
+    const enriched=await enrichOfferWithKnowledgeCore(storedOffer).catch(()=>storedOffer);
+    const raw=publicOffer(enriched) as any;
+    return {offer:enriched,sellerPricing:false,selectionRequired:false,selectedModification:null,enrichedOffer:enriched,
+      normalizedEnrichedOffer:enriched,initialPublic:raw,pricedOffer:enriched,raw,visibleRub:0,preparedEditorial:null};
   }
   const georgia=georgiaLocalOfferGuard(storedOffer);
   if(georgia&&!(safeRequestedPowerHp||modificationId)){

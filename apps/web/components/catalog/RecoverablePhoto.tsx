@@ -78,9 +78,8 @@ export function RecoverablePhoto({src:originalSrc, decodedFallbackSrc, naturalHe
   return <span data-recoverable-photo data-photo-state={failed ? failure.retrying ? "retrying" : "unavailable" : ready ? "loaded" : "loading"}
     style={{position: "relative", isolation: "isolate", ...(limited?{overflow:"hidden",backgroundColor:"#202631"}:{}), display: naturalHeight ? "block" : "flex", width: "100%", height: naturalHeight ? "auto" : "100%",
       alignItems: "center", justifyContent: "center", ...(naturalHeight && failed ? {minHeight: "8rem"} : {})}}>
-    {limited&&<span aria-hidden="true" style={{position:"absolute",inset:"-12%",backgroundImage:"url("+JSON.stringify(src)+")",backgroundPosition:"center",backgroundSize:"cover",filter:"blur(18px)",opacity:0.42,pointerEvents:"none"}}/>}
     {sources.map(source => source === src ? <img {...imageProps} key={source} ref={imageRef} src={source} alt={alt}
-      data-photo-primary="true" style={{...style,...(limited?{position:"relative" as const,objectFit:"contain" as const,width:"100%",height:"100%",maxWidth:smallPhoto.width*2,maxHeight:smallPhoto.height*2,borderRadius:8}:{}), visibility: failed || (backup && !ready) ? "hidden" : style?.visibility}}
+      data-photo-primary="true" data-auction-small={limited?"true":undefined} style={{...style,...(limited?{position:"relative" as const,objectFit:"contain" as const,width:"100%",height:"100%",maxWidth:smallPhoto.width*2,maxHeight:smallPhoto.height*2,borderRadius:8}:{}), visibility: failed || (backup && !ready) ? "hidden" : style?.visibility}}
       onLoad={event => loaded(event.currentTarget)} onError={event => failedImage(event.currentTarget)} />
       : <img key={source} src={source} alt="" aria-hidden="true" data-photo-decoded-preview="true" className={imageProps.className}
         width={imageProps.width} height={imageProps.height} draggable={false} decoding="async"

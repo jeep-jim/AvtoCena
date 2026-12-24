@@ -1,3 +1,4 @@
+import {auctionCalculationBasis} from '@/lib/catalog/aleado-comparables';
 import {withCatalogEditorialSnapshot} from '@/lib/catalog/editorial';
 import {editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import { isCalculationOriginAllowed } from "@/lib/catalog/calculation-request-origin";
@@ -20,7 +21,9 @@ export async function POST(request: Request, {params}:{params: Promise<{id:strin
   if (!offer) return NextResponse.json({error:"Объявление не найдено"},{status:404,headers});
   if(input?.sourceResetPending)return NextResponse.json({error:'Исходные данные ещё не обновились. Укажите подтверждённую цену и характеристики перед расчётом.'},{status:422,headers});
   return withCatalogEditorialSnapshot(input!.snapshot,async()=>{
-  const result = await calculateOfferWithCustomerParametersDetailed(offer,parameters);
+  const basis=auctionCalculationBasis(offer);
+  if(!basis)return NextResponse.json({error:"Недостаточно сопоставимых продаж для расчёта."},{status:422,headers});
+  const result = await calculateOfferWithCustomerParametersDetailed(basis,parameters);
   if (!result.ok) return NextResponse.json({error:result.error,missing:result.missing},{status:422,headers});
   return NextResponse.json({...result.calculation,label:result.calculation.power30Precedent?"Предварительный расчёт по близкой версии":"Расчёт по вашим данным",requiresConfirmation:true},{headers});
   });

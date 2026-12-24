@@ -15,6 +15,7 @@ test('confirmed save learns the edited drive and only management can update shar
  'crm-activity':`export const recordCrmActivity=async()=>{};export const activityChanges=()=>[];export const activityPerson=()=>({});`,
  'auth':`export const getCurrentUser=async()=>({id:'staff',displayName:'Staff'});export const isCrmRole=()=>true;`,
  'calculation-request-origin':`export const isCalculationOriginAllowed=()=>globalThis.__managementSaveTest.origin;`,
+ 'aleado-local':`export function aleadoDetail(){throw Error('unexpected Japan lookup for Vezel fixture')}`,
  'storage':`export const getOfferFromCurrentShard=async()=>({id:'car',make:'Honda',model:'Vezel',year:2025,drive:'fwd'});`,
  'customer-parameters':`export const validateCustomerParameters=d=>d;`,
  'customs-pricing':`export const calculateOfferWithCustomerParametersDetailed=async()=>({ok:true,calculation:{totalRub:1234567}});`,

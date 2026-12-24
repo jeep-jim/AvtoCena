@@ -1,3 +1,5 @@
+import {aleadoId,upcomingAleado} from '@/lib/catalog/aleado-identity';
+import {aleadoDetail} from '@/lib/catalog/aleado-local';
 import {cleanPartialSavedDraft} from '@/lib/catalog/partial-saved-calculation-input';
 import {withCatalogEditorialSnapshot} from '@/lib/catalog/editorial';
 import {editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
@@ -27,7 +29,8 @@ export async function POST(request:Request,{params}:{params: Promise<{id:string}
   try { const input=JSON.parse(body); draft=cleanPartialSavedDraft(input.draft); expectedVersion=typeof input.version==="string"?input.version:null; }
   catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Проверьте параметры"},{status:400,headers});}
   // Authoritative current inventory: never save or resurrect an expired offer from a cached page.
-  const current=await getOfferFromCurrentShard((await params).id);
+  const id=(await params).id;
+  const current=aleadoId(id)?aleadoDetail(id):await getOfferFromCurrentShard(id);
   const input=current?await editorialCalculationOffer(current):null;
   const offer=input?.offer;
   if(!offer)return NextResponse.json({error:"Объявление больше недоступно"},{status:404,headers});
@@ -35,7 +38,7 @@ export async function POST(request:Request,{params}:{params: Promise<{id:string}
   let parameters:ReturnType<typeof validateCustomerParameters>|undefined;
   let calculationWarning=input?.sourceResetPending?'Исходные данные ещё не обновились. Укажите подтверждённую цену и характеристики перед расчётом.':'';
   try{parameters=validateCustomerParameters(draft);}catch(error){calculationWarning=parameterErrorText(error,draft);}
-  const result=parameters&&!input?.sourceResetPending?await calculateOfferWithCustomerParametersDetailed(offer,parameters):null;
+  const result=parameters&&!upcomingAleado(offer)&&!input?.sourceResetPending?await calculateOfferWithCustomerParametersDetailed(offer,parameters):null;
   if(result&&!result.ok)calculationWarning=result.error;
   try {
     const previous=await getSavedOfferEdit(offer);
