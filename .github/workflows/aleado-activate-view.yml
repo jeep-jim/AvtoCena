@@ -107,6 +107,16 @@ jobs:
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           assert 'AVTOCENA_RELEASE_SHA=aae0a45c6985191358802d67fb1dd8ccfff70791' in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
+          for c in apps:
+           if c['Name']!='/avtocena-japan-4a4c80c81e89-6931cfdf':continue
+           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']=='aae0a45c6985191358802d67fb1dd8ccfff70791'
+           b,=c['NetworkSettings']['Ports']['3000/tcp']
+           q=b['HostPort']
+           assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
+           assert not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip()
+           print('INACTIVE',q,docker('stop','-t','20',c['Id']),flush=True)
+           time.sleep(4)
+          print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
           env.pop('AJES_API_PASSWORD',None)
