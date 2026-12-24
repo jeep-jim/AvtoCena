@@ -90,7 +90,15 @@ jobs:
                           time.sleep(15)
                   assert n==total
               with db:
-                  db.executemany('insert into facts values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[(*r,page,int(time.time())) for r in rows])
+                  inserted=0
+                  for r in rows:
+                      if db.execute('insert or ignore into facts values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(*r,page,int(time.time()))).rowcount:
+                          inserted+=1
+                      else:
+                          old=db.execute('select * from facts where id=?',(r[0],)).fetchone()
+                          if old[:-2]!=r:raise ValueError('conflicting modification')
+                  if not inserted:raise ValueError('repeated page')
+                  if inserted<len(rows):print('aleado_overlap',page,len(rows)-inserted,flush=True)
                   db.execute('insert into pages values(?,?)',(page,hashlib.sha256(json.dumps(rows).encode()).hexdigest()))
               if page==2 or page%100==0:print('aleado_saved',page,db.execute('select count(*) from facts').fetchone()[0],flush=True)
           assert db.execute('select count(*) from facts').fetchone()[0]==total
