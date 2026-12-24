@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Test listings and detail pages on private port with existing object storage
+      - name: Test private catalog with retained read-only market mounts
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -74,13 +74,21 @@ jobs:
             assert not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest()==digest
             dest.chmod(0o600)
            allowed={'JSON_STORAGE_DRIVER','YC_OBJECT_STORAGE_BUCKET','YC_OBJECT_STORAGE_ACCESS_KEY_ID','YC_OBJECT_STORAGE_SECRET_ACCESS_KEY','YC_OBJECT_STORAGE_ENDPOINT','YC_OBJECT_STORAGE_REGION','YC_OBJECT_STORAGE_PREFIX'}
+           mounts=[]
+           for m in app['Mounts']:
+            if re.fullmatch('/run/avtocena-(?:china-(?:generation|switch)|(?:uae|korea|georgia|green|europe)-catalog)',m['Destination']):
+             assert not m['RW'] and m['Type']=='bind'
+             mounts.extend(['-v',m['Source']+':'+m['Destination']+':ro'])
+           assert len(mounts)==14
+           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+           allowed.update('CATALOG_CHINA_LOCAL_GENERATION_DIR CATALOG_CHINA_LOCAL_MANIFEST_SHA256 CATALOG_CHINA_LOCAL_RUNTIME_SHA CATALOG_KOREA_LOCAL_ROOT CATALOG_UAE_LOCAL_ROOT CATALOG_GREEN_LOCAL_ROOT CATALOG_GEORGIA_LOCAL_ROOT CATALOG_EUROPE_LOCAL_ROOT'.split())
            storage={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'] if '=' in e) if k in allowed}
            assert storage.get('JSON_STORAGE_DRIVER')=='object' and storage.get('YC_OBJECT_STORAGE_BUCKET')
            assert all('\n' not in v and '\r' not in v for v in storage.values())
-           cid=docker('run','-d','--env-file','/dev/stdin','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL','--memory=1536m','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image,input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode())
+           cid=docker('run','-d','--env-file','/dev/stdin','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL',*mounts,'--memory=4g','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image,input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode())
            try:
             time.sleep(4)
-            report=docker('exec','-i',cid,'node','-',input="""
+            proc=subprocess.run(['docker','exec','-i',cid,'node','-'],stdout=subprocess.PIPE,timeout=300,input="""
             (async()=>{
              const url='http://127.0.0.1:3000';
              let failed=0;
@@ -124,6 +132,7 @@ jobs:
              console.log('aleado_failed',failed);
             })()
             """.encode())
+            report=proc.stdout.decode().strip()
             print(report,flush=True)
             if not report.endswith('aleado_failed 0'):
              import re
