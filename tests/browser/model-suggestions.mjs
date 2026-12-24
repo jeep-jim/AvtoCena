@@ -48,7 +48,7 @@ try{for(const width of [390,1440]){
  await page.screenshot({path:`${out}/${width}-inventory.png`});
  console.log(JSON.stringify({width,directoryRequests,inventoryRequests:Object.fromEntries(inventoryRequests),inputToSuggestionMs:timings}));await context.close();
 }
- // Empty Korean facets still use the local directory without contacting Japan's supplier.
+ // Korean inventory supplies ix35 without contacting any other market.
  for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();let attempts=0;
   await page.route('**/api/catalog/source-models?**',route=>{attempts++;return route.fulfill({status:503,json:{error:'directory_unavailable'}});});
@@ -77,16 +77,26 @@ try{for(const width of [390,1440]){
   await page.screenshot({path:`${out}/${width}-korea-local-directory.png`});
   console.log(JSON.stringify({width,koreaIndependentDirectory:true,supplierAttempts:attempts}));await context.close();
  }
+ // An empty market must not inherit ix35 from the global directory.
+ for(const width of [390,1440]){
+  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/?source=korea&facets=empty`);
+  await page.getByRole('button',{name:'Hyundai',exact:true}).click();
+  await modelInput(page).fill('ix 35');
+  await page.getByText(/Модель не найдена/).waitFor();
+  assert.equal(await page.locator('[data-model-value]').count(),0);
+  await context.close();
+ }
  // The common picker must recover on every public market, with several makes,
  // and a make change must not retain the previous brand's model selection.
  for(const width of [390,1440])for(const [market,make,model] of [
   ['china','Haval','H6'],['korea','Kia','Seltos'],
-  ['uae','BMW','X5'],['europe','Audi','A6'],['georgia','Toyota','Camry'],
+  ['uae','BMW','X5'],['europe','Audi','A6'],['georgia','Toyota','Camry'],['green','Toyota','Yaris'],
  ]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
   await page.route('**/api/catalog/**',route=>route.fulfill({status:503,json:{error:'unavailable'}}));
-  const facets=['japan','korea'].includes(market)?'&facets=empty':'';
-  await page.goto(`http://127.0.0.1:${server.address().port}/?market=${market}${facets}`);
+
+  await page.goto(`http://127.0.0.1:${server.address().port}/?market=${market}`);
   await page.getByRole('button',{name:'Выбрать марки автомобилей'}).click();
   await page.getByPlaceholder('Найти марку').fill(make);
   await page.locator(`.ac-brand-options [data-facet-value="${make}"]`).click();

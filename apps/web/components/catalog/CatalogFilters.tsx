@@ -547,7 +547,24 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
 
   // Green stock gearbox codes are source-specific (for example FAT/IAT);
   // do not reinterpret them as AT/CVT when the user changes source type.
-  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{model:"",chassis:"",bodyType:"",fuel:"",drive:"",transmission:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  const setField = (key: keyof FilterDraft, value: string) => {if(key==="market"&&value!=="japan")setSortKey(current=>current.split(",").filter(term=>!term.startsWith("auctionDate")).join(","));setDraft((current) => changedJapanChassisScope(current,key==="market"?{...current,...(inventoryScope(value,value==="green"?"green":"")?{model:"",chassis:"",color:""}:{}),market:value==="green"?"japan":value,stock:value==="green"?"green":"",auctionGrade:"",hideSanctioned:value==="japan"?current.hideSanctioned:"",...((current.stock==="green")!==(value==="green")?{transmission:""}:{})}:{...current,[key]:value}))};
+  // Wait for the destination market before removing unavailable choices.
+  useEffect(() => {
+    const available=inventory.data;
+    if(!scope||!available)return;
+    setDraft(current=>{
+      if(inventoryScope(current.market,current.stock)!==scope)return current;
+      const next={...current};
+      let changed=false;
+      for(const [key,values] of [['bodyType',available.bodyTypes],['fuel',available.fuels],
+        ['drive',available.drives],['transmission',available.transmissions]] as const){
+        if(!current[key]||!values)continue;
+        const keep=filterSelections(current[key]).filter(value=>values.includes(value)).join('|');
+        if(keep!==current[key]){next[key]=keep;changed=true;}
+      }
+      return changed?next:current;
+    });
+  },[scope,inventory.data]);
   useEffect(() => {
     if (!draft.make||scope&&!pinned&&!inventory.data) return;
     const allowed = new Set(makeOptions.map((option) => option.value).filter(Boolean));
