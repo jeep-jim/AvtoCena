@@ -55,4 +55,6 @@ jobs:
           print('aleado_progress_mb',[p.stat().st_size//1048576 for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not p.is_symlink()])
           print('aleado_reference_versions',len(list((base/'encyclopedia').glob('reference-*.sqlite'))))
           print("aleado_missing_models",db.execute("select 1752-count(*) from covered").fetchone())
+          db.execute('attach database ? as modelmap',((base/'encyclopedia/model-map-v1.sqlite').as_uri()+'?mode=ro',))
+          print('aleado_partial_models',db.execute("select f.brand,f.model,m.expected,count(*) from facts f join modelmap.models m on f.brand=m.brand and f.model=m.id left join covered c on c.brand=f.brand and c.model=f.model where c.n is null group by f.brand,f.model limit 12").fetchall())
           PY
