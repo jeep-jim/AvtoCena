@@ -1,0 +1,111 @@
+name: Verify isolated Aleado web and local Japanese database
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Download exact verified web artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17755567937/zip > "$RUNNER_TEMP/web.zip"
+          echo "44ec323c3ea1d6c880768c46f18f054f36375d9a9dde0174a1a7f32fef81ccfd  $RUNNER_TEMP/web.zip" | sha256sum -c -
+      - name: Test local Japan in isolation without production access
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import os,sys,json,hashlib,shutil,subprocess,tempfile,zipfile,tarfile,stat,time
+          from pathlib import Path
+          os.umask(0o077)
+          root=Path('/var/lib/avtocena-aleado')
+          assert not root.is_symlink() and root.stat().st_uid==0 and root.stat().st_mode&0o077==0
+          assert shutil.disk_usage(root).free>20*1024**3
+          src=max(root.glob('snapshot-*'))/'private-prices-a449e9b8.sqlite'
+          assert src.is_file() and not src.is_symlink()
+          image='sha256:44d0946a51928647f6245af7d176603e8c82ae11d8a16916582c99ba50b2528f'
+          sha='9b877e3f4bb649291caf0f64d0a5e07a350c7e31'
+          def docker(*args,**kwargs):
+           return subprocess.check_output(['docker',*args],timeout=300,**kwargs).decode().strip()
+          with tempfile.TemporaryDirectory(dir=root) as tmp:
+           d=Path(tmp)
+           archive=d/'verified.zip'
+           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
+           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='44ec323c3ea1d6c880768c46f18f054f36375d9a9dde0174a1a7f32fef81ccfd'
+           with zipfile.ZipFile(archive) as z:
+            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
+            z.extract('web.tar.gz',d)
+           with tarfile.open(d/'web.tar.gz') as t:
+            manifest=json.load(t.extractfile('manifest.json'))
+            assert len(manifest)==1 and not manifest[0].get('RepoTags')
+            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
+           docker('load','-i',str(d/'web.tar.gz'))
+           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
+           db=d/'current.sqlite'
+           shutil.copyfile(src,db)
+           db.chmod(0o444)
+           data=d/'data'
+           index=data/'catalog/generations/jp-demo/indexes'
+           index.mkdir(parents=True)
+           (data/'catalog/manifest.json').write_text('{"version":2,"generationId":"jp-demo","updatedAt":"2026-12-24T00:00:00Z","markets":{}}')
+           (index/'facets.json').write_text('{"generationId":"jp-demo","makes":[],"models":[],"markets":[],"bodyTypes":[],"fuels":[],"transmissions":[],"drives":[]}')
+           for x in [data,*data.rglob('*')]:x.chmod(0o555 if x.is_dir() else 0o444)
+           cid=docker('run','-d','--network=none','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL','--memory=1536m','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image)
+           try:
+            time.sleep(4)
+            report=docker('exec','-i',cid,'node','-',input="""
+            (async()=>{
+             const url='http://127.0.0.1:3000';
+             let failed=0;
+             for(const stock of ['auction','trades']){
+              let prev=new Set();
+              for(const more of ['','&page=2','&drive=awd','&chassis=RP7&drive=awd',...(stock==='auction'?['&budgetTo=100000000&city='+encodeURIComponent('Новокузнецк')]:[])]){
+               const t=Date.now(),r=await fetch(url+'/api/catalog/search?market=japan&stock='+stock+more);
+               const v=await r.json().catch(()=>({})),items=v.items||[];
+               const good=r.ok&&v.provider==='aleado'&&v.total>=items.length&&items.length>0&&items.every(x=>x.id.startsWith(stock==='auction'?'aleado-sold-':'aleado-trades-')&&(!more.includes('drive')||x.drive==='awd')&&(more!=='&page=2'||!prev.has(x.id)));
+               if(!more)prev=new Set(items.map(x=>x.id));
+               console.log('aleado_api',stock,more.split('&').map(x=>x.split('=')[0]).join('.'),r.status,v.total,items.length,good,Date.now()-t);
+               if(!good)failed++;
+              }
+              const r=await fetch(url+'/cars/japan?stock='+stock);
+              const html=await r.text();
+              const ok=r.ok&&html.includes('aleado-'+(stock==='auction'?'sold':'trades')+'-')&&!html.includes('ajes-stats-');
+              if(!ok)failed++;
+              console.log('aleado_html',stock,r.status,ok);
+             }
+             const admin=await fetch(url+'/api/crm/collection-controls');
+             if(admin.status!==403)failed++;
+             console.log('aleado_anon_admin',admin.status);
+             console.log('aleado_failed',failed);
+            })()
+            """.encode())
+            print(report,flush=True)
+            assert report.endswith('aleado_failed 0')
+           finally:
+            docker('rm','-f',cid)
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
