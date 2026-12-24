@@ -1,0 +1,30 @@
+name: Inspect Aleado Japan feed
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/market-runs/aleado-inspect.json]
+permissions:
+  contents: read
+concurrency:
+  group: japan-aleado-inspection
+  cancel-in-progress: false
+  queue: max
+jobs:
+  inspect:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/aleado
+      - name: Check parser offline
+        run: python3 -I -m unittest discover -s tools/aleado
+      - name: List dumps and read column names only
+        env:
+          ALEADO_USER: ${{ secrets.ALEADO_USER }}
+          ALEADO_PASSWORD: ${{ secrets.ALEADO_PASSWORD }}
+        run: python3 tools/aleado/probe.py
