@@ -133,3 +133,19 @@ test('selected brand keeps real numeric codes separate and prioritizes literal s
  assert.equal(mergeModelSuggestions([{make:'DS',model:'DS 7 Crossback',aliases:[]}],
   [{make:'DS',model:'DS 7',aliases:['DS 7 Crossback']}],'DS 7 Crossback')[0].model,'DS 7 Crossback');
 });
+
+test('direct names with omitted separators remain searchable across makes and markets',()=>{
+ const models:ModelSearchData['models']=[['Honda','CR-V',[],1],['Toyota','C-HR',[],1],['Nissan','GT-R',[],1],['Lexus','RC F',[],1],['Mercedes-Benz','GLC AMG',[],1],['BYD','L EV',[],1],['Lexus','RC F Sport',[],1]];
+ const find=createModelSuggestionSearch({version:1,brands:[],models});
+ for(const [make,model] of models){
+  const q=model.replace(/[ -]/g,'');
+  for(const brand of [make,''])assert.ok(find(q,brand).some(x=>x.model===model),q);
+ }
+ assert.equal(find('CRV','Toyota').length,0);
+ assert.equal(find('CHR','Lexus').length,0);
+});
+test('global merge preserves a typed spelling and keeps Plus variants distinct',()=>{
+ const rows=['RAV4','RAV 4','P7','P7+'].map(model=>({make:'Example',model,aliases:[]}));
+ for(const row of rows)assert.equal(mergeModelSuggestions(rows,[],row.model)[0].model,row.model);
+ assert.equal(mergeModelSuggestions(rows,[],'P7').length,3);
+});
