@@ -196,12 +196,18 @@ jobs:
                           pos=line.find(b'(',pos)
           import sqlite3,subprocess
           snap=max(base.glob('snapshot-*'))
-          db=sqlite3.connect((snap/'passenger-v1.sqlite').as_uri()+'?mode=ro',uri=True)
-          print('aleado_miles',db.execute('select section,count(*),sum(mileageRaw between 1 and 999),sum(mileageRaw>=1000),sum(mileageRaw=0),min(day),max(day) from lots group by section').fetchall())
-          print('aleado_remaining',db.execute("""select section,sum(upper(model||' '||trim) like '%TRUCK%'),sum(upper(model||' '||trim) like '%BOTTLE%'),sum(upper(model) like '%ELF%'),sum(upper(model) like '%CANTER%') from lots group by section""").fetchall())
-          print('aleado_times',db.execute("""select day,count(*),sum(timeRaw like day||' %'),sum(substr(timeRaw,12)='00:00:00'),min(substr(timeRaw,12,5)),max(substr(timeRaw,12,5)) from lots where section='trades' group by day""").fetchall())
-          print('aleado_columns',sorted(next(iter(rows(snap/'stats_lots_full.sql.bz2'))).keys()))
-          print('aleado_schedule',sorted(next(iter(rows(snap/Path(CURRENT).name))).keys()))
-          print('aleado_missing',db.execute("""select section,sum(chassisCode=''),sum(timeRaw=''),sum(mileageRaw>=9999),sum(gearRaw IN ('AT','MT','DCT','CVT')) from lots group by section""").fetchall())
-          print('aleado_mile_ranges',db.execute("""select section,mileageRaw,count(*) from lots where mileageRaw>=999 group by section,mileageRaw order by count(*) desc limit 10""").fetchall())
+          for p in [CURRENT,'/stats_lots_full.sql.bz2']:
+              shapes=Counter()
+              evidence=Counter()
+              gears=Counter()
+              for r in rows(snap/Path(p).name):
+                  label=r['mileage_en'].decode('utf8','replace').strip().lower()
+                  n=r['mileage_num']
+                  shapes[re.sub('[0-9,]+','N',label)[:16]]+=1
+                  gears[r['transmission_en'].decode('utf8','replace')[:10]]+=1
+                  if n.isdigit() and int(n)>0:
+                      match=re.search('[0-9]+',label.replace(',',''))
+                      if match:evidence['equal' if int(n)==int(match[0]) else 'km' if int(n)*1000==int(match[0]) else 'diff']+=1
+              print('aleado_units',p,shapes.most_common(7),evidence.most_common(),flush=True)
+              print('aleado_gears',p,gears.most_common(15),flush=True)
           PY
