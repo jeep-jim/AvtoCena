@@ -53,4 +53,5 @@ jobs:
           import shutil
           print('aleado_free_gb',shutil.disk_usage(base).free//1024**3)
           print('aleado_progress_mb',[p.stat().st_size//1048576 for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not p.is_symlink()])
+          print('aleado_reference_versions',len(list((base/'encyclopedia').glob('reference-*.sqlite'))))
           PY
