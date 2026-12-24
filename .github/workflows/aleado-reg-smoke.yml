@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Test private catalog with retained read-only market mounts
+      - name: Measure private catalog with retained market readers and object storage
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -92,6 +92,7 @@ jobs:
             (async()=>{
              const url='http://127.0.0.1:3000';
              let failed=0;
+             const fetch=async (target,options={})=>{const t=Date.now();try{return await globalThis.fetch(target,{...options,signal:AbortSignal.timeout(30000)})}catch{console.log('aleado_timeout',new URL(target).pathname.split('/')[1],Date.now()-t);return new Response('',{status:504})}};
              for(const stock of ['auction','trades']){
               let prev=new Set();
               for(const more of ['','&page=2','&drive=awd','&chassis=RP7&drive=awd',...(stock==='auction'?['&budgetTo=100000000&city='+encodeURIComponent('Новокузнецк')]:[])]){
