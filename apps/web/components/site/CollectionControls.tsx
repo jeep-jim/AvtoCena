@@ -5,7 +5,7 @@ import {COLLECTION_MARKETS,COLLECTION_SOURCES,COLLECTION_WORKFLOWS,collectionEna
 import type {ChinaCatalogStatus} from '@/lib/catalog/china-catalog-status';
 const date=(value:string|null)=>value?new Date(value).toLocaleString('ru-RU',{timeZone:'Asia/Krasnoyarsk'}):'Переключений ещё не было';
 export function CollectionControls(){
-  const [open,setOpen]=useState(false),[data,setData]=useState<Controls|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const [open,setOpen]=useState(false),[data,setData]=useState<(Controls&{aleadoActive?:boolean})|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [chinaStatus,setChinaStatus]=useState<ChinaCatalogStatus|null>(null),chinaStatusRequest=useRef(0);
   async function loadChinaStatus(){
     const request=++chinaStatusRequest.current;setChinaStatus(null);
@@ -27,7 +27,7 @@ export function CollectionControls(){
   return <details className="mb-5 rounded-xl border border-[var(--ac-border)] p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="cursor-pointer font-bold">Обновление каталога · парсеры и фиды</summary>
     <div className="mt-4 space-y-4">
-      <p className="text-sm">Управление доступно только владельцу. Выключение останавливает сбор, но не скрывает уже опубликованные автомобили. Для них продолжают действовать сроки актуальности. Включение разрешает следующий плановый запуск, а не запускает сбор немедленно. Для AJ System действует исключение. У этого источника лоты запрашиваются при поиске, и выключение приостанавливает просмотр аукционов.</p>
+      <p className="text-sm">Управление доступно только владельцу. Выключение останавливает сбор, но не скрывает уже опубликованные автомобили. Для них продолжают действовать сроки актуальности. Включение разрешает следующий плановый запуск, а не запускает сбор немедленно. {data?.aleadoActive?'Япония использует выгрузки Aleado. Настройки Зелёного угла независимы.':'Для AJ System лоты запрашиваются при поиске, и выключение приостанавливает просмотр аукционов.'}</p>
       <p className="text-sm text-[var(--ac-muted)]">Время указано по Красноярску. Китайские парсеры — резерв: они не включаются автоматически при сбое фида. Работающий сборщик проверяет настройки перед очередной страницей или карточкой; возможна задержка до 5 секунд и завершения текущего запроса. Задания, запущенные до установки этих выключателей, их не учитывают.</p>
       <button type="button" disabled={busy} onClick={()=>void load()} className="text-sm underline disabled:opacity-50">{busy?'Подождите…':'Обновить состояние'}</button>
       {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="text-sm">{notice}</p>}
@@ -35,9 +35,9 @@ export function CollectionControls(){
         <div className="flex items-center justify-between gap-3"><h3 className="font-bold">{m.label}</h3>{button('market',m.id,data.markets[m.id],`Обновление рынка ${m.label}`)}</div>
         {!data.markets[m.id].enabled&&<p className="mt-2 text-sm">Сбор всего рынка остановлен. Выбор отдельных источников сохранён.</p>}{dates(data.markets[m.id])}
         {m.id==='china'&&<div className="mt-2 text-xs" aria-live="polite">{chinaStatus?.status==='ready'?<><p>Данные поставщика на: {date(chinaStatus.sourceObservedAt)}</p><p>Автомобилей в каталоге: {chinaStatus.rows.toLocaleString('ru-RU')}</p></>:<p>{chinaStatus===null?'Проверяем дату данных…':'Дата данных недоступна'}</p>}</div>}
-        <p className="mt-2 text-xs"><a className="underline" href={`https://github.com/jeep-jim/AvtoCena/actions/workflows/${COLLECTION_WORKFLOWS[m.id]}`} target="_blank" rel="noreferrer">{m.id==='japan'?'Обновление карточек AJ System':'Запуски и обновление в GitHub'}</a>{m.id==='japan'&&<> · <a className="underline" href="https://github.com/jeep-jim/AvtoCena/actions/workflows/catalog-next-green-cycle.yml" target="_blank" rel="noreferrer">Зелёный угол</a></>}</p>
-        {m.id==='japan'&&<AjesConnectionSettings/>}
-        <div className="mt-3 divide-y divide-[var(--ac-border)]">{COLLECTION_SOURCES.filter(s=>s.market===m.id).map(s=><div key={s.id} className="py-3">
+        <p className="mt-2 text-xs">{m.id==='japan'&&data.aleadoActive?<span>Aleado · база на REG.RU</span>:<a className="underline" href={`https://github.com/jeep-jim/AvtoCena/actions/workflows/${COLLECTION_WORKFLOWS[m.id]}`} target="_blank" rel="noreferrer">{m.id==='japan'?'Обновление карточек AJ System':'Запуски и обновление в GitHub'}</a>}{m.id==='japan'&&<> · <a className="underline" href="https://github.com/jeep-jim/AvtoCena/actions/workflows/catalog-next-green-cycle.yml" target="_blank" rel="noreferrer">Зелёный угол</a></>}</p>
+        {m.id==='japan'&&!data.aleadoActive&&<AjesConnectionSettings/>}
+        <div className="mt-3 divide-y divide-[var(--ac-border)]">{COLLECTION_SOURCES.filter(s=>s.market===m.id&&(!data.aleadoActive||s.id!=='ajes_japan_feed')).map(s=><div key={s.id} className="py-3">
           <div className="flex items-start justify-between gap-2"><strong className="text-sm">{s.label}</strong>{button('source',s.id,data.sources[s.id],s.label)}</div>
           <p className="mt-1 text-xs">{collectionEnabled(data,s.id)?'Сбор разрешён':data.sources[s.id].enabled?'Остановлен выключателем рынка':'Сбор выключен'}</p>
           {s.id!=='aleado_japan_feed'&&!s.id.startsWith('ajes_')&&!s.defaultEnabled&&!data.sources[s.id].disabledAt&&!data.sources[s.id].enabledAt&&<p className="mt-1 text-xs">Выключен по решению владельца от 10.10.2026.</p>}

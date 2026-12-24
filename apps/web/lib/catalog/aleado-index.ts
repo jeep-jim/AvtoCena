@@ -4,7 +4,10 @@ import type {VehicleOffer} from './types';
 import {ajesResultFilter} from './ajes-result-filter';
 import {ajesCatalogQuery} from './ajes-query';
 import {auctionSaleRange} from './auction-sale-period';
-import {matchesAuctionGrades} from './auction-grade-filter';
+import {auctionGradeSelections} from './auction-grade-filter';
+import {auctionGradeLabel} from './japan-export-restriction';
+import {catalogBodyType} from './pickup-body';
+import {filterSelections} from './filter-selections';
 import {catalogChassisSelections} from './catalog-filter-query';
 import {validateJapanDriveSelection} from './japan-drive';
 
@@ -14,8 +17,9 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
  try{
   db.exec(`CREATE TABLE lots(id TEXT PRIMARY KEY,section TEXT,day TEXT,expiry INTEGER,
     make TEXT,model TEXT,drive TEXT,chassis TEXT,lot TEXT,year INTEGER,mileage INTEGER,
-    cc INTEGER,gear TEXT,grade TEXT,price INTEGER,offer TEXT NOT NULL)`);
-  const insert=db.prepare('INSERT INTO lots VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    cc INTEGER,gear TEXT,grade TEXT,price INTEGER,body TEXT,fuel TEXT,allowed INTEGER,offer TEXT NOT NULL)`);
+  const insert=db.prepare('INSERT INTO lots VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  const exportFilter=ajesResultFilter({market:'japan',hideSanctioned:'1'});
   let sales=0,trades=0,codes=0;
   for(const o of rows){
    if(o.market!=='japan'||o.sourceId!=='aleado_japan'||!o.auctionDate)throw Error('aleado_source');
@@ -24,7 +28,8 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
    const code=String(o.operational.chassisCode||'');
    insert.run(o.id,sold?'sold':'trades',o.auctionDate,o.expiresAt?Date.parse(o.expiresAt):null,
     o.make.toUpperCase(),o.model.toUpperCase(),o.drive??null,code,o.lotNumber??null,o.year,
-    o.mileageKm??null,o.engineCc??null,o.transmission??null,o.auctionGrade??null,o.sourcePrice,JSON.stringify(o));
+    o.mileageKm??null,o.engineCc??null,o.transmission??null,auctionGradeLabel(o.auctionGrade)??null,o.sourcePrice,
+    catalogBodyType(o)??null,o.fuel??null,Number(exportFilter.matchesSanctions(o)),JSON.stringify(o));
    if(sold)sales++;else trades++;
    if(code)codes++;
   }
@@ -33,6 +38,10 @@ export function buildAleadoIndex(db:DatabaseSync,rows:Iterable<VehicleOffer>){
     CREATE INDEX by_drive ON lots(section,drive,day,id);
     CREATE INDEX by_code ON lots(section,chassis,drive,day,id);
     CREATE INDEX by_make ON lots(section,make,model,day,id);
+    CREATE INDEX by_allowed ON lots(section,allowed,day,id);
+    CREATE INDEX by_grade ON lots(section,grade,day,id);
+    CREATE INDEX by_body ON lots(section,body,day,id);
+    CREATE INDEX by_fuel ON lots(section,fuel,day,id);
     CREATE INDEX by_lot ON lots(section,lot); COMMIT`);
   return {sales,trades,codes};
  }catch(error){db.exec('ROLLBACK');throw error}
@@ -57,6 +66,10 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
   const range=auctionSaleRange(q.salePeriod,now);
   if(range){where.push('day>=? AND day<?');args.push(range.from,range.toExclusive)}
  }
+ if(filter.hideSanctioned)where.push('allowed=1');
+ if(q.auctionGrade)select('grade',auctionGradeSelections(q.auctionGrade));
+ if(params.bodyType||params.body)select('body',filterSelections(params.bodyType||params.body));
+ if(params.fuel)select('fuel',filterSelections(params.fuel.replaceAll('electrified','hybrid|electric')));
  if(q.frameNumber)throw Error('aleado_frame_unavailable');
  if(q.make)select('make',q.make.toUpperCase().split(/[,|]/));
  if(q.model)select('model',q.model.toUpperCase().split('|'));
@@ -80,7 +93,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const terms=sort.map(k=>columns[k]);
  if(!sort.some(k=>k.startsWith('auctionDate')))terms.push(trades?'day ASC':'day DESC');
  const order=' ORDER BY '+[...terms,'id'].join(',');
- const residual=Boolean(q.auctionGrade||q.fuel||q.color||filter.powerFilter||filter.priceFilter||filter.hideSanctioned||params.bodyType||params.body);
+ const residual=Boolean(params.color||filter.powerFilter||filter.priceFilter);
  if(!residual){
   const total=Number(db.prepare('SELECT count(*) AS n'+from).get(...args)?.n);
   const rows=db.prepare('SELECT offer'+from+order+' LIMIT ? OFFSET ?').all(...args,size,offset);
@@ -89,7 +102,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  let total=0;
  for(const r of db.prepare('SELECT offer'+from+order).iterate(...args)){
   const offer=JSON.parse(String(r.offer)) as VehicleOffer;
-  if(!filter.matches(offer)||!matchesAuctionGrades(offer.auctionGrade,q.auctionGrade))continue;
+  if(!filter.matches(offer))continue;
   if(total>=offset&&items.length<size)items.push(offer);
   total++;
  }

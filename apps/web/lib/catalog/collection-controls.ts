@@ -34,7 +34,7 @@ export async function currentCollectionControls() {
   if(!pending)pending=readCollectionControls().then(value=>{cache={value,until:Date.now()+5000};return value;}).finally(()=>{pending=undefined;});
   return pending;
 }
-export async function assertCollectionEnabled(id:string){if(!collectionEnabled(await currentCollectionControls(),id))throw new CollectionDisabledError(id);}
+export async function assertCollectionEnabled(id:string){if((id==='ajes_japan_feed'&&process.env.JAPAN_CATALOG_PROVIDER==='aleado')||!collectionEnabled(await currentCollectionControls(),id))throw new CollectionDisabledError(id);}
 export async function saveCollectionSwitch(input:unknown,actor:string,storage:JsonStorage=getJsonStorage()) {
   const body=input as {scope?:unknown;id?:unknown;enabled?:unknown;revision?:unknown};
   if(!body || !['market','source'].includes(String(body.scope)) || typeof body.id!=='string' || typeof body.enabled!=='boolean' || !Number.isSafeInteger(body.revision))throw new CollectionControlsInputError('Некорректная настройка');

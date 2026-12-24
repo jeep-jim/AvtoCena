@@ -12,6 +12,10 @@ import type {VehicleOffer} from './types';
 // A single immutable rates/knowledge snapshot is supplied for a whole generation.
 export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmissionSnapshot,
  rate:Omit<CurrencyRateSnapshot,'sourcePrice'|'sourcePriceRub'>):VehicleOffer|null{
+ // Defense in depth for unclassified freight vehicles in either feed.
+ const vehicle=[row.make,row.model,row.trim].join(' ').normalize('NFKC').replaceAll('_',' ');
+ if(/\b(?:TRUCKS?|BOTTLE|CANTER|ELF|DUTRO|TITAN|DYNA|TOYO ?ACE|CONDOR|FORWARD|RANGER|GIGA|PROFIA|FIGHTER|SUPER GREAT|QUON|ATLAS|DUMP|CRANE|TANKER|FLAT ?BED|MIXER|REFRIGERATOR|CAR CARRIER|TRAILER|FORKLIFT)\b|トラック|ダンプ|クレーン/i.test(vehicle))return null;
+ if(!row.photoNumbers.length)return null;
  let offer=aleadoOffer(row,observedAt,context.calculationIndex);
  if(rate.currency!=='JPY'||!['cbr','cbr_live'].includes(rate.rateSource)||
     !Number.isFinite(rate.effectiveRate)||rate.effectiveRate<=0)throw Error('aleado_invalid_rate');

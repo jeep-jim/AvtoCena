@@ -110,3 +110,13 @@ test('auction day is scoped to trades, multi-sort retains items with unavailable
   assert.equal(aleadoPage(db,{...params,stock:'',tradeDay:'2026-12-25'},new Date(now)).total,1);
  }finally{db.close()}
 });
+test('Reject unclassified trucks before counting sold and upcoming lots',()=>{
+ const context={calculationIndex:null,editorial:{revision:'test',entries:{}}};
+ const fx={currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr' as const};
+ for(const row of [sold,trades]){
+  for(const model of ['KA Z 2.0T BOTTLE CAR','CANTER','HIJET_TRUCK','エルフトラック'])
+   assert.equal(admitAleadoLot({...row,model},now,context,fx),null);
+  assert.equal(admitAleadoLot({...row,photoNumbers:[]},now,context,fx),null);
+  assert.ok(admitAleadoLot({...row,make:'TOYOTA',model:'HIACE',chassisCode:undefined},now,context,fx));
+ }
+});
