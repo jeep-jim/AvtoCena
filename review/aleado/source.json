@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "a449e9b82eb54e254e4e6ab158fd36505435f1f1",
-  "runtimeTree": "97256aa96150eb819dc578a7c6f5388c245ed86a",
-  "runtimeDiffSha256": "90355186eec8a492bd006e5332334cde9d0a8c71466a92a5f2090e7523da5dd3",
+  "runtimeSha": "9b877e3f4bb649291caf0f64d0a5e07a350c7e31",
+  "runtimeTree": "c0a4ecf5d2cca71796072240a42432555b6362ad",
+  "runtimeDiffSha256": "bc8be2e9e8eb02731c7d8e70e07cdcc4109c4d05b4d8c14d209cd50606fe963a",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -261,7 +261,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "ef6bfd7d5ee3ddaeccfe3494ec96e0f3174f82774d3293d25be38c6016818561"
+      "afterSha256": "7ac3ec1c6970662ea17024eae381fd83bab814d04d303ae585af8b5887acf1b8"
     },
     {
       "path": "apps/web/lib/catalog/aleado-local.ts",
@@ -436,7 +436,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "8d62d5bf4d5dd29c246555ae8a874636d92b5069b129daf354ca4694f5ab9cfc"
+      "afterSha256": "859c0a0d3d71960159937d717add650b157dcfff3c203f22b83f0cdb9b66fc47"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
