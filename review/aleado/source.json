@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "4f990fa398357d84839dbb758fd25c334009b885",
-  "runtimeTree": "198ae0ccf03fe1f78160d0e0aa5f9da71f0f90ca",
-  "runtimeDiffSha256": "c34b52ea6df49d8cf61e0563045139482710cd0e7d6a51d41fa28f5a1429b6b8",
+  "runtimeSha": "e5a9ba277f69df51c8f3f53da83364f1d8f37dde",
+  "runtimeTree": "1adfa83c0acd2af9579ddc5709a2246885dbf764",
+  "runtimeDiffSha256": "8b7fb352c5b6f100d5d28bbec9ca634f3f709931fbcf8e6dbdd1fed3dabc1f23",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -60,6 +60,9 @@
     "tests/mercedes-g-discovery.test.ts",
     "tests/model-discovery-query.test.ts",
     "tests/model-suggestion-search.test.ts",
+    "tools/aleado/avtocena-aleado-sold.timer",
+    "tools/aleado/avtocena-aleado-trades.timer",
+    "tools/aleado/avtocena-aleado@.service",
     "tools/aleado/owner.ts",
     "tools/aleado/prepare.py",
     "tools/aleado/test_prepare.py"
@@ -280,7 +283,7 @@
       "beforeMode": "100644",
       "beforeSha256": "81732688157e4422e3ca468b381c0bf58bf59efa563621a0a9c0ba322acfe743",
       "afterMode": "100644",
-      "afterSha256": "a66f715aae4cb69ba25c8f0af34aae2882f4da43511b8ac95b0a0d8ec8ae5ece"
+      "afterSha256": "49baeae27c4d6de1ce7744b6d6adbf4f048a38c2c46b443d25475817853c7e83"
     },
     {
       "path": "apps/web/lib/catalog/collection-controls.ts",
@@ -458,6 +461,27 @@
       "afterSha256": "d52d66a7098b36360e189aa4d1b5cf698dde2e6bb6281def934d55203f200a81"
     },
     {
+      "path": "tools/aleado/avtocena-aleado-sold.timer",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "f3a7953580133f35b1ecb59cd3dd5a406b75257ed8b86cfb450616f01b6a7986"
+    },
+    {
+      "path": "tools/aleado/avtocena-aleado-trades.timer",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "efc07af0ac9b06bd72d45a6cafdc91d69e9a6514f14964b3bd7b22a58b3b6be9"
+    },
+    {
+      "path": "tools/aleado/avtocena-aleado@.service",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "bc0a5d3d0634245b12ba33378c10355bca3a228d2f450eb452a8eab21e4abfcb"
+    },
+    {
       "path": "tools/aleado/owner.ts",
       "beforeMode": null,
       "beforeSha256": null,
@@ -469,14 +493,14 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "0b08195f141a697bc667a5d4bdfd55cd12857ab8b577309d43525493c29a61ae"
+      "afterSha256": "d280be3e66e401a77eb911d63790802436094463d4560194577412eaa46a6600"
     },
     {
       "path": "tools/aleado/test_prepare.py",
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "cab4ecb444005b9033ae512ac5b1073a8e8aa97a70c13be7efa890e35c63db47"
+      "afterSha256": "4e5bbc1d3e030b3951e55445583e57a58267fed0e83cbd8b84cb0987fdc49bc5"
     }
   ]
 }
