@@ -62,7 +62,23 @@ jobs:
             manifest=json.load(t.extractfile('manifest.json'))
             assert len(manifest)==1 and not manifest[0].get('RepoTags')
             assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
-           docker('load','-i',str(d/'web.tar.gz'))
+           import re
+           loaded=docker('load','-i',str(d/'web.tar.gz'))
+           print('aleado_load',loaded[-200:],flush=True)
+           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
+           if ids and ids!=[image]:
+            assert len(ids)==1
+            with tarfile.open(d/'web.tar.gz') as t:
+             index=json.load(t.extractfile('index.json'))
+             def check(digest):
+              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
+              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
+              assert hashlib.sha256(raw).hexdigest()==digest[7:]
+              m=json.loads(raw)
+              if 'config' in m:return m['config']['digest']==image
+              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
+             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
+            image=ids[0]
            assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
            db=d/'current.sqlite'
            shutil.copyfile(src,db)
