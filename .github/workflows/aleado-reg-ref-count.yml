@@ -1,4 +1,4 @@
-name: Verify private Aleado reference counts
+name: Observe Aleado startup and active port
 on:
   push:
     branches: [main]
@@ -13,7 +13,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 15
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Read private reference totals
+      - name: Observe Aleado startup and active port
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -31,41 +31,24 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
-          import re,html,http.cookiejar,urllib.request,urllib.parse,time,sqlite3,os,hashlib,json
+          import subprocess as sp,os,json,shutil,re,time,hashlib
           from pathlib import Path
-          base=Path('/var/lib/avtocena-aleado')
-          assert not base.is_symlink() and base.stat().st_mode&0o077==0
-          os.umask(0o077)
-          for path in (base/'encyclopedia').glob('aleado-156391-*.sqlite'):
-              db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
-              print('aleado_stats',db.execute("select expected,status from meta").fetchone(),db.execute("select max(page),count(*),count(distinct company),sum(cast(output as integer)>0),min(model_date),max(model_date) from facts").fetchone())
-              print("aleado_counts",db.execute("select count(*),max(page) from pages").fetchone(),db.execute("select max(page),count(*) from facts").fetchone())
-              db.close()
-          if (base/'encyclopedia/model-map-v1.sqlite').exists():
-              db=sqlite3.connect((base/'encyclopedia/model-map-v1.sqlite').as_uri()+'?mode=ro',uri=True)
-              print('aleado_models',db.execute("select count(distinct brand),count(*),sum(expected) from models").fetchone())
-          p=base/'encyclopedia/by-model-v1.sqlite'
-          if p.exists():
-              db=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=20)
-              print('aleado_complete_models',db.execute("select count(distinct brand),count(*),sum(n) from covered").fetchone())
-              print('aleado_verified_rows',db.execute("select count(*),sum(cast(output as integer)>0),count(distinct model_type) from facts join covered using(brand,model)").fetchone())
-              print("aleado_gaps",db.execute("select count(*) from (select distinct brand,model from facts except select brand,model from covered)").fetchone())
-          import shutil
-          print('aleado_free_gb',shutil.disk_usage(base).free//1024**3)
-          print('aleado_progress_mb',[p.stat().st_size//1048576 for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not p.is_symlink()])
-          print('aleado_reference_versions',len(list((base/'encyclopedia').glob('reference-*.sqlite'))))
-          print("aleado_missing_models",db.execute("select 1752-count(*) from covered").fetchone())
-          db.execute('attach database ? as modelmap',((base/'encyclopedia/model-map-v1.sqlite').as_uri()+'?mode=ro',))
-          print('aleado_partial_models',db.execute("select f.brand,f.model,m.expected,count(*) from facts f join modelmap.models m on f.brand=m.brand and f.model=m.id left join covered c on c.brand=f.brand and c.model=f.model where c.n is null group by f.brand,f.model limit 12").fetchall())
-          for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite'):
-              if p.is_symlink():continue
-              try:
-                  d=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=1)
-                  print('aleado_readable_rows',d.execute('select max(rowid) from lots').fetchone())
-                  d.close()
-              except sqlite3.Error:print('aleado_transaction_open',p.stat().st_size//1048576)
-          print('aleado_full_price_ready',bool(list(base.glob('snapshot-*/private-prices-ec6ffc8d-a4bc9c52d2af.sqlite'))))
-          for f in base.glob('snapshot-*/tmp*/out/candidate.sqlite*'):
-              if not f.is_symlink():
-                  print('aleado_index_file',f.suffix,f.stat().st_size//1048576,int(__import__('time').time()-f.stat().st_mtime),'s_since_write')
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          root=Path('/var/lib/avtocena-aleado')
+          src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
+          h=app['HostConfig']
+          image='sha256:18fdf92809ab1c2e921800dd6b579d41bae3f2a43fe38cc21407c573985037fe'
+          sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
+          print('LIVE',port,app['Name'],flush=True)
+          for a in apps:
+           if a['Name'].startswith('/avtocena-japan-'):
+            print('STATUS',a['Name'],a['State']['StartedAt'],a['NetworkSettings']['Ports'],docker('stats','--no-stream','--format','{{.MemUsage}} {{.CPUPerc}}',a['Id']),flush=True)
+            logs=sp.check_output(['docker','logs','--tail','100',a['Id']],stderr=sp.STDOUT,text=True)
+            print('FLAGS',[k for k in ['Starting','Ready','ENOENT','Error','EACCES','timeout','failed','ETIMEDOUT'] if k in logs])
+            print('IO',docker('exec',a['Id'],'cat','/proc/1/io').splitlines()[0])
           PY
