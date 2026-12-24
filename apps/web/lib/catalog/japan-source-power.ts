@@ -1,3 +1,4 @@
+import {aleadoIdentity} from './aleado-identity';
 import {isOwnerStepwgnNonHybrid} from './japan-owner-specifications';
 import {namedElectrifiedPowertrainKind} from './powertrain-safety';
 
@@ -69,7 +70,7 @@ export function japanSupplierPowerLabel(offer:any):string {
 }
 
 export function japanUnknownPower(offer:any):boolean {
- return isAjesJapanOffer(offer)&&japanLocalPowerHp(offer)===undefined&&!japanSupplierPower(offer);
+ return (aleadoIdentity(offer)||isAjesJapanOffer(offer))&&japanLocalPowerHp(offer)===undefined&&!japanSupplierPower(offer);
 }
 
 export type JapanPowerFilterSummary={shown:number;localPower:number;supplierPower:number;unknownPower:number};

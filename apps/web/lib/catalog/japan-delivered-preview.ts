@@ -1,3 +1,4 @@
+import {aleadoIdentity} from './aleado-identity';
 import {partitionGeorgiaPreparedRows} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
 import {applyCatalogEditorial,readCatalogEditorial} from './editorial';
@@ -60,7 +61,7 @@ export async function attachJapanDeliveredPreviews<T extends Partial<VehicleOffe
  const georgiaSplit=partitionGeorgiaPreparedRows(offers);if(georgiaSplit)return georgiaSplit.merge(georgiaSplit.ordinary.length?await attachJapanDeliveredPreviews(georgiaSplit.ordinary,configuration):[]);
  const split=partitionGreenPreparedRows(offers);if(split)return split.merge(split.ordinary.length?await attachJapanDeliveredPreviews(split.ordinary,configuration):[]);
   const result = [...offers];
-  const generationId = offers.some(o=>o.market==="japan" && o.catalogPricingMode==="seller" && !isGreenCornerOffer(o) && o.sourceId!=="ajes_japan_feed") ? await catalogGenerationId() : "";
+  const generationId = offers.some(o=>o.market==="japan" && o.catalogPricingMode==="seller" && !isGreenCornerOffer(o) && o.sourceId!=="ajes_japan_feed"&&!aleadoIdentity(o)) ? await catalogGenerationId() : "";
   let cursor = 0;
   // Only visible cards, bounded storage/calculation concurrency, no browser fan-out.
   await Promise.all(Array.from({ length: Math.min(4, offers.length) }, async () => {
@@ -69,7 +70,8 @@ export async function attachJapanDeliveredPreviews<T extends Partial<VehicleOffe
       const offer = offers[index];
       if ((offer as any).savedCalculationPreview || offer.market !== "japan" || offer.catalogPricingMode !== "seller" || !offer.id) continue;
       try {
-        if(offer.sourceId==='ajes_japan_feed') {
+        if(aleadoIdentity(offer)&&offer.priceMode==='auction_start')continue;
+        if(offer.sourceId==='ajes_japan_feed'||aleadoIdentity(offer)) {
           // select * already supplied this record. Never refetch one detail per card.
           const parameters=japanPreviewParameters(offer as VehicleOffer);
           const fresh=await calculateOfferWithCustomerParametersDetailed(offer as VehicleOffer,parameters);

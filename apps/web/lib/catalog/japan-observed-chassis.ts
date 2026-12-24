@@ -1,3 +1,4 @@
+import {aleadoId,aleadoIdentity} from './aleado-identity';
 import {canonicalCatalogBrand} from './brands';
 import {matchesCatalogModel} from './model-filter';
 import {validAjesChassisCode} from './ajes-chassis-protocol';
@@ -7,9 +8,12 @@ export type JapanChassisEvidence=JapanObservedChassis&{version:1;offerId:string}
 const MAX_AGE=7*86400000;
 const fresh=(value:string,now:number)=>{const age=now-Date.parse(value);return age>=0&&age<MAX_AGE;};
 
+function verifiedProvider(offer:any){
+ return aleadoIdentity(offer)||(offer?.sourceId==='ajes_japan_feed'&&!aleadoId(offer.id));
+}
 function cardObservation(offer:any,now:number):JapanObservedChassis|null {
  if(offer?.market!=='japan'
-  ||!/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(offer.id||''))return null;
+  ||(!aleadoId(offer.id)&&!/^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(offer.id||'')))return null;
  const code=offer.operational?.chassisCode||offer.chassisCode;
  const observedAt=offer.firstSeenAt||offer.updatedAt;
  if(typeof code!=='string'||!code.trim()||!validAjesChassisCode(code.trim())
@@ -21,7 +25,7 @@ function cardObservation(offer:any,now:number):JapanObservedChassis|null {
 /** The server creates this projection before removing private source fields.
  * Never trust an incoming public proof as evidence of the original source. */
 export function publicJapanChassisEvidence(offer:any,publicCode:string|undefined,now=Date.now()):JapanChassisEvidence|undefined {
- if(offer?.sourceId!=='ajes_japan_feed')return undefined;
+ if(!verifiedProvider(offer))return undefined;
  const row=cardObservation(offer,now);
  return row&&row.code===publicCode?{version:1,offerId:offer.id,...row}:undefined;
 }
@@ -32,7 +36,7 @@ export function publicJapanChassisEvidence(offer:any,publicCode:string|undefined
 export function japanObservedChassis(offer:any,now=Date.now()):JapanObservedChassis|null {
  const row=cardObservation(offer,now);
  if(!row)return null;
- if(offer.sourceId!==undefined)return offer.sourceId==='ajes_japan_feed'?row:null;
+ if(offer.sourceId!==undefined)return verifiedProvider(offer)?row:null;
  const proof=offer.japanChassisEvidence;
  if(proof?.version!==1||proof.offerId!==offer.id||proof.make!==row.make||proof.model!==row.model
   ||proof.code!==row.code||proof.observedAt!==row.observedAt)return null;

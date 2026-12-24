@@ -84,3 +84,19 @@ test('only the confirmed Aleado namespace is admitted, retired Japan providers r
  assert.equal(publicationWithdrawn({...o,id:'japan-old-1'}),true);
  assert.equal(publicationWithdrawn({...o,imageUrl:'https://jptrade.ru/old'}),true);
 });
+import {mapAleadoSource} from '../apps/web/lib/catalog/aleado-reader';
+import {publicJapanChassisEvidence,japanObservedChassis} from '../apps/web/lib/catalog/japan-observed-chassis';
+import {japanUnknownPower} from '../apps/web/lib/catalog/japan-source-power';
+test('REG source bridge retains chassis evidence and never invents power or starting price',()=>{
+ const row=mapAleadoSource({...base,section:'trades',sourceDrive:null,gearRaw:'AT',timeRaw:'',
+  grade:'4',color:'White',pictures:'0,1,2',engineCc:2400,mileageRaw:null,priceJpy:null,trim:''});
+ const offer=aleadoOffer(row,now);
+ assert.equal(offer.sourcePrice,null);
+ assert.equal(offer.drive,'awd');
+ assert.equal(japanUnknownPower(offer),true);
+ const ts=Date.parse(now);
+ const proof=publicJapanChassisEvidence(offer,'RE4',ts);
+ assert.equal(proof?.code,'RE4');
+ assert.equal(publicJapanChassisEvidence({...offer,sourceId:'ajes_japan_feed'},'RE4',ts),undefined);
+ assert.equal(japanObservedChassis({...offer,sourceId:undefined,japanChassisEvidence:proof},ts)?.code,'RE4');
+});
