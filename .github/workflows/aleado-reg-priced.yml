@@ -38,6 +38,8 @@ jobs:
           import {buildPrivateIndex} from './tools/aleado/build';
           import {DatabaseSync} from 'node:sqlite';
           import {aleadoPage} from './apps/web/lib/catalog/aleado-index';
+          import {calculateOfferWithCustomerParametersDetailed} from './apps/web/lib/catalog/customs-pricing';
+          import {japanPreviewParameters} from './apps/web/lib/catalog/japan-preview-parameters';
           buildPrivateIndex().then(result=>{
            console.log('aleado_sample',JSON.stringify(result));
            const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
@@ -46,7 +48,21 @@ jobs:
             console.log('aleado_budget',city||'base',page.total,page.items.length);
            }
            db.close()
-          }).catch(e=>{console.log('aleado_failure',String(e.message).slice(0,140).replace(/[^a-zA-Z0-9_ ]/g,''));process.exitCode=1});
+          }).catch(async e=>{
+          if(e.message==='aleado_prices_missing'){
+           const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
+           const stats={};
+           for(const row of db.prepare("select offer from lots where section='sold' order by json_extract(offer,'$.powerHp') desc limit 12").all()){
+            const o=JSON.parse(row.offer);
+            try{
+             const r=await calculateOfferWithCustomerParametersDetailed(o,japanPreviewParameters(o));
+             const k=r.ok?'ok':JSON.stringify(r.missing).replace(/[^a-z_]/gi,'').slice(0,80);
+             stats[k]=(stats[k]||0)+1;
+            }catch(err){const k=String(err.message).replace(/[^a-z_]/gi,'').slice(0,80);stats[k]=(stats[k]||0)+1}
+           }
+           console.log('aleado_missing',JSON.stringify(stats));db.close();
+          }
+          console.log('aleado_failure',String(e.message).slice(0,140).replace(/[^a-zA-Z0-9_ ]/g,''));process.exitCode=1});
           JS
           node_modules/.bin/esbuild drive-check.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile=drive.cjs
           python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
