@@ -1,4 +1,4 @@
-name: Check production slot and sealed Aleado index
+name: Validate loaded Aleado manifest and production data paths
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Check production slot and sealed Aleado index
+      - name: Validate loaded Aleado manifest and production data paths
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -40,10 +40,12 @@ jobs:
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           root=Path('/var/lib/avtocena-aleado')
-          src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-3a4bc9c52d2af.sqlite'
+          src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
           h=app['HostConfig']
-          print('LIVE',port,app['Name'],[(a['Name'],a['NetworkSettings']['Ports']) for a in apps if 'avtocena' in a['Name']][:10])
-          print('CONFIG',[(m['Destination'],m['RW']) for m in app['Mounts']],[(k,h[k]) for k in ['Memory','NanoCpus','ReadonlyRootfs','NetworkMode','CapDrop','SecurityOpt','PidsLimit','RestartPolicy']])
-          print('DISK',shutil.disk_usage(root),[(p.name,p.stat().st_size,oct(p.stat().st_mode)) for p in src.parent.glob('private-prices-a077*')],docker('image','inspect','sha256:6cd50696043375303cb86e560ea0b9d3836b379fbd6f133b205c54459c6442b9','--format','{{.Config.User}}'))
-          print('REV',[e for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA=')])
+          image='sha256:18fdf92809ab1c2e921800dd6b579d41bae3f2a43fe38cc21407c573985037fe'
+          sha='a0777d9bf9d54dfe946b820ade93ee9336c36d6e'
+          print('DATA',src.exists(),shutil.disk_usage(root),app['Config']['User'],app['Config']['Labels'].keys(),h['Binds'] and len(h['Binds']),[x for x in app['Config']['Env'] if x.startswith('AVTOCENA_RELEASE_SHA=')],flush=True)
+          print('CHANGES',[x for x in docker('diff',app['Id']).splitlines() if '/app/data' in x][:12],flush=True)
+          print('IMAGE',docker('image','inspect',image,'--format','{{.Config.User}} {{index .Config.Labels "org.opencontainers.image.revision"}}'))
+          print('FILES',docker('run','--rm','--network','none','--entrypoint','node',image,'-e',"const f=require('fs');for(const p of ['/app/data','/app/data/knowledge/encyclopedia'])console.log(p,f.existsSync(p)&&f.readdirSync(p).slice(0,10))"))
           PY
