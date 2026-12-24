@@ -1,0 +1,107 @@
+name: Verify Aleado private preview index on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-index.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-transport
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 591e25419dff1065dfab7d967160da70ce16cebd
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          cat > drive-check.ts <<'JS'
+          import {admitAleadoLot} from './apps/web/lib/catalog/aleado-admission';
+          import {readAleadoSnapshot} from './apps/web/lib/catalog/aleado-reader';
+          import {buildAleadoIndex,aleadoPage} from './apps/web/lib/catalog/aleado-index';
+          import {readCalculationIndex} from './apps/web/lib/encyclopedia/calculation-index';
+          import {convertToRub} from './apps/web/lib/catalog/rates';
+          import {readCatalogEditorialFresh} from './apps/web/lib/catalog/editorial';
+          import {DatabaseSync} from 'node:sqlite';
+          async function prepare(){
+           const rate=await convertToRub(1,'JPY',{preferLive:true});
+           if(!rate||!['cbr','cbr_live'].includes(rate.rateSource))throw Error('rate');
+           const calculationIndex=readCalculationIndex();
+           console.log('aleado_context',rate.rateDate,Boolean(calculationIndex));
+           const context={calculationIndex,editorial:await readCatalogEditorialFresh()};
+           const db=new DatabaseSync('/out/candidate.sqlite');
+           const raw=new DatabaseSync('/in.sqlite',{readOnly:true});
+           const now=new Date();
+           let rejected=0;
+           function* project(){
+            for(const row of readAleadoSnapshot(raw,now)){
+             const offer=admitAleadoLot(row,now.toISOString(),context,rate);
+             if(offer)yield offer;else rejected++;
+            }
+           }
+           const totals=buildAleadoIndex(db,project());
+           console.log('aleado_normalized',JSON.stringify(totals),rejected);
+           for(const stock of ['auction','trades']){
+            for(const query of [{},{drive:'awd'},{chassis:'RP7',drive:'awd'}]){
+             const t=performance.now();
+             const {items,total}=aleadoPage(db,{market:'japan',stock,...query},now);
+             if(!items.length||!total||items.some(x=>!x.images.some(i=>i.role==='vehicle')||query.drive&&x.drive!=='awd'||query.chassis&&x.operational.chassisCode!=='RP7'))throw Error('sample');
+             console.log('aleado_page',stock,Object.keys(query).length,total,Math.round(performance.now()-t));
+            }
+           }
+           raw.close();db.close();
+          }
+          prepare().catch(e=>{console.log('aleado_error',String(e?.message).replace(/[^a-zA-Z0-9_ ]/g,'').slice(0,64));process.exitCode=1});
+          JS
+          node_modules/.bin/esbuild drive-check.ts --bundle --minify --platform=node --outfile=drive.cjs
+          python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
+      - name: Validate private catalog without publishing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >>"$RUNNER_TEMP/aleado_check.py" <<'PY'
+          import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
+          os.nice(10)
+          snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
+          image=subprocess.check_output(['docker','inspect','--format','{{.Image}}','avtocena-production'],text=True).strip()
+          import shutil
+          assert shutil.disk_usage(snap).free>16*1024**3
+          with tempfile.TemporaryDirectory(dir=snap) as tmp:
+              root=pathlib.Path(tmp)
+              bundle=root/'builder.cjs'
+              bundle.write_bytes(bz2.decompress(base64.b64decode(script)))
+              bundle.chmod(0o444)
+              out=root/'out'
+              out.mkdir()
+              os.chown(out,65534,65534)
+              src=root/'in.sqlite'
+              shutil.copyfile(snap/'passenger-v1.sqlite',src)
+              src.chmod(0o444)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
+              result=out/'candidate.sqlite'
+              assert not result.is_symlink() and result.is_file()
+              assert sqlite3.connect(result.as_uri()+'?mode=ro',uri=True).execute('pragma quick_check').fetchone()[0]=='ok'
+              result.chmod(0o600)
+              os.replace(result,snap/'candidate-v1.sqlite')
+          PY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
