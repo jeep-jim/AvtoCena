@@ -316,7 +316,7 @@ export async function applyActiveBusinessPricingBatch<T extends Partial<VehicleO
   // Share one immutable market-settings snapshot across pricing and preview stages.
   // Previously the same batch fetched effective market settings twice.
   const marketsPromise=capturedMarkets?Promise.resolve(capturedMarkets):getEffectiveMarketsWithDefaults();
-  const [repriced, markets] = await Promise.all([applyActiveBusinessPriceBatch(offers,{},marketsPromise),marketsPromise]);
+  const [repriced, markets] = await Promise.all([applyActiveBusinessPriceBatch(offers,capturedMarkets?{readOnly:true}:{},capturedMarkets&&activeCatalogFxBatch()?undefined:marketsPromise),marketsPromise]);
   const configs = new Map(markets.map((market) => [market.id, market.effectiveVersion || null]));
   const identified = await applyEncyclopediaDisplayIdentityBatch(repriced as any[]) as T[];
   const { attachJapanDeliveredPreviews } = await import("./japan-delivered-preview");
