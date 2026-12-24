@@ -183,3 +183,19 @@ test('Aleado prices completed sales before filtering and never reprices a bid',a
   assert.deepEqual(db.prepare("select * from lots where section='trades'").get(),before);
  }finally{db.close()}
 });
+
+import {assertAjesJapanTable,retiredAjesOffer} from '../apps/web/lib/catalog/ajes-access-policy';
+test('AJ is unavailable after cutover, including its old ids, but recoverable on rollback',()=>{
+ const saved=process.env.JAPAN_CATALOG_PROVIDER;
+ try{
+  process.env.JAPAN_CATALOG_PROVIDER='aleado';
+  for(const table of [undefined,'stats','main'])assert.throws(()=>assertAjesJapanTable(table),/source_retired/);
+  assert.equal(retiredAjesOffer('ajes-stats-13'),true);
+  assert.equal(retiredAjesOffer('13','ajes_japan_feed'),true);
+  assert.equal(retiredAjesOffer('13','akebono_green'),false);
+  assert.equal(retiredAjesOffer('13','aleado_japan'),false);
+  delete process.env.JAPAN_CATALOG_PROVIDER;
+  assert.doesNotThrow(()=>assertAjesJapanTable('stats'));
+  assert.equal(retiredAjesOffer('ajes-stats-13'),false);
+ }finally{if(saved===undefined)delete process.env.JAPAN_CATALOG_PROVIDER;else process.env.JAPAN_CATALOG_PROVIDER=saved}
+});

@@ -160,7 +160,7 @@ async function ReadCatalogContent({params={},dealer=null,embedded=false}:{params
   const localJapan=aleadoPublished()&&!chinaCut&&(!dealer||dealer.markets.includes('japan'));
   if(localJapan&&first(params.market)==='japan'&&first(params.stock)!=='all')
     return <AleadoCatalog params={params} embedded={embedded} dealer={dealer}/>;
-  if(!chinaCut&&(!dealer||dealer.markets.includes(first(params.market) as any))&&await usesAjesMarket(first(params.market),first(params.source)))
+  if(!localJapan&&!chinaCut&&(!dealer||dealer.markets.includes(first(params.market) as any))&&await usesAjesMarket(first(params.market),first(params.source)))
    return <AjesCatalog params={params} embedded={embedded} dealer={dealer}/>;
   // Start supplier previews alongside local indexes instead of after all local work.
   const japanRails=localJapan&&markets.some(m=>m.id==='japan')?await readJapanRails(params):null;
