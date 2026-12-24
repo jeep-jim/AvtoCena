@@ -122,6 +122,10 @@ export const getOfferDetailRecord = cache(async (id:string)=>{
 
 /** Never treat a provider refusal as a sold car or an application-wide crash. */
 export async function readOfferDetailForPage(id:string,allowPrepared=true,scope?:{market?:string;city?:string;preparedCut?:string}){
+ if(aleadoId(id) && (!scope?.market||scope.market==='japan') && !scope?.preparedCut){
+   try{return {offer:await getOfferDetailRecord(id),unavailable:false};}
+   catch{return {offer:null,unavailable:true};}
+ }
  if(retiredAjesOffer(id))return {offer:null,unavailable:false};
  try{
   if(/^green-\d+$/.test(id)&&greenLocalRuntimeConfigured()){

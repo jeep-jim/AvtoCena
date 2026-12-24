@@ -16,7 +16,38 @@ function dominantWheelDelta(event: WheelEvent) {
 }
 
 export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, snapshot, editor, preserveAllImages = false }: { preserveAllImages?: boolean; editor?: ReactNode; images: string[]; title: string; auctionSheetUrls?: string[]; offerId?: string; snapshot?: FavoriteSnapshot }) {
-  const cleanImages = preserveAllImages ? [...new Set(images.filter(Boolean))] : offerImages(images);
+  const originalImages = preserveAllImages ? [...new Set(images.filter(Boolean))] : offerImages(images);
+  const [previewOnly,setPreviewOnly]=useState("");
+  const imageKey=originalImages.join("|");
+  const cleanImages=previewOnly&&previewOnly===imageKey?originalImages.slice(0,1):originalImages;
+  const galleryTouched=useRef(false);
+  useEffect(()=>{
+    galleryTouched.current=false;
+    if(!offerId?.startsWith('aleado-trades-')||originalImages.length<2)return;
+    let active=true;
+    const photos=originalImages.filter(src=>src.startsWith('https://i.aleado.ru/pic/?'));
+    if(photos.length!==originalImages.length)return;
+    const probe=(src:string)=>new Promise<number[]>(resolve=>{
+      const photo=new Image();
+      photo.onload=()=>resolve([photo.naturalWidth,photo.naturalHeight]);
+      photo.onerror=()=>resolve([0,0]);
+      photo.src=src;
+    });
+    void probe(photos[0]).then(async ([width,height])=>{
+      if(!active||galleryTouched.current||width>=320)return;
+      const dims=await Promise.all(photos.slice(1,5).map(probe));
+      if(!active||galleryTouched.current)return;
+      const better=dims.findIndex(([w],i)=>w>=480&&!auctionSheetUrls.includes(photos[i+1]));
+      if(better>=0)setActiveIndex(better+1);
+      // USS preview-only response: 100x75 cover plus matching 128x96 unavailable icons in both slots.
+      else if(width===100&&height===75&&photos.length===3&&dims.every(([w,h])=>w===128&&h===96)
+        &&photos.some(url=>new URL(url).searchParams.get("number")==="0")){
+        setActiveIndex(0);
+        setPreviewOnly(imageKey);
+      }
+    });
+    return ()=>{active=false;};
+  },[offerId,imageKey]);
   const album = cleanImages.join("|");
   const [decoded, setDecoded] = useState({album, sources: [] as string[]});
   const decodedImages = decoded.album === album ? decoded.sources : [];
@@ -301,7 +332,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
 
   return (
     <>
-      <div ref={galleryRoot} className="min-w-0 max-w-full overflow-hidden">
+      <div ref={galleryRoot} onPointerDownCapture={()=>{galleryTouched.current=true}} onKeyDownCapture={()=>{galleryTouched.current=true}} onWheelCapture={()=>{galleryTouched.current=true}} className="min-w-0 max-w-full overflow-hidden">
         <div className={`min-w-0 ${cleanImages.length > 1 ? "md:grid md:grid-cols-[minmax(0,1fr)_104px] md:gap-3 xl:block" : ""}`}>
           <div className="relative min-w-0">
           <button
@@ -314,6 +345,7 @@ export function VehicleGallery({ images, title, auctionSheetUrls = [], offerId, 
             aria-label="Открыть фотографии автомобиля"
           >
             {image}
+            {previewOnly===imageKey&&previewOnly&&<span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white">Доступно только превью</span>}
             {cleanImages.length > 1 ? <div className="pointer-events-none absolute bottom-4 left-8 right-24 hidden gap-2 xl:flex" aria-hidden="true">
               {cleanImages.map((_, index) => <span key={`progress-${index}`} className={`h-[3px] min-w-0 flex-1 rounded-full ${index === activeIndex ? "bg-red-500" : "bg-white/50"}`} />)}
             </div> : null}
