@@ -54,4 +54,9 @@ jobs:
           print('aleado_free_gb',shutil.disk_usage(base).free//1024**3)
           print('aleado_progress_mb',[p.stat().st_size//1048576 for p in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not p.is_symlink()])
           print('aleado_reference_versions',len(list((base/'encyclopedia').glob('reference-*.sqlite'))))
+          src=max(base.glob('snapshot-*/private-prices-07f75229-*.sqlite'),key=lambda p:p.stat().st_mtime_ns)
+          db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True,timeout=25)
+          db.execute("attach database ? as old",((src.parent/'private-prices-06679456.sqlite').as_uri()+'?mode=ro',))
+          print('aleado_previous_prices',db.execute("select count(*),sum(b.price is null) from old.lots a join lots b using(id) where a.price>0 and a.section='sold'").fetchone(),flush=True)
+          print('aleado_reference_field_counts',db.execute("""select price is not null, count(*),sum(json_extract(offer,'$.engineCc') is not null),sum(json_extract(offer,'$.fuel') is not null),sum(json_extract(offer,'$.operational.raw.aleadoVolume.cc') is not null),sum(json_extract(offer,'$.japanSupplierPower.fuel')=json_extract(offer,'$.fuel')),sum(json_extract(offer,'$.japanSupplierPower.trim')=json_extract(offer,'$.trim')),sum(json_extract(offer,'$.powerHp')>0) from lots where section='sold' and json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' group by price is not null""").fetchall(),flush=True)
           PY
