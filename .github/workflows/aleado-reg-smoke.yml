@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Test local Japan in isolation without production access
+      - name: Test private Japan with existing object storage and no public port
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -73,7 +73,11 @@ jobs:
             docker('cp',app['Id']+':/app/data/knowledge/encyclopedia/'+name,str(dest))
             assert not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest()==digest
             dest.chmod(0o600)
-           cid=docker('run','-d','--network=none','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL','--memory=1536m','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image)
+           allowed={'JSON_STORAGE_DRIVER','YC_OBJECT_STORAGE_BUCKET','YC_OBJECT_STORAGE_ACCESS_KEY_ID','YC_OBJECT_STORAGE_SECRET_ACCESS_KEY','YC_OBJECT_STORAGE_ENDPOINT','YC_OBJECT_STORAGE_REGION','YC_OBJECT_STORAGE_PREFIX'}
+           storage={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'] if '=' in e) if k in allowed}
+           assert storage.get('JSON_STORAGE_DRIVER')=='object' and storage.get('YC_OBJECT_STORAGE_BUCKET')
+           assert all('\n' not in v and '\r' not in v for v in storage.values())
+           cid=docker('run','-d','--env-file','/dev/stdin','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL','--memory=1536m','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image,input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode())
            try:
             time.sleep(4)
             report=docker('exec','-i',cid,'node','-',input="""
@@ -97,7 +101,7 @@ jobs:
               console.log('aleado_html',stock,r.status,ok);
              }
              const admin=await fetch(url+'/api/crm/collection-controls');
-             if(admin.status!==403)failed++;
+             if(![401,403].includes(admin.status))failed++;
              console.log('aleado_anon_admin',admin.status);
              console.log('aleado_failed',failed);
             })()
@@ -106,7 +110,7 @@ jobs:
             if not report.endswith('aleado_failed 0'):
              import re
              logs=docker('logs','--tail','160',cid,stderr=subprocess.STDOUT)
-             print('aleado_diagnostic',list(dict.fromkeys(re.sub('[^a-zA-Z0-9 _./:-]','',l)[:150] for l in logs.splitlines() if 'Error' in l or 'failed' in l or 'ENOENT' in l))[:6],flush=True)
+             print('aleado_diagnostic',[k for k in ('production_object_storage_required','shared_chassis_startup_failed','object_storage_not_configured','AccessDenied','ENOENT','TypeError','ETIMEDOUT','ReferenceError','EROFS') if k in logs],flush=True)
             assert report.endswith('aleado_failed 0')
            finally:
             docker('rm','-f',cid)
