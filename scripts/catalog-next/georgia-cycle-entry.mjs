@@ -1,3 +1,4 @@
+import {catalogReaders} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
@@ -235,7 +236,7 @@ function verifyGeorgiaPlanInputs({plan,preparationPlan,publishedServingCodePlan,
    :georgiaUiBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha,GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]
    :georgiaPresentationBindingReady()?[plan.runtimeSha,GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[plan.runtimeSha]);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('georgia',plan,europeServingCodePlan?[...inheritedRuntimeShas,...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha)]:inheritedRuntimeShas);
- return {plan,preparationPlan,servingRuntimeShas,savedSourcePlan};
+ return {plan,preparationPlan,servingRuntimeShas:catalogReaders(servingRuntimeShas),savedSourcePlan};
 }
 
 export async function readGeorgiaCyclePlans(root=ROOT){

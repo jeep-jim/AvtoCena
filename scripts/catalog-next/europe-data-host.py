@@ -38,6 +38,7 @@ JAPAN_NATIONAL_INITIAL_RUNTIME = '42ba7db03c0c2be3e508faecc1fd1ede17d2d44e'
 JAPAN_NATIONAL_RUNTIME = 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
 JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
 JAPAN_LIFECYCLE_RUNTIME = 'd473c3d1037ed4607bff533a5102596ba202f5ab'
+CATALOG_SEARCH_RUNTIME = '0b4841bcc6ce0642f4617a3fd075040e8cf48b30'
 JAPAN_ACCEPTED_RUNTIME = '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
 JAPAN_RECOVERY_RUNTIME = 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296'
 JAPAN_FIRST_RESULTS_RUNTIME = '9c045ef7a64c26c87da07f2534c66087c259b57d'
@@ -355,7 +356,8 @@ class Session:
             first_results = lifecycle_successor + (JAPAN_FIRST_RESULTS_RUNTIME,)
             accepted = first_results + (JAPAN_ACCEPTED_RUNTIME,)
             recovery = accepted + (JAPAN_RECOVERY_RUNTIME,)
-            allowed = recovery if params["runtimeShas"] == list(recovery) else accepted if params["runtimeShas"] == list(accepted) else first_results if params["runtimeShas"] == list(first_results) else lifecycle_successor if japan_lifecycle else combined_successor if japan_combined else national_successor if japan_national else national_initial if japan_national_initial else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
+            search = recovery + (CATALOG_SEARCH_RUNTIME,)
+            allowed = search if params['runtimeShas'] == list(search) else recovery if params["runtimeShas"] == list(recovery) else accepted if params["runtimeShas"] == list(accepted) else first_results if params["runtimeShas"] == list(first_results) else lifecycle_successor if japan_lifecycle else combined_successor if japan_combined else national_successor if japan_national else national_initial if japan_national_initial else identity_title_successor if catalog_identity else drive_complete_successor if japan_drive_complete else drive_speed_successor if japan_drive_speed else awd_successor if catalog_awd else brand_model_successor if catalog_brand_model else rail_successor if catalog_rail else recovery_successor if catalog_recovery else speed_successor if model_search_speed else successor if model_search else historical
             need(params['runtimeShas'] == list(allowed),'observe_input')
         else:
             need(set(params) == {'runtimeSha'} and isinstance(params['runtimeSha'],str)

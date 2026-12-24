@@ -1,3 +1,4 @@
+import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -99,11 +100,16 @@ export async function readUaePlans(root) {
   const servingRuntimeShas = georgiaSuccessor ? [plan.runtimeSha,greenServingPlan.runtimeSha,...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...((driveSuccessor||gallerySuccessor)?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(driveCountSuccessor?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(drivePageFillSuccessor?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   if(europeServingCodePlan){servingRuntimeShas.push(...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha));uaeServingObservationParameters(servingRuntimeShas);}
-  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas,
+  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas:catalogReaders(servingRuntimeShas),
     freightRuntime:servingRuntimeShas.includes(UAE_FREIGHT_SERVING) ? UAE_FREIGHT_PRICING : null};
 }
 
 export function uaeServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===27&&runtimeShas.at(-1)===CATALOG_SEARCH_RUNTIME){
+    need(runtimeShas.at(-2)===recoveryNational.JAPAN_NATIONAL_RUNTIME,'serving_runtime_choices');
+    uaeServingObservationParameters(runtimeShas.slice(0,-1));
+    return {runtimeShas:[...runtimeShas]};
+  }
   need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 26
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};

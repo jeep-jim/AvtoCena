@@ -1,3 +1,4 @@
+import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -108,10 +109,15 @@ export async function readKoreaPlans(root) {
     : greenSuccessor ? [plan.runtimeSha,predecessorPlan.runtimeSha,servingCodePlan.runtimeSha]
     : successor ? [plan.runtimeSha,servingCodePlan.runtimeSha] : [plan.runtimeSha];
   if(europeServingCodePlan){servingRuntimeShas.push(...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha));koreaServingObservationParameters(servingRuntimeShas);}
-  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas};
+  return {plan,codePlan,servingCodePlan:publishedServingCodePlan,inheritedServingCodePlan:servingCodePlan,greenServingPlan,servingRuntimeShas:catalogReaders(servingRuntimeShas)};
 }
 
 export function koreaServingObservationParameters(runtimeShas) {
+  if(Array.isArray(runtimeShas)&&runtimeShas.length===28&&runtimeShas.at(-1)===CATALOG_SEARCH_RUNTIME){
+    need(runtimeShas.at(-2)===recoveryNational.JAPAN_NATIONAL_RUNTIME,'serving_runtime_choices');
+    koreaServingObservationParameters(runtimeShas.slice(0,-1));
+    return {runtimeShas:[...runtimeShas]};
+  }
   need(Array.isArray(runtimeShas) && runtimeShas.length >= 1 && runtimeShas.length <= 27
     && runtimeShas.every(value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value)),'serving_runtime_choices');
   if (runtimeShas.length === 1) return {runtimeSha:runtimeShas[0]};

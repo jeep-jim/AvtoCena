@@ -1,3 +1,4 @@
+import {catalogReaders} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
@@ -148,7 +149,7 @@ export async function readGreenCyclePlans(root=ROOT){
   ...(presentationSuccessor?[GEORGIA_LOCAL_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(uiSuccessor?[GEORGIA_PRESENTATION_EXACT_SOURCE_PROOF.runtimeSha]:[]),
   ...(japanSuccessor||filterSuccessor?[GEORGIA_UI_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(japanSuccessor?[GEORGIA_FILTER_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(recommendationsSuccessor?[JAPAN_SHARED_LINKS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...((driveSuccessor||gallerySuccessor)?[GEORGIA_RECOMMENDATIONS_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(driveCountSuccessor?[JAPAN_DRIVE_EXACT_SOURCE_PROOF.runtimeSha]:[]),...(drivePageFillSuccessor?[JAPAN_DRIVE_COUNT_EXACT_SOURCE_PROOF.runtimeSha]:[]),servingCodePlan.runtimeSha]:[plan.runtimeSha]);
  const servingRuntimeShas=checkedParserServingRuntimeChoices('green',plan,europeServingCodePlan?[...inheritedRuntimeShas,...(europeServingPlans??[europeServingCodePlan]).map(plan=>plan.runtimeSha)]:inheritedRuntimeShas);
- return {plan,preparationPlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas};
+ return {plan,preparationPlan,servingCodePlan:publishedServingCodePlan,servingRuntimeShas:catalogReaders(servingRuntimeShas)};
 }
 
 /** The legacy workflow may run only before the first durable native acceptance.

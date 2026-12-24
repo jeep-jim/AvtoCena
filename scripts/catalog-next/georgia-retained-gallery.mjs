@@ -20,7 +20,7 @@ import {isGeorgiaFieldPresentationParent,readGeorgiaFieldJournals} from './georg
 
 export const RETAINED_GALLERY_FILE='RETAINED_GALLERY_SOURCE.ndjson';
 export const RETAINED_GALLERY_READ_FILES=Object.freeze(['GENERATION.json','PRESENTATION.json','NORMALIZED.json',
- 'GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE,'FIELD_ENRICHMENT.json','details.sqlite','SOURCE.json','query.sqlite','DISPOSITIONS.ndjson',
+ 'GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE,'FIELD_ENRICHMENT.json','details.sqlite','query.sqlite','DISPOSITIONS.ndjson',
  GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE]);
 // Only the exact repair-v2 branch restores this complete existing private file
 // set. Historical V1 branches retain their original smaller read capability.
@@ -345,7 +345,7 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
  let field=fieldPresentationInheritance(manifest,reference,byName);
  const names=repaired?REPAIR_READ_FILES.filter(name=>name!=='GENERATION.json'):['PRESENTATION.json','NORMALIZED.json',...['GALLERY_SOURCE.ndjson',RETAINED_GALLERY_FILE].filter(name=>byName.has(name)),
   ...(field?['FIELD_ENRICHMENT.json','details.sqlite']:[]),
-  ...(field?.isolated?['SOURCE.json','query.sqlite']:[]),
+  ...(field?.isolated?['query.sqlite']:[]),
   ...(manifest.galleryEnrichment?[GEORGIA_GALLERY_EVIDENCE_FILE,GEORGIA_PHOTO_SOURCE_FILE,'DISPOSITIONS.ndjson','query.sqlite']:[])];
  need(names.every(name=>allowed.has(name)),'read_scope');
  const restored=await restorePrivateParserGeneration({market:'georgia',storage,owner:reference.owner,
@@ -357,7 +357,12 @@ async function openAcceptedGeorgiaGalleryArchive({previous,owner,snapshot,direct
   // are pinned by the inherited evidence. Check every current price index
   // and require a cleared quote for each actual conflict before reuse.
   const evidence=await checkedJson(restored.paths['FIELD_ENRICHMENT.json'],byName.get('FIELD_ENRICHMENT.json'));
-  await verifySavedFieldArchive({reference,manifest,receipt,paths:{...restored.paths,...metadata.paths}},
+  // GENERATION.json embeds the identical descriptor. Match its receipt
+  // before local replay, without extending the previous archive read scope.
+  const source=Buffer.from(JSON.stringify(manifest.source)),filename=path.join(directory,'SOURCE.json');
+  need(hash(source)===manifest.files.source.sha256&&source.length===manifest.files.source.bytes,'field_source_binding');
+  await fs.writeFile(filename,source,{flag:'wx',mode:0o400});
+  await verifySavedFieldArchive({reference,manifest,receipt,paths:{...restored.paths,...metadata.paths,'SOURCE.json':filename}},
    {previous:evidence.parent,candidate:reference},{assertAuthority:guard});
  }
  const normalized=await checkedJson(restored.paths['NORMALIZED.json'],byName.get('NORMALIZED.json')),oldSnapshot=normalized.snapshot;
