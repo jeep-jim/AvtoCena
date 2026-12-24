@@ -34,5 +34,9 @@ test('reference survives price validation as a bound editable estimate, never a 
  assert.equal(checked.power30MinKw,undefined);
  assert.equal(japanSupplierPower(checked)?.hp,100);
  assert.equal(Number(japanPreviewParameters(checked).powerHp),100);
+ const renamed={...checked,make:"TEST",model:"Example II",encyclopediaDisplayIdentity:{version:1,rawMake:"Test",rawModel:"Example",canonicalMake:"TEST",canonicalModel:"Example II"}};
+ assert.equal(japanSupplierPower(renamed)?.hp,100);
+ assert.equal(japanSupplierPower({...renamed,model:"Example III"}),undefined);
+ assert.equal(japanSupplierPower({...checked,make:"TEST",model:"EXAMPLE"})?.hp,100);
  for(const patch of [{id:'aleado-sold-2026-12-23-23-99'},{year:2017},{powerHp:155},{engineCc:1800},{fuel:'hybrid'},{power30MinKw:40}])assert.equal(japanSupplierPower({...checked,...patch}),undefined);
 });

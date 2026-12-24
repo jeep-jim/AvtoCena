@@ -47,11 +47,18 @@ function supplierFact(offer:any,hp:number,previouslyEligible=false):JapanSupplie
 export function japanSupplierPower(offer:any):JapanSupplierPower|undefined {
  if(aleadoIdentity(offer)){
   const saved=offer.japanSupplierPower;
-  if(saved?.source!=='aleado_catalog'||saved.offerId!==offer.id||saved.unit!=='hp'||
+  // A display-only rename may change casing or use a canonical alias. Require
+  // both halves of the stored mapping, never accept an unrelated model.
+  const name=offer.encyclopediaDisplayIdentity;
+  const sameLabel=(a:unknown,b:unknown)=>typeof a==='string'&&typeof b==='string'&&a.length>0&&a.toUpperCase()===b.toUpperCase();
+  const boundNames=sameLabel(saved?.make,offer.make)&&sameLabel(saved?.model,offer.model)||
+   name?.version===1&&sameLabel(name.rawMake,saved?.make)&&sameLabel(name.rawModel,saved?.model)&&
+   sameLabel(name.canonicalMake,offer.make)&&sameLabel(name.canonicalModel,offer.model);
+  if(!boundNames||saved?.source!=='aleado_catalog'||saved.offerId!==offer.id||saved.unit!=='hp'||
     !Number.isInteger(saved.hp)||saved.hp<1||saved.hp>2500||saved.combustionPreviewEligible!==true||
     japanLocalPowerHp(offer)!==undefined||!combustionPreviewEligible(offer)||
     offer.power30MinKw||offer.power30MinKwByMotor?.length||offer.editorialSpecifications||
-    !['year','make','model','trim','fuel'].every(k=>saved[k]&&saved[k]===offer[k]))return;
+    !['year','trim','fuel'].every(k=>saved[k]&&saved[k]===offer[k]))return;
   const evidence=offer.operational?.semanticEvidence;
   if(['powerHp','powerKw','engineCc'].some(k=>['conflict','ambiguous'].includes(evidence?.[k]?.status)))return;
   const raw=offer.operational?.raw?.aleadoVolume;
