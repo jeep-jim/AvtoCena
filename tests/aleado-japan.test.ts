@@ -80,6 +80,8 @@ import {publicationWithdrawn} from '../apps/web/lib/catalog/publication-policy';
 test('only the confirmed Aleado namespace is admitted, retired Japan providers remain withdrawn',()=>{
  const o=aleadoOffer(trades,now);
  assert.equal(publicationWithdrawn(o),false);
+ assert.equal(publicationWithdrawn({id:o.id,market:'japan'}),false);
+ assert.equal(publicationWithdrawn({...o,sourceId:'other'}),true);
  assert.equal(publicationWithdrawn({...o,sourceId:'proauctions'}),true);
  assert.equal(publicationWithdrawn({...o,id:'japan-old-1'}),true);
  assert.equal(publicationWithdrawn({...o,imageUrl:'https://jptrade.ru/old'}),true);

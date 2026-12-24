@@ -16,7 +16,7 @@ export function publicationWithdrawn(offer: Identity): boolean {
     || /япони/i.test(String(offer.marketLabel || ''))
     || /^(?:proauctions|jptrade|japan|sferacar|auctiondatasearch|jpcenter)[_-]/i.test(id);
   const paidJapan = /^ajes-stats-[A-Za-z0-9_-]{1,64}$/.test(id) && (!source || source === 'ajes_japan_feed');
-  const paidAleado = source === 'aleado_japan' && /^aleado-(?:sold|trades)-\d{4}-\d{2}-\d{2}-\d{1,12}-\d{1,12}$/.test(id);
+  const paidAleado = (!source || source === 'aleado_japan') && /^aleado-(?:sold|trades)-\d{4}-\d{2}-\d{2}-\d{1,12}-\d{1,12}$/.test(id);
   return japan && !paidAleado && !/^green-\d+$/.test(id) && !paidJapan;
 }
 export function withoutJapanAuctionCounts<T extends {count:number;marketCounts:Record<string,number>}>(row:T):T {

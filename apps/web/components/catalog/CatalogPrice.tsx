@@ -87,5 +87,12 @@ function PriceForCity(props:CatalogPriceProps){
 }
 
 export function CatalogPrice(props:CatalogPriceProps){
+ const lot=props.offer;
+ if(lot.aleadoTrade===true){
+  const value=Number(lot.sellerPriceRub)>0?Number(lot.sellerPriceRub).toLocaleString('ru-RU')+' ₽':
+    Number(lot.sourcePrice)>0?Number(lot.sourcePrice).toLocaleString('ru-RU')+' ¥':'не указана';
+  return <div><strong className="text-xl font-black">{value}</strong>
+   <p className="text-xs text-[var(--ac-muted)]">Стартовая цена · {String(lot.auctionDate).slice(0,10).split('-').reverse().join('.')}</p></div>;
+ }
  return props.deliveryCity===undefined ? <SelectedCityPrice {...props}/> : <PriceForCity {...props}/>;
 }
