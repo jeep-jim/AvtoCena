@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: d2dfbd5fea2c139031b5ac127b6c6a10b157ec0d
+          ref: a0777d9bf9d54dfe946b820ade93ee9336c36d6e
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -44,8 +44,8 @@ jobs:
            console.log('aleado_sample',JSON.stringify(result));
            const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
            for(const city of ['','Новокузнецк','Владивосток']){
-            const page=aleadoPage(db,{market:'japan',city,budgetTo:'100000000',page:'2'});
-            if(page.items.length!==24||page.total<48)throw Error('aleado_city_page');console.log('aleado_budget',city||'base',page.total,page.items.length);
+            const start=Date.now();const page=aleadoPage(db,{market:'japan',city,budgetTo:'100000000',page:'2'});
+            if(page.items.length!==24||page.total<48)throw Error('aleado_city_page');console.log('aleado_budget',city||'base',page.total,page.items.length,Date.now()-start);
            }
            db.close()
           }).catch(async e=>{
@@ -173,12 +173,13 @@ jobs:
               assert db.execute('pragma quick_check').fetchone()==('ok',)
               assert db.execute('select seen,priced from aleado_pricing').fetchone()[0]==632795
               assert not db.execute("select 1 from lots t join lots s on s.id=replace(t.id,'aleado-trades-','aleado-sold-') where t.section='trades' limit 1").fetchone()
+              print('aleado_ledger',db.execute('select count(*),count(basis) from aleado_delivery').fetchone(),flush=True)
               print('aleado_coverage',db.execute("select section,count(*),sum(case when json_extract(offer,'$.powerHp')>0 then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' and json_extract(offer,'$.power30MinKw') is not null then 1 else 0 end),sum(case when json_extract(offer,'$.japanSupplierPower.source')='aleado_catalog' and price>0 and section='sold' then 1 else 0 end) from lots group by section").fetchall())
               db.execute('attach database ? as old',((snap/'private-prices-06679456.sqlite').as_uri()+'?mode=ro',))
               print('aleado_previous_prices',db.execute("select count(*),sum(b.price is null) from old.lots a left join main.lots b using(id) where a.price>0 and a.section='sold'").fetchone(),flush=True)
               db.close()
               result.chmod(0o600)
-              dest=snap/('private-prices-d2dfbd5f-'+reference.stem[-12:]+'.sqlite')
+              dest=snap/('private-prices-a0777d9b-'+reference.stem[-12:]+'.sqlite')
               os.link(result,dest)
               print('aleado_checked_bytes',dest.stat().st_size)
           PY
