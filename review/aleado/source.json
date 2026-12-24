@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "e5a9ba277f69df51c8f3f53da83364f1d8f37dde",
-  "runtimeTree": "1adfa83c0acd2af9579ddc5709a2246885dbf764",
-  "runtimeDiffSha256": "8b7fb352c5b6f100d5d28bbec9ca634f3f709931fbcf8e6dbdd1fed3dabc1f23",
+  "runtimeSha": "45da68c778610654df82a264c80e6967b44481c6",
+  "runtimeTree": "9a98e34d49af44d0fef98b90f4a4f0055e789f91",
+  "runtimeDiffSha256": "e7f26395f767c26163c716c004c60d4281587dbd55ab035e2d187827b4598ae9",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -42,6 +42,7 @@
     "apps/web/lib/catalog/japan-export-restriction.ts",
     "apps/web/lib/catalog/japan-observed-chassis.ts",
     "apps/web/lib/catalog/japan-source-power.ts",
+    "apps/web/lib/catalog/live-business-pricing.ts",
     "apps/web/lib/catalog/model-discovery-pinyin.ts",
     "apps/web/lib/catalog/model-discovery-query.ts",
     "apps/web/lib/catalog/model-discovery-series.ts",
@@ -49,6 +50,7 @@
     "apps/web/lib/catalog/model-suggestion-search.ts",
     "apps/web/lib/catalog/offer-page-data.ts",
     "apps/web/lib/catalog/publication-policy.ts",
+    "apps/web/lib/catalog/rates.ts",
     "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
     "tests/aleado-controls.test.ts",
     "tests/aleado-japan.test.ts",
@@ -63,8 +65,10 @@
     "tools/aleado/avtocena-aleado-sold.timer",
     "tools/aleado/avtocena-aleado-trades.timer",
     "tools/aleado/avtocena-aleado@.service",
+    "tools/aleado/build.ts",
     "tools/aleado/owner.ts",
     "tools/aleado/prepare.py",
+    "tools/aleado/price.ts",
     "tools/aleado/test_prepare.py"
   ],
   "files": [
@@ -255,7 +259,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "56d033cc66e81d8dcc3aab8c9b0625b6875e5bc76ed616975abace8014e9e388"
+      "afterSha256": "f3542bda865547c3cad11e99c054303b0f3ade3196ad04f38f649644732a113b"
     },
     {
       "path": "apps/web/lib/catalog/aleado-lot.ts",
@@ -335,6 +339,13 @@
       "afterSha256": "f87548dcc8aa15c800130d1415ffd3fa052476f71cea5838b00ff9135c8d7967"
     },
     {
+      "path": "apps/web/lib/catalog/live-business-pricing.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "786debd00ae044c960b77b821e26b05cd7c5fab318fbc88743d6482ef882c3f4"
+    },
+    {
       "path": "apps/web/lib/catalog/model-discovery-pinyin.ts",
       "beforeMode": null,
       "beforeSha256": null,
@@ -384,6 +395,13 @@
       "afterSha256": "965fb6f24467b78c4bc850e85fe5610b28e6d55a803e82cec00ffe55660e8a67"
     },
     {
+      "path": "apps/web/lib/catalog/rates.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "0be84b61f68b05b362e1ceca1141fca6c6deb39bf4f896cb9f3ddc36cab5ae32"
+    },
+    {
       "path": "apps/web/lib/encyclopedia/japan-fuel-reference.ts",
       "beforeMode": "100644",
       "beforeSha256": "da2638c89a020e41a3c8d19333028e9bd40afa5c01665805c2303abbd1d6a7ed",
@@ -402,7 +420,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "b0fd69e65781181445953d23fb16be816822d44fff0c57ea31996ade91f36e03"
+      "afterSha256": "bff97db1b9c1dfa38cb1f83f329318ec46ab9e3677b91921e2ddb10cdfde8fbc"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
@@ -482,6 +500,13 @@
       "afterSha256": "bc0a5d3d0634245b12ba33378c10355bca3a228d2f450eb452a8eab21e4abfcb"
     },
     {
+      "path": "tools/aleado/build.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "c124491087e2d2b16f4603efd10a50bc123d9f2015b71cc36850280431382bce"
+    },
+    {
       "path": "tools/aleado/owner.ts",
       "beforeMode": null,
       "beforeSha256": null,
@@ -494,6 +519,13 @@
       "beforeSha256": null,
       "afterMode": "100644",
       "afterSha256": "d280be3e66e401a77eb911d63790802436094463d4560194577412eaa46a6600"
+    },
+    {
+      "path": "tools/aleado/price.ts",
+      "beforeMode": null,
+      "beforeSha256": null,
+      "afterMode": "100644",
+      "afterSha256": "88f6972e441f6ad7a0e0ed5de51bf7d11dddf8769b2e5a7e9b1ba9ec3bf57894"
     },
     {
       "path": "tools/aleado/test_prepare.py",
