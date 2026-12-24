@@ -208,3 +208,4 @@ jobs:
           print('aleado_disk_gb',shutil.disk_usage(base).free//(1024**3))
           print('aleado_checks',[(x.name,x.stat().st_size//1048576) for x in base.glob('snapshot-*/tmp*/out/candidate.sqlite') if not x.is_symlink()])
           PY
+          print('aleado_progress',[(f.name,f.stat().st_size//1048576) for f in base.glob('snapshot-*/tmp*/out/candidate.sqlite*')],flush=True)
