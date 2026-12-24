@@ -1,5 +1,6 @@
 import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
 import {getPreparedManagementCalculation} from '@/lib/catalog/prepared-management-calculation';
+import {upcomingAleado,aleadoIdentity} from '@/lib/catalog/aleado-identity';
 import {readPreparedEditorialIndex,matchingDetailEditorial,editorialCalculationOffer} from '@/lib/catalog/prepared-editorial-detail';
 import {preparedEuropeDetailPresentation} from '@/lib/catalog/prepared-europe-detail-city';
 import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy';
@@ -258,6 +259,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
     : undefined;
   const initialScenario = sharedScenario || learnedScenario || (clientScenario ? {draft:clientScenario.draft,calculation:clientScenario.calculation} : !preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&storedOffer.market==='georgia'?georgiaPreparedInitialScenario(display.raw):!preparedEditorial?.quoteInvalidated&&!savedCalculation&&detail.prepared&&isGreenCornerOffer(storedOffer)?greenPreparedInitialScenario(display.raw):null);
   const {offer,sellerPricing,selectionRequired,selectedModification,enrichedOffer,normalizedEnrichedOffer,initialPublic,pricedOffer,raw} = display;
+  const trade=aleadoIdentity(storedOffer)&&upcomingAleado(storedOffer);
   const retro=isRetroOffer(offer);
   const sourceUrl = enrichedOffer.market === "japan" && !isGreenCornerOffer(enrichedOffer)
     ? undefined
@@ -282,7 +284,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   // one last chance to finish an older stored row. If that still cannot produce
   // an admitted delivered price, keep the row internal instead of rendering a
   // public page, except the explicitly admitted unpriced Dubicars inventory.
-  if (!preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
+  if (!trade && !preparedEditorial?.quoteInvalidated && !retro && !initialScenario && !savedCalculation && !visibleRub && !selectionRequired && !sellerPricing && !isPriceOnRequestDubicarsOffer(raw) && !isPriceOnRequestMobiledeOffer(raw) && !(detail.prepared&&(isGreenCornerOffer(offer)||offer.market==='georgia'))) return <UnavailableOffer offer={unavailableOfferRecord(offer)} calculationUnavailable />;
   const displayedRub=initialScenario?.calculation.totalRub || (savedCalculation?savedCalculation.calculation?.totalRub||0:visibleRub);
   const structuredContext={totalRub:sellerPricing&&!savedCalculation&&!initialScenario?null:displayedRub||null,
     parameters:initialScenario?.draft||savedCalculation?.draft,
@@ -383,7 +385,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
   const primarySpecs = displayOnlySpecs.slice(0, 4);
   const secondarySpecs = displayOnlySpecs.slice(4);
 
-  const auctionStatus = japanAuction ? <div data-japan-auction-status className="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl bg-[var(--ac-surface-2)] px-4 py-2">
+  const auctionStatus = japanAuction && !trade ? <div data-japan-auction-status className="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl bg-[var(--ac-surface-2)] px-4 py-2">
     <p className="min-w-0 text-xs font-semibold leading-5 text-[var(--ac-muted)]"><span>Продано на торгах{enrichedOffer.auctionName ? ` · ${enrichedOffer.auctionName}` : ""}</span>{" · "}<span className="whitespace-nowrap">{auctionDateLabel || updatedDate}</span>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer" aria-label="Открыть результат аукциона" className="ml-2">↗</a> : null}</p>
     <JapanAuctionBadges offer={o} interactive hideRestriction />
   </div> : null;
@@ -413,7 +415,21 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
         <StickyOfferColumn>
           {auctionStatus ? <div className="mb-3 xl:hidden">{auctionStatus}</div> : null}
           <div id="offer-parameters" className="scroll-mt-24"/>
-          {retro ? <section className="rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5 text-[var(--ac-text)]" data-retro-offer>
+          {trade ? <section data-aleado-auction className="rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5 text-[var(--ac-text)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+              <span className="rounded-full bg-red-500/10 px-3 py-1 text-red-500">Аукцион в Японии</span>
+              {storedOffer.lotNumber&&<span>Лот № {storedOffer.lotNumber}</span>}
+            </div>
+            <h2 className="mt-4 text-3xl font-black tracking-tight">{auctionDateLabel}</h2>
+            {storedOffer.auctionName&&<p className="mt-1 font-bold">{storedOffer.auctionName}</p>}
+            <div className="mt-4 rounded-2xl bg-[var(--ac-surface-2)] p-4">
+             <p className="text-xs text-[var(--ac-muted)]">Стартовая цена</p>
+             <p className="mt-1 text-xl font-black">{Number(storedOffer.sourcePrice)>0?Number(storedOffer.sourcePrice).toLocaleString('ru-RU')+' ¥':'Не объявлена'}</p>
+             <p className="mt-2 text-sm leading-5 text-[var(--ac-muted)]">Цена продажи определится на аукционе. АвтоЦена не принимает ставки.</p>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">{specs.map((spec,index)=><SpecTile key={spec.label+index} {...spec} fullWidth={false}/>)}</div>
+            <div className="mt-4"><JapanAuctionBadges offer={o} interactive /></div>
+          </section> : retro ? <section className="rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5 text-[var(--ac-text)]" data-retro-offer>
             <span className="inline-flex rounded-full border border-[var(--ac-border)] px-3 py-1 text-xs font-bold">Ретро</span>
             <h2 className="mt-4 text-3xl font-black">Цена по запросу</h2>
             <p className="mt-4 text-xl font-bold">Классика вне времени</p>

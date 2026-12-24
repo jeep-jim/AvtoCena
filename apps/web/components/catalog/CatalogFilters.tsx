@@ -328,7 +328,7 @@ function AdvancedFields({ draft, setField, makeOptions, marketOptions, bodyOptio
     </div>}
     <div className="ac-range-fields-shell mt-2.5">
       <div className={`grid gap-3 md:grid-cols-2 xl:grid-cols-4`}>
-        {draft.market==="japan"&&draft.stock==="trades"?<label className="mb-3 block min-w-0"><span className="mb-2 block text-xs font-semibold text-[var(--ac-muted)]">Дата торгов в Японии</span><input type="date" name="tradeDay" className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-transparent px-3 py-2" value={draft.tradeDay} onChange={e=>setField("tradeDay",e.target.value)}/></label>:filterSelections(draft.market).includes("japan")&&draft.stock!=="green"&&<div className="mb-3"><p className="mb-2 text-xs font-semibold text-[var(--ac-muted)]">Дата продажи на аукционе</p><SimpleSelect name="salePeriod" value={draft.salePeriod} placeholder="За всё время" options={[{value:"",label:"За всё время"},...AUCTION_SALE_PERIODS]} onChange={value=>setField("salePeriod",value)}/></div>}
+        {draft.market==="japan"&&draft.stock==="trades"?<label className="mb-3 block min-w-0"><span className="mb-2 block text-xs font-semibold text-[var(--ac-muted)]">Дата аукциона в Японии</span><input type="date" name="tradeDay" className="w-full min-w-0 rounded-xl border border-[var(--ac-border)] bg-transparent px-3 py-2" value={draft.tradeDay} onChange={e=>setField("tradeDay",e.target.value)}/></label>:filterSelections(draft.market).includes("japan")&&draft.stock!=="green"&&<div className="mb-3"><p className="mb-2 text-xs font-semibold text-[var(--ac-muted)]">Дата продажи на аукционе</p><SimpleSelect name="salePeriod" value={draft.salePeriod} placeholder="За всё время" options={[{value:"",label:"За всё время"},...AUCTION_SALE_PERIODS]} onChange={value=>setField("salePeriod",value)}/></div>}
         <DualRange title="Год" fromName="yearFrom" toName="yearTo" fromValue={draft.yearFrom} toValue={draft.yearTo} min={!draft.market || draft.market.includes("|") || draft.market === "uae" || (draft.market === "japan" && draft.stock === "green") ? 1886 : draft.market === "georgia" ? GEORGIA_MIN_MODEL_YEAR : draft.market === "china" ? CHINA_MIN_MODEL_YEAR : draft.market === "japan" ? JAPAN_MIN_MODEL_YEAR : draft.market === "korea" ? KOREA_MIN_MODEL_YEAR : new Date().getFullYear() - 6} max={new Date().getFullYear() + (!draft.market || draft.market === "uae" ? 1 : 0)} step={1} format={(value) => String(Math.round(value))} onChange={(from, to) => { setField("yearFrom", from); setField("yearTo", to); }} />
         {<DualRange title="Цена" fromName="budgetFrom" toName="budget" fromValue={draft.budgetFrom} toValue={draft.budget} min={0} max={30_000_000} step={100_000} unit=" ₽" onChange={(from, to) => { setField("budgetFrom", from); setField("budget", to); }} />}
         <DualRange title="Пробег" fromName="mileageFrom" toName="mileageTo" fromValue={draft.mileageFrom} toValue={draft.mileageTo} min={0} max={500_000} step={5_000} unit=" км" onChange={(from, to) => { setField("mileageFrom", from); setField("mileageTo", to); }} />
@@ -535,7 +535,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const scopedModels=scope?(pinned?sourceModels:inventory.data?.models):(sameMarket?sourceModels:undefined);
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
   const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...(scope?[]:selectedMakes)]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes,scope]);
-  const availableMarkets=aleadoReady?markets.flatMap(m=>m.value==="japan"?[m,{value:"trades",label:"Япония · Торги"}]:[m]):markets;
+  const availableMarkets=aleadoReady?markets.flatMap(m=>m.value==="japan"?[m,{value:"trades",label:"Япония · Текущие аукционы"}]:[m]):markets;
   const marketOptions = dealer ? availableMarkets.filter(m=>!m.value||dealer.markets.includes((["green","trades"].includes(m.value)?"japan":m.value) as any)) : availableMarkets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the
@@ -591,7 +591,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const chips = useMemo<FilterChip[]>(() => {
     const rows: FilterChip[] = [];
     if(draft.color) rows.push({key:"color",label:`Цвет: ${draft.color}`});
-    if(draft.stock==="trades"&&draft.market==="japan"&&draft.tradeDay)rows.push({key:"tradeDay",label:"Торги "+draft.tradeDay.split("-").reverse().join(".")});
+    if(draft.stock==="trades"&&draft.market==="japan"&&draft.tradeDay)rows.push({key:"tradeDay",label:"Аукцион "+draft.tradeDay.split("-").reverse().join(".")});
     if(draft.stock!=="trades"&&draft.salePeriod&&filterSelections(draft.market).includes("japan")&&draft.stock!=="green")rows.push({key:"salePeriod",label:filterSelections(draft.salePeriod).map(v=>AUCTION_SALE_PERIODS.find(p=>p.value===v)?.label||v).join(", ")});
     if(draft.market==='japan'&&draft.frameNumber)rows.push({key:'frameNumber',label:`Номер кузова ${draft.frameNumber}`});
     if(draft.market==='japan')filterSelections(draft.chassis).forEach(code=>rows.push({key:`chassis:${code}`,label:`Кузов ${code}`}));
@@ -600,7 +600,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     if (draft.market === "japan") auctionGradeSelections(draft.auctionGrade).forEach(grade => rows.push({key: `auctionGrade:${grade}`, label: `Оценка ${grade}`, grade}));
     if (draft.market === "japan" && draft.stock === "green") rows.push({key:"stock",label:"В наличии · Зелёный угол"});
     draft.model.split("|").filter(Boolean).forEach(model => rows.push({key:`model:${model}`,label:model}));
-    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: draft.stock==="trades"&&market==="japan"?"Япония · Торги":optionLabel(markets, market) }));
+    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: draft.stock==="trades"&&market==="japan"?"Япония · Текущие аукционы":optionLabel(markets, market) }));
     if (draft.bodyType) rows.push({ key: "bodyType", label: optionLabel(bodies, draft.bodyType) });
     if (draft.transmission) rows.push({ key: "transmission", label: optionLabel(transmissions, draft.transmission) });
     if (draft.fuel) rows.push({ key: "fuel", label: optionLabel(fuels, draft.fuel) });
