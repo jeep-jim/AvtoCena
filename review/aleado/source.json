@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "d2dfbd5fea2c139031b5ac127b6c6a10b157ec0d",
-  "runtimeTree": "199dcf67d6cbf5d4755d9841b2e3708a91d29ba3",
-  "runtimeDiffSha256": "b24cda412d304d76cc64317e25082d5c0853f84cd25f0a3a23ea2863dbb627cd",
+  "runtimeSha": "a0777d9bf9d54dfe946b820ade93ee9336c36d6e",
+  "runtimeTree": "b998ad16922ce978888f852263123300d44fe79a",
+  "runtimeDiffSha256": "b3e77d2747a14bfc4167cc517e459a41bde5aa3248522143801a46b14010fc0d",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -28,6 +28,7 @@
     "apps/web/components/site/CollectionControls.tsx",
     "apps/web/lib/catalog/ajes-access-policy.ts",
     "apps/web/lib/catalog/ajes-model-resolution.ts",
+    "apps/web/lib/catalog/ajes-result-filter.ts",
     "apps/web/lib/catalog/aleado-admission.ts",
     "apps/web/lib/catalog/aleado-identity.ts",
     "apps/web/lib/catalog/aleado-index.ts",
@@ -35,6 +36,7 @@
     "apps/web/lib/catalog/aleado-lot.ts",
     "apps/web/lib/catalog/aleado-reader.ts",
     "apps/web/lib/catalog/aleado-tabs.ts",
+    "apps/web/lib/catalog/card-city-delivery.ts",
     "apps/web/lib/catalog/collection-controls-schema.ts",
     "apps/web/lib/catalog/collection-controls.ts",
     "apps/web/lib/catalog/image-quality.ts",
@@ -250,6 +252,13 @@
       "afterSha256": "fa13e6d06f45ff272e73f1fd6518ac06577864196fdd1b76ceb0882bf02067c8"
     },
     {
+      "path": "apps/web/lib/catalog/ajes-result-filter.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "5b2f79cf2fa8cce46a139762f266732e322982114e4270975f1cedd17c5318db",
+      "afterMode": "100644",
+      "afterSha256": "6adb2b16b8a2cb7a4a5975d9f65c33a519dfa491e2bee577a9b33b947d6caaba"
+    },
+    {
       "path": "apps/web/lib/catalog/aleado-admission.ts",
       "beforeMode": null,
       "beforeSha256": null,
@@ -268,7 +277,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "7ac3ec1c6970662ea17024eae381fd83bab814d04d303ae585af8b5887acf1b8"
+      "afterSha256": "e4693ffe77647deb2fe2ec3b85f88b11abd6e859df817fc1ba28a185902da5d6"
     },
     {
       "path": "apps/web/lib/catalog/aleado-local.ts",
@@ -297,6 +306,13 @@
       "beforeSha256": null,
       "afterMode": "100644",
       "afterSha256": "793169f82073caac356ef21526003fce503c6a82f2678cc2173418fc73268479"
+    },
+    {
+      "path": "apps/web/lib/catalog/card-city-delivery.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "091bddc916fab22b9377aaa2e4d426ed5ae63a5051495081083893e4de0990c7",
+      "afterMode": "100644",
+      "afterSha256": "e610a2d7832675afbbf2539c8946cc6872b27b4d547622eac3dc8ca4115661e3"
     },
     {
       "path": "apps/web/lib/catalog/collection-controls-schema.ts",
@@ -457,7 +473,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "f0c686a8d24c141e2eb2106dbe9cce04f258ecceb97390302f3184a7422478f5"
+      "afterSha256": "9a16d936b51d3035a192a17036425c10b1ff5d92bed27c011ee3286db459a6aa"
     },
     {
       "path": "tests/aleado-reference.test.ts",
@@ -576,7 +592,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "6272324d961d22850b121a4f52faf6d09d5d2607c861363e17b6bf9e1d3c8046"
+      "afterSha256": "5d61f6d048705a0e3e78f53cda3caaecbf3ef3ddff32e00608f645e368dab595"
     },
     {
       "path": "tools/aleado/reference.md",
