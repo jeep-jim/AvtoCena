@@ -45,6 +45,7 @@ jobs:
            console.log('aleado_context',rate.rateDate,Boolean(calculationIndex));
            const context={calculationIndex,editorial:await readCatalogEditorialFresh()};
            const db=new DatabaseSync('/out/candidate.sqlite');
+           db.exec('PRAGMA cache_size=-48000');
            const raw=new DatabaseSync('/in.sqlite',{readOnly:true});
            const now=new Date();
            let rejected=0;
@@ -97,7 +98,7 @@ jobs:
               src=root/'in.sqlite'
               shutil.copyfile(snap/'passenger-v1.sqlite',src)
               src.chmod(0o444)
-              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1536m','--cpus=1','-v',str(bundle)+':/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/builder.cjs'],check=True,timeout=1400,stderr=subprocess.DEVNULL)
               result=out/'candidate.sqlite'
               assert not result.is_symlink() and result.is_file()
               assert sqlite3.connect(result.as_uri()+'?mode=ro',uri=True).execute('pragma quick_check').fetchone()[0]=='ok'
