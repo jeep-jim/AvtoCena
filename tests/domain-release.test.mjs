@@ -26,3 +26,13 @@ test('catalog picker belongs to catalog while neighboring knowledge and pricing 
   assert.throws(()=>verify({...plan,files},'catalog',history,files));
  }
 });
+test('model resolution and its UI checks belong to catalog only',()=>{
+ const files=['apps/web/lib/catalog/ajes-model-resolution.ts','tests/browser/model-suggestions-fixture.tsx','tests/browser/model-suggestions.mjs','tests/browser/sticky-catalog.mjs'];
+ const plan={domain:'catalog',files,base,revision};
+ assert.ok(verify(plan,'catalog',history,files).includes('catalog'));
+ for(const file of ['apps/web/lib/catalog/ajes-client.ts','apps/web/lib/catalog/ajes-query.ts','tests/browser/other.mjs']){
+  const mix=[...files,file];
+  assert.throws(()=>verify({...plan,files:mix},'catalog',history,mix));
+ }
+ assert.throws(()=>verify({...plan,domain:'dealers'},'dealers',history,files));
+});

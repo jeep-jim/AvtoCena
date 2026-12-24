@@ -7,10 +7,15 @@ const groups={
  interface:/^apps\/web\/components\/(?:home|layout|ui|site|account)\//,
  crm:/^apps\/web\/(?:app\/\(crm\)\/(?:api\/)?crm\/|(?:components|lib)\/crm\/)/,
  dealers:/^apps\/web\/(?:app\/\(public\)\/(?:dealer-cabinet|dealers)\/|(?:components|lib)\/dealers\/)/,
- catalog:/^apps\/web\/(?:app\/\(public\)\/cars\/|components\/catalog\/|lib\/catalog\/(?:filter|search|model-discovery|model-suggestion-search\.ts$))/,
+ catalog:/^apps\/web\/(?:app\/\(public\)\/cars\/|components\/catalog\/|lib\/catalog\/(?:filter|search|model-discovery|model-suggestion-search\.ts$|ajes-model-resolution\.ts$))/,
  pricing:/^apps\/web\/(?:lib\/(?:autocalc\/|catalog\/(?:customs-pricing|live-business-pricing|rates)\.ts$)|components\/autocalc\/)/,
  encyclopedia:/^apps\/web\/(?:lib|components)\/encyclopedia\//
 };
+const catalogSearchTests=new Set([
+ 'tests/browser/model-suggestions-fixture.tsx',
+ 'tests/browser/model-suggestions.mjs',
+ 'tests/browser/sticky-catalog.mjs'
+]);
 function check(ok){if(!ok)throw Error('invalid isolated application release');}
 export function verifyDomainGraph(manifests) {
  const entries=Object.entries(manifests);
@@ -25,7 +30,7 @@ export function verify(m,domain,history,paths) {
  check([m.revision,m.base].every(v=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v))&&m.base!==m.revision&&history===m.revision+' '+m.base);
  check(paths.length>0&&JSON.stringify(paths)===JSON.stringify(m.files)&&paths.some(p=>groups[domain].test(p)));
  check(paths.every(p=>typeof p==='string'&&!p.includes('..')&&!/[\\\0\r\n]/.test(p)&&
-  ((groups[domain].test(p)&&/\.(?:ts|tsx|css)$/.test(p))||/^tests\/[\w-]+\.test\.(?:ts|mjs)$/.test(p))));
+  ((domain==='catalog'&&catalogSearchTests.has(p))||(groups[domain].test(p)&&/\.(?:ts|tsx|css)$/.test(p))||/^tests\/[\w-]+\.test\.(?:ts|mjs)$/.test(p))));
  return affected(paths);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
