@@ -1,4 +1,4 @@
-name: Check full Aleado EV and hybrid cards for explicit 30 minute ratings
+name: Audit all reference records and detailed EV cards on REG
 on:
   push:
     branches: [main]
@@ -62,14 +62,24 @@ jobs:
               assert len(rows)==min(100,total-(pg-1)*100) and rows
               return total,rows
           folder=base/'encyclopedia'
-          db=sqlite3.connect(max(folder.glob('aleado-156391-*.sqlite'),key=lambda p:p.stat().st_size).as_uri()+'?mode=ro',uri=True)
-          sample=['LEAF','ARIYA','SAKURA','BZ4X','PRIUS','OUTLANDER PHEV','NOTE','KICKS','MODEL 3','IONIQ 5']
-          for model in sample:
-              rows=db.execute("select id from facts where upper(model_name)=? order by model_date desc",(model,)).fetchall()
-              if not rows:continue
-              for (lot,) in dict.fromkeys([rows[0],rows[-1]]):
-                  s=get('?p=project/lot&id='+str(lot)+'&s')
-                  text=' '.join(html.unescape(re.sub('<[^>]+>',' ',re.sub('<script.*?</script>','',s,flags=re.S))).split())
-                  fields=[i for i,p in enumerate([r'максимальная мощность',r'30[\s\-]*(?:мин|m[iі]n|分)',r'получасов',r'номинальная мощность',r'электродвигател|электромотор',r'R85|UN 85',r'кВт|kW',r'мощность']) if re.search(p,text,re.I)]
-                  print('aleado_power_audit',model,lot,model in text.upper(),len(text),fields,flush=True)
+          db=sqlite3.connect((folder/'by-model-v1.sqlite').as_uri()+'?mode=ro',uri=True)
+          assert db.execute('select count(*),sum(n) from covered').fetchone()==(1752,156391)
+          print('aleado_schema',[r[1] for r in db.execute('pragma table_info(facts)')])
+          pattern=r'30[\s\-]*(?:мин|m[iі]n|分)|получасов|R85\b|UN 85|定格出力'
+          rx=re.compile(pattern,re.I)
+          print('aleado_explicit_30',sum(any(rx.search(v or '') for v in row) for row in db.execute('select '+','.join(fields)+' from facts')),flush=True)
+          print('aleado_tiida_check',db.execute("select count(*),sum(cast(output as integer)=109) from facts where company='NISSAN' and model_name='TIIDA LATIO' and model_grade='15S' and model_type='DBA-SC11' and engine_model='HR15DE' and displacement='1498'").fetchone())
+          samples=['LEAF','ARIYA','SAKURA','BZ4X','PRIUS','OUTLANDER PHEV','NOTE','KICKS','MODEL 3','IONIQ 5','i-MiEV','EQA','EQC','TAYCAN','I3','E-TRON','MODEL Y','CLARITY PHEV','HONDA E','EQB','ZOE','C40 RECHARGE']
+          visited=maximum=ratings=other=0
+          for model in samples:
+              r=db.execute('select id from facts where upper(model_name)=? order by model_date desc limit 1',(model.upper(),)).fetchone()
+              if not r:continue
+              s=get('?p=project/lot&id='+str(r[0])+'&s')
+              t=' '.join(html.unescape(re.sub('<[^>]+>',' ',re.sub('<script.*?</script>','',s,flags=re.S))).split())
+              if model.upper() not in t.upper() or len(t)<1000:continue
+              visited+=1
+              maximum+=bool(re.search(r'максимальная мощность',t,re.I))
+              ratings+=bool(rx.search(t))
+              other+=bool(re.search(r'номинальная мощность|continu(?:ous|al) power|rated power|длительная мощность',t,re.I))
+          print('aleado_card_audit',visited,maximum,ratings,other,flush=True)
           PY
