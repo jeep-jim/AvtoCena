@@ -65,4 +65,7 @@ jobs:
                   d.close()
               except sqlite3.Error:print('aleado_transaction_open',p.stat().st_size//1048576)
           print('aleado_full_price_ready',bool(list(base.glob('snapshot-*/private-prices-ec6ffc8d-a4bc9c52d2af.sqlite'))))
+          for f in base.glob('snapshot-*/tmp*/out/candidate.sqlite*'):
+              if not f.is_symlink():
+                  print('aleado_index_file',f.suffix,f.stat().st_size//1048576,int(__import__('time').time()-f.stat().st_mtime),'s_since_write')
           PY
