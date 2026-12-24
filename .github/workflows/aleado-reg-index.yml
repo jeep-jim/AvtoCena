@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: dd25e18a3daf68d969aa8d1ea78547768bb80b68
+          ref: 13370d7d293cc4e4104647e9c170cc794b056b4d
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -31,6 +31,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           cat > drive-check.ts <<'JS'
+          import {rankedCatalogImageUrls} from './apps/web/lib/catalog/image-quality';
           import {admitAleadoLot} from './apps/web/lib/catalog/aleado-admission';
           import {readAleadoSnapshot} from './apps/web/lib/catalog/aleado-reader';
           import {buildAleadoIndex,aleadoPage} from './apps/web/lib/catalog/aleado-index';
@@ -62,7 +63,8 @@ jobs:
             for(const query of [{},{drive:'awd'},{chassis:'RP7',drive:'awd'},{hideSanctioned:'1'},{mileageTo:'100000'},{auctionGrade:'4'},{page:'2'}]){
              const t=performance.now();
              const {items,total}=aleadoPage(db,{market:'japan',stock,...query},now);
-             if(!items.length||!total||items.some(x=>!x.images.some(i=>i.role==='vehicle')||query.drive&&x.drive!=='awd'||query.chassis&&x.operational.chassisCode!=='RP7'))throw Error('sample');
+             if(query.hideSanctioned&&total>=(stock==='auction'?totals.sales:totals.trades))throw Error('sanctions');
+             if(!items.length||!total||items.some(x=>!rankedCatalogImageUrls(x).length||!x.images.some(i=>i.role==='vehicle')||query.drive&&x.drive!=='awd'||query.chassis&&x.operational.chassisCode!=='RP7'))throw Error('sample');
              console.log('aleado_page',stock,Object.keys(query).join('+')||'base',total,Math.round(performance.now()-t));
             }
            }
@@ -126,6 +128,6 @@ jobs:
               assert not result.is_symlink() and result.is_file()
               assert sqlite3.connect(result.as_uri()+'?mode=ro',uri=True).execute('pragma quick_check').fetchone()[0]=='ok'
               result.chmod(0o600)
-              os.replace(result,snap/'candidate-v2.sqlite')
+              os.replace(result,snap/'candidate-v3.sqlite')
           PY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
