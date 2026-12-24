@@ -1,4 +1,4 @@
-name: Verify exact powertrain matches
+name: Verify Aleado auction selector codes
 on:
   push:
     branches: [main]
@@ -84,8 +84,9 @@ jobs:
           db.close()
           src=max(base.glob('snapshot-*'))/'private-prices-ec6ffc8d-a4bc9c52d2af.sqlite'
           db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
+          db.execute('attach database ? as raw',((src.parent/'passenger-v2.sqlite').as_uri()+'?mode=ro',))
           counts=collections.defaultdict(collections.Counter)
-          for section,make,model,chassis,trim,year,cc,drive,gear in db.execute("select section,make,model,chassis,json_extract(offer,'$.trim'),year,cc,drive,gear from lots"):
+          for section,make,model,chassis,trim,year,cc,drive,gear,raw_gear in db.execute("select section,make,model,chassis,json_extract(offer,'$.trim'),year,cc,drive,gear,(select gearRaw from raw.lots r where r.section=l.section and r.day=l.day and r.auctionId=substr(json_extract(l.offer,'$.sourceOfferId'),12,length(json_extract(l.offer,'$.sourceOfferId'))-12-length(l.lot)) and r.lot=l.lot) from main.lots l"):
               c=counts[section]
               c['total']+=1
               key=norm(make),norm(model)
@@ -117,7 +118,7 @@ jobs:
               if drive and drive!='unknown' and drive!={'FF':'fwd','FR':'rwd'}.get(d,'awd'):continue
               c['drive_agrees']+=1
               if gear and gear!='unknown' and gear!={'AT':'automatic','MT':'manual','CVT':'cvt','DCT':'dct'}[g]:
-                  if gear=='automatic' and g=='CVT':c['automatic_cvt']+=1
+                  if gear=='automatic' and g=='CVT':c['automatic_cvt']+=1;c[raw_gear if raw_gear in ('FAT','IA','FA','CA','IAT','AT','DAT','CAT','DA') else 'other']+=1
                   continue
               c['gear_agrees']+=1
               if norm(m)!=bare(m):c['prefix']+=1
