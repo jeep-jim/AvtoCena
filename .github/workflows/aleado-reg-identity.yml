@@ -1,4 +1,4 @@
-name: Check exact identity coverage on REG
+name: Verify exact powertrain matches
 on:
   push:
     branches: [main]
@@ -72,20 +72,20 @@ jobs:
           byShell=collections.defaultdict(set)
           byTrim=collections.defaultdict(set)
           codes=set()
-          for make,model,code,trim,my,cc,hp,fuel,motor in db.execute('select company,model_name,model_type,model_grade,model_date,displacement,output,fuel_use,engine_model from facts'):
+          for make,model,code,trim,my,cc,hp,fuel,motor,drive,gear in db.execute('select company,model_name,model_type,model_grade,model_date,displacement,output,fuel_use,engine_model,drive_system,trans_type from facts'):
               k=norm(make),norm(model)
               byModel.add(k)
               k+=bare(code),
               if not k[2]:continue
               codes.add((k[0],k[2]))
-              vals=(my[:4],cc,hp,fuel,motor)
+              vals=(my[:4],cc,hp,fuel,motor,drive,gear,code)
               byShell[k].add(vals)
               byTrim[k+(norm(trim),)].add(vals)
           db.close()
           src=max(base.glob('snapshot-*'))/'private-prices-ec6ffc8d-a4bc9c52d2af.sqlite'
           db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
           counts=collections.defaultdict(collections.Counter)
-          for section,make,model,chassis,trim,year,cc in db.execute("select section,make,model,chassis,json_extract(offer,'$.trim'),year,cc from lots"):
+          for section,make,model,chassis,trim,year,cc,drive,gear in db.execute("select section,make,model,chassis,json_extract(offer,'$.trim'),year,cc,drive,gear from lots"):
               c=counts[section]
               c['total']+=1
               key=norm(make),norm(model)
@@ -104,6 +104,22 @@ jobs:
               if not cc:continue
               def ok(x):
                   return x[0].isdigit() and int(x[0])<=year and x[1].isdigit() and (int(x[1])==cc or cc%100==0 and abs(int(x[1])-cc)<=25)
-              if any(ok(x) for x in byTrim[key+(t,)]):c['plus_release_cc']+=1
+              a=set(x[1:] for x in byTrim[key+(t,)] if ok(x))
+              if not a:continue
+              c['release']+=1
+              if len(a)!=1:continue
+              c['unique']+=1
+              vol,hp,fuel,motor,d,g,m=a.pop()
+              if not hp.isdigit() or not int(hp) or fuel not in ('petrol','diesel') or not motor:continue
+              c['basic']+=1
+              if d not in ('FF','FR','FULL4WD','PART4WD','4WD') or g not in ('AT','MT','CVT','DCT'):continue
+              c['known_gear_drive']+=1
+              if drive and drive!='unknown' and drive!={'FF':'fwd','FR':'rwd'}.get(d,'awd'):continue
+              c['drive_agrees']+=1
+              if gear and gear!='unknown' and gear!={'AT':'automatic','MT':'manual','CVT':'cvt','DCT':'dct'}[g]:
+                  if gear=='automatic' and g=='CVT':c['automatic_cvt']+=1
+                  continue
+              c['gear_agrees']+=1
+              if norm(m)!=bare(m):c['prefix']+=1
           for s,c in counts.items():print('aleado_identity',s,dict(c))
           PY
