@@ -195,37 +195,89 @@ jobs:
                           yield dict(zip(keys,values))
                           pos=line.find(b'(',pos)
           import sqlite3
-          snapshot=max(base.glob('snapshot-*'))
-          legacy=snapshot/'auct_lots_full.sql.bz2'
-          if not legacy.exists():
-              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
-              with connect((data['login'],data['password'])) as ftp,tempfile.NamedTemporaryFile(dir=snapshot) as tmp:
-                  fetch(ftp,'/auct_lots_full.sql.bz2',tmp)
-                  os.link(tmp.name,legacy)
-          first=next(rows(legacy))
-          print('aleado_reference_columns',list(first),flush=True)
-          def identity(r):
-              return (r.get('lot_date',r.get('date'))[:10],r.get('auct_ref'),r.get('bid'))
-          def number(v):return int(v) if v and v.isdigit() else 0
-          def compare():
-              ref={}
-              for r in rows(legacy):
-                  if 'lot_date' not in r or 'bid' not in r:break
-                  ref[identity(r)]=[number(r.get(k)) for k in ('end_price_en','start_price_en','mileage_num')]
-              evidence=Counter()
-              units=Counter()
-              for r in rows(snapshot/Path(CURRENT).name):
-                  v=ref.get(identity(r))
-                  if v:
-                      evidence['matches']+=1
-                      for i,k in enumerate(('end_price_num','start_price_num','mileage_num')):
-                          actual=number(r[k])
-                          if actual and v[i]:
-                              evidence[k+('_same' if actual==v[i] else '_1000' if actual==1000*v[i] else '_other')]+=1
-                  if r['mileage_num'].isdigit() and int(r['mileage_num'])>0:
-                      s=r['mileage_en'].decode('utf8','ignore')
-                      units[re.sub(r'[0-9]+','N',s)[:18]]+=1
-              print('aleado_price_evidence',evidence,flush=True)
-              print('aleado_distance',[(x,n) for x,n in units.most_common(8) if re.fullmatch('[N kKmM.,-]+',x)],flush=True)
-          compare()
+          def val(r,k):
+              return r.get(k,b'').decode('utf8','replace').replace("\\'","'").strip()[:256]
+          def number(v):
+              return int(v) if v and len(v)<=12 and v.isdigit() else None
+          def build(snapshot):
+              auctions={r['id']:val(r,'name') for r in rows(snapshot/'auct_auctions_xml.sql.bz2')}
+              makes={r['company_id']:val(r,'name') for r in rows(snapshot/'auct_companies_xml.sql.bz2')}
+              if not auctions or not makes:raise ValueError('dictionaries')
+              if shutil.disk_usage(base).free<6*1024**3:raise ValueError('space')
+              target=snapshot/'private-v1.sqlite'
+              work=snapshot/('build-'+str(time.time_ns())+'.tmp')
+              db=sqlite3.connect(work)
+              db.executescript("""PRAGMA temp_store=FILE; PRAGMA cache_size=-32000;
+              CREATE TABLE lots(section TEXT,day TEXT,auctionId TEXT,lot TEXT,auction TEXT,make TEXT,model TEXT,
+              year INTEGER,trim TEXT,chassisCode TEXT,sourceDrive TEXT,grade TEXT,mileageRaw INTEGER,
+              engineCc INTEGER,color TEXT,gearRaw TEXT,pictures TEXT,priceJpy INTEGER,timeRaw TEXT,sourceId TEXT,
+              PRIMARY KEY(section,day,auctionId,lot)) WITHOUT ROWID;
+              CREATE TABLE conflicts(section TEXT,day TEXT,auctionId TEXT,lot TEXT,PRIMARY KEY(section,day,auctionId,lot)) WITHOUT ROWID;""")
+              insert='INSERT OR IGNORE INTO lots VALUES('+','.join(['?']*20)+')'
+              now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
+              for stats,p in [(False,CURRENT),(True,'/stats_lots_full.sql.bz2')]:
+                  section='sold' if stats else 'trades'
+                  count=Counter()
+                  patterns=Counter()
+                  for r in rows(snapshot/Path(p).name):
+                      result=r['result_num' if stats else 'result_ref']
+                      if stats:
+                          if (result,r['result_en']) not in [(b'1',b'sold'),(b'3',b'negotiate sold')]:continue
+                          price=number(r['end_price_en'])
+                          if not price:continue
+                          price*=1000
+                      else:
+                          if result!=b'5':continue
+                          price=number(r['start_price_num'])
+                      year=number(r['model_year_en'])
+                      if not year or not 2008<=year<=now.year+1:continue
+                      day=val(r,'lot_date' if stats else 'date')[:10]
+                      try:date=datetime.date.fromisoformat(day)
+                      except ValueError:
+                          count['invalid_day']+=1
+                          continue
+                      if (not stats and date<now) or (stats and date>now):continue
+                      auct=val(r,'auct_ref')
+                      lot=val(r,'bid')
+                      make=val(r,'company' if stats else 'company_en') or makes.get(r['company_ref'],'')
+                      model=val(r,'model_name_en')
+                      if not make or not model or not auct.isdigit() or not lot.isdigit():
+                          count['identity_gap']+=1
+                          continue
+                      if stats:
+                          pics=[int(x) for x in r['pics_list'].split(b',') if x.isdigit() and len(x)<=3]
+                      else:
+                          pics=[int(x) for x in re.findall(rb'[?&]number=(\d{1,3})(?!\d)',r['pictures'])]
+                          if len(patterns)<200:
+                              shape=re.sub(r'\d+','N',val(r,'mileage'))[:16]
+                              if re.fullmatch(r'[N. ,万千キロkmKM走行不明-]+',shape):patterns[shape]+=1
+                      code=val(r,'model_type_en').upper()
+                      awd=r['awd' if stats else 'awd_num']==b'4'
+                      key=(section,day,auct,lot)
+                      values=key+(val(r,'auction_name') or auctions.get(r['auct_ref'],''),make,model,year,
+                        val(r,'grade_en' if stats else 'model_grade_en'),code,'4WD' if awd else None,val(r,'scores_en'),
+                        number(r['mileage_num']),number(r['displacement_num']),val(r,'color_en'),val(r,'transmission_en'),
+                        ','.join(map(str,dict.fromkeys(pics))),price,val(r,'datetime'),val(r,'lot_id' if stats else 'id'))
+                      if not db.execute(insert,values).rowcount:
+                          db.execute('INSERT OR IGNORE INTO conflicts VALUES(?,?,?,?)',key)
+                          count['duplicate']+=1
+                  db.execute('DELETE FROM lots WHERE (section,day,auctionId,lot) IN (SELECT * FROM conflicts)')
+                  db.commit()
+                  print('aleado_processed',section,dict(count),patterns.most_common(5),flush=True)
+              db.executescript("""CREATE INDEX by_drive ON lots(section,sourceDrive,day);
+                CREATE INDEX by_code ON lots(section,chassisCode,sourceDrive,day);
+                CREATE INDEX by_make ON lots(section,make,model,year);
+                ANALYZE;""")
+              totals=db.execute("""SELECT section,count(*),sum(chassisCode<>''),sum(sourceDrive='4WD'),sum(priceJpy>0),
+              sum(pictures NOT IN ('','0')),min(day),max(day),sum(auction<>'') FROM lots GROUP BY section""").fetchall()
+              print('aleado_staged',json.dumps(totals),flush=True)
+              if len(totals)!=2 or not all(x[2] and x[5] for x in totals) or db.execute('pragma quick_check').fetchone()!=('ok',):raise ValueError('quality')
+              for section in ['sold','trades']:
+                  start=time.monotonic()
+                  n=db.execute("SELECT COUNT(*) FROM lots WHERE section=? AND chassisCode IN ('RP6','RP7','RP8') AND sourceDrive='4WD'",(section,)).fetchone()[0]
+                  print('aleado_index_test',section,n,round(1000*(time.monotonic()-start),2),flush=True)
+              db.close()
+              os.replace(work,target)
+              print('aleado_private_bytes',target.stat().st_size,flush=True)
+          build(max(base.glob('snapshot-*')))
           PY
