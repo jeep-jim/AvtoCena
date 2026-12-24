@@ -50,7 +50,7 @@ jobs:
               rows=[]
               for tr in re.findall('<tr\\b[^>]*>(.*?)</tr>',s,re.S|re.I):
                   values={k:' '.join(html.unescape(re.sub('<[^>]*>','',v)).split()) for k,v in re.findall(r'<td\b[^>]*id="([a-z_]+)_\d+"[^>]*>(.*?)</td>',tr,re.S|re.I) if k in fields}
-                  if not values:continue
+                  if not values or not re.search(r'project/lot',tr):continue
                   assert set(values)==set(fields)
                   lot=int(re.search(r'project/lot(?:&amp;|&)id=(\d+)',tr)[1])
                   rows.append((lot,*(values[k] for k in fields)))
@@ -61,7 +61,41 @@ jobs:
               print('aleado_result',pg,total,len(rows),sum(x[3]=='TIIDA LATIO' for x in rows),flush=True) if pg<=2 or pg%100==0 else None
               assert len(rows)==min(100,total-(pg-1)*100) and rows
               return total,rows
-          get('?mrk=6&p=project%2Fmodels')
-          n,r=fetch(1,mrk=6,mdl=425)
-          print('aleado_match',sum(x[4]=='15S' and x[5]=='DBA-SC11' and x[6]=='109' for x in r))
+          import fcntl
+          folder=base/'encyclopedia'
+          folder.mkdir(mode=0o700,exist_ok=True)
+          assert not folder.is_symlink() and folder.stat().st_mode&0o077==0
+          lock=(folder/'reference.lock').open('a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          get('?p=project%2Fcompanies')
+          total,first=fetch(1)
+          assert total>10000
+          stamp=hashlib.sha256(json.dumps(first).encode()).hexdigest()[:12]
+          db=sqlite3.connect(folder/('aleado-%d-%s.sqlite'%(total,stamp)))
+          db.executescript('CREATE TABLE IF NOT EXISTS facts(id INTEGER PRIMARY KEY,'+','.join(x+' TEXT' for x in fields)+',page INTEGER,seen INTEGER);CREATE TABLE IF NOT EXISTS pages(page INTEGER PRIMARY KEY,digest TEXT);CREATE TABLE IF NOT EXISTS meta(source TEXT,expected INTEGER,status TEXT);')
+          if not db.execute('select 1 from meta').fetchone():
+              db.execute('insert into meta values(?,?,?)',(url,total,'review'))
+              db.commit()
+          for page in range(1,(total+99)//100+1):
+              if db.execute('select 1 from pages where page=?',(page,)).fetchone():continue
+              if page==1:rows=first
+              else:
+                  for retry in range(3):
+                      try:n,rows=fetch(page);break
+                      except urllib.error.HTTPError as e:
+                          if e.code not in (502,503,504) or retry==2:raise
+                          time.sleep(15)
+                      except (TimeoutError,urllib.error.URLError):
+                          if retry==2:raise
+                          time.sleep(15)
+                  assert n==total
+              with db:
+                  db.executemany('insert into facts values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[(*r,page,int(time.time())) for r in rows])
+                  db.execute('insert into pages values(?,?)',(page,hashlib.sha256(json.dumps(rows).encode()).hexdigest()))
+              if page==2 or page%100==0:print('aleado_saved',page,db.execute('select count(*) from facts').fetchone()[0],flush=True)
+          assert db.execute('select count(*) from facts').fetchone()[0]==total
+          assert db.execute('pragma quick_check').fetchone()==('ok',)
+          db.execute('create index if not exists identity on facts(company,model_name,model_type,model_grade,model_date)')
+          print('aleado_complete',db.execute("select count(*),count(distinct company),count(distinct model_type),sum(cast(output as integer)>0) from facts").fetchone())
+          db.close()
           PY
