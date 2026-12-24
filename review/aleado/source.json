@@ -1,8 +1,8 @@
 {
   "retainedRuntime": "6721b3804bb3d0d5d5668678f90fc0f8b518bab3",
-  "runtimeSha": "bcce984247c250855ad902572f4674d53dff3cc3",
-  "runtimeTree": "798dc40d06c3944222eb019491d83efe925f6572",
-  "runtimeDiffSha256": "dce618c3a5c61b557c089cfa2ac37b6dd4f3b83d3ab0bf740b827fde652e44d9",
+  "runtimeSha": "11c7241c816ba3ac479ee05190c531fe1e625dc8",
+  "runtimeTree": "2116ee9f946feefd027e0bd76ad3de029dd9412f",
+  "runtimeDiffSha256": "526f2bbe5a53e213f783a0a8b303ec469a982cb9d875cd579e73325608ebca78",
   "runtimeFiles": [
     "apps/web/app/(crm)/api/crm/collection-controls/route.ts",
     "apps/web/app/(public)/api/catalog/search/route.ts",
@@ -42,6 +42,7 @@
     "apps/web/lib/catalog/japan-delivered-preview.ts",
     "apps/web/lib/catalog/japan-export-restriction.ts",
     "apps/web/lib/catalog/japan-observed-chassis.ts",
+    "apps/web/lib/catalog/japan-preview-parameters.ts",
     "apps/web/lib/catalog/japan-source-power.ts",
     "apps/web/lib/catalog/live-business-pricing.ts",
     "apps/web/lib/catalog/model-discovery-pinyin.ts",
@@ -340,6 +341,13 @@
       "afterSha256": "e8162f1435c73ada6ad1b7e3d612f6467e768512040dd054d61781ce44095706"
     },
     {
+      "path": "apps/web/lib/catalog/japan-preview-parameters.ts",
+      "beforeMode": "100644",
+      "beforeSha256": "b35157de0c65a91bde2232caeda576fb55aafbf6de51fe0a6eb8ed2e93e9096d",
+      "afterMode": "100644",
+      "afterSha256": "227556e9d46160430f8e4f984a2e49d4602a80f3ca981848973c7125b12336f6"
+    },
+    {
       "path": "apps/web/lib/catalog/japan-source-power.ts",
       "beforeMode": "100644",
       "beforeSha256": "c97ebcef6887ab555f0b05f238aef9af9708867e8ff966e0615d9c1e1f613ec2",
@@ -428,7 +436,7 @@
       "beforeMode": null,
       "beforeSha256": null,
       "afterMode": "100644",
-      "afterSha256": "88e7aa2ba3aaab610a1654a067d5e183436c056fc6bdfc8472011bdf74dd129e"
+      "afterSha256": "f68cefd3cb9911d3836ce95e4edbed7c89ed5ef7bb51c54950d4c4eb010af147"
     },
     {
       "path": "tests/browser/model-suggestions-fixture.tsx",
