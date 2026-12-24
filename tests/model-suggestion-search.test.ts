@@ -149,3 +149,15 @@ test('global merge preserves a typed spelling and keeps Plus variants distinct',
  for(const row of rows)assert.equal(mergeModelSuggestions(rows,[],row.model)[0].model,row.model);
  assert.equal(mergeModelSuggestions(rows,[],'P7').length,3);
 });
+
+test('without a make, a real model may share its name with a brand',()=>{
+ const find=createModelSuggestionSearch({version:1,brands:[],models:[
+  ['Hyundai','Genesis',[],1],['Genesis','GV80',[],1],
+  ['Hyundai','Genesis Coupe',[],1],['Volkswagen','Jetta',[],1],['Jetta','VS5',[],1]
+ ]});
+ assert.ok(find('Genesis').some(item=>item.make==='Hyundai'&&item.model==='Genesis'));
+ assert.equal(find('Genesis Coupe')[0]?.model,'Genesis Coupe');
+ assert.ok(find('Jetta').some(item=>item.make==='Volkswagen'&&item.model==='Jetta'));
+ assert.ok(find('Jetta','Jetta').every(item=>item.make==='Jetta'));
+ assert.equal(find('Genesis Coupe','Volkswagen').length,0);
+});

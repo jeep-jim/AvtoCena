@@ -68,7 +68,17 @@ function* compileSearch(data:ModelSearchData){
   const fragmentCandidates=typoQuery?[...new Set(Array.from({length:q.length-1},(_,i)=>fragmentRows.get(q.slice(i,i+2))||[]).flat())]:fragmentRows.get(tokens[0]?.slice(0,2))||[];
   const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   const joined=new Set(joinedRows.get(joinedName(query.slice(0,180)))||[]);
-  for(const index of (!brands.size&&joined.size?new Set([...joined,...candidates]):candidates)){const row=rows[index];
+  // A word can be both a make and a model, e.g. Hyundai Genesis.
+  // Keep complete inventory matches alongside optional make-prefix matches.
+  const byName=new Set<number>();
+  if(!make&&raw!==q){
+   for(const index of fragmentRows.get(raw.slice(0,2))||[]){
+    if(rows[index].names.includes(raw))byName.add(index);
+   }
+   for(const index of joined)byName.add(index);
+  }
+  for(const index of (!make&&(joined.size||byName.size)?new Set([...byName,...joined,...candidates]):candidates)){const row=rows[index];
+   if(byName.has(index)){results.push({row,score:1050,related:false});continue;}
    if(brands.size&&!brands.has(row.brand))continue;
    const family=seriesMatcher(row.make,raw===q?query:q);
    if(family){
