@@ -1,0 +1,178 @@
+name: Apply verified Aleado reference to private Japan snapshot on REG
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-reg-knowledge-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: aleado-reg-knowledge-preview
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 165
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: dc42e3e827f242c7e1a1005de045184a23600776
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+          cat > drive-check.ts <<'JS'
+          import {buildPrivateIndex} from './tools/aleado/build';
+          import {DatabaseSync} from 'node:sqlite';
+          import {aleadoPage} from './apps/web/lib/catalog/aleado-index';
+          import {calculateOfferWithCustomerParametersDetailed} from './apps/web/lib/catalog/customs-pricing';
+          import {japanPreviewParameters} from './apps/web/lib/catalog/japan-preview-parameters';
+          buildPrivateIndex().then(result=>{
+           console.log('aleado_sample',JSON.stringify(result));
+           const db=new DatabaseSync('/out/candidate.sqlite',{readOnly:true});
+           for(const city of ['','Новокузнецк','Владивосток']){
+            const page=aleadoPage(db,{market:'japan',city,budgetTo:'100000000',page:'2'});
+            if(page.items.length!==24||page.total<48)throw Error('aleado_city_page');console.log('aleado_budget',city||'base',page.total,page.items.length);
+           }
+           db.close()
+          }).catch(async e=>{
+          console.log('aleado_failure','preparation_failed');process.exitCode=1});
+          JS
+          node_modules/.bin/esbuild drive-check.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile=drive.cjs
+          python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
+      - name: Validate private catalog without publishing
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >>"$RUNNER_TEMP/aleado_check.py" <<'PY'
+          import json,os,sys,subprocess,base64,sqlite3,pathlib,bz2,tempfile,resource
+          os.nice(10)
+          snap=max(pathlib.Path('/var/lib/avtocena-aleado').glob('snapshot-*'))
+          import re,hashlib
+          from pathlib import Path
+          import sqlite3,subprocess
+          ports=re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_bytes())
+          assert len(ports)==1
+          containers=json.loads(subprocess.check_output(['docker','inspect',*subprocess.check_output(['docker','ps','-q'],text=True).split()]))
+          active=[c for c in containers if any(x.get('HostPort')==ports[0].decode() for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          assert len(active)==1
+          app=active[0]
+          rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
+          assert re.fullmatch('[0-9a-f]{40}',rev)
+          print('aleado_serving',rev,app['Image'],[x['Destination'] for x in app['Mounts']],flush=True)
+          
+          assert rev=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          image=app['Image']
+          calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
+          source=Path(next(x['Source'] for x in app['Mounts'] if x['Destination']==calc and not x['RW']))
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=='66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c'
+          import shutil
+          assert shutil.disk_usage(snap).free>16*1024**3
+          """Copy only independently complete model groups into a private immutable generation."""
+          import hashlib
+          import os
+          import sqlite3
+          import tempfile
+          from pathlib import Path
+
+          def freeze(folder: Path):
+              if folder.is_symlink() or folder.stat().st_mode & 0o077:
+                  raise ValueError('private directory required')
+              with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                  path=Path(tmp)/'reference.sqlite'
+                  db=sqlite3.connect(path,uri=True,timeout=30)
+                  try:
+                      for name,filename in [('incoming','by-model-v1.sqlite'),('catalog','model-map-v1.sqlite')]:
+                          p=folder/filename
+                          if p.is_symlink() or not p.is_file():raise ValueError('invalid reference file')
+                          db.execute('attach database ? as '+name,(p.as_uri()+'?mode=ro',))
+                      db.execute('BEGIN')
+                      src,n=db.execute('select source,expected from incoming.meta').fetchone()
+                      if src!='https://cabinet.aleado.com/autocatalog/' or n!=db.execute('select sum(expected) from catalog.models').fetchone()[0]:
+                          raise ValueError('reference revision changed')
+                      db.execute('create table main.verified as select c.brand,c.model,c.n from incoming.covered c join catalog.models m on c.brand=m.brand and c.model=m.id where c.n=m.expected and c.n>0')
+                      db.execute('create unique index main.variant_group on verified(brand,model)')
+                      db.execute('create table main.facts as select f.* from incoming.facts f join main.verified v using(brand,model)')
+                      db.execute('create unique index main.supplier_identity on facts(id)')
+                      db.execute('create index main.by_model on facts(brand,model)')
+                      if db.execute('select 1 from main.verified v left join main.facts f using(brand,model) group by v.brand,v.model having count(f.id)<>v.n limit 1').fetchone():
+                          raise ValueError('incomplete model')
+                      total,with_hp=db.execute('select count(*),sum(cast(output as integer)>0) from main.facts').fetchone()
+                      if not 0<total<=n:raise ValueError('invalid coverage')
+                      db.execute('create table main.meta(source TEXT,expected INTEGER,supplier_total INTEGER,status TEXT)')
+                      db.execute("insert into main.meta values(?,?,?,'verified_groups')",(src,total,n))
+                      db.commit()
+                      if db.execute('pragma main.quick_check').fetchone()!=('ok',):raise ValueError('damaged database')
+                      groups=db.execute('select count(*) from main.verified').fetchone()[0]
+                  finally:db.close()
+                  path.chmod(0o400)
+                  with path.open('rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
+                  dest=folder/('reference-'+digest+'.sqlite')
+                  if not dest.exists():os.link(path,dest)
+                  if dest.is_symlink() or hashlib.sha256(dest.read_bytes()).hexdigest()!=digest:raise ValueError('invalid destination')
+                  print('aleado_reference_saved',groups,total,with_hp,n,digest,flush=True)
+                  return dest
+
+          reference=freeze(snap.parent/'encyclopedia')
+          with tempfile.TemporaryDirectory(dir=snap) as tmp:
+              root=pathlib.Path(tmp)
+              knowledge=root/'calc.json'
+              shutil.copyfile(source,knowledge)
+              knowledge.chmod(0o444)
+              bundle=root/'builder.cjs'
+              bundle.write_bytes(bz2.decompress(base64.b64decode(script)))
+              bundle.chmod(0o444)
+              out=root/'out'
+              out.mkdir()
+              os.chown(out,65534,65534)
+              localref=root/'encyclopedia.sqlite'
+              shutil.copyfile(reference,localref)
+              assert hashlib.sha256(localref.read_bytes()).hexdigest()==reference.stem.split('-')[-1]
+              localref.chmod(0o444)
+              src=root/'in.sqlite'
+              shutil.copyfile(snap/'passenger-v2.sqlite',src)
+              src.chmod(0o444)
+              allowed={'JSON_STORAGE_DRIVER','YC_OBJECT_STORAGE_BUCKET','YC_OBJECT_STORAGE_ACCESS_KEY_ID','YC_OBJECT_STORAGE_SECRET_ACCESS_KEY','YC_OBJECT_STORAGE_ENDPOINT','YC_OBJECT_STORAGE_REGION','YC_OBJECT_STORAGE_PREFIX'}
+              storage={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'] if '=' in e) if k in allowed}
+              assert storage.get('JSON_STORAGE_DRIVER')=='object' and storage.get('YC_OBJECT_STORAGE_BUCKET')
+              assert all('\n' not in v and '\r' not in v for v in storage.values())
+              pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+              shared='/app/data/knowledge/encyclopedia/shared-chassis-'+pin+'.json'
+              dest=root/'shared.json'
+              subprocess.run(['docker','cp',app['Id']+':'+shared,str(dest)],check=True)
+              assert not dest.is_symlink() and hashlib.sha256(dest.read_bytes()).hexdigest()==pin
+              dest.chmod(0o444)
+              subprocess.run(['docker','run','--rm','--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1800m','--cpus=0.8','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--env-file','/dev/stdin','-v',str(dest)+':'+shared+':ro','-v',str(localref)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--entrypoint','node',image,'--max-old-space-size=1152','/app/builder.cjs'],input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode(),check=True,timeout=9000,stderr=subprocess.DEVNULL)
+          
+              result=out/'candidate.sqlite'
+              assert result.is_file() and not result.is_symlink()
+              db=sqlite3.connect(result.as_uri()+'?mode=ro',uri=True)
+              assert db.execute('pragma quick_check').fetchone()==('ok',)
+              assert db.execute('select seen,priced from aleado_pricing').fetchone()[0]==632795
+              assert not db.execute("select 1 from lots t join lots s on s.id=replace(t.id,'aleado-trades-','aleado-sold-') where t.section='trades' limit 1").fetchone()
+              print('aleado_coverage',db.execute("select section,count(*),sum(case when json_extract(offer,'$.powerHp')>0 then 1 else 0 end),sum(case when json_extract(offer,'$.powerDataSource')='aleado_catalog' then 1 else 0 end),sum(case when json_extract(offer,'$.powerDataSource')='aleado_catalog' and json_extract(offer,'$.power30MinKw') is not null then 1 else 0 end) from lots group by section").fetchall())
+              db.close()
+              result.chmod(0o600)
+              dest=snap/('private-prices-dc42e3e8-'+reference.stem[-12:]+'.sqlite')
+              os.link(result,dest)
+              print('aleado_checked_bytes',dest.stat().st_size)
+          PY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <"$RUNNER_TEMP/aleado_check.py"
