@@ -204,47 +204,11 @@ jobs:
           rev=next(e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA='))
           assert re.fullmatch('[0-9a-f]{40}',rev)
           print('aleado_serving',rev,'mounted',any(x['Destination'].startswith('/run/avtocena-japan') for x in app['Mounts']),'enabled','JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env'],flush=True)
-          import sqlite3,subprocess
-          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
           snap=max(base.glob('snapshot-*'))
-          import tempfile
-          def countlots(path,label):
-              c=Counter()
-              days=Counter()
-              now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-              for r in rows(path):
-                  c['total']+=1
-                  if r['result_ref']!=b'5':c['other']+=1;continue
-                  y=r['model_year_en']
-                  if not y.isdigit() or not 2008<=int(y)<=now.year+1:c['year']+=1;continue
-                  d=r['date'][:10].decode()
-                  if d<now.date().isoformat():c['past']+=1;continue
-                  days[d]+=1
-                  if r['datetime'].endswith(b'00:00:00'):c['unknown_'+d]+=1
-                  if r['datetime'].decode() > now.strftime('%F %T'):c['future']+=1
-                  c['midnight' if r['datetime'].endswith(b'00:00:00') else 'timed']+=1
-              print('aleado_unknown',label,{k:v for k,v in c.items() if k.startswith('unknown')},flush=True)
-              print('aleado_counts',label,now.isoformat(),dict(c),days.most_common(8),flush=True)
-          countlots(snap/Path(CURRENT).name,'snapshot')
-          for name in ['private-v1','passenger-v2','candidate-v3']:
-              db=sqlite3.connect((snap/(name+'.sqlite')).as_uri()+'?mode=ro',uri=True)
-              print('aleado_days',name,db.execute("select day,count(*) from lots where section='trades' group by day").fetchall()[:10],flush=True)
-              db.close()
-          data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
-          with tempfile.NamedTemporaryFile(dir=base) as f:
-              with connect((data['login'],data['password'])) as ftp:
-                  fetch(ftp,CURRENT,f)
-              countlots(Path(f.name),'fresh')
-          import sqlite3,datetime
-          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
-          snap=max(base.glob('snapshot-*'))
+          print('aleado_dependencies',[(p.name,p.exists()) for p in (base/'accepted'/'passenger-v2.sqlite',Path('/opt/avtocena/aleado/owner.cjs'),Path('/etc/avtocena/aleado-owner.env'),Path('/run/avtocena-japan/current.sqlite'))],flush=True)
           db=sqlite3.connect((snap/'candidate-v3.sqlite').as_uri()+'?mode=ro',uri=True)
-          jst=datetime.timezone(datetime.timedelta(hours=9))
-          at=datetime.datetime.fromisoformat(db.execute("select json_extract(offer,'$.firstSeenAt') from lots where section='trades' limit 1").fetchone()[0].replace('Z','+00:00')).astimezone(jst)
-          now=datetime.datetime.now(jst)
-          print('aleado_at',at.isoformat(),now.isoformat(),flush=True)
-          print('aleado_available',db.execute("select day,count(*),sum(expiry>?) from lots where section='trades' group by day",(int(now.timestamp()*1000),)).fetchall(),flush=True)
-          db.close()
-          db=sqlite3.connect((snap/'passenger-v2.sqlite').as_uri()+'?mode=ro',uri=True)
-          print('aleado_at_build',db.execute("select day,count(*),sum(substr(timeRaw,12)='00:00:00'),sum(timeRaw<=?),sum(timeRaw>?) from lots where section='trades' group by day",(at.strftime('%F %T'),)*2).fetchall(),flush=True)
+          db.execute('pragma cache_size=-16000')
+          for section in ['sold','trades']:
+              print('aleado_price_audit',section,db.execute("""select count(*),sum(price>0),count(json_extract(offer,'$.sellerPriceRub')),count(json_extract(offer,'$.totalRub')),count(json_extract(offer,'$.japanDeliveredPreview.totalRub')),count(json_extract(offer,'$.deliveredCalculationPreview.totalRub')),sum(id NOT LIKE 'aleado-%') from lots where section=?""",(section,)).fetchone(),flush=True)
+          print('aleado_overlap',db.execute("""select count(*) from lots t join lots s on s.id=replace(t.id,'aleado-trades-','aleado-sold-') where t.section='trades'""").fetchone(),flush=True)
           PY
