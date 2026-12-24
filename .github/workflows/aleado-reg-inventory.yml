@@ -228,37 +228,17 @@ jobs:
                           pos=line.find(b'(',pos)
           data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
           with connect((data['login'],data['password'])) as ftp:
-              pending=['/'];seen=set();count=Counter();suspects=0
-              while pending:
-                  folder=pending.pop()
-                  if folder in seen:continue
-                  if len(seen)>=60:raise ValueError('limit')
-                  seen.add(folder)
+              for folder in ['/','/jp','/jp/oneprice','/jp_op']:
                   ftp.cwd(folder)
-                  items=ftp.nlst()
-                  for item in items:
-                      name=item.rstrip('/').split('/')[-1]
-                      if name in ('','.','..'):continue
-                      if any(c in name for c in '\n\r\0'):raise ValueError('unsafe name')
-                      path=folder.rstrip('/')+'/'+name
-                      if re.search('catalog|catalogue|каталог|grade|specif|engine|modific|character|характер|power|autodb|carinfo',name,re.I):suspects+=1
-                      try:ftp.cwd(path)
-                      except ftplib.error_perm as e:
-                          if not str(e).startswith('550'):raise
-                          ext=Path(name).suffix.lower()
-                          if ext not in ('.zip','.bz2'):count['kind_'+(ext if re.fullmatch(r'\.[a-z]{1,8}',ext) else 'unknown')]+=1
-                          if ext not in ('.zip','.bz2'):
-                              category=re.sub('[^a-zA-Z_]+','_',name.lower())
-                              known=re.findall(r'auct|lot|stat|zip|bz|sql|xml|upd|time|size|date|ready|check|md|sha|sum|hash|last|full|result|color|model|compan|price|truck|info',category)
-                              count['tokens_'+'_'.join(known)]+=1
-                              ftp.voidcmd('TYPE I')
-                              try:sz=ftp.size(path)
-                              except ftplib.error_perm:sz=None
-                              count['unknown_size' if sz is None else 'under_1k' if sz<1024 else 'larger']+=1
-                          count[ext if ext in ('.zip','.gz','.sql','.bz2','.xls','.xlsx','.7z','.txt','.xml','.rar','.csv','.json','.pdf','.mysql') else 'other']+=1
-                      else:
-                          ftp.cwd(folder)
-                          if not re.search('photo|image|picture|^pic|^img',name,re.I):pending.append(path)
-                          else:count['photo_folders']+=1
-              print('aleado_inventory',len(seen),dict(count),'catalog_name_hits',suspects,flush=True)
+                  lines=[]
+                  ftp.retrlines('LIST',lines.append)
+                  counts=Counter()
+                  for line in lines:
+                      parts=line.split(None,8)
+                      if len(parts)!=9:counts['unstructured']+=1;continue
+                      if parts[0].startswith('d'):counts['dirs']+=1;continue
+                      if parts[8].endswith(('.zip','.bz2')):counts['archives']+=1;continue
+                      counts['other']+=1
+                      if parts[4].isdigit() and int(parts[4])>1024:counts['other_large']+=1
+                  print('aleado_listing',folder,dict(counts),flush=True)
           PY
