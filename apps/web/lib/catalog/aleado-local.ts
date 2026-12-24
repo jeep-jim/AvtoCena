@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {aleadoId,aleadoIdentity} from './aleado-identity';
 import {aleadoPage} from './aleado-index';
 import {publicOffer} from './storage';
-import {applyActiveBusinessPricingBatch} from './live-business-pricing';
+
 import type {VehicleOffer} from './types';
 
 export function aleadoPublished(){
@@ -11,7 +11,10 @@ export function aleadoPublished(){
 function withIndex<T>(fn:(db:DatabaseSync)=>T){
  if(!aleadoPublished())throw Error('aleado_inactive');
  const db=new DatabaseSync('/run/avtocena-japan/current.sqlite',{readOnly:true});
- try{return fn(db)}finally{db.close()}
+ try{
+  if(!db.prepare('SELECT 1 FROM aleado_pricing WHERE seen>=priced AND priced>0').get())throw Error('aleado_unpriced');
+  return fn(db)
+ }finally{db.close()}
 }
 export function aleadoDetail(id:string,now=new Date()):VehicleOffer|null{
  if(!aleadoId(id)||!aleadoPublished())return null;
@@ -33,8 +36,7 @@ export async function aleadoSelection(params:Record<string,string|string[]|undef
   if(!aleadoIdentity(o))throw Error('aleado_identity');
   return o;
  });
- const priced=query.stock==='trades'?records:await applyActiveBusinessPricingBatch(records);
- const items=priced.map(o=>publicOffer(o));
+ const items=records.map(o=>publicOffer(o));
  return {items,total:result.total,page,hasMore:page*step<result.total};
 }
 

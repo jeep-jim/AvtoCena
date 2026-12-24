@@ -70,8 +70,14 @@ export async function captureCatalogFxBatch(market: string, sourceCurrencies: re
 }
 
 export async function captureCatalogFxBatches(plan: Readonly<Record<string, readonly string[]>>): Promise<Record<string, CatalogFxBatch>> {
+  return captureScopedFx(plan,frozenMarkets);
+}
+export async function captureAleadoFxBatch(){
+  return (await captureScopedFx({japan:['JPY']},new Set(['japan']))).japan;
+}
+async function captureScopedFx(plan:Readonly<Record<string,readonly string[]>>,scope:ReadonlySet<string>){
   const entries = Object.entries(plan);
-  if (!entries.length || entries.some(([market]) => !frozenMarkets.has(market)) || frozenFx.getStore()) throw Error("catalog_fx_batch_scope");
+  if (!entries.length || entries.some(([market]) => !scope.has(market)) || frozenFx.getStore()) throw Error("catalog_fx_batch_scope");
   const byMarket = entries.map(([market, sourceCurrencies]) => [market, [...new Set([
     "EUR", "RUB", "USD", ...(market === "china" ? ["CNY"] : []), ...sourceCurrencies.map(value => value.trim().toUpperCase()),
   ])].sort()] as const);

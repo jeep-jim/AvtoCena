@@ -166,3 +166,20 @@ test('Only an active Japanese auction with matching lot identity can show a miss
  for(const invalid of [{market:'china'},{sourceId:'legacy'},{auctionDate:'2021-09-01'},{offerType:'sale'},{priceMode:'fixed'},{status:'sold'},{id:aleadoOffer(sold,now).id}])
   assert.equal(upcomingAleado({...o,...invalid}),false);
 });
+
+import {prepareSoldPrices} from '../tools/aleado/price';
+test('Aleado prices completed sales before filtering and never reprices a bid',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  buildAleadoIndex(db,[aleadoOffer(sold,now),aleadoOffer({...sold,lot:'22',endJpy:100},now),aleadoOffer(trades,now)]);
+  const before=db.prepare("select * from lots where section='trades'").get();
+  await assert.rejects(prepareSoldPrices(db,async rows=>rows.reverse(),'fixture'),/identity/);
+  await assert.rejects(prepareSoldPrices(db,async rows=>rows,'fixture'),/missing/);
+  const out=await prepareSoldPrices(db,async rows=>rows.map(o=>({...o,japanDeliveredPreview:{totalRub:o.lotNumber==='22'?2000000:1000000}} as typeof o)),'fixture');
+  assert.deepEqual(out,{seen:2,priced:2});
+  const r=aleadoPage(db,{market:'japan',budgetTo:'1200000',drive:'awd',chassis:'RE4'},new Date(now));
+  assert.equal(r.total,1);
+  assert.equal(r.items[0].lotNumber,'3041');
+  assert.deepEqual(db.prepare("select * from lots where section='trades'").get(),before);
+ }finally{db.close()}
+});
