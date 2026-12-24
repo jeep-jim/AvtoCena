@@ -1,4 +1,4 @@
-name: Verify Aleado Japan drive on both private REG datasets
+name: Build Aleado local drive indexes on REG
 on:
   push:
     branches: [main]
@@ -34,27 +34,22 @@ jobs:
           import {resolveJapanDrive} from './apps/web/lib/catalog/japan-drive';
           import {createInterface} from 'node:readline';
           async function main(){
-           const stats={};
+           let output='';
            for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
             const [section,make,model,year,trim,chassisCode,sourceDrive]=JSON.parse(line);
             if(!['sold','trades'].includes(section))throw Error('section');
-            const c=stats[section]??={total:0,explicit:0,awd:0,fwd:0,rwd:0,unknown:0,blocked:0,RP7:0,RP7awd:0};
             const evidence=resolveJapanDrive({market:'japan',sourceId:'aleado_japan',make,model,year,trim,operational:{chassisCode,raw:{sourceDrive}}});
-            c.total++;c[evidence.drive||'unknown']++;
-            if(evidence.blocked)c.blocked++;
-            if(sourceDrive==='4WD'){
-             c.explicit++;
-             if(evidence.drive!=='awd')throw Error('awd lost');
-            }
-            if(chassisCode==='RP7'&&make.toUpperCase()==='HONDA'){c.RP7++;if(evidence.drive==='awd')c.RP7awd++}
+            if(sourceDrive==='4WD'&&evidence.drive!=='awd')throw Error('lost drive');
+            output+=({awd:'A',fwd:'F',rwd:'R'})[evidence.drive]||(evidence.blocked?'B':'U');
+            if(output.length===8192){process.stdout.write(output);output=''}
            }
-           console.log(JSON.stringify(stats));
+           if(output)process.stdout.write(output);
           }
           main().catch(()=>{process.exitCode=1});
           JS
           node_modules/.bin/esbuild drive-check.ts --bundle --minify --platform=node --outfile=drive.cjs
           python3 -c "import bz2,base64;print('script='+repr(base64.b64encode(bz2.compress(open('drive.cjs','rb').read()))))" > "$RUNNER_TEMP/aleado_check.py"
-      - name: Resolve drive offline on REG, returning only totals
+      - name: Build private drive indexes without changing the active database
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -73,18 +68,48 @@ jobs:
           payload=base64.b64encode(zlib.compress(bz2.decompress(base64.b64decode(script)),9)).decode()
           program="require('node:vm').runInThisContext(require('node:zlib').inflateSync(Buffer.from('"+payload+"','base64')).toString())" 
           assert len(program.encode())<127000
-          p=subprocess.Popen(['docker','run','--rm','-i','--network=none','--cap-drop=ALL','--read-only','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=512m','--cpus=1','--entrypoint','node',image,'-e',program],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+          result=tempfile.TemporaryFile(dir=snap)
+          p=subprocess.Popen(['docker','run','--rm','-i','--network=none','--cap-drop=ALL','--read-only','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=512m','--cpus=1','--entrypoint','node',image,'-e',program],stdin=subprocess.PIPE,stdout=result,stderr=subprocess.DEVNULL)
           try:
-              for row in db.execute('SELECT section,make,model,year,trim,chassisCode,sourceDrive FROM lots'):
+              for row in db.execute('SELECT section,make,model,year,trim,chassisCode,sourceDrive FROM lots ORDER BY section,day,auctionId,lot'):
                   p.stdin.write(json.dumps(row).encode()+b'\n')
               p.stdin.close()
-              raw=p.stdout.read(4096)
+          
               assert p.wait(timeout=30)==0
-              data=json.loads(raw)
-              for section in ['sold','trades']:
-                  assert all(isinstance(v,int) for v in data[section].values())
-                  assert data[section]['total']==db.execute('SELECT count(*) FROM lots WHERE section=?',(section,)).fetchone()[0]
-                  print('aleado_drive_check',section,data[section],flush=True)
+              result.seek(0)
+              codes=result.read(8000000)
+              result.close()
+              assert len(codes)==db.execute('SELECT COUNT(*) FROM lots').fetchone()[0]
+              assert set(codes)<=set(b'AFRBU')
+              import time
+              tmp=snap/('drive-'+str(time.time_ns())+'.tmp')
+              os.umask(0o077)
+              prepared=sqlite3.connect(tmp)
+              db.backup(prepared)
+              prepared.execute('PRAGMA cache_size=-24000')
+              prepared.execute('PRAGMA temp_store=FILE')
+              prepared.execute('ALTER TABLE lots ADD COLUMN resolvedDrive TEXT')
+              prepared.execute('ALTER TABLE lots ADD COLUMN driveBlocked INTEGER')
+              keys=db.execute('SELECT section,day,auctionId,lot FROM lots ORDER BY section,day,auctionId,lot')
+              values={65:'awd',70:'fwd',82:'rwd',85:None,66:None}
+              prepared.executemany('UPDATE lots SET resolvedDrive=?, driveBlocked=? WHERE section=? AND day=? AND auctionId=? AND lot=?',
+                ((values[c],int(c==66),*k) for c,k in zip(codes,keys,strict=True)))
+              prepared.executescript("""
+              CREATE INDEX resolved_lots ON lots(section,resolvedDrive,day);
+              CREATE INDEX resolved_chassis ON lots(section,chassisCode,resolvedDrive,day);
+              CREATE INDEX resolved_model ON lots(section,make,model,resolvedDrive,year);
+              ANALYZE;
+              """)
+              assert prepared.execute('pragma quick_check').fetchone()==('ok',)
+              assert not prepared.execute("SELECT 1 FROM lots WHERE sourceDrive='4WD' AND resolvedDrive IS NOT 'awd' LIMIT 1").fetchone()
+              for section in ('sold','trades'):
+                  totals=prepared.execute('SELECT resolvedDrive,count(*) FROM lots WHERE section=? GROUP BY resolvedDrive',(section,)).fetchall()
+                  t=time.monotonic()
+                  count=prepared.execute("SELECT count(*) FROM lots WHERE section=? AND chassisCode IN ('RP6','RP7','RP8') AND resolvedDrive='awd'",(section,)).fetchone()[0]
+                  print('aleado_resolved',section,totals,'RP6/7/8 awd',count,'ms',round((time.monotonic()-t)*1000,3),flush=True)
+                  print('aleado_time_quality',section,prepared.execute("SELECT sum(substr(timeRaw,1,10)=day),sum(substr(timeRaw,12)='00:00:00'),sum(mileageRaw>1000),sum(mileageRaw>0 AND mileageRaw<1000) FROM lots WHERE section=?",(section,)).fetchone())
+              prepared.close()
+              os.replace(tmp,snap/'drive-v1.sqlite')
           finally:
               if p.poll() is None:p.kill()
           PY
