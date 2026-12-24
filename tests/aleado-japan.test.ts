@@ -223,3 +223,17 @@ test('price batches cross the 128 boundary exactly once in physical order',async
   assert.deepEqual(out,{seen:260,priced:260});
  }finally{db.close()}
 });
+
+test('unpriced sales remain in the catalog but never count as delivered prices',async()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const a=aleadoOffer(sold,now),b=aleadoOffer({...sold,lot:'77'},now);
+  buildAleadoIndex(db,[a,b,aleadoOffer(trades,now)]);
+  await prepareSoldPrices(db,async rows=>rows.map(o=>o.id===a.id?{...o,japanDeliveredPreview:{totalRub:1000000}} as typeof o:o),'fixture');
+  const page=(params={})=>aleadoPage(db,{market:'japan',...params},new Date(now));
+  assert.equal(page().total,2);
+  assert.deepEqual(page({hasPrice:'no'}).items.map(x=>x.id),[b.id]);
+  assert.deepEqual(page({budgetFrom:'1'}).items.map(x=>x.id),[a.id]);
+  assert.equal(page({budgetTo:'900000'}).total,0);
+ }finally{db.close()}
+});

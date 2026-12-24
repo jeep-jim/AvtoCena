@@ -88,7 +88,11 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const page=q.page??1,size=q.pageSize??24;
  if(!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(size)||size<1||size>100)throw Error('aleado_page');
  const offset=(page-1)*size,items:VehicleOffer[]=[];
- const rangeIndex=where.every(c=>/^(section=|mileage[<>]|day>=|day<|\(expiry)/.test(c))&&where.some(c=>c.startsWith('mileage'))?' INDEXED BY by_mileage':'';
+ // Only a prepared sold price qualifies. A bid is not a delivered price.
+ const pricedSales=!trades&&filter.priceFilter&&params.hasPrice!=='no'&&
+  Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE name='aleado_sold_budget' AND type='index'").get());
+ if(pricedSales)where.push('price>0');
+ const rangeIndex=pricedSales?' INDEXED BY aleado_sold_budget':where.every(c=>/^(section=|mileage[<>]|day>=|day<|\(expiry)/.test(c))&&where.some(c=>c.startsWith('mileage'))?' INDEXED BY by_mileage':'';
  const from=' FROM lots'+rangeIndex+' WHERE '+where.join(' AND ');
  const sort=parseCatalogSort(q.sort);
  if(!sort)throw Error('aleado_sort');
