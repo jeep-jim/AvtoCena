@@ -44,4 +44,9 @@ jobs:
           if (base/'encyclopedia/model-map-v1.sqlite').exists():
               db=sqlite3.connect((base/'encyclopedia/model-map-v1.sqlite').as_uri()+'?mode=ro',uri=True)
               print('aleado_models',db.execute("select count(distinct brand),count(*),sum(expected) from models").fetchone())
+          p=base/'encyclopedia/by-model-v1.sqlite'
+          if p.exists():
+              db=sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=20)
+              print('aleado_complete_models',db.execute("select count(distinct brand),count(*),sum(n) from covered").fetchone())
+              print('aleado_verified_rows',db.execute("select count(*),sum(cast(output as integer)>0),count(distinct model_type) from facts join covered using(brand,model)").fetchone())
           PY
