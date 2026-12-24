@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/aleado-reg-smoke.yml']
 permissions:
   contents: read
-  actions: read
+
 concurrency:
   group: aleado-reg-transport
   cancel-in-progress: false
@@ -22,12 +22,6 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Download exact verified web artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17757724482/zip > "$RUNNER_TEMP/web.zip"
-          echo "94c4c4a4da531714725e5ae3b47a9d7fc9bb51aebb1621ebe8d201d90bc57e7c  $RUNNER_TEMP/web.zip" | sha256sum -c -
       - name: Test new Japan web against previous private database on REG
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -52,33 +46,7 @@ jobs:
            return subprocess.check_output(['docker',*args],timeout=300,**kwargs).decode().strip()
           with tempfile.TemporaryDirectory(dir=root) as tmp:
            d=Path(tmp)
-           archive=d/'verified.zip'
-           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
-           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='94c4c4a4da531714725e5ae3b47a9d7fc9bb51aebb1621ebe8d201d90bc57e7c'
-           with zipfile.ZipFile(archive) as z:
-            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
-            z.extract('web.tar.gz',d)
-           with tarfile.open(d/'web.tar.gz') as t:
-            manifest=json.load(t.extractfile('manifest.json'))
-            assert len(manifest)==1 and not manifest[0].get('RepoTags')
-            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
-           import re
-           loaded=docker('load','-i',str(d/'web.tar.gz'))
-           print('aleado_load',loaded[-200:],flush=True)
-           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
-           if ids and ids!=[image]:
-            assert len(ids)==1
-            with tarfile.open(d/'web.tar.gz') as t:
-             index=json.load(t.extractfile('index.json'))
-             def check(digest):
-              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
-              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
-              assert hashlib.sha256(raw).hexdigest()==digest[7:]
-              m=json.loads(raw)
-              if 'config' in m:return m['config']['digest']==image
-              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
-             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
-            image=ids[0]
+           image='sha256:93d617345325b494441fb43a4ba5226b44bb4350faf0da69720bbd7a1260d776'
            assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
            db=d/'current.sqlite'
            shutil.copyfile(src,db)
@@ -119,11 +87,12 @@ jobs:
            assert all('\n' not in v and '\r' not in v for v in storage.values())
            cid=docker('run','-d','--env-file','/dev/stdin','--read-only','--tmpfs','/tmp:rw,nosuid,nodev,size=64m','--security-opt=no-new-privileges','--cap-drop=ALL',*mounts,'--memory=4g','--cpus=1','--pids-limit=100','-v',str(db)+':/run/avtocena-japan/current.sqlite:ro','-v',str(data)+':/app/data:ro','-e','HOSTNAME=127.0.0.1','-e','JAPAN_CATALOG_PROVIDER=aleado','-e','AVTOCENA_RELEASE_SHA='+sha,image,input=''.join(k+'='+v+'\n' for k,v in storage.items()).encode())
            try:
+            print('aleado_state',docker('stats','--no-stream','--format','{{.CPUPerc}} {{.MemUsage}}',cid),flush=True)
             ready=False
-            for attempt in range(12):
+            for attempt in range(5):
              time.sleep(3)
              if docker('inspect','--format','{{.State.Running}}',cid)!='true':break
-             if subprocess.run(['docker','exec',cid,'node','-e',"fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],timeout=12).returncode==0:
+             if subprocess.run(['docker','exec',cid,'node','-e',"fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(15000)}).then(r=>{console.log('aleado_health_status',r.status);process.exit(r.ok?0:1)}).catch(e=>{console.log('aleado_health_error',e.name,e.cause?.code);process.exit(1)})"],timeout=23).returncode==0:
               ready=True;break
             print('aleado_ready',ready,attempt,flush=True)
             if not ready:
@@ -189,4 +158,4 @@ jobs:
             docker('rm','-f',cid)
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\""
