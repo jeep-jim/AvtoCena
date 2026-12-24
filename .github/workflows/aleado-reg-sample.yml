@@ -1,4 +1,4 @@
-name: Check Aleado mileage and remote photo headers
+name: Read Aleado public specification tables on REG
 on:
   push:
     branches: [main]
@@ -6,14 +6,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: aleado-reg-transport
+  group: aleado-reg-sample
   cancel-in-progress: false
   queue: max
 jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 170
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Read local mileage and check HEAD without saving images
+      - name: Read technical facts only, no photos or public changes
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -31,200 +31,41 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
-          import os,subprocess,sys,json,hashlib,base64,pathlib,tempfile,ftplib,ssl,stat
+          import re,html,http.cookiejar,urllib.request,urllib.parse,time,sqlite3,os,hashlib,json
           from pathlib import Path
-          os.umask(0o077)
           base=Path('/var/lib/avtocena-aleado')
-          base.mkdir(mode=0o700,exist_ok=True)
-          if base.is_symlink() or base.stat().st_uid or base.stat().st_mode & 0o077:sys.exit('unsafe directory')
-          target=base/'aleado.cred'
-          once=Path('/run/avtocena-aleado-initial/once.pem')
-          def command(argv,data=None):
-              return subprocess.run(argv,input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout
-          """Inspect Aleado FTP without downloading images or executing supplier SQL."""
-          import bz2
-          import datetime
-          import re
-          from urllib.parse import urlencode
-          
-          HOST = 'auctionsdata.aleado.com'
-          CURRENT = '/jp/auct_lots_xml_jp.sql.bz2'
-          
-          
-          def picture(day, auction, bid, number, thumbnail=False):
-              """0 = auction sheet, 1..N = photos. Return only a direct supplier URL."""
-              date = datetime.date.fromisoformat(day)
-              if not all(re.fullmatch(r'[0-9]+', str(v)) for v in (auction, bid, number)):
-                  raise ValueError('Invalid picture key')
-              params = dict(system='auto', date=date.isoformat(), auct=auction,
-                            bid=bid, number=number)
-              if thumbnail:
-                  params['h'] = 96
-              return 'https://i.aleado.ru/pic/?' + urlencode(params)
-          
-          
-          def inventory(ftp):
-              entries = []
-              for folder in ('/', '/jp'):
-                  for item in ftp.nlst(folder):
-                      name = item.rstrip('/').split('/')[-1]
-                      if re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', name):
-                          entries.append(folder.rstrip('/') + '/' + name)
-              return sorted(set(entries))
-          
-          
-          def schema(ftp, path):
-              # Inspect only the first CREATE TABLE. Never emit data rows or raw SQL.
-              if not re.fullmatch(r'/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.sql\.bz2', path):
-                  raise ValueError('Invalid dump path')
-              ftp.voidcmd('TYPE I')
-              decoder = bz2.BZ2Decompressor()
-              prefix = bytearray()
-              limit = 2**20
-              with ftp.transfercmd('RETR ' + path) as stream:
-                  for _ in range(64):
-                      block = stream.recv(32768)
-                      if not block:
-                          break
-                      prefix.extend(decoder.decompress(block, max_length=limit-len(prefix)))
-                      if decoder.eof or len(prefix) >= limit or b'\n)' in prefix:
-                          break
-              # The partial download ends this connection.
-              match = re.search(rb'CREATE TABLE\s+(?:IF NOT EXISTS\s+)?`?(\w+)`?\s*\((.*?)\n\)',
-                                prefix, re.I | re.S)
-              if not match:
-                  raise ValueError('Unsupported SQL header')
-              return dict(table=match[1].decode('ascii'), columns=[
-                  col.decode('ascii') for col in re.findall(rb'(?m)^\s*`(\w+)`', match[2])])
-          
-          """Read-only discovery. Never print credentials, raw server replies or records."""
-          import ftplib
-          import json
-          import os
-          import re
-          import ssl
-          import sys
-          from contextlib import contextmanager
-          
-          import stat
-          from pathlib import Path
-          
-          
-          @contextmanager
-          def connect(credentials):
-              # Negotiate TLS first. Only use the supplier's documented FTP protocol
-              # when AUTH TLS is explicitly unsupported, never on certificate errors.
-              ftp = ftplib.FTP_TLS(context=ssl.create_default_context())
-              try:
-                  ftp.connect(HOST, timeout=25)
-                  try:
-                      ftp.auth()
-                  except ftplib.error_perm as error:
-                      if str(error)[:3] not in ('500', '502', '504'):
-                          raise
-                      ftp.close()
-                      ftp = ftplib.FTP()
-                      ftp.connect(HOST, timeout=25)
-                  ftp.login(*credentials)
-                  if isinstance(ftp, ftplib.FTP_TLS):
-                      ftp.prot_p()
-                  yield ftp
-              finally:
-                  ftp.close()
-          
-          
-          import bz2, re, collections, resource, datetime, shutil, time
-          from collections import Counter
-          resource.setrlimit(resource.RLIMIT_AS,(800*1024**2,800*1024**2))
-          os.nice(12)
-          paths=['/auct_results_xml.sql.bz2','/auct_auctions_xml.sql.bz2','/auct_companies_xml.sql.bz2','/auct_models_xml.sql.bz2','/auct_colors_xml.sql.bz2',CURRENT,'/stats_lots_full.sql.bz2']
-          def fetch(ftp,path,out):
-              ftp.voidcmd('TYPE I')
-              size=ftp.size(path)
-              if not size or size>512*1024**2:raise ValueError('size')
-              def append(block):
-                  if out.tell()+len(block)>size:raise ValueError('size')
-                  out.write(block)
-              ftp.retrbinary('RETR '+path,append,blocksize=128*1024)
-              if out.tell()!=size or ftp.size(path)!=size:raise ValueError('truncated')
-              out.flush()
-              os.fsync(out.fileno())
-              return size
-          
-          def collect():
-              if shutil.disk_usage(base).free<5*1024**3:raise RuntimeError('space')
-              data=json.loads(command(['systemd-creds','decrypt','--name=aleado.json',str(target),'-']))
-              pair=data['login'],data['password']
-              tmp=Path(tempfile.mkdtemp(dir=base,prefix='incoming-'))
-              try:
-                  with connect(pair) as ftp:
-                      for path in paths:
-                          with (tmp/Path(path).name).open('xb') as out:
-                              print('aleado_fetched',path,fetch(ftp,path,out),flush=True)
-                  dest=base/('snapshot-'+str(time.time_ns()))
-                  tmp.rename(dest)
-                  return dest
-              except Exception:
-                  shutil.rmtree(tmp)
-                  raise
-          
-          field=re.compile(rb"""(?:'((?:[^'\\]++|\\.|'')*)'|([^,()']++))([,)])""")
-          def rows(path):
-              cols=[]
-              with bz2.open(path,'rb') as f:
-                  for line in f:
-                      if not line.startswith(b'INSERT '):
-                          m=re.match(rb'^\s*`(\w+)`',line)
-                          if m:cols.append(m[1].decode())
-                          continue
-                      at=line.find(b' VALUES')
-                      if at<0:raise ValueError('insert')
-                      names=re.findall(rb'`(\w+)`',line[:at])
-                      keys=[x.decode() for x in names[1:]] or cols
-                      pos=line.find(b'(',at)
-                      while pos>=0:
-                          values=[]
-                          pos+=1
-                          while True:
-                              m=field.match(line,pos)
-                              if not m:raise ValueError('token')
-                              values.append(m[1] if m[1]!=None else (b'' if m[2]==b'NULL' else m[2]))
-                              pos=m.end()
-                              if m[3]==b')':break
-                          if len(values)!=len(keys):raise ValueError('columns')
-                          yield dict(zip(keys,values))
-                          pos=line.find(b'(',pos)
-          from urllib.request import Request,build_opener,HTTPRedirectHandler
-          import sqlite3
-          class NoRedirect(HTTPRedirectHandler):
-              def redirect_request(self,*args,**kwargs):return None
-          opener=build_opener(NoRedirect)
-          snap=max(base.glob('snapshot-*'))
-          db=sqlite3.connect('file:'+str(snap/'private-v1.sqlite')+'?mode=ro&immutable=1',uri=True)
-          for section in ('sold','trades'):
-              print('aleado_rows',section,db.execute("SELECT count(*),sum(mileageRaw=0),sum(mileageRaw>=9999),sum(mileageRaw>0 AND mileageRaw<9999),sum(gearRaw IN ('AT','MT','CVT','DCT')),sum(auction<>''),sum(year>=2014),sum(year>=2014 AND sourceDrive='4WD') FROM lots WHERE section=?",(section,)).fetchone(),flush=True)
-              examples=db.execute("SELECT day,auctionId,lot FROM lots WHERE section=? AND pictures LIKE '0,1,%' ORDER BY day DESC LIMIT 2",(section,)).fetchall()
-              for domain in ['i.aleado.ru','p3.aleado.com']:
-                  for day,a,b in examples:
-                      for n in (0,1):
-                          if not (a.isdigit() and b.isdigit() and re.fullmatch(r'\d{4}-\d{2}-\d{2}',day)):raise ValueError()
-                          url='https://'+domain+'/pic/?'+urlencode(dict(system='auto',date=day,auct=a,bid=b,number=n))
-                          try:
-                              req=Request(url,method='HEAD',headers={'Referer':'https://avtocena.com/','Cache-Control':'no-store'})
-                              with opener.open(req,timeout=7) as resp:
-                                  print('aleado_head',section,domain,n,resp.status,resp.headers.get_content_type(),resp.headers.get('Content-Length','?'),flush=True)
-                          except Exception as e:print('aleado_head',section,domain,n,type(e).__name__,getattr(e,'code',None),flush=True)
-                      break
-          m=Counter()
-          for r in rows(snap/Path(CURRENT).name):
-              text=r['mileage'].decode('utf8','ignore')
-              num=r['mileage_num']
-              if not num.isdigit():continue
-              a=re.fullmatch(r'([0-9]+)千(?:km)?',text)
-              if a and int(a[1])==int(num):m['explicit_thousands']+=1
-              elif a:m['explicit_disagreement']+=1
-              elif text.isdigit() and int(text)==int(num):m['raw_equal']+=1
-              elif text.isdigit() and int(text)==int(num)*1000:m['raw_units']+=1
-              else:m['other']+=1
-          print('aleado_mileage',dict(m))
+          assert not base.is_symlink() and base.stat().st_mode&0o077==0
+          os.umask(0o077)
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          client.addheaders=[('User-Agent','AvtoCena/1.0 (+https://avtocena.com)')]
+          url='https://cabinet.aleado.com/autocatalog/'
+          def get(path,params=None):
+              time.sleep(1.2)
+              with client.open(url+path,urllib.parse.urlencode(params).encode() if params else None,timeout=30) as resp:
+                  assert urllib.parse.urlparse(resp.url).hostname=='cabinet.aleado.com'
+                  return resp.read(3000000).decode('utf-8')
+          fields='model_date company model_name model_grade model_type output drive_system trans_type displacement fuel_use engine_model'.split()
+          def parse(s):
+              total=int(re.search(r'Всего найдено записей:\s*<b><font[^>]*>([0-9 ]+)',s)[1].replace(' ',''))
+              rows=[]
+              for tr in re.findall('<tr\\b[^>]*>(.*?)</tr>',s,re.S|re.I):
+                  values={k:' '.join(html.unescape(re.sub('<[^>]*>','',v)).split()) for k,v in re.findall(r'<td\b[^>]*id="([a-z_]+)_\d+"[^>]*>(.*?)</td>',tr,re.S|re.I) if k in fields}
+                  if not values or not re.search(r'project/lot',tr):continue
+                  assert set(values)==set(fields)
+                  lot=int(re.search(r'project/lot(?:&amp;|&)id=(\d+)',tr)[1])
+                  rows.append((lot,*(values[k] for k in fields)))
+              return total,rows
+          def fetch(pg,**kw):
+              s=get('?p=project/findlots&s&ld',dict(pg=pg,vs=100,s='',o='d',**kw))
+              total,rows=parse(s)
+              print('aleado_result',pg,total,len(rows),sum(x[3]=='TIIDA LATIO' for x in rows),flush=True) if pg<=2 or pg%100==0 else None
+              assert len(rows)==min(100,total-(pg-1)*100) and rows
+              return total,rows
+          get('?mrk=6&p=project%2Fmodels')
+          n,r=fetch(1,mrk=6,mdl=425)
+          print('aleado_match',sum(x[4]=='15S' and x[5]=='DBA-SC11' and x[6]=='109' for x in r))
+          assert n==66
+          for y in [2010,2011]:
+              s=get('?p=project/findlots&s&ld',dict(pg=1,vs=100,mrk=6,mdl=425,year1=y,year2=y))
+              print('aleado_filter',y,re.findall(r'Всего найдено записей:\s*<b><font[^>]*>([0-9 ]+)',s))
           PY
