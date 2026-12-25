@@ -32,14 +32,15 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          systemctl list-timers --all --no-pager | grep -Ei 'avtocena|japan|aleado|catalog|market' || true
-          systemctl list-unit-files --no-pager | grep -Ei 'avtocena|japan|aleado|catalog|market' || true
-          ls -lt /var/lib/avtocena-aleado/ | head -15
-          docker ps --format '{{.Names}} {{.Ports}}'
+          uptime
+          free -m
           df -h /
+          docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | head -15
+          curl -fsS --max-time 12 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health
+          echo
+          if grep -q 'proxy_pass http://127.0.0.1:3001;' /etc/nginx/conf.d/avtocena-prepare.conf && ! nginx -T 2>/dev/null | grep -q ':3002' && ! ss -Htn state established sport = :3002 | grep -q . && test "$(docker port avtocena-japan-2259a5debec4-57567991 3000/tcp)" = '127.0.0.1:3002'; then
+           docker stop -t 30 avtocena-japan-2259a5debec4-57567991
+          fi
+          docker system df
+          ionice -c3 du -xhd1 /var/lib/avtocena-aleado /opt/avtocena /var/lib /opt/avtocena/releases 2>/dev/null | sort -rh | head -18
           HOST
-      - name: Read last scheduled jobs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api 'repos/jeep-jim/AvtoCena/actions/runs?per_page=80' --jq '.workflow_runs[]|select(.status!="completed")|[.path,.created_at,.status,.id]|@tsv'
