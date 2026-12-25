@@ -20,27 +20,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: docs/operations/regcloud-staging-known-hosts
-          sparse-checkout-cone-mode: false
-      - name: Report market timers
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+      - name: Inspect market source
         run: |
-          set -eu
-          key_file=$(mktemp)
-          trap 'rm -f "$key_file"' EXIT
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
-          unset SSH_PRIVATE_KEY
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          systemctl list-timers --all --no-pager | grep -Ei 'avtocena|japan|aleado|catalog|market' || true
-          systemctl list-unit-files --no-pager | grep -Ei 'avtocena|japan|aleado|catalog|market' || true
-          ls -lt /var/lib/avtocena-aleado/ | head -15
-          docker ps --format '{{.Names}} {{.Ports}}'
-          df -h /
-          HOST
-      - name: Read last scheduled jobs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api 'repos/jeep-jim/AvtoCena/actions/runs?event=schedule&per_page=100' --jq '.workflow_runs[]|[.path,.created_at,.conclusion,.id]|@tsv' | awk '!a[$1]++'
-          gh api 'repos/jeep-jim/AvtoCena/actions/runs?event=workflow_dispatch&per_page=100' --jq '.workflow_runs[]|[.path,.created_at,.conclusion,.id]|@tsv' | awk '!a[$1]++' | head -35
+          git grep -nE 'CATALOG_SEARCH_RUNTIME|catalogReaders\(|0b4841bcc6ce0642f4617a3fd075040e8cf48b30|china_daily_release_health_identity' -- scripts/catalog-next tests | cut -c1-210 | head -90
+          git ls-files | grep -E 'aleado|japan.*timer' | grep -E '(^scripts/|^tools/|schedule|import)' | head -50
+          git grep -n 'release_health_identity' -- scripts/catalog-next | cut -c1-190
