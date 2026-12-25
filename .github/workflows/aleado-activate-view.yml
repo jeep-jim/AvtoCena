@@ -35,7 +35,10 @@ jobs:
           cat >"$RUNNER_TEMP/smoke.py" <<'PY'
           import fcntl,socket,tempfile
           lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import signal
+          signal.alarm(600)
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          signal.alarm(0)
           import os
           os.umask(0o077)
           import subprocess as sp,os,json,shutil,re,time,hashlib
@@ -93,7 +96,10 @@ jobs:
           cat >"$RUNNER_TEMP/smoke.py" <<'PY'
           import fcntl,socket,tempfile
           lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import signal
+          signal.alarm(600)
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          signal.alarm(0)
           import os
           os.umask(0o077)
           import subprocess as sp,os,json,shutil,re,time,hashlib
@@ -329,7 +335,10 @@ jobs:
           cat >"$RUNNER_TEMP/smoke.py" <<'PY'
           import fcntl,socket,tempfile
           lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import signal
+          signal.alarm(600)
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          signal.alarm(0)
           import os
           os.umask(0o077)
           import subprocess as sp,os,json,shutil,re,time,hashlib
