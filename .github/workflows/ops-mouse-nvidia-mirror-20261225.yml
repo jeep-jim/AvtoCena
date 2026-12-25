@@ -67,6 +67,22 @@ jobs:
                   print("ABSENT",name,flush=True)
               remaining=abort_known()
               print("FINAL_ABORTED",remaining,flush=True)
+              marker="Mouse-AI-Models/НЕ_УДАЛЯТЬ_MOUSE_AI.txt"
+              h=head(marker)
+              if h is not None:
+                  if h["ContentLength"]>2048:raise RuntimeError("Unexpected marker size; left unchanged")
+                  body=s3.get_object(Bucket=BUCKET,Key=marker)["Body"].read(2049)
+                  expected="MOUSE AI — модели самостоятельного ИИ Mouse. НЕ УДАЛЯТЬ. Отдельный префикс вне каталога АвтоЦены. Не хранить здесь персональные данные, рабочие файлы, фотографии или видео. Вычисления выполняются на устройствах пользователей.\n".encode("utf-8")
+                  if body!=expected:raise RuntimeError("Unexpected marker content; left unchanged")
+                  params={"Bucket":BUCKET,"Key":marker}
+                  if h.get("VersionId") and h["VersionId"]!="null":params["VersionId"]=h["VersionId"]
+                  s3.delete_object(**params)
+                  if head(marker) is not None:raise RuntimeError("Marker still present")
+                  print("REMOVED_OWN_MOUSE_MARKER",flush=True)
+              objects=[x for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET,Prefix="Mouse-AI-Models/") for x in page.get("Contents",[])]
+              uploads=[x for page in s3.get_paginator("list_multipart_uploads").paginate(Bucket=BUCKET,Prefix="Mouse-AI-Models/") for x in page.get("Uploads",[])]
+              print("MOUSE_PREFIX_OBJECTS",len(objects),"BYTES",sum(x["Size"] for x in objects),"MULTIPARTS",len(uploads),flush=True)
+              if objects or uploads:raise RuntimeError("Unrecognized items in dedicated prefix; left unchanged")
               print("MOUSE_MODEL_STORAGE_DISABLED",flush=True)
           if __name__=="__main__":
               try: main()
