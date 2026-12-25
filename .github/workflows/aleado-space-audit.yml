@@ -33,8 +33,16 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          df -h /var/lib/avtocena-aleado
-          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep aleado || true
-          find /var/lib/avtocena-aleado -name 'candidate.sqlite' -printf '%s bytes\n'
-          du -sh /var/lib/avtocena-aleado/* | sort -rh | head -12
+          python3 - <<'PY'
+          import sqlite3,pathlib,shutil
+          root=pathlib.Path('/var/lib/avtocena-aleado');print(shutil.disk_usage(root))
+          d=sqlite3.connect((root/'series-e4c4767e/index.sqlite').as_uri()+'?mode=ro',uri=True)
+          d.execute('attach database ? as prior',((next(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite').as_uri()+'?mode=ro',))
+          for t in ['prior','main']:
+           print(t,d.execute(f'select seen,priced from {t}.aleado_pricing').fetchall())
+           print(t,d.execute(f"select section,count(*),count(price),count(cc),sum(instr(offer,'aleadoReference')>0),sum(instr(offer,'japanSupplierPower')>0) from {t}.lots group by section").fetchall())
+           print(t,d.execute(f"select name from {t}.sqlite_master where type='table'").fetchall())
+           print(t,d.execute(f"select substr(offer,1,300) from {t}.lots where id='aleado-sold-2026-12-19-36-175'").fetchone())
+          print('matches',d.execute("select count(*) from sales.sales").fetchone() if False else 'ok')
+          PY
           HOST
