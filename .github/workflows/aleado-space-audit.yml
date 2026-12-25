@@ -42,10 +42,7 @@ jobs:
             curl -fsS --max-time 4 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
             echo " PORT $p"
           done
-          check(){ curl -fsS --max-time 9 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health; }
-          if ! check && ! check; then
-            if grep -q 'proxy_pass http://127.0.0.1:3002;' /etc/nginx/conf.d/avtocena-prepare.conf && ! curl -fsS --max-time 6 -H 'Host: avtocena.com' http://127.0.0.1:3002/api/health; then
-             docker restart -t 15 avtocena-japan-2259a5debec4-57567991
-            fi
-          fi
+          for id in avtocena-japan-52c997ecc419-29d76db5 avtocena-japan-2259a5debec4-57567991; do
+           docker logs --tail 200 "$id" 2>&1 | grep -Eo '([a-zA-Z]+Error|E[A-Z_]{4,}|Ready in [0-9.ms]+|Starting|heap out of memory|[A-Za-z_]+_failed)' | sort | uniq -c || true
+          done
           HOST
