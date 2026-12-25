@@ -22,8 +22,28 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Measure local response times and resource pressure
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 81fa8745ad6dfe54a2e2b3423669a3afe911bd77
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-reference.test.ts
+          node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
+      - name: Count USS lots in Aleado supplier data
         env:
+          TRIGGER: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_SECTION: ${{ inputs.section }}
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
           set -euo pipefail
@@ -31,38 +51,74 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
-          import subprocess as sp,os,json,shutil,re,time,hashlib
+          mode=${INPUT_SECTION:-trades}
+          cat > "$RUNNER_TEMP/check.py" <<'CHECK'
+          import subprocess as sp,json,re,sqlite3,pathlib
           from pathlib import Path
           def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
-          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
-          old=conf.read_text()
-          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
-          import subprocess as sp,os,json,shutil,re,time,hashlib
-          from pathlib import Path
-          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
-          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
-          old=conf.read_text()
-          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
-          print('LIVE',port,flush=True)
-          from collections import Counter
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          pid=app['State']['Pid']
-          print(docker('top',app['Id'],'-eo','pid,comm'))
-          print('mounts',[(x['Destination'],x['RW']) for x in app['Mounts']])
-          print('logs',[l.strip() for l in old.splitlines() if 'access_log' in l])
-          for log in Path('/var/log/nginx').glob('*access*.log'):
-           rows=sp.check_output(['tail','-n','1500',str(log)],text=True,errors='replace').splitlines()
-           if len(rows)<20: continue
-           print(log.name,rows[0].split()[3],rows[-1].split()[3],Counter(l.split()[8] for l in rows if len(l.split())>9).most_common(6),Counter('/'.join(l.split()[6].split('?')[0].split('/')[:3]) for l in rows if len(l.split())>9 and l.split()[6].startswith(('/cars','/api','/_next'))).most_common(12))
-          lines=sp.run(['docker','logs','--tail','1000',app['Id']],capture_output=True,text=True)
-          print('events',Counter(re.findall(r'(?i)timeout|out of memory|error|slow|sqlite|prewarm|loaded|catalog|projection|cache|failed',lines.stdout+lines.stderr)))
-          print('errors',Counter(re.findall(r'Error: ([a-zA-Z0-9_:.-]+):path=',lines.stderr+lines.stdout)).most_common(10))
-          print('paths',Counter(re.findall(r'projection-parts/all/([a-zA-Z0-9_.-]+):bytes=(\d+)',lines.stderr+lines.stdout)).most_common(4))
-          print('IO',Path(f'/proc/{pid}/io').read_text().splitlines()[4],Path('/proc/pressure/io').read_text().splitlines()[0])
-          for u in ['/api/health','/','/cars','/cars/japan']:
-           sp.run(['curl','-sS','-m','9','-o','/dev/null','-H','Host: avtocena.com','-w','TIME '+u+' %{http_code} %{time_starttransfer} %{time_total}\\n','http://127.0.0.1:'+port+u])
-          PY
-          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
+          import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          root=Path('/var/lib/avtocena-aleado')
+          assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
+          lock=(root/'import.lock').open('a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          os.umask(0o077)
+          mode='SELECT_MODE'
+          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          h=app['HostConfig']
+          image=app['Image']
+          assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
+          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts'])
+          def source(dest):
+           m,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']==dest]
+           return m
+          previous=source('/run/avtocena-japan/current.sqlite')
+          assert previous.parent.parent==root and not previous.parent.is_symlink()
+          def decode(s):return gzip.decompress(base64.b64decode(s))
+          owner=decode('OWNER_JS')
+          def guard():
+           if conf.read_text()!=old:raise RuntimeError('release changed')
+           v=sp.run(['docker','exec','-i',app['Id'],'node','-'],input=owner,stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=25)
+           if v.returncode==2:raise SystemExit('disabled by owner')
+           if v.returncode:raise RuntimeError('collection controls unavailable')
+          guard()
+          supplier={'__name__':'aleado'}
+          exec(decode('PREPARE_PY'),supplier)
+          supplier['check_owner']=guard
+          from collections import Counter
+          os.nice(12)
+          def report(label,c):
+           us={a:n for a,n in c.items() if re.search(r'(?i)\bUSS',a)}
+           print('USS',label,sum(us.values()),'of',sum(c.values()),sorted(us.items(),key=lambda x:-x[1])[:30],flush=True)
+          db=sqlite3.connect((previous.parent/'passenger-v2.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
+          for section in ['trades','sold']:
+           report(section,Counter(dict(db.execute('select auction,count(*) from lots where section=? group by auction',(section,)))))
+           print('DATES',section,db.execute("select min(day),max(day) from lots where section=? and upper(auction) like '%USS%'",(section,)).fetchone(),flush=True)
+          db.close()
+          supplier['downloads']=lambda mode:['/auct_auctions_xml.sql.bz2',supplier['CURRENT']]
+          snap=supplier['collect']('trades')
+          try:
+           rows=supplier['rows']
+           val=supplier['val']
+           names={r['id']:val(r,'name') for r in rows(snap/'auct_auctions_xml.sql.bz2')}
+           report('FTP',Counter(val(r,'auction_name') or names.get(r['auct_ref'],'') for r in rows(snap/Path(supplier['CURRENT']).name)))
+          finally:
+           shutil.rmtree(snap)
+          CHECK
+          python3 - "$RUNNER_TEMP" "$mode" "$TRIGGER" <<'PACK'
+          from pathlib import Path
+          import sys,gzip,base64
+          root=Path(sys.argv[1])
+          p=root/'check.py'
+          data=p.read_bytes().replace(b'EVENT_KIND',sys.argv[3].encode()).replace(b'SELECT_MODE',sys.argv[2].encode())
+          for token,file in [(b'OWNER_JS',root/'owner.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
+           assert data.count(token)==1
+           data=data.replace(token,base64.b64encode(gzip.compress(file.read_bytes())))
+          compile(data,'cycle','exec')
+          p.write_bytes(data)
+          PACK
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
