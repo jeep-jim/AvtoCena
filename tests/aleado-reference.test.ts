@@ -47,3 +47,18 @@ test('reference survives price validation as a bound editable estimate, never a 
  assert.equal(japanSupplierPower({...checked,make:"TEST",model:"EXAMPLE"})?.hp,100);
  for(const patch of [{id:'aleado-sold-2026-12-23-23-99'},{year:2017},{powerHp:155},{engineCc:1800},{fuel:'hybrid'},{power30MinKw:40}])assert.equal(japanSupplierPower({...checked,...patch}),undefined);
 });
+
+test('Aleado diesel spelling and rounded displacement require matching mechanical data',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec(`create table meta(source,expected,status);insert into meta values('https://cabinet.aleado.com/autocatalog/',2,'verified_groups');
+ create table facts(id,model_date,company,model_name,model_grade,model_type,output,drive_system,trans_type,displacement,fuel_use,engine_model);
+ insert into facts values(1,'2020-08','MERCEDES BENZ','G CLASS','G350d','3DA-463349','286','FULL4WD','AT','2924','disel','656'),
+ (2,'2021-01','MERCEDES BENZ','G CLASS','G350d','3DA-463349','286','FULL4WD','AT','2924','disel','OM656');`);
+ const lot={market:'japan' as const,sourceId:'aleado_japan',id:'aleado-sold-2026-12-19-36-175',year:2021,make:'Mercedes-Benz',model:'G-Class',trim:'G 350D AMG LINE LUXURY P',engineCc:2920,chassisCode:'463349'};
+ const match=loadAleadoReference(db)(lot);
+ assert.equal(match?.fuel,'diesel');assert.equal(match?.powerHp,286);assert.equal(match?.displacement,2924);
+ db.exec("update facts set output='300' where id=2");
+ assert.equal(loadAleadoReference(db)(lot),undefined);
+ }finally{db.close()}
+});
