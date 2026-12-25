@@ -1,3 +1,4 @@
+import {acceptsWebReader} from './catalog-search-readers.mjs';
 import {isManagementPreparationRuntime} from './management-preparation-runtime.mjs';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -34,7 +35,8 @@ export async function verifyUaeFreightCheckout(git) {
 // later verified serving successor must keep the UAE pricing pin.
 export function uaeFreightPlan(plan,verifiedChain,observed) {
   const transition = verifiedChain.indexOf(UAE_FREIGHT_SERVING);
-  const active = verifiedChain.indexOf(observed);
+  const active = acceptsWebReader(verifiedChain,observed) && !verifiedChain.includes(observed)
+    ? verifiedChain.length : verifiedChain.indexOf(observed);
   need(active >= 0 && plan.market === 'uae' && plan.runtimeSha === UAE_FREIGHT_BASE,'plan');
   if (transition < 0) return plan;
   need(transition > 0 && verifiedChain[transition-1] === previousServing,'chain');
