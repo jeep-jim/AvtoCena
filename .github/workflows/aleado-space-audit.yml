@@ -32,6 +32,10 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
+          nginx -t
+          if grep -q 'proxy_pass http://127.0.0.1:3001;' /etc/nginx/conf.d/avtocena-prepare.conf && curl -fsS --max-time 12 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health | grep -q '6803798325288437d32528a270b2e59447167043' && ! nginx -T 2>/dev/null | grep -q ':3002' && ! ss -Htn state established sport = :3002 | grep -q . && test "$(docker port avtocena-japan-b363b879d448-71483da0 3000/tcp)" = '127.0.0.1:3002'; then
+           docker stop -t 25 avtocena-japan-b363b879d448-71483da0
+          fi
           uptime
           free -m
           df -h /
