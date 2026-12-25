@@ -367,7 +367,7 @@ class Session:
         # Only extend the complete, independently validated multi-reader chain.
         # Single-SHA sessions and every install/pointer check stay exact.
         if 'runtimeShas' in params and allowed[-1] == CATALOG_SEARCH_RUNTIME:
-            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e')
+            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b')
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
