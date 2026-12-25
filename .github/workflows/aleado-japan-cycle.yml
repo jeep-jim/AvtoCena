@@ -159,6 +159,7 @@ jobs:
             src=snap/'passenger-v2.sqlite'
             src.chmod(0o444)
             name='aleado-index-'+str(time.time_ns())
+            print('BUILDING',flush=True)
             try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(settings)+':/app/data/markets/markets.json:ro','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
             finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
             src.chmod(0o600)
@@ -196,7 +197,8 @@ jobs:
            print('CONTROL',db.execute("select price from lots where id='aleado-sold-2026-12-17-142-536'").fetchone(),flush=True)
            db.close()
            guard()
-          except BaseException:
+          except BaseException as exc:
+           print('STAGE_ERROR',type(exc).__name__,getattr(exc,'returncode',None),flush=True)
            shutil.rmtree(snap)
            raise
           change=open('/run/lock/avtocena-runtime-change.lock','a')
@@ -314,4 +316,4 @@ jobs:
           compile(data,'cycle','exec')
           p.write_bytes(data)
           PACK
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          ssh -i "$key_file" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
