@@ -46,7 +46,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
+          sha='8b06e19f168bf4d869b00de9a28a9173d54a16bf'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -58,7 +58,7 @@ jobs:
           print('already_live='+str(live==sha).lower())
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null | tee "$RUNNER_TEMP/live.txt"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null | tee "$RUNNER_TEMP/live.txt"
           grep -Ex 'already_live=(true|false)' "$RUNNER_TEMP/live.txt" >> "$GITHUB_OUTPUT"
       - name: Download exact verified web artifact
         if: steps.current.outputs.already_live == 'false'
@@ -66,16 +66,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51807011991
+          api=repos/jeep-jim/AvtoCena/actions/runs/51809158517
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="459b375e63f85da40b3cb32d73862cda4fb0d9dc" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="e7dd7c42b32a72f875160a5c76e1103813d0914b" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-9f0e2577" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-8b06e19f" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -110,7 +110,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
+          sha='8b06e19f168bf4d869b00de9a28a9173d54a16bf'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -130,7 +130,7 @@ jobs:
            assert not candidate.is_symlink() and (candidate/file).is_file() and not (candidate/file).is_symlink()
           index=sqlite3.connect((candidate/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
           reference=[row[0] for row in index.execute("select yen from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25' order by yen")]
-          assert len(reference)==107
+          assert len(reference)==110
           median=statistics.median(reference)
           print('STATS',len(reference),median,statistics.quantiles(reference,method='inclusive'),flush=True)
           checks=[('auction',''),('trades',''),('auction','&drive=awd'),('trades','&drive=awd')]
@@ -154,6 +154,9 @@ jobs:
            for key in ns:
             v=(vals.get(key) or {}).get('preview') or {}
             print('NISSAN',key,v.get('totalRub'),v.get('managementLearned'),v.get('parameters',{}).get('powerHp'),flush=True)
+           assert all(vals[i] and vals[i]['preview']['parameters'].get('powerHp')==111 and vals[i]['preview']['totalRub']>0 for i in ns[:4])
+           assert len({vals[i]['preview']['totalRub'] for i in ns[:4]})==4
+           assert all(not vals[i] or not vals[i]['preview'].get('managementLearned') or vals[i]['preview']['parameters'].get('engineCc')!=1500 for i in ns[4:])
            print('CARD_HP',hp,flush=True)
            assert hp==[330]
            groups=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')['crossMarketGroups']
@@ -162,7 +165,7 @@ jobs:
            for term in ('g','G-Class'):
             found=get(p,'/api/catalog/search?market=japan&make=Mercedes-Benz&model='+term)
             print('SERIES',term,found['total'],flush=True)
-            assert found['total']==69 and found['items']
+            assert found['total']==get(int(port),'/api/catalog/search?market=japan&make=Mercedes-Benz&model='+term)['total'] and found['items']
            for make,term in [('Honda','степ вагон'),('Nissan','икстрейл'),('Toyota','крузак')]:
             from urllib.parse import urlencode
             result=get(p,'/api/catalog/search?'+urlencode(dict(market='japan',make=make,model=term)))
@@ -213,7 +216,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='947fd0a32fe6abbde54d0b3909058d7b03f548b7'
+            assert json.loads(z.read('release.json'))['tree']=='a11e9a157c2afeb75d5bb5128d04afa550569cc4'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -313,7 +316,7 @@ jobs:
           PY
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
       - name: Release memory held by inactive web versions after verification
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -337,7 +340,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
+          sha='8b06e19f168bf4d869b00de9a28a9173d54a16bf'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -379,4 +382,4 @@ jobs:
           assert health()==sha
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
