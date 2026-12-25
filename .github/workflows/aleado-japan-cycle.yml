@@ -50,7 +50,7 @@ jobs:
           echo "import {getMarketsSettings,selectActiveMarketVersion} from './apps/web/lib/business-settings';getMarketsSettings().then(all=>{const m=all.find(x=>x.id==='japan');if(!selectActiveMarketVersion(m))throw Error('missing Japan rates');process.stdout.write(JSON.stringify([m]));}).catch(()=>process.exitCode=1)" > market-input.ts
           node_modules/.bin/esbuild market-input.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/market.cjs"
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
-      - name: Refresh selected section and verify before activation
+      - name: Validate live Japan pricing settings before activating the selected section
         env:
           TRIGGER: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
@@ -118,6 +118,7 @@ jobs:
           if 'EVENT_KIND'=='push':
            assert (previous.parent/'passenger-v2.sqlite').is_file()
            assert (root/'aleado.cred').is_file()
+           assert rates()
            print('aleado_preflight_ok',flush=True)
            sys.exit(0)
           snap=supplier['collect'](mode)
