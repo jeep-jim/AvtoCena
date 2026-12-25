@@ -20,9 +20,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 6803798325288437d32528a270b2e59447167043
+          ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
       - run: |
-          git grep -n 'BrandLogoRail' -- apps/web | cut -c1-165 | head -24
+          git grep -nE 'на других рынках|sameModel:|aleadoRelated' -- apps/web |cut -c1-150 |head -35
+          git ls-files |grep -E 'aleado.*(reference|encyclopedia)|tools/aleado/' |head -30
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -33,13 +34,22 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          set -o pipefail
-          nginx -t
-          curl -fsS --max-time 12 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health | grep 'f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27'
-          test "$(docker port avtocena-japan-680379832528-de12f719 3000/tcp)" = '127.0.0.1:3001'
-          config=$(nginx -T 2>/dev/null)
-          if grep -q 'proxy_pass http://127.0.0.1:3002;' /etc/nginx/conf.d/avtocena-prepare.conf && ! grep -q ':3001' <<< "$config" && test -z "$(ss -Htn state established sport = :3001)"; then
-           docker stop -t 25 avtocena-japan-680379832528-de12f719
-          fi
-          docker ps --format '{{.Names}} {{.Status}}'
+          df -h /
+          docker system df
+          docker ps --format '{{.Names}}'
+          du -hd1 /var/lib/avtocena-aleado /opt/avtocena |sort -rh |head -18
+          python3 - <<'PY'
+          import json,sqlite3,pathlib,subprocess
+          root=pathlib.Path('/var/lib/avtocena-aleado')
+          for f in root.glob('*/*.sqlite'):
+           if 'sales' in f.name:continue
+           db=sqlite3.connect(f.as_uri()+'?mode=ro&immutable=1',uri=True)
+           print('DB',f.name,f.stat().st_size,db.execute("select name from sqlite_master where type='table'").fetchall()[:10])
+           for t, in db.execute("select name from sqlite_master where type='table'").fetchall()[:4]:
+            print('COLS',t,[r[1] for r in db.execute('pragma table_info('+t+')')][:45])
+           if f.name.startswith('private-prices'):
+            row=db.execute("select offer from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()
+            if row:print('LOT',{k:v for k,v in json.loads(row[0]).items() if isinstance(v,(int,float,str,type(None))) and len(str(v))<65})
+            print('COVER',db.execute("select section,count(*),count(cc),sum(cc>0),count(fuel),sum(price>0) from lots group by section").fetchall())
+          PY
           HOST
