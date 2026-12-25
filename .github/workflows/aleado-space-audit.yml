@@ -1,0 +1,38 @@
+name: Audit web and catalogue storage
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-space-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: regcloud-space-audit
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Measure disk usage without changing files
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          import subprocess as s
+          for cmd in ['df -hT / /var/lib/avtocena-aleado','lsblk -o NAME,SIZE,MOUNTPOINT','docker system df','docker ps -a --format "{{.Names}} {{.Status}}"','du -x -B1G -d1 /var/lib /srv /opt /var/lib/avtocena-aleado /var/log /tmp /root /var/cache /var/www | sort -nr | head -42','du -ahx /var/lib/avtocena-aleado | sort -rh | head -18','lsof -nP +L1 2>/dev/null | awk "{print \\$1,\\$7}" | sort -nrk2 | head']:
+           print('AUDIT',cmd,flush=True)
+           s.run(cmd,shell=True,timeout=300)
+          PY
