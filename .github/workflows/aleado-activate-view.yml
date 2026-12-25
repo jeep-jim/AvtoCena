@@ -27,16 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51765168977
+          api=repos/jeep-jim/AvtoCena/actions/runs/51768508114
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="fa9730ecd1879a71002297c30c28fce0463dd5ea" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="df93a8ba4f224d43e8d161cbab942ef7d5427972" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-0debcf85" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-ebe5cac0" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -65,13 +65,13 @@ jobs:
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           root=Path('/var/lib/avtocena-aleado')
-          src=max(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
+          src=root/'series-d6077244/index.sqlite'
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='0debcf853fd69fefdec39ebf44119ea0d46aebd2'
+          sha='ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25'
           def get(p,path,page=False):
-           args=['curl','--max-time','180','-fsS','-H','Host: avtocena.com']
+           args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
            else:
             url='https://avtocena.com'
@@ -95,6 +95,9 @@ jobs:
           checks=[('auction',''),('trades',''),('auction','&drive=awd'),('trades','&drive=awd')]
           def verify(p):
            assert get(p,'/api/health')['releaseSha']==sha
+           card=get(p,'/cars/offer/aleado-sold-2026-12-19-36-175',True)
+           print('DRAFT','data-power-estimate-note' in card,'286' in card,'Дизель' in card,'Указать мощность' in card,flush=True)
+           assert 'data-power-estimate-note' in card and '286' in card and 'Дизель' in card
            groups=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')['crossMarketGroups']
            print('GCLASS',[(g['market'],[o.get('model') for o in g['items']]) for g in groups],flush=True)
            assert groups and all(re.match(r'^G(?:[0-9 -]|$)',o['model'],re.I) for g in groups for o in g['items'])
@@ -146,7 +149,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='0c70eee49a2cfa5ffab538de1721943e8eb9c1ec'
+            assert json.loads(z.read('release.json'))['tree']=='5d5d7bf0e05a2353704b45b0c2ef60d452baa7c6'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -175,18 +178,37 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='0debcf853fd69fefdec39ebf44119ea0d46aebd2' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
-          p=3001
-          cid='2d9a353b974acbff2c9e580ae7bd61be2bd4222870ed48ff78463dfd62e1bd8b'
-          staged=json.loads(docker('inspect',cid))[0]
-          assert staged['Image']==image and staged['State']['Running']
-          assert staged['NetworkSettings']['Ports']['3000/tcp']==[{'HostIp':'127.0.0.1','HostPort':str(p)}]
-          expected={m['Destination']:m['Source'] for m in app['Mounts']}
-          expected['/run/avtocena-japan/current.sqlite']=str(candidate/'index.sqlite')
-          expected['/run/avtocena-japan/sales.sqlite']=str(candidate/'sales.sqlite')
-          assert all(not m['RW'] and m['Type']=='bind' for m in staged['Mounts'])
-          assert expected=={m['Destination']:m['Source'] for m in staged['Mounts']}
+          for c in apps:
+           if c['Name']!='/avtocena-japan-f2ba9c563fa0-58decb86' or app['Id']==c['Id']:continue
+           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']==live
+           b,=c['NetworkSettings']['Ports']['3000/tcp']
+           q=b['HostPort']
+           assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
+           assert not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip()
+           print('INACTIVE',q,docker('stop','-t','20',c['Id']),flush=True)
+           time.sleep(4)
+          print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
+          assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+          env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
+          env.pop('AJES_API_PASSWORD',None)
+          env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
+          assert all('\n' not in v and '\r' not in v for v in env.values())
+          assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(candidate/'sales.sqlite') for m in app['Mounts'])
+          binds=[]
+          for b in h['Binds']:
+           if b.split(':')[1] in ('/run/avtocena-japan/current.sqlite','/run/avtocena-japan/sales.sqlite'):continue
+           binds+=['-v',b]
+          binds+=['-v',str(candidate/'index.sqlite')+':/run/avtocena-japan/current.sqlite:ro','-v',str(candidate/'sales.sqlite')+':/run/avtocena-japan/sales.sqlite:ro']
+          for k,v in app['Config']['Labels'].items():
+           if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+          for p in range(3001,3011):
+           with socket.socket() as s:
+            try:s.bind(('127.0.0.1',p));break
+            except OSError:pass
+          else:raise RuntimeError('slot')
+          cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
           switched=False
           def apply(body):
            tmp=conf.with_suffix('.aleado-tmp')
@@ -196,6 +218,20 @@ jobs:
            sp.check_call(['nginx','-t'])
            sp.check_call(['systemctl','reload','nginx'])
           try:
+           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
+           f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
+           with tempfile.TemporaryDirectory(dir=root) as d:
+            dest=Path(d)/f
+            dest.parent.mkdir(parents=True)
+            docker('cp',app['Id']+':/app/data/'+f,str(dest))
+            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
+            docker('cp',d+'/.' ,cid+':/app/data/')
+           docker('start',cid)
+           print('START',p,flush=True)
+           for i in range(330):
+            time.sleep(3)
+            assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
+            if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
            verify(p)
            for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
             v=get(p,'/api/catalog/search?market='+m)
