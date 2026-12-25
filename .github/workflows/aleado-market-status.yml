@@ -1,0 +1,63 @@
+name: Read market job and feed status
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aleado-market-status.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-readonly-report
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Verify independent catalog paths and public counts
+        env:
+          TRIGGER: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_SECTION: ${{ inputs.section }}
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat > "$RUNNER_TEMP/check.py" <<'CHECK'
+          import subprocess as sp,json,re,sqlite3,pathlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          root=Path('/var/lib/avtocena-aleado')
+          assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
+          print('LIVE',port,app['Name'],flush=True)
+          import urllib.request
+          print('DISK',shutil.disk_usage('/'))
+          for m in app['Mounts']:
+           f=Path(m['Source'])
+           if str(f).startswith('/opt/'):print('CAT',str(f)[:135],m['Destination'][:60],time.strftime('%F %R',time.gmtime(f.stat().st_mtime)))
+          for d in Path('/opt/avtocena').glob('catalog-*/generations'):
+           print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
+          for market in ['china','korea','europe','uae','georgia','japan&stock=green','japan&stock=trades','japan']:
+           with urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40) as response:
+            r=json.load(response)
+           print('COUNT',market,r.get('total'),len(r['items']),flush=True)
+           assert r['items']
+          CHECK
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
