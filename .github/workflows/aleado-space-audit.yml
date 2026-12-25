@@ -40,13 +40,17 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           print("LIVE",port,os.getloadavg(),flush=True)
           sp.run(['free','-m'])
-          sp.run(['vmstat','1','3'])
-          print(docker('stats','--no-stream','--format','{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}')[:1200],flush=True)
-          sp.run(['ps','-eo','comm,%cpu,rss,etime','--sort=-%cpu'],stdout=open('/dev/null','w'))
-          for i in range(2):
-           for path in ['/api/health','/','/cars','/cars/japan','/cars/offer/aleado-trades-2026-12-26-23-1/nissan-serena-highway-star-v-selection-safety-ii-shv-2016','/api/health']:
-            sp.run(['curl','-sS','-m','16','-o','/dev/null','-H','Host: avtocena.com','-w','TIME '+path[:26]+' %{http_code} %{time_starttransfer} %{time_total} %{size_download}\\n','http://127.0.0.1:'+port+path])
-          print('PRESSURE',Path('/proc/pressure/memory').read_text(),Path('/proc/pressure/io').read_text())
+          print(sp.check_output(['ps','-eo','pid,comm,%cpu,rss,etime,stat','--sort=-rss'],text=True).splitlines()[:14],flush=True)
+          print(docker('stats','--no-stream','--format','{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}')[:960],flush=True)
+          sp.run(['vmstat','1','4'])
+          for t in ['memory','io','cpu']: print(t,Path('/proc/pressure/'+t).read_text())
+          from collections import Counter
+          log=Path('/var/log/nginx/access.log')
+          if log.exists():
+           rows=sp.check_output(['tail','-n','2000',str(log)],text=True,errors='replace').splitlines()
+           print('traffic',rows[0].split()[3],rows[-1].split()[3],Counter(l.split()[8] for l in rows if len(l.split())>9).most_common(6),Counter('/'.join(l.split()[6].split('?')[0].split('/')[:3]) for l in rows if len(l.split())>9 and l.split()[6].startswith(('/cars','/api','/_next'))).most_common(12))
+          for path in ['/api/health','/cars','/api/health']:
+           sp.run(['curl','-sS','-m','7','-o','/dev/null','-H','Host: avtocena.com','-w','TIME '+path+' %{http_code} %{time_starttransfer} %{time_total}\\n','http://127.0.0.1:'+port+path])
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
