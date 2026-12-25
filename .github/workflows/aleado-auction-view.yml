@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0f298febeff89f904594bfc4749e3c18bdac33ed
+          ref: d6077244853fad3c60e8a8701c5803cfa0634c2a
           fetch-depth: 60
           persist-credentials: false
           path: runtime
@@ -35,13 +35,13 @@ jobs:
           import {createHash} from 'node:crypto';
           import assert from 'node:assert/strict';
           const git=(...args)=>execFileSync('git',['-C','runtime',...args],{encoding:'utf8'}).trim();
-          const base='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27',revision='0f298febeff89f904594bfc4749e3c18bdac33ed';
+          const base='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27',revision='d6077244853fad3c60e8a8701c5803cfa0634c2a';
           assert.equal(git('rev-parse','HEAD'),revision);
           assert.equal(git('rev-parse','HEAD^'),base);
           const tree=git('rev-parse','HEAD^{tree}');
-          assert.equal(tree,'f475a25d6b0df41b2e7e14b2ffb87cd7eb23bb46');
+          assert.equal(tree,'72ad5f0d5fda7dfa8e992bfbaaffebd1925883a4');
           const files=git('diff','--name-only',base,revision).split('\n');
-          assert.deepEqual(files.sort(),["apps/web/lib/encyclopedia/aleado-reference.ts","apps/web/lib/catalog/aleado-admission.ts","apps/web/app/api/catalog/recommendations/data.ts","apps/web/components/catalog/VehicleModelSearch.tsx","tests/aleado-reference.test.ts"].sort());
+          assert.deepEqual(files.sort(),["apps/web/lib/encyclopedia/aleado-reference.ts","apps/web/lib/catalog/aleado-admission.ts","apps/web/app/api/catalog/recommendations/data.ts","apps/web/components/catalog/VehicleModelSearch.tsx","tests/aleado-reference.test.ts","apps/web/lib/catalog/japan-preview-parameters.ts"].sort());
           console.log(JSON.stringify({domain:'aleado-view',base,revision,files,readers:affected(files),tree}));
           JS
       - run: node --test tests/domain-release.test.mjs tests/check-web-domains.test.mjs
@@ -74,7 +74,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: aleado-view-0f298feb
+          name: aleado-view-d6077244
           retention-days: 3
           if-no-files-found: error
           path: |
