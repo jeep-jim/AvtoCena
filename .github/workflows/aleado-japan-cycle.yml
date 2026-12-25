@@ -33,7 +33,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 81fa8745ad6dfe54a2e2b3423669a3afe911bd77
+          ref: 59e0ec2b08444d3b8e05bdd5eb6b2e25a7c53f5e
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -52,6 +52,7 @@ jobs:
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Validate live Japan pricing settings before activating the selected section
         env:
+          IMPORT_ONCE: ${{ github.event.head_commit.message == 'Refresh both Aleado feeds for verified USS sale coverage' }}
           TRIGGER: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
@@ -67,7 +68,10 @@ jobs:
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
+          if [[ "$TRIGGER" == "push" && "$IMPORT_ONCE" == "true" ]]; then mode=all; fi
           cd runtime
+          (cd tools/aleado && python3 -m unittest test_prepare)
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-japan.test.ts
           echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(()=>process.exitCode=1)" > import-index.ts
           node_modules/.bin/esbuild import-index.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/builder.cjs"
           cd ..
@@ -115,16 +119,22 @@ jobs:
           supplier={'__name__':'aleado'}
           exec(decode('PREPARE_PY'),supplier)
           supplier['check_owner']=guard
-          if 'EVENT_KIND'=='push':
+          if 'EVENT_KIND'=='push' and mode!='all':
            assert (previous.parent/'passenger-v2.sqlite').is_file()
            assert (root/'aleado.cred').is_file()
            assert rates()
            print('aleado_preflight_ok',flush=True)
            sys.exit(0)
-          snap=supplier['collect'](mode)
+          for attempt in range(3):
+           try:
+            snap=supplier['collect'](mode)
+            break
+           except (OSError,ValueError):
+            if attempt==2:raise
+            time.sleep(12)
           try:
            supplier['build'](snap,mode)
-           supplier['combine'](snap,mode,previous.parent/'passenger-v2.sqlite')
+           if mode!='all':supplier['combine'](snap,mode,previous.parent/'passenger-v2.sqlite')
            guard()
            for archive in snap.glob('*.bz2'):archive.unlink()
            calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
@@ -176,6 +186,10 @@ jobs:
            assert db.execute('select count(*) from aux.sales where yen>0').fetchone()[0]>500000
            db.execute('insert into aux.meta values(?,?)',(src.stat().st_size,src.stat().st_mtime_ns//1000000))
            db.commit()
+           for section in ('sold','trades'):
+            counts=db.execute("select count(*),sum(json_extract(offer,'$.sourcePrice')>0),min(id) from lots where section=? and upper(json_extract(offer,'$.auctionName')) like 'USS %'",(section,)).fetchone()
+            print('USS',section,counts,flush=True)
+            if mode=='all' and section=='sold':assert counts[0]>0 and counts[0]==counts[1]
            print('PRICED',seen,priced,flush=True)
            g=db.execute("select cc,fuel,price,json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()
            print('DETAIL',g,flush=True)
