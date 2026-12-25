@@ -22,6 +22,24 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8b06e19f168bf4d869b00de9a28a9173d54a16bf
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          git grep -n 'aleadoSelection\|aleadoPage(' -- apps/web |cut -c1-140 |head -40
+          npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-reference.test.ts
+          node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Count USS lots in Aleado supplier data
         env:
           TRIGGER: ${{ github.event_name }}
@@ -34,6 +52,7 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
+          mode=${INPUT_SECTION:-trades}
           cat > "$RUNNER_TEMP/check.py" <<'CHECK'
           import subprocess as sp,json,re,sqlite3,pathlib
           from pathlib import Path
@@ -46,23 +65,72 @@ jobs:
           old=conf.read_text()
           root=Path('/var/lib/avtocena-aleado')
           assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
-          print('LIVE',port,app['Name'],flush=True)
-          print('WEB',docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}}').replace('\n',' | '),flush=True)
-          for folder in root.iterdir():
-           if not folder.name.startswith(('cycle-','incoming-')):continue
-           print('DIR',folder.name,[(x.name,x.stat().st_size) for x in folder.glob('*.sqlite')])
-          for c in apps:
-           if c['Name'].startswith('/aleado-index-'):print('BUILD',[(m['Destination'],m['Source']) for m in c['Mounts'] if m['Destination'] in ['/in.sqlite','/out']])
           lock=(root/'import.lock').open('a')
-          try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);print('IDLE')
-          except BlockingIOError:print('RUNNING')
-          for f in root.glob('tmp*/out/*.sqlite'):
-           print('SIZE',f.stat().st_mtime,f.name,f.stat().st_size)
-          for folder in root.glob('cycle-*'):
-           if not (folder/'sales.sqlite').is_file():continue
-           db=sqlite3.connect((folder/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
-           print('REF',folder.name,db.execute("select count(*) from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25'").fetchone())
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          os.umask(0o077)
+          mode='SELECT_MODE'
+          sha='8b06e19f168bf4d869b00de9a28a9173d54a16bf'
+          h=app['HostConfig']
+          image=app['Image']
+          assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
+          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts'])
+          def source(dest):
+           m,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']==dest]
+           return m
+          previous=source('/run/avtocena-japan/current.sqlite')
+          assert previous.parent.parent==root and not previous.parent.is_symlink()
+          def decode(s):return gzip.decompress(base64.b64decode(s))
+          owner=decode('OWNER_JS')
+          def guard():
+           if conf.read_text()!=old:raise RuntimeError('release changed')
+           v=sp.run(['docker','exec','-i',app['Id'],'node','-'],input=owner,stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=25)
+           if v.returncode==2:raise SystemExit('disabled by owner')
+           if v.returncode:raise RuntimeError('collection controls unavailable')
+          guard()
+          supplier={'__name__':'aleado'}
+          exec(decode('PREPARE_PY'),supplier)
+          supplier['check_owner']=guard
+          from collections import Counter
+          os.nice(12)
+          db=sqlite3.connect((previous.parent/'passenger-v2.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
+          pub=sqlite3.connect(previous.as_uri()+'?mode=ro&immutable=1',uri=True)
+          ids={x[0] for x in pub.execute("select id from lots where section='trades'")}
+          c=Counter(); detail=Counter(); times=Counter()
+          for day,a,l,n,t,y in db.execute("select day,auctionId,lot,auction,timeRaw,year from lots where section='trades' and upper(auction) like 'USS %'"):
+           clock=t[11:19] if t and t.startswith(day+' ') and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d:[0-5]\d',t[11:19]) else '00:00:00'
+           kind='published' if 'aleado-trades-'+day+'-'+a+'-'+l in ids else 'midnight' if clock=='00:00:00' else 'other'
+           c[kind]+=1;detail[(n,kind)]+=1
+           if kind!='published':times[(clock[:2],y<2014)]+=1
+          print('USS index',c, times.most_common(10),flush=True)
+          for key,v in sorted(detail.items()):print('USS site',key,v)
+          snap=supplier['collect']('trades')
+          try:
+           rows=supplier['rows']; val=supplier['val']; number=supplier['number']
+           names={r['id']:val(r,'name') for r in rows(snap/'auct_auctions_xml.sql.bz2')}
+           f=Counter();dates=Counter()
+           for r in rows(snap/'auct_lots_xml_jp.sql.bz2'):
+            if not (val(r,'auction_name') or names.get(r['auct_ref'],'')).upper().startswith('USS '):continue
+            day=val(r,'date')[:10];dates[day]+=1
+            if r['truck_ref'] not in (b'',b'0') or r['is_special']!=b'0':k='truck/special'
+            elif r['result_ref']!=b'5':k='status'
+            elif not 2008<=(number(r['model_year_en']) or 0)<=2027:k='year'
+            elif day<'2026-12-26':k='earlier'
+            elif not any(int(x) for x in re.findall(rb'[?&]number=(\d{1,3})(?!\d)',r['pictures'])):k='photos'
+            else:k='remaining'
+            f[k]+=1
+           print('RAW ftp',sum(f.values()),dates,f)
+          finally:shutil.rmtree(snap)
           CHECK
+          python3 - "$RUNNER_TEMP" "$mode" "$TRIGGER" <<'PACK'
+          from pathlib import Path
+          import sys,gzip,base64
+          root=Path(sys.argv[1])
+          p=root/'check.py'
+          data=p.read_bytes().replace(b'EVENT_KIND',sys.argv[3].encode()).replace(b'SELECT_MODE',sys.argv[2].encode())
+          for token,file in [(b'OWNER_JS',root/'owner.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
+           assert data.count(token)==1
+           data=data.replace(token,base64.b64encode(gzip.compress(file.read_bytes())))
+          compile(data,'cycle','exec')
+          p.write_bytes(data)
+          PACK
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
-
-
