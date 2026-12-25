@@ -116,10 +116,22 @@ jobs:
            db.close()
            ids={k for k,v in names.items() if 'USS' in v.upper()}
            c=Counter()
+           stages=Counter()
+           sample=Counter()
            for i,r in enumerate(rows(snap/'stats_lots_full.sql.bz2')):
             if i%100000==0:guard()
-            if r['auct_ref'] in ids or 'USS' in val(r,'auction_name').upper():c[(val(r,'auction_name'),val(r,'result_en'))]+=1
-           print('RAW',i+1,sum(c.values()),c.most_common(25))
+            if r['auct_ref'] not in ids and 'USS' not in val(r,'auction_name').upper():continue
+            sold=val(r,'result_en')
+            price=bool(supplier['number'](r['end_price_en']))
+            pics=any(x.isdigit() and int(x)>0 and len(x)<=3 for x in r['pics_list'].split(b','))
+            car=r['truck'] in (b'',b'0') and r['special_num']==b'0'
+            stages[(sold,val(r,'result_num'),price,pics,car)]+=1
+            if sold=='sold':
+             sample[(val(r,'lot_date')[:4],val(r,'end_price_en')[:8] if not price else 'priced',val(r,'pics_list')[:10] if not pics else 'pics')]+=1
+            c[sold]+=1
+           print('RAW',i+1,c)
+           for k,n in stages.most_common(25):print('RAW stage',k,n)
+           print('RAW sample',sample.most_common(8))
           finally:
            shutil.rmtree(snap)
           CHECK
