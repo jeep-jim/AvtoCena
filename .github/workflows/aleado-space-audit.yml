@@ -1,4 +1,4 @@
-name: Rebuild a private auction preview from the accepted snapshot
+name: Read market job and feed status
 on:
   push:
     branches: [main]
@@ -7,168 +7,34 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: aleado-reg-pricing
+  group: catalog-readonly-report
   cancel-in-progress: false
   queue: max
 jobs:
   transport:
-    if: github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 80
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: docs/operations/regcloud-staging-known-hosts
-          sparse-checkout-cone-mode: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 44e4299471d5bc4acd872dcd961f16973ade2f3d
-          path: runtime
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24.22.3'
-      - working-directory: runtime
-        run: |
-          npm ci --ignore-scripts
-          mkdir -p node_modules/@opentelemetry/api
-          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
-          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
-          node -e "require.resolve('@opentelemetry/api')"
-          node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
-      - name: Refresh selected section and verify before activation
+          ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
+      - run: |
+          true
+      - name: Report market timers
         env:
-          TRIGGER: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
-          INPUT_SECTION: ${{ inputs.section }}
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
-          set -euo pipefail
+          set -eu
           key_file=$(mktemp)
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          mode=${INPUT_SECTION:-trades}
-          if [[ "$SCHEDULE" == "0 18 "* ]]; then
-            case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
-          fi
-          [[ "$mode" == trades || "$mode" == sold ]]
-          cd runtime
-          echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(e=>{console.error(e.name,e.message.slice(0,150),e.stack.split('\\n').slice(1,6));process.exitCode=1})" > import-index.ts
-          node_modules/.bin/esbuild import-index.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/builder.cjs"
-          cd ..
-          cat > "$RUNNER_TEMP/check.py" <<'CHECK'
-          import subprocess as sp,json,re,sqlite3,pathlib
-          from pathlib import Path
-          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
-          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
-          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
-          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
-          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
-          old=conf.read_text()
-          root=Path('/var/lib/avtocena-aleado')
-          assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
-          lock=(root/'import.lock').open('a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-          os.umask(0o077)
-          mode='SELECT_MODE'
-          sha='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27'
-          h=app['HostConfig']
-          image=app['Image']
-          assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
-          assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts'])
-          def source(dest):
-           m,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']==dest]
-           return m
-          previous=source('/run/avtocena-japan/current.sqlite')
-          assert previous.parent.parent==root and not previous.parent.is_symlink()
-          def decode(s):return gzip.decompress(base64.b64decode(s))
-          owner=decode('OWNER_JS')
-          def guard():
-           if conf.read_text()!=old:raise RuntimeError('release changed')
-           v=sp.run(['docker','exec','-i',app['Id'],'node','-'],input=owner,stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=25)
-           if v.returncode==2:raise SystemExit('disabled by owner')
-           if v.returncode:raise RuntimeError('collection controls unavailable')
-          guard()
-          assert shutil.disk_usage(root).free>32*1024**3
-          ref=next((root/'encyclopedia').glob('reference-cbf0a28c7346b8fbb5ecd679e4bfaa7d05210a60e2a0067653b3a4bc9c52d2af.sqlite'))
-          assert not ref.is_symlink() and hashlib.sha256(ref.read_bytes()).hexdigest()==ref.stem.split('-')[1]
-          supplier={'__name__':'aleado'}
-          exec(decode('PREPARE_PY'),supplier)
-          supplier['check_owner']=guard
-          snap=Path(tempfile.mkdtemp(prefix='incoming-',dir=root))
-          try:
-           shutil.copyfile(previous.parent/'passenger-v2.sqlite',snap/'passenger-v2.sqlite')
-           guard()
-           for archive in snap.glob('*.bz2'):archive.unlink()
-           calc='/app/data/knowledge/encyclopedia/calculation-v1.json'
-           knowledge=source(calc)
-           with tempfile.TemporaryDirectory(dir=root) as tmp:
-            folder=Path(tmp)
-            calcCopy=folder/'calculation.json'
-            shutil.copyfile(knowledge,calcCopy)
-            calcCopy.chmod(0o444)
-            reference=folder/'catalog.sqlite'
-            shutil.copyfile(ref,reference)
-            reference.chmod(0o444)
-            bundle=folder/'builder.cjs'
-            bundle.write_bytes(decode('BUILD_JS'))
-            bundle.chmod(0o444)
-            out=folder/'out'
-            out.mkdir()
-            os.chown(out,65534,65534)
-            src=snap/'passenger-v2.sqlite'
-            src.chmod(0o444)
-            name='aleado-index-'+str(time.time_ns())
-            try:
-             proc=sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],timeout=9000,stderr=sp.PIPE)
-             if proc.returncode:
-              print(proc.stderr.decode(errors='replace')[-1100:]);raise RuntimeError(proc.returncode)
-            finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
-            src.chmod(0o600)
-            src=snap/'index.sqlite'
-            os.replace(out/'candidate.sqlite',src)
-           os.chown(src,0,0)
-           src.chmod(0o600)
-           db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
-           assert db.execute('pragma quick_check').fetchone()==('ok',)
-           seen,priced=db.execute('select seen,priced from aleado_pricing').fetchone()
-           assert seen>500000 and priced>0
-           assert db.execute("select count(*) from lots where section='trades'").fetchone()[0]>0
-           db.execute('attach database ? as aux',(str(snap/'sales.sqlite'),))
-           db.executescript("""create table aux.meta(bytes integer,mtime integer);
-           create table aux.sales as select id,section,day,expiry,make,model,chassis,drive,year,mileage,grade,cc,fuel,json_extract(offer,'$.sourcePrice') as yen from main.lots;
-           create unique index aux.byid on sales(id);
-           create index aux.recent on sales(section,make,model,day,id);
-           create index aux.brand on sales(section,make,day,id);
-           create index aux.siblings on sales(section,make,model,chassis,year,grade,drive,mileage);""")
-           assert db.execute('select count(*) from aux.sales where yen>0').fetchone()[0]>500000
-           db.execute('insert into aux.meta values(?,?)',(src.stat().st_size,src.stat().st_mtime_ns//1000000))
-           db.commit()
-           print('PRICED',seen,priced,flush=True)
-           g=db.execute("select cc,fuel,price,json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()
-           print('DETAIL',g,flush=True)
-           db.close()
-           guard()
-          except BaseException:
-           shutil.rmtree(snap)
-           raise
-          snap.rename(root/'series-e4c4767e')
-          print('PRIVATE_READY')
-          CHECK
-          python3 - "$RUNNER_TEMP" "$mode" "$TRIGGER" <<'PACK'
-          from pathlib import Path
-          import sys,gzip,base64
-          root=Path(sys.argv[1])
-          p=root/'check.py'
-          data=p.read_bytes().replace(b'EVENT_KIND',sys.argv[3].encode()).replace(b'SELECT_MODE',sys.argv[2].encode())
-          for token,file in [(b'OWNER_JS',root/'owner.cjs'),(b'BUILD_JS',root/'builder.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
-           assert data.count(token)==1
-           data=data.replace(token,base64.b64encode(gzip.compress(file.read_bytes())))
-          compile(data,'cycle','exec')
-          p.write_bytes(data)
-          PACK
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
+          df -h /var/lib/avtocena-aleado
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep aleado || true
+          find /var/lib/avtocena-aleado -name 'candidate.sqlite' -printf '%s bytes\n'
+          du -sh /var/lib/avtocena-aleado/* | sort -rh | head -12
+          HOST
