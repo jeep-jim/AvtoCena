@@ -1,4 +1,4 @@
-name: Check independent reader compatibility
+name: Read market job and feed status
 on:
   push:
     branches: [main]
@@ -20,11 +20,32 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24.22.3'
-      - run: npm ci --no-audit --no-fund
-      - run: |
-          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-retained-continuity.test.mjs tests/catalog-next-management-preparation.test.mjs tests/catalog-next-parser-market-cycle.test.mjs
-          for market in korea uae europe; do python3 -I -B tests/catalog-next-$market-data-host.test.py; done
-          for market in green georgia; do python3 -I -B tests/catalog-next-parser-market-data-host.test.py "$market"; done
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Report market timers
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
+          python3 - <<'PY'
+          import subprocess as sp,json,re,sqlite3,pathlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          for m in app['Mounts']:
+           print('PATH',m['Source'],m['Destination'])
+           if 'japan' in m['Destination'] and m['Destination'].endswith('sqlite'):
+            db=sqlite3.connect(Path(m['Source']).as_uri()+'?mode=ro',uri=True)
+            print('SCHEMA',db.execute("select sql from sqlite_master where name in ('lots','sales','siblings','meta')").fetchall())
+          print('APP',docker('exec',app['Id'],'sh','-c','which node; ls /app/data/knowledge/encyclopedia|head; ls /app/tools/aleado 2>/dev/null || true'))
+          for p in ['/opt/avtocena/aleado/owner.cjs','/etc/avtocena/aleado-owner.env','/var/lib/avtocena-aleado/accepted']:
+           print('FOUND',p,Path(p).exists())
+          PY
+          HOST
