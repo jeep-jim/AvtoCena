@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
+          ref: ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25
       - run: |
           true
       - name: Report market timers
@@ -34,19 +34,19 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
           python3 - <<'PY'
-          import subprocess as s, json, shutil,fcntl
-          lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX)
-          health=json.loads(s.check_output(['curl','-fsS','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health']))
-          assert health['releaseSha']=='ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25'
-          prev="avtocena-japan-0debcf853fd6-355aeede"
-          c=json.loads(s.check_output(['docker','inspect',prev]))[0]
-          if c['State']['Running']:
-           b,=c['NetworkSettings']['Ports']['3000/tcp']
-           assert b=={'HostIp':'127.0.0.1','HostPort':'3001'}
-           if ':3001' not in s.check_output(['nginx','-T'],stderr=s.DEVNULL,text=True) and not s.check_output(['ss','-Htn','state','established','sport','=',':3001']).strip():
-            s.check_call(['docker','stop','-t','30',prev])
-          print('DISK',shutil.disk_usage('/var/lib/avtocena-aleado'))
+          import sqlite3,pathlib,json,collections
+          root=pathlib.Path('/var/lib/avtocena-aleado')
+          d=sqlite3.connect((root/'series-d6077244/index.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
+          ref=sqlite3.connect(next((root/'encyclopedia').glob('reference-cbf0*.sqlite')).as_uri()+'?mode=ro&immutable=1',uri=True)
+          print('REF',ref.execute("select substr(sql,1,250) from sqlite_master where type='table'").fetchall()[:4])
+          c=collections.Counter();m=collections.Counter()
+          for make,model,chassis,year,cc,fuel,raw in d.execute("select make,model,chassis,year,cc,fuel,offer from lots where section='sold' and price is null"):
+           v=json.loads(raw);op=v.get('operational') or {}
+           c['all']+=1
+           for key,val in dict(code=chassis,cc=cc,year=year,trim=v.get('trim'),power=v.get('powerHp'),supplier=v.get('japanSupplierPower'),default=op.get('fuelDefault'),blocked=op.get('fuelDefaultBlocked'),price=v.get('sourcePrice')).items():
+            if not val:c['missing '+key]+=1
+           c['fuel '+str(fuel)]+=1
+           m[make,model,chassis,cc]+=1
+          print('GAPS',c.most_common(24));print('MOST',m.most_common(12))
           PY
-          docker system df | head -4
           HOST
