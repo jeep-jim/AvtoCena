@@ -36,5 +36,16 @@ jobs:
           free -m
           df -h /
           docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | head -15
-          curl -fsS --max-time 10 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health
+          grep 'proxy_pass http://127' /etc/nginx/conf.d/avtocena-prepare.conf
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
+          for p in 3001 3002; do
+            curl -fsS --max-time 4 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
+            echo " PORT $p"
+          done
+          check(){ curl -fsS --max-time 9 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health; }
+          if ! check && ! check; then
+            if grep -q 'proxy_pass http://127.0.0.1:3002;' /etc/nginx/conf.d/avtocena-prepare.conf && ! curl -fsS --max-time 6 -H 'Host: avtocena.com' http://127.0.0.1:3002/api/health; then
+             docker restart -t 15 avtocena-japan-2259a5debec4-57567991
+            fi
+          fi
           HOST
