@@ -38,15 +38,9 @@ jobs:
           root=pathlib.Path('/var/lib/avtocena-aleado')
           d=sqlite3.connect((root/'series-d6077244/index.sqlite').as_uri()+'?mode=ro&immutable=1',uri=True)
           ref=sqlite3.connect(next((root/'encyclopedia').glob('reference-cbf0*.sqlite')).as_uri()+'?mode=ro&immutable=1',uri=True)
-          print('REF',ref.execute("select substr(sql,1,250) from sqlite_master where type='table'").fetchall()[:4])
-          c=collections.Counter();m=collections.Counter()
-          for make,model,chassis,year,cc,fuel,raw in d.execute("select make,model,chassis,year,cc,fuel,offer from lots where section='sold' and price is null"):
-           v=json.loads(raw);op=v.get('operational') or {}
-           c['all']+=1
-           for key,val in dict(code=chassis,cc=cc,year=year,trim=v.get('trim'),power=v.get('powerHp'),supplier=v.get('japanSupplierPower'),default=op.get('fuelDefault'),blocked=op.get('fuelDefaultBlocked'),price=v.get('sourcePrice')).items():
-            if not val:c['missing '+key]+=1
-           c['fuel '+str(fuel)]+=1
-           m[make,model,chassis,cc]+=1
-          print('GAPS',c.most_common(24));print('MOST',m.most_common(12))
+          for code in ['NHP10','ZVW30','LA350S','L375S','GE6','S321V','JF1','NSP130','JF3','B21A']:
+           print('REF',code,ref.execute("select distinct model_name,model_type,output,drive_system,trans_type,displacement,fuel_use,engine_model from facts where model_type like ? limit 5",('%-'+code,)).fetchall())
+          print('PREF',ref.execute("select substr(model_type,1,instr(model_type,'-')-1),count(*) from facts group by 1 order by 2 desc limit 28").fetchall())
+          print('FUEL',ref.execute("select fuel_use,count(*) from facts group by 1").fetchall())
           PY
           HOST
