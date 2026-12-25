@@ -22,6 +22,22 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 52c997ecc419047720ae0b8c162ff9cbc25ac67e
+          path: runtime
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - working-directory: runtime
+        run: |
+          npm ci --ignore-scripts
+          mkdir -p node_modules/@opentelemetry/api
+          npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
+          tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
+          node -e "require.resolve('@opentelemetry/api')"
+          node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -31,21 +47,16 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          python3 - <<'PY'
+          cat > "$RUNNER_TEMP/check.py" <<'CHECK'
           import subprocess as sp,json,re,sqlite3,pathlib
           from pathlib import Path
           def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          for m in app['Mounts']:
-           print('PATH',m['Source'],m['Destination'])
-           if 'japan' in m['Destination'] and m['Destination'].endswith('sqlite'):
-            db=sqlite3.connect(Path(m['Source']).as_uri()+'?mode=ro',uri=True)
-            print('SCHEMA',db.execute("select sql from sqlite_master where name in ('lots','sales','siblings','meta')").fetchall())
-          print('APP',docker('exec',app['Id'],'sh','-c','which node; ls /app/data/knowledge/encyclopedia|head; ls /app/tools/aleado 2>/dev/null || true'))
-          for p in ['/opt/avtocena/aleado/owner.cjs','/etc/avtocena/aleado-owner.env','/var/lib/avtocena-aleado/accepted']:
-           print('FOUND',p,Path(p).exists())
-          PY
-          HOST
+          import base64,gzip
+          v=sp.run(['docker','exec','-i',app['Id'],'node','-'],input=gzip.decompress(base64.b64decode('BUNDLE')),stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=25)
+          print('OWNER_STATUS',v.returncode)
+          CHECK
+          python3 -c "import sys,pathlib,base64,gzip;p=pathlib.Path(sys.argv[1]);p.write_bytes(p.read_bytes().replace(b'BUNDLE',base64.b64encode(gzip.compress(pathlib.Path(sys.argv[2]).read_bytes()))))" "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/owner.cjs"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
