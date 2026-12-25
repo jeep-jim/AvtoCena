@@ -101,7 +101,15 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   // A saved price scenario is not new auction evidence. Keep discovery labels
   // bound to the original offer; the ordinary normalization path stays intact.
   const powerEvidenceOffer = savedPreview ? offer : normalizedOffer;
-  const supplierPowerLabel = japanSupplierPowerLabel(powerEvidenceOffer);
+  // Public DTOs omit sourceId and private raw volume. Only render the
+  // supplier estimate already validated and bound by publicOffer.
+  const cardEstimate=offer.japanSupplierPower;
+  const cardEstimateHp=offer.market==='japan' && !offer.sourceId && /^aleado-(sold|trades)-/.test(offer.id)
+    && cardEstimate?.source==='aleado_catalog' && cardEstimate.offerId===offer.id && cardEstimate.combustionPreviewEligible===true
+    && cardEstimate.unit==='hp' && cardEstimate.year===offer.year && cardEstimate.fuel===offer.fuel && cardEstimate.trim===offer.trim
+    && Number.isInteger(cardEstimate.hp) && cardEstimate.hp>0 && cardEstimate.hp<=2500 && !offer.powerHp && !offer.powerKw
+    ? cardEstimate.hp : undefined;
+  const supplierPowerLabel = japanSupplierPowerLabel(powerEvidenceOffer) || (cardEstimateHp ? cardEstimateHp+' л.с. · справочно' : '');
   const unknownJapanPower = japanUnknownPower(powerEvidenceOffer);
   const japanPowerPhase = isAjesJapanOffer(powerEvidenceOffer) ? (unknownJapanPower ? "unknown" : "known") : undefined;
   const japanDiscoveryPowerLabel = supplierPowerLabel || (unknownJapanPower ? "Мощность не указана" : "");
