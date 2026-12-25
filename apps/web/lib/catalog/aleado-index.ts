@@ -1,3 +1,4 @@
+import {seriesMatcher} from './model-discovery-series';
 import {deliveryAdjustment,type DeliveryPricingBasis} from './card-city-delivery';
 import {quoteCityDelivery} from './city-delivery';
 import {parseCatalogSort} from './catalog-sort';
@@ -77,8 +78,26 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  if(params.bodyType||params.body)select('body',filterSelections(params.bodyType||params.body));
  if(params.fuel)select('fuel',filterSelections(params.fuel.replaceAll('electrified','hybrid|electric')));
  if(q.frameNumber)throw Error('aleado_frame_unavailable');
- if(q.make)select('make',q.make.toUpperCase().split(/[,|]/));
- if(q.model)select('model',q.model.toUpperCase().split('|'));
+ const makes=q.make?.toUpperCase().split(/[,|]/).map(v=>v.trim())||[];
+ const selectedMakes=[...new Set(makes.flatMap(v=>[v,v.replace(/-/g,' ')]))];
+ if(q.make)select('make',selectedMakes);
+ if(q.model){
+  const requested=q.model.toUpperCase().split('|');
+  const names=new Set(requested);
+  if(makes.length===1){
+   const families=requested.map(value=>seriesMatcher(makes[0],value));
+   if(families.some(Boolean)||requested.some(v=>/[ -]/.test(v))){
+    const compact=(s:string)=>s.replace(/[- ]+/g,' ');
+    const literals=new Set(requested.map(compact));
+    const sql='SELECT DISTINCT model FROM lots WHERE section=? AND make IN ('+selectedMakes.map(()=>'?').join(',')+')';
+    for(const row of db.prepare(sql).all(trades?'trades':'sold',...selectedMakes)){
+     const model=String(row.model);
+     if(literals.has(compact(model))||families.some(match=>match?.(model)))names.add(model);
+    }
+   }
+  }
+  select('model',[...names]);
+ }
  if(q.drive)select('drive',validateJapanDriveSelection(q.drive));
  if(q.chassis)select('chassis',catalogChassisSelections(q.chassis)||[]);
  if(q.lotNumber)select('lot',[q.lotNumber]);

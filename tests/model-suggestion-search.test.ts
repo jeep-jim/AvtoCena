@@ -170,3 +170,8 @@ test('inventory initials preserve literal badges and put the exact family first'
  assert.ok(find('C').some(row=>row.model==='Corolla'));
  assert.ok(!find('C','Honda').some(row=>row.make!=='Honda'));
 });
+
+test('merged all-market list puts the requested class before shorter unrelated names',()=>{
+ const rows=['GL','GLA','G-Class','G 350'].map(model=>({model,make:'Mercedes-Benz',aliases:[]}));
+ assert.deepEqual(mergeModelSuggestions(rows,[],'g').map(x=>x.model),['G-Class','G 350','GL','GLA']);
+});

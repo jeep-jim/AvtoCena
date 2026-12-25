@@ -147,7 +147,12 @@ export function mergeModelSuggestions(inventory:ModelSuggestion[], directory:Mod
  const literal=query.trim().toLowerCase();
  const rank=(row:ModelSuggestion)=>row.model===query.trim()?-3:row.model.toLowerCase()===literal?-2:suggestionKey(row.model)===q?-1:
   row.aliases.some(name=>suggestionKey(name)===q)?0:row.related?2:1;
- return [...merged.values()].sort((a,b)=>rank(a)-rank(b)||a.model.length-b.model.length||a.model.localeCompare(b.model,'ru'));
+ const familyRank=(row:ModelSuggestion)=>{
+  const matches=seriesMatcher(row.make,query);
+  if(!matches?.(row.model))return 2;
+  return /^[a-z]{1,3}[ -]class$/i.test(row.model)?0:1;
+ };
+ return [...merged.values()].sort((a,b)=>familyRank(a)-familyRank(b)||rank(a)-rank(b)||a.model.length-b.model.length||a.model.localeCompare(b.model,'ru'));
 }
 
 /** A fragment must start at a word boundary; digit codes keep their full number.
