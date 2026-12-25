@@ -105,9 +105,12 @@ jobs:
            rows=supplier['rows']
            val=supplier['val']
            names={r['id']:val(r,'name') for r in rows(snap/'auct_auctions_xml.sql.bz2')}
-          for key,name in names.items():
+           totals={}
+           for key,nm,n in db.execute("select auctionId,auction,count(*) from lots where section='sold' group by auctionId,auction"):
+            totals.setdefault(str(key),[]).append((nm,n))
+           for key,name in names.items():
             if 'USS' in name.upper():
-             print('USS ID',key,name,db.execute("select auction,count(*) from lots where section='sold' and auctionId=? group by auction",(key.decode() if isinstance(key,bytes) else key,)).fetchall(),flush=True)
+             print('USS ID',key,name,totals.get(key.decode() if isinstance(key,bytes) else key),flush=True)
            db.close()
           finally:
            shutil.rmtree(snap)
