@@ -127,14 +127,17 @@ test('Reject unclassified trucks before counting sold and upcoming lots',()=>{
  }
 });
 import {tradingCutoff} from '../apps/web/lib/catalog/aleado-reader';
-test('Japan trade cutoff respects JST and does not keep unspecified lots all day',()=>{
+test('Japan trade cutoff respects JST and keeps date-only lots through the Japanese auction day',()=>{
  assert.equal(tradingCutoff('2026-12-25','2026-12-25 14:35:00'),'2026-12-25T05:35:00.000Z');
  for(const raw of ['','2026-12-25 00:00:00','2026-12-24 23:00:00','2026-12-25 25:00:00'])
-  assert.equal(tradingCutoff('2026-12-25',raw),'2026-12-24T15:00:00.000Z');
+  assert.equal(tradingCutoff('2026-12-25',raw),'2026-12-25T15:00:00.000Z');
 });
 test('Aleado uses verified kilometres only and decodes Japanese gearbox positions',()=>{
  const source={...base,section:'sold' as const,sourceDrive:null,gearRaw:'IAT',timeRaw:'',
   grade:'4',color:'White',pictures:'0,1',engineCc:2400,mileageRaw:42,priceJpy:500000,trim:''};
+ const dayOnly=mapAleadoSource({...source,section:'trades',priceJpy:null});
+ assert.equal(aleadoOffer(dayOnly,'2026-12-24T14:59:59Z').expiresAt,'2026-12-24T15:00:00.000Z');
+ assert.throws(()=>aleadoOffer(dayOnly,'2026-12-24T15:00:00Z'));
  assert.equal(mapAleadoSource(source).mileageKm,undefined);
  assert.equal(mapAleadoSource({...source,mileageKm:42000}).mileageKm,42000);
  for(const gearRaw of ['FAT','FA','CA','IAT','IA','AT','DAT'])assert.equal(mapAleadoSource({...source,gearRaw}).transmission,'automatic');

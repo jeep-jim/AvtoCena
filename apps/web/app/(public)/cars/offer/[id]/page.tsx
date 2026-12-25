@@ -409,6 +409,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
       <div className="ml-auto flex items-center [&>span]:flex-row [&>span]:items-center [&>span]:gap-2"><JapanAuctionBadges offer={o} interactive /></div>
     </div>
     <h2 className="mt-3 text-2xl font-black tracking-tight">{auctionDateLabel} · {storedOffer.auctionName||'Япония'}</h2>
+    {(!storedOffer.expiresAt || String(storedOffer.expiresAt).endsWith('T15:00:00.000Z')) && <p className="mt-1 text-sm font-medium text-[var(--ac-muted)]">Время торгов не указано</p>}
     <p className="mt-2 text-sm font-bold">{Number(storedOffer.sourcePrice)>0?'Стартовая цена '+yen(Number(storedOffer.sourcePrice))+rubles(Number(storedOffer.sourcePrice)):'Стартовая цена не указана'}</p>
     <p className="mt-2 text-sm font-bold">{[o.year && o.year+" г.",o.mileageKm!=null && o.mileageKm.toLocaleString("ru-RU")+" км",o.engineCc && o.engineCc+" см³",auctionDrive].filter(Boolean).join(" · ")}</p>
 

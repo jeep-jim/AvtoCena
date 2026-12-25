@@ -7,10 +7,10 @@ type SourceRow={
  color:string; gearRaw:string; pictures:string; priceJpy:number|null; timeRaw:string;
 };
 // A midnight placeholder represents a day without a confirmed time.
-// Exclude that lot once its day begins, rather than advertising a closed sale.
+// Keep date-only lots until the start of the next Japanese calendar day.
 export function tradingCutoff(day:string,raw:string){
  const clock=raw.startsWith(day+' ')&&/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(raw.slice(11))?raw.slice(11):'00:00:00';
- return new Date(day+'T'+clock+'+09:00').toISOString();
+ return new Date(Date.parse(day+'T'+clock+'+09:00')+(clock==='00:00:00'?86_400_000:0)).toISOString();
 }
 export function mapAleadoSource(row:SourceRow):AleadoLot{
  if(row.section!=='sold'&&row.section!=='trades')throw Error('aleado_section');
@@ -34,7 +34,7 @@ export function mapAleadoSource(row:SourceRow):AleadoLot{
    if(!row.priceJpy||row.priceJpy<0)throw Error('aleado_missing_hammer_price');
    return {...common,section:'sold',confirmedSold:true,endJpy:row.priceJpy};
  }
- return {...common,section:'trades',startJpy:row.priceJpy,...(row.timeRaw?{closesAt:tradingCutoff(row.day,row.timeRaw)}:{})};
+ return {...common,section:'trades',startJpy:row.priceJpy,closesAt:tradingCutoff(row.day,row.timeRaw||'')};
 }
 export function* readAleadoSnapshot(db:DatabaseSync,now:Date){
  const jstDay=new Date(now.getTime()+9*3600000).toISOString().slice(0,10);
