@@ -37,13 +37,16 @@ jobs:
           df -h /
           docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | head -15
           grep 'proxy_pass http://127' /etc/nginx/conf.d/avtocena-prepare.conf
-          if test "$(docker inspect -f '{{.State.Pid}}' unruffled_brown)" = 1171596 && test "$(readlink /proc/1171596/fd/19)" = "/out/candidate.sqlite (deleted)" && test "$(readlink /proc/1171596/fd/20)" = "/in.sqlite (deleted)"; then
-           docker stop -t 5 unruffled_brown
-          fi
-          df -h /
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
           vmstat 1 3
+          cat /proc/pressure/io
+          for p in 1284694 1283065; do
+           test -d /proc/$p || continue
+           grep -E 'read_bytes|rchar' /proc/$p/io
+           ls -l /proc/$p/fd | grep -E '/run/avtocena-' | tail -7 || true
+          done
           for p in 3001 3002; do
-           curl -fsS --max-time 5 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
+           curl -fsS --max-time 4 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
            echo " PORT $p"
           done
           HOST
