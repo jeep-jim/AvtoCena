@@ -416,7 +416,7 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   pricingInputReads:0,restoredGenerations:0,preparedGenerations:0,hostSessions:0,
   sourceSshSessions:0,sourceProviderSessions:0,sourceLeaseChecks:0,
   runtimeChanged:false,leaseReleased:false};
- const temporaryDirectories=[];let ownerFailure,sourceLeaseManager,checkFreshSource;
+ const temporaryDirectories=[];let ownerFailure,sourceLeaseManager,checkFreshSource,acceptedForReceipt;
  // REG suspends object reads while it verifies the bucket ACL and policy.
  // Queue each fresh verification with the lease heartbeat so a concurrent
  // lease read never mistakes that temporary closure for loss of authority.
@@ -454,12 +454,19 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   const guardedManager=async input=>{
    const manager=await createManager(input),state={...manager.state};
    sourceLeaseManager=manager;
+   state.read=async(kind,...args)=>{
+    const row=await manager.state.read(kind,...args);
+    if(kind==='accepted')acceptedForReceipt=row.found?row.value.current:undefined;
+    return row;
+   };
    for(const method of ['reserve','commit','reconcile'])state[method]=async(...args)=>{
     await unchanged();await ownerGuard();
     // Check after the last asynchronous guard, before creating a new intent.
     // Never strand an existing intent or obstruct rollback/reconciliation.
     if(method==='reserve')checkFreshSource?.();
-    return manager.state[method](...args);
+    const result=await manager.state[method](...args);
+    if(method!=='reserve')acceptedForReceipt=result.accepted?.value?.current;
+    return result;
    };
    return {...manager,state,get failure(){return manager.failure??null;},
     assertAuthority:async()=>{await ownerGuard();return manager.assertAuthority();}};
@@ -684,6 +691,8 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
    onProgress:value=>onProgress(georgiaCycleProgress(value))});
   await unchanged();
   Object.assign(report,pickGeorgiaCycleResult(result,replacement));
+  const acceptedReference=georgiaCycleAcceptedReference(report,acceptedForReceipt);
+  if(acceptedReference)report.acceptedReference=acceptedReference;
  }catch(error){
   Object.assign(report,pickGeorgiaCycleResult(error?.report,replacement));report.completed=false;report.errorCode=safe(error);
   if(!['accepted_needs_reconciliation','accepted'].includes(report.status))report.status='failed';
@@ -692,6 +701,13 @@ export async function runGeorgiaNativeCycle({root=ROOT,environment=process.env,c
   report.finishedAt=clock();
  }
  return report;
+}
+function georgiaCycleAcceptedReference(report,reference){
+ if(report.completed!==true||report.leaseReleased!==true||!['not_due','accepted','already_accepted'].includes(report.status)
+  ||!reference?.owner||!reference.pricingAsOf||!reference.sourceRoot||!reference.runtimeSha
+  ||!reference.receiptSha256||!reference.sourceReceiptSha256)return;
+ if(report.status!=='not_due'&&(reference.generationId!==report.generationId||reference.manifestSha256!==report.manifestSha256))return;
+ try{return parserMarketStateModel('georgia').validateReference(reference);}catch{return;}
 }
 export function pickGeorgiaCycleResult(value,replacement=null){
  if(!value||typeof value!=='object')return {};
@@ -741,7 +757,9 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    const report=await runGeorgiaNativeCycle({onProgress:log}),bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
    need(bytes.length<=32768,'report_size');await fs.writeFile(path.join(ROOT,GEORGIA_CYCLE_REPORT),bytes,{flag:'wx',mode:0o600});
    await fs.writeFile(path.join(ROOT,GEORGIA_CYCLE_REPORT+'.sha256'),hash(bytes)+'  '+GEORGIA_CYCLE_REPORT+'\n',{flag:'wx',mode:0o600});
-   log(report);if(!report.completed)process.exitCode=1;
+   // Keep the exact reference in the artifact and out of the console log.
+   const {acceptedReference,...summary}=report;
+   log(summary);if(!report.completed)process.exitCode=1;
   }
  }catch(error){log({phase:'georgia_cycle_failed',errorCode:safe(error)});process.exitCode=1;}
 }
