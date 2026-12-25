@@ -32,6 +32,7 @@ jobs:
           node-version: '24.22.3'
       - working-directory: runtime
         run: |
+          git ls-files | grep -E 'aleado|catalog/search/route|saved-calculation' |head -85
           npm ci --ignore-scripts
           mkdir -p node_modules/@opentelemetry/api
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
@@ -99,19 +100,20 @@ jobs:
            report(section,Counter(dict(db.execute('select auction,count(*) from lots where section=? group by auction',(section,)))))
            print('DATES',section,db.execute("select min(day),max(day) from lots where section=? and upper(auction) like '%USS%'",(section,)).fetchone(),flush=True)
           
-          supplier['downloads']=lambda mode:['/auct_auctions_xml.sql.bz2']
+          supplier['downloads']=lambda mode:['/auct_auctions_xml.sql.bz2',supplier['ARCHIVE']]
           snap=supplier['collect']('trades')
           try:
            rows=supplier['rows']
            val=supplier['val']
            names={r['id']:val(r,'name') for r in rows(snap/'auct_auctions_xml.sql.bz2')}
-           totals={}
-           for key,nm,n in db.execute("select auctionId,auction,count(*) from lots where section='sold' group by auctionId,auction"):
-            totals.setdefault(str(key),[]).append((nm,n))
-           for key,name in names.items():
-            if 'USS' in name.upper():
-             print('USS ID',key,name,totals.get(key.decode() if isinstance(key,bytes) else key),flush=True)
+           print('NISSAN',db.execute("select chassisCode,trim,engineCc,sourceDrive,count(*) from lots where model like 'NV150%' group by 1,2,3,4 order by 5 desc limit 12").fetchall(),flush=True)
            db.close()
+           ids={k for k,v in names.items() if 'USS' in v.upper()}
+           c=Counter()
+           for i,r in enumerate(rows(snap/'stats_lots_full.sql.bz2')):
+            if i%100000==0:guard()
+            if r['auct_ref'] in ids or 'USS' in val(r,'auction_name').upper():c[(val(r,'auction_name'),val(r,'result_en'))]+=1
+           print('RAW',i+1,sum(c.values()),c.most_common(25))
           finally:
            shutil.rmtree(snap)
           CHECK
