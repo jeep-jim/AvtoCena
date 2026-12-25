@@ -13,7 +13,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: regcloud-staging
-    timeout-minutes: 45
+    timeout-minutes: 85
     steps:
       - name: Install S3 transfer client
         run: python -m pip install --quiet boto3==1.40.50
@@ -145,11 +145,11 @@ jobs:
               s3.head_object(Bucket=BUCKET,Key="Mouse-AI-Models/НЕ_УДАЛЯТЬ_MOUSE_AI.txt")
               opener=urllib.request.build_opener(Redirect())
               sizes=metadata(opener)
-              deadline=time.monotonic()+39*60
+              deadline=time.monotonic()+79*60
               def stop(*_):raise MirrorError("Transfer cancelled")
               signal.signal(signal.SIGTERM,stop)
               signal.signal(signal.SIGINT,stop)
-              for entry in ASSETS:mirror(s3,*entry,sizes[entry[0]],opener,deadline)
+              for entry in reversed(ASSETS):mirror(s3,*entry,sizes[entry[0]],opener,deadline)
           if __name__=="__main__":
               try:main()
               except Exception as exc:
