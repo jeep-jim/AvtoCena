@@ -20,9 +20,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25
+          ref: 57c99d70b295b7ffbc48c7538fe6d80022f4bb98
       - run: |
-          true
+          git grep -nE 'BrandRail|BrandStrip|BrandCarousel|MakeRail|BrandRibbon|BrandScroller|BrandSlider|Daihatsu.*|aleadoDirectory' -- apps/web/components/catalog apps/web/app/api/catalog apps/web/lib/catalog |cut -c1-135 |head -38
+          git ls-files apps/web/components/catalog |grep -Ei 'brand|make|inventory'
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -34,15 +35,11 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
           python3 - <<'PY'
-          import subprocess as s,json,fcntl,shutil
-          lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX)
-          assert json.loads(s.check_output(['curl','-fsS','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health']))['releaseSha']=='57c99d70b295b7ffbc48c7538fe6d80022f4bb98'
+          import subprocess as s,json,sqlite3,pathlib
           for c in json.loads(s.check_output(['docker','inspect',*s.check_output(['docker','ps','-q'],text=True).split()])):
-           if not c['Name'].startswith('/avtocena-japan-ebe5cac0c347-'):continue
-           b,=c['NetworkSettings']['Ports']['3000/tcp']
-           if b=={'HostIp':'127.0.0.1','HostPort':'3001'} and ':3001' not in s.check_output(['nginx','-T'],stderr=s.DEVNULL,text=True) and not s.check_output(['ss','-Htn','state','established','sport','=',':3001']).strip():
-            s.check_call(['docker','stop','-t','30',c['Id']])
-          print('DISK',shutil.disk_usage('/var/lib/avtocena-aleado'))
+           for m in c['Mounts']:
+            if m['Destination']=='/run/avtocena-japan/current.sqlite':
+             d=sqlite3.connect(pathlib.Path(m['Source']).as_uri()+'?mode=ro',uri=True)
+             print('BRANDS',d.execute("select make,count(*) n from lots where section='sold' group by make order by n desc").fetchall())
           PY
           HOST
