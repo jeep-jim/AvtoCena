@@ -27,16 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51773181774
+          api=repos/jeep-jim/AvtoCena/actions/runs/51780339441
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="783c56e63a89711c787936767ed1b0b77b6bc652" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="5d44105f6a05a665e1eec6ad70f2de8537eb6a8b" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-57c99d70" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-d42c0303" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -70,7 +70,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='57c99d70b295b7ffbc48c7538fe6d80022f4bb98'
+          sha='d42c030372026089c2e6a7340abf07444a718c0b'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -96,6 +96,14 @@ jobs:
           checks=[('auction',''),('trades',''),('auction','&drive=awd'),('trades','&drive=awd')]
           def verify(p):
            assert get(p,'/api/health')['releaseSha']==sha
+           rail=get(p,'/cars/japan',True)
+           titles=set(re.findall('title="Автомобили ([^"]+) под заказ"',rail))
+           print('JAPAN_BRANDS',len(titles),sorted(titles),flush=True)
+           assert {'Mercedes-Benz','BMW','Audi','Toyota','Volkswagen','Porsche'}<=titles and len(titles)>35
+           for key in ('Mercedes-Benz','MERCEDES%20BENZ'):
+            options=get(p,'/api/catalog/source-models?market=japan&make='+key)['models']
+            print('JAPAN_MODELS',key,len(options),[o[1] for o in options if o[1].startswith('G')],flush=True)
+            assert any(o[1].upper().replace('-',' ')== 'G CLASS' for o in options)
            card=get(p,'/cars/offer/aleado-sold-2026-12-19-36-175',True)
            print('DRAFT','data-power-estimate-note' in card,'286' in card,'Дизель' in card,'Указать мощность' in card,flush=True)
            assert 'data-power-estimate-note' in card and '286' in card and 'Дизель' in card
@@ -154,7 +162,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='8866bba6f87d0644faf21438945bd3d421ee1510'
+            assert json.loads(z.read('release.json'))['tree']=='910ce9d48533e3ce3ada6afcb558c376ca631d00'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -183,7 +191,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='57c99d70b295b7ffbc48c7538fe6d80022f4bb98' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           for c in apps:
            if c['Name']!='/avtocena-japan-f2ba9c563fa0-58decb86' or app['Id']==c['Id']:continue
