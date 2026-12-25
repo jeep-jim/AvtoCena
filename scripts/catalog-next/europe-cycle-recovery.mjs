@@ -1,3 +1,4 @@
+import {acceptsWebReader} from './catalog-search-readers.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {europeRefreshDecision} from './europe-cadence.mjs';
 import {safeEuropeStorageDiagnostic} from './europe-immutable-write.mjs';
@@ -21,7 +22,9 @@ export function europeStageRecovery({intent,accepted,servingRuntimeShas,servingR
     || !isDeepStrictEqual(previous,accepted) || !owner || !isDeepStrictEqual(owner,candidate?.owner)
     || candidate.generationId !== 'gen_europe_' + owner.runId + '_' + owner.attempt
     || !Array.isArray(servingRuntimeShas) || !servingRuntimeShas.includes(candidate.runtimeSha)
-    || servingRuntimeShas.indexOf(servingRuntimeSha) < servingRuntimeShas.indexOf(candidate.runtimeSha))
+    || !acceptsWebReader(servingRuntimeShas,servingRuntimeSha)
+    || (servingRuntimeShas.includes(servingRuntimeSha)
+      && servingRuntimeShas.indexOf(servingRuntimeSha) < servingRuntimeShas.indexOf(candidate.runtimeSha)))
     throw Error('europe_cycle_recovery_binding');
   return {preparedRuntimeSha:candidate.runtimeSha,runtimeShas:[...servingRuntimeShas]};
 }
