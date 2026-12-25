@@ -171,7 +171,7 @@ function MessengerFields({ messenger, setMessenger, contact, setContact, kind, s
 export function LeadDialog({ request, favorites, onClose, preview=false, portalDocument }: { request: LeadRequest; favorites: FavoriteLeadItem[]; onClose: () => void; preview?:boolean; portalDocument?:Document }) {
   const ownerDocument=portalDocument||document;
   const panelRef = useRef<HTMLElement>(null);
-  const [form, setForm] = useState<LeadFormState>(() => ({ city: (()=>{if(request.mode==="offer"){try{const data=JSON.parse(ownerDocument.querySelector<HTMLElement>("main[data-offer-preview]")?.dataset.offerPreview||"null");if(data?.id===request.offerId&&typeof data.deliveryCity==="string")return data.deliveryCity;}catch{}}return initialCity();})(), name: "", phone: "+7", car: request.mode === "offer" || request.mode === "generic" ? cleanText(request.car) : "", budget: "", comment: request.mode === "generic" ? request.comment || "" : "" }));
+  const [form, setForm] = useState<LeadFormState>(() => ({ city: (()=>{if(request.mode==="offer"){try{const data=JSON.parse(ownerDocument.querySelector<HTMLElement>("main[data-offer-preview]")?.dataset.offerPreview||"null");if(data?.id===request.offerId&&typeof data.deliveryCity==="string"&&data.deliveryCity.trim())return data.deliveryCity;}catch{}}return initialCity();})(), name: "", phone: "+7", car: request.mode === "offer" || request.mode === "generic" ? cleanText(request.car) : "", budget: "", comment: request.mode === "generic" ? request.comment || "" : "" }));
   const editedFields = useRef(new Set<keyof LeadFormState>());
   useEffect(() => {
     const controller = new AbortController();
@@ -206,21 +206,24 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
   const isFavorites = request.mode === "favorites";
   const isOffer = request.mode === "offer";
   const auction = isOffer && request.offerId.startsWith("aleado-trades-");
-  const [recipients,setRecipients] = useState<{id:string;name:string}[] | null>(null);
+  const cityKey=form.city.trim();
+  type Recipient={id:string;name:string;city:string;logo:string;distance:number;local:boolean};
+  const [directory,setDirectory]=useState<{city:string;items:Recipient[];valid:boolean}|null>(null);
+  const recipients=directory?.city===cityKey?directory.items:null;
   const [recipientId,setRecipientId] = useState("");
   const [retry,setRetry] = useState(0);
   const recipient = recipients?.find(d=>d.id===recipientId);
   useEffect(()=>{
-    if(!auction)return;
-    const controller = new AbortController();
-    setRecipients(null);
+    setDirectory(null);
     setRecipientId("");
-    fetch("/api/dealers/auction-recipients",{cache:"no-store",signal:controller.signal})
-      .then(async r=>r.ok?(await r.json()).items:[])
-      .then(items=>{if(!controller.signal.aborted)setRecipients(Array.isArray(items)?items:[]);})
-      .catch(()=>{if(!controller.signal.aborted)setRecipients([]);});
-    return ()=>controller.abort();
-  },[auction,retry]);
+    if(!auction||!cityKey)return;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>fetch("/api/dealers/auction-recipients?city="+encodeURIComponent(cityKey),{cache:"no-store",signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
+      .then(v=>{if(!controller.signal.aborted)setDirectory({city:cityKey,items:v.items,valid:v.valid})})
+      .catch(()=>{if(!controller.signal.aborted)setDirectory({city:cityKey,items:[],valid:true})}),220);
+    return ()=>{clearTimeout(timer);controller.abort()};
+  },[auction,retry,cityKey]);
   const selectedFavorites = useMemo(() => favorites.filter((item) => selectedIds.includes(item.id)), [favorites, selectedIds]);
   const dealers = useMemo(() => Array.from(new Map(favorites.map(item => {const d=favoriteDealer(item);return [d.id,d];})).values()), [favorites]);
   const [selectedDealer, setSelectedDealer] = useState(() => dealers.length===1 ? dealers[0].id : '');
@@ -342,15 +345,20 @@ export function LeadDialog({ request, favorites, onClose, preview=false, portalD
           </header>
 
           {status === "success" ? <div className="mt-4"><p className="text-sm leading-6 text-[var(--ac-muted)] md:text-base">{message}</p><a href="/account" className="inline-block mt-3">Войти в кабинет</a></div> : <form data-private="true" onSubmit={submit} className="mt-6 grid gap-4">
-            {auction && (recipients===null ? <p role="status">Загружаем дилеров…</p> : recipients.length ?
-              <label className="grid gap-2 text-sm font-bold">Кому отправить заявку
-                <select required aria-label="Дилер для заявки" className="soft-input h-[52px] w-full min-w-0 rounded-2xl bg-[var(--ac-surface-2)] px-4" disabled={status==="sending"} value={recipientId} onChange={e=>{setRecipientId(e.target.value);setStatus("idle");setMessage("");}}>
-                  <option value="" disabled>Выберите дилера</option>
-                  {recipients.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </label> : <p>Список дилеров недоступен. <button type="button" className="underline" onClick={()=>setRetry(n=>n+1)}>Повторить</button></p>)}
+            {auction&&<div className="block min-w-0"><FieldLabel required>Ваш город</FieldLabel><LeadCityField value={form.city} onChange={city => setField("city", city)} /></div>}
+            {auction && cityKey && (recipients===null ? <p role="status">Загружаем дилеров…</p> : !directory?.valid ? <p>Выберите город из списка.</p> : recipients.length ?
+              <fieldset className="min-w-0 grid gap-2" disabled={status==="sending"}>
+                <legend className="mb-2 text-sm font-bold">{recipients[0].local?"Дилеры в вашем городе":"Ближайшие дилеры"}</legend>
+                <div className="grid gap-2 max-h-60 overflow-y-auto">
+                  {recipients.map(d=><label key={d.id} className={"flex cursor-pointer items-center gap-3 rounded-2xl border p-3 "+(recipientId===d.id?"border-green-500 bg-green-500/10":"border-[var(--ac-border)] bg-[var(--ac-surface-2)]")}>
+                    {d.logo?<img alt="" src={d.logo} className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1"/>:<span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--ac-surface)] font-bold">{d.name.slice(0,2)}</span>}
+                    <span className="min-w-0 flex-1 break-words text-sm font-bold">{d.name}<span className="block text-xs font-medium text-[var(--ac-muted)]">{d.city}{!d.local?" · около "+d.distance.toLocaleString('ru-RU')+" км по прямой":""}</span></span>
+                    <input className="h-5 w-5 shrink-0 accent-green-600" type="radio" name="auctionDealer" required checked={recipientId===d.id} onChange={()=>{setRecipientId(d.id);setStatus("idle");setMessage("")}}/>
+                  </label>)}
+                </div>
+              </fieldset> : <p>Список дилеров недоступен. <button type="button" className="underline" onClick={()=>setRetry(n=>n+1)}>Повторить</button></p>)}
             {isFavorites ? <><label className="grid gap-2 text-sm font-bold">Кому отправить заявку<select aria-label="Дилер для заявки" value={selectedDealer} onChange={event=>{setSelectedDealer(event.target.value);setSelectedIds([]);setStatus('idle');setMessage('');}} className="soft-input h-[52px] w-full rounded-2xl bg-[var(--ac-surface-2)] px-4"><option value="" disabled>Выберите дилера</option>{dealers.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><p className="text-xs leading-5 text-[var(--ac-muted)]">Одна заявка — одному дилеру. Для автомобилей другой компании создайте отдельную заявку.</p>{selectedDealer&&<FavoriteSelector items={dealerFavorites} selectedIds={selectedIds} onToggle={toggleFavorite} />}</> : null}
-            <div className="grid gap-3 md:grid-cols-2"><div className="block min-w-0"><FieldLabel required>Ваш город</FieldLabel><LeadCityField value={form.city} onChange={city => setField("city", city)} /></div><label className="block min-w-0"><FieldLabel required>Имя</FieldLabel><input value={form.name} onChange={(event) => setField("name", event.target.value)} autoComplete="name" placeholder="Как к вам обращаться" className="soft-input h-[52px] w-full rounded-2xl bg-[var(--ac-surface-2)] px-4 outline-none" /></label></div>
+            <div className={auction?"grid gap-3":"grid gap-3 md:grid-cols-2"}>{!auction&&<div className="block min-w-0"><FieldLabel required>Ваш город</FieldLabel><LeadCityField value={form.city} onChange={city => setField("city", city)} /></div>}<label className="block min-w-0"><FieldLabel required>Имя</FieldLabel><input value={form.name} onChange={(event) => setField("name", event.target.value)} autoComplete="name" placeholder="Как к вам обращаться" className="soft-input h-[52px] w-full rounded-2xl bg-[var(--ac-surface-2)] px-4 outline-none" /></label></div>
 
             <ContactChoice value={contactPreference} onChange={(value) => { setContactPreference(value); setStatus("idle"); setMessage(""); }} />
             {contactPreference === "message" ? <MessengerFields messenger={messenger} setMessenger={setMessenger} contact={messengerContact} setContact={setMessengerContact} kind={messengerContactKind} setKind={value => {setMessengerContactKind(value);setMessengerContact(value === "phone" ? "+7" : "");}} /> : <label className="block min-w-0"><FieldLabel required>Телефон</FieldLabel><PhoneInput value={form.phone} onChange={value => setField("phone", value)} /></label>}

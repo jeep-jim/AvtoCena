@@ -1,3 +1,4 @@
+import {convertToRub} from '@/lib/catalog/rates';
 import {aleadoDetail as readLotForEstimate} from '@/lib/catalog/aleado-local';
 import {aleadoReportedVolume} from '@/lib/catalog/aleado-volume-draft';
 import {japanSupplierPreviewPower} from '@/lib/catalog/japan-source-power';
@@ -397,15 +398,20 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
 
   const estimate=trade?auctionEstimate(storedOffer):null;
   const yen=(n:number)=>n.toLocaleString('ru-RU')+' ¥';
+  const auctionRate=trade?await convertToRub(1,'JPY',{preferLive:true}).catch(()=>null):null;
+  const rubles=(amount:number)=>auctionRate&&auctionRate.effectiveRate>0&&['cbr','cbr_live'].includes(auctionRate.rateSource)
+    ? ' ≈ '+Math.round(amount*auctionRate.effectiveRate).toLocaleString('ru-RU')+' ₽':'';
+  const auctionDrive=({fwd:'Передний привод',rwd:'Задний привод',awd:'Полный привод'} as Record<string,string>)[String(o.drive).toLowerCase()]||o.drive;
   const auctionSummary=trade?<section data-aleado-auction className="min-w-0 flex-1">
     <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
       <span className="rounded-full bg-red-500/10 px-3 py-1 text-red-500">Предстоящий аукцион</span>
       {storedOffer.lotNumber&&<span>Лот № {storedOffer.lotNumber}</span>}
+      <div className="ml-auto flex items-center [&>span]:flex-row [&>span]:items-center [&>span]:gap-2"><JapanAuctionBadges offer={o} interactive /></div>
     </div>
     <h2 className="mt-3 text-2xl font-black tracking-tight">{auctionDateLabel} · {storedOffer.auctionName||'Япония'}</h2>
-    <p className="mt-2 text-sm font-bold">{Number(storedOffer.sourcePrice)>0?'Стартовая цена '+yen(Number(storedOffer.sourcePrice)):'Стартовая цена не указана'}</p>
-    <p className="mt-2 text-sm font-bold">{[o.year && o.year+" г.",o.mileageKm!=null && o.mileageKm.toLocaleString("ru-RU")+" км",o.engineCc && o.engineCc+" см³",o.drive].filter(Boolean).join(" · ")}</p>
-    <div className="mt-3"><JapanAuctionBadges offer={o} interactive /></div>
+    <p className="mt-2 text-sm font-bold">{Number(storedOffer.sourcePrice)>0?'Стартовая цена '+yen(Number(storedOffer.sourcePrice))+rubles(Number(storedOffer.sourcePrice)):'Стартовая цена не указана'}</p>
+    <p className="mt-2 text-sm font-bold">{[o.year && o.year+" г.",o.mileageKm!=null && o.mileageKm.toLocaleString("ru-RU")+" км",o.engineCc && o.engineCc+" см³",auctionDrive].filter(Boolean).join(" · ")}</p>
+
   </section>:null;
   const auctionStatus = japanAuction && !trade ? <div data-japan-auction-status className="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl bg-[var(--ac-surface-2)] px-4 py-2">
     <p className="min-w-0 text-xs font-semibold leading-5 text-[var(--ac-muted)]"><span>Продано на торгах{enrichedOffer.auctionName ? ` · ${enrichedOffer.auctionName}` : ""}</span>{" · "}<span className="whitespace-nowrap">{auctionDateLabel || updatedDate}</span>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer" aria-label="Открыть результат аукциона" className="ml-2">↗</a> : null}</p>
@@ -435,7 +441,7 @@ async function OfferPageContent({ params, searchParams }: { params: Promise<{ id
             <summary className="cursor-pointer font-bold">Похожие {storedOffer.model}{estimate?" · медиана "+yen(estimate.median):" · история продаж"}</summary>
             {estimate?<div data-aleado-sales={estimate.count}>
               <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-                <div><div className="text-xs text-[var(--ac-muted)]">Медиана продаж</div><strong className="text-3xl font-black tabular-nums">{yen(estimate.median)}</strong></div>
+                <div><div className="text-xs text-[var(--ac-muted)]">Медиана продаж</div><strong className="text-3xl font-black tabular-nums">{yen(estimate.median)}</strong><div className="text-sm font-bold">{rubles(estimate.median)}</div></div>
                 <div><div className="text-xs text-[var(--ac-muted)]">Средние 50% продаж</div><strong className="text-lg font-bold tabular-nums">{yen(estimate.low)} – {yen(estimate.high)}</strong></div>
               </div>
               <p className="mt-3 text-sm leading-6 text-[var(--ac-muted)]">Продано за 90 дней до аукциона: {estimate.count}. Кузов {estimate.chassis}, {estimate.year} г., оценка {estimate.grade}, тот же привод и топливо. Разница в пробеге до 30 000 км, в объёме до 50 см³.</p>
@@ -523,8 +529,8 @@ export default async function OfferPage(props:Parameters<typeof OfferPageContent
 
 function AuctionCalculationPanel({trade,children}:{trade:boolean;children:React.ReactNode}){
   if(!trade)return <>{children}</>;
-  return <details className="mt-3 rounded-2xl bg-[var(--ac-surface)] p-4">
-    <summary className="cursor-pointer font-bold">Предварительный расчёт</summary>
+  return <section data-auction-calculation className="mt-3 min-w-0 rounded-2xl bg-[var(--ac-surface)] p-4">
+    <h2 className="mb-3 text-lg font-bold">Предварительный расчёт</h2>
     {children}
-  </details>;
+  </section>;
 }
