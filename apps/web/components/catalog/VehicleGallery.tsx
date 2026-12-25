@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoArrows } from "./PhotoArrows";
 import {ajesImageUrl} from '@/lib/catalog/ajes-query';
 import {offerImages} from '@/lib/catalog/offer-images';
 import { PhotoBrowser } from "./PhotoBrowser";
@@ -261,10 +262,11 @@ export function VehicleGallery({ images, title, auctionSummary, auctionSheetUrls
         </button>
 
         <div
-          className="flex min-h-0 w-full flex-1 items-center justify-center"
+          className="relative flex min-h-0 w-full flex-1 items-center justify-center"
           onTouchStart={(event) => startSwipe(event.touches[0]?.clientX || 0)}
           onTouchEnd={(event) => finishSwipe(event.changedTouches[0]?.clientX || 0)}
         >
+          {cleanImages.length>1 && <PhotoArrows previous={previous} next={next} />}
           <RecoverablePhoto onDecoded={rememberDecoded}
             data-fullscreen-image
             key={`fullscreen-${cleanImages[activeIndex]}`}
@@ -360,6 +362,7 @@ export function VehicleGallery({ images, title, auctionSummary, auctionSheetUrls
               {activeIndex + 1} / {cleanImages.length}
             </div>
           </button>
+          {cleanImages.length>1 && <PhotoArrows previous={previous} next={next} />}
           {editor}
           </div>
 

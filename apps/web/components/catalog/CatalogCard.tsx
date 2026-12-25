@@ -1,4 +1,5 @@
 "use client";
+import { PhotoArrows } from "./PhotoArrows";
 import {upcomingAleado} from '@/lib/catalog/aleado-identity';
 import {georgiaAdvertisedVolume,georgiaAdvertisedFuel} from '@/lib/catalog/georgia-advertised-volume';
 import {useObserveJapanChassis} from './CatalogChassisContext';
@@ -93,7 +94,12 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const sellerPricing = !savedPreview && isSellerPricedOffer(offer);
   const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : europeCut || greenCut || georgiaCut || selectionRequired || sellerPricing || upcoming ? offer : normalizeVehicleOfferSpecs(offer);
   const projectedCover = catalogImageDeliveryUrl((offer as any)?.cardImageUrl);
-  const rankedImages = projectedCover ? [projectedCover] : rankedCatalogImageUrls(normalizedOffer);
+  const photos = rankedCatalogImageUrls(normalizedOffer);
+  const rankedImages = projectedCover ? [projectedCover,...photos.filter(url=>url!==projectedCover)] : photos;
+  const [slide,setSlide]=useState({id:offer.id,index:0});
+  const index=slide.id===offer.id && slide.index<rankedImages.length?slide.index:0;
+  const movePhoto=(step:number)=>setSlide({id:offer.id,index:(index+step+rankedImages.length)%rankedImages.length});
+  const arrows=rankedImages.length>1 && <PhotoArrows small previous={()=>movePhoto(-1)} next={()=>movePhoto(1)}/>;
   const presented = presentCatalogOffer(normalizedOffer);
   const o = { ...presented, marketLabel: catalogMarketLabel(normalizedOffer.market), images: rankedImages };
   const powerDisplay = catalogPowerDisplay(normalizedOffer);
@@ -179,7 +185,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   if(publicationWithdrawn(offer))return null;
   if(view==="list") return <article className="ac-catalog-list-row" data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer)?"true":undefined}>
     <div className="ac-catalog-list-link">
-      <IntentPrefetchLink href={href} eager={eagerPrefetch} className="ac-list-photo">{imageUrl?<CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>
+      <div className="ac-list-photo relative group"><IntentPrefetchLink href={href} eager={eagerPrefetch} className="block h-full w-full">{imageUrl?<CatalogCover key={rankedImages[index]} src={rankedImages[index]} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>{arrows}</div>
       <div className="ac-list-identity"><IntentPrefetchLink href={href} eager={eagerPrefetch}><strong>{o.title}</strong></IntentPrefetchLink><span>{retro?"Ретро · ":""}{priceLabel} · {o.marketLabel}</span>{normalizedOffer.auctionName&&<small title={String(normalizedOffer.auctionName)}>Аукцион · {String(normalizedOffer.auctionName)}</small>}</div>
       <div className="ac-list-body"><span>{normalizedOffer.market==="japan"&&!isGreenCornerOffer(offer)?`Лот ${o.lotNumber||"уточняется"}`:o.transmissionLabel==="уточняется"?"КПП уточняется":o.transmissionLabel}</span>{(o.operational?.chassisCode||o.chassisCode)?<ChassisCopy code={String(o.operational?.chassisCode||o.chassisCode)}/>:<small>{o.bodyLabel&&o.bodyLabel!=="уточняется"?o.bodyLabel:"Кузов уточняется"}</small>}</div>
       <div className="ac-list-engine"><span>{engineLabel}</span><small data-japan-supplier-power={supplierPowerLabel?"true":undefined} data-japan-power-unknown={unknownJapanPower||undefined}>{japanDiscoveryPowerLabel||(powerScenario?`${Math.round(powerScenario.horsepower)} л.с. · уточнить`:o.powerHp?`${Number(o.powerHp).toLocaleString("ru-RU")} л.с.`:japanPowerLabel||powerDisplay?.thirtyMinuteLabel||"Мощность уточняется")}</small>{japanDriveLabel?<small data-japan-drive={o.drive} aria-label={`Привод: ${japanDriveLabel}`}><span className="inline-flex items-center gap-1.5"><SpecIcon name="drive" className="h-3.5 w-3.5 shrink-0"/><span>{japanDriveLabel}</span></span></small>:<small>{o.driveLabel==="уточняется"?"Привод уточняется":o.driveLabel}</small>}</div>
@@ -192,7 +198,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
       <IntentPrefetchLink href={href} eager={eagerPrefetch} className="block overflow-hidden rounded-[1.35rem]">
         <div data-auction-media={upcoming||undefined} className={`relative overflow-hidden bg-white/[0.04] ${mediaHeight}`}>
 
-          {imageUrl ? <CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact={dense} /> : <div className="flex h-full items-center justify-center text-xs font-black text-white/35 sm:text-sm">{normalizedOffer.market==='europe'?'Нет фото':'Фото загружается'}</div>}
+          {imageUrl ? <CatalogCover key={rankedImages[index]} src={rankedImages[index]} alt={o.title} eager={eagerPrefetch} compact={dense} /> : <div className="flex h-full items-center justify-center text-xs font-black text-white/35 sm:text-sm">{normalizedOffer.market==='europe'?'Нет фото':'Фото загружается'}</div>}
           {retro&&<span className="absolute right-3 top-3 z-10 rounded-full bg-[#20242c] px-3 py-1 text-xs font-bold text-white" data-retro-badge>Ретро</span>}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/42 to-transparent sm:h-24" />
           <div className={`ac-on-image absolute font-black normal-case tracking-normal text-white/90 ${dense ? "left-2 top-2 text-[8px] sm:left-3 sm:top-3 sm:text-[10px]" : "left-3 top-3 text-[10px]"}`}><span className="md:hidden">{isGreenCornerOffer(offer) ? "Зелёный угол" : o.marketLabel}</span><span className="hidden items-center gap-2 md:inline-flex"><CatalogMarketFlag market={normalizedOffer.market} className="h-4 w-6" /><span>{isGreenCornerOffer(offer) ? "Зелёный угол" : o.marketLabel}</span></span></div>
@@ -224,6 +230,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
           </div>
         </div>
       </IntentPrefetchLink>
+      {arrows && <div className={`pointer-events-none absolute inset-x-0 top-0 ${mediaHeight}`}>{arrows}</div>}
       <FavoriteToggle offerId={o.id} compact snapshot={snapshot} className={`ac-on-image absolute z-20 bg-black/52 text-red-400 backdrop-blur-md hover:bg-black/68 ${dense ? "right-2 top-2 h-8 w-8 sm:right-3 sm:top-3 sm:h-10 sm:w-10 [&>svg]:h-5 [&>svg]:w-5 sm:[&>svg]:h-[22px] sm:[&>svg]:w-[22px]" : "right-3 top-3"}`} />
     </article>
   );

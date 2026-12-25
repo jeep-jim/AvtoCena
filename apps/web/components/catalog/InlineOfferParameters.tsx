@@ -116,8 +116,6 @@ function Tile({missing=false,label,value,valueNode,warning=false,icon,children,w
 }
 export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeRefresh,estimatedPowerHp,initialCurrencyRate,copyOffer,initialScenario,priceIdentity,localCitySelection=false,preparedChinaCityContext=false,preparedKoreaCityContext=false,preparedUaeCityContext=false,preparedEuropeCityContext=false,preparedGreenCityContext=false,preparedGeorgiaCityContext=false,canSave=false,savedCalculation,deliveryMarket,offerId,initial,price,originalBreakdown,afterPrice,children,priceBadges,exportWarning,reportedVolume,showCommercial=false,isPickup=false,researchContext="",autoCalculate=false,sourcePriceOnly=false}:{calculationUnavailable?:boolean;onKnowledgeRefresh?:()=>void;estimatedPowerHp?:number;initialCurrencyRate?:PublicCurrencyRate;copyOffer?:{title:string;mileageKm?:number|null};initialScenario?:{draft:ParameterDraft;calculation:SavedOfferCalculation["calculation"]}|null;priceIdentity?:{id:string;sourceId:string;offerType:string;market:string;auctionGrade?:string;preparedGeorgiaSelection?:{version:number;generationId:string;city?:string};preparedGreenSelection?:{version:number;generationId:string;city?:string}};localCitySelection?:boolean;preparedChinaCityContext?:boolean;preparedKoreaCityContext?:boolean;preparedUaeCityContext?:boolean;preparedEuropeCityContext?:boolean;preparedGreenCityContext?:boolean;preparedGeorgiaCityContext?:boolean;canSave?:boolean;savedCalculation?:Pick<SavedOfferCalculation,"version"|"draft"> & {calculation:SavedOfferCalculation["calculation"]|null;savedAt?:string;savedByName?:string}|null;offerId:string;reportedVolume?:number;autoCalculate?:boolean;sourcePriceOnly?:boolean;deliveryMarket?:string;initial:ParameterDraft;price:ReactNode;originalBreakdown?:ReactNode;afterPrice?:ReactNode;children:ReactNode;priceBadges?:ReactNode;exportWarning?:string;showCommercial?:boolean;isPickup?:boolean;researchContext?:string}) {
  const auctionPreview=offerId.startsWith("aleado-trades-");
- const BreakdownPanel=auctionPreview?'section':'details';
- const BreakdownTitle=auctionPreview?'div':'summary';
  const originalDraft=completePowerUnitDraft(initialScenario?.draft || savedCalculation?.draft || initial);
  const [savedDraft,setSavedDraft]=useState(completePowerUnitDraft(savedCalculation?.draft || originalDraft));
  const [savedVersion,setSavedVersion]=useState(savedCalculation?.version || null);
@@ -244,19 +242,19 @@ export function InlineOfferParameters({calculationUnavailable=false,onKnowledgeR
   {afterPrice}
   <DeliveryCityPanel value={draft.deliveryCity||""} persistSelection={cityPolicy.persistSelection} syncStored={cityPolicy.syncStored} syncStoredOnMount={cityPolicy.syncStoredOnMount} onStoredChange={city=>change("deliveryCity",city,false)} onChange={city=>{setLocalCityEdited(true);change("deliveryCity",city);}} description={deliveryDescription(deliveryQuote)}/>
 
-  {result?.breakdown?.length ? <BreakdownPanel className="ac-offer-breakdown group mt-4 min-w-0 rounded-[1.35rem] bg-[var(--ac-surface-2)]">
-   <BreakdownTitle className={auctionPreview?"p-4":"cursor-pointer list-none p-4 [&::-webkit-details-marker]:hidden"}>
-    <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold tracking-[-0.02em]">Структура цены</h2>{!auctionPreview&&<ChevronDown aria-hidden size={17} className="mr-1 shrink-0 transition-transform group-open:rotate-180" />}</div>
+  {result?.breakdown?.length ? <details open={auctionPreview || undefined} className="ac-offer-breakdown group mt-4 min-w-0 rounded-[1.35rem] bg-[var(--ac-surface-2)]">
+   <summary className={"cursor-pointer list-none p-4 [&::-webkit-details-marker]:hidden"}>
+    <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold tracking-[-0.02em]">Структура цены</h2><ChevronDown aria-hidden size={17} className="mr-1 shrink-0 transition-transform group-open:rotate-180" /></div>
     {vehicleLine ? <div data-price-line="car" data-price-amount-rub={vehicleLine.amountRub} className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-xs font-medium">
-     <span className="flex min-w-0 items-baseline gap-2 text-[var(--ac-muted)]"><span>{isGreenCornerOffer(priceIdentity) ? "Стоимость автомобиля — инвойс (CIF)" : "Цена автомобиля"}</span><span className="mb-1 min-w-3 flex-1 border-b border-dotted border-[var(--ac-border)]" /></span>
+     <span className="flex min-w-0 items-baseline gap-2 text-[var(--ac-muted)]"><span>{auctionPreview ? <span title="Медиана цен продажи похожих автомобилей на аукционах">Средняя цена рынка</span> : isGreenCornerOffer(priceIdentity) ? "Стоимость автомобиля — инвойс (CIF)" : "Цена автомобиля"}</span><span className="mb-1 min-w-3 flex-1 border-b border-dotted border-[var(--ac-border)]" /></span>
      <span className="whitespace-nowrap font-bold">{Math.round(vehicleLine.amountRub).toLocaleString("ru-RU")} ₽{isGreenCornerOffer(priceIdentity) ? <span className="block text-right text-[11px]">{Number(result.currencyRate?.sourcePrice).toLocaleString("ru-RU")} JPY</span> : null}</span>
     </div> : null}
-   </BreakdownTitle>
+   </summary>
    {isGreenCornerOffer(priceIdentity) ? <p className="px-4 pb-3 text-xs text-[var(--ac-muted)]">Инвойс — сумма счёта на автомобиль на условиях CIF: стоимость, страхование и фрахт до порта назначения. Доставка до границы уже включена. Рубли — по курсу АТБ, таможня — от инвойса в иенах по курсу ЦБ.</p> : null}
    <div className="px-4 pb-4">
     <dl className="ac-price-costs text-xs">{detailLines.map((row,i)=>{const note=visibleBreakdownNote(row.note);return <div key={`${row.id}-${i}`} data-price-line={row.id} data-price-amount-rub={row.amountRub} className="ac-cost-row gap-y-1"><dt><span className="ac-cost-label">{row.label||row.title||row.id}</span>{note ? <p className="mt-1 text-[11px] font-normal text-[var(--ac-muted)]">{note}</p> : null}</dt><dd className="ac-cost-amount">{Math.round(row.amountRub).toLocaleString("ru-RU")} ₽</dd>{/utilization|утил/i.test(`${row.id} ${row.title||row.label||""}`) ? <div className="col-span-2"><RecyclingFeeHelp info={powerInfo} /></div> : null}</div>})}</dl>
    </div>
-  </BreakdownPanel> : null}
+  </details> : null}
   {!showCalculation ? originalBreakdown : null}
   {estimatedPowerActive ? <p className="mt-3 text-xs text-[var(--ac-muted)]" data-power-estimate-note>Для предварительного расчёта используется мощность {estimatedPowerHp} л.с. Проверьте её по документам или измените вручную.</p> : null}
   {result?.customs?.productionReferenceBasis==="new_model_year_scenario"?<p className="mt-3 text-xs text-[var(--ac-muted)]">{draft.year} — модельный год. Расчёт как для нового автомобиля; дату выпуска уточните по документам.</p>:null}

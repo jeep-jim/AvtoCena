@@ -1,4 +1,5 @@
 'use client';
+import { PhotoArrows } from "./PhotoArrows";
 import {ajesImageUrl} from '@/lib/catalog/ajes-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -57,12 +58,11 @@ export function PhotoBrowser({images,title,initialIndex=0,offerId,snapshot,onClo
       decodedFallbackSrc={decodedImages.includes(images[selected])||decoded.includes(images[selected])?images[selected]:undefined}
       alt={`${title}, фото ${selected+1}`} style={{transform:`translate(${pan.x}px,${pan.y}px) scale(${scale})`}} draggable={false}/>
    </div>
+   {images.length>1 && <PhotoArrows previous={()=>open((selected+images.length-1)%images.length)} next={()=>open((selected+1)%images.length)}/>}
    <div className={styles.zoom}>
-    <button type="button" className={styles.control} onClick={()=>open((selected+images.length-1)%images.length)} aria-label="Предыдущее фото">←</button>
     <button type="button" className={styles.control} onClick={()=>zoom(scale-.5)} disabled={scale===1} aria-label="Уменьшить фото"><ZoomOut/></button>
     <button type="button" className={styles.percent} onClick={()=>zoom(1)} aria-label="Сбросить масштаб">{Math.round(scale*100)}%</button>
     <button type="button" className={styles.control} onClick={()=>zoom(scale+.5)} disabled={scale===4} aria-label="Увеличить фото"><ZoomIn/></button>
-    <button type="button" className={styles.control} onClick={()=>open((selected+1)%images.length)} aria-label="Следующее фото">→</button>
    </div>
   </>:null}
  </dialog>;
