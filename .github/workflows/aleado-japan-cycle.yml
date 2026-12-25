@@ -33,7 +33,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 8b06e19f168bf4d869b00de9a28a9173d54a16bf
+          ref: 87390daea4d7a6bdc7c67db791bcdfdf783b0d97
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -52,6 +52,7 @@ jobs:
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Validate live Japan pricing settings before activating the selected section
         env:
+          REFRESH_DATES: ${{ github.event.head_commit.message == 'Rebuild upcoming Aleado lots with verified Japanese day cutoff' }}
           TRIGGER: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
@@ -67,6 +68,7 @@ jobs:
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
+          if [[ "$TRIGGER" == push && "$REFRESH_DATES" == true ]]; then TRIGGER=refresh_dates; fi
           cd runtime
           (cd tools/aleado && python3 -m unittest test_prepare)
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-japan.test.ts
