@@ -33,6 +33,7 @@ export function matchesCatalogDiscoveryModel(value:unknown,query:unknown,make?:u
     if(selection.endsWith('+')&&!clean(value).includes('+'))return false;
     const family=seriesMatcher(clean(make),selection);
     if(family)return family(clean(value));
+    if(/^\p{L}$/u.test(selection)&&clean(value).normalize('NFKC').toLowerCase().startsWith(selection.toLowerCase()))return true;
     if(matchesCatalogModel(value,selection,make))return true;
     const requested=suggestionKey(selection);
     if(!requested)return false;

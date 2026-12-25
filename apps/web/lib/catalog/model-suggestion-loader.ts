@@ -19,7 +19,7 @@ export function loadModelSuggestions(inventory = false, source?: {market:string;
       if (data.version !== 1 || !Array.isArray(data.models) || !Array.isArray(data.brands)
         || (!inventory && !source && !data.models.length)
         || (source && data.stale !== undefined && typeof data.stale !== 'boolean')) throw Error('invalid_directory');
-      const search:Search=await prepareModelSuggestionSearch(data);
+      const search:Search=await prepareModelSuggestionSearch(inventory||source?{...data,allowSingleLetter:true}:data);
       if(source){
         search.stale=data.stale===true;
         // Keep the saved names usable, but let explicit retry request a fresh

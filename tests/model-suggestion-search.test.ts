@@ -161,3 +161,12 @@ test('without a make, a real model may share its name with a brand',()=>{
  assert.ok(find('Jetta','Jetta').every(item=>item.make==='Jetta'));
  assert.equal(find('Genesis Coupe','Volkswagen').length,0);
 });
+
+test('inventory initials preserve literal badges and put the exact family first',()=>{
+ const rows:ModelSearchData['models']=[['Mercedes-Benz','GLC 300',[],1],['Mercedes-Benz','G 500',[],1],['Toyota','Corolla',[],1],['Honda','Civic',[],1],['Audi','A4',[],1]];
+ const find=createModelSuggestionSearch({version:1,allowSingleLetter:true,brands:[],models:rows});
+ for(const [make,name] of rows)assert.ok(find(name[0],make).some(row=>row.model===name));
+ assert.equal(find('G','Mercedes-Benz')[0].model,'G 500');
+ assert.ok(find('C').some(row=>row.model==='Corolla'));
+ assert.ok(!find('C','Honda').some(row=>row.make!=='Honda'));
+});

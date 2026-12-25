@@ -377,7 +377,8 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const loadedCount=useCatalogLoadedCount();
   const shownCount=loadedCount?.queryKey===formKey?loadedCount.count:undefined;
   const japanSummary=streamedCount?.queryKey===formKey?streamedCount.summary:undefined;
-  const countText=auctionResults?ajesVisibleCount(japanSummary,shownCount).text:streamedCount?.queryKey===formKey?streamedCount.text:typeof resultCount==="number"?resultCount.toLocaleString("ru-RU"):"";
+  const localAuction = auctionResults && aleadoReady;
+  const countText=localAuction ? resultCount?.toLocaleString("ru-RU") ?? "" : auctionResults?ajesVisibleCount(japanSummary,shownCount).text:streamedCount?.queryKey===formKey?streamedCount.text:typeof resultCount==="number"?resultCount.toLocaleString("ru-RU"):"";
   const [draft, setDraft] = useState<FilterDraft>(() => draftFromInitial(initial));
   const selectBrands=useCallback((change:CatalogBrandSelectionChange)=>setDraft(current=>{
     const brands=typeof change==='function'?change(catalogBrandSelections(current.make)):change;
@@ -399,7 +400,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const updating = pending || catalogQuery(draft,sortKey,sortDirection) !== appliedQuery;
   // Only the first page of the same public auction search can supply a
   // temporary subset. The router still owns all results, cursors and totals.
-  const selectingAwd = auctionResults && !dealer && initial.market === "japan" && !initial.stock
+  const selectingAwd = auctionResults && !localAuction && !dealer && initial.market === "japan" && !initial.stock
     && !initial.drive && draft.drive === "awd" && draft.market === "japan" && !draft.stock;
   const onlyAwdChanged = selectingAwd && catalogQuery({...draft, drive:""}, sortKey, sortDirection) === appliedQuery;
   const [drivePreview, setDrivePreview] = useState<{formKey:string;city:string}|null>(null);
@@ -407,7 +408,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const previewAwd = waitingForAwd && onlyAwdChanged && !initial.after && (!initial.page || initial.page === "1")
     && (!initial.marketPage || initial.marketPage === "1") && drivePreview?.formKey === formKey
     && drivePreview.city === selectedCity && (!initial.city || initial.city === selectedCity);
-  const countLabel=waitingForAwd?"":auctionResults?ajesCountLabel(japanSummary,shownCount):countText;
+  const countLabel=localAuction ? (updating ? "Обновляем…" : countText) : waitingForAwd?"":auctionResults?ajesCountLabel(japanSummary,shownCount):countText;
   useEffect(() => {
     if (!previewAwd) return;
     const cancel = () => setDrivePreview(null);

@@ -56,17 +56,19 @@ function* compileSearch(data:ModelSearchData){
  const brandEntries=[...brandAliases].sort((a,b)=>b[0].length-a[0].length);
  return (query:string,make='',limit=Number.POSITIVE_INFINITY):ModelSuggestion[]=>{
   const raw=suggestionKey(query.slice(0,180));
+  const initial=query.normalize('NFKC').trim().toLowerCase();
+  const letter=/^\p{L}$/u.test(initial);
   const brands=new Set(make.split(',').map(brandKey).filter(Boolean).map(k=>brandAliases.get(k)||k));
   let q=raw;
   // A complete leading make is optional; the selected make always wins.
   for(const [alias,brand] of brandEntries)if(raw.startsWith(alias+' ')){if(!brands.size)brands.add(brand);q=raw.slice(alias.length+1);break;}
-  if(brandAliases.has(raw)&&!brands.size){brands.add(brandAliases.get(raw)!);q='';}
+  if(!letter&&brandAliases.has(raw)&&!brands.size){brands.add(brandAliases.get(raw)!);q='';}
   if(q.length<2&&q&&!brands.size&&!data.allowSingleLetter)return [];
   const tokens=q.split(' ').filter(Boolean),significant=tokens.filter(t=>t.length>=4);
   let results:{row:typeof rows[number];score:number;related:boolean}[]=[];
   const typoQuery=tokens.length===1&&/^[a-z]{4,}$/.test(q);
   const fragmentCandidates=typoQuery?[...new Set(Array.from({length:q.length-1},(_,i)=>fragmentRows.get(q.slice(i,i+2))||[]).flat())]:fragmentRows.get(tokens[0]?.slice(0,2))||[];
-  const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
+  const candidates=brands.size?[...brands].flatMap(brand=>makeRows.get(brand)||[]):letter?rows.map((_,i)=>i):q?(tokens[0].length>=2?fragmentCandidates:rows.flatMap((row,index)=>row.names.some(name=>name.includes(tokens[0]))?[index]:[])):rows.map((_,index)=>index);
   const joined=new Set(joinedRows.get(joinedName(query.slice(0,180)))||[]);
   // A word can be both a make and a model, e.g. Hyundai Genesis.
   // Keep complete inventory matches alongside optional make-prefix matches.
@@ -83,9 +85,11 @@ function* compileSearch(data:ModelSearchData){
    const family=seriesMatcher(row.make,raw===q?query:q);
    if(family){
     if(family(row.model))results.push({row,score:1000,related:false});
+    else if(letter&&row.model.normalize('NFKC').trim().toLowerCase().startsWith(initial))results.push({row,score:650,related:false});
     continue;
    }
-   let score=joined.has(index)?1000:q?0:100,related=false;
+   const startsLiteral=letter&&row.model.normalize('NFKC').trim().toLowerCase().startsWith(initial);
+   let score=startsLiteral?950:joined.has(index)?1000:q?0:100,related=false;
    for(const name of row.names){
     if(shortCodeMatch(name,q)===false)continue;
     let rank=0;

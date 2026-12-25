@@ -5,13 +5,13 @@ const mercedes=/^(?:mercedes|мерседес)(?:[\s-]*(?:benz|amg|бенц|mayb
 const code=/^(gl[abceks]?|cl[asek]?|sl[ack]?|ml|eq[abcesvt]|[abcegmrstvxабвсегмрх]|эс|си|джи)[\s–—-]*(?:class|klasse|класс)?$/i;
 
 export function seriesMatcher(make:string,query:string):((model:string)=>boolean)|undefined {
- const q=query.trim().toLowerCase();
+ const q=query.normalize('NFKC').trim().toLowerCase();
  if(mercedes.test(make)){
   const family=code.exec(/^(?:гелик(?:и)?|геленд?ваген(?:ы)?|gel[aä]ndewagen|g[ -]?wagen)$/.test(q)?'g':q);
   if(!family)return;
   const requested=fold(family[1]);
   return model=>{
-   const name=model.trim().toLowerCase().replace(/^mercedes(?:[\s-]+(?:benz|amg|maybach))?[\s-]+/,'').replace(/^(?:amg|maybach)[\s-]+/,'');
+   const name=model.normalize('NFKC').trim().toLowerCase().replace(/^mercedes(?:[\s-]+(?:benz|amg|maybach))?[\s-]+/,'').replace(/^(?:amg|maybach)[\s-]+/,'');
    const match=/^([a-zа-я]{1,3})(?=$|[\s–—-]+(?:class|klasse|класс|amg|coupe|suv|new energy|\(import\)|shooting brake|roadster|cabriolet|convertible|sedan|wagon)(?:$|[\s–—-])|[\s–—-]*\d{2,3}(?:d|e|l|de|amg)?(?:$|[\s–—-]))/.exec(name);
    return !!match&&fold(match[1])===requested;
   };
@@ -28,6 +28,7 @@ export function seriesMatcher(make:string,query:string):((model:string)=>boolean
 // are not badges. Preserve longer fragments such as Cross inside Aircross.
 export function shortCodeMatch(name:string,key:string):boolean|undefined {
  if(!/^[a-z]{1,3}$/.test(key))return;
+ if(key.length===1&&name.startsWith(key))return true;
  if(key.length===3&&name.split(' ').some(word=>word.startsWith(key)))return true;
  return name.split(' ').some(word=>word===key||(word.startsWith(key)&&/^\d/.test(word.slice(key.length))));
 }

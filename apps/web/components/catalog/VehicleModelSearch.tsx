@@ -260,7 +260,7 @@ export function VehicleModelSearch({
     return createModelSuggestionSearch({version:1,allowSingleLetter:Boolean(scope||!sourceMarket),brands:[],models:present.map(row=>[row.make,row.model,
       [...new Set([...(row.aliases||[]),...inventorySpellings(row.model)])],1])});
   },[scope,open,sourceItems,loadedKey,inventoryKey,inventory,make,contextual,japaneseAuctions,sourceMarket]);
-  const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
+  const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,allowSingleLetter:true,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
   const items=useMemo(()=>{
     // A Japanese auction option must come from this source's directory or an
     // actual visible auction row. Encyclopedia/stock names are not availability.
