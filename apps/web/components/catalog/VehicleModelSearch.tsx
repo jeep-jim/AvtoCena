@@ -1,4 +1,5 @@
 "use client";
+import {seriesMatcher as matchSeries} from '@/lib/catalog/model-discovery-series';
 import {inventoryScope} from './MarketFilterInventory';
 import {inventorySpellings} from '@/lib/catalog/model-discovery-spelling';
 import {groupFilterModels} from "@/lib/catalog/model-filter-options";
@@ -261,7 +262,7 @@ export function VehicleModelSearch({
       [...new Set([...(row.aliases||[]),...inventorySpellings(row.model)])],1])});
   },[scope,open,sourceItems,loadedKey,inventoryKey,inventory,make,contextual,japaneseAuctions,sourceMarket]);
   const sourceSearch=useMemo(()=>sourceItems&&!scope?createModelSuggestionSearch({version:1,allowSingleLetter:true,brands:[],models:sourceItems.map(item=>[item.make,item.model,item.aliases||[],1])}):null,[sourceItems,scope]);
-  const items=useMemo(()=>{
+  const candidates=useMemo(()=>{
     // A Japanese auction option must come from this source's directory or an
     // actual visible auction row. Encyclopedia/stock names are not availability.
     if(japaneseAuctions)return japanSourceModelOptions([...supplierSearches.flatMap(search=>search(searchQuery,make)),...(sourceSearch?.(searchQuery,make)||[])]);
@@ -273,6 +274,18 @@ export function VehicleModelSearch({
     // variants. The merge above already removes normalized-equal duplicates.
     return contextual&&!searchQuery.trim()?groupFilterModels(merged):merged;
   },[scope,inventoryKey,loadedKey,marketSearch,sourceSearch,sourceOnly,japaneseAuctions,contextual,inventory,directory,searchQuery,make,remoteItems,supplierSearches,stockDirectory]);
+  const items=useMemo(()=>{
+    if(!/^mercedes[ -]?benz$/i.test(make.trim()))return candidates;
+    const letters=new Set<string>();
+    for(const item of candidates){
+      const name=item.model.replace(/^(?:mercedes[ -](?:benz|amg)[ -])?(?:amg[ -])?/i,'');
+      const code=/^([a-z])(?=[ -]?(?:class\b|\d{2,3}))/i.exec(name)?.[1].toUpperCase();
+      if(code&&matchSeries(make,code)?.(item.model))letters.add(code);
+    }
+    const queryCode=searchQuery.trim().toUpperCase();
+    const groups=[...letters].sort().filter(code=>(!queryCode||queryCode===code)&&!candidates.some(i=>i.model.toUpperCase()===code));
+    return [...groups.map((model):typeof candidates[number]=>({make,model,aliases:[]})),...candidates];
+  },[candidates,make,searchQuery]);
   useEffect(()=>setVisibleCount(60),[searchQuery,make]);
   const [loading, setLoading] = useState(false);
   const root = useRef<HTMLDivElement>(null);
