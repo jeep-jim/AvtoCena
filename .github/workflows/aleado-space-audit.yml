@@ -34,11 +34,9 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
           python3 - <<'PY'
-          import subprocess as sp,json
-          for c in json.loads(sp.check_output(['docker','inspect',*sp.check_output(['docker','ps','-q'],text=True).split()])):
-           if c['Name'].startswith('/avtocena-japan-'):
-            print('MOUNTS',c['Name'],[m['Destination'] for m in c['Mounts']])
-            sp.run(['docker','exec',c['Id'],'node','-e',"""const f='/app/data/markets/markets.json';if(require('fs').existsSync(f)){let x=require(f).find(v=>v.id==='japan'); console.log('JAPAN',Object.keys(x),JSON.stringify(x).match(/"[^"]+Rub":\s*\d+/g)?.slice(-25))}"""])
-          
+          import subprocess as sp
+          sp.run(['df','-h','/'])
+          sp.run(['docker','stats','--no-stream','--format','{{.Name}} {{.CPUPerc}} {{.MemUsage}}'])
+          sp.run(['du','-sh','/var/lib/avtocena-aleado'])
           PY
           HOST
