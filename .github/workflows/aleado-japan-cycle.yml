@@ -33,7 +33,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
+          ref: 0debcf853fd69fefdec39ebf44119ea0d46aebd2
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -84,7 +84,7 @@ jobs:
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           os.umask(0o077)
           mode='SELECT_MODE'
-          sha='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27'
+          sha='0debcf853fd69fefdec39ebf44119ea0d46aebd2'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
@@ -103,6 +103,8 @@ jobs:
            if v.returncode:raise RuntimeError('collection controls unavailable')
           guard()
           assert shutil.disk_usage(root).free>32*1024**3
+          ref=next((root/'encyclopedia').glob('reference-cbf0a28c7346b8fbb5ecd679e4bfaa7d05210a60e2a0067653b3a4bc9c52d2af.sqlite'))
+          assert not ref.is_symlink() and hashlib.sha256(ref.read_bytes()).hexdigest()==ref.stem.split('-')[1]
           supplier={'__name__':'aleado'}
           exec(decode('PREPARE_PY'),supplier)
           supplier['check_owner']=guard
@@ -121,6 +123,12 @@ jobs:
            knowledge=source(calc)
            with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder=Path(tmp)
+            calcCopy=folder/'calculation.json'
+            shutil.copyfile(knowledge,calcCopy)
+            calcCopy.chmod(0o444)
+            reference=folder/'catalog.sqlite'
+            shutil.copyfile(ref,reference)
+            reference.chmod(0o444)
             bundle=folder/'builder.cjs'
             bundle.write_bytes(decode('BUILD_JS'))
             bundle.chmod(0o444)
@@ -130,7 +138,7 @@ jobs:
             src=snap/'passenger-v2.sqlite'
             src.chmod(0o444)
             name='aleado-index-'+str(time.time_ns())
-            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=1800m','--cpus=1','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1152','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
+            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
             finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
             src.chmod(0o600)
             src=snap/'index.sqlite'
@@ -141,14 +149,24 @@ jobs:
            assert db.execute('pragma quick_check').fetchone()==('ok',)
            seen,priced=db.execute('select seen,priced from aleado_pricing').fetchone()
            assert seen>500000 and priced>0
+           baseline=sqlite3.connect(previous.as_uri()+'?mode=ro',uri=True)
+           oldSeen,oldPriced=baseline.execute('select seen,priced from aleado_pricing').fetchone()
+           baseline.close()
+           assert priced*oldSeen*10>=9*oldPriced*seen, 'Aleado priced share dropped by over 10%'
            assert db.execute("select count(*) from lots where section='trades'").fetchone()[0]>0
            db.execute('attach database ? as aux',(str(snap/'sales.sqlite'),))
            db.executescript("""create table aux.meta(bytes integer,mtime integer);
-           create table aux.sales as select id,section,day,expiry,make,model,chassis,drive,year,mileage,grade,cc,fuel,json_extract(offer,'$.sourcePrice') as yen from main.lots where section='sold';
+           create table aux.sales as select id,section,day,expiry,make,model,chassis,drive,year,mileage,grade,cc,fuel,json_extract(offer,'$.sourcePrice') as yen from main.lots;
+           create unique index aux.byid on sales(id);
+           create index aux.recent on sales(section,make,model,day,id);
+           create index aux.brand on sales(section,make,day,id);
            create index aux.siblings on sales(section,make,model,chassis,year,grade,drive,mileage);""")
            assert db.execute('select count(*) from aux.sales where yen>0').fetchone()[0]>500000
            db.execute('insert into aux.meta values(?,?)',(src.stat().st_size,src.stat().st_mtime_ns//1000000))
            db.commit()
+           print('PRICED',seen,priced,flush=True)
+           g=db.execute("select cc,fuel,price,json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()
+           print('DETAIL',g,flush=True)
            db.close()
            guard()
           except BaseException:
@@ -210,10 +228,10 @@ jobs:
            pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
            f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
            with tempfile.TemporaryDirectory(dir=root) as d:
-            dest=Path(d)/f
-            dest.parent.mkdir(parents=True)
-            docker('cp',app['Id']+':/app/data/'+f,str(dest))
-            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
+            copied=Path(d)/f
+            copied.parent.mkdir(parents=True)
+            docker('cp',app['Id']+':/app/data/'+f,str(copied))
+            assert hashlib.file_digest(copied.open('rb'),'sha256').hexdigest()==pin
             docker('cp',d+'/.' ,cid+':/app/data/')
            docker('start',cid)
            print('START',p,flush=True)
