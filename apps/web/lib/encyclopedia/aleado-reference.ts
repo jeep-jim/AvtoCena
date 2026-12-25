@@ -6,7 +6,7 @@ import {namedElectrifiedPowertrainKind} from '../catalog/powertrain-safety';
 type Fact={id:number;model_date:string;company:string;model_name:string;model_grade:string;
  model_type:string;output:string;drive_system:string;trans_type:string;displacement:string;fuel_use:string;engine_model:string};
 const norm=(x:unknown)=>String(x??'').normalize('NFKC').trim().toUpperCase().replace(/\s+/g,' ');
-const bare=(x:string)=>x.replace(/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-/,'');
+const bare=(x:string)=>x.replace(/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA|LDA|FDA|QDF|ADF|KG|KD|KH)-/,'');
 const key=(...values:unknown[])=>JSON.stringify(values.map(norm));
 const drive:Record<string,string>={FF:'fwd',FR:'rwd',FULL4WD:'awd',PART4WD:'awd','4WD':'awd'};
 const gear:Record<string,string>={AT:'automatic',MT:'manual',CVT:'cvt',DCT:'dct'};
@@ -20,8 +20,10 @@ export function loadAleadoReference(db:DatabaseSync){
     !total||total!==meta[0].expected||db.prepare('pragma quick_check').get()?.quick_check!=='ok')
     throw Error('aleado_reference_incomplete');
  const index=new Map<string,Fact[]>();
+ const group=(make:unknown,model:unknown,code:string)=>key(norm(make).replace(/[ -]/g,''),norm(model).replace(/[ -]/g,''),bare(code));
+ const engine=(f:Fact)=>norm(f.company)==='MERCEDES BENZ'&&norm(f.fuel_use)==='DISEL'?norm(f.engine_model).replace(/^OM(?=\d)/,''):norm(f.engine_model);
  for(const f of db.prepare('select * from facts').iterate() as Iterable<Fact>){
-  const k=key(f.company,f.model_name,bare(norm(f.model_type)),f.model_grade);
+  const k=group(f.company,f.model_name,norm(f.model_type));
   const list=index.get(k)||[];list.push(f);index.set(k,list);
  }
  return (o:Partial<VehicleOffer>&{chassisCode?:string;engineCode?:string})=>{
@@ -34,10 +36,13 @@ export function loadAleadoReference(db:DatabaseSync){
      namedElectrifiedPowertrainKind(o))return;
   if(o.chassisCode&&op?.chassisCode&&norm(op.chassisCode)!==code)return;
   if(['powerHp','powerKw','fuel','engineCc','drive'].some(k=>['ambiguous','conflict'].includes(op?.semanticEvidence?.[k]?.status)))return;
-  const rows=index.get(key(o.make,o.model,bare(code),o.trim));
+  const rows=index.get(group(o.make,o.model,code));
   if(!rows)return;
+  const trim=(s:unknown)=>norm(s).replace(/[ -]/g,'');
+  const exact=rows.filter(f=>trim(f.model_grade)===trim(o.trim));
+  const pool=exact.length?exact:aleadoIdentity(o)?rows:[];
   const matches:Fact[]=[];
-  for(const f of rows){
+  for(const f of pool){
    const ref=norm(f.model_type);
    if(ref!==code&&code!==bare(code)&&ref!==bare(ref))continue;
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(f.model_date))return;
@@ -46,12 +51,12 @@ export function loadAleadoReference(db:DatabaseSync){
    if(Number(f.model_date.slice(0,4))>Number(o.year))continue;
    const cc=Number(f.displacement);
    if(!Number.isInteger(cc)||cc<=0)return;
-   if(cc!==o.engineCc&&!(o.market==='japan'&&o.engineCc%100===0&&Math.abs(o.engineCc-cc)<=25))continue;
+   if(cc!==o.engineCc&&!(aleadoIdentity(o)&&o.engineCc%10===0&&Math.abs(cc-o.engineCc)<=5)&&!(o.market==='japan'&&o.engineCc%100===0&&Math.abs(o.engineCc-cc)<=25))continue;
    matches.push(f);
   }
   if(!matches.length)return;
-  if(new Set(matches.map(f=>key(f.model_type,f.engine_model,f.fuel_use,f.output,f.displacement,f.drive_system,f.trans_type))).size!==1)return;
-  const f=matches[0],hp=Number(f.output),fuel=norm(f.fuel_use).toLowerCase();
+  if(new Set(matches.map(f=>key(f.model_type,engine(f),f.fuel_use,f.output,f.displacement,f.drive_system,f.trans_type))).size!==1)return;
+  const f=matches[0],hp=Number(f.output),fuel=norm(f.fuel_use).toLowerCase().replace(/^disel$/,'diesel');
   if(!Number.isInteger(hp)||hp<1||hp>2500||!['petrol','diesel'].includes(fuel)||!valid(f.engine_model)||
      !drive[norm(f.drive_system)]||!gear[norm(f.trans_type)])return;
   // The auction reader groups AT, FA, IA, FAT and other selector labels
@@ -65,8 +70,8 @@ export function loadAleadoReference(db:DatabaseSync){
      o.drive&&o.drive!=='unknown'&&o.drive!==drive[norm(f.drive_system)]||
      o.transmission&&o.transmission!=='unknown'&&o.transmission!==gear[norm(f.trans_type)]&&!auctionAutomatic)return;
   // Allow only explicit combustion type prefixes if independent fuel evidence is absent.
-  if(!/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA)-/.test(norm(f.model_type)))return;
+  if(!/^(?:DBA|ABA|HBD|EBD|[357]BA|[35]BD|3DA|LDA|FDA|QDF|ADF|KG|KD|KH)-/.test(norm(f.model_type)))return;
   if(o.market!=='japan'&&(!o.engineCode||o.fuel!==fuel||op?.fuelDefault))return;
-  return {ids:matches.map(x=>x.id),powerHp:hp,fuel,engineCode:f.engine_model};
+  return {displacement:Number(f.displacement),ids:matches.map(x=>x.id),powerHp:hp,fuel,engineCode:f.engine_model} as {displacement?:number;ids:number[];powerHp:number;fuel:string;engineCode:string};
  };
 }
