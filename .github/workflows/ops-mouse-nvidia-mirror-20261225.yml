@@ -33,6 +33,10 @@ jobs:
           import hashlib
           import os
           import urllib.request
+          import urllib.error
+          import json
+          import time
+          import signal
           from urllib.parse import urlparse
           import boto3
           from botocore.config import Config
@@ -50,12 +54,47 @@ jobs:
               u=urlparse(url)
               h=u.hostname or ""
               return u.scheme=="https" and not u.username and not u.password and u.port in (None,443) and (h=="huggingface.co" or h.endswith(".huggingface.co") or h.endswith(".hf.co"))
+          class MirrorError(RuntimeError):
+              pass
+          
           class Redirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, req, fp, code, msg, headers, newurl):
                   if not allowed(newurl):
-                      raise RuntimeError("Unexpected model source")
+                      raise MirrorError("Unexpected model source host: "+str(urlparse(newurl).hostname))
                   return super().redirect_request(req,fp,code,msg,headers,newurl)
-          def mirror(s3,name,digest,maximum):
+          def metadata(opener):
+              url="https://huggingface.co/api/models/ggml-org/NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-GGUF/revision/71aa019ae91f4424e86ad82a314b9c4398b8a741?blobs=true"
+              with opener.open(url,timeout=45) as r:
+                  data=json.load(r)
+              out={}
+              for name,digest,maximum in ASSETS:
+                  f=next((x for x in data.get("siblings",[]) if x.get("rfilename")==name),None)
+                  if not f:raise MirrorError("Pinned asset missing: "+name)
+                  lfs=f.get("lfs",{})
+                  size=f.get("size") or lfs.get("size")
+                  print("PINNED_METADATA",name,size,lfs.get("sha256"),flush=True)
+                  if not isinstance(size,int) or not 0<size<=maximum:raise MirrorError("Pinned asset size exceeds approved cap")
+                  if lfs.get("sha256")!=digest:raise MirrorError("Pinned asset digest differs")
+                  out[name]=size
+              return out
+          
+          def chunk(opener,name,start,end,size):
+              for attempt in range(3):
+                  try:
+                      req=urllib.request.Request(SOURCE+name,headers={"Range":f"bytes={start}-{end}","Accept-Encoding":"identity"})
+                      with opener.open(req,timeout=90) as src:
+                          if not allowed(src.geturl()):raise MirrorError("Unexpected model source")
+                          if src.status!=206 or src.headers.get("Content-Range")!=f"bytes {start}-{end}/{size}":
+                              raise MirrorError("Range response mismatch: status="+str(src.status))
+                          data=src.read(end-start+2)
+                          if len(data)!=end-start+1:raise MirrorError("Range length mismatch")
+                          return data
+                  except (OSError,urllib.error.URLError) as exc:
+                      if attempt==2:raise
+                      print("RANGE_RETRY",start,type(exc).__name__,flush=True)
+                      time.sleep(2*(attempt+1))
+          
+          def mirror(s3,name,digest,maximum,size,opener,deadline):
               key=ROOT+name
               print("CHECK", name, flush=True)
               try:
@@ -64,53 +103,56 @@ jobs:
                   if error.response["Error"]["Code"] not in ("404","NoSuchKey","NotFound"):
                       raise
               else:
-                  if existing["Metadata"].get("sha256")==digest and 0<existing["ContentLength"]<=maximum:
+                  if existing["Metadata"].get("sha256")==digest and existing["ContentLength"]==size:
                       print("ALREADY_PRESENT",name,existing["ContentLength"],flush=True)
                       return
-                  raise RuntimeError("Existing object conflicts; left unchanged")
+                  raise MirrorError("Existing object conflicts; left unchanged")
               # Abort only the specific multipart upload created by this process.
               upload=s3.create_multipart_upload(Bucket=BUCKET,Key=key,ContentType="application/octet-stream",Metadata={"sha256":digest,"project":"mouse-ai","license":"NVIDIA Open Model License Agreement"})
               upload_id=upload["UploadId"]
               print("UPLOAD_STARTED",name,flush=True)
               try:
                   hash_=hashlib.sha256();total=0;parts=[]
-                  opener=urllib.request.build_opener(Redirect())
-                  with opener.open(SOURCE+name,timeout=120) as src:
-                      if not allowed(src.geturl()):raise RuntimeError("Unexpected model source")
-                      advertised=int(src.headers.get("Content-Length","0"))
-                      if advertised>maximum:raise RuntimeError("Asset size cap")
-                      while True:
-                          data=src.read(64*1024*1024)
-                          if not data:break
-                          total+=len(data)
-                          if total>maximum:raise RuntimeError("Asset size cap")
-                          hash_.update(data)
-                          n=len(parts)+1
-                          result=s3.upload_part(Bucket=BUCKET,Key=key,UploadId=upload_id,PartNumber=n,Body=data,ContentMD5=base64.b64encode(hashlib.md5(data,usedforsecurity=False).digest()).decode("ascii"))
-                          parts.append({"ETag":result["ETag"],"PartNumber":n})
-                          if n%16==0:print("PARTS",name,n,total,flush=True)
-                  if not total or hash_.hexdigest()!=digest:raise RuntimeError("Asset SHA256 mismatch")
+                  while total<size:
+                      if time.monotonic()>deadline:raise MirrorError("Transfer deadline reached; incomplete upload aborted")
+                      data=chunk(opener,name,total,min(total+64*1024*1024,size)-1,size)
+                      total+=len(data)
+                      hash_.update(data)
+                      n=len(parts)+1
+                      result=s3.upload_part(Bucket=BUCKET,Key=key,UploadId=upload_id,PartNumber=n,Body=data,ContentMD5=base64.b64encode(hashlib.md5(data,usedforsecurity=False).digest()).decode("ascii"))
+                      parts.append({"ETag":result["ETag"],"PartNumber":n})
+                      if n==1 or n%4==0:print("PARTS",name,n,total,flush=True)
+                  if total!=size or hash_.hexdigest()!=digest:raise MirrorError("Asset SHA256 mismatch")
                   # Fail closed if the existing storage does not support conditional completion.
                   print("SOURCE_HASH_VERIFIED",name,total,flush=True)
                   s3.complete_multipart_upload(Bucket=BUCKET,Key=key,UploadId=upload_id,MultipartUpload={"Parts":parts},IfNoneMatch="*")
                   upload_id=None
                   h=s3.head_object(Bucket=BUCKET,Key=key)
-                  if h["ContentLength"]!=total or h["Metadata"].get("sha256")!=digest:raise RuntimeError("Mirror verification failed")
+                  if h["ContentLength"]!=total or h["Metadata"].get("sha256")!=digest:raise MirrorError("Mirror verification failed")
                   print("VERIFIED",name,total,digest,flush=True)
               finally:
                   if upload_id:
-                      s3.abort_multipart_upload(Bucket=BUCKET,Key=key,UploadId=upload_id)
+                      try:s3.abort_multipart_upload(Bucket=BUCKET,Key=key,UploadId=upload_id)
+                      except ClientError as e:
+                          if e.response["Error"]["Code"]!="NoSuchUpload":raise
+                      print("INCOMPLETE_MULTIPART_ABORTED",name,flush=True)
           def main():
               if os.environ.get("MOUSE_STORAGE_OWNER_APPROVED")!="YES":
                   raise SystemExit("Owner storage-cost approval required; no upload performed")
               s3=boto3.client("s3",endpoint_url="https://s3.regru.cloud",region_name="us-east-1",config=Config(s3={"addressing_style":"path"},connect_timeout=15,read_timeout=120,retries={"max_attempts":2},request_checksum_calculation="when_required",response_checksum_validation="when_required"))
               if "IfNoneMatch" not in s3.meta.service_model.operation_model("CompleteMultipartUpload").input_shape.members:
-                  raise RuntimeError("Conditional multipart completion unavailable")
+                  raise MirrorError("Conditional multipart completion unavailable")
               s3.head_object(Bucket=BUCKET,Key="Mouse-AI-Models/НЕ_УДАЛЯТЬ_MOUSE_AI.txt")
-              for entry in ASSETS:mirror(s3,*entry)
+              opener=urllib.request.build_opener(Redirect())
+              sizes=metadata(opener)
+              deadline=time.monotonic()+39*60
+              def stop(*_):raise MirrorError("Transfer cancelled")
+              signal.signal(signal.SIGTERM,stop)
+              signal.signal(signal.SIGINT,stop)
+              for entry in ASSETS:mirror(s3,*entry,sizes[entry[0]],opener,deadline)
           if __name__=="__main__":
               try:main()
               except Exception as exc:
                   # Exceptions from urllib can include signed URLs. Never log them.
-                  code=exc.response["Error"]["Code"] if isinstance(exc,ClientError) else type(exc).__name__
+                  code=exc.response["Error"]["Code"] if isinstance(exc,ClientError) else str(exc) if isinstance(exc,MirrorError) else str(exc.code) if isinstance(exc,urllib.error.HTTPError) else type(exc).__name__
                   raise SystemExit("Model storage mirror failed: "+str(code)[:80]) from None
