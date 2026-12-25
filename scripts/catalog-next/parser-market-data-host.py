@@ -421,6 +421,10 @@ class Session:
              and ('runtimeShas' not in params or JAPAN_LIFECYCLE_RUNTIME not in allowed or japan_lifecycle)
              and all(isinstance(value,str) and re.fullmatch(r'[a-f0-9]{40}',value) for value in allowed),'observe_input')
         runtime = running_runtime()
+        # Only extend the complete, independently validated multi-reader chain.
+        # Single-SHA sessions and every install/pointer check stay exact.
+        if 'runtimeShas' in params and allowed[-1] == CATALOG_SEARCH_RUNTIME:
+            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e')
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)

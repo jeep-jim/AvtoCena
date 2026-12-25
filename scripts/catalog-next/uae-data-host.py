@@ -378,6 +378,10 @@ class Session:
             need(set(params) == {'runtimeSha'} and re.fullmatch(r'[a-f0-9]{40}',params['runtimeSha']),'observe_input')
             allowed = (params['runtimeSha'],)
         runtime = running_runtime()
+        # Only extend the complete, independently validated multi-reader chain.
+        # Single-SHA sessions and every install/pointer check stay exact.
+        if 'runtimeShas' in params and allowed[-1] == CATALOG_SEARCH_RUNTIME:
+            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e')
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)

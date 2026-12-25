@@ -1,3 +1,4 @@
+import {aleadoReaders} from './catalog-search-readers.mjs';
 import * as acceptedRecovery from './catalog-budget-recovery-accepted-scope.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as namesDomain from './market-names-code-scope.mjs';
@@ -126,7 +127,7 @@ export function selectManagementPreparationPlan(plan,servingPlan,observedRuntime
   if (candidate.runtimeSha === observedRuntimeSha) return candidate;
   const retained = retainedProducer(profile(candidate.runtimeSha));
   // The search-only sibling uses the same already verified parent checkout.
-  if (candidate.runtimeSha===restored.proof.runtimeSha && observedRuntimeSha===names.proof.runtimeSha
+  if (candidate.runtimeSha===restored.proof.runtimeSha && (observedRuntimeSha===names.proof.runtimeSha||aleadoReaders.includes(observedRuntimeSha))
       && names.ready() && retained?.runtimeSha===names.proof.retainedRuntime && ['korea','uae','europe'].includes(plan.market))
     return managementPreparationPlan(plan,retained);
   if (retained && observedRuntimeSha === retained.runtimeSha) return managementPreparationPlan(plan,retained);

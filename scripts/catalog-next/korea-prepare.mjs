@@ -1,4 +1,4 @@
-import {catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
+import {acceptsWebReader,catalogReaders,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -281,7 +281,7 @@ export function koreaServingObservationParameters(runtimeShas) {
 export function checkedKoreaServingRuntimeObservation(observed,runtimeShas) {
   koreaServingObservationParameters(runtimeShas);
   need(observed?.version === 1 && observed.kind === 'korea-host-observation-v1'
-    && runtimeShas.includes(observed.runtimeSha),'serving_runtime_observation');
+    && acceptsWebReader(runtimeShas,observed.runtimeSha),'serving_runtime_observation');
   return observed.runtimeSha;
 }
 
