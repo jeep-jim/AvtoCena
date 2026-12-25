@@ -32,7 +32,7 @@ jobs:
           node-version: '24.22.3'
       - working-directory: runtime
         run: |
-          git ls-files | grep -E 'aleado|catalog/search/route|saved-calculation' |head -85
+          git grep -n 'aleadoSelection\|aleadoPage(' -- apps/web |cut -c1-140 |head -40
           npm ci --ignore-scripts
           mkdir -p node_modules/@opentelemetry/api
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
@@ -101,7 +101,13 @@ jobs:
            print('DATES',section,db.execute("select min(day),max(day) from lots where section=? and upper(auction) like '%USS%'",(section,)).fetchone(),flush=True)
           
           supplier['downloads']=lambda mode:['/auct_auctions_xml.sql.bz2',supplier['ARCHIVE']]
-          snap=supplier['collect']('trades')
+          for attempt in range(3):
+           try:
+            snap=supplier['collect']('sold')
+            break
+           except (ValueError,OSError):
+            if attempt==2:raise
+            time.sleep(6)
           try:
            rows=supplier['rows']
            val=supplier['val']
