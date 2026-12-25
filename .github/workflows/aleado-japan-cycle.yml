@@ -33,7 +33,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25
+          ref: 57c99d70b295b7ffbc48c7538fe6d80022f4bb98
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -46,6 +46,9 @@ jobs:
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-reference.test.ts
+          echo "import {getMarketsSettings,selectActiveMarketVersion} from './apps/web/lib/business-settings';getMarketsSettings().then(all=>{const m=all.find(x=>x.id==='japan');if(!selectActiveMarketVersion(m))throw Error('missing Japan rates');process.stdout.write(JSON.stringify([m]));}).catch(()=>process.exitCode=1)" > market-input.ts
+          node_modules/.bin/esbuild market-input.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/market.cjs"
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Refresh selected section and verify before activation
         env:
@@ -84,7 +87,7 @@ jobs:
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           os.umask(0o077)
           mode='SELECT_MODE'
-          sha='ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25'
+          sha='57c99d70b295b7ffbc48c7538fe6d80022f4bb98'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
@@ -95,6 +98,10 @@ jobs:
           previous=source('/run/avtocena-japan/current.sqlite')
           assert previous.parent.parent==root and not previous.parent.is_symlink()
           def decode(s):return gzip.decompress(base64.b64decode(s))
+          def rates():
+           data=sp.check_output(['docker','exec','-i',app['Id'],'node','-'],input=decode('MARKET_JS'),stderr=sp.DEVNULL,timeout=60)
+           assert len(data)<5000000 and json.loads(data)[0]['id']=='japan'
+           return data
           owner=decode('OWNER_JS')
           def guard():
            if conf.read_text()!=old:raise RuntimeError('release changed')
@@ -123,6 +130,9 @@ jobs:
            knowledge=source(calc)
            with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder=Path(tmp)
+            settings=folder/'markets.json'
+            settings.write_bytes(rates())
+            settings.chmod(0o444)
             calcCopy=folder/'calculation.json'
             shutil.copyfile(knowledge,calcCopy)
             calcCopy.chmod(0o444)
@@ -138,10 +148,11 @@ jobs:
             src=snap/'passenger-v2.sqlite'
             src.chmod(0o444)
             name='aleado-index-'+str(time.time_ns())
-            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
+            try:sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(settings)+':/app/data/markets/markets.json:ro','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],check=True,timeout=9000,stderr=sp.DEVNULL)
             finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
             src.chmod(0o600)
             src=snap/'index.sqlite'
+            assert settings.read_bytes()==rates()
             os.replace(out/'candidate.sqlite',src)
            os.chown(src,0,0)
            src.chmod(0o600)
@@ -167,6 +178,7 @@ jobs:
            print('PRICED',seen,priced,flush=True)
            g=db.execute("select cc,fuel,price,json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()
            print('DETAIL',g,flush=True)
+           print('CONTROL',db.execute("select price from lots where id='aleado-sold-2026-12-17-142-536'").fetchone(),flush=True)
            db.close()
            guard()
           except BaseException:
@@ -281,7 +293,7 @@ jobs:
           root=Path(sys.argv[1])
           p=root/'check.py'
           data=p.read_bytes().replace(b'EVENT_KIND',sys.argv[3].encode()).replace(b'SELECT_MODE',sys.argv[2].encode())
-          for token,file in [(b'OWNER_JS',root/'owner.cjs'),(b'BUILD_JS',root/'builder.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
+          for token,file in [(b'MARKET_JS',root/'market.cjs'),(b'OWNER_JS',root/'owner.cjs'),(b'BUILD_JS',root/'builder.cjs'),(b'PREPARE_PY',Path('runtime/tools/aleado/prepare.py'))]:
            assert data.count(token)==1
            data=data.replace(token,base64.b64encode(gzip.compress(file.read_bytes())))
           compile(data,'cycle','exec')
