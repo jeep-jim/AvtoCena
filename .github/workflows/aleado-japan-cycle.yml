@@ -52,7 +52,6 @@ jobs:
           node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
       - name: Validate live Japan pricing settings before activating the selected section
         env:
-          REFRESH_DATES: ${{ github.event.head_commit.message == 'Rebuild upcoming Aleado lots with verified Japanese day cutoff' }}
           TRIGGER: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_SECTION: ${{ inputs.section }}
@@ -68,7 +67,6 @@ jobs:
             case "$(TZ=Asia/Krasnoyarsk date +%d)" in 01|15) mode=sold;; *) exit 0;; esac
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
-          if [[ "$TRIGGER" == push && "$REFRESH_DATES" == true ]]; then TRIGGER=refresh_dates; fi
           cd runtime
           (cd tools/aleado && python3 -m unittest test_prepare)
           node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/aleado-japan.test.ts
@@ -91,7 +89,7 @@ jobs:
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           os.umask(0o077)
           mode='SELECT_MODE'
-          sha='8b06e19f168bf4d869b00de9a28a9173d54a16bf'
+          sha='87390daea4d7a6bdc7c67db791bcdfdf783b0d97'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']
@@ -316,4 +314,4 @@ jobs:
           compile(data,'cycle','exec')
           p.write_bytes(data)
           PACK
-          ssh -i "$key_file" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          ssh -i "$key_file" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
