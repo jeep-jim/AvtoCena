@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
       - run: |
-          git grep -nE 'aleadoReportedVolume|japanPreviewParameters|estimatedPowerHp=|ajesPowerEstimateHp' -- apps/web |cut -c1-160 |head -42
+          true
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -34,5 +34,12 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
           df -h /
-          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep aleado || true
+          docker ps --filter name=avtocena-japan --format '{{.Names}} {{.Ports}} {{.Status}}'
+          python3 - <<'PY'
+          import sqlite3,pathlib
+          r=pathlib.Path('/var/lib/avtocena-aleado/series-d6077244')
+          d=sqlite3.connect((r/'index.sqlite').as_uri()+'?mode=ro',uri=True)
+          print('specs',d.execute("select section,count(*),count(price),sum(instr(offer,'aleadoReference')>0) from lots group by section").fetchall())
+          print('lot',d.execute("""select fuel,cc,price,json_extract(offer,'$.japanDeliveredPreview.engineCc'),json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'""").fetchone())
+          PY
           HOST
