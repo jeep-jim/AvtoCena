@@ -447,11 +447,13 @@ class Session:
         plan = validate_plan(params['plan'])
         history,original = params['runtimeShas'],params['preparedRuntimeSha']
         need(not plan['bootstrap'] and plan['previousPointerSha256'] is not None and isinstance(history,list)
-             and original in history and plan['runtimeSha'] in history,'resume_binding')
+             and original in history,'resume_binding')
         # observe admits only the complete reviewed chain and requires the
         # running process to match it. init independently rechecks under lock.
         observed = self.observe({'runtimeShas':history})
-        need(observed['runtimeSha'] == plan['runtimeSha'] and history.index(original) <= history.index(plan['runtimeSha']),
+        if history[-1] == CATALOG_SEARCH_RUNTIME and observed['runtimeSha'] not in history:
+            history = [*history,observed['runtimeSha']]
+        need(plan['runtimeSha'] in history and observed['runtimeSha'] == plan['runtimeSha'] and history.index(original) <= history.index(plan['runtimeSha']),
              'resume_runtime')
         return self.init(plan,reviewed=history[history.index(original):history.index(plan['runtimeSha'])+1])
 
