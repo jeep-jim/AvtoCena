@@ -63,6 +63,7 @@ jobs:
           for d in Path('/opt/avtocena').glob('catalog-*/generations'):
            for stage in d.glob('.stage-*'):
             print('STAGE',d.parent.name,[(p.name[:37],p.stat().st_size,time.strftime('%F %R',time.gmtime(p.stat().st_mtime))) for p in stage.iterdir()][:9])
+           print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
           receipt=src.parent/'section-times.json'
