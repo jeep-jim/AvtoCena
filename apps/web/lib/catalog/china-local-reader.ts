@@ -1,3 +1,4 @@
+import {inventoryMakeResolver,presentMakes} from './inventory-make-resolver';
 import {registerPreparedPricingContext} from './prepared-pricing-context';
 import fs from 'node:fs/promises';
 import {createReadStream, statSync} from 'node:fs';
@@ -89,7 +90,11 @@ async function openGeneration() {
   const semanticsBytes = await fs.readFile(semanticsFile);
   need(sha(semanticsBytes) === manifest.files.semantics.sha256, 'semantics_changed');
   let semanticsReceipt: any; try { semanticsReceipt = JSON.parse(semanticsBytes.toString('utf8')); } catch { fail('semantics_json'); }
-  const semantics = openChinaQuerySemantics(semanticsReceipt, manifest.filterSemanticsSha256);
+  const compiler = openChinaQuerySemantics(semanticsReceipt, manifest.filterSemanticsSha256);
+  const resolveMake=inventoryMakeResolver(compiler.receipt.modelPairs);
+  const semantics={...compiler,compileRequest(params:Record<string,any>={}){
+    return compiler.compileRequest(params.make?{...params,make:resolveMake(params.make)}:params);
+  }};
   need(same(semantics.cityKeys, manifest.queryIndex.cityKeys), 'cities');
   const fxBytes = await fs.readFile(fxFile);
   need(sha(fxBytes) === manifest.files.fx.sha256, 'fx_changed');
@@ -230,7 +235,7 @@ export async function searchLocalChina(params: CatalogSearchParams, options: {co
 }
 function localFacets(state: State, query: any) {
   const value = state.query.facets(query);
-  return {...value, makes: [...value.makes], models: value.models.map(({make, model}: any) => ({make, model})),
+  return {...value, makes: presentMakes(value.makes,value.counts), models: value.models.map(({make, model}: any) => ({make, model})),
     bodyTypes: [...value.bodyTypes], fuels: [...value.fuels], transmissions: [...value.transmissions], drives: [...value.drives], markets: [...PUBLIC_CATALOG_MARKETS]};
 }
 export async function localChinaFacets(params: CatalogSearchParams = {}) {
