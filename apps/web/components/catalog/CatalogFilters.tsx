@@ -535,7 +535,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
   const scopedModels=scope?(pinned?sourceModels:inventory.data?.models):(sameMarket?sourceModels:undefined);
   const selectedMakes = useMemo(() => splitMakeValues(draft.make), [draft.make]);
   const makeOptions = useMemo<Option[]>(() => [{ value: "", label: "Любая марка" }, ...catalogBrandSelections([...(activeFacets?.makes || []), ...(scope?[]:selectedMakes)]).sort((a, b) => label(a).localeCompare(label(b), "ru")).map((value) => ({ value, label: value }))], [activeFacets, selectedMakes,scope]);
-  const availableMarkets=aleadoReady?markets.flatMap(m=>m.value==="japan"?[{...m,label:"Япония · Завершённые аукционы"},{value:"trades",label:"Япония · Текущие аукционы"}]:[m]):markets;
+  const availableMarkets=aleadoReady?markets.flatMap(m=>m.value==="japan"?[{...m,label:"Япония · Завершённые"},{value:"trades",label:"Япония · Предстоящие"}]:[m]):markets;
   const marketOptions = dealer ? availableMarkets.filter(m=>!m.value||dealer.markets.includes((["green","trades"].includes(m.value)?"japan":m.value) as any)) : availableMarkets;
   const brandStatsContext = useMemo(() => {
     // Japan make/model navigation must describe source inventory, not the
@@ -600,7 +600,7 @@ export function CatalogFilters({ initial: rawInitial, facets, resultCount, aucti
     if (draft.market === "japan") auctionGradeSelections(draft.auctionGrade).forEach(grade => rows.push({key: `auctionGrade:${grade}`, label: `Оценка ${grade}`, grade}));
     if (draft.market === "japan" && draft.stock === "green") rows.push({key:"stock",label:"В наличии · Зелёный угол"});
     draft.model.split("|").filter(Boolean).forEach(model => rows.push({key:`model:${model}`,label:model}));
-    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: draft.stock==="trades"&&market==="japan"?"Япония · Текущие аукционы":optionLabel(availableMarkets, market) }));
+    if (draft.stock!=="green") filterSelections(draft.market).forEach(market => rows.push({ key: `market:${market}`, label: draft.stock==="trades"&&market==="japan"?"Япония · Предстоящие":optionLabel(availableMarkets, market) }));
     if (draft.bodyType) rows.push({ key: "bodyType", label: optionLabel(bodies, draft.bodyType) });
     if (draft.transmission) rows.push({ key: "transmission", label: optionLabel(transmissions, draft.transmission) });
     if (draft.fuel) rows.push({ key: "fuel", label: optionLabel(fuels, draft.fuel) });
