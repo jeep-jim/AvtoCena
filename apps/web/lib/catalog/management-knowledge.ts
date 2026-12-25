@@ -111,7 +111,19 @@ const sharedManagementIdentity=(make:any,model:any)=>[make,model].every(value=>{
 /** A placeholder bucket is not a vehicle identity. Preserve an explicit
  * card/encyclopedia link, but never let common mechanics link unrelated rows. */
 function identityFacts(offer:any,index:ManagementKnowledge){
- const rows=activeFacts(index,modelKey(offer.make,offer.model));
+ const rows=activeFacts(index,modelKey(offer.make,offer.model)).filter(row=>{
+  // The public engine field may be blank even when the source rules out the donor.
+  if(offer.sourceId!=='aleado_japan'||!String(offer.id).startsWith('aleado-sold-'))return true;
+  const raw=offer.operational?.raw;
+  const chassis=sharedOfferChassis(offer);
+  const donor=sharedOfferChassis(row.values);
+  if(donor&&chassis!==donor)return false;
+  const volume=raw?.aleadoVolume;
+  if(volume?.id===offer.id&&Number(volume.cc)>0&&Number(row.values.engineCc)>0&&
+     Math.abs(Number(volume.cc)-Number(row.values.engineCc))>10)return false;
+  if(raw?.sourceDrive==='4WD'&&known(row.values.drive)&&row.values.drive!=='awd')return false;
+  return true;
+ });
  if(sharedManagementIdentity(offer.make,offer.model))return rows;
  const id=typeof offer.id==='string'&&offer.id?offer.id:undefined;
  const linked=id?.startsWith('encyclopedia:')&&typeof offer.managementOfferId==='string'&&offer.managementOfferId?offer.managementOfferId:undefined;

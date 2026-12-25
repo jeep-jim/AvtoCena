@@ -72,6 +72,10 @@ test('Japanese admission uses CBR in JPY, without substituting the start for a f
  const snapshot={calculationIndex:null,editorial:{revision:'test',entries:{}}};
  const rate={currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr' as const};
  assert.equal(admitAleadoLot(sold,now,snapshot,rate)?.sellerPriceRub,499500);
+ const archival=admitAleadoLot({...sold,auction:'USS Tokyo',photoNumbers:[],sheet:false},now,snapshot,rate);
+ assert.equal(archival?.sellerPriceRub,499500);
+ assert.deepEqual(archival?.images,[]);
+ assert.equal(admitAleadoLot({...trades,auction:'USS Tokyo',photoNumbers:[]},now,snapshot,rate),null);
  assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.calculationStatus,'auction_start');
  assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.drive,'awd');
  assert.throws(()=>admitAleadoLot(sold,now,snapshot,{...rate,currency:'USD'}));
@@ -266,4 +270,18 @@ test('indexed city budgets agree with full card pricing including percentages an
   db.exec('DROP TABLE aleado_delivery');
   assert.deepEqual(indexed,read());
  }finally{db.close()}
+});
+
+import {managementParameters,managementModelKey} from '../apps/web/lib/catalog/management-knowledge';
+test('Aleado learning checks hidden chassis and displacement on copies and corrections',()=>{
+ const key=managementModelKey('NISSAN','NV150 AD');
+ const values={fuel:'petrol',transmission:'automatic',engineCc:1500,powerHp:111,chassisCode:'VY12'};
+ const index:any={models:{[key]:{donor:{offerId:'donor',values,year:2020,savedAt:'2026',previousValues:[{fuel:'petrol',transmission:'automatic'}]}}}};
+ function match(code:string,cc:number){
+  const id='aleado-sold-2026-12-23-133-189';
+  return managementParameters({id,sourceId:'aleado_japan',market:'japan',make:'NISSAN',model:'NV150 AD',year:2020,fuel:'petrol',transmission:'automatic',operational:{raw:{chassisCode:code,aleadoVolume:{id,cc}}}},index);
+ }
+ assert.equal(match('VY12',1500).powerHp,111);
+ assert.equal(match('VZNY12',1500).powerHp,undefined);
+ assert.equal(match('VY12',1600).powerHp,undefined);
 });
