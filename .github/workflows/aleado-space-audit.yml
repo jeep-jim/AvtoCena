@@ -58,5 +58,11 @@ jobs:
           except BlockingIOError:print('RUNNING')
           for f in root.glob('tmp*/out/*.sqlite'):
            print('SIZE',f.name,f.stat().st_size)
+          for folder in root.glob('cycle-*'):
+           if not (folder/'sales.sqlite').is_file():continue
+           db=sqlite3.connect((folder/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
+           print('REF',folder.name,db.execute("select count(*) from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25'").fetchone())
           CHECK
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+
+
