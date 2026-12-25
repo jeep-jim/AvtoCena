@@ -27,12 +27,15 @@ export function admitAleadoLot(row:AleadoLot,observedAt:string,context:AjesAdmis
  offer=applyJapanFactoryFuel(applyEncyclopediaCalculation(applyJapanFactoryFuel(offer),context.calculationIndex));
  if(editorialHidden(offer,context.editorial))return null;
  offer=applyCatalogEditorial(offer,context.editorial);
- const reference=context.reference?.(offer);
+ const supplied=(offer.operational?.raw as any)?.aleadoVolume;
+ const cc=offer.engineCc||((supplied as any)?.id===offer.id?row.engineCc:undefined);
+ const reference=context.reference?.({...offer,engineCc:cc,fuel:offer.operational?.fuelDefault?undefined:offer.fuel});
  if(reference&&!('manualEditedAt' in offer)&&!offer.editorialSpecifications){
-  offer={...offer,fuel:reference.fuel,
+  const engineCc=cc;
+  offer={...offer,engineCc,fuel:reference.fuel,
    japanSupplierPower:{source:'aleado_catalog',offerId:offer.id,hp:reference.powerHp,unit:'hp',
-    combustionPreviewEligible:true,year:offer.year,make:offer.make,model:offer.model,trim:offer.trim,fuel:reference.fuel,cc:offer.engineCc},
-   operational:{...offer.operational,aleadoReference:{ids:reference.ids,engineCode:reference.engineCode}}};
+    combustionPreviewEligible:true,year:offer.year,make:offer.make,model:offer.model,trim:offer.trim,fuel:reference.fuel,cc:engineCc},
+   operational:{...offer.operational,fuelDefault:undefined,aleadoReference:{factoryCc:reference.displacement,ids:reference.ids,engineCode:reference.engineCode}}};
  }
  offer=applyJapanBodyEvidence(applyJapanOwnerSpecifications(offer));
  if(!catalogInventoryAgeDecision(offer).eligible||catalogVehicleExcluded(offer))return null;

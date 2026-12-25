@@ -1,4 +1,5 @@
-import {aleadoIdentity} from './aleado-identity';
+import {aleadoReportedVolume} from './aleado-volume-draft';
+export {aleadoReportedVolume} from './aleado-volume-draft';
 import {ajesPowerEstimateHp} from './ajes-power-estimate';
 import { restoreProAuctionsPower, proAuctionsReportedVolume } from "./proauctions-source-parameters";
 import { safePublicPricing } from "./safe-public-pricing";
@@ -25,14 +26,3 @@ export function japanPreviewParameters(input: VehicleOffer) {
   });
 }
 
-// Display-only auction value, never used to certify specifications.
-export function aleadoReportedVolume(offer:VehicleOffer){
- const evidence=(offer.operational as any)?.semanticEvidence?.engineCc;
- const reported=(offer.operational?.raw as {aleadoVolume?:{id?:string;cc?:number}})?.aleadoVolume;
- if(!aleadoIdentity(offer)||!offer.id.startsWith('aleado-sold-')||offer.engineCc||offer.fuel==='electric'||
-    offer.powertrainKind==='electric'||!reported||reported.id!==offer.id||
-    ['exact','verified','conflict'].includes(evidence?.status)||
-    (evidence?.value!=null&&Number(evidence.value)!==reported.cc))return undefined;
- const cc=reported.cc;
- return typeof cc==='number'&&Number.isSafeInteger(cc)&&cc>=300&&cc<=10000?cc:undefined;
-}
