@@ -50,13 +50,12 @@ jobs:
            rows=sp.check_output(['tail','-n','1500',str(log)],text=True,errors='replace').splitlines()
            if len(rows)<20: continue
            print(log.name,rows[0].split()[3],rows[-1].split()[3],Counter(l.split()[8] for l in rows if len(l.split())>9).most_common(6),Counter('/'.join(l.split()[6].split('?')[0].split('/')[:3]) for l in rows if len(l.split())>9 and l.split()[6].startswith(('/cars','/api','/_next'))).most_common(12))
-          for i in range(3):
-           print('IO',Path(f'/proc/{pid}/io').read_text().splitlines()[4],Path('/proc/pressure/io').read_text().splitlines()[0])
-           print('files',Counter(Path(os.readlink(f)).name for f in Path(f'/proc/{pid}/fd').glob('*') if f.is_file() and f.exists()).most_common(10))
-           sp.run(['curl','-sS','-m','6','-o','/dev/null','-H','Host: avtocena.com','-w','TIME %{http_code} %{time_starttransfer} %{time_total}\\n','http://127.0.0.1:'+port+['/','/cars/japan','/api/health'][i]])
-           time.sleep(2)
-          lines=sp.run(['docker','logs','--tail','300',app['Id']],capture_output=True,text=True)
+          lines=sp.run(['docker','logs','--tail','1000',app['Id']],capture_output=True,text=True)
           print('events',Counter(re.findall(r'(?i)timeout|out of memory|error|slow|sqlite|prewarm|loaded|catalog|projection|cache|failed',lines.stdout+lines.stderr)))
+          for pattern in [r'\b\w*Error\b[^\n]{0,105}',r'\b\w*[Pp]rojection\w*[^\n]{0,90}']:
+           print('sample',Counter(re.sub(r'https?://\S+|[\w-]{25,}|\?.*','...',l) for l in re.findall(pattern,lines.stdout+lines.stderr) if not re.search('token|secret|password|cookie|auth',l,re.I)).most_common(5))
+          print('IO',Path(f'/proc/{pid}/io').read_text().splitlines()[4],Path('/proc/pressure/io').read_text().splitlines()[0])
+          print('db',Counter('/'.join(os.readlink(f).split('/')[:3]) for f in Path(f'/proc/{pid}/fd').glob('*') if f.is_file()).most_common(10))
           PY
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
