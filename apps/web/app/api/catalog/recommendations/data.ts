@@ -1,3 +1,6 @@
+import {canonicalCatalogBrand} from '@/lib/catalog/brands';
+import {seriesMatcher} from '@/lib/catalog/model-discovery-series';
+import {matchesCatalogModel} from '@/lib/catalog/model-filter';
 import {aleadoIdentity} from '@/lib/catalog/aleado-identity';
 import {aleadoDetail,aleadoPublished,aleadoSelection} from '@/lib/catalog/aleado-local';
 import {matchedSales,localComparables} from '@/lib/catalog/aleado-comparables';
@@ -89,7 +92,10 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
     const index=await readCatalogEditorial();
     if(editorialHidden(current,index))throw Error('hidden');
     const model=current.model,now=Date.now(),day=new Date(now+32400000).toISOString().slice(0,10);
-    const base=[make.toUpperCase(),model.toUpperCase()];
+    const raw=(current as any).encyclopediaDisplayIdentity;
+    const base=[raw?.rawMake||make,raw?.rawModel||model].map(s=>s.toUpperCase());
+    const brand=canonicalCatalogBrand(make);
+    const family=seriesMatcher(brand,model);
     const rows=localComparables(current,db=>{
       const sample=matchedSales(db,id);
       const sales=sample?.ids||db.prepare("SELECT id FROM sales INDEXED BY recent WHERE section='sold' AND make=? AND model=? AND id<>? ORDER BY day DESC,id LIMIT 8").all(...base,id).map(x=>String(x.id));
@@ -109,17 +115,17 @@ export async function loadRelatedRecommendations({id,markets,city,preparedCut}:{
     };
     const other=PUBLIC_CATALOG_MARKETS.filter(m=>m!=='japan'&&(!markets||markets.includes(m)));
     const cross=await bounded(other.map(m=>async()=>{
-      const q=new URLSearchParams({market:m,make,...(city?{city}:{})});
+      const q=new URLSearchParams({market:m,make:brand,model,...(city?{city}:{})});
       const r=await localSearch(new Request('https://avtocena.com/api/catalog/search?'+q));
       if(!r.ok)return {market:m,items:[],failed:true};
       const list=(await r.json()).items||[];
-      return {market:m,items:list.filter((x:any)=>x.market===m&&x.make?.toUpperCase()===base[0]).slice(0,4),failed:false};
+      return {market:m,items:list.filter((x:any)=>x.market===m&&canonicalCatalogBrand(x.make||'').toLowerCase()===brand.toLowerCase()&&(family?family(x.model||''):matchesCatalogModel(x.model,model,brand))).slice(0,4),failed:false};
     }).map(fn=>async()=>fn().catch(()=>({market:'',items:[],failed:true}))));
     const fallback=async(stock:string)=> (await aleadoSelection({make,model,stock})).items.filter(x=>x.id!==id).slice(0,4);
     return {kind:'related',current:{id,market:'japan'},make,familyModel:model,greenCurrent:false,modelTitle:make+' '+model,
       marketLabel:'Япония',marketTotal:null,aleado:true,matchedSales:rows?.matched||false,
       sameModel:rows?take(rows.sales):await fallback('auction'),stockModels:rows?take(rows.trades):await fallback('trades'),
-      marketRows:rows?take(rows.others):[],crossMarketScope:'make',
+      marketRows:rows?take(rows.others):[],
       crossMarketGroups:cross.filter(x=>x.items.length).map(({market,items})=>({market,items})),partial:cross.some(x=>x.failed)};
   }
   const familyModel=await readRelatedModelFamily(make,String(current.model||'').trim());
