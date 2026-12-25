@@ -9,7 +9,7 @@ export function catalogReaders(choices){
 
 // The live web process may read these unchanged generation formats. Never
 // substitute its SHA for a pricing checkout or persist a fictional process ID.
-export const aleadoReaders=Object.freeze(['2259a5debec4f98f6ffed3de4dd280fef00c5f84','52c997ecc419047720ae0b8c162ff9cbc25ac67e']);
+export const aleadoReaders=Object.freeze(['2259a5debec4f98f6ffed3de4dd280fef00c5f84','52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b']);
 export function acceptsWebReader(choices,sha){
  return choices.includes(sha)||(choices.at(-1)===CATALOG_SEARCH_RUNTIME&&choices.length>1&&aleadoReaders.includes(sha));
 }
