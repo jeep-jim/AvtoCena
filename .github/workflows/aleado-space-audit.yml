@@ -22,6 +22,9 @@ jobs:
           persist-credentials: false
       - name: Inspect market source
         run: |
-          git grep -nE 'CATALOG_SEARCH_RUNTIME|catalogReaders\(|0b4841bcc6ce0642f4617a3fd075040e8cf48b30|china_daily_release_health_identity' -- scripts/catalog-next tests | cut -c1-210 | head -90
-          git ls-files | grep -E 'aleado|japan.*timer' | grep -E '(^scripts/|^tools/|schedule|import)' | head -50
-          git grep -n 'release_health_identity' -- scripts/catalog-next | cut -c1-190
+          git rev-parse HEAD 'HEAD^{tree}'
+          git grep -n 'catalog-search-readers\|0b4841bcc6ce0642f4617a3fd075040e8cf48b30' -- scripts/catalog-next | cut -c1-105 | head -30
+          git grep -n 'runtime_changed\|active_runtime\|runtimeSha.*release' -- scripts/catalog-next/release-host.py |tail -20 |cut -c1-160
+          git ls-files '.github/workflows/*aleado*' |tail -55
+          ls .github/market-runs/catalog-next* | head -30
+          ls .github/operations/catalog-next/*japan* |head -15
