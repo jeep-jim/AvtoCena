@@ -33,13 +33,20 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          df -h /
-          docker ps --filter name=avtocena-japan --format '{{.Names}} {{.Ports}} {{.Status}}'
           python3 - <<'PY'
-          import sqlite3,pathlib
-          r=pathlib.Path('/var/lib/avtocena-aleado/series-d6077244')
-          d=sqlite3.connect((r/'index.sqlite').as_uri()+'?mode=ro',uri=True)
-          print('specs',d.execute("select section,count(*),count(price),sum(instr(offer,'aleadoReference')>0) from lots group by section").fetchall())
-          print('lot',d.execute("""select fuel,cc,price,json_extract(offer,'$.japanDeliveredPreview.engineCc'),json_extract(offer,'$.japanSupplierPower.hp') from lots where id='aleado-sold-2026-12-19-36-175'""").fetchone())
+          import subprocess as s, json, shutil,fcntl
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          health=json.loads(s.check_output(['curl','-fsS','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health']))
+          assert health['releaseSha']=='ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25'
+          prev="avtocena-japan-0debcf853fd6-355aeede"
+          c=json.loads(s.check_output(['docker','inspect',prev]))[0]
+          if c['State']['Running']:
+           b,=c['NetworkSettings']['Ports']['3000/tcp']
+           assert b=={'HostIp':'127.0.0.1','HostPort':'3001'}
+           if ':3001' not in s.check_output(['nginx','-T'],stderr=s.DEVNULL,text=True) and not s.check_output(['ss','-Htn','state','established','sport','=',':3001']).strip():
+            s.check_call(['docker','stop','-t','30',prev])
+          print('DISK',shutil.disk_usage('/var/lib/avtocena-aleado'))
           PY
+          docker system df | head -4
           HOST
