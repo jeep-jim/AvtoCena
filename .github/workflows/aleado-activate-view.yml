@@ -27,16 +27,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51749223709
+          api=repos/jeep-jim/AvtoCena/actions/runs/51753172853
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="3df0aa9a7256ca00dc5aa9dc5436106fc0613e2e" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="713347c7e8638ae866b4fe2bdab75b5e7dd9c338" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-68037983" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-f2ba9c56" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -69,7 +69,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='6803798325288437d32528a270b2e59447167043'
+          sha='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27'
           def get(p,path,page=False):
            args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -101,6 +101,10 @@ jobs:
             result=get(p,'/api/catalog/search?'+urlencode(dict(market='japan',make=make,model=term)))
             print('ALIAS',make,result.get('total'),flush=True)
             assert result['total']>0
+           for brand,total in [('Mercedes-Benz',2214),('Rolls-Royce',387),('Toyota',9330)]:
+            market=get(p,'/api/catalog/search?market=uae&make='+brand)
+            print('UAE',brand,market.get('total'),flush=True)
+            assert market['total']==total and market['items']
            recipients=get(p,'/api/dealers/auction-recipients')['items']
            print('DEALERS',len(recipients),flush=True)
            assert len(recipients)>=2 and all(set(r)=={'id','name'} for r in recipients)
@@ -136,7 +140,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='315f30b05d11b36365ffe61eda704849032ba108'
+            assert json.loads(z.read('release.json'))['tree']=='88f66be6c62614b0ea78875b21795fe24713300e'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -165,7 +169,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='b363b879d448b8c4498c4890cba324fdb3f9b61b' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='6803798325288437d32528a270b2e59447167043' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           for c in apps:
            if c['Name']!='/avtocena-japan-52c997ecc419-29d76db5' or app['Id']==c['Id']:continue
