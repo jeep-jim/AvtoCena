@@ -22,7 +22,46 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
+      - name: Check whether this revision is already live
+        id: current
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          def health():
+           raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
+           data=json.loads(raw)
+           assert data['ok'] and 'AVTOCENA_RELEASE_SHA='+data['releaseSha'] in app['Config']['Env']
+           assert conf.read_text()==old
+           return data['releaseSha']
+          live=health()
+          print('LIVE',port,live,flush=True)
+          print('already_live='+str(live==sha).lower())
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null | tee "$RUNNER_TEMP/live.txt"
+          grep -Ex 'already_live=(true|false)' "$RUNNER_TEMP/live.txt" >> "$GITHUB_OUTPUT"
       - name: Download exact verified web artifact
+        if: steps.current.outputs.already_live == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -42,6 +81,7 @@ jobs:
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
       - name: Activate verified auction UI and check both markets and details
+        if: steps.current.outputs.already_live == 'false'
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -199,15 +239,6 @@ jobs:
           live=get(None,'/api/health')['releaseSha']
           assert live=='72f9fed03f38821986f5b1d23c452a219c3504d5' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
-          for c in apps:
-           if c['Name']!='/avtocena-japan-f2ba9c563fa0-58decb86' or app['Id']==c['Id']:continue
-           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']==live
-           b,=c['NetworkSettings']['Ports']['3000/tcp']
-           q=b['HostPort']
-           assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
-           assert not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip()
-           print('INACTIVE',q,docker('stop','-t','20',c['Id']),flush=True)
-           time.sleep(4)
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
@@ -278,3 +309,69 @@ jobs:
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
+      - name: Release memory held by inactive web versions after verification
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          def health():
+           raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
+           data=json.loads(raw)
+           assert data['ok'] and 'AVTOCENA_RELEASE_SHA='+data['releaseSha'] in app['Config']['Env']
+           assert conf.read_text()==old
+           return data['releaseSha']
+          live=health()
+          print('LIVE',port,live,flush=True)
+          assert live==sha
+          def stats(stage):
+           print(stage,Path('/proc/meminfo').read_text().splitlines()[:3],flush=True)
+           print('WEB',docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}}').replace('\n',' | '),flush=True)
+          stats('BEFORE')
+          for c in sorted(apps,key=lambda c:c['Created']):
+           match=re.fullmatch('/avtocena-japan-([0-9a-f]{12})-[0-9a-f]{8}',c['Name'])
+           if not match or c['Id']==app['Id'] or c['Created']>=app['Created']:continue
+           if not any(v.startswith('AVTOCENA_RELEASE_SHA='+match[1]) for v in c['Config']['Env']):continue
+           if any(m['RW'] for m in c['Mounts']):continue
+           binds=c['NetworkSettings']['Ports'].get('3000/tcp') or []
+           if len(binds)!=1 or binds[0]['HostIp']!='127.0.0.1':continue
+           q=binds[0]['HostPort']
+           if q==port or (':'+q) in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):continue
+           for _ in range(12):
+            if not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip():break
+            time.sleep(3)
+           else:
+            print('SKIP busy',q,flush=True)
+            continue
+           assert health()==sha and c['Id']!=app['Id']
+           if sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip():continue
+           print('STOP',c['Name'],q,docker('stop','-t','30',c['Id'])[:12],flush=True)
+           assert docker('inspect','--format','{{.State.Running}}',c['Id'])=='false'
+           assert health()==sha
+          time.sleep(3)
+          stats('AFTER')
+          for path in ['/api/health','/','/cars','/cars/japan','/api/health']:
+           sp.run(['curl','-sS','-m','20','-o','/dev/null','-H','Host: avtocena.com','-w','TIME '+path+' %{http_code} %{time_starttransfer} %{time_total}\\n','http://127.0.0.1:'+port+path])
+          print('PRESSURE',Path('/proc/pressure/io').read_text().splitlines()[0])
+          assert health()==sha
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
