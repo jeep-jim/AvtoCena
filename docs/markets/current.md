@@ -1922,3 +1922,24 @@ REG [физический диск](https://github.com/jeep-jim/AvtoCena/actions
 [Очистка Зелёного угла](https://github.com/jeep-jim/AvtoCena/actions/runs/51833687638/artifacts/17866548364) в 02:08:14 освободила 33 685 896 байт в 44 объектах из одной записи очереди. SHA256 ZIP `8bce865b7ed06c6d0568a5bb41dccfc1001416e7bb11fa9e1268feb79f310fcd` проверен в оригинале. Очередь пуста, блокировка освобождена, accepted и intent не переписывались.
 
 [Причина блокера Китая](https://github.com/jeep-jim/AvtoCena/actions/runs/51832050667/job/160243682976): в ветке подготовки `daily-entry.mjs` перед сбором передаёт в точную проверку health версию выбранного расчёта `6721b380`. [Принятое состояние](https://github.com/jeep-jim/AvtoCena/actions/runs/51832517761/artifacts/17867060469) сохраняет эту версию, а [живой сайт](https://avtocena.com/api/health) и квитанция Европы подтверждают serving `87390dae` с расчётом `4654386c`. Изменение одной проверки не даёт права считать установленным прежний образ. Требуется отдельная сверенная привязка процесса и неизменённых данных Китая. Повтор не запускался. Япония отложена.
+
+
+## Контроль 26.12.2026, 03:05 Asia/Krasnoyarsk
+
+[Штатный native freshness 02:50:43.256](https://github.com/jeep-jim/AvtoCena/actions/runs/51839037849/artifacts/17868959663), оригинальный ZIP SHA256 da3692d3a756c8fb89eab3b776ac08fd3b2c4985b18b21e85e3ecca80e487560 совпал, kind native-market-freshness-v1, exit1, 87 GET/0 mutations/provider/host requests. Cron наблюдателя возобновился 02:49:54. Main на момент чтения a255bc4d153ff76cb3b5df182087830204923887; проверены история schedule/push/workflow_dispatch/workflow_run отдельно и все пять активных статусов. Прямой workflow/runs endpoint отклонён коннектором, использована общая история. Свежий отчёт не дублировать. Япония отложена.
+
+| Рынок | Accepted source (Красноярск) | Due | Состояние |
+|---|---|---|---|
+| China | 23.12 22:46:13.110 | 24.12 21:00 | overdue |
+| Korea | 24.12 20:24:26.207 | 26.12 20:24:26.207 | not_due, вновь schedule_missing |
+| UAE | 26.12 00:04:33.765 | 28.12 00:04:33.765 | not_due |
+| Europe | 25.12 15:27:48.459 | 27.12 15:27:48.459 | accepted по отдельной квитанции, observer unknown |
+| AutoPapa | 24.12 20:23:08.136 | 26.12 20:23:08.136 | not_due, 14356 |
+| MyAuto | null, retained 0 | unknown | incomplete |
+| Green | 24.12 17:13:09.631 | 27.12 17:13:09.631 | not_due, schedule_missing |
+
+У пяти наблюдаемых рынков lease released на момент отчёта, China aborted/resolved, четыре committed/resolved. China [cron 51837623038](https://github.com/jeep-jim/AvtoCena/actions/runs/51837623038/job/160261317988) и [автоповтор 51838860633](https://github.com/jeep-jim/AvtoCena/actions/runs/51838860633/job/160265500567) снова china_daily_release_health_identity, published=false, refresh skipped, последний в 02:59:32. Причина несовместимости binding описана в записи 02:24; не повторять, не обходить guards. Korea последний schedule 00:43:43; Green 25.12 22:12:11; данные не просрочены, новый сбор не инициировать. UAE и Georgia scheduleMissing=false. Европа отдельная [accepted receipt](https://github.com/jeep-jim/AvtoCena/actions/runs/51829521945/artifacts/17867096288) повторно проверена по SHA256, gen_europe_51739402918_1, published=true, leaseReleased=true; публичная сверка 02:24 документирована выше, в этом контроле прямой API недоступен.
+
+[Штатная очистка Европы](https://github.com/jeep-jim/AvtoCena/actions/runs/51832517787/artifacts/17867384495) в 02:24:49.369 завершила pending1, 935 объектов / 1735873638 bytes, leaseReleased=true, acceptedStateWrites=0/intentStateWrites=0. [Следующий цикл](https://github.com/jeep-jim/AvtoCena/actions/runs/51833863194/artifacts/17867014304) nothing_to_retire, pending0, deleted0, leaseReleased. [Georgia retention](https://github.com/jeep-jim/AvtoCena/actions/runs/51833739011/artifacts/17867830279) nothing_to_retire, pending0, leaseReleased. Все три ZIP SHA256 совпали. Это не замер физического диска.
+
+REG [физический лог](https://github.com/jeep-jim/AvtoCena/actions/runs/51785548942/job/160094728012) 25.12 19:33:18: 155181182976/248735383552 bytes (62.39%), free 93537423360, containerd 61180628992. ChinaPlanAge/Comparison/BundleUsage перечитаны: unknown unmounted sqlite12270215168 bytes не совпадает с mounted plan, сохранять. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/51785548942/artifacts/17848628315) 19:43:54, 475599203973/1TB (47.56%), ZIP SHA256 совпал. Нового штатного замера в истории нет, возраст менее суток. Публичные health/countOnly шести рынков недоступны через web и прямой клиент; поисковый индекс не подтверждает свежесть. Нового общего release в проверенной истории не обнаружено, полный receipt действующей версии независимо не подтверждён. Код не публиковался, данные не удалялись, дополнительных циклов не инициировано. 0/7 полных суток без ручного восстановления.
