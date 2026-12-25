@@ -24,7 +24,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e4c4767e0d4ed2ddc9e9794738aa6dc6dcc6994e
+          ref: 44e4299471d5bc4acd872dcd961f16973ade2f3d
           path: runtime
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -108,6 +108,9 @@ jobs:
            knowledge=source(calc)
            with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder=Path(tmp)
+            calcCopy=folder/'calculation.json'
+            shutil.copyfile(knowledge,calcCopy)
+            calcCopy.chmod(0o444)
             reference=folder/'catalog.sqlite'
             shutil.copyfile(ref,reference)
             reference.chmod(0o444)
@@ -121,7 +124,7 @@ jobs:
             src.chmod(0o444)
             name='aleado-index-'+str(time.time_ns())
             try:
-             proc=sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(knowledge)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],timeout=9000,stderr=sp.PIPE)
+             proc=sp.run(['docker','run','--rm','--name',name,'--cap-drop=ALL','--read-only','-e','SQLITE_TMPDIR=/out','-e','TMPDIR=/out','--security-opt=no-new-privileges','--pids-limit=64','--user','65534:65534','--memory=2700m','-v',str(reference)+':/run/avtocena-japan/encyclopedia.sqlite:ro','--cpus=1','-v',str(calcCopy)+':'+calc+':ro','-v',str(bundle)+':/app/builder.cjs:ro','-v',str(src)+':/in.sqlite:ro','-v',str(out)+':/out:rw','--entrypoint','node',image,'--max-old-space-size=1900','/app/builder.cjs'],timeout=9000,stderr=sp.PIPE)
              if proc.returncode:
               print(proc.stderr.decode(errors='replace')[-1100:]);raise RuntimeError(proc.returncode)
             finally:sp.run(['docker','rm','-f',name],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
