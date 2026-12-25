@@ -37,24 +37,11 @@ jobs:
           df -h /
           docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | head -15
           grep 'proxy_pass http://127' /etc/nginx/conf.d/avtocena-prepare.conf
-          for q in 3006 3004; do
-           case "$q" in
-            3006) id=avtocena-china-next-6721b3804bb3-267b7f22;;
-            3004) id=avtocena-china-next-6721b3804bb3-58a64c15;;
-           esac
-           test "$(docker port "$id" 3000/tcp)" = "127.0.0.1:$q" || continue
-           nginx -T >/tmp/ac-ports-$$ 2>/dev/null
-           if ! grep -q ":$q" /tmp/ac-ports-$$ && ! ss -Htn state established sport = :$q | grep -q . && grep -q 'proxy_pass http://127.0.0.1:300[12];' /tmp/ac-ports-$$; then
-             docker stop -t 30 "$id"
-           fi
-           rm -f /tmp/ac-ports-$$
-          done
-          free -m
-          for p in 1284694 1283065 1171596; do
-           test -d /proc/$p || continue
-           grep -E '^read_bytes|^write_bytes' /proc/$p/io
-           ls -l /proc/$p/fd | grep -E '/run/avtocena-|sqlite' | head -5 || true
-          done
+          if test "$(docker inspect -f '{{.State.Pid}}' unruffled_brown)" = 1171596 && test "$(readlink /proc/1171596/fd/19)" = "/out/candidate.sqlite (deleted)" && test "$(readlink /proc/1171596/fd/20)" = "/in.sqlite (deleted)"; then
+           docker stop -t 5 unruffled_brown
+          fi
+          df -h /
+          vmstat 1 3
           for p in 3001 3002; do
            curl -fsS --max-time 5 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
            echo " PORT $p"
