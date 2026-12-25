@@ -183,7 +183,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     <article data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer) ? "true" : undefined} className="ac-catalog-card group relative min-w-0 overflow-visible rounded-[1.35rem] bg-white/[0.045]">
       <IntentPrefetchLink href={href} eager={eagerPrefetch} className="block overflow-hidden rounded-[1.35rem]">
         <div data-auction-media={upcoming||undefined} className={`relative overflow-hidden bg-white/[0.04] ${mediaHeight}`}>
-          {upcoming&&<div className="ac-auction-caption hidden"><span className="text-xs font-bold text-[var(--ac-muted)]">{o.auctionName||"Япония"}{o.lotNumber?' · № '+o.lotNumber:''}</span><strong className="mt-1 line-clamp-3 text-sm font-black leading-tight">{o.title}</strong></div>}
+
           {imageUrl ? <CatalogCover src={imageUrl} alt={o.title} eager={eagerPrefetch} compact={dense} /> : <div className="flex h-full items-center justify-center text-xs font-black text-white/35 sm:text-sm">{normalizedOffer.market==='europe'?'Нет фото':'Фото загружается'}</div>}
           {retro&&<span className="absolute right-3 top-3 z-10 rounded-full bg-[#20242c] px-3 py-1 text-xs font-bold text-white" data-retro-badge>Ретро</span>}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/42 to-transparent sm:h-24" />

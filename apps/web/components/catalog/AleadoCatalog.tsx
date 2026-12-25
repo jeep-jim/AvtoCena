@@ -9,6 +9,7 @@ import type {DealerBrowsingContext} from '@/lib/dealers/browsing-context';
 import {CatalogSidebar} from './CatalogSidebar';
 import {DealerLink as Link} from '@/components/dealers/DealerBrowsingContext';
 import {PublicHeader} from '@/components/layout/PublicHeader';
+import {CatalogLoadMore} from './CatalogLoadMore';
 import {CatalogCard} from './CatalogCard';
 import {BrandLogoRail} from './BrandLogoRail';
 import {JapanSectionTabs} from './JapanSectionTabs';
@@ -16,14 +17,14 @@ import {CatalogMarketFlag} from './CatalogMarketFlag';
 type Params=Record<string,string|string[]|undefined>;
 export async function AleadoCatalog({params,embedded=false,dealer}:{params:Params;embedded?:boolean;dealer?:DealerBrowsingContext|null}){
  params=normalizeJapanCatalogParams(params);
- const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));const market='japan';const trades=initial.stock==='trades';const label=trades?'Текущие аукционы Японии':'Завершённые аукционы Японии';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
+ const initial=Object.fromEntries(Object.entries(params).map(([k,v])=>[k,Array.isArray(v)?v[0]||'':v||'']));const market='japan';const trades=initial.stock==='trades';const label=trades?'Предстоящие торги':'Завершённые аукционы Японии';initial.market=market;if(!initial.make&&initial.brand)initial.make=initial.brand;
  if(initial.make)initial.make=catalogBrandSelections(initial.make).join(',');
 
  const result=await aleadoSelection(initial);
  const displayTotal=result.total;
  const resultScope=JSON.stringify(['aleado',initial]);
  const Container=embedded?'div':'main';
- function href(page:number){return '/cars?'+new URLSearchParams({...initial,page:String(page)})}
+
  const models=[...new Map<string,{make:string;model:string;total:number}>((result?.items||[]).map((item:any)=>[`${item.make}|${item.model}`,{make:String(item.make),model:String(item.model),total:0}])).values()];
  const makes=catalogBrandSelections([...models.map(m=>m.make),...(initial.make||'').split(',').filter(Boolean)]);
  const facets={makes,models,markets:[market],bodyTypes:[],fuels:['petrol','diesel','hybrid','electric','lpg'],transmissions:['automatic','manual','cvt','dct'],drives:['fwd','rwd','awd']};
@@ -41,17 +42,16 @@ export async function AleadoCatalog({params,embedded=false,dealer}:{params:Param
  </div>
  </div>}>
 
- {trades&&<p className="mb-4 text-sm text-[var(--ac-muted)]">Здесь можно посмотреть лоты и даты аукционов. АвтоЦена не принимает ставки.</p>}
+
  <BrandLogoRail initial={initial} brands={makes} resultCount={displayTotal}/>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
-  <h2 className="flex flex-wrap items-center gap-2 text-2xl font-black md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7"/>{label}<MarketResultCount total={displayTotal}>{displayTotal.toLocaleString('ru-RU')}</MarketResultCount></h2>
+  <h2 className="flex whitespace-nowrap items-center gap-2 text-2xl font-black md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7"/><span>Япония</span><MarketResultCount total={displayTotal}>{displayTotal.toLocaleString('ru-RU')}</MarketResultCount></h2>
   <JapanSectionTabs tradesReady active={trades?'trades':'auction'} params={initial}/>
  </div>
- <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{result.items.map(offer=><CatalogCard key={offer.id} offer={offer} compact dense/>)}</div>
+ {result.items.length>0&&<CatalogLoadMore key={resultScope} query={{...initial,market,pageSize:24}}
+    initialPage={result.page} initialTotal={result.total} initialCount={result.items.length} initialHasMore={result.hasMore}
+    initialCards={result.items.map((offer,index)=><CatalogCard key={offer.id} offer={offer} compact dense eagerPrefetch={index<4}/>)}/>}
  {!result.items.length&&<p role="status">По выбранным параметрам автомобилей нет</p>}
- <nav className="my-6 flex justify-center gap-4" aria-label="Страницы">
- {result.page>1&&<Link href={href(result.page-1)}>← Назад</Link>}
- {result.hasMore&&<Link href={href(result.page+1)}>Далее →</Link>}
- </nav>
+
  </CatalogSidebar></section></Container>;
 }
