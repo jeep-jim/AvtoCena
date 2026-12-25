@@ -1,0 +1,46 @@
+name: Check independent market readers
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/catalog-reader-check.yml
+      - scripts/catalog-next/catalog-search-readers.mjs
+      - scripts/catalog-next/europe-cycle-recovery.mjs
+      - scripts/catalog-next/uae-logistics-reprice.mjs
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - run: |
+          ls .github/workflows | grep china
+          ls tests |grep -E 'uae.*(freight|logistics)|europe.*recovery|daily-entry|parser-market-retention'
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {aleadoReaders,CATALOG_SEARCH_RUNTIME} from './scripts/catalog-next/catalog-search-readers.mjs';
+          import {uaeFreightPlan,UAE_FREIGHT_BASE,UAE_FREIGHT_PRICING,UAE_FREIGHT_SERVING} from './scripts/catalog-next/uae-logistics-reprice.mjs';
+          import {europeStageRecovery} from './scripts/catalog-next/europe-cycle-recovery.mjs';
+          const chain=['54ae09a7a3a28375d9c8b2afee478f041974799b',UAE_FREIGHT_SERVING,CATALOG_SEARCH_RUNTIME];
+          const plan={market:'uae',runtimeSha:UAE_FREIGHT_BASE};
+          const owner={runId:'1234',attempt:1},accepted={found:true};
+          const intent={candidate:{generationId:'gen_europe_1234_1',owner,runtimeSha:chain[1]},previous:accepted,owner,status:'prepared',transition:'publish'};
+          const resume=servingRuntimeSha=>europeStageRecovery({intent,accepted,servingRuntimeShas:chain,servingRuntimeSha});
+          for(const sha of aleadoReaders){
+            assert.equal(uaeFreightPlan(plan,chain,sha).runtimeSha,UAE_FREIGHT_PRICING);
+            assert.deepEqual(resume(sha).runtimeShas,chain);
+          }
+          assert.throws(()=>resume(chain[0]));
+          assert.throws(()=>resume('0'.repeat(40)));
+          assert.throws(()=>uaeFreightPlan(plan,chain,'0'.repeat(40)));
+          JS
+          python3 -I -B tests/catalog-next-europe-data-host.test.py
+          node --import tsx --import ./tests/helpers/offline-fetch.mjs --test tests/catalog-next-europe-{cycle,stage}-recovery.test.mjs tests/catalog-next-parser-market-retention.test.mjs $(ls tests/catalog-next-uae* |grep -E '(freight|logistics).*test.mjs$' || true)
