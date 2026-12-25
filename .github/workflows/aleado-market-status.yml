@@ -74,8 +74,12 @@ jobs:
            except Exception as e:
             failures.append((market,type(e).__name__))
             continue
-           with response:
-            r=json.load(response)
+           try:
+            with response:r=json.load(response)
+            assert isinstance(r.get('items'),list)
+           except Exception as e:
+            failures.append((market,type(e).__name__))
+            continue
            print('COUNT',market,r.get('total'),len(r['items']),flush=True)
            if not r.get('items'):failures.append((market,'empty'))
           for key,hours in [('trades',36),('sold',18*24)]:
