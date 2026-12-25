@@ -37,13 +37,26 @@ jobs:
           df -h /
           docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | head -15
           grep 'proxy_pass http://127' /etc/nginx/conf.d/avtocena-prepare.conf
-          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
-          vmstat 1 3
-          cat /proc/pressure/io
-          ps -eo pid,comm,rss,etime,pcpu,state,wchan:22 --sort=-pcpu | head -18
-          docker inspect unruffled_brown --format '{{.Config.Image}} {{range .Mounts}}{{.Destination}} {{end}}'
+          for q in 3006 3004; do
+           case "$q" in
+            3006) id=avtocena-china-next-6721b3804bb3-267b7f22;;
+            3004) id=avtocena-china-next-6721b3804bb3-58a64c15;;
+           esac
+           test "$(docker port "$id" 3000/tcp)" = "127.0.0.1:$q" || continue
+           nginx -T >/tmp/ac-ports-$$ 2>/dev/null
+           if ! grep -q ":$q" /tmp/ac-ports-$$ && ! ss -Htn state established sport = :$q | grep -q . && grep -q 'proxy_pass http://127.0.0.1:300[12];' /tmp/ac-ports-$$; then
+             docker stop -t 30 "$id"
+           fi
+           rm -f /tmp/ac-ports-$$
+          done
+          free -m
+          for p in 1284694 1283065 1171596; do
+           test -d /proc/$p || continue
+           grep -E '^read_bytes|^write_bytes' /proc/$p/io
+           ls -l /proc/$p/fd | grep -E '/run/avtocena-|sqlite' | head -5 || true
+          done
           for p in 3001 3002; do
-            curl -fsS --max-time 6 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
-            echo " PORT $p"
+           curl -fsS --max-time 5 -H 'Host: avtocena.com' http://127.0.0.1:$p/api/health || true
+           echo " PORT $p"
           done
           HOST
