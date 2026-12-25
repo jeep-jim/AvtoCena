@@ -1,4 +1,4 @@
-name: Audit web and catalogue storage
+name: Retire superseded Aleado calculation outputs
 on:
   push:
     branches: [main]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: regcloud-space-audit
+  group: regcloud-production-release
   cancel-in-progress: false
   queue: max
 jobs:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Measure disk usage without changing files
+      - name: Verify production and rollback mounts before retiring obsolete calculations
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -31,9 +31,34 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
-          import subprocess as s
-          import json
-          for c in json.loads(s.check_output(['docker','inspect',*s.check_output(['docker','ps','-aq'],text=True).split()])):
-           print('MOUNT',c['Name'],[m['Source'].split('/')[-1] for m in c['Mounts'] if 'aleado' in m['Source']])
-          s.run('du -x -h --max-depth=2 /opt/avtocena | sort -rh | head -18; ls -lh /var/lib/avtocena-aleado/snapshot-* | head -45; grep -rhoE "(private-prices-[A-Za-z0-9-]+|candidate-v[123])\\.sqlite" /etc/systemd/system /opt/avtocena/tools /usr/local/bin 2>/dev/null | sort -u',shell=True)
+          import fcntl,socket,tempfile
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          import os
+          os.umask(0o077)
+          import subprocess as sp,os,json,shutil,re,time,hashlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          root=Path('/var/lib/avtocena-aleado/snapshot-1798092627542064282')
+          assert root.resolve()==root
+          current=root/'private-prices-a0777d9b-a4bc9c52d2af.sqlite'
+          backup=root/'private-prices-d2dfbd5f-a4bc9c52d2af.sqlite'
+          assert current.is_file() and backup.is_file() and backup.stat().st_size>3*1024**3
+          containers=json.loads(docker('inspect',*docker('ps','-aq').split()))
+          mounts=[Path(m['Source']).resolve() for c in containers for m in c['Mounts']]
+          assert current in mounts
+          before=shutil.disk_usage(root)
+          print('BEFORE',before)
+          names=['candidate-v1','candidate-v2','private-prices-06679456','private-prices-07f75229-c7bd7fdbd7bf','private-prices-a449e9b8','private-prices-dc42e3e8-b544c1c42d0a','private-prices-ec6ffc8d-23a7f6d23746','private-prices-ec6ffc8d-a4bc9c52d2af']
+          for name in names:
+           f=root/(name+'.sqlite')
+           if not f.exists():continue
+           assert f.resolve()==f and f.is_file() and f.stat().st_nlink==1 and f.stat().st_mtime<backup.stat().st_mtime
+           assert all(m!=f and m not in f.parents for m in mounts)
+           assert not any(root.glob(f.name+'-*'))
+           with f.open('rb') as fp:assert fp.read(16)==b'SQLite format 3\x00'
+           if sp.run(['fuser','-s',str(f)]).returncode!=1:continue
+           print('RETIRE',name,f.stat().st_size,flush=True)
+           f.unlink()
+          print('AFTER',shutil.disk_usage(root))
           PY
