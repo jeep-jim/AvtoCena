@@ -1,3 +1,6 @@
+import {inventorySpellings} from './model-discovery-spelling';
+import {modelSearchName} from './model-search-name';
+import {canonicalCatalogBrand} from './brands';
 import {seriesMatcher} from './model-discovery-series';
 import {deliveryAdjustment,type DeliveryPricingBasis} from './card-city-delivery';
 import {quoteCityDelivery} from './city-delivery';
@@ -62,7 +65,7 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  const filter=ajesResultFilter(params);
  const where=['section=?'],args:SQLInputValue[]=[trades?'trades':'sold'];
  function select(field:string,values:string[]){
-  if(!values.length||values.length>100)throw Error('aleado_selection');
+  if(!values.length||values.length>(field==='model'?2048:field==='make'?400:100))throw Error('aleado_selection');
   where.push(field+' IN ('+values.map(()=>'?').join(',')+')');args.push(...values);
  }
  if(trades){
@@ -78,21 +81,26 @@ export function aleadoPage(db:DatabaseSync,params:Record<string,string>,now=new 
  if(params.bodyType||params.body)select('body',filterSelections(params.bodyType||params.body));
  if(params.fuel)select('fuel',filterSelections(params.fuel.replaceAll('electrified','hybrid|electric')));
  if(q.frameNumber)throw Error('aleado_frame_unavailable');
- const makes=q.make?.toUpperCase().split(/[,|]/).map(v=>v.trim())||[];
- const selectedMakes=[...new Set(makes.flatMap(v=>[v,v.replace(/-/g,' ')]))];
+ const makes=q.make?.split(/[,|]/).map(v=>v.trim().toUpperCase())||[];
+ const selectedMakes=[...new Set(makes.flatMap(v=>{
+  const canonical=canonicalCatalogBrand(v).toUpperCase();
+  return [v,canonical,v.replace(/-/g,' '),canonical.replace(/-/g,' ')];
+ }))];
  if(q.make)select('make',selectedMakes);
  if(q.model){
   const requested=q.model.toUpperCase().split('|');
   const names=new Set(requested);
   if(makes.length===1){
    const families=requested.map(value=>seriesMatcher(makes[0],value));
-   if(families.some(Boolean)||requested.some(v=>/[ -]/.test(v))){
-    const compact=(s:string)=>s.replace(/[- ]+/g,' ');
+   if(requested.length){
+    const ru=requested.some(s=>/[а-яё]/i.test(s));
+    const compact=(s:string)=>modelSearchName(makes[0],s).normalize('NFKC').toUpperCase().replace(/Ё/g,'Е').replace(/[–—\s-]+/g,'');
     const literals=new Set(requested.map(compact));
     const sql='SELECT DISTINCT model FROM lots WHERE section=? AND make IN ('+selectedMakes.map(()=>'?').join(',')+')';
     for(const row of db.prepare(sql).all(trades?'trades':'sold',...selectedMakes)){
      const model=String(row.model);
-     if(literals.has(compact(model))||families.some(match=>match?.(model)))names.add(model);
+     if(literals.has(compact(model))||families.some(match=>match?.(model))||
+        (ru&&inventorySpellings(model).some(alias=>literals.has(compact(alias)))))names.add(model);
     }
    }
   }

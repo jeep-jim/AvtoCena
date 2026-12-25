@@ -1,3 +1,4 @@
+import {inventorySpellings} from './model-discovery-spelling';
 import {seriesMatcher,shortCodeMatch} from './model-discovery-series';
 import {canonicalCatalogBrand} from './brands';
 /** Suggestion ranking only. Never changes stored identities or applied filters. */
@@ -48,6 +49,14 @@ function* compileSearch(data:ModelSearchData){
   const row={make,model,aliases,canonical,brand,names:[...new Set([model,...aliases,...discoveryAliases(brand,model)].map(suggestionKey).filter(Boolean))]};rows.push(row);
   const joined=joinedName(model);
   if(joined){const bucket=joinedRows.get(joined)||[];bucket.push(index);joinedRows.set(joined,bucket);}
+  if(canonical||data.allowSingleLetter){
+   for(const alias of inventorySpellings(model)){
+    if(!/[а-яё]/i.test(alias))continue;
+    const folded=joinedName(alias);
+    const bucket=joinedRows.get(folded)||[];
+    bucket.push(index);joinedRows.set(folded,bucket);
+   }
+  }
   const keys=new Set<string>();for(const name of row.names)for(let n=0;n<name.length-1;n++)keys.add(name.slice(n,n+2));
   for(const key of keys){const list=fragmentRows.get(key)||[];list.push(index);fragmentRows.set(key,list);}
   const list=makeRows.get(row.brand)||[];list.push(index);makeRows.set(row.brand,list);
@@ -82,6 +91,7 @@ function* compileSearch(data:ModelSearchData){
   for(const index of (!make&&(joined.size||byName.size)?new Set([...byName,...joined,...candidates]):candidates)){const row=rows[index];
    if(byName.has(index)){results.push({row,score:1050,related:false});continue;}
    if(brands.size&&!brands.has(row.brand))continue;
+   if(joined.has(index)&&/[а-яё]/i.test(query)){results.push({row,score:1040,related:false});continue;}
    const family=seriesMatcher(row.make,raw===q?query:q);
    if(family){
     if(family(row.model))results.push({row,score:1000,related:false});
@@ -110,7 +120,7 @@ function* compileSearch(data:ModelSearchData){
   if(make&&/\d/.test(q)&&results.some(({row})=>row.names.includes(q)||row.names.includes(raw))){
    const target=results.some(({row})=>row.names.includes(raw))?raw:q;
    const parts=target.split(' ');
-   const bounded=results.filter(({row})=>joinedName(row.model)===joinedName(query)||seriesMatcher(row.make,query)?.(row.model)||row.names.some(name=>
+   const bounded=results.filter(({row,score})=>score===1040||joinedName(row.model)===joinedName(query)||seriesMatcher(row.make,query)?.(row.model)||row.names.some(name=>
     name.replace(/\s/g,'')===target.replace(/\s/g,'')||
     parts.every(token=>name.split(' ').some(word=>word.startsWith(token)&&
       (!/\d/.test(token)||/^[a-z]*$/.test(word.slice(token.length)))))));

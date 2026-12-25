@@ -175,3 +175,9 @@ test('merged all-market list puts the requested class before shorter unrelated n
  const rows=['GL','GLA','G-Class','G 350'].map(model=>({model,make:'Mercedes-Benz',aliases:[]}));
  assert.deepEqual(mergeModelSuggestions(rows,[],'g').map(x=>x.model),['G-Class','G 350','GL','GLA']);
 });
+
+test('supplier inventory supports spoken spellings even with no supplied aliases',()=>{
+ const lookup=createModelSuggestionSearch({version:1,allowSingleLetter:true,brands:[],models:[['NISSAN','X-TRAIL',[],1],['HONDA','STEPWGN',[],1],['TOYOTA','LAND CRUISER',[],1]]});
+ for(const [q,make,name] of [['икстрейл','Nissan','X-TRAIL'],['степ вагон','Honda','STEPWGN'],['крузак','Toyota','LAND CRUISER']])
+  assert.ok(lookup(q,make).some(r=>r.model===name));
+});
