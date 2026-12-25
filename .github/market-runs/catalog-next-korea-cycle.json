@@ -1,1 +1,5 @@
-{"version":1,"operation":"refresh-korea-local-catalog","approvedSourceSha":"7ce34f1a759cc2ae1e4d99c831f972808706b409"}
+{
+  "version": 1,
+  "operation": "refresh-korea-local-catalog",
+  "approvedSourceSha": "4e985bd09d39b2cf137ab9d459b7487c32781292"
+}
