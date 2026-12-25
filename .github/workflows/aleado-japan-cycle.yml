@@ -203,6 +203,10 @@ jobs:
           fcntl.flock(change,fcntl.LOCK_EX)
           guard()
           dest=root/('cycle-'+str(time.time_ns()))
+          receipt=previous.parent/'section-times.json'
+          times=json.loads(receipt.read_text()) if receipt.is_file() else {}
+          times[mode]=int(time.time())
+          (snap/'section-times.json').write_text(json.dumps(times))
           snap.rename(dest)
           src=dest/'index.sqlite'
           def get(p,path,page=False):
