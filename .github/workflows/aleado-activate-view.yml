@@ -1,10 +1,11 @@
-name: Activate verified Aleado local image with sales index
+name: Activate Aleado auction view and validate live cards
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/aleado-activate-view.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: regcloud-production-release
   cancel-in-progress: false
@@ -13,7 +14,7 @@ jobs:
   transport:
     if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 38
+    timeout-minutes: 80
     environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,7 +22,26 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Check previous releases and verify auction detail before and after switch
+      - name: Download exact verified web artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api=repos/jeep-jim/AvtoCena/actions/runs/51711146134
+          for k in {1..100}; do
+            gh api "$api" > "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="4b47b584b8bd47c4ca91fe2e099fdba5aab31c52" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
+            sleep 15
+          done
+          jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
+          gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-c126b415" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
+          echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
+          echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
+      - name: Activate verified auction UI and check both markets and details
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -30,7 +50,7 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
+          cat >"$RUNNER_TEMP/smoke.py" <<'PY'
           import fcntl,socket,tempfile
           lock=open('/run/lock/avtocena-runtime-change.lock','a')
           fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -49,7 +69,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='5f64cb346957257b07a5c358fbb863c5e370b76d'
+          sha='c126b415e987ca778b697aafa616131c444f193a'
           def get(p,path,page=False):
            args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -91,21 +111,53 @@ jobs:
             assert related.get('aleado') and related['marketRows']
             assert all(o['id'].startswith('aleado-sold-') for o in related['sameModel'])
             assert all(o['id']!=lot and o['id'].startswith('aleado-trades-') for o in related['stockModels'])
-           html=get(p,'/cars?market=japan&stock=trades&make=Nissan',True)
-           assert 'Завершённые аукционы' in html and 'Текущие аукционы Японии' in html and 'Стартовая цена не объявлена' in html
-           html=get(p,'/cars/japan',True)
-           assert 'Завершённые аукционы' in html and 'Текущие аукционы' in html and 'В наличии' in html
+           for url in ['/cars?market=japan&stock=trades','/cars?market=japan&make=Honda&model=STEPWGN']:
+            html=get(p,url,True)
+            assert all(x in html for x in ['Завершённые','Предстоящие','В наличии','data-catalog-japan-grid','ac-pagination','Япония'])
+            assert 'Далее →' not in html and 'grid-cols-2' in html
+            assert ('aleado-trades-' if 'stock=trades' in url else 'aleado-sold-') in html
           assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
-          image='sha256:ab11be1dd09db8b222b4782498ba973f02136bf3ace0c8c6c375b9ba7d02dcdf'
+          with tempfile.TemporaryDirectory(dir=root) as tmp:
+           d=Path(tmp)
+           archive=d/'verified.zip'
+           with archive.open('xb') as f:shutil.copyfileobj(sys.stdin.buffer,f)
+           assert hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()=='WEB_FILE_DIGEST'
+           with zipfile.ZipFile(archive) as z:
+            image=z.read('image.id').decode().strip()
+            assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
+            assert json.loads(z.read('release.json'))['tree']=='9db98107a73c32f3953a78955b0ec1c422ddf075'
+            assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
+            z.extract('web.tar.gz',d)
+           with tarfile.open(d/'web.tar.gz') as t:
+            manifest=json.load(t.extractfile('manifest.json'))
+            assert len(manifest)==1 and not manifest[0].get('RepoTags')
+            assert 'sha256:'+hashlib.sha256(t.extractfile(manifest[0]['Config']).read()).hexdigest()==image
+           import re
+           loaded=docker('load','-i',str(d/'web.tar.gz'))
+           print('aleado_load',loaded[-200:],flush=True)
+           ids=re.findall(r'Loaded image ID: (sha256:[a-f0-9]{64})',loaded)
+           if ids and ids!=[image]:
+            assert len(ids)==1
+            with tarfile.open(d/'web.tar.gz') as t:
+             index=json.load(t.extractfile('index.json'))
+             def check(digest):
+              assert re.fullmatch('sha256:[0-9a-f]{64}',digest)
+              raw=t.extractfile('blobs/sha256/'+digest[7:]).read()
+              assert hashlib.sha256(raw).hexdigest()==digest[7:]
+              m=json.loads(raw)
+              if 'config' in m:return m['config']['digest']==image
+              return any(check(a['digest']) for a in m['manifests'] if a.get('platform',{}).get('architecture')!='unknown')
+             assert any(a['digest']==ids[0] for a in index['manifests']) and check(ids[0])
+            image=ids[0]
           print("MEM",next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),len(app['Mounts']),flush=True)
           print("WEB",[(c['Name'],c['HostConfig']['Memory'],c['State']['Status']) for c in apps if 'avtocena' in c['Name']],flush=True)
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
-          assert 'AVTOCENA_RELEASE_SHA=aae0a45c6985191358802d67fb1dd8ccfff70791' in app['Config']['Env']
+          assert 'AVTOCENA_RELEASE_SHA=5f64cb346957257b07a5c358fbb863c5e370b76d' in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           for c in apps:
-           if c['Name']!='/avtocena-japan-4a4c80c81e89-6931cfdf':continue
-           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']=='aae0a45c6985191358802d67fb1dd8ccfff70791'
+           if c['Name']!='/avtocena-japan-aae0a45c6985-6eaec329':continue
+           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']=='5f64cb346957257b07a5c358fbb863c5e370b76d'
            b,=c['NetworkSettings']['Ports']['3000/tcp']
            q=b['HostPort']
            assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
@@ -148,7 +200,7 @@ jobs:
             docker('cp',d+'/.' ,cid+':/app/data/')
            docker('start',cid)
            print('START',p,flush=True)
-           for i in range(240):
+           for i in range(330):
             time.sleep(3)
             assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
             if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
@@ -176,3 +228,6 @@ jobs:
            else:print('STAGED',cid,flush=True)
            raise
           PY
+          sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
+          script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" < "$RUNNER_TEMP/web.zip"
