@@ -62,4 +62,4 @@ jobs:
           for i in json.loads(docker('image','inspect',*set(docker('images','-aq').split()))):
            print('IMAGE',i['Id'][7:19],str(i.get('RepoTags'))[:60],i['Created'][:16],str((i['Config'].get('Labels') or {}).get('org.opencontainers.image.revision'))[:12])
           CHECK
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
