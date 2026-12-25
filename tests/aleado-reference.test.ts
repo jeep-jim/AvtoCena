@@ -25,6 +25,15 @@ test('reference requires a complete snapshot and a unique compatible engine',()=
  db.exec("insert into facts select 2,'2019-02',company,model_name,model_grade,model_type,'110',drive_system,trans_type,displacement,fuel_use,engine_model from facts;update meta set expected=2");
  assert.equal(loadAleadoReference(db)(v),undefined);
  assert.equal(loadAleadoReference(db)(auto),undefined);
+ db.exec("update facts set trans_type='MT' where id=2");
+ assert.equal(loadAleadoReference(db)(auto)?.powerHp,100);
+ assert.equal(loadAleadoReference(db)({...auto,transmission:'manual'})?.powerHp,110);
+ db.exec("update facts set trans_type='CVT',output='100',model_type='5BA-AB12' where id=2");
+ assert.equal(loadAleadoReference(db)(auto)?.powerHp,100);
+ db.exec("update facts set output='105' where id=2");
+ assert.equal(loadAleadoReference(db)(auto),undefined);
+ db.exec("update facts set model_type='DAA-AB12' where id=2;delete from facts where id=1;update meta set expected=1");
+ assert.equal(loadAleadoReference(db)(auto),undefined);
  }finally{db.close()}
 });
 
