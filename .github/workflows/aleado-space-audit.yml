@@ -1,4 +1,4 @@
-name: Read market job and feed status
+name: Initialize requested Aleado feed only at untouched default
 on:
   push:
     branches: [main]
@@ -37,8 +37,19 @@ jobs:
           npm pack --silent --pack-destination "$RUNNER_TEMP" @opentelemetry/api@1.9.1 >/dev/null
           tar -xzf "$RUNNER_TEMP/opentelemetry-api-1.9.1.tgz" -C node_modules/@opentelemetry/api --strip-components=1
           node -e "require.resolve('@opentelemetry/api')"
-          node_modules/.bin/esbuild tools/aleado/owner.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
-      - name: Report market timers
+          cat > enable.ts <<'TS'
+          import {readCollectionControls,saveCollectionSwitch} from './apps/web/lib/catalog/collection-controls';
+          async function enable(){
+           if(process.env.JSON_STORAGE_DRIVER!=='object'||process.env.JAPAN_CATALOG_PROVIDER!=='aleado')return 3;
+           const v=await readCollectionControls(),id='aleado_japan_feed',row=v.sources[id];
+           if(!v.markets.japan.enabled||row.disabledAt||row.changedBy||v.history.some(x=>x.id===id))return row.enabled&&v.markets.japan.enabled?0:2;
+           if(!row.enabled)await saveCollectionSwitch({scope:'source',id,enabled:true,revision:v.revision},'codex-aleado-setup');
+           return (await readCollectionControls()).sources[id].enabled?0:1;
+          }
+          enable().then(code=>process.exitCode=code).catch(()=>process.exitCode=1)
+          TS
+          node_modules/.bin/esbuild enable.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/owner.cjs"
+      - name: Enable Aleado only when no prior operator choice exists
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -57,6 +68,7 @@ jobs:
           import base64,gzip
           v=sp.run(['docker','exec','-i',app['Id'],'node','-'],input=gzip.decompress(base64.b64decode('BUNDLE')),stdout=sp.DEVNULL,stderr=sp.DEVNULL,timeout=25)
           print('OWNER_STATUS',v.returncode)
+          assert v.returncode==0
           CHECK
           python3 -c "import sys,pathlib,base64,gzip;p=pathlib.Path(sys.argv[1]);p.write_bytes(p.read_bytes().replace(b'BUNDLE',base64.b64encode(gzip.compress(pathlib.Path(sys.argv[2]).read_bytes()))))" "$RUNNER_TEMP/check.py" "$RUNNER_TEMP/owner.cjs"
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
