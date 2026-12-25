@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 2fffa1bdd7f583e7c5999303a38afed85ff2238a
+          ref: 0f298febeff89f904594bfc4749e3c18bdac33ed
           fetch-depth: 60
           persist-credentials: false
           path: runtime
@@ -35,11 +35,11 @@ jobs:
           import {createHash} from 'node:crypto';
           import assert from 'node:assert/strict';
           const git=(...args)=>execFileSync('git',['-C','runtime',...args],{encoding:'utf8'}).trim();
-          const base='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27',revision='2fffa1bdd7f583e7c5999303a38afed85ff2238a';
+          const base='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27',revision='0f298febeff89f904594bfc4749e3c18bdac33ed';
           assert.equal(git('rev-parse','HEAD'),revision);
           assert.equal(git('rev-parse','HEAD^'),base);
           const tree=git('rev-parse','HEAD^{tree}');
-          assert.equal(tree,'7d38bf15648e6ecdfd8c772fdf567f79e9e3531d');
+          assert.equal(tree,'f475a25d6b0df41b2e7e14b2ffb87cd7eb23bb46');
           const files=git('diff','--name-only',base,revision).split('\n');
           assert.deepEqual(files.sort(),["apps/web/lib/encyclopedia/aleado-reference.ts","apps/web/lib/catalog/aleado-admission.ts","apps/web/app/api/catalog/recommendations/data.ts","apps/web/components/catalog/VehicleModelSearch.tsx","tests/aleado-reference.test.ts"].sort());
           console.log(JSON.stringify({domain:'aleado-view',base,revision,files,readers:affected(files),tree}));
@@ -74,7 +74,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: aleado-view-2fffa1bd
+          name: aleado-view-0f298feb
           retention-days: 3
           if-no-files-found: error
           path: |
