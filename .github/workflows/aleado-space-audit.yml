@@ -56,7 +56,7 @@ jobs:
           fi
           [[ "$mode" == trades || "$mode" == sold ]]
           cd runtime
-          echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(()=>process.exitCode=1)" > import-index.ts
+          echo "import {buildPrivateIndex} from './tools/aleado/build';setTimeout(()=>process.exit(124),8700000).unref();buildPrivateIndex().then(x=>console.log('DONE')).catch(e=>{console.error(e.name,e.message.slice(0,150),e.stack.split('\\n').slice(1,6));process.exitCode=1})" > import-index.ts
           node_modules/.bin/esbuild import-index.ts --bundle --external:sharp --alias:server-only=next/dist/compiled/server-only/empty --minify --platform=node --outfile="$RUNNER_TEMP/builder.cjs"
           cd ..
           cat > "$RUNNER_TEMP/check.py" <<'CHECK'
