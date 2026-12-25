@@ -185,14 +185,17 @@ def build(snapshot,mode="all"):
                     shape=re.sub(r'\d+','N',val(r,'mileage'))[:16]
                     if re.fullmatch(r'[N. ,万千キロkmKM走行不明-]+',shape):patterns[shape]+=1
             trim=val(r,'grade_en' if stats else 'model_grade_en')
-            if not any(pics) or bad.search(' '.join([make,model,trim]).replace('_',' ')) or make.upper() in ('HINO','UD TRUCKS','MITSUBISHI FUSO','FUSO'):
+            auction=val(r,'auction_name') or auctions.get(r['auct_ref'],'')
+            # USS omits photos even on confirmed priced results. Never infer a sale from availability.
+            uss_sale=stats and result==b'1' and r['result_en']==b'sold' and auction.upper().startswith('USS ')
+            if (not any(pics) and not uss_sale) or bad.search(' '.join([make,model,trim]).replace('_',' ')) or make.upper() in ('HINO','UD TRUCKS','MITSUBISHI FUSO','FUSO'):
                 continue
             km=number(r['mileage_num'])
             distance=km*1000 if km and km<1000 and number(r['mileage_en'])==km else None
             code=val(r,'model_type_en').upper()
             awd=r['awd' if stats else 'awd_num']==b'4'
             key=(section,day,auct,lot)
-            values=key+(val(r,'auction_name') or auctions.get(r['auct_ref'],''),make,model,year,
+            values=key+(auction,make,model,year,
               val(r,'grade_en' if stats else 'model_grade_en'),code,'4WD' if awd else None,val(r,'scores_en'),
               number(r['mileage_num']),number(r['displacement_num']),val(r,'color_en'),val(r,'transmission_en'),
               ','.join(map(str,dict.fromkeys(pics))),price,val(r,'datetime'),val(r,'lot_id' if stats else 'id'),distance)
@@ -201,6 +204,7 @@ def build(snapshot,mode="all"):
                 count['duplicate']+=1
         db.execute('DELETE FROM lots WHERE (section,day,auctionId,lot) IN (SELECT * FROM conflicts)')
         db.commit()
+        print('USS accepted',section,db.execute("select count(*) from lots where section=? and upper(auction) like 'USS %'",(section,)).fetchone()[0],flush=True)
         print('aleado_processed',section,dict(count),patterns.most_common(5),flush=True)
     db.executescript("""CREATE INDEX by_drive ON lots(section,sourceDrive,day);
       CREATE INDEX by_code ON lots(section,chassisCode,sourceDrive,day);

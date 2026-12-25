@@ -72,6 +72,10 @@ test('Japanese admission uses CBR in JPY, without substituting the start for a f
  const snapshot={calculationIndex:null,editorial:{revision:'test',entries:{}}};
  const rate={currency:'JPY',cbrRate:50,nominal:100,effectiveRate:0.5,rateDate:'2026-12-24',rateSource:'cbr' as const};
  assert.equal(admitAleadoLot(sold,now,snapshot,rate)?.sellerPriceRub,499500);
+ const archival=admitAleadoLot({...sold,auction:'USS Tokyo',photoNumbers:[],sheet:false},now,snapshot,rate);
+ assert.equal(archival?.sellerPriceRub,499500);
+ assert.deepEqual(archival?.images,[]);
+ assert.equal(admitAleadoLot({...trades,auction:'USS Tokyo',photoNumbers:[]},now,snapshot,rate),null);
  assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.calculationStatus,'auction_start');
  assert.equal(admitAleadoLot(trades,now,snapshot,rate)?.drive,'awd');
  assert.throws(()=>admitAleadoLot(sold,now,snapshot,{...rate,currency:'USD'}));

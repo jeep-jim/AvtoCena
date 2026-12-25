@@ -1,3 +1,4 @@
+import {aleadoId} from './aleado-identity';
 import {partitionGeorgiaPreparedRows} from './georgia-prepared-guard';
 import {georgiaPreparedOfferGuard} from './georgia-prepared-guard';
 import {greenPreparedOfferGuard,partitionGreenPreparedRows} from './green-prepared-guard';
@@ -40,7 +41,7 @@ export async function rebuildSavedPreviewIndex():Promise<Index> {
    const file=files[cursor++];
    const record=await storage.readJson<SavedOfferCalculation|null>(file.key,null);
    if(!record?.offerId)continue;
-   const offer=/^green-\d+$/.test(record.offerId)?green.items.find(o=>o.id===record.offerId):await getOfferFromCurrentShard(record.offerId);
+   const offer=/^green-\d+$/.test(record.offerId)?green.items.find(o=>o.id===record.offerId):aleadoId(record.offerId)?(await import('./aleado-local')).aleadoDetail(record.offerId):await getOfferFromCurrentShard(record.offerId);
    const publicRecord=offer?await getSavedOfferCalculation(offer):null;
    const entry=offer && publicRecord?savedPreviewEntry(publicRecord,offer):null;
    if(entry)entries[record.offerId]=entry;
@@ -67,7 +68,7 @@ export async function readSavedPreviewIndex(requestedIds?:string[],freshKnowledg
    while(cursor<ids.length){
     const id=ids[cursor++],original=index.entries[id];
     const entry=await refreshedEntries.get(id+':'+original.savedAt+':'+editorial.revision+':'+knowledge.revision,async()=>{
-     const source=/^green-\d+$/.test(id)?await getGreenCornerOffer(id):await getOfferFromCurrentShard(id);
+     const source=/^green-\d+$/.test(id)?await getGreenCornerOffer(id):aleadoId(id)?(await import('./aleado-local')).aleadoDetail(id):await getOfferFromCurrentShard(id);
      if(!source)return null;
      const offer=applyCatalogEditorial(source,editorial);
      const record=await getSavedOfferCalculation(offer,undefined,knowledge);
