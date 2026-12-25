@@ -1,5 +1,7 @@
-name: Read market job and feed status
+name: Retire superseded Aleado containers and offline indexes
 on:
+  schedule:
+    - cron: "37 8 * * *"
   push:
     branches: [main]
     paths: ['.github/workflows/aleado-space-audit.yml']
@@ -7,7 +9,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: catalog-readonly-report
+  group: aleado-reg-pricing
   cancel-in-progress: false
   queue: max
 jobs:
@@ -22,11 +24,6 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Inspect market version rules
-        run: |
-          git sparse-checkout add scripts/catalog-next .github/workflows
-          git grep -nE 'serving_runtime_observation|checkedChinaDailyReleaseHealth|servingRuntimeShas.includes|servingChoices.includes' -- 'scripts/catalog-next/*.mjs' | grep -vE 'history/|pinned/' |cut -c1-190 | head -50
-          ls tests |grep -E 'uae.*(freight|logistics)|europe.*recovery|daily-entry|parser-market-retention'
       - name: Check market storage and release retention
         env:
           TRIGGER: ${{ github.event_name }}
@@ -52,7 +49,45 @@ jobs:
           root=Path('/var/lib/avtocena-aleado')
           assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
           print('LIVE',port,app['Name'],flush=True)
-          print('FUSER',shutil.which('fuser'))
-          print('MOUNTS',[x['Source'][:140] for x in app['Mounts'] if x['Source'].startswith('/opt/')])
+          os.nice(12)
+          lock=(root/'import.lock').open('a')
+          change=open('/run/lock/avtocena-runtime-change.lock','a')
+          for f in (lock,change):fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+          def boxes():return json.loads(docker('inspect',*docker('ps','-aq').split()))
+          def folder(c):
+           return next((Path(m['Source']).parent for m in c['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite' and m['RW']==False),None)
+          live=folder(app)
+          assert live and live.parent==root and live.name.startswith('cycle-') and (live/'.managed').is_file()
+          assert conf.read_text()==old and docker('inspect','--format={{.State.Running}}',app['Id'])=='true'
+          import urllib.request
+          health=json.load(urllib.request.urlopen('http://127.0.0.1:'+port+'/api/health',timeout=10))
+          assert health['ok'] and 'AVTOCENA_RELEASE_SHA='+health['releaseSha'] in app['Config']['Env']
+          before=shutil.disk_usage('/').used
+          legacy={root/'snapshot-1798092627542064282',root/'series-d6077244'}
+          retired=sorted([c for c in boxes() if re.fullmatch('/avtocena-japan-[a-f0-9]{12}-[a-f0-9]{8}',c['Name']) and c['State']['Status']=='exited' and folder(c) and folder(c).parent==root],key=lambda c:c['State']['FinishedAt'],reverse=True)
+          for c in retired[2:]:
+           d=folder(c)
+           if d not in legacy and not (d/'.managed').is_file():continue
+           img=json.loads(docker('image','inspect',c['Image']))[0]
+           rev=(img['Config'].get('Labels') or {}).get('org.opencontainers.image.revision','')
+           if len(rev)!=40 or not c['Name'].startswith('/avtocena-japan-'+rev[:12]+'-'):continue
+           docker('rm',c['Id'])
+           if not img.get('RepoTags') and not any(b['Image']==c['Image'] for b in boxes()):
+            docker('image','rm','--no-prune',c['Image'])
+           print('retired',c['Name'])
+          for d in legacy:
+           if not d.exists() or d.is_symlink() or d.resolve()!=d:continue
+           if any(Path(m['Source']).resolve().is_relative_to(d) or d.is_relative_to(Path(m['Source']).resolve()) for b in boxes() for m in b['Mounts']):continue
+           for p in d.glob('*.sqlite'):
+            if p.is_file() and not p.is_symlink() and p.stat().st_nlink==1:
+             if shutil.which('fuser'):
+              if sp.run(['fuser','-s',str(p)]).returncode==1:p.unlink()
+             else:
+              links=[]
+              for x in Path('/proc').glob('[0-9]*/fd/*'):
+               try:links.append(os.readlink(x))
+               except FileNotFoundError:pass
+              if str(p) not in links:p.unlink()
+          print('SAVED',before-shutil.disk_usage('/').used,shutil.disk_usage('/'))
           CHECK
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
