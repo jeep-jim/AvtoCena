@@ -58,6 +58,8 @@ jobs:
            f=Path(m['Source'])
            if str(f).startswith('/opt/'):print('CAT',str(f)[:135],m['Destination'][:60],time.strftime('%F %R',time.gmtime(f.stat().st_mtime)))
           for d in Path('/opt/avtocena').glob('catalog-*/generations'):
+           for stage in d.glob('.stage-*'):
+            print('STAGE',d.parent.name,[(p.name[:37],p.stat().st_size,time.strftime('%F %R',time.gmtime(p.stat().st_mtime))) for p in stage.iterdir()][:9])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           for market in ['china','korea','europe','uae','georgia','japan&stock=green','japan&stock=trades','japan']:
            with urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40) as response:
