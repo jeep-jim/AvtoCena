@@ -1,5 +1,6 @@
 import {CatalogFilters} from './CatalogFilters';
-import {aleadoSelection} from '@/lib/catalog/aleado-local';
+import {japanVehicleTypeExcluded} from '@/lib/catalog/japan-vehicle-policy';
+import {aleadoDirectory,aleadoSelection} from '@/lib/catalog/aleado-local';
 import {MarketResultCount} from './MarketResultCount';
 import {normalizeJapanCatalogParams} from '@/lib/catalog/catalog-filter-query';
 import {catalogSearchHeading} from '@/lib/catalog/catalog-routes';
@@ -25,8 +26,11 @@ export async function AleadoCatalog({params,embedded=false,dealer}:{params:Param
  const resultScope=JSON.stringify(['aleado',initial]);
  const Container=embedded?'div':'main';
 
- const models=[...new Map<string,{make:string;model:string;total:number}>((result?.items||[]).map((item:any)=>[`${item.make}|${item.model}`,{make:String(item.make),model:String(item.model),total:0}])).values()];
- const makes=catalogBrandSelections([...models.map(m=>m.make),...(initial.make||'').split(',').filter(Boolean)]);
+ // Directory scope is the selected section, independent of pagination and sorting.
+ const directory=aleadoDirectory(new URLSearchParams({stock:initial.stock||'auction'}),'models');
+ const models=directory.models.filter(row=>row.total>0&&!japanVehicleTypeExcluded({market:'japan',make:row.make,model:row.model}))
+  .map(row=>({...row,make:canonicalCatalogBrand(row.make)}));
+ const makes=catalogBrandSelections(models.map(m=>m.make));
  const facets={makes,models,markets:[market],bodyTypes:[],fuels:['petrol','diesel','hybrid','electric','lpg'],transmissions:['automatic','manual','cvt','dct'],drives:['fwd','rwd','awd']};
  return <Container className={`ac-catalog-page ac-page-copy ac-ajes-catalog ${embedded?'dealer-shared-catalog':'min-h-screen text-[var(--ac-text)]'}`}>
  {!embedded&&<PublicHeader backHref="/" backLabel="На главную"/>}
@@ -43,7 +47,7 @@ export async function AleadoCatalog({params,embedded=false,dealer}:{params:Param
  </div>}>
 
 
- <BrandLogoRail initial={initial} brands={makes} resultCount={displayTotal}/>
+ <BrandLogoRail initial={initial} brands={makes} sourceDirectoryState="ready" resultCount={displayTotal}/>
  <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
   <h2 className="flex whitespace-nowrap items-center gap-2 text-2xl font-black md:text-4xl"><CatalogMarketFlag market={market} className="h-5 w-7"/><span>Япония</span><MarketResultCount total={displayTotal}>{displayTotal.toLocaleString('ru-RU')}</MarketResultCount></h2>
   <JapanSectionTabs tradesReady active={trades?'trades':'auction'} params={initial}/>

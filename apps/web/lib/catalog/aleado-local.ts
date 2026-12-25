@@ -1,3 +1,4 @@
+import {canonicalCatalogBrand} from './brands';
 import {DatabaseSync} from 'node:sqlite';
 import {aleadoId,aleadoIdentity} from './aleado-identity';
 import {aleadoPage} from './aleado-index';
@@ -52,8 +53,12 @@ export function aleadoDirectory(p:URLSearchParams,kind:'makes'|'models'|'chassis
  }
  for(const key of ['make','model'] as const){
   if(kind==='makes'||(key==='model'&&kind!=='chassis'))continue;
-  const names=(p.get(key)||'').split(key==='make'?/[,|]/:/\|/).map(x=>x.trim().toUpperCase()).filter(Boolean);
-  if(names.length>100||names.some(x=>x.length>256))throw Error('aleado_selection');
+  const requested=(p.get(key)||'').split(key==='make'?/[,|]/:/\|/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(requested.length>100||requested.some(x=>x.length>256))throw Error('aleado_selection');
+  const names=key!=='make'?requested:[...new Set(requested.flatMap(v=>{
+   const canonical=canonicalCatalogBrand(v).toUpperCase();
+   return [v,canonical,v.replace(/-/g,' '),canonical.replace(/-/g,' ')];
+  }))];
   if(names.length){
    where.push(key+' IN ('+names.map(()=>'?').join(',')+')');
    args.push(...names);
