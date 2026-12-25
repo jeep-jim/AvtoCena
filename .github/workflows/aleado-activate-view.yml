@@ -46,7 +46,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -66,16 +66,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51790850215
+          api=repos/jeep-jim/AvtoCena/actions/runs/51807011991
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="ad669518e4216b8b0fc29039cf869f5339a093c9" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="459b375e63f85da40b3cb32d73862cda4fb0d9dc" and .head_branch=="main" and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-81fa8745" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="aleado-view-9f0e2577" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
@@ -110,7 +110,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -149,6 +149,11 @@ jobs:
            assert 'data-power-estimate-note' in card and '286' in card and 'Дизель' in card
            rec=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')
            hp=[o.get('japanSupplierPower',{}).get('hp') for o in rec['sameModel'] if o['id']=='aleado-sold-2026-12-17-142-536']
+           ns=['aleado-sold-2026-12-23-133-'+i for i in ('1','189','190','191','145','1039')]
+           vals=get(p,'/api/catalog/saved-previews?ids='+','.join(ns))['previews']
+           for key in ns:
+            v=(vals.get(key) or {}).get('preview') or {}
+            print('NISSAN',key,v.get('totalRub'),v.get('managementLearned'),v.get('parameters',{}).get('powerHp'),flush=True)
            print('CARD_HP',hp,flush=True)
            assert hp==[330]
            groups=get(p,'/api/catalog/recommendations?kind=related&id=aleado-sold-2026-12-19-36-175')['crossMarketGroups']
@@ -208,7 +213,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='4fbe588d50bff717092dde2fe2c1864cdf5b7d20'
+            assert json.loads(z.read('release.json'))['tree']=='947fd0a32fe6abbde54d0b3909058d7b03f548b7'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -237,7 +242,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='72f9fed03f38821986f5b1d23c452a219c3504d5' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='81fa8745ad6dfe54a2e2b3423669a3afe911bd77' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
@@ -332,7 +337,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='81fa8745ad6dfe54a2e2b3423669a3afe911bd77'
+          sha='9f0e25774730445cfa52f4292c54868a88f1935e'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
