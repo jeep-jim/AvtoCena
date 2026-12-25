@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
           ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
       - run: |
-          git grep -nE 'aleadoReportedVolume|japanPreviewParameters|Указать объём|ajesPowerEstimateHp' -- apps/web/components apps/web/app/cars | cut -c1-164 | head -35
+          git grep -nE 'aleadoReportedVolume|japanPreviewParameters|estimatedPowerHp=|ajesPowerEstimateHp' -- apps/web |cut -c1-160 |head -42
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -33,16 +33,6 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          python3 - <<'PY'
-          import sqlite3, pathlib, json, subprocess as sp, shutil
-          r=pathlib.Path('/var/lib/avtocena-aleado')
-          f=r/'series-e4c4767e'
-          with sqlite3.connect((f/'sales.sqlite').as_uri()+'?mode=ro',uri=True) as db:
-           print("SERENA",db.execute("select count(*) from sales where section='sold' and make='NISSAN' and model='SERENA' and chassis='HFC26' and year=2015 and drive='fwd' and grade='4' and mileage between 56000 and 116000 and yen>0 and abs(cc-2000)<=50 and fuel='petrol' and day between date('2026-12-25','-90 days') and '2026-12-25'").fetchone())
-          db.close()
-          assert not f.is_symlink() and {x.name for x in f.iterdir()}=={'passenger-v2.sqlite','index.sqlite','sales.sqlite'}
-          assert str(f) not in sp.check_output(['docker','inspect',*sp.check_output(['docker','ps','-aq'],text=True).split()],text=True)
-          shutil.rmtree(f)
-          print('FREE',shutil.disk_usage(r))
-          PY
+          df -h /
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep aleado || true
           HOST
