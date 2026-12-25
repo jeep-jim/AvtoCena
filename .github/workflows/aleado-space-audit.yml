@@ -22,8 +22,38 @@ jobs:
           persist-credentials: false
           ref: 6803798325288437d32528a270b2e59447167043
       - run: |
-          git grep -nE 'BrandRail|BrandStrip|BrandCarousel|BrandSlider|CatalogBrandRow' -- apps/web | cut -c1-180 |head -45
-          git grep -nE 'makeKeys =|makes = split\(params.make' -- scripts/catalog-next/*semantics* |head -24
+          git ls-files apps/web | grep -Ei 'brand|market.*catalog|catalog.*page' |grep -E 'tsx market timers
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
+          uptime
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'
+          vmstat 1 3
+          cat /proc/pressure/io
+          ps -eo pid,comm,rss,etime,pcpu,state,wchan:22 --sort=-pcpu |head -9
+          python3 - <<'PY'
+          import subprocess,json,sqlite3,pathlib
+          c=json.loads(subprocess.check_output(['docker','inspect','avtocena-japan-680379832528-de12f719']))[0]
+          for m in c['Mounts']:
+           if 'uae' in m['Destination']:
+            for f in pathlib.Path(m['Source']).glob('generations/*/query.sqlite'):
+             db=sqlite3.connect(f.as_uri()+'?mode=ro&immutable=1',uri=True)
+             print('MAKES',f.parent.name,db.execute("select make_key,count(*) from cards where make_key like '%benz%' or make_key like '%rolls%' group by make_key").fetchall())
+          PY
+          docker ps --format '{{.Names}} {{.Status}} {{.Ports}}'
+          curl -fsS --max-time 8 --resolve avtocena.com:443:127.0.0.1 https://avtocena.com/api/health || true
+          echo
+          free -m
+          df -h /
+          HOST
+ |head -55
+          git grep -nE 'makeKeys|compileRequest\(' -- apps/web/lib/catalog/*local-reader.ts |head -30
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
