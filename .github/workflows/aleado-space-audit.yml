@@ -22,7 +22,8 @@ jobs:
           persist-credentials: false
           ref: f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27
       - run: |
-          git grep -nE 'aleadoReference|aleadoReported|aleado.*ngineCc' -- apps/web/lib |cut -c1-145 |head -22
+          git grep -nE 'Указать объём|aleadoReportedVolume|Санкции<' -- apps/web/components |cut -c1-145 |head -28
+          git ls-files tests |grep -E 'aleado|recommendation' |head -34
       - name: Report market timers
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -34,19 +35,12 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
           python3 - <<'PY'
-          import json,sqlite3,pathlib
+          import sqlite3,pathlib,json
           root=pathlib.Path('/var/lib/avtocena-aleado')
-          def db(p):return sqlite3.connect(p.as_uri()+'?mode=ro&immutable=1',uri=True)
-          snap=next(root.glob('snapshot-*'))
-          i=db(next(snap.glob('private-prices-a077*.sqlite')))
-          r=json.loads(i.execute("select offer from lots where id='aleado-sold-2026-12-19-36-175'").fetchone()[0])
-          print('OP',str(r.get('operational'))[:1500])
-          print('RAW',db(snap/'passenger-v2.sqlite').execute("select * from lots where day='2026-12-19' and auctionId=36 and lot=175").fetchone())
-          d=db(next(root.glob('*/reference-cbf*.sqlite')))
-          print('META',d.execute('select * from meta').fetchall())
-          print('GFACT',d.execute("select distinct company,model_name,model_grade,model_type,output,displacement,fuel_use,engine_model from facts where company like '%MERC%' and model_name like 'G%' and model_grade like '%350%' limit 10").fetchall())
-          print('TOP',d.execute('select company,count(*) from facts group by company order by count(*) desc limit 20').fetchall())
-          print('ROWS',i.execute("select * from aleado_pricing limit 1").fetchone()[:2])
+          d=sqlite3.connect(next(root.glob('*/reference-cbf*.sqlite')).as_uri()+'?mode=ro&immutable=1',uri=True)
+          for q in ["select * from facts where model_type like '%463349' limit 6","select fuel_use,count(*) from facts group by fuel_use order by 2 desc limit 12","select trans_type,count(*) from facts group by trans_type order by 2 desc limit 10","select drive_system,count(*) from facts group by drive_system order by 2 desc limit 10"]:
+           print('FACTS',d.execute(q).fetchall())
           PY
-          docker image ls --format '{{.ID}} {{.Repository}} {{.CreatedSince}}' |head -25
+          docker image ls --format '{{.ID}} {{.Repository}} {{.CreatedSince}}' |head -32
+          docker ps -a --format '{{.Names}} {{.Image}}' |head -25
           HOST
