@@ -22,24 +22,4 @@ jobs:
           persist-credentials: false
           ref: 57c99d70b295b7ffbc48c7538fe6d80022f4bb98
       - run: |
-          git grep -nE 'BrandRail|BrandStrip|BrandCarousel|MakeRail|BrandRibbon|BrandScroller|BrandSlider|Daihatsu.*|aleadoDirectory' -- apps/web/components/catalog apps/web/app/api/catalog apps/web/lib/catalog |cut -c1-135 |head -38
-          git ls-files apps/web/components/catalog |grep -Ei 'brand|make|inventory'
-      - name: Report market timers
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
-        run: |
-          set -eu
-          key_file=$(mktemp)
-          trap 'rm -f "$key_file"' EXIT
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
-          unset SSH_PRIVATE_KEY
-          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
-          python3 - <<'PY'
-          import subprocess as s,json,sqlite3,pathlib
-          for c in json.loads(s.check_output(['docker','inspect',*s.check_output(['docker','ps','-q'],text=True).split()])):
-           for m in c['Mounts']:
-            if m['Destination']=='/run/avtocena-japan/current.sqlite':
-             d=sqlite3.connect(pathlib.Path(m['Source']).as_uri()+'?mode=ro',uri=True)
-             print('BRANDS',d.execute("select make,count(*) n from lots where section='sold' group by make order by n desc").fetchall())
-          PY
-          HOST
+          git grep -nE '(<BrandLogoRail|function AleadoCatalog|aleadoDirectory\()' -- apps/web |cut -c1-190 |head -50
