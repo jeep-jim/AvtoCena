@@ -57,7 +57,7 @@ jobs:
           try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);print('IDLE')
           except BlockingIOError:print('RUNNING')
           for f in root.glob('tmp*/out/*.sqlite'):
-           print('SIZE',f.name,f.stat().st_size)
+           print('SIZE',f.stat().st_mtime,f.name,f.stat().st_size)
           for folder in root.glob('cycle-*'):
            if not (folder/'sales.sqlite').is_file():continue
            db=sqlite3.connect((folder/'sales.sqlite').as_uri()+'?mode=ro',uri=True)
