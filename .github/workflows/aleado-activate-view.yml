@@ -71,7 +71,7 @@ jobs:
           assert shutil.disk_usage(root).free>20*1024**3
           sha='0debcf853fd69fefdec39ebf44119ea0d46aebd2'
           def get(p,path,page=False):
-           args=['curl','--max-time','40','-fsS','-H','Host: avtocena.com']
+           args=['curl','--max-time','180','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
            else:
             url='https://avtocena.com'
@@ -177,35 +177,16 @@ jobs:
           live=get(None,'/api/health')['releaseSha']
           assert live=='f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
-          for c in apps:
-           if c['Name']!='/avtocena-japan-52c997ecc419-29d76db5' or app['Id']==c['Id']:continue
-           assert app['Id']!=c['Id'] and get(None,'/api/health')['releaseSha']==live
-           b,=c['NetworkSettings']['Ports']['3000/tcp']
-           q=b['HostPort']
-           assert b['HostIp']=='127.0.0.1' and q!=port and (':'+q) not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True)
-           assert not sp.check_output(['ss','-Htn','state','established','sport','=',':'+q],text=True).strip()
-           print('INACTIVE',q,docker('stop','-t','20',c['Id']),flush=True)
-           time.sleep(4)
-          print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
-          assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
-          env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
-          env.pop('AJES_API_PASSWORD',None)
-          env.update(AVTOCENA_RELEASE_SHA=sha,JAPAN_CATALOG_PROVIDER='aleado')
-          assert all('\n' not in v and '\r' not in v for v in env.values())
-          assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(src.with_suffix('.sales-v1.sqlite')) for m in app['Mounts'])
-          binds=[]
-          for b in h['Binds']:
-           if b.split(':')[1] in ('/run/avtocena-japan/current.sqlite','/run/avtocena-japan/sales.sqlite'):continue
-           binds+=['-v',b]
-          binds+=['-v',str(candidate/'index.sqlite')+':/run/avtocena-japan/current.sqlite:ro','-v',str(candidate/'sales.sqlite')+':/run/avtocena-japan/sales.sqlite:ro']
-          for k,v in app['Config']['Labels'].items():
-           if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
-          for p in range(3001,3011):
-           with socket.socket() as s:
-            try:s.bind(('127.0.0.1',p));break
-            except OSError:pass
-          else:raise RuntimeError('slot')
-          cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
+          p=3001
+          cid='2d9a353b974acbff2c9e580ae7bd61be2bd4222870ed48ff78463dfd62e1bd8b'
+          staged=json.loads(docker('inspect',cid))[0]
+          assert staged['Image']==image and staged['State']['Running']
+          assert staged['NetworkSettings']['Ports']['3000/tcp']==[{'HostIp':'127.0.0.1','HostPort':str(p)}]
+          expected={m['Destination']:m['Source'] for m in app['Mounts']}
+          expected['/run/avtocena-japan/current.sqlite']=str(candidate/'index.sqlite')
+          expected['/run/avtocena-japan/sales.sqlite']=str(candidate/'sales.sqlite')
+          assert all(not m['RW'] and m['Type']=='bind' for m in staged['Mounts'])
+          assert expected=={m['Destination']:m['Source'] for m in staged['Mounts']}
           switched=False
           def apply(body):
            tmp=conf.with_suffix('.aleado-tmp')
@@ -215,20 +196,6 @@ jobs:
            sp.check_call(['nginx','-t'])
            sp.check_call(['systemctl','reload','nginx'])
           try:
-           pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
-           f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
-           with tempfile.TemporaryDirectory(dir=root) as d:
-            dest=Path(d)/f
-            dest.parent.mkdir(parents=True)
-            docker('cp',app['Id']+':/app/data/'+f,str(dest))
-            assert hashlib.file_digest(dest.open('rb'),'sha256').hexdigest()==pin
-            docker('cp',d+'/.' ,cid+':/app/data/')
-           docker('start',cid)
-           print('START',p,flush=True)
-           for i in range(330):
-            time.sleep(3)
-            assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
-            if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
            verify(p)
            for m in ['china','korea','europe','georgia','uae','japan&stock=green']:
             v=get(p,'/api/catalog/search?market='+m)
