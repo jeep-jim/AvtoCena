@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 81fa8745ad6dfe54a2e2b3423669a3afe911bd77
+          ref: 9f0e25774730445cfa52f4292c54868a88f1935e
           fetch-depth: 60
           persist-credentials: false
           path: runtime
@@ -35,13 +35,13 @@ jobs:
           import {createHash} from 'node:crypto';
           import assert from 'node:assert/strict';
           const git=(...args)=>execFileSync('git',['-C','runtime',...args],{encoding:'utf8'}).trim();
-          const base='72f9fed03f38821986f5b1d23c452a219c3504d5',revision='81fa8745ad6dfe54a2e2b3423669a3afe911bd77';
+          const base='81fa8745ad6dfe54a2e2b3423669a3afe911bd77',revision='9f0e25774730445cfa52f4292c54868a88f1935e';
           assert.equal(git('rev-parse','HEAD'),revision);
           assert.equal(git('rev-parse','HEAD^'),base);
           const tree=git('rev-parse','HEAD^{tree}');
-          assert.equal(tree,'4fbe588d50bff717092dde2fe2c1864cdf5b7d20');
+          assert.equal(tree,'947fd0a32fe6abbde54d0b3909058d7b03f548b7');
           const files=git('diff','--name-only',base,revision).split('\n');
-          assert.deepEqual(files.sort(),["apps/web/components/catalog/PhotoArrows.tsx","apps/web/components/catalog/VehicleGallery.tsx","apps/web/components/catalog/PhotoBrowser.tsx","apps/web/components/catalog/InlineOfferParameters.tsx","apps/web/components/catalog/CatalogCard.tsx"].sort());
+          assert.deepEqual(files.sort(),["apps/web/lib/catalog/saved-calculation-previews.ts","apps/web/lib/catalog/offer-page-data.ts"].sort());
           console.log(JSON.stringify({domain:'aleado-view',base,revision,files,readers:affected(files),tree}));
           JS
       - run: node --test tests/domain-release.test.mjs tests/check-web-domains.test.mjs
@@ -74,7 +74,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: aleado-view-81fa8745
+          name: aleado-view-9f0e2577
           retention-days: 3
           if-no-files-found: error
           path: |
