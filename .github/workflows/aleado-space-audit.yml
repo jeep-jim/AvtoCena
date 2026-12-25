@@ -22,4 +22,23 @@ jobs:
           persist-credentials: false
           ref: ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25
       - run: |
-          git grep -nE 'priceCardForCity|function RelatedOffersView|function DeferredOfferRecommendations|japanSupplierPower:' -- apps/web | cut -c1-175 | head -65
+          true
+      - name: Report market timers
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -eu
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'bash -s' <<'HOST'
+          python3 - <<'PY'
+          import subprocess as sp,json
+          for c in json.loads(sp.check_output(['docker','inspect',*sp.check_output(['docker','ps','-q'],text=True).split()])):
+           if c['Name'].startswith('/avtocena-japan-'):
+            print('MOUNTS',c['Name'],[m['Destination'] for m in c['Mounts']])
+            sp.run(['docker','exec',c['Id'],'node','-e',"""const f='/app/data/markets/markets.json';if(require('fs').existsSync(f)){let x=require(f).find(v=>v.id==='japan'); console.log('JAPAN',Object.keys(x),JSON.stringify(x).match(/"[^"]+Rub":\s*\d+/g)?.slice(-25))}"""])
+          
+          PY
+          HOST
