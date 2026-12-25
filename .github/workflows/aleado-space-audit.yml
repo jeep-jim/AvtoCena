@@ -22,4 +22,4 @@ jobs:
           persist-credentials: false
           ref: ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25
       - run: |
-          git grep -nE 'Мощность уточняется|japanSupplierPowerLabel|publicRecommendationOffer|japanDeliveredPreview.*city' -- apps/web | cut -c1-175 | head -65
+          git grep -nE 'priceCardForCity|function RelatedOffersView|function DeferredOfferRecommendations|japanSupplierPower:' -- apps/web | cut -c1-175 | head -65
