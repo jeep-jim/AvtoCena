@@ -22,13 +22,10 @@ jobs:
           persist-credentials: false
           sparse-checkout: docs/operations/regcloud-staging-known-hosts
           sparse-checkout-cone-mode: false
-      - name: Review schedules
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Inspect market version rules
         run: |
-          git sparse-checkout add .github/workflows
-          git grep -n 'cron:' -- .github/workflows | head -90
-          gh api --paginate 'repos/jeep-jim/AvtoCena/actions/runs?event=schedule&per_page=100' --jq '.workflow_runs[]|[.path,.created_at,.conclusion,.id]|@tsv' |head -75 || true
+          git sparse-checkout add scripts/catalog-next .github/workflows
+          git grep -nE 'uae_freight_plan|europe_cycle_recovery_binding|china_daily_release_health_identity' -- scripts | cut -c1-195 |head -40
       - name: Check market storage and release retention
         env:
           TRIGGER: ${{ github.event_name }}
@@ -54,12 +51,15 @@ jobs:
           root=Path('/var/lib/avtocena-aleado')
           assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
           print('LIVE',port,app['Name'],flush=True)
-          os.nice(15)
-          print('SPACE',shutil.disk_usage('/'))
-          print(docker('system','df'))
-          for path in ['/var/lib','/opt','/var/log',str(root)]:
-           print('DU',path,sorted(sp.check_output(['du','-xm','--max-depth=1',path],text=True,stderr=sp.DEVNULL).splitlines(),key=lambda l:int(l.split()[0]),reverse=True)[:18])
-          print('TIMERS', [l for l in sp.check_output(['systemctl','list-timers','--all','--no-pager'],text=True).splitlines() if 'avtocena' in l][:24])
-          print('IMAGES',docker('images','--format','{{.Repository}} {{.Size}} {{.CreatedSince}}').splitlines()[:14])
+          os.nice(12)
+          for path in ['/opt/avtocena']:
+           print('DU',sorted(sp.check_output(['du','-xm','--max-depth=2',path],text=True).splitlines(),key=lambda l:int(l.split()[0]),reverse=True)[:30])
+          for folder in root.iterdir():
+           if folder.is_symlink():print('LINK',folder.name,folder.resolve().name)
+           elif folder.is_dir():print('FOLDER',folder.name,[(x.name,x.stat().st_size//1048576) for x in folder.iterdir() if x.is_file() and x.stat().st_size>10485760][:15])
+          for c in json.loads(docker('inspect',*docker('ps','-aq').split())):
+           print('BOX',c['Name'],c['State']['Status'],c['Image'][7:19],[Path(m['Source']).parent.name for m in c['Mounts'] if 'current.sqlite' in m['Destination']])
+          for i in json.loads(docker('image','inspect',*set(docker('images','-aq').split()))):
+           print('IMAGE',i['Id'][7:19],str(i.get('RepoTags'))[:60],i['Created'][:16],str((i['Config'].get('Labels') or {}).get('org.opencontainers.image.revision'))[:12])
           CHECK
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
