@@ -38,15 +38,8 @@ jobs:
           root=pathlib.Path('/var/lib/avtocena-aleado');print(shutil.disk_usage(root))
           d=sqlite3.connect((root/'series-e4c4767e/index.sqlite').as_uri()+'?mode=ro',uri=True)
           d.execute('attach database ? as prior',((next(root.glob('snapshot-*'))/'private-prices-a0777d9b-a4bc9c52d2af.sqlite').as_uri()+'?mode=ro',))
-          import json
-          for id in [d.execute("select id from prior.lots where section='sold' and price>0 and instr(offer,'aleadoReference')>0 limit 1").fetchone()[0],'aleado-sold-2026-12-19-36-175']:
-           for t in ['prior','main']:
-            price,raw=d.execute(f'select price,offer from {t}.lots where id=?',(id,)).fetchone()
-            v=json.loads(raw)
-            print(t,id,price,list(v.keys()))
-            print('spec',*[v.get(k) for k in ['engineCc','fuel','powertrainKind','powerHp','japanSupplierPower','calculationStatus','sourcePriceRub']],list(v['operational']))
-            print('flags',v['operational'].get('fuelDefault'),v['operational'].get('semanticEvidence'),str(v.get('calculationSnapshot'))[:350])
           for t in ['prior','main']:
-           print('counts',t,d.execute(f"select instr(offer,'aleadoReference')>0,count(price),count(*) from {t}.lots where section='sold' group by 1").fetchall())
+           print('break',t,d.execute(f"""select rowid/100000,count(price),sum(instr(offer,'aleadoReference')>0),sum(json_extract(offer,'$.japanSupplierPower.cc')=json_extract(offer,'$.operational.raw.aleadoVolume.cc')),max(case when price>0 then rowid end) from {t}.lots where section='sold' group by 1""").fetchall())
+           print('raw',t,d.execute(f"""select json_extract(offer,'$.operational.raw.aleadoVolume'),json_extract(offer,'$.japanSupplierPower.cc'),cc from {t}.lots where id='aleado-sold-2026-12-19-36-175'""").fetchall())
           PY
           HOST
