@@ -32,7 +32,8 @@ jobs:
           unset SSH_PRIVATE_KEY
           ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' <<'PY'
           import subprocess as s
-          for cmd in ['df -hT / /var/lib/avtocena-aleado','lsblk -o NAME,SIZE,MOUNTPOINT','docker system df','docker ps -a --format "{{.Names}} {{.Status}}"','du -x -B1G -d1 /var/lib /srv /opt /var/lib/avtocena-aleado /var/log /tmp /root /var/cache /var/www | sort -nr | head -42','du -ahx /var/lib/avtocena-aleado | sort -rh | head -18','lsof -nP +L1 2>/dev/null | awk "{print \\$1,\\$7}" | sort -nrk2 | head']:
-           print('AUDIT',cmd,flush=True)
-           s.run(cmd,shell=True,timeout=300)
+          import json
+          for c in json.loads(s.check_output(['docker','inspect',*s.check_output(['docker','ps','-aq'],text=True).split()])):
+           print('MOUNT',c['Name'],[m['Source'].split('/')[-1] for m in c['Mounts'] if 'aleado' in m['Source']])
+          s.run('du -x -h --max-depth=2 /opt/avtocena | sort -rh | head -18; ls -lh /var/lib/avtocena-aleado/snapshot-* | head -45; grep -rhoE "(private-prices-[A-Za-z0-9-]+|candidate-v[123])\\.sqlite" /etc/systemd/system /opt/avtocena/tools /usr/local/bin 2>/dev/null | sort -u',shell=True)
           PY
