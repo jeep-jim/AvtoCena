@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 57c99d70b295b7ffbc48c7538fe6d80022f4bb98
+          ref: d42c030372026089c2e6a7340abf07444a718c0b
       - run: |
-          git grep -nE '(<BrandLogoRail|function AleadoCatalog|aleadoDirectory\()' -- apps/web |cut -c1-190 |head -50
+          git grep -nE 'auction-recipients|Выбрать дилера|profile\.logoUrl|profile\.avatar|Структура цены' -- apps/web tests |cut -c1-154 |head -70
+          git ls-files apps/web |grep -Ei 'cit(y|ies)|geocod|distance'|head -40
