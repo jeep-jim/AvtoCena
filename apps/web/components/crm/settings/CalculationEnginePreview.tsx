@@ -51,6 +51,7 @@ function number(value: unknown, digits = 2) {
 
 function rateSourceLabel(value: unknown) {
   const source = String(value || "");
+  if (source === "vtb_online") return "ВТБ Онлайн · Первый счёт";
   if (source === "cbr_live") return "ЦБ РФ · live";
   if (source === "cbr") return "ЦБ РФ";
   if (source === "moex") return "MOEX";
@@ -116,7 +117,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
   const snapshot: any = preview.calculationSnapshot || {};
   const sourceRate = snapshot.currencyRate;
   const eurRate = snapshot.eurRate;
-  const sourceRateExact = Boolean(sourceRate && isOfficialCustomsCurrencyRate(sourceRate));
+  const sourceRateExact = Boolean(sourceRate && isOfficialCustomsCurrencyRate(snapshot.customsCurrencyRate ?? sourceRate));
   const eurRateExact = Boolean(eurRate && isOfficialCustomsCurrencyRate(eurRate));
   const customs = snapshot.customs;
   const age = customs?.ageBand ? null : vehicleAgeDisplay(productionDate, calculationDate);
@@ -197,7 +198,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
           <div className="mt-1 text-xs font-bold text-white/42">коэффициент {customs?.utilizationCoefficient !== undefined ? number(customs.utilizationCoefficient, 4) : "—"}</div>
         </div>
         <div className="rounded-2xl bg-white/[.055] p-4">
-          <div className="text-[11px] font-black normal-case tracking-normal text-white/38">Расходы рынка + резерв</div>
+          <div className="text-[11px] font-black normal-case tracking-normal text-white/38">{marketId === "china" ? "Расходы рынка + комиссия банка" : "Расходы рынка + резерв"}</div>
           <div className="mt-2 text-2xl font-black">{business ? rub(marketExtras) : "—"}</div>
           <div className="mt-1 text-xs font-bold text-white/42">активная версия CRM</div>
         </div>
@@ -233,7 +234,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
             <tbody className="divide-y divide-white/7 font-bold">
               <tr>
                 <td className="px-4 py-3 font-black">1. Курс</td>
-                <td className="px-4 py-3 text-white/62">Переводит цену объявления в рубли по курсу ЦБ РФ.</td>
+                <td className="px-4 py-3 text-white/62">{sourceRate?.rateSource==="vtb_online"?"Ориентир ВТБ Онлайн по данным «Первого счёта». Точный курс при оплате.":"Переводит цену объявления в рубли по курсу ЦБ РФ."}</td>
                 <td className="px-4 py-3 text-white/45">{number(sourcePrice)} {currency} × {sourceRate ? number(sourceRate.effectiveRate, 8) : "—"}</td>
                 <td className="px-4 py-3 text-right font-black">{sourceRate ? rub(sourceRate.sourcePriceRub) : "—"}</td>
               </tr>
@@ -263,7 +264,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
               </tr>
               <tr>
                 <td className="px-4 py-3 font-black">6. Коммерческие расходы</td>
-                <td className="px-4 py-3 text-white/62">Добавляет только активную версию расходов выбранного рынка и резерв курса.</td>
+                <td className="px-4 py-3 text-white/62">{marketId === "china" ? "Расходы Китая и комиссия банка 2% от стоимости авто." : "Добавляет только активную версию расходов выбранного рынка и резерв курса."}</td>
                 <td className="px-4 py-3 text-white/45">{resolved.config?.id || "—"}</td>
                 <td className="px-4 py-3 text-right font-black">{business ? rub(marketExtras) : "—"}</td>
               </tr>
