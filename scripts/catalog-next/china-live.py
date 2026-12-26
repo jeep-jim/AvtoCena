@@ -79,13 +79,15 @@ assert hashlib.sha256(manifest).hexdigest()==digest
 gen=json.loads(manifest)
 source_ref(src,gen)
 assert gen['generationId']==name and gen['rows']>0
+# /api/health reports the shared deployment compatibility version.
+# The independent China calculator is identified by its own manifest and source tree.
 def pricing_allowed(prior,gen,sha,serving,parent):
  if gen['runtimeSha']==prior['runtimeSha']:
   return gen['calculationVersion']==prior['calculationVersion']
  return (prior['runtimeSha']=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
   and gen['runtimeSha']=='6fa4eff28a0143accb49bfd952c598d452a54c58'
   and sha=='ece80d7832ce36461d229fd60c7016eb18a77031'
-  and parent==prior['generationId'] and gen['calculationVersion']=='7dd8f70380df25f0437ce309e3f4158bd9838a75f13add4a2e6cccc5ff5e7c34' and serving=='74291053850e273dc339b7c3bc96b85974585e131fb62564fe844f00cd05f448')
+  and parent==prior['generationId'] and gen['calculationVersion']=='7dd8f70380df25f0437ce309e3f4158bd9838a75f13add4a2e6cccc5ff5e7c34' and serving=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90')
 assert pricing_allowed(prior,gen,sha,serving,json.loads((src/'source-ref.json').read_bytes()).get('pricingParent'))
 assert gen['kind']==prior['kind'] and gen['market']=='china' and gen['prepared'] and gen['source']['supplierLatestVerified']
 assert gen['cityKeys']==prior['cityKeys']
