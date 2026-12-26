@@ -73,7 +73,8 @@ jobs:
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
           for market in ['china','korea','europe','uae','georgia','japan&stock=green','japan&stock=trades','japan']:
-           t=time.monotonic()\n           try:response=urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40)
+           t=time.monotonic()
+           try:response=urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40)
            except Exception as e:
             failures.append((market,type(e).__name__))
             continue
