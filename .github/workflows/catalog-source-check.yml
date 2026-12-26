@@ -14,11 +14,11 @@ jobs:
         with:
           ref: 87390daea4d7a6bdc7c67db791bcdfdf783b0d97
       - run: |
-          git grep -lE 'Только миниатюра|Следующее фото|Предыдущее фото|thumbnailOnly' -- apps/web |head -45
-          git ls-files |grep -Ei 'offer.*(card|photo)|card.*(image|photo)|photo.*gallery'|head -40
+          git grep -lE 'PhotoArrows|previewOnly|Только миниатюра' -- apps/web |head -45
+          git ls-files |grep -Ei 'apps/web/components/catalog/.*(Card|Cover|Photo|Image)'|head -40
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: |
-          ls .github/workflows/aleado*
+          git grep -nE 'def (start|switch|init)\(|def .*runtime\(' -- scripts/catalog-next/*host.py |grep china |head -20
           git grep -n 'chinaPreparationTransitionPassed' -- scripts/catalog-next/*.mjs |cut -c1-160|head
           gh api 'repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-china-daily.yml/runs?per_page=3' --jq '.workflow_runs[]|[.id,.status,.conclusion,.created_at]|@tsv'
         env:
