@@ -19,7 +19,7 @@ const code=body.slice(body.indexOf('def pricing_allowed'),body.indexOf('assert p
 execFileSync('python3',['-c',code+`
 p=dict(runtimeSha='${oldPricing}',calculationVersion='old',generationId='active')
 g=dict(runtimeSha='${newPricing}',calculationVersion='7dd8f70380df25f0437ce309e3f4158bd9838a75f13add4a2e6cccc5ff5e7c34')
-args=['${newWeb}','74291053850e273dc339b7c3bc96b85974585e131fb62564fe844f00cd05f448','active']
+args=['${newWeb}','4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','active']
 assert pricing_allowed(p,g,*args)
 assert pricing_allowed(g,g,*args)
 assert not pricing_allowed(g,p,*args)
