@@ -39,6 +39,24 @@ JAPAN_NATIONAL_RUNTIME = 'e0f2adac391f7ef09c0fb468a051154cfaf75671'
 JAPAN_NATIONAL_SUCCESSOR_RUNTIME = 'c8781a790678f8fe0483fb57acf5b34833fcc793'
 JAPAN_LIFECYCLE_RUNTIME = 'd473c3d1037ed4607bff533a5102596ba202f5ab'
 CATALOG_SEARCH_RUNTIME = '0b4841bcc6ce0642f4617a3fd075040e8cf48b30'
+EUROPE_CATALOG_SEARCH_SUCCESSORS = (
+    '2259a5debec4f98f6ffed3de4dd280fef00c5f84',
+    '52c997ecc419047720ae0b8c162ff9cbc25ac67e',
+    'b363b879d448b8c4498c4890cba324fdb3f9b61b',
+    '6803798325288437d32528a270b2e59447167043',
+    'f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27',
+    '0debcf853fd69fefdec39ebf44119ea0d46aebd2',
+    'ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25',
+    '57c99d70b295b7ffbc48c7538fe6d80022f4bb98',
+    'd42c030372026089c2e6a7340abf07444a718c0b',
+    '72f9fed03f38821986f5b1d23c452a219c3504d5',
+    '81fa8745ad6dfe54a2e2b3423669a3afe911bd77',
+    '8b06e19f168bf4d869b00de9a28a9173d54a16bf',
+    '87390daea4d7a6bdc7c67db791bcdfdf783b0d97',
+    '3c4f712ead60d0b62789a7cb9ba4f9ff4f33adfc',
+    'aeac41c5a617c3c48217f7a9032628754070774f',
+    'ece80d7832ce36461d229fd60c7016eb18a77031',
+)
 JAPAN_ACCEPTED_RUNTIME = '6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
 JAPAN_RECOVERY_RUNTIME = 'f6bfb1bf47223f7399e81c5df4c2ac2f36e1f296'
 JAPAN_FIRST_RESULTS_RUNTIME = '9c045ef7a64c26c87da07f2534c66087c259b57d'
@@ -367,7 +385,7 @@ class Session:
         # Only extend the complete, independently validated multi-reader chain.
         # Single-SHA sessions and every install/pointer check stay exact.
         if 'runtimeShas' in params and allowed[-1] == CATALOG_SEARCH_RUNTIME:
-            allowed = (*allowed, '2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b','6803798325288437d32528a270b2e59447167043','f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27','0debcf853fd69fefdec39ebf44119ea0d46aebd2','ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25','57c99d70b295b7ffbc48c7538fe6d80022f4bb98','d42c030372026089c2e6a7340abf07444a718c0b','72f9fed03f38821986f5b1d23c452a219c3504d5','81fa8745ad6dfe54a2e2b3423669a3afe911bd77','8b06e19f168bf4d869b00de9a28a9173d54a16bf','87390daea4d7a6bdc7c67db791bcdfdf783b0d97','3c4f712ead60d0b62789a7cb9ba4f9ff4f33adfc','aeac41c5a617c3c48217f7a9032628754070774f')
+            allowed = (*allowed, *EUROPE_CATALOG_SEARCH_SUCCESSORS)
         need(runtime['release'] in allowed,'runtime_changed')
         if ROOT.exists():
             directory(ROOT)
@@ -452,9 +470,9 @@ class Session:
         # running process to match it. init independently rechecks under lock.
         observed = self.observe({'runtimeShas':history})
         if history[-1] == CATALOG_SEARCH_RUNTIME and observed['runtimeSha'] not in history:
-            successors = ['2259a5debec4f98f6ffed3de4dd280fef00c5f84', '52c997ecc419047720ae0b8c162ff9cbc25ac67e','b363b879d448b8c4498c4890cba324fdb3f9b61b','6803798325288437d32528a270b2e59447167043','f2ba9c563fa06ca87eddafa22bddc31ae7d3dd27','0debcf853fd69fefdec39ebf44119ea0d46aebd2','ebe5cac0c347427ee1d412d07f1ba3f2c4aa2e25','57c99d70b295b7ffbc48c7538fe6d80022f4bb98','d42c030372026089c2e6a7340abf07444a718c0b','72f9fed03f38821986f5b1d23c452a219c3504d5','81fa8745ad6dfe54a2e2b3423669a3afe911bd77','8b06e19f168bf4d869b00de9a28a9173d54a16bf','87390daea4d7a6bdc7c67db791bcdfdf783b0d97']
+            successors = EUROPE_CATALOG_SEARCH_SUCCESSORS
             need(observed['runtimeSha'] in successors,'resume_runtime')
-            history = history + successors[:successors.index(observed['runtimeSha'])+1]
+            history = history + list(successors[:successors.index(observed['runtimeSha'])+1])
         need(plan['runtimeSha'] in history and observed['runtimeSha'] == plan['runtimeSha'] and history.index(original) <= history.index(plan['runtimeSha']),
              'resume_runtime')
         return self.init(plan,reviewed=history[history.index(original):history.index(plan['runtimeSha'])+1])
