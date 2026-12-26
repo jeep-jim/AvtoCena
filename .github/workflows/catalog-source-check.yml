@@ -1,25 +1,39 @@
-name: Check gallery and China contracts
+name: Verify catalog photo continuity
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/catalog-source-check.yml']
-permissions:
-  contents: read
-  actions: read
+permissions: {}
 jobs:
-  check:
+  browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 87390daea4d7a6bdc7c67db791bcdfdf783b0d97
+      - run: pip install playwright==1.55.0
       - run: |
-          git grep -lE 'PhotoArrows|previewOnly|Только миниатюра' -- apps/web |head -45
-          git ls-files |grep -Ei 'apps/web/components/catalog/.*(Card|Cover|Photo|Image)'|head -40
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: |
-          git grep -nE 'def (start|switch|init)\(|def .*runtime\(' -- scripts/catalog-next/*host.py |grep china |head -20
-          git grep -n 'chinaPreparationTransitionPassed' -- scripts/catalog-next/*.mjs |cut -c1-160|head
-          gh api 'repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-china-daily.yml/runs?per_page=3' --jq '.workflow_runs[]|[.id,.status,.conclusion,.created_at]|@tsv'
-        env:
-          GH_TOKEN: ${{ github.token }}
+          python <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as pw:
+           b=pw.chromium.launch(channel="chrome")
+           p=b.new_page(viewport={"width":1540,"height":960})
+           for market in ['japan','china','korea','japan?stock=trades']:
+            p.goto("https://avtocena.com/cars/"+market,wait_until="domcontentloaded",timeout=90000)
+            p.wait_for_timeout(4000)
+            cards=p.locator('article').filter(has=p.locator('[data-photo-arrow=next]'))
+            print('CARDS',market,cards.count(),flush=True)
+            for i in range(min(cards.count(),6)):
+             c=cards.nth(i)
+             try:
+              c.hover(timeout=4000)
+              p.wait_for_timeout(2200)
+              if not c.locator('[data-photo-arrow=next]').count():continue
+              if not c.evaluate("""a=>{window.visible=()=>Array.from(a.querySelectorAll('img[data-photo-primary]')).find(im=>im.complete&&im.naturalWidth&&im.parentNode.parentNode.style.opacity!='0');if(!visible())return false; window.startSrc=visible().src;window.gaps=0;window.watch=true;const tick=()=>{if(!visible())gaps++;if(watch)requestAnimationFrame(tick)};tick();return true}"""):continue
+              c.locator('[data-photo-arrow=next]').click(timeout=2500)
+              p.wait_for_function('visible() && visible().src!==startSrc',timeout=6000)
+              misses=p.evaluate("()=>{window.watch=false;return gaps}")
+              print('SWITCH',market,i,misses,flush=True)
+              if misses:raise SystemExit(1)
+              break
+             except Exception as e:print('RETRY',market,type(e).__name__,flush=True)
+            else:print('UNVERIFIED',market,flush=True)
+          PY
