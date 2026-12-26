@@ -234,7 +234,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       need(handoff?.run === environment.GITHUB_RUN_ID && handoff.revision === invocation.sourceSha
         && handoff.attempt === environment.GITHUB_RUN_ATTEMPT, 'handoff_identity');
     }
-    const report = await use.runCycle({preparationOnly, publicationWaitMs: preparationOnly ? 0 : 3600000, handoff,runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
+    const report = await use.runCycle({preparationOnly, liveSource:preparationOnly && environment.CHINA_LIVE_SOURCE ? JSON.parse(Buffer.from(environment.CHINA_LIVE_SOURCE,'base64url')) : undefined, publicationWaitMs: preparationOnly ? 0 : 3600000, handoff,runtimeRoot:pricingRoot,plan:preparationPlan,invocation,
       owner: {runId: environment.GITHUB_RUN_ID, attempt: environment.GITHUB_RUN_ATTEMPT, revision: invocation.sourceSha},
       runnerTemp, prepareReportPath: path.join(root, 'catalog-next-china-daily-generation-report.json'),
       trigger: invocation.event === 'schedule' ? 'schedule' : 'manual', onlyIfDue: invocation.onlyIfDue === true
