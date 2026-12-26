@@ -91,7 +91,7 @@ jobs:
           mode='SELECT_MODE'
           # Keep the pricing checkout pinned. The live web image has a separate identity.
           sha,=[e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA=')]
-          assert sha in ('aeac41c5a617c3c48217f7a9032628754070774f','ece80d7832ce36461d229fd60c7016eb18a77031','e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3'), 'unreviewed Aleado web reader'
+          assert sha in ('aeac41c5a617c3c48217f7a9032628754070774f','ece80d7832ce36461d229fd60c7016eb18a77031','e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3','491eebd917b45a9beb5cde6694d7b4f870fc30ea'), 'unreviewed Aleado web reader'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']

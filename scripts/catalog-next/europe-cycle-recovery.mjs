@@ -1,4 +1,4 @@
-import {CHINA_PRICE_WEB_RUNTIME,acceptsWebReader,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
+import {SAFARI_WEB_RUNTIME,CHINA_PRICE_WEB_RUNTIME,acceptsWebReader,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {europeRefreshDecision} from './europe-cadence.mjs';
 import {safeEuropeStorageDiagnostic} from './europe-immutable-write.mjs';
@@ -14,7 +14,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
 const CHINA_INVOICE_WEB_RUNTIME = 'ece80d7832ce36461d229fd60c7016eb18a77031';
 export function acceptsEuropeWebReader(choices,sha) {
   return acceptsWebReader(choices,sha) || (choices.length > 1 && choices.at(-1) === CATALOG_SEARCH_RUNTIME
-    && (sha === CHINA_INVOICE_WEB_RUNTIME || sha === CHINA_PRICE_WEB_RUNTIME));
+    && (sha === CHINA_INVOICE_WEB_RUNTIME || sha === CHINA_PRICE_WEB_RUNTIME || sha === SAFARI_WEB_RUNTIME));
 }
 export const isEuropeSourceReadFailureCode = code => readFailures.has(code);
 
