@@ -52,6 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 -I tests/reg-storage-growth.py
       - name: Read server disk and memory capacity
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
@@ -90,16 +91,63 @@ jobs:
           markets=['catalog-'+m for m in ('china','korea','europe','uae','georgia','green','japan')]
           sizes('/opt/avtocena',1,markets+['releases','data','backups','logs','tmp','shared','runtime','uploads','storage','catalog','deployments'])
           import time
+          def verified_china_usage(root, mounts, running_mounts):
+              import hashlib, re
+              report={'observed':False,'deletionPermitted':False,'totalBytes':None,'generations':[]}
+              try:
+                  if not os.path.isdir(root) or os.path.realpath(root)!=root:
+                      raise ValueError('root')
+                  data=subprocess.check_output(['nice','-n','15','du','-x','-B1','--max-depth=1','--null','--',root],timeout=80)
+                  for size, path in (row.split(b'\t',1) for row in data.split(b'\0') if row):
+                      directory=os.fsdecode(path)
+                      if directory==root:
+                          report['totalBytes']=int(size)
+                          continue
+                      generation=os.path.basename(directory)
+                      if os.path.dirname(directory)!=root or not re.fullmatch(r'gen_china_[0-9]+_[0-9]+',generation):
+                          continue
+                      if not os.path.isdir(directory) or os.path.realpath(directory)!=directory:
+                          continue
+                      manifest=os.path.join(directory,'GENERATION.json')
+                      digest=None
+                      if not os.path.islink(manifest) and os.path.isfile(manifest):
+                          with open(manifest,'rb') as f:
+                              value=f.read(1024*1024+1)
+                          if len(value)<=1024*1024:
+                              saved=json.loads(value)
+                              if saved.get('market')=='china' and saved.get('generationId')==generation:
+                                  digest=hashlib.sha256(value).hexdigest()
+                      def referenced(sources):
+                          return any(os.path.commonpath([directory,m]) in (directory,m) for m in sources if os.path.isabs(m))
+                      report['generations'].append({'generationId':generation,'allocatedBytes':int(size),
+                          'manifestSha256':digest,'containerReference':referenced(mounts),
+                          'runningContainerReference':referenced(running_mounts)})
+                  if report['totalBytes'] is None:
+                      raise ValueError('total')
+                  report['observed']=True
+                  report['generations'].sort(key=lambda row: row['generationId'])
+              except (OSError,ValueError,AttributeError,subprocess.SubprocessError):
+                  report.update({'observed':False,'totalBytes':None,'generations':[]})
+                  print('::warning::China live generation inventory incomplete')
+              print(json.dumps({'chinaVerifiedStorage':report}))
+
           # Anonymous release composition. A missing mount is NOT proof of safe removal.
           def release_usage(root):
               try:
                   ids=subprocess.check_output(['docker','ps','-aq'],timeout=10).split()
                   mounts=set()
+                  running_mounts=set()
                   if ids:
-                      info=subprocess.check_output(['docker','inspect','--format','{{json .Mounts}}',*ids],timeout=15)
+                      fmt='{"running":{{json .State.Running}},"mounts":{{json .Mounts}}}'
+                      info=subprocess.check_output(['docker','inspect','--format',fmt,*ids],timeout=15)
                       for line in info.splitlines():
-                          for m in json.loads(line) or []:
-                              if m.get('Source'): mounts.add(os.path.realpath(m['Source']))
+                          container=json.loads(line)
+                          for m in container['mounts'] or []:
+                              if m.get('Source'):
+                                  source=os.path.realpath(m['Source'])
+                                  mounts.add(source)
+                                  if container['running']: running_mounts.add(source)
+                  verified_china_usage('/var/lib/avtocena-china-verified',mounts,running_mounts)
                   data=subprocess.check_output(['nice','-n','15','du','-ax','-B1','--max-depth=5','--null','--',root],timeout=100)
                   totals={}
                   bundles={}
