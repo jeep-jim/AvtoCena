@@ -1,0 +1,37 @@
+name: Mouse model storage inventory
+on:
+  push:
+    branches: [ops/mouse-storage-read-20261227]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    environment: regcloud-staging
+    timeout-minutes: 15
+    steps:
+      - name: Install S3 transfer client
+        run: python -m pip install --quiet boto3==1.40.50
+      - name: Check only Mouse storage without writes
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        shell: python
+        run: |
+          import boto3
+          from botocore.config import Config
+          from botocore.exceptions import ClientError
+          BUCKET="avtocena-staging-8120751"
+          PREFIX="Mouse-AI-Models/NVIDIA-Nemotron-3-Nano-Omni-30B-A3B/"
+          ASSETS={
+              "NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Q4_K_M.gguf":(22421823392,"0d0c48a09ea144efbbf962b397b79b00cf0e981104a534b5502bdf085447b017"),
+              "mmproj-NVIDIA-Nemotron-3-Nano-Omni-30B-A3B-Q8_0.gguf":(1737079712,"23500a7469f2d2eb224c215f8bedc1f9224b2f66933108299e38808d9a0da3ad")
+          }
+          s3=boto3.client("s3",endpoint_url="https://s3.regru.cloud",region_name="us-east-1",config=Config(s3={"addressing_style":"path"},connect_timeout=15,read_timeout=60,retries={"max_attempts":2},request_checksum_calculation="when_required",response_checksum_validation="when_required"))
+          objects=[x for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET,Prefix="Mouse-AI-Models/") for x in page.get("Contents",[])]
+          uploads=[x for page in s3.get_paginator("list_multipart_uploads").paginate(Bucket=BUCKET,Prefix="Mouse-AI-Models/") for x in page.get("Uploads",[])]
+          print("MOUSE_PREFIX_OBJECTS",len(objects),"BYTES",sum(x["Size"] for x in objects),"MULTIPARTS",len(uploads),flush=True)
+          for prefix in ['Mouse-Browser-', 'Mouse-Downloads/', 'Mouse-Releases/', 'mouse/releases/', 'mouse/downloads/']:
+              result=s3.list_objects_v2(Bucket=BUCKET,Prefix=prefix,MaxKeys=20)
+              print("MOUSE_BUILDS",prefix,result.get("KeyCount",0))
