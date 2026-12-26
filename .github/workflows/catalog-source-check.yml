@@ -6,14 +6,20 @@ on:
 permissions: {contents: read}
 jobs:
   scan:
+    environment: regcloud-staging
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: |
+          sparse-checkout: | 
+            docs/operations
             tests
             scripts/catalog-next
-      - run: |
-          git grep -n 'catalog-next-china-daily.yml' -- tests/catalog-next-* | cut -c1-145 | head -30
-          git grep -n 'catalog-next-china-daily.yml' -- scripts/catalog-next/*.mjs |cut -c1-150|head -20
+      - name: Check live generation and schedule boundary
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          bash -n scripts/catalog-next/china-live.sh
+          bash scripts/catalog-next/china-live.sh due
+          bash scripts/catalog-next/china-live.sh verify gen_china_51889640742_1 0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9
