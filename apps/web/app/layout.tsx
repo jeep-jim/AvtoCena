@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#e31b23",
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1
@@ -47,13 +47,23 @@ export const viewport: Viewport = {
 
 const themeBootstrap = `
 (function () {
-  try {
-    var stored = localStorage.getItem('avtocena_theme');
-    var theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-    document.documentElement.dataset.theme = theme;
-  } catch (_) {}
+  var root = document.documentElement;
+  var stored;
+  try { stored = localStorage.getItem('avtocena_theme'); } catch (_) {}
+  root.dataset.theme = stored === 'light' || stored === 'dark'
+    ? stored
+    : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  function syncBrowserColor() {
+    var light = root.dataset.theme === 'light';
+    var color = light ? '#edf0f6' : '#1a2029';
+    root.style.colorScheme = light ? 'light' : 'dark';
+    root.style.backgroundColor = color;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && meta.content !== color) meta.content = color;
+  }
+  syncBrowserColor();
+  new MutationObserver(syncBrowserColor).observe(root, {attributes:true, attributeFilter:['data-theme']});
+  window.addEventListener('pageshow', syncBrowserColor);
 })();
 `;
 
@@ -303,6 +313,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <style>{siteVisibilityCss(features)}</style>
         <meta name="mitgo-verification" content="e4fe0a6f-d7e2-4232-97cb-b46956026c1d" />
+        <meta name="theme-color" content="#1a2029" suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         <script dangerouslySetInnerHTML={{ __html: miniAppBootstrap }} />
         <style dangerouslySetInnerHTML={{ __html: publicUiCorrections }} />
