@@ -91,7 +91,7 @@ export class ParserMarketDataSshSession {
 
 /** Pinned host, exact committed Python bytes, no shell interpolation of file
  * names, credentials, supplier data or operation parameters. */
-export async function openParserMarketDataSsh({market,root,directory,privateKey = process.env.SSH_PRIVATE_KEY,spawnImpl = spawn} = {}) {
+export async function openParserMarketDataSsh({market,root,directory,privateKey = process.env.SSH_PRIVATE_KEY,spawnImpl = spawn, wait = ms => new Promise(resolve => setTimeout(resolve,ms))} = {}) {
   need(markets.has(market),'market');
   const known = path.join(root,'docs/operations/regcloud-staging-known-hosts');
   need(hash(await fs.readFile(known)) === 'fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c','host_pin');
@@ -103,13 +103,36 @@ export async function openParserMarketDataSsh({market,root,directory,privateKey 
   const command = '/usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/python3 -I -B -c ' + quote(bootstrap) + ' ' + quote(market);
   const args = ['-F','/dev/null','-T','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',
     '-o','ForwardAgent=no','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=' + known,
-    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10',
+    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10','-o','ConnectionAttempts=2',
     '-o','ClearAllForwardings=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=3',
     'root@151.248.113.177',command];
-  const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
-  const session = new ParserMarketDataSshSession(child,market);
-  const timer = setTimeout(() => session.abort(Error('parser_ssh_start_timeout')),30000);
-  try { await session.write(program); await session.ready; return session; }
-  catch (error) { session.abort(error); throw error; }
-  finally { clearTimeout(timer); await fs.rm(key,{force:true}); }
+  try {
+    for(let attempt=1; ;attempt++){
+      const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
+      const session = new ParserMarketDataSshSession(child,market);
+      const timer = setTimeout(() => session.abort(Error('parser_ssh_start_timeout')),30000);
+      let denied=false;
+      const guard=part=>{if(/permission denied|host key|bad permissions|invalid format|identification has changed/i.test(String(part)))denied=true;};
+      child.stderr.on('data',guard);
+      try {
+        await session.write(program);
+        await session.ready;
+        return session;
+      } catch(error) {
+        session.abort(error);
+        // No RPC may be replayed. Only reconnect before a ready frame and before any command.
+        if(attempt>=3 || session.isReady || session.sequence!==0 || session.buffer ||
+           !['parser_ssh_closed','parser_ssh_input','parser_ssh_write','parser_ssh_start_timeout'].includes(error?.message)) throw error;
+        let deadline;
+        try {
+          const stopped=await Promise.race([session.exited.then(()=>true),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),3000);})]);
+          if(!stopped || denied || session.isReady || session.buffer) throw error;
+        } finally {clearTimeout(deadline);}
+        await wait(attempt*2000);
+      } finally {
+        clearTimeout(timer);
+        child.stderr.removeListener('data',guard);
+      }
+    }
+  } finally { await fs.rm(key,{force:true}); }
 }

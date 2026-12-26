@@ -72,6 +72,12 @@ function transientTransport(error) {
       || /^Failed to connect to github\.com port 443 after \d+ ms: (?:Connection timed out|Timeout was reached)$/.test(reason)
       || timeout.test(reason);
   }
+  // Git can report a partial HTTP body followed by a local pack error.
+  // Require the entire well-known transport sequence, never a bare EOF.
+  if (/^error: RPC failed; curl (?:18 (?:transfer closed with outstanding read data remaining|end of response with [0-9]+ bytes missing)|56 GnuTLS recv error \(-110\): The TLS connection was non-properly terminated\.|92 HTTP\/2 stream [0-9]+ was not closed cleanly: (?:CANCEL \(err 8\)|INTERNAL_ERROR \(err 2\)))$/.test(line)
+      && rest.length===4 && /^error: [0-9]+ bytes of body are still expected$/.test(rest[0])
+      && rest[1]==='fetch-pack: unexpected disconnect while reading sideband packet'
+      && rest[2]==='fatal: early EOF' && rest[3]==='fatal: fetch-pack: invalid index-pack output') return true;
   const rpc = 'error: RPC failed; curl ';
   if (!line.startsWith(rpc) || rest.length > 1 || (rest.length && rest[0] !== 'fatal: the remote end hung up unexpectedly'))
     return false;
