@@ -72,27 +72,6 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
-          db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
-          print('FIELDS',[r[1] for r in db.execute('pragma table_info(lots)')])
-          print('USS',db.execute("select upper(json_extract(offer,'$.auctionName')) like 'USS %',count(*) from lots where section='trades' group by 1").fetchall())
-          print('LOT',db.execute("select id,json_extract(offer,'$.auctionName'),json_extract(offer,'$.expiresAt') from lots where id='aleado-trades-2026-12-26-23-4028'").fetchall())
-          def check(route):
-           try:
-            with urllib.request.urlopen('http://127.0.0.1:'+port+route,timeout=18) as h:
-             s=h.read().decode()
-             print('OPEN',route[:85],h.status,'больше недоступен' in s,'data-aleado-auction' in s)
-             return s
-           except Exception as e:print('BAD',str(e)[:52])
-          check('/cars/offer/aleado-trades-2026-12-26-23-4028/toyota-regius-van-4wd-dx-2012?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA')
-          rows=json.loads(check('/api/catalog/search?market=japan&stock=trades'))['items']
-          print('KEYS',list(rows[0]) if rows else [])
-          print('EXP',[(k,str(v)[:35]) for k,v in rows[0].items() if 'expir' in k.lower() or 'time' in k.lower()] if rows else [])
-          import re,html
-          print('ACTIVE',db.execute("select upper(json_extract(offer,'$.auctionName')) like 'USS %',count(*),max(expiry) from lots where section='trades' and datetime(json_extract(offer,'$.expiresAt'))>datetime('now') group by 1").fetchall())
-          for route in ['/cars','/cars/japan?stock=trades']:
-           paths=list(dict.fromkeys(re.findall(r'href="(/cars/offer/aleado-trades-[^"]+)',check(route) or '')))
-           print('LINKS',len(paths))
-           for x in paths[:3]:check(html.unescape(x).split('?')[0]+'?city='+urllib.parse.quote('Новокузнецк'))
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
@@ -109,7 +88,22 @@ jobs:
             failures.append((market,type(e).__name__))
             continue
            print('COUNT',round(time.monotonic()-t,2),market,r.get('total'),len(r['items']),flush=True)
-           if not r.get('items'):failures.append((market,'empty'))
+           if market=='japan&stock=trades':
+            now=time.time()*1000
+            import sqlite3
+            with sqlite3.connect(src.as_uri()+'?mode=ro',uri=True) as db:
+             active=db.execute("select count(*),sum(upper(json_extract(offer,'$.auctionName')) like 'USS %') from lots where section='trades' and expiry>?",(now,)).fetchone()
+             print('UPCOMING / USS',active)
+             if not r['items'] and active[0]:failures.append((market,'empty'))
+             for lot in r['items'][::10]:
+              key=lot['id']
+              if not key.startswith('aleado-trades-'):raise ValueError('unexpected lot')
+              try:
+               with urllib.request.urlopen('http://127.0.0.1:'+port+'/cars/offer/'+key,timeout=15) as page:
+                if 'data-aleado-auction' in page.read().decode():continue
+              except Exception:pass
+              if db.execute("select 1 from lots where id=? and expiry>?",(key,time.time()*1000)).fetchone():failures.append((market,key))
+           elif not r.get('items'):failures.append((market,'empty'))
           for key,hours in [('trades',36),('sold',18*24)]:
            timestamp=times.get(key)
            print('LAST',key,timestamp or 'no independent timestamp yet')
