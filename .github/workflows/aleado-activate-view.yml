@@ -177,7 +177,8 @@ jobs:
             result=get(p,'/api/catalog/search?'+urlencode(dict(market='japan',make=make,model=term)))
             print('ALIAS',make,result.get('total'),flush=True)
             assert result['total']>0
-           for brand,total in [('Mercedes-Benz',2214),('Rolls-Royce',387),('Toyota',9330)]:
+           for brand in ('Mercedes-Benz','Rolls-Royce','Toyota'):
+            total=get(int(port),'/api/catalog/search?market=uae&make='+brand)['total']
             market=get(p,'/api/catalog/search?market=uae&make='+brand)
             print('UAE',brand,market.get('total'),flush=True)
             assert market['total']==total and market['items']
@@ -267,6 +268,12 @@ jobs:
           binds+=['-v',str(candidate/'index.sqlite')+':/run/avtocena-japan/current.sqlite:ro','-v',str(candidate/'sales.sqlite')+':/run/avtocena-japan/sales.sqlite:ro']
           for k,v in app['Config']['Labels'].items():
            if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+          orphan='bd09a025ace8961f6c593a06a5d4550b5738473179d669d1046cfc904d01afd1'
+          if orphan in docker('ps','-aq','--no-trunc').split():
+           row=json.loads(docker('inspect',orphan))[0]
+           assert row['Image']==image and row['Id']!=app['Id'] and row['Name'].startswith('/avtocena-japan-'+sha[:12])
+           assert all(':'+b['HostPort']+';' not in old for items in row['NetworkSettings']['Ports'].values() for b in items or [])
+           docker('rm','-f',orphan)
           for p in range(3001,3011):
            with socket.socket() as s:
             try:s.bind(('127.0.0.1',p));break
@@ -317,7 +324,7 @@ jobs:
             apply(old)
             time.sleep(3)
            if switched:docker('rm','-f',cid)
-           else:print('STAGED',cid,flush=True)
+           else:docker('rm','-f',cid)
            raise
           PY
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
