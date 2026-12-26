@@ -56,6 +56,9 @@ jobs:
           assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
           print('LIVE',port,app['Name'],flush=True)
           import urllib.request
+          print('RAM',next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))
+          print('CPU',Path('/proc/loadavg').read_text()[:20])
+          print("WEB",docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}} {{.CPUPerc}}')[:450])
           print('DISK',shutil.disk_usage('/'))
           for m in app['Mounts']:
            f=Path(m['Source'])
@@ -70,7 +73,7 @@ jobs:
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
           for market in ['china','korea','europe','uae','georgia','japan&stock=green','japan&stock=trades','japan']:
-           try:response=urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40)
+           t=time.monotonic()\n           try:response=urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40)
            except Exception as e:
             failures.append((market,type(e).__name__))
             continue
@@ -80,7 +83,7 @@ jobs:
            except Exception as e:
             failures.append((market,type(e).__name__))
             continue
-           print('COUNT',market,r.get('total'),len(r['items']),flush=True)
+           print('COUNT',round(time.monotonic()-t,2),market,r.get('total'),len(r['items']),flush=True)
            if not r.get('items'):failures.append((market,'empty'))
           for key,hours in [('trades',36),('sold',18*24)]:
            timestamp=times.get(key)
