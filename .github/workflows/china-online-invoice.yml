@@ -1,0 +1,17 @@
+name: China online invoice
+on:
+  push:
+    branches: [china-invoice-vtb-20261226]
+    paths: ['.github/workflows/china-online-invoice.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -lE 'CATALOG_CHINA_LOCAL|preparedCut|priceCardForCity|bank-transfer|captureCatalogFxBatch' -- apps/web scripts/catalog-next
+          git grep -nE 'currencyRate\?|bank-transfer|Комиссия банка' -- apps/web/components/catalog | cut -c1-170 | head -35
