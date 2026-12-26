@@ -60,9 +60,13 @@ export async function prepareChinaCalculation(offer, management) {
   return result;
 }
 
-function assertFrozenRate(rate, fx) {
+function assertFrozenRate(rate, fx, key, priced) {
   if (!rate) return;
-  const expected = fx.receipt.rates[rate.currency];
+  const official = fx.receipt.rates[rate.currency];
+  const invoice = fx.receipt.chinaInvoice;
+  const expected = official && key === 'currencyRate' && rate.currency === 'CNY' && invoice && (priced || rate.rateSource === 'vtb_online')
+    ? {...official, effectiveRate:invoice.effectiveRate, rateDate:invoice.rateDate, rateSource:invoice.rateSource}
+    : official;
   need(expected && ['currency', 'cbrRate', 'nominal', 'effectiveRate', 'rateDate', 'rateSource']
     .every(key => rate[key] === expected[key]), 'unsealed_rate');
 }
@@ -80,7 +84,7 @@ export async function freezeChinaPriceBatch(inputs, fx) {
     const learned = value.savedCalculationPreview?.managementLearned === true;
     let offer = learned ? value : safePublicPricing(value);
     const snapshot = offer.calculationSnapshot || {};
-    for (const key of ['currencyRate', 'customsCurrencyRate', 'eurRate']) assertFrozenRate(snapshot[key], fx);
+    for (const key of ['currencyRate', 'customsCurrencyRate', 'eurRate']) assertFrozenRate(snapshot[key], fx, key, offer.totalRub > 0);
     const visible = learned ? calculatedCatalogPrice(offer) : catalogOfferVisibleRub(offer);
     if (visible > 0) {
       need(Number.isSafeInteger(visible) && visible === offer.totalRub && Array.isArray(snapshot.breakdown) &&
