@@ -72,7 +72,15 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
-          print('STAGED NOW',[(p.name,p.stat().st_size) for p in Path('/var/lib/avtocena-china-verified/gen_china_51889640742_1').glob('*')])
+          import struct
+          for bid in [40057,40058,40059]:
+           for n in [0,1,2]:
+            url='https://p3.aleado.com/pic/?system=auto&date=2026-12-26&auct=237&bid='+str(bid)+'&number='+str(n)
+            try:
+             with urllib.request.urlopen(url,timeout=5) as resp:body=resp.read(400000)
+             m=re.search(b'\\xff[\\xc0-\\xc3]...(.{4})',body,re.S)
+             print('DIRECT',bid,n,len(body),struct.unpack('>HH',m[1]) if m else body[:4].hex())
+            except Exception as e:print('DIRECT',bid,n,getattr(e,'code',type(e).__name__))
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
