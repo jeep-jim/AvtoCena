@@ -72,6 +72,7 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
+          print('MEMORY',docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}} {{.CPUPerc}}')[:300])
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
