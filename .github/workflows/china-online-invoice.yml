@@ -1,0 +1,21 @@
+name: China online invoice
+on:
+  push:
+    branches: [china-pricing-vtb-20261226]
+    paths: ['.github/workflows/china-online-invoice.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: node --import tsx --test tests/china-online-invoice.test.mjs
+      - run: npx tsc --noEmit -p apps/web/tsconfig.json --pretty false
+        if: always()
