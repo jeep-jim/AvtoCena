@@ -1,31 +1,108 @@
-name: China schedule contracts
+name: Read-only catalog validation
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/catalog-source-check.yml']
-permissions: {contents: read, actions: read}
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: catalog-readonly-report
+  cancel-in-progress: false
+  queue: max
 jobs:
-  scan:
-    environment: regcloud-staging
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    environment: regcloud-staging
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: | 
-            docs/operations
-            tests
-            scripts/catalog-next
-      - name: Confirm current source receipt
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Latest independent jobs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh api 'repos/jeep-jim/AvtoCena/actions/runs?per_page=100' --jq '.workflow_runs[] | select(.path | contains("catalog-next-")) | [.path,.created_at,.status,.conclusion,.id]|@tsv'
+      - name: Verify independent catalog paths and public counts
+        env:
+          TRIGGER: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_SECTION: ${{ inputs.section }}
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
           set -euo pipefail
-          gh api repos/jeep-jim/AvtoCena/actions/runs/51889640742 > run.json
-          jq -e '.head_branch=="main" and .path==".github/workflows/catalog-next-china-daily.yml" and .run_attempt==1' run.json
-          gh api repos/jeep-jim/AvtoCena/actions/jobs/160428549619 | jq -e '.run_id==51889640742 and .conclusion=="success"'
-          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17896198012/zip > report.zip
-          echo "1322c03b6a80148f501b841b5183321eb445be47533cf8aa681667756dfcdfb4  report.zip" | sha256sum -c -
-          unzip -p report.zip catalog-next-china-daily-generation-report.json > report.json
-          jq '{completed,published,gen:.privateGeneration.generationId,owner:.privateGeneration.owner,source:.source.sourceObservedAt}' report.json
-          jq -c '{owner:.privateGeneration.owner,receiptSha256:.privateGeneration.receiptSha256,sourceDescriptorSha256:.privateGeneration.sourceDescriptorSha256,generationManifestSha256:.privateGeneration.generationManifestSha256,sourceCursor:.source.sourceCursor,sourceObservedAt:.source.sourceObservedAt,generationId:.privateGeneration.generationId,pricingRuntimeSha:.pricing.runtimeSha,runtimeSha:.runtime.runtimeSha}' report.json | sed 's/^/REFERENCE /'
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          cat > "$RUNNER_TEMP/check.py" <<'CHECK'
+          import subprocess as sp,json,re,sqlite3,pathlib
+          from pathlib import Path
+          def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+          apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+          app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+          import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
+          conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          old=conf.read_text()
+          root=Path('/var/lib/avtocena-aleado')
+          assert not root.is_symlink() and not root.stat().st_uid and not root.stat().st_mode&0o077
+          print('LIVE',port,app['Name'],flush=True)
+          import urllib.request
+          print('RAM',next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))
+          chinadir,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-china-generation']
+          cg=json.loads((chinadir/'GENERATION.json').read_bytes())
+          print('CHINA',cg['generationId'],cg['runtimeSha'],cg['source']['sourceObservedAt'],cg['calculationVersion'],list(cg.keys()),[(x.name,x.stat().st_size) for x in chinadir.iterdir()][:15])
+          print('CPU',Path('/proc/loadavg').read_text()[:20])
+          print("WEB",docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}} {{.CPUPerc}}')[:450])
+          print('DISK',shutil.disk_usage('/'))
+          for m in app['Mounts']:
+           f=Path(m['Source'])
+           if str(f).startswith('/opt/'):print('CAT',str(f)[:135],m['Destination'][:60],time.strftime('%F %R',time.gmtime(f.stat().st_mtime)))
+          for d in Path('/opt/avtocena').glob('catalog-*/generations'):
+           for stage in d.glob('.stage-*'):
+            print('STAGE',d.parent.name,[(p.name[:37],p.stat().st_size,time.strftime('%F %R',time.gmtime(p.stat().st_mtime))) for p in stage.iterdir()][:9])
+           print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
+           print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
+          src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
+          receipt=src.parent/'section-times.json'
+          times=json.loads(receipt.read_text()) if receipt.is_file() else {}
+          failures=[]
+          for market in ['china','korea','europe','uae','georgia','japan&stock=green','japan&stock=trades','japan']:
+           t=time.monotonic()
+           try:response=urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/search?market='+market,timeout=40)
+           except Exception as e:
+            failures.append((market,type(e).__name__))
+            continue
+           try:
+            with response:r=json.load(response)
+            assert isinstance(r.get('items'),list)
+           except Exception as e:
+            failures.append((market,type(e).__name__))
+            continue
+           print('COUNT',round(time.monotonic()-t,2),market,r.get('total'),len(r['items']),flush=True)
+           if market=='japan&stock=trades':
+            import sqlite3
+            with sqlite3.connect(src.as_uri()+'?mode=ro',uri=True) as db:
+             active=db.execute("select count(*),sum(upper(json_extract(offer,'$.auctionName')) like 'USS %') from lots where section='trades' and expiry>?",(time.time()*1000,)).fetchone()
+             print('UPCOMING / USS',active)
+             if not r['items'] and active[0]:failures.append((market,'empty'))
+             for lot in r['items'][::10]:
+              key=lot['id']
+              if not key.startswith('aleado-trades-'):raise ValueError('unexpected lot')
+              try:
+               with urllib.request.urlopen('http://127.0.0.1:'+port+'/cars/offer/'+key,timeout=15) as page:
+                if 'data-aleado-auction' in page.read().decode():continue
+              except Exception:pass
+              if db.execute("select 1 from lots where id=? and expiry>?",(key,time.time()*1000)).fetchone():failures.append((market,key))
+           elif not r.get('items'):failures.append((market,'empty'))
+          for key,hours in [('trades',36),('sold',18*24)]:
+           timestamp=times.get(key)
+           print('LAST',key,timestamp or 'no independent timestamp yet')
+           if timestamp is not None and not 0<=time.time()-timestamp<hours*3600:failures.append((key,'stale'))
+          if time.time()-src.stat().st_mtime>36*3600:failures.append(('japan','stale index'))
+          if failures:raise RuntimeError(failures)
+          CHECK
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=6 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -' < "$RUNNER_TEMP/check.py"
