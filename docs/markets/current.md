@@ -2198,3 +2198,22 @@ UAE и Georgia снова пропустили два интервала, при
 [Карточка G 63 AMG Европы](https://avtocena.com/cars/offer/faf50bca845d6f8c2101825d/mercedes-benz-g-63-amg-night-multibeam-led-distr-schiebe-alu22-2022?market=europe&city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA&preparedCut=gen_europe_51739402918_1) сохранила 19 027 134 ₽ для Новокузнецка. В браузере декодированы фото №1 и №20 из 20, оба 1024 × 685. VPN в этом замере не проверялся. Штатная очистка [Грузии](https://github.com/jeep-jim/AvtoCena/actions/runs/51911361662/artifacts/17897961878) и [Европы](https://github.com/jeep-jim/AvtoCena/actions/runs/51911590253/artifacts/17898031310) закончилась `nothing_to_retire`, нулевая очередь и удаления, lease освобождены, accepted и intent не переписывались. SHA256 архивов совпал.
 
 [Кандидат Грузии `6eb8b9f0`](https://github.com/jeep-jim/AvtoCena/commit/6eb8b9f008613411b67f7cd80d13695fada8dce1) перенесён с `3c4f712e` на фактически работающий `aeac41c5`. Новая логика фотографий в общей карточке и API сохранена. Два автономных теста прошли, оба TSX разобраны. Кандидат остаётся вне main. Япония отложена.
+
+
+## Независимый контроль · 26.12.2026, 15:09 Asia/Krasnoyarsk
+
+После отсутствия пригодного отчёта более 75 минут и проверки отсутствия активного наблюдателя выполнен отдельный marker-only CAS `da12e330`. [Новый отчёт 15:08:37](https://github.com/jeep-jim/AvtoCena/actions/runs/51919644953/artifacts/17900403253), kind native-market-freshness-v1, ZIP SHA256 889dde0c6705203f3782fc34a458f32dfefb84d73f9aecbc7ee31a309660739c совпал. Exit 1 — результат наблюдения, не причина перезапуска; storageWrites/providerRequests/hostRequests/workflowDispatches=0. Общий наблюдатель читает сохранённые метаданные, AJ и отдельные проверки Японии не запускались; Япония отложена.
+
+| Рынок | Accepted source, местное время | Срок | Состояние |
+|---|---|---|---|
+| China | 23.12 22:46:13.110 | 24.12 21:00 | overdue, теперь также scheduleMissing=true |
+| Korea | 24.12 20:24:26.207 | 26.12 20:24:26.207 | not_due, schedule_missing |
+| UAE | 26.12 00:04:33.765 | 28.12 00:04:33.765 | not_due, schedule_missing |
+| Europe | 25.12 15:27:48.459 (последняя отдельная квитанция) | 27.12 15:27:48.459 по 48 ч | observer unknown; ежедневный gallery pass due 26.12 15:27:48.459 согласно отдельной not_due квитанции и текущему europe-cadence.mjs |
+| Georgia AutoPapa | 24.12 20:23:08.136 | 26.12 20:23:08.136 | not_due, schedule_missing |
+| Georgia MyAuto | null | неизвестно | retained_previous, 0, unknown |
+| Green | 24.12 17:13:09.631 | 27.12 17:13:09.631 | not_due, schedule_missing |
+
+China: [автоматический повтор 51908399842](https://github.com/jeep-jim/AvtoCena/actions/runs/51908399842) всё ещё in_progress/prepare; не дублировать. В отчёте accepted gen_china_51359439114_1; [публикация 13:35](https://github.com/jeep-jim/AvtoCena/actions/runs/51909433263/job/160491073182) и [серверный счётчик](https://github.com/jeep-jim/AvtoCena/actions/runs/51910554778/job/160494603999) подтверждают 233058 у gen_china_51889640742_1 (source 26.12 12:11:21.420), но штатный accepted не сменился. Внешний API недоступен для независимой проверки, индекс показывает прежние 262014, не считать это доказательством отката. Причина отсутствия плановых запусков неизвестна. Для остальных наблюдаемых рынков intent committed/lease released; China старый intent aborted/lease released, Europe актуальная observation unknown. [Europe accepted](https://github.com/jeep-jim/AvtoCena/actions/runs/51829521945/artifacts/17867096288), [not_due](https://github.com/jeep-jim/AvtoCena/actions/runs/51879574558/artifacts/17885468132), [retention](https://github.com/jeep-jim/AvtoCena/actions/runs/51911590253/artifacts/17898031310) и [Georgia retention](https://github.com/jeep-jim/AvtoCena/actions/runs/51911361662/artifacts/17897961878) архивы повторно прочитаны; последние две очереди 0, lease released. На момент замера срок gallery pass не наступил. Не обходить guard.
+
+REG: последнее подтверждение физического диска 26.12 13:35:49, 144111296512/248735383552 bytes, free104607309824, 57.94%. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/51785548942/artifacts/17848628315) 25.12 19:43:54, 475599203973/1000000000000 bytes, 47.56%, ZIP SHA256 совпал, младше суток. Новый замер не запускался. Полная квитанция действующего общего выпуска не подтверждена. Без выпуска кода, удаления или повторного сбора. 0/7 полных последовательных суток без ручного восстановления.
