@@ -42,10 +42,48 @@ jobs:
               }
             }catch(e){console.log(market,e.message);process.exitCode=1}
           }
-          for(const path of ['/cars','/cars?market=japan&stock=trades','/cars?market=japan&make=Honda&model=STEPWGN']){
-            const html=await (await fetch('https://avtocena.com'+path)).text();
-            console.log('CHECK',path,JSON.stringify(['Предстоящие торги','Текущие аукционы Японии','Завершённые','Предстоящие','В наличии','data-catalog-japan-grid','ac-pagination','Япония','grid-cols-2','aleado-trades-','aleado-sold-','Далее →'].filter(k=>html.includes(k))));
-          }
           const usd=await get('/api/dealers/exchange-rate');
           console.log('USD',usd.quote?.value,usd.quote?.quoteAt,!!usd.error);
+          NODE
+
+      - name: Check deployed release and rendered prices
+        run: |
+          node --input-type=module <<'NODE'
+          const base='https://avtocena.com';
+          const h=await (await fetch(base+'/api/health')).json();
+          console.log('release',h.releaseSha);
+          if(h.releaseSha!=='491eebd917b45a9beb5cde6694d7b4f870fc30ea')throw Error('release');
+          const first=(await (await fetch('https://avtocena.com/api/catalog/search?market=china')).json()).items[0];
+          for(const path of ['/cars','/cars/offer/'+first.id+'?market=china&city=Новокузнецк']){
+            const r=await fetch(base+path,{signal:AbortSignal.timeout(60000)});
+            const body=await r.text();
+            console.log('theme',body.match(/<meta name="theme-color"[^>]*>/g),body.includes('ac-price--quoted'));
+            console.log(path,r.status,body.length,body.includes('Lexus'),body.match(/ac-price[\w-]*/g)?.slice(0,16),body.includes('ВТБ'),body.includes('Комиссия банка'));
+            if(!r.ok)process.exitCode=1;
+          }
+          NODE
+
+      - name: Render in mobile WebKit
+        run: |
+          cd "$RUNNER_TEMP"
+          npm install --no-audit --no-fund playwright@1.55.1
+          npx playwright install --with-deps webkit
+          node --input-type=module <<'NODE'
+          import {webkit,devices} from 'playwright';
+          const b=await webkit.launch();
+          try{
+            const p=await b.newPage({...devices['iPhone 13'],colorScheme:'light'});
+            await p.addInitScript(()=>localStorage.setItem('avtocena_theme','dark'));
+            const first=(await (await fetch('https://avtocena.com/api/catalog/search?market=china')).json()).items[0];
+          for(const path of ['/cars','/cars/offer/'+first.id+'?market=china&city=Новокузнецк']){
+              await p.goto('https://avtocena.com'+path,{waitUntil:'domcontentloaded',timeout:65000});
+              await p.waitForSelector('.ac-price--quoted',{timeout:45000});
+              console.log(path,await p.locator('.ac-price--quoted').first().evaluate(e=>[e.innerText,getComputedStyle(e).color]));
+              for(const [theme,color] of [['dark','#1a2029'],['light','#edf0f6'],['dark','#1a2029']]){
+                if(theme!=='dark'||await p.evaluate(()=>document.documentElement.dataset.theme==='light'))await p.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+                const result=await p.locator('meta[name=theme-color]').getAttribute('content');
+                console.log(theme,result);if(result!==color)throw Error('theme');
+              }
+            }
+          }finally{await b.close()}
           NODE
