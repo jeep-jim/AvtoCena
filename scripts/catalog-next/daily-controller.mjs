@@ -65,11 +65,11 @@ function preparationStamp(parent, intentSha, revision, commit, owner, receipt, p
   ])).digest('hex');
 }
 
-function preparedReference(prepared, owner, previous, plan, sourceParent = previous) {
+function preparedReference(prepared, owner, previous, plan, sourceParent = previous, sourceKind='accepted-generation') {
   const stored = prepared?.privateGeneration, source = prepared?.source, input = prepared?.sourceInput;
   need(prepared?.completed === true && prepared.published === false && prepared.liveCatalogWrites === 0
     && prepared.encyclopediaWrites === 0 && prepared.calculatorFormulaChanges === 0 && prepared.deletions === 0, 'prepared_result');
-  need(input?.kind === 'accepted-generation' && same(input.owner, previous.owner) && input.generationId === previous.generationId
+  need(input?.kind === sourceKind && same(input.owner, previous.owner) && input.generationId === previous.generationId
     && input.receiptSha256 === previous.receiptSha256 && input.sourceDescriptorSha256 === previous.sourceDescriptorSha256
     && input.runtimeSha === sourceParent.runtimeSha && input.pricingRuntimeSha === previous.pricingRuntimeSha
     && input.sourceCursor === previous.sourceCursor && input.sourceObservedAt === previous.sourceObservedAt, 'source_predecessor');
@@ -104,7 +104,7 @@ function preparedReference(prepared, owner, previous, plan, sourceParent = previ
  * No receipt implementation is supplied or fabricated here. */
 export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, runnerTemp, prepareReportPath,
   trigger = 'schedule', onlyIfDue = false, nonce = randomBytes(16).toString('hex'), storage,
-  preparationOnly = false, handoff, prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
+  preparationOnly = false, liveSource, handoff, prepare = prepareChinaGeneration, stageRelease, recoverRelease, afterAccepted, resumeCleanup, retirePreviousHost, retireTerminalAppImage,
   now = () => new Date().toISOString(), scheduleHeartbeat = defaultHeartbeat,
   publicationWaitMs = 0, leaseMs = 15 * 60 * 1000, heartbeatMs = 30 * 1000, onProgress = () => {}}) {
   need(invocation?.version === 1 && REVISION.test(invocation.sourceSha ?? '') && owner?.revision === invocation.sourceSha, 'invocation');
@@ -348,12 +348,13 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       const base = expected.accepted.value.current;
       validateChinaGenerationReference(base,{requireAccepted:true});
       need(chinaPreparationReferenceCompatible(base,plan),'pricing_runtime_changed');
-      if ((trigger === 'schedule' || onlyIfDue) && !chinaDailyIsDue(base,at())) return complete('not_due',false);
+      if(liveSource) need(liveSource.pricingRuntimeSha===plan.runtimeSha && time(liveSource.sourceObservedAt)>=time(base.sourceObservedAt) && liveSource.sourceCursor>=base.sourceCursor && liveSource.runtimeSha===plan.runtimeSha,'live_source');
+      if ((trigger === 'schedule' || onlyIfDue) && (liveSource ? dailyWindow(at())<=dailyWindow(liveSource.sourceObservedAt) : !chinaDailyIsDue(base,at()))) return complete('not_due',false);
       await assertAuthority();
       const prepared = await prepare({runtimeRoot,plan,invocation,owner,runnerTemp,reportPath:prepareReportPath,
         useChangeCheckpoint:prepare === prepareChinaGeneration,
-        sourceSelection:{kind:'accepted-generation',generation:base},assertAuthority,onProgress});
-      const candidate = preparedReference(prepared,owner,base,plan);
+        sourceSelection:liveSource?{kind:'live-generation',generation:liveSource}:{kind:'accepted-generation',generation:base},assertAuthority,onProgress});
+      const candidate = liveSource ? preparedReference(prepared,owner,{...liveSource,imageId:base.imageId},plan,liveSource,'live-generation') : preparedReference(prepared,owner,base,plan);
       await assertAuthority();
       report.sourcePrepared = true;
       report.preparedGenerationId = candidate.generationId;
