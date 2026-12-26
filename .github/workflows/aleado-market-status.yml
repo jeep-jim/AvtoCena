@@ -59,7 +59,7 @@ jobs:
           print('RAM',next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemAvailable:')))
           chinadir,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-china-generation']
           cg=json.loads((chinadir/'GENERATION.json').read_bytes())
-          print('CHINA',cg['generationId'],cg['runtimeSha'],cg['source']['sourceObservedAt'],cg['calculationVersion'],list(cg.keys()),[(x.name,x.stat().st_size) for x in chinadir.iterdir()][:15])
+          print('CHINA LIVE',cg['generationId'],cg['runtimeSha'],cg['source']['sourceObservedAt'],cg['calculationVersion'],list(cg.keys()),[(x.name,x.stat().st_size) for x in chinadir.iterdir()][:15])
           print('CPU',Path('/proc/loadavg').read_text()[:20])
           print("WEB",docker('stats','--no-stream','--format','{{.Name}} {{.MemUsage}} {{.CPUPerc}}')[:450])
           print('DISK',shutil.disk_usage('/'))
