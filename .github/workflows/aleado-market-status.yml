@@ -29,7 +29,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for run in 51907911860 51909433263; do gh api repos/jeep-jim/AvtoCena/actions/runs/$run --jq '[.id,.head_sha,.conclusion]|@tsv'; done
           gh api 'repos/jeep-jim/AvtoCena/actions/runs?per_page=100' --jq '.workflow_runs[] | select(.path | contains("catalog-next-")) | [.path,.created_at,.status,.conclusion,.id]|@tsv'
       - name: Verify independent catalog paths and public counts
         env:
