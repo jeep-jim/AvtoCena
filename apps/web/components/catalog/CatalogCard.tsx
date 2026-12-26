@@ -9,7 +9,9 @@ import {isPriceOnRequestMobiledeOffer} from '@/lib/catalog/mobilede-owner-policy
 import {isPriceOnRequestDubicarsOffer} from "@/lib/catalog/dubicars-owner-policy";
 import {isRetroOffer} from "@/lib/catalog/retro-offer";
 import {catalogCoverThumbnail} from "@/lib/catalog/cover-image";
-import {useState,useRef} from "react";
+import {useRouter} from "next/navigation";
+let lastAuctionRefresh=0;
+import {useEffect,useState,useRef} from "react";
 import {useCatalogView} from "./CatalogSelectionContext";
 import {publicationWithdrawn} from "@/lib/catalog/publication-policy";
 import {chinaCardVariant} from "@/lib/catalog/china-card-variant";
@@ -96,13 +98,44 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
   const normalizedOffer = savedPreview ? offerWithSavedPreview(offer) : europeCut || greenCut || georgiaCut || selectionRequired || sellerPricing || upcoming ? offer : normalizeVehicleOfferSpecs(offer);
   const projectedCover = catalogImageDeliveryUrl((offer as any)?.cardImageUrl);
   const photos = rankedCatalogImageUrls(normalizedOffer);
-  const rankedImages = projectedCover ? [projectedCover,...photos.filter(url=>url!==projectedCover)] : photos;
+  const router=useRouter();
+  const expires=upcoming?Date.parse(offer.expiresAt):NaN;
+  const [hidden,setHidden]=useState("");
+  useEffect(()=>{
+    if(!Number.isFinite(expires))return;
+    function expire(){
+      if(Date.now()<expires)return;
+      setHidden(offer.id);
+      if(document.visibilityState==="visible"&&Date.now()-lastAuctionRefresh>15000){
+        lastAuctionRefresh=Date.now();router.refresh();
+      }
+    }
+    const timer=setTimeout(expire,Math.max(0,expires-Date.now()+50));
+    document.addEventListener("visibilitychange",expire);
+    return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",expire)};
+  },[expires,offer.id,router]);
+  const [extra,setExtra]=useState<{id:string,urls:string[]}|null>(null);
+  const pending=useRef("");
+  const baseImages = projectedCover ? [projectedCover,...photos.filter(url=>url!==projectedCover)] : photos;
+  const rankedImages=extra?.id===offer.id ? Array.from(new Set([...baseImages,...extra.urls])) : baseImages;
   const [slide,setSlide]=useState({id:offer.id,index:0});
   const index=slide.id===offer.id && slide.index<rankedImages.length?slide.index:0;
   const request=useRef(0);
   const target=useRef({id:offer.id,index:0});
   const [only,setOnly]=useState("");
   const warm=()=> {
+    if(rankedImages.length===1 && extra?.id!==offer.id && pending.current!==offer.id){
+      const id=offer.id;
+      pending.current=id;
+      void fetch('/api/catalog/preview-photos?id='+encodeURIComponent(id))
+        .then(r=>{if(!r.ok)throw Error();return r.json()})
+        .then((urls:string[])=>{
+          if(pending.current!==id)return;
+          setExtra({id,urls});
+          const next=urls.find(url=>url!==rankedImages[0]);
+          if(next){const img=new Image();img.src=catalogCoverThumbnail(next)}
+        }).catch(()=>{if(pending.current===id)pending.current=""});
+    }
     if(only===offer.id || rankedImages.length<2)return;
     if(rankedImages.length===3 && rankedImages.every(url=>url.startsWith("https://i.aleado.ru/")) && index===0){
       void Promise.all(rankedImages.slice(1).map(async url=>{
@@ -214,6 +247,7 @@ export function CatalogCard({ offer, compact = false, dense = false, eagerPrefet
     &&Number.isFinite(offer.japanAuctionPriceJpy)&&offer.japanAuctionPriceJpy>0?offer.japanAuctionPriceJpy:null;
 
   if(publicationWithdrawn(offer))return null;
+  if(hidden===offer.id && expires<=Date.now())return null;
   if(view==="list") return <article className="ac-catalog-list-row" data-catalog-body-type={catalogBodyType(normalizedOffer)||undefined} data-japan-power-phase={japanPowerPhase} data-japan-auction-price-jpy={auctionPriceJpy} data-green-corner={isGreenCornerOffer(offer)?"true":undefined}>
     <div className="ac-catalog-list-link">
       <div onPointerEnter={warm} onFocus={warm} className="ac-list-photo relative group"><IntentPrefetchLink href={href} eager={eagerPrefetch} className="block h-full w-full">{imageUrl?<CatalogCover key={offer.id} src={rankedImages[index]} alt={o.title} eager={eagerPrefetch} compact/>:<span>Нет фото</span>}</IntentPrefetchLink>{arrows}</div>
