@@ -42,6 +42,12 @@ jobs:
               }
             }catch(e){console.log(market,e.message);process.exitCode=1}
           }
+          for(const extra of ['','&drive=awd']){
+            const j=await get('/api/catalog/search?market=japan&stock=trades'+extra);
+            console.log('trades',j.total,j.provider,j.items.length,Object.keys(j).join(','));
+          }
+          const html=await (await fetch('https://avtocena.com/cars?market=japan&stock=trades')).text();
+          console.log('markers',JSON.stringify(['Завершённые','Предстоящие','В наличии','data-catalog-japan-grid','ac-pagination','Япония','grid-cols-2','aleado-trades-','не найдено','нет лотов','ничего','Нет автомобилей','Пока нет','не нашли'].map(k=>[k,html.includes(k)])));
           const usd=await get('/api/dealers/exchange-rate');
           console.log('USD',usd.quote?.value,usd.quote?.quoteAt,!!usd.error);
           NODE
