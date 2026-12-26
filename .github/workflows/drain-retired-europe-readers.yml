@@ -1,0 +1,95 @@
+name: Drain retired Europe generation readers
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/drain-retired-europe-readers.yml']
+permissions:
+  contents: read
+concurrency:
+  group: regcloud-production-release
+  cancel-in-progress: false
+  queue: max
+jobs:
+  transport:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout-cone-mode: false
+      - name: Stop only verified, disconnected and superseded application readers
+        id: current
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          cat > "$RUNNER_TEMP/check.py" <<'PY'
+          import json, re, subprocess as sp
+          from pathlib import Path
+          def run(*args):return sp.check_output(args,text=True,timeout=20,stderr=sp.DEVNULL)
+          import fcntl,time
+          lock=open('/run/lock/avtocena-runtime-change.lock','a')
+          fcntl.flock(lock,fcntl.LOCK_EX)
+          config=run('nginx','-T')
+          targets=[]
+          live='491eebd917b45a9beb5cde6694d7b4f870fc30ea'
+          def verify():
+           assert run('nginx','-T')==config
+           health=json.loads(run('curl','--max-time','12','-fsS','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'))
+           assert health['ok'] and health['releaseSha']==live
+          port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+          files={}
+          for folder in Path('/opt/avtocena/catalog-europe/generations').iterdir():
+           if folder.is_symlink() or not re.fullmatch(r'gen_europe_[0-9]+_[0-9]+',folder.name):continue
+           for name in ['details.sqlite','query.sqlite']:
+            f=folder/name
+            if f.is_file() and not f.is_symlink():
+             st=f.stat()
+             files[(st.st_dev,st.st_ino)]=folder.name
+          verify()
+          for c in json.loads(run('docker','inspect',*run('docker','ps','-q').split())):
+           release=next((v.split('=',1)[1] for v in c['Config']['Env'] if v.startswith('AVTOCENA_RELEASE_SHA=')),None)
+           if not release or not re.fullmatch('[a-f0-9]{40}',release):continue
+           bindings=[b['HostPort'] for group in c['NetworkSettings']['Ports'].values() for b in group or [] if b['HostIp']=='127.0.0.1']
+           holders=set()
+           for pid in run('docker','top',c['Id'],'-eo','pid').split()[1:]:
+            if not pid.isdigit():continue
+            try:
+             for link in Path('/proc',pid,'fd').iterdir():
+              try:st=link.stat()
+              except FileNotFoundError:continue
+              gen=files.get((st.st_dev,st.st_ino))
+              if gen:holders.add(gen)
+            except FileNotFoundError:continue
+           print('WEB_READER',json.dumps(dict(release=release,active=port in bindings,proxied=any(':'+b+';' in config for b in bindings),connected=any(run('ss','-Htn','state','established','sport','=',':'+b).strip() for b in bindings),readers=sorted(holders),restarts=c['RestartCount'])))
+           if release!='aeac41c5a617c3c48217f7a9032628754070774f' or 'gen_europe_51314751096_1' not in holders:continue
+           assert len(bindings)==1 and bindings[0].isdigit() and port not in bindings
+           assert all(b['HostIp']=='127.0.0.1' for group in c['NetworkSettings']['Ports'].values() for b in group or [])
+           assert c['HostConfig']['NetworkMode']!='host'
+           targets.append((c['Id'],bindings[0],c['State']['StartedAt']))
+          assert len(targets)<=2
+          def idle(cid,b,start):
+           verify()
+           current=json.loads(run('docker','inspect',cid))[0]
+           assert current['State']['Running'] and current['State']['StartedAt']==start
+           assert not re.search(r'(?<![0-9])'+b+r'(?![0-9])',config)
+           assert not run('ss','-Htn','state','established','sport','=',':'+b).strip()
+          for item in targets:idle(*item)
+          time.sleep(30)
+          for item in targets:
+           idle(*item)
+           sp.run(['docker','stop','--time','30',item[0]],stdout=sp.DEVNULL,timeout=45,check=True)
+           assert run('docker','inspect','--format','{{.State.Running}}',item[0]).strip()=='false'
+           verify()
+           print('DRAIN_CONFIRMED',flush=True)
+          print('DRAIN_COUNT',len(targets))
+          PY
+          script=$(base64 -w0 "$RUNNER_TEMP/check.py")
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 "python3 -c \"import base64;exec(base64.b64decode('$script'))\"" </dev/null
