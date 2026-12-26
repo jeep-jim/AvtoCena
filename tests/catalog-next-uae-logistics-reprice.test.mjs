@@ -1,3 +1,4 @@
+import {CHINA_INVOICE_WEB_RUNTIME,CATALOG_SEARCH_RUNTIME} from '../scripts/catalog-next/catalog-search-readers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -43,6 +44,9 @@ test('activation depends on the verified live revision and does not shift the 48
   assert.equal(active.runtimeSha,UAE_FREIGHT_PRICING);
   assert.equal(active.runtimeTree,UAE_FREIGHT_TREE);
   assert.deepEqual(uaeFreightPlan(plan,history,later),active);
+  const chain=[...history,CATALOG_SEARCH_RUNTIME];
+  assert.deepEqual(uaeFreightPlan(plan,chain,CHINA_INVOICE_WEB_RUNTIME),active);
+  assert.throws(()=>uaeFreightPlan(plan,chain,'b'.repeat(40)),/freight_plan/);
   assert.throws(()=>uaeFreightPlan(plan,history,'b'.repeat(40)),/freight_plan/);
   assert.throws(()=>uaeFreightPlan(plan,[later,UAE_FREIGHT_SERVING],later),/freight_chain/);
   const current={runtimeSha:UAE_FREIGHT_BASE,sourceObservedAt:'2026-12-09T08:00:00.000Z'};
