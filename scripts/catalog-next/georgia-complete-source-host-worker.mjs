@@ -85,7 +85,8 @@ export function createGeorgiaHostRegFetch({identity,binding,cycleLease,fetcher=g
     catch(error){
      const code=error?.cause?.code??error?.code;
      if(!['ECONNRESET','EAI_AGAIN','ETIMEDOUT','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(code))throw error;
-     if(requestSignal?.aborted||options.method!=='GET'||attempt>=1)
+     if(options.method!=='GET'||requestSignal?.aborted||!['bucketAcl','bucketPolicy','controlsRead','leaseAcl','leaseBody'].includes(area))throw error;
+     if(attempt>=1)
       throw Error('georgia_host_source_reg_'+area.toLowerCase()+'_'+code.toLowerCase());
      await sleep(350,undefined,{signal:requestSignal});
     }
@@ -265,7 +266,7 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
   Object.assign(report,complete,{passed:true,completed:true,captureComplete:true,marketCoverageComplete:!autopapa,phase:'complete',
    capture:{source:selectedSource,inventory:selectedInventory}});
  }catch(error){const first=fail(error);report.errorCode=georgiaHostSafeError(first);
-  if(report.errorCode==='georgia_host_source_failed')report.errorCode='georgia_host_source_failed_'+setup;
+  if(setup!=='capture'&&report.errorCode==='georgia_host_source_failed')report.errorCode='georgia_host_source_failed_'+setup;
   Object.assign(report,diagnostics(first));}
  finally{
   // An already issued nonce request must settle before the result is emitted;
