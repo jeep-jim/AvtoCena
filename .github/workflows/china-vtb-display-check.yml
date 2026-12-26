@@ -44,6 +44,10 @@ jobs:
           }
           const city=await get('/api/catalog/search?market=china&city='+encodeURIComponent('Новокузнецк'));
           console.log('CITY',city.items[0].id,city.items[0].totalRub,JSON.stringify(city.items[0].calculationSnapshot?.breakdown?.filter(x=>/банк/i.test(JSON.stringify(x)))??[]).slice(0,240));
+          for(const stock of ['auction','trades']){
+            const j=await get('/api/catalog/search?market=japan&stock='+stock);
+            console.log('ALEADO',stock,j.ok,j.provider,j.total,j.items?.length);
+          }
           const usd=await get('/api/dealers/exchange-rate');
           console.log('USD',usd.quote?.value,usd.quote?.quoteAt,!!usd.error);
           NODE
