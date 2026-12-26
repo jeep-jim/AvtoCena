@@ -79,6 +79,7 @@ jobs:
             o=json.loads(row)
             print('LOT',o['id'],o['auctionName'],o['make'],o['model'],len(o['images']))
             for u in o['images'][:4]:
+             if isinstance(u,dict):print('FIELDS',list(u));u=u.get('url','')
              if not u.startswith('https://i.aleado.ru/'):continue
              try:
               with urllib.request.urlopen(u,timeout=5) as resp:raw=resp.read(300000)
