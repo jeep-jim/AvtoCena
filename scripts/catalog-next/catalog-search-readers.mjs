@@ -16,7 +16,8 @@ export function acceptsWebReader(choices,sha){
 
 // Opt in only from market cycles that independently validate the full chain.
 export const CHINA_INVOICE_WEB_RUNTIME='ece80d7832ce36461d229fd60c7016eb18a77031';
+export const CHINA_PRICE_WEB_RUNTIME='e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3';
 export function acceptsInvoiceWebReader(choices,sha){
  return acceptsWebReader(choices,sha)||(choices.length>1&&choices.at(-1)===CATALOG_SEARCH_RUNTIME
-   &&sha===CHINA_INVOICE_WEB_RUNTIME);
+   &&(sha===CHINA_INVOICE_WEB_RUNTIME||sha===CHINA_PRICE_WEB_RUNTIME));
 }
