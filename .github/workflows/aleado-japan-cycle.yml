@@ -121,45 +121,9 @@ jobs:
            assert (previous.parent/'passenger-v2.sqlite').is_file()
            assert (root/'aleado.cred').is_file()
            assert rates()
-           import collections
-           snap=supplier['collect']('trades')
-           try:
-            auctions={r['id']:supplier['val'](r,'name') for r in supplier['rows'](snap/'auct_auctions_xml.sql.bz2')}
-            counts=collections.Counter()
-            import urllib.parse
-            samples=set()
-            remaining=collections.Counter()
-            for r in supplier['rows'](snap/'auct_lots_xml_jp.sql.bz2'):
-             day=supplier['val'](r,'date')[:10]
-             if r['result_ref']==b'5':
-              clock=supplier['val'](r,'datetime')
-              uss=auctions.get(r['auct_ref'],'').upper().startswith('USS ')
-              remaining[uss,clock[-8:]=='00:00:00',clock>time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(time.time()+32400))]+=1
-              if uss not in samples:
-               samples.add(uss)
-               import struct,urllib.request,html
-               for raw in re.findall(rb'https?://p3[.]aleado[.]com/pic/[^ "<>]+',r['pictures'])[:4]:
-                url=html.unescape(raw.decode(errors='ignore')).strip("',;")
-                parts=urllib.parse.urlsplit(url)
-                print('KEYS',parts.scheme,re.findall(r'[?&]([a-z_]+)=',url)[:12],len(url))
-                try:
-                 with urllib.request.urlopen(url,timeout=5) as resp:body=resp.read(400000)
-                 m=re.search(b'\\xff[\\xc0-\\xc3]...(.{4})',body,re.S)
-                 print('ORIGINAL',uss,len(body),struct.unpack('>HH',m[1]) if m else body[:4].hex())
-                except Exception as err:print('ORIGINAL',uss,type(err).__name__,getattr(err,'code',None))
-               u=re.search(rb'https?://[^\\s"<>]+',r['pictures'])
-               if u:
-                parsed=urllib.parse.urlsplit(u[0].decode(errors='ignore'))
-                print('PIC',uss,parsed.hostname,parsed.path[:15],sorted(k for k in urllib.parse.parse_qs(parsed.query) if re.fullmatch('[a-z_]{1,15}',k)),r['pictures'].count(b'number='))
-             if re.fullmatch(r'\d{4}-\d{2}-\d{2}',day):
-              counts[day,auctions.get(r['auct_ref'],'').upper().startswith('USS '),r['result_ref']==b'5']+=1
-            print('CLOCKS',remaining)
-            print('RAW USS',sum(v for (day,uss,pending),v in counts.items() if uss))
-            print('DISTRIBUTION',sorted(counts.items(),reverse=True)[:24],flush=True)
-            supplier['build'](snap,'trades')
-           finally:shutil.rmtree(snap)
            print('aleado_preflight_ok',flush=True)
-           sys.exit(0)
+           # One-time reviewed refresh of the live trade feed on this push.
+           assert mode=='trades'
           for attempt in range(3):
            try:
             snap=supplier['collect'](mode)
@@ -267,6 +231,12 @@ jobs:
             assert v['provider']=='aleado' and v['items'] and v['total']>0
             if stock=='sold':assert v['total']>=get(int(port),path)['total']*.90
             assert all(i['id'].startswith('aleado-'+stock+'-') for i in v['items'])
+            if stock=='trades':
+             import urllib.request
+             for lot in v['items'][::9]:
+              assert lot['id'].startswith('aleado-trades-')
+              with urllib.request.urlopen('http://127.0.0.1:'+str(p)+'/cars/offer/'+lot['id'],timeout=15) as detail:
+               assert b'data-aleado-auction' in detail.read()
             print('CHECK',stock,v['total'],flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env=dict(e.split('=',1) for e in app['Config']['Env'])
