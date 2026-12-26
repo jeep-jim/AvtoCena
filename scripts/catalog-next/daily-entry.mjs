@@ -282,7 +282,7 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
       }
       const encoded=Buffer.from(JSON.stringify(packet)).toString('base64url');
       need(encoded.length <= 32768,'handoff_size');
-      await fs.appendFile(environment.GITHUB_OUTPUT,'handoff='+encoded+'\n');
+      await fs.appendFile(environment.GITHUB_OUTPUT,'state='+report.status+'\nhandoff='+encoded+'\n');
     }
     report.cleanupMode = cleanupMode;
     report.cleanupDeadlineAt = cleanupDeadlineAt;
