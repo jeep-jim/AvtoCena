@@ -227,12 +227,18 @@ jobs:
             assert all(o['id'].startswith('aleado-sold-') for o in related['sameModel'])
             assert all(o['id']!=lot and o['id'].startswith('aleado-trades-') for o in related['stockModels'])
            catalog=get(p,'/cars',True)
-           assert 'Предстоящие торги' in catalog and 'Текущие аукционы Японии' not in catalog
+           assert 'Текущие аукционы Японии' not in catalog
+           if lots:assert 'Предстоящие торги' in catalog
+           else:
+            previous=get(int(port),'/cars',True)
+            assert all('Япония' in page and 'aleado-sold-' in page and 'aleado-trades-' not in page for page in (catalog,previous))
+            assert ('Предстоящие торги' in catalog)==('Предстоящие торги' in previous)
            for url in ['/cars?market=japan&stock=trades','/cars?market=japan&make=Honda&model=STEPWGN']:
             html=get(p,url,True)
             assert all(x in html for x in ['Завершённые','Предстоящие','В наличии','ac-pagination','Япония'])
             if 'stock=trades' in url and not lots:
              previous=get(int(port),url,True)
+             assert 'Предстоящие торги' in html
              assert all('aleado-trades-' not in page and 'data-catalog-japan-grid' not in page and 'grid-cols-2' in page and 'Далее →' not in page for page in (previous,html))
              continue
             assert 'data-catalog-japan-grid' in html
