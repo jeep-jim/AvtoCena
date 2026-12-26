@@ -1,7 +1,7 @@
 name: China online invoice
 on:
   push:
-    branches: [china-pricing-vtb-20261226]
+    branches: [fix/china-frozen-vtb-1226]
     paths: ['.github/workflows/china-online-invoice.yml']
 permissions:
   contents: read
@@ -12,10 +12,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git rev-parse HEAD^
+          git rev-parse 'HEAD^{tree}' 'HEAD^1^{tree}'
+          git diff --binary --full-index --no-ext-diff --no-renames 56d6b94fea70457e0ce2b0820596da9972846b90 0a204b2cf5c9948e88ef68dce12f6e371a324fd5 | sha256sum
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci --no-audit --no-fund
       - run: node --import tsx --test tests/china-online-invoice.test.mjs
+      - run: node --import tsx -e "import('./scripts/catalog-next/pricing-generation.mjs')"
       - run: npx tsc --noEmit -p apps/web/tsconfig.json --pretty false
         if: always()
