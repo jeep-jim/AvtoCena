@@ -17,9 +17,9 @@ jobs:
            b=pw.chromium.launch(channel="chrome")
            p=b.new_page(viewport={"width":1540,"height":960})
            for market in ['china','korea','europe','uae','georgia','japan?stock=green','japan','japan?stock=trades']:
-            try:p.goto("https://avtocena.com/cars/"+market,wait_until="domcontentloaded",timeout=24000)
+            try:p.goto("https://avtocena.com/cars/"+market,wait_until="domcontentloaded",timeout=15500)
             except Exception: print("TIMEOUT",market,flush=True);continue
-            p.wait_for_timeout(2000)
+            p.wait_for_timeout(4500)
             cards=p.locator('article.ac-catalog-card')
             print('CARDS',market,cards.count(),flush=True)
             for i in range(min(cards.count(),3)):
