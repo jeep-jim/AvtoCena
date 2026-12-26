@@ -1,0 +1,16 @@
+name: China transition checks
+on:
+  push:
+    branches: [china-pricing-transition-1226]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -lE 'china-live.sh|pricingRuntimeSha|6721b3804bb3|aeac41c5a617' -- .github/workflows scripts/catalog-next tests | head -65
+          ls .github/workflows | grep -E 'release|runtime|china-|app-only' | tail -55
