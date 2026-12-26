@@ -61,13 +61,15 @@ function uniqueText(values: unknown[]) {
 }
 
 async function attachCurrentCurrencyRate<T extends Partial<VehicleOffer>>(offer: T): Promise<T> {
+  const invoice = offer.market==='china' && offer.sourceCurrency==='CNY' ? activeCatalogFxBatch()?.receipt.chinaInvoice : undefined;
   if (offer.catalogPricingMode === 'seller') {
     const rate = isGreenCornerOffer(offer) ? await greenCornerPaymentRate(offer as VehicleOffer) : await convertToRub(offer.sourcePrice ?? null, offer.sourceCurrency ?? null).catch(() => null);
     if (!rate || !(['cbr','cbr_live'].includes(rate.rateSource) || isGreenCornerOffer(offer) && rate.rateSource==='atb_akebono')
       || !Number.isFinite(Date.parse(rate.rateDate)) || Math.abs(catalogPricingNow()-Date.parse(rate.rateDate)) > 4*86400000) return offer;
-    return {...offer, sellerPriceRub:Math.round(rate.sourcePriceRub), totalRub:null,
+    const sellerRate = invoice ? {...rate,...invoice,fetchedAt:invoice.collected,sourcePriceRub:Math.round(Number(offer.sourcePrice)*invoice.effectiveRate)} : rate;
+    return {...offer, sellerPriceRub:Math.round(sellerRate.sourcePriceRub), totalRub:null,
       publicVisibleRub:undefined,publicSpecificationVerified:false,calculationStatus:'needs_data',
-      calculationSnapshot:{currencyRate:rate,sourcePriceRub:Math.round(rate.sourcePriceRub),pricingConfidence:'unavailable'}} as T;
+      calculationSnapshot:{currencyRate:sellerRate,sourcePriceRub:Math.round(sellerRate.sourcePriceRub),pricingConfidence:'unavailable'}} as T;
   }
   if (String(offer.market || "") === "japan") {
     // Older compact cards omitted the reserve. Recover its exact saved amount;
@@ -114,8 +116,9 @@ async function attachCurrentCurrencyRate<T extends Partial<VehicleOffer>>(offer:
     ...offer,
     calculationSnapshot: {
       ...(offer.calculationSnapshot || {}),
-      currencyRate: rate,
-      sourcePriceRub: rate.sourcePriceRub,
+      currencyRate: invoice ? {...rate,...invoice,fetchedAt:invoice.collected,sourcePriceRub:Math.round(sourcePrice*invoice.effectiveRate)} : rate,
+      ...(invoice ? {customsCurrencyRate:rate} : {}),
+      sourcePriceRub: invoice ? Math.round(sourcePrice*invoice.effectiveRate) : rate.sourcePriceRub,
       ...(offer.calculationSnapshot?.customsInput ? {eurRate,customsInput:{...offer.calculationSnapshot.customsInput,
         customsValueRub:rate.sourcePriceRub,eurRateRub:eurRate!.effectiveRate}} : {}),
     },
@@ -136,15 +139,17 @@ export function repriceOfferWithBusinessConfig<T extends Partial<VehicleOffer>>(
   // Replay the exact inputs saved by the shared engine: a tariff anniversary or
   // changed N1 freight costs must not leave the previous customs amount frozen.
   if (snapshot.customsInput && snapshot.customs?.status === "ready" && !snapshot.missing?.length && snapshot.priceIncludesAllCustoms !== false) {
-    const inputs = {...snapshot.customsInput, customsValueRub:snapshotSourcePriceRub(offer), importedAt:new Date(catalogPricingNow()),
+    const officialVehicleRub = offer.market==='china' && snapshot.currencyRate?.rateSource==='vtb_online' ? Number(snapshot.customsCurrencyRate?.sourcePriceRub) : snapshotSourcePriceRub(offer);
+    if (offer.market==="china" && snapshot.currencyRate?.rateSource==="vtb_online" && !(officialVehicleRub>0)) throw Error('china_customs_rate_missing');
+    const inputs = {...snapshot.customsInput, customsValueRub:officialVehicleRub, importedAt:new Date(catalogPricingNow()),
       ...(offer.powertrainKind === 'combustion' && offer.utilizationPowerKw === offer.powerKw && offer.powerKw
         ? {powerHp:offer.powerHp,powerKw:offer.powerKw,icePowerKw:offer.icePowerKw,utilizationPowerKw:offer.utilizationPowerKw} : {})};
     const commercial = inputs.vehicleCategory === "N1" || String(inputs.tnVedCode || "").replace(/\D/g, "").startsWith("8704");
     const includeTransport = commercial || youngImportIncludesLogistics(market, inputs);
-    if (includeTransport) inputs.customsValueRub = snapshotSourcePriceRub(offer) + Number(resolved.config.logisticsRub || 0);
+    if (includeTransport) inputs.customsValueRub = officialVehicleRub + Number(resolved.config.logisticsRub || 0);
     const customs = calculateRussiaCustomsForIndividual(inputs);
     snapshot = {...snapshot,customs,customsInput:inputs,missing:customs.missing,customsCompleteness:customs.status,
-      customsValue:{...snapshot.customsValue,vehiclePriceRub:snapshotSourcePriceRub(offer),totalRub:inputs.customsValueRub,transportIncludedInCustomsValue:includeTransport,transportToBorderRub:Number(resolved.config.logisticsRub || 0),transportExcludedFromCustomsValueRub:includeTransport ? 0 : Number(resolved.config.logisticsRub || 0)},
+      customsValue:{...snapshot.customsValue,vehiclePriceRub:officialVehicleRub,totalRub:inputs.customsValueRub,transportIncludedInCustomsValue:includeTransport,transportToBorderRub:Number(resolved.config.logisticsRub || 0),transportExcludedFromCustomsValueRub:includeTransport ? 0 : Number(resolved.config.logisticsRub || 0)},
       warnings:uniqueText([...(snapshot.warnings || []),...customs.warnings]),
       priceIncludesAllCustoms:customs.status === "ready",priceIncludesUtilizationFee:customs.status === "ready"};
     offer = {...offer,calculationSnapshot:snapshot} as T;
