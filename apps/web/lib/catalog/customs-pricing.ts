@@ -180,7 +180,7 @@ export function isPreliminaryElectrifiedCalculation(offer: Partial<VehicleOffer>
   return isElectrifiedKind(offer?.powertrainKind) && isPreliminaryPowerPendingCalculation(offer);
 }
 
-async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allowCombustionPreliminary: boolean, requestedPowerHp?: number, resolvedModification = false, userParameters = false): Promise<VehicleOffer> {
+async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allowCombustionPreliminary: boolean, requestedPowerHp?: number, resolvedModification = false, userParameters = false, invoicePreview?:string): Promise<VehicleOffer> {
   input=applyCatalogEditorialPrice(input,await readCatalogEditorial());
   input=await withChinaCnyPrice(input);
   if(input.market==='uae'&&!userParameters&&!hasEncyclopediaCalculationEvidence(input)){
@@ -233,8 +233,9 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
     };
   }
 
-  const invoiceRate = offer.market === "china" && offer.sourceCurrency === "CNY" && process.env.CHINA_VTB_PLUS_QUOTE
-    ? chinaInvoice(Number(offer.sourcePrice), process.env.CHINA_VTB_PLUS_QUOTE) : undefined;
+  const quote = invoicePreview ?? process.env.CHINA_VTB_PLUS_QUOTE;
+  const invoiceRate = offer.market === "china" && offer.sourceCurrency === "CNY" && quote
+    ? chinaInvoice(Number(offer.sourcePrice), quote) : undefined;
   const sourcePriceAdjustment = che168GlobalPriceAdjustment(offer, invoiceRate?.sourcePriceRub ?? rate.sourcePriceRub);
   const adjustmentInput = sourcePriceAdjustment ? {
     sourcePriceAdjustmentRub: sourcePriceAdjustment.adjustmentRub,
@@ -553,14 +554,14 @@ export async function calculateOfferWithPreliminaryPowerPricing(input: VehicleOf
 }
 
 /** Ephemeral scenario: validated customer inputs never become catalog evidence. */
-export async function calculateCustomerParameterScenario(input: VehicleOffer, parameters: Partial<VehicleOffer>) {
+export async function calculateCustomerParameterScenario(input: VehicleOffer, parameters: Partial<VehicleOffer>, invoicePreview?:string) {
   input=applyUaeManualSpecifications(input);
   const scenario: VehicleOffer = { ...withoutDeliveredPrice(input), ...parameters,
     catalogPricingMode: undefined, sellerPriceRub: undefined, modificationSelection: undefined, recoveryQualification: undefined,
     powerDataConfidence: "estimated", powerDataSource: usedPower30Precedent(input,parameters)?"model_precedent":"customer_input",
     utilizationPowerKw: undefined, power30MinKwByMotor: undefined, productionDate: parameters.productionDate,
     calculationSnapshot: {}, operational: { ...input.operational, raw: undefined } };
-  return requireFreshRecoveryRates(await calculateOfferWithRussiaCustomsInternal(scenario, false, undefined, true, true));
+  return requireFreshRecoveryRates(await calculateOfferWithRussiaCustomsInternal(scenario, false, undefined, true, true, invoicePreview));
 }
 
 export async function calculateOfferWithCustomerParametersDetailed(input: VehicleOffer, parameters: Partial<VehicleOffer>) {
