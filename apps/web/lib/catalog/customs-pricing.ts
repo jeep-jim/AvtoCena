@@ -1,3 +1,4 @@
+import {chinaInvoice} from "./china-invoice";
 import {usedPower30Precedent} from './power30-precedent';
 import {hasAstraPower30Evidence} from '../encyclopedia/astra-power30-evidence';
 import {hasEncyclopediaCalculationEvidence} from '../encyclopedia/calculation-index';
@@ -232,7 +233,9 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
     };
   }
 
-  const sourcePriceAdjustment = che168GlobalPriceAdjustment(offer, rate.sourcePriceRub);
+  const invoiceRate = offer.market === "china" && offer.sourceCurrency === "CNY" && process.env.CHINA_VTB_PLUS_QUOTE
+    ? chinaInvoice(Number(offer.sourcePrice), process.env.CHINA_VTB_PLUS_QUOTE) : undefined;
+  const sourcePriceAdjustment = che168GlobalPriceAdjustment(offer, invoiceRate?.sourcePriceRub ?? rate.sourcePriceRub);
   const adjustmentInput = sourcePriceAdjustment ? {
     sourcePriceAdjustmentRub: sourcePriceAdjustment.adjustmentRub,
     sourcePriceAdjustmentLabel: sourcePriceAdjustment.label,
@@ -371,7 +374,7 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
       marketConfig: market.config,
       cityDeliveryRub: deliveryQuote.amountRub,
       deliveryCity: deliveryQuote.city,
-      sourcePriceRub: paymentRate!.sourcePriceRub,
+      sourcePriceRub: invoiceRate?.sourcePriceRub ?? paymentRate!.sourcePriceRub,
       customsRub: customs.knownCustomsRub,
     });
     const excludedPriceItems = [
@@ -387,10 +390,10 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
         ...calculation.snapshot,
         deliveryQuote,
         sourcePriceAdjustment,
-        currencyRate: paymentRate!,
+        currencyRate: paymentRate!, ...(invoiceRate ? {invoiceRate} : {}),
         customsCurrencyRate: rate,
         eurRate,
-        sourcePriceRub: paymentRate!.sourcePriceRub,
+        sourcePriceRub: invoiceRate?.sourcePriceRub ?? paymentRate!.sourcePriceRub,
         customs,
         customsInput,
         customsValue: customsValueSnapshot(rate, borderTransportRub, customsValueRub, includeTransport),
@@ -442,7 +445,7 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
     marketConfig: market.config,
     cityDeliveryRub: deliveryQuote.amountRub,
     deliveryCity: deliveryQuote.city,
-    sourcePriceRub: paymentRate!.sourcePriceRub,
+    sourcePriceRub: invoiceRate?.sourcePriceRub ?? paymentRate!.sourcePriceRub,
     customsRub: customs.knownCustomsRub,
     utilizationFeeRub: customs.utilizationFeeRub,
   });
@@ -469,10 +472,10 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
       ...calculation.snapshot,
       deliveryQuote,
       sourcePriceAdjustment,
-      currencyRate: paymentRate!,
+      currencyRate: paymentRate!, ...(invoiceRate ? {invoiceRate} : {}),
         customsCurrencyRate: rate,
       eurRate,
-      sourcePriceRub: paymentRate!.sourcePriceRub,
+      sourcePriceRub: invoiceRate?.sourcePriceRub ?? paymentRate!.sourcePriceRub,
       customs,
       customsInput,
       customsValue: customsValueSnapshot(rate, borderTransportRub, customsValueRub, includeTransport),
