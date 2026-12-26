@@ -1,5 +1,5 @@
 export const oldPricing='6721b3804bb3d0d5d5668678f90fc0f8b518bab3';
-export const newPricing='1549c1de54cdf1f3c28adf1937adc05362708c38';
+export const newPricing='c867fbba0115baa8b4013ad40999cc782713e62e';
 export const newWeb='ece80d7832ce36461d229fd60c7016eb18a77031';
 export function compatibleSource(g,plan) {
   return !!g && g.runtimeSha===g.pricingRuntimeSha && (g.runtimeSha===plan.runtimeSha ||
@@ -8,7 +8,7 @@ export function compatibleSource(g,plan) {
 export function invoicePlan(g,base) {
   if (!g || base.market!=='china' || base.runtimeSha!==oldPricing) return base;
   if (g.runtimeSha!==newPricing && !(g.runtimeSha===oldPricing && g.invoiceWeb===newWeb)) return base;
-  return {...base,runtimeSha:newPricing,runtimeTree:'50250fe9abecddcd66c48986e8307048c15fe9a7',runtimeDiffSha256:'0e3c436e7f188dfcacdb7944fef9ad2876d8c787e146cda4493ae7fcb55a730f'};
+  return {...base,runtimeSha:newPricing,runtimeTree:'f6b3f4e53e7eec4c355e8288702115670f0bcfdf',runtimeDiffSha256:'cfd86947e3a7f34cfd1e8a04d5b5f9b31a4e7837edde3657cc118f8b26d7b5c4'};
 }
 
 export function verifyInvoiceCheckout(git,plan){

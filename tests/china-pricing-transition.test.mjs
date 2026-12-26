@@ -18,7 +18,7 @@ const body=readFileSync('scripts/catalog-next/china-live.py','utf8');
 const code=body.slice(body.indexOf('def pricing_allowed'),body.indexOf('assert pricing_allowed'));
 execFileSync('python3',['-c',code+`
 p=dict(runtimeSha='${oldPricing}',calculationVersion='old',generationId='active')
-g=dict(runtimeSha='${newPricing}',calculationVersion='7dd8f70380df25f0437ce309e3f4158bd9838a75f13add4a2e6cccc5ff5e7c34')
+g=dict(runtimeSha='${newPricing}',calculationVersion='4c1fe64cf05a10a3a01c2b81bd5ecfcd6566175aec5b21f7b40661c85952f239')
 args=['${newWeb}','4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90','active']
 assert pricing_allowed(p,g,*args)
 assert pricing_allowed(g,g,*args)
