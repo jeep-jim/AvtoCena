@@ -85,12 +85,14 @@ jobs:
            except Exception as e:print('BAD',str(e)[:52])
           check('/cars/offer/aleado-trades-2026-12-26-23-4028/toyota-regius-van-4wd-dx-2012?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA')
           rows=json.loads(check('/api/catalog/search?market=japan&stock=trades'))['items']
+          print('KEYS',list(rows[0]) if rows else [])
+          print('EXP',[(k,str(v)[:35]) for k,v in rows[0].items() if 'expir' in k.lower() or 'time' in k.lower()] if rows else [])
           import re,html
           print('ACTIVE',db.execute("select upper(json_extract(offer,'$.auctionName')) like 'USS %',count(*),max(expiry) from lots where section='trades' and datetime(json_extract(offer,'$.expiresAt'))>datetime('now') group by 1").fetchall())
           for route in ['/cars','/cars/japan?stock=trades']:
            paths=list(dict.fromkeys(re.findall(r'href="(/cars/offer/aleado-trades-[^"]+)',check(route) or '')))
            print('LINKS',len(paths))
-           for x in paths[:3]:check(html.unescape(x))
+           for x in paths[:3]:check(html.unescape(x).split('?')[0]+'?city='+urllib.parse.quote('Новокузнецк'))
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
