@@ -184,7 +184,7 @@ def backend():
 def http_json(port, target):
     # The first read of a newly published index may still be warming up.
     # Only repeat the loopback GET. Invalid data and HTTP status fail immediately.
-    if target == '/api/catalog/search?market=korea&page=1&pageSize=1':
+    if target in ('/api/catalog/search?market=korea&page=1&pageSize=1', '/api/health'):
         try:
             return read_local_json(port, target)
         except (TimeoutError, ConnectionResetError, http.client.RemoteDisconnected):
