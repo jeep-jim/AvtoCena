@@ -29,8 +29,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: docs/operations/regcloud-staging-known-hosts
+          sparse-checkout: |
+            docs/operations/regcloud-staging-known-hosts
+            .github/workflows/aleado-japan-cycle.yml
+            tests/aleado-trades-slot.py
           sparse-checkout-cone-mode: false
+      - run: python3 -I tests/aleado-trades-slot.py
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: aeac41c5a617c3c48217f7a9032628754070774f
@@ -116,6 +120,24 @@ jobs:
           assert shutil.disk_usage(root).free>32*1024**3
           ref=next((root/'encyclopedia').glob('reference-cbf0a28c7346b8fbb5ecd679e4bfaa7d05210a60e2a0067653b3a4bc9c52d2af.sqlite'))
           assert not ref.is_symlink() and hashlib.sha256(ref.read_bytes()).hexdigest()==ref.stem.split('-')[1]
+          def trades_already_published(receipt, now):
+           if receipt.is_symlink():
+            raise ValueError('invalid Aleado section receipt')
+           if not receipt.exists():
+            return False
+           if not receipt.is_file() or receipt.stat().st_size>4096:
+            raise ValueError('invalid Aleado section receipt')
+           times=json.loads(receipt.read_text())
+           if not isinstance(times,dict):
+            raise ValueError('invalid Aleado section receipt')
+           if 'trades' not in times:
+            return False
+           last=times['trades']
+           if type(last) is not int or not 0<last<=now:
+            raise ValueError('invalid Aleado trades publication time')
+           # The daily slot opens at 22:00 UTC (05:00 in Krasnoyarsk).
+           return (last-22*3600)//86400==(now-22*3600)//86400
+
           supplier={'__name__':'aleado'}
           exec(decode('PREPARE_PY'),supplier)
           supplier['check_owner']=guard
@@ -124,6 +146,9 @@ jobs:
            assert (root/'aleado.cred').is_file()
            assert rates()
            print('aleado_preflight_ok',flush=True)
+           sys.exit(0)
+          if mode=='trades' and trades_already_published(previous.parent/'section-times.json',int(time.time())):
+           print('ALEADO_TRADES_NOT_DUE',flush=True)
            sys.exit(0)
           for attempt in range(3):
            try:
