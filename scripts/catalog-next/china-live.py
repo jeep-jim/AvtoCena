@@ -112,7 +112,9 @@ assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlin
 env=dict(e.split('=',1) for e in app['Config']['Env'])
 assert all('\n' not in v and '\r' not in v for v in env.values())
 assert env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256']==hashlib.sha256((prev/'GENERATION.json').read_bytes()).hexdigest()
+assert env['CATALOG_CHINA_LOCAL_RUNTIME_SHA']==prior['runtimeSha']
 env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256']=digest
+env['CATALOG_CHINA_LOCAL_RUNTIME_SHA']=gen['runtimeSha']
 binds=[]
 for b in h['Binds']:
  if b.split(':')[1]==mount:b=str(src)+':'+mount+':ro'
