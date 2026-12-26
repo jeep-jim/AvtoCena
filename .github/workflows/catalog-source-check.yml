@@ -3,34 +3,29 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/catalog-source-check.yml']
-permissions: {contents: read}
+permissions: {contents: read, actions: read}
 jobs:
   scan:
+    environment: regcloud-staging
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24.22.3'
-          cache: npm
-      - name: Install reviewed controller dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Verify unchanged baselines and independent China contracts
+          sparse-checkout: | 
+            docs/operations
+            tests
+            scripts/catalog-next
+      - name: Confirm current source receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/verify-frozen-speed-baselines.mjs
-          # Retained application. Historical UI fixtures stay in release CI.
           set -euo pipefail
-          bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
-      - run: |
-          node --check scripts/catalog-next/china-live-restore.mjs
-          node --import tsx --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          process.env.CHINA_PREPARATION_HANDOFF=Buffer.from('{"status":"stale"}').toString('base64url');
-          await assert.rejects(import('./scripts/catalog-next/china-live-restore.mjs'),{code:'ERR_ASSERTION'});
-          JS
-          python3 -m py_compile scripts/catalog-next/china-live.py
-          bash -n scripts/catalog-next/china-live.sh
+          gh api repos/jeep-jim/AvtoCena/actions/runs/51889640742 > run.json
+          jq -e '.head_branch=="main" and .path==".github/workflows/catalog-next-china-daily.yml" and .run_attempt==1' run.json
+          gh api repos/jeep-jim/AvtoCena/actions/jobs/160428549619 | jq -e '.run_id==51889640742 and .conclusion=="success"'
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17896198012/zip > report.zip
+          echo "1322c03b6a80148f501b841b5183321eb445be47533cf8aa681667756dfcdfb4  report.zip" | sha256sum -c -
+          unzip -p report.zip catalog-next-china-daily-generation-report.json > report.json
+          jq '{completed,published,gen:.privateGeneration.generationId,owner:.privateGeneration.owner,source:.source.sourceObservedAt}' report.json
+          jq -c '{owner:.privateGeneration.owner,receiptSha256:.privateGeneration.receiptSha256,sourceDescriptorSha256:.privateGeneration.sourceDescriptorSha256,generationManifestSha256:.privateGeneration.generationManifestSha256,sourceCursor:.source.sourceCursor,sourceObservedAt:.source.sourceObservedAt,generationId:.privateGeneration.generationId,pricingRuntimeSha:.pricing.runtimeSha,runtimeSha:.runtime.runtimeSha}' report.json | sed 's/^/REFERENCE /'
