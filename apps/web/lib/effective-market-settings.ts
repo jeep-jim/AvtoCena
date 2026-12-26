@@ -76,6 +76,7 @@ export function resolveEffectiveMarketVersion(marketId: MarketId, current: any) 
     topAvtoCommissionRub: commission,
     contractInitialPaymentRub: deposit + commission,
     exchangeRateReservePercent: defaults.exchangeRateReservePercent,
+    ...(marketId === "china" ? {bankTransferPercent:2,exchangeRateReservePercent:0} : {}),
     logisticsRub: configuredValue(current, "logisticsRub", defaults.logisticsRub),
     brokerRub: configuredValue(current, "brokerRub", defaults.brokerRub),
     svhRub: configuredValue(current, "svhRub", defaults.svhRub),
