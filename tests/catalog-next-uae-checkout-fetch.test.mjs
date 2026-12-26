@@ -156,3 +156,18 @@ test('diagnostic retains terminal attempt and process timeout while malformed pr
     return true;
   });
 });
+
+test('retries a complete truncated HTTP response but not a partial or mixed error',async()=>{
+ const msg=['error: RPC failed; curl 18 end of response with 900 bytes missing',
+  'error: 900 bytes of body are still expected','fetch-pack: unexpected disconnect while reading sideband packet',
+  'fatal: early EOF','fatal: fetch-pack: invalid index-pack output'].join('\n');
+ for(const market of ['korea','uae','europe']){
+  for(const detail of [msg,msg+'\nfatal: Authentication failed',msg.slice(msg.indexOf('\n')+1)]){
+   let calls=0;
+   const run=runtimeCheckoutExecutor(market,async()=>{if(++calls===1)throw failure(detail);return 'ok'},async()=>{});
+   if(detail===msg)assert.equal(await run(git,args,options),'ok');
+   else await assert.rejects(run(git,args,options));
+   assert.equal(calls,detail===msg?2:1);
+  }
+ }
+});
