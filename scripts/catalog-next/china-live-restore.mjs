@@ -1,5 +1,5 @@
-import {createPrivateChinaGenerationStorage} from './scripts/catalog-next/generation-storage.mjs';
-import {restorePrivateChinaGeneration} from './scripts/catalog-next/private-generation.mjs';
+import {createPrivateChinaGenerationStorage} from './generation-storage.mjs';
+import {restorePrivateChinaGeneration} from './private-generation.mjs';
 import fs from 'node:fs';import assert from 'node:assert/strict';import path from 'node:path';
 const env=process.env;
 const packet=JSON.parse(Buffer.from(env.CHINA_PREPARATION_HANDOFF,'base64url'));
