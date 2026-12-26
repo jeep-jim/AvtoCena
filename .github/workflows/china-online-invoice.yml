@@ -1,7 +1,7 @@
 name: China online invoice
 on:
   push:
-    branches: [china-pricing-vtb-20261226]
+    branches: [china-bank-replay-1226]
     paths: ['.github/workflows/china-online-invoice.yml']
 permissions:
   contents: read
@@ -12,10 +12,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          git rev-parse HEAD^
+          git rev-parse 'HEAD^{tree}' 'HEAD^1^{tree}'
+          git diff --binary --full-index --no-ext-diff --no-renames 6721b3804bb3d0d5d5668678f90fc0f8b518bab3 c867fbba0115baa8b4013ad40999cc782713e62e | sha256sum
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: node --input-type=module -e "import {calculationVersion} from './scripts/catalog-calculation-version.mjs'; console.log(calculationVersion(process.cwd()))"
       - run: npm ci --no-audit --no-fund
       - run: node --import tsx --test tests/china-online-invoice.test.mjs
+      - run: node --import tsx -e "import('./scripts/catalog-next/pricing-generation.mjs')"
       - run: npx tsc --noEmit -p apps/web/tsconfig.json --pretty false
         if: always()
