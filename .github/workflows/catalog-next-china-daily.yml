@@ -19,7 +19,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: catalog-next-china-data
+  group: catalog-next-china-live-data
   cancel-in-progress: false
   queue: max
 jobs:
@@ -50,6 +50,7 @@ jobs:
     environment: regcloud-staging
     outputs:
       due: ${{ steps.window.outputs.due }}
+      force: ${{ steps.window.outputs.force }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -57,17 +58,23 @@ jobs:
           sparse-checkout: |
             scripts/catalog-next
             docs/operations
+            .github/market-runs
       - id: window
         name: Check China source time on the serving instance
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
-        run: bash scripts/catalog-next/china-live.sh due
+        run: |
+          set -euo pipefail
+          bash scripts/catalog-next/china-live.sh due
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && jq -e '.operation=="refresh-china-generation"' .github/market-runs/catalog-next-china-daily.json >/dev/null; then
+            echo 'force=true' >> "$GITHUB_OUTPUT"
+          fi
   prepare:
     needs: live
     outputs:
       state: ${{ steps.source.outputs.state }}
       handoff: ${{ steps.source.outputs.handoff }}
-    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && (needs.live.outputs.due == 'true' || github.event_name != 'schedule')
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && (needs.live.outputs.due == 'true' || needs.live.outputs.force == 'true' || (github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: regcloud-staging
