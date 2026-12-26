@@ -72,6 +72,20 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
+          db=sqlite3.connect(src.as_uri()+'?mode=ro',uri=True)
+          print('FIELDS',[r[1] for r in db.execute('pragma table_info(lots)')])
+          print('USS',db.execute("select upper(json_extract(offer,'$.auctionName')) like 'USS %',count(*) from lots where section='trades' group by 1").fetchall())
+          print('LOT',db.execute("select id,json_extract(offer,'$.auctionName'),json_extract(offer,'$.expiresAt') from lots where id='aleado-trades-2026-12-26-23-4028'").fetchall())
+          def check(route):
+           try:
+            with urllib.request.urlopen('http://127.0.0.1:'+port+route,timeout=18) as h:
+             s=h.read().decode()
+             print('OPEN',route[:85],h.status,'больше недоступен' in s,'data-aleado-auction' in s)
+             return s
+           except Exception as e:print('BAD',str(e)[:52])
+          check('/cars/offer/aleado-trades-2026-12-26-23-4028/toyota-regius-van-4wd-dx-2012?city=%D0%9D%D0%BE%D0%B2%D0%BE%D0%BA%D1%83%D0%B7%D0%BD%D0%B5%D1%86%D0%BA')
+          rows=json.loads(check('/api/catalog/search?market=japan&stock=trades'))['items']
+          for x in rows[:4]:check('/cars/offer/'+x['id'])
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
