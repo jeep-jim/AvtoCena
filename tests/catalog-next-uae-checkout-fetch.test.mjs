@@ -22,7 +22,7 @@ for (const market of ['uae','korea','europe']) {
     }, async ms => delays.push(ms));
     assert.equal(await run(git, args, options), result);
     assert.deepEqual(delays, [1000,3000]);
-    assert.deepEqual(calls, Array(3).fill([git,args,options]));
+    assert.deepEqual(calls, Array(3).fill([git,args,{...options,timeout:360000}]));
   });
 
   test(market + ' permits the extra generation of history only on the reviewed successor', async () => {
@@ -170,4 +170,13 @@ test('retries a complete truncated HTTP response but not a partial or mixed erro
    assert.equal(calls,detail===msg?2:1);
   }
  }
+});
+
+test('extra time only for exact pinned fetches, original command budget remains unchanged',async()=>{
+  const seen=[];
+  const run=runtimeCheckoutExecutor('uae',async (file,command,settings)=>seen.push(settings.timeout));
+  await run(git,args,options);
+  await run(git,['diff','--quiet','HEAD','--'],options);
+  assert.deepEqual(seen,[360000,180000]);
+  assert.equal(options.timeout,180000);
 });
