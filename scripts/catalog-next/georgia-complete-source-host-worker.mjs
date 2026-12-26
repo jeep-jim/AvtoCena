@@ -11,7 +11,7 @@ import {createParserMarketRegStorage} from './parser-market-reg-storage.mjs';
 import {collectCompleteGeorgiaQueueSavedSource,enumerateCompleteGeorgiaSourceObjects} from './georgia-complete-source.mjs';
 import {collectAutoPapaQueueProviderSource,collectAutoPapaCycleProviderSource,openAutoPapaProviderSource} from './georgia-autopapa-provider-source.mjs';
 import {AUTOPAPA_QUEUE_FULL_RETRY_PROFILE} from './georgia-provider-capture.mjs';
-import {validateCollectionControls} from '../../apps/web/lib/catalog/collection-controls.ts';
+import {marketSwitches} from './market-switches.mjs';
 import {collectionEnabled} from '../../apps/web/lib/catalog/collection-controls-schema.ts';
 import {GeorgiaAutoPapaProviderSshSession,createAutoPapaProviderRequest} from './georgia-autopapa-provider-ssh.mjs';
 import {GeorgiaMyAutoSourceSshSession,createMyAutoSourceRequest} from './georgia-myauto-source-ssh.mjs';
@@ -183,7 +183,8 @@ export async function runGeorgiaHostCapture({binding,packageSha256,credentials,c
     need(ack!==false,'native_authority');measure(metrics.nativeChecks,monotonic()-at);active();
     let finishLease;
     if(leaseGuard){need(ack&&exact(ack,['checkedAt']),'native_clock');finishLease=await leaseGuard.assertCurrent(ack.checkedAt);active();}
-    const current=validateCollectionControls(await controls.readControls());active();
+    const saved=await controls.readControls();active();
+    let current;try{current=marketSwitches(saved,'georgia');}catch{throw Error('georgia_host_source_invalid_controls');}
     need((sourceId?[sourceId]:selectedIds).every(id=>collectionEnabled(current,id)),'owner_disabled');
     if(finishLease){finishLease();report.cycleLeaseChecks=leaseGuard.checks;}active();
     return {operation:start?start():true};

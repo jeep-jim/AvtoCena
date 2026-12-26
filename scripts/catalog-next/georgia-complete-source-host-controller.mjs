@@ -140,11 +140,11 @@ async function runGeorgiaSourceOnHost({root,environment=process.env,verifyInvoca
   // session or package work. This startup observation never authorizes a later
   // source GET/write; those still require fresh host controls individually.
   const controls=createControls({market:'georgia',environment});await controls.assertPrivateBucket();
-  const [{validateCollectionControls},{collectionEnabled}]=await Promise.all([
-   import('../../apps/web/lib/catalog/collection-controls.ts'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
+  const [{marketSwitches},{collectionEnabled}]=await Promise.all([
+   import('./market-switches.mjs'),import('../../apps/web/lib/catalog/collection-controls-schema.ts')]);
   let ownerFailure;
   const boundaryOwner=async()=>{if(ownerFailure)throw ownerFailure;
-   try{const current=validateCollectionControls(await controls.readControls());need(selectedIds.every(id=>collectionEnabled(current,id)),'owner_disabled');}
+   try{const current=marketSwitches(await controls.readControls(),'georgia');need(selectedIds.every(id=>collectionEnabled(current,id)),'owner_disabled');}
    catch(error){ownerFailure=error;throw ownerFailure;}};
   await boundaryOwner();
   await assertNativeAuthority();report.phase='source_host_setup';
