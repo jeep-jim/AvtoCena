@@ -1,4 +1,4 @@
-import {acceptsWebReader,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
+import {acceptsInvoiceWebReader,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as acceptedRecoveryNational from './catalog-budget-recovery-accepted-scope.mjs';
 import * as firstResults from './japan-first-results-scope.mjs';
@@ -273,7 +273,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       &&(savedReplacement.version===1&&['georgia-saved-presentation-install-v1','georgia-saved-field-install-v1','georgia-saved-gallery-install-v1'].includes(savedReplacement.kind)
         ||savedReplacement.version===2&&savedReplacement.kind==='georgia-saved-gallery-repair-install-v2')
       &&savedReplacement.market===market
-      &&acceptsWebReader(servingChoices,savedReplacement.servingRuntimeSha),'saved_replacement');
+      &&acceptsInvoiceWebReader(servingChoices,savedReplacement.servingRuntimeSha),'saved_replacement');
     const previous=model.validateReference(savedReplacement.previous),candidate=model.validateReference(savedReplacement.candidate);
     need(previous.generationId!==candidate.generationId&&previous.manifestSha256!==candidate.manifestSha256
       &&['sourceObservedAt','pricingAsOf','runtimeSha','sourceRoot','sourceReceiptSha256'].every(key=>
@@ -303,7 +303,7 @@ export async function runParserMarketCycle({market,storage,owner,plan,prepareGen
       session=await openHost();
       const observed=await session.call('observe',{runtimeShas:servingChoices});
       need(observed?.version===1&&observed.kind===market+'-host-observation-v1'
-        &&acceptsWebReader(servingChoices,observed.runtimeSha),'serving_runtime_observation');
+        &&acceptsInvoiceWebReader(servingChoices,observed.runtimeSha),'serving_runtime_observation');
       servingRuntimeSha=observed.runtimeSha;report.servingRuntimeSha=servingRuntimeSha;
       await session.close();session=null;
     }
