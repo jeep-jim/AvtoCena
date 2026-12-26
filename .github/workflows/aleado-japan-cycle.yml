@@ -126,10 +126,24 @@ jobs:
            try:
             auctions={r['id']:supplier['val'](r,'name') for r in supplier['rows'](snap/'auct_auctions_xml.sql.bz2')}
             counts=collections.Counter()
+            import urllib.parse
+            samples=set()
+            remaining=collections.Counter()
             for r in supplier['rows'](snap/'auct_lots_xml_jp.sql.bz2'):
              day=supplier['val'](r,'date')[:10]
+             if r['result_ref']==b'5':
+              clock=supplier['val'](r,'datetime')
+              uss=auctions.get(r['auct_ref'],'').upper().startswith('USS ')
+              remaining[uss,clock[-8:]=='00:00:00',clock>time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(time.time()+32400))]+=1
+              if uss not in samples:
+               samples.add(uss)
+               u=re.search(rb'https?://[^\\s"<>]+',r['pictures'])
+               if u:
+                parsed=urllib.parse.urlsplit(u[0].decode(errors='ignore'))
+                print('PIC',uss,parsed.hostname,parsed.path[:15],sorted(k for k in urllib.parse.parse_qs(parsed.query) if re.fullmatch('[a-z_]{1,15}',k)),r['pictures'].count(b'number='))
              if re.fullmatch(r'\d{4}-\d{2}-\d{2}',day):
               counts[day,auctions.get(r['auct_ref'],'').upper().startswith('USS '),r['result_ref']==b'5']+=1
+            print('CLOCKS',remaining)
             print('RAW USS',sum(v for (day,uss,pending),v in counts.items() if uss))
             print('DISTRIBUTION',sorted(counts.items(),reverse=True)[:24],flush=True)
             supplier['build'](snap,'trades')
