@@ -73,7 +73,7 @@ jobs:
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
           print('BUILD',docker('ps','--format','{{.Names}} {{.Status}}')[:400])
-          print('FILES',[(x.name,round(x.stat().st_size/1024**2)) for x in root.glob('*/**/*.sqlite') if time.time()-x.stat().st_mtime<600][:20])
+          print('FILES',[(x.name,round(x.stat().st_size/1024**2)) for x in root.glob('*/**/*.sqlite') if time.time()-x.stat().st_mtime<1500][:20])
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
