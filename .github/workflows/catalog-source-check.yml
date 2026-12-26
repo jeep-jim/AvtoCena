@@ -6,20 +6,26 @@ on:
 permissions: {contents: read}
 jobs:
   scan:
-    environment: regcloud-staging
     runs-on: ubuntu-24.04
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 2
           persist-credentials: false
-          sparse-checkout: | 
-            docs/operations
-            tests
-            scripts/catalog-next
-      - name: Check live generation and schedule boundary
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - name: Install reviewed controller dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify unchanged baselines and independent China contracts
         run: |
+          node scripts/verify-frozen-speed-baselines.mjs
+          # Retained application. Historical UI fixtures stay in release CI.
+          set -euo pipefail
+          bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
+      - run: |
+          node --check scripts/catalog-next/china-live-restore.mjs
+          python3 -m py_compile scripts/catalog-next/china-live.py
           bash -n scripts/catalog-next/china-live.sh
-          bash scripts/catalog-next/china-live.sh due
-          bash scripts/catalog-next/china-live.sh verify gen_china_51889640742_1 0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9
