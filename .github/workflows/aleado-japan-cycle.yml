@@ -137,6 +137,16 @@ jobs:
               remaining[uss,clock[-8:]=='00:00:00',clock>time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(time.time()+32400))]+=1
               if uss not in samples:
                samples.add(uss)
+               import struct,urllib.request,html
+               for raw in re.findall(rb'https?://p3[.]aleado[.]com/pic/[^ "<>]+',r['pictures'])[:4]:
+                url=html.unescape(raw.decode(errors='ignore')).strip("',;")
+                parts=urllib.parse.urlsplit(url)
+                print('KEYS',parts.scheme,re.findall(r'[?&]([a-z_]+)=',url)[:12],len(url))
+                try:
+                 with urllib.request.urlopen(url,timeout=5) as resp:body=resp.read(400000)
+                 m=re.search(b'\\xff[\\xc0-\\xc3]...(.{4})',body,re.S)
+                 print('ORIGINAL',uss,len(body),struct.unpack('>HH',m[1]) if m else body[:4].hex())
+                except Exception as err:print('ORIGINAL',uss,type(err).__name__,getattr(err,'code',None))
                u=re.search(rb'https?://[^\\s"<>]+',r['pictures'])
                if u:
                 parsed=urllib.parse.urlsplit(u[0].decode(errors='ignore'))
