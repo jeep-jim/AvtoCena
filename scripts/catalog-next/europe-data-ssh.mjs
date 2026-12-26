@@ -107,13 +107,36 @@ export async function openEuropeDataSsh({root,directory,privateKey = process.env
   // chunk hashes, offsets and acknowledgements still refer to original bytes.
   const args = ['-F','/dev/null','-T','-C','-i',key,'-o','BatchMode=yes','-o','IdentitiesOnly=yes',
     '-o','ForwardAgent=no','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=' + known,
-    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10',
+    '-o','GlobalKnownHostsFile=/dev/null','-o','UpdateHostKeys=no','-o','ConnectTimeout=10','-o','ConnectionAttempts=2',
     '-o','ClearAllForwardings=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=3',
     'root@151.248.113.177',command];
-  const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
-  const session = new EuropeDataSshSession(child);
-  const timer = setTimeout(() => session.abort(Error('europe_ssh_start_timeout')),30000);
-  try { await session.write(program); await session.ready; return session; }
-  catch (error) { session.abort(error); throw error; }
-  finally { clearTimeout(timer); await fs.rm(key,{force:true}); }
+  try {
+    for(let attempt=1; ;attempt++){
+      const child = spawnImpl('/usr/bin/ssh',args,{env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'},stdio:['pipe','pipe','pipe']});
+      const session = new EuropeDataSshSession(child);
+      const timer = setTimeout(() => session.abort(Error('europe_ssh_start_timeout')),30000);
+      let denied=false;
+      const guard=part=>{if(/permission denied|host key|bad permissions|invalid format|identification has changed/i.test(String(part)))denied=true;};
+      child.stderr.on('data',guard);
+      try {
+        await session.write(program);
+        await session.ready;
+        return session;
+      } catch(error) {
+        session.abort(error);
+        // No RPC may be replayed. Only reconnect before a ready frame and before any command.
+        if(attempt>=3 || session.isReady || session.sequence!==0 || session.buffer ||
+           !['europe_ssh_closed','europe_ssh_input','europe_ssh_write','europe_ssh_start_timeout'].includes(error?.message)) throw error;
+        let deadline;
+        try {
+          const stopped=await Promise.race([session.exited.then(()=>true),new Promise(resolve=>{deadline=setTimeout(()=>resolve(false),3000);})]);
+          if(!stopped || denied || session.isReady || session.buffer) throw error;
+        } finally {clearTimeout(deadline);}
+        await new Promise(resolve=>setTimeout(resolve,attempt*2000));
+      } finally {
+        clearTimeout(timer);
+        child.stderr.removeListener('data',guard);
+      }
+    }
+  } finally { await fs.rm(key,{force:true}); }
 }
