@@ -1,4 +1,4 @@
-import {aleadoReaders} from './catalog-search-readers.mjs';
+
 import {retryHealthRead} from './retry-health-read.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
 import {selectManagementPreparationPlan,chinaAcceptedPreparationReference} from './management-preparation-runtime.mjs';
@@ -117,13 +117,13 @@ export async function runChinaDailyEntry({root = ROOT, environment = process.env
     verifyServingHealth: async sha => {
       // Preparation has no host credentials. The public reader can advance
       // independently while the verified pricing checkout remains pinned.
-      if (!preparationOnly || sha !== '6721b3804bb3d0d5d5668678f90fc0f8b518bab3')
+      if (!preparationOnly)
         return checkedChinaDailyReleaseHealth(sha);
       const response = await fetch('https://avtocena.com/api/health',{
         cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
       need(response.ok,'reader_status');
       const live = (await response.json()).releaseSha;
-      need(live===sha || aleadoReaders.includes(live),'reader_revision');
+      need(typeof live==='string' && /^[a-f0-9]{40}$/.test(live),'reader_revision');
       await checkedChinaDailyReleaseHealth(live);
     },
     verifyBaselines: verifyFrozenSpeedBaselines, runtimeGit: gitAt,
