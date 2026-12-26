@@ -20,7 +20,6 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
-          sed -i '/^ assert result/i\ print("IDENTITY",result.get("ok"),result.get("releaseSha"),sha,result.get("calculationVersion"),prior["calculationVersion"])' scripts/catalog-next/china-live.py
           bash -n scripts/catalog-next/china-live.sh
           bash scripts/catalog-next/china-live.sh due
           bash scripts/catalog-next/china-live.sh verify gen_china_51889640742_1 0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9
