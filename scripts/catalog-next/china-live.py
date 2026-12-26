@@ -176,6 +176,11 @@ time.sleep(60)
 if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
  docker('stop','-t','30',app['Id'])
 
+# No local retirement on a pricing migration. Keep the old reader and its data
+# for rollback even when it is not attached to the current container.
+if gen['runtimeSha']!=prior['runtimeSha']:
+ print('PRICING_MIGRATION_RETAINED',prior['generationId'],flush=True)
+ sys.exit(0)
 # Only owned generations, never a live bind, the previous snapshot or a foreign release.
 containers=json.loads(docker('inspect',*docker('ps','-aq').split()))
 for c in containers:
