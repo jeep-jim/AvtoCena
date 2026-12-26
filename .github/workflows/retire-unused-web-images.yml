@@ -1,0 +1,35 @@
+name: Retire unused AvtoCena web images
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-unused-web-images.yml']
+  schedule:
+    - cron: '34 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avtocena-unused-web-images
+  cancel-in-progress: false
+jobs:
+  retire:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -I tests/retire-unused-web-images.py
+      - name: Remove only confirmed unused application images
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" root@151.248.113.177 'python3 -I - --apply' < .github/maintenance/retire-unused-web-images.py
