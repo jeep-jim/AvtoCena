@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
-import {acceptsInvoiceWebReader,acceptsWebReader,CATALOG_SEARCH_RUNTIME,CHINA_INVOICE_WEB_RUNTIME} from '../scripts/catalog-next/catalog-search-readers.mjs';
+import {CHINA_PRICE_WEB_RUNTIME,acceptsInvoiceWebReader,acceptsWebReader,CATALOG_SEARCH_RUNTIME,CHINA_INVOICE_WEB_RUNTIME} from '../scripts/catalog-next/catalog-search-readers.mjs';
 
 test('invoice web is an explicit market reader and leaves the original shared check intact', () => {
   const reviewed=['a'.repeat(40),CATALOG_SEARCH_RUNTIME];
+  assert.equal(acceptsInvoiceWebReader(reviewed,CHINA_PRICE_WEB_RUNTIME),true);
+  assert.equal(acceptsInvoiceWebReader([CATALOG_SEARCH_RUNTIME],CHINA_PRICE_WEB_RUNTIME),false);
   assert.equal(acceptsWebReader(reviewed,CHINA_INVOICE_WEB_RUNTIME),false);
   assert.equal(acceptsInvoiceWebReader(reviewed,CHINA_INVOICE_WEB_RUNTIME),true);
   assert.equal(acceptsInvoiceWebReader([CATALOG_SEARCH_RUNTIME],CHINA_INVOICE_WEB_RUNTIME),false);
@@ -47,6 +49,6 @@ with tempfile.TemporaryDirectory() as folder:
 
 for (const market of ['georgia','korea','uae','green']) {
   test(`${market} accepts the exact invoice web on its own host while keeping exact pins`, () => {
-    execFileSync('python3',['-I','-B','-c',hostFixture,market,CHINA_INVOICE_WEB_RUNTIME],{stdio:'pipe'});
+    for (const revision of [CHINA_INVOICE_WEB_RUNTIME,CHINA_PRICE_WEB_RUNTIME]) execFileSync('python3',['-I','-B','-c',hostFixture,market,revision],{stdio:'pipe'});
   });
 }
