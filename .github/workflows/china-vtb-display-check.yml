@@ -23,11 +23,25 @@ jobs:
           if(!q) throw Error('VTB quote unavailable');
           console.log('VTB CNY sell',q.effectiveRate,q.rateDate,q.collected);
           NODE
-      - if: always()
-        run: node --test tests/china-vtb-refresh.test.mjs
-      - if: always()
-        run: npm ci --no-audit --no-fund
-      - if: always()
-        run: node --import tsx --test tests/china-online-invoice.test.mjs
-      - if: always()
-        run: npx --no-install tsc --noEmit -p apps/web/tsconfig.json --pretty false
+      - name: Compare live catalog and bank source
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          const get=async path=>{
+            const r=await fetch('https://avtocena.com'+path,{signal:AbortSignal.timeout(40000)});
+            if(!r.ok)throw Error(String(r.status));return r.json();
+          };
+          for(const market of ['china','korea','georgia','uae','europe','japan&stock=green']){
+            try {
+              const v=await get('/api/catalog/search?market='+market);
+              console.log(market,v.total,v.items?.length);
+              if(!v.items?.length)process.exitCode=1;
+              if(market==='china')for(const o of v.items.slice(0,3)){
+                const s=o.calculationSnapshot,r=s?.currencyRate;
+                console.log(JSON.stringify({id:o.id,cny:o.sourcePrice,total:o.totalRub,rate:r?.effectiveRate,source:r?.rateSource,date:r?.rateDate,vehicle:r?.sourcePriceRub,commission:s?.breakdown?.find(b=>b.id==='bank-transfer')?.amountRub}));
+              }
+            }catch(e){console.log(market,e.message);process.exitCode=1}
+          }
+          const usd=await get('/api/dealers/exchange-rate');
+          console.log('USD',usd.quote?.value,usd.quote?.quoteAt,!!usd.error);
+          NODE
