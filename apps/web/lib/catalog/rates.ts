@@ -1,3 +1,4 @@
+import {vtbOnline, type Quote as ChinaInvoiceQuote} from './china-vtb-online';
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { readDataJson } from "../data";
@@ -12,7 +13,7 @@ export type CurrencyRateSnapshot = {
   rateDelta?: number;
   rateDate: string;
   fetchedAt?: string;
-  rateSource: "atb_akebono" | "moex" | "cbr" | "cbr_live" | "legacy_json" | "fallback_env";
+  rateSource: "vtb_online" | "atb_akebono" | "moex" | "cbr" | "cbr_live" | "legacy_json" | "fallback_env";
   sourcePrice: number;
   sourcePriceRub: number;
 };
@@ -56,7 +57,7 @@ type FrozenRate = Readonly<Omit<CurrencyRateSnapshot, "sourcePrice" | "sourcePri
 // observedAt is the end of this FX observation, not the supplier's source time.
 // Source generations retain sourceObservedAt separately; an older saved source
 // can be priced later without rewriting or making its observation appear fresh.
-type FxReceipt = Readonly<{version: 1; market: string; runId: string; pricingAsOf: string; observedAt: string; rates: Readonly<Record<string, FrozenRate>>}>;
+type FxReceipt = Readonly<{chinaInvoice?:ChinaInvoiceQuote; version: 1; market: string; runId: string; pricingAsOf: string; observedAt: string; rates: Readonly<Record<string, FrozenRate>>}>;
 export type CatalogFxBatch = Readonly<{receipt: FxReceipt; receiptSha256: string}>;
 const frozenFx = new AsyncLocalStorage<CatalogFxBatch>();
 const issuedFxBatches = new WeakSet<CatalogFxBatch>();
@@ -92,9 +93,11 @@ async function captureScopedFx(plan:Readonly<Record<string,readonly string[]>>,s
     const {sourcePrice: _sourcePrice, sourcePriceRub: _sourcePriceRub, ...quote} = rate;
     return [code, Object.freeze(quote)] as const;
   }));
+  const chinaInvoice = byMarket.some(([market])=>market==="china") ? await vtbOnline() : undefined;
   const observedAt = new Date().toISOString(), allRates = Object.fromEntries(pairs);
   return Object.fromEntries(byMarket.map(([market, currencies]) => {
     const receipt: FxReceipt = Object.freeze({version: 1, market, runId, pricingAsOf, observedAt,
+      ...(market==="china" && chinaInvoice ? {chinaInvoice} : {}),
       rates: Object.freeze(Object.fromEntries(currencies.map(code => [code, allRates[code]])))});
     return [market, issueFxBatch(receipt)];
   }));
@@ -115,6 +118,11 @@ export function importCatalogFxBatch(wire: CatalogFxBatch, expectedDigest: strin
       r.version !== 1 || !importedFrozenMarkets.has(r.market) || !/^[a-f0-9-]{36}$/.test(r.runId) ||
       !validTimestamp(r.pricingAsOf) || !validTimestamp(r.observedAt) || r.observedAt < r.pricingAsOf || !r.rates ||
       !["EUR","RUB","USD",...(r.market === "china" ? ["CNY"] : [])].every(code => Object.hasOwn(r.rates, code))) return fail();
+  if(r.chinaInvoice){
+    if(r.market!=="china" || r.chinaInvoice.rateSource!=="vtb_online" || !(r.chinaInvoice.effectiveRate>0) ||
+       !Number.isFinite(r.chinaInvoice.effectiveRate) || !(Date.parse(r.chinaInvoice.rateDate)<=Date.parse(r.chinaInvoice.collected))) return fail();
+    Object.freeze(r.chinaInvoice);
+  }
   const rates = structuredClone(r.rates);
   for (const [code, quote] of Object.entries(rates)) {
     if ((!Object.hasOwn(FALLBACK_ENV, code) && code !== "RUB") || quote?.currency !== code ||
