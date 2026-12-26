@@ -2163,3 +2163,24 @@ REG [физический замер](https://github.com/jeep-jim/AvtoCena/actio
 [Кандидат `9a7895ff`](https://github.com/jeep-jim/AvtoCena/commit/9a7895ff108df3ce9144850ab57260bdaafd1d79) дополняет `7c1664f6` на ранее подтверждённой версии `3c4f712e`. В плитках и списке Грузии к мощности с явным признаком `estimated` добавляется «оценка», с `reference` — «справочно». В подтверждённых данных подпись не меняется. Основание — [публичная Mazda CX-5 2026](https://avtocena.com/api/catalog/georgia?make=Mazda&model=CX-5&yearFrom=2026&yearTo=2026&pageSize=1) из поколения `gen_georgia_51570050541_1`, где 150 л.с. имели признак оценки. Цены, числовые поля, фото и выборка рынка правкой не затронуты.
 
 Прошли два автономных теста происхождения значений для карточки и выдачи, оба TSX-файла разобраны esbuild. Три изменённых файла сверены в GitHub. Кандидат вне main, потребуется штатный выпуск и проверка на рабочем сайте. Для Trailblazer 900410 всё ещё нужен перенос подтверждённого привода на точно привязанном поколении. Япония отложена.
+
+
+## Контроль 26.12.2026, 13:05 Asia/Krasnoyarsk
+
+[Native freshness 12:52:31.871](https://github.com/jeep-jim/AvtoCena/actions/runs/51905429593/artifacts/17895173259), ZIP SHA256 1061790964ea4b66fd404805abb9bdb0e774a5a08772b846086002ec96ade526 совпал, kind native-market-freshness-v1, exit1, 87 GET, 0 storage/provider/host writes or dispatches. Штатный observer возобновился в 12:51:45 после пропуска; возраст отчёта 12 мин, резерв не требуется. История repository runs и статусы проверены; отдельный workflow/runs endpoint не разрешён коннектором.
+
+| Рынок | Accepted source (Красноярск) | Due (Красноярск) | Состояние |
+|---|---|---|---|
+| China | 23.12 22:46:13.110 | 24.12 21:00 | overdue, active catch-up |
+| Korea | 24.12 20:24:26.207 | 26.12 20:24:26.207 | schedule_missing, not_due |
+| UAE | 26.12 00:04:33.765 | 28.12 00:04:33.765 | schedule_missing, not_due |
+| Europe | 25.12 15:27:48.459 | 27.12 15:27:48.459 | observer unknown, accepted receipt |
+| AutoPapa | 24.12 20:23:08.136 | 26.12 20:23:08.136 | schedule_missing, not_due, 14356 |
+| MyAuto | null | неизвестно | retained_previous, 0, unknown |
+| Green | 24.12 17:13:09.631 | 27.12 17:13:09.631 | schedule_missing, not_due |
+
+UAE и Georgia снова пропустили два интервала, причина неизвестна; у Korea/Green без изменений. China [51889640742](https://github.com/jeep-jim/AvtoCena/actions/runs/51889640742/job/160428549619) prepare in_progress, contracts success, артефакта пока нет. Не дублировать. Для наблюдаемых рынков intent resolved/lease released; Europe observer unknown, повторно скачаны [accepted](https://github.com/jeep-jim/AvtoCena/actions/runs/51829521945/artifacts/17867096288) и [not_due](https://github.com/jeep-jim/AvtoCena/actions/runs/51879574558/artifacts/17885468132), SHA256 обоих совпал, accepted gen_europe_51739402918_1, leaseReleased=true. Новых accepted источников не установлено.
+
+Физический диск: [замер 12:00:49](https://github.com/jeep-jim/AvtoCena/actions/runs/51900083861/job/160461279597) повторно прочитан, 129114247168/248735383552 bytes, free119604359168, 51.91%. [Storage-capacity](https://github.com/jeep-jim/AvtoCena/actions/runs/51785548942/artifacts/17848628315) 25.12 19:43:54 остаётся последним, ZIP SHA256 совпал, 47.56%, младше суток. Причина освобождения места не установлена, защищённые объекты не трогать.
+
+Публичное представление China 262014, UAE 28310, Green 554; индекс/HTML не доказывают sourceObservedAt. Прямые health/API и свежие Korea/Europe/Georgia внешние ответы не получены. [Последняя известная общая квитанция](https://github.com/jeep-jim/AvtoCena/actions/runs/51535625972/artifacts/17754988985) скачана, SHA256 совпал, failed/published=false/leaseReleased=true; полный serving receipt не подтверждён. Япония отложена. Никаких запусков, публикаций кода или удалений в этот контроль. 0/7 полных суток без ручного восстановления.
