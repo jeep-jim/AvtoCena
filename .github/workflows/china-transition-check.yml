@@ -12,5 +12,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git grep -lE 'china-live.sh|pricingRuntimeSha|6721b3804bb3|aeac41c5a617' -- .github/workflows scripts/catalog-next tests | head -65
-          ls .github/workflows | grep -E 'release|runtime|china-|app-only' | tail -55
+          git fetch --no-tags https://github.com/jeep-jim/AvtoCena.git 6fa4eff28a0143accb49bfd952c598d452a54c58
+          git rev-parse 6fa4eff28a0143accb49bfd952c598d452a54c58^{tree}
+          git diff --binary --full-index --no-ext-diff --no-renames 6721b3804bb3d0d5d5668678f90fc0f8b518bab3 6fa4eff28a0143accb49bfd952c598d452a54c58 | sha256sum
+          git grep -n "6721b380" -- scripts/catalog-next | cut -c1-110 | head -8
