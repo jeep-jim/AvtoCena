@@ -182,6 +182,16 @@ def backend():
     return int(matches[0])
 
 def http_json(port, target):
+    # The first read of a newly published index may still be warming up.
+    # Only repeat the loopback GET. Invalid data and HTTP status fail immediately.
+    if target == '/api/catalog/search?market=korea&page=1&pageSize=1':
+        try:
+            return read_local_json(port, target)
+        except (TimeoutError, ConnectionResetError, http.client.RemoteDisconnected):
+            pass
+    return read_local_json(port, target)
+
+def read_local_json(port, target):
     connection = http.client.HTTPConnection('127.0.0.1',port,timeout=60)
     try:
         connection.request('GET',target,headers={'Host':'avtocena.com','Accept':'application/json','Cache-Control':'no-cache'})
