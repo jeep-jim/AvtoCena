@@ -36,6 +36,16 @@ export function selectChinaPreparationSource({plan, sourceSelection}) {
     return Object.freeze({kind: 'initial-saved-source', owner: Object.freeze(ownerCopy(plan.source.owner)),
       receiptSha256: plan.source.receiptSha256});
   }
+  if (sourceSelection?.kind === 'live-generation') {
+    const g=sourceSelection.generation;
+    need(process.env.GITHUB_JOB==='prepare' && process.env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/catalog-next-china-daily.yml@refs/heads/main'
+      && JSON.stringify(g)===Buffer.from(process.env.CHINA_LIVE_SOURCE??'','base64url').toString()
+      && g.pricingRuntimeSha===plan.runtimeSha && g.runtimeSha===plan.runtimeSha
+      && [g.receiptSha256,g.sourceDescriptorSha256,g.generationManifestSha256].every(x=>/^[0-9a-f]{64}$/.test(x))
+      && /^[0-9a-f]{40}$/.test(g.owner.revision) && /^gen_china_\d+_\d+$/.test(g.generationId)
+      && g.generationId==='gen_china_'+g.owner.runId+'_'+g.owner.attempt,'live_reference');
+    return Object.freeze({kind:'live-generation',generation:g});
+  }
   need(sourceSelection && Object.keys(sourceSelection).sort().join(',') === 'generation,kind'
     && sourceSelection.kind === 'accepted-generation', 'source_selection');
   const generation = validateChinaGenerationReference(sourceSelection.generation, {requireAccepted: true});
@@ -209,8 +219,8 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       runtimeSha: plan.runtimeSha, encyclopedia: plan.encyclopedia, outputDirectory: path.join(scratch, 'context')}));
     need(context.receipt.encyclopedia.indexSha256 === '66cc4ce64e0469daad2991251f88887dcd3a07cc26510ca1b58696bcea348a3c', 'encyclopedia_installed_bytes');
     report.contextReceiptSha256 = context.receiptSha256;
-    const sourceOwner = selection.kind === 'accepted-generation' ? ownerCopy(selection.generation.owner) : selection.owner;
-    const sourceStorage = selection.kind === 'accepted-generation'
+    const sourceOwner = selection.kind !== 'initial-saved-source' ? ownerCopy(selection.generation.owner) : selection.owner;
+    const sourceStorage = selection.kind !== 'initial-saved-source'
       ? await capabilitiesForRun.generationStorage(sourceOwner)
       : await capabilitiesForRun.initialSourceStorage(sourceOwner);
     const savedSourceDirectory = path.join(scratch, 'saved-source');
@@ -245,7 +255,7 @@ export async function prepareChinaGeneration({runtimeRoot, plan, invocation, own
       try {
         if(journalReader)await onProgress({phase:'china_journal_62_verified'});
         let checkpointStorage;
-        if (useChangeCheckpoint && !journalReader && selection.kind === 'accepted-generation') {
+        if (useChangeCheckpoint && !journalReader && selection.kind !== 'initial-saved-source') {
           const {privateChangeSlots} = await import('./china-change-checkpoint.mjs');
           try { checkpointStorage = privateChangeSlots(); }
           catch { await onProgress({phase:'china_change_cache_bypassed'}); }
