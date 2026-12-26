@@ -28,7 +28,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const get=async path=>{
-            const r=await fetch('https://avtocena.com'+path,{signal:AbortSignal.timeout(40000)});
+            const r=await fetch('https://avtocena.com'+path,{signal:AbortSignal.timeout(22000)});
             if(!r.ok)throw Error(String(r.status));return r.json();
           };
           for(const market of ['china','korea','georgia','uae','europe','japan&stock=green']){
@@ -47,6 +47,7 @@ jobs:
           NODE
 
       - name: Check deployed release and rendered prices
+        if: always()
         run: |
           node --input-type=module <<'NODE'
           const base='https://avtocena.com';
@@ -64,6 +65,7 @@ jobs:
           NODE
 
       - name: Render in mobile WebKit
+        if: always()
         run: |
           cd "$RUNNER_TEMP"
           npm install --no-audit --no-fund playwright@1.55.1
