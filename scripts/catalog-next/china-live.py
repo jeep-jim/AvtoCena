@@ -181,14 +181,5 @@ if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','establish
 if gen['runtimeSha']!=prior['runtimeSha']:
  print('PRICING_MIGRATION_RETAINED',prior['generationId'],flush=True)
  sys.exit(0)
-# Only owned generations, never a live bind, the previous snapshot or a foreign release.
-containers=json.loads(docker('inspect',*docker('ps','-aq').split()))
-for c in containers:
- if c['State']['Status']!='exited' or not re.fullmatch('/avtocena-japan-[a-f0-9]{12}-[a-f0-9]{8}',c['Name']):continue
- if any(m['Destination']==mount and Path(m['Source']).parent==root and Path(m['Source']) not in (prev,src) and (Path(m['Source'])/'.china-managed').is_file() for m in c['Mounts']):
-  docker('rm',c['Id'])
-used={Path(m['Source']) for c in json.loads(docker('inspect',*docker('ps','-aq').split())) for m in c['Mounts']}
-for d in root.iterdir():
- if d in (src,prev) or d.is_symlink() or not re.fullmatch('gen_china_[0-9]+_[0-9]+',d.name):continue
- if (d/'.china-managed').is_file() and not any(d==v or d in v.parents for v in used) and (d/'.china-managed').stat().st_mtime<src.stat().st_mtime:
-  shutil.rmtree(d)
+# Retirement requires a separate accepted-publication witness and a fresh lease.
+print('LOCAL_RETIREMENT_DEFERRED',flush=True)
