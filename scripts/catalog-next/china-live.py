@@ -47,9 +47,11 @@ def get(p,path,page=False):
   print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
   return html
  return json.loads(raw)
+serving=get(int(port),'/api/health')['calculationVersion']
+assert re.fullmatch('[a-f0-9]{64}',serving)
 def health(p):
  result=get(p,'/api/health')
- assert result['ok'] and result['releaseSha']==sha and result['calculationVersion']==prior['calculationVersion']
+ assert result['ok'] and result['releaseSha']==sha and result['calculationVersion']==serving
 health(int(port))
 print('ACTIVE',sha,prior['generationId'],prior['source']['sourceObservedAt'],prior['rows'],flush=True)
 if mode=='due':
@@ -82,7 +84,7 @@ if src==prev:
  print('ALREADY LIVE',name)
  sys.exit()
 if mode!='publish':raise ValueError('unexpected generation')
-assert observed(gen)>observed(prior)
+assert observed(gen)>observed(prior) and gen['source']['cursor']>=prior['source']['cursor']
 sp.check_call(['sha256sum','-c','checks'],cwd=src)
 assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
 env=dict(e.split('=',1) for e in app['Config']['Env'])
