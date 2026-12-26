@@ -38,7 +38,7 @@ async function fixture(t){
 test('seven scheduled entry points have distinct queues and do not cancel running updates',async()=>{
   const groups=new Set();
   for(const market of markets){
-    const workflow=await readFile(path.join(root,'.github/workflows',NATIVE_HEALTH_WORKFLOWS[market].file),'utf8');
+    const workflow=await readFile(path.join(root,'.github/workflows',market==='japan'?'aleado-japan-cycle.yml':NATIVE_HEALTH_WORKFLOWS[market].file),'utf8');
     const jobQueue=market==='georgia';
     const group=workflow.match(jobQueue?/^      group: (catalog-next-georgia-state)$/m:/^  group: (\S+)$/m)?.[1];
     assert.ok(group && !groups.has(group),market);
@@ -94,16 +94,20 @@ test('China contracts run outside the installation queue and only the dependent 
   const read=name=>readFile(path.join(root,'.github/workflows',name+'.yml'),'utf8');
   const daily=await read('catalog-next-china-daily');
   const installer=await read('catalog-next-china-photo-release');
-  const [prefix,contracts,prepare,writer]=daily.split(/^  (?:contracts|prepare|refresh):$/m);
-  assert.deepEqual([...daily.matchAll(/^  (contracts|prepare|refresh):$/gm)].map(m=>m[1]),['contracts','prepare','refresh']);
-  assert.match(prepare,/needs: contracts/);
+  const [prefix,contracts,live,prepare,writer]=daily.split(/^  (?:contracts|live|prepare|refresh):$/m);
+  assert.deepEqual([...daily.matchAll(/^  (contracts|live|prepare|refresh):$/gm)].map(m=>m[1]),['contracts','live','prepare','refresh']);
+  assert.match(live,/needs: contracts/);
+  assert.match(live,/bash scripts\/catalog-next\/china-live\.sh due/);
+  assert.doesNotMatch(live,/AUTO_API_CHE168_KEY|china-live\.sh publish|continue-on-error/);
+  assert.match(prepare,/needs: live/);
+  assert.match(prepare,/CHINA_LIVE_SOURCE: .*needs\.live\.outputs\.reference/);
   assert.match(prepare,/handoff: .*steps\.source\.outputs\.handoff/);
   assert.match(prepare,/AUTO_API_CHE168_KEY:/);
   assert.doesNotMatch(prepare,/SSH_PRIVATE_KEY|REGCLOUD_SSH_KEY|continue-on-error|concurrency:/);
   assert.match(writer,/CHINA_PREPARATION_HANDOFF: .*needs\.prepare\.outputs\.handoff/);
   assert.match(writer,/SSH_PRIVATE_KEY:/);
   assert.doesNotMatch(writer,/AUTO_API_CHE168_KEY|continue-on-error/);
-  assert.match(prefix,/^  group: catalog-next-china-data$/m);
+  assert.match(prefix,/^  group: catalog-next-china-live-data$/m);
   assert.match(contracts,/run-china-daily-contracts\.sh/);
   assert.doesNotMatch(contracts,/secrets\.|environment:|--run\b|continue-on-error|concurrency:/);
   const [site,checks,release]=installer.split(/^  (?:contracts|release):$/m);
@@ -114,7 +118,8 @@ test('China contracts run outside the installation queue and only the dependent 
   assert.match(release,/verifyChinaCodeInvocation[\s\S]+--checkout[\s\S]+--verify[\s\S]+--build[\s\S]+SSH_PRIVATE_KEY/);
   assert.match(writer,/needs: prepare\n    concurrency:\n      group: catalog-next-china\n      cancel-in-progress: false\n      queue: max/);
   assert.match(writer,/environment: regcloud-staging/);
-  assert.match(writer,/daily-entry\.mjs --run/);
+  assert.match(writer,/china-live-restore\.mjs[\s\S]+china-live\.sh publish/);
+  assert.doesNotMatch(writer,/daily-entry\.mjs --run|--checkout/);
   assert.doesNotMatch(writer,/run-china-daily-contracts\.sh/);
 });
 
