@@ -326,6 +326,8 @@ jobs:
            apply(new)
            time.sleep(3)
            verify(None)
+           time.sleep(60)
+           assert get(None,'/api/health')['releaseSha']==sha and conf.read_text()==new
            print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
           except BaseException:
            if switched:
@@ -335,6 +337,11 @@ jobs:
            if switched:docker('rm','-f',cid)
            else:docker('rm','-f',cid)
            raise
+          # Retain the previous container for rollback but release its database file descriptors after drain.
+          if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
+           docker('stop','-t','30',app['Id'])
+           print('DRAINED',live,flush=True)
+          else:print('DRAIN_PENDING',live,flush=True)
           PY
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
