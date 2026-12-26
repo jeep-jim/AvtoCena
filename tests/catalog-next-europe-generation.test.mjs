@@ -71,6 +71,48 @@ test('prepared search keeps the complete supplier gallery count while the detail
   assert.equal((await query.get(full.id)).projection.galleryImageCount,44);
 });
 
+test('exact saved G 450 d wording adds a search term while preserving display, facts and city price',async t=>{
+  const diesel={mark:'Mercedes-Benz',model:'G 450',year:2025,first_registration:'01/2025',full_fuel_type:'diesel',engine_type:'diesel',horse_power:367,
+    displacement_orig:'2989',displacement:'3.0',drive_type:'Four-wheel drive'};
+  const rows=[
+    europeSyntheticRow('1001',{...diesel,title:'Mercedes-Benz G 450 d Professional',sub_title:'d Professional',price_eur:128950}),
+    europeSyntheticRow('1002',{...diesel,sub_title:'G450d*AHK*SHD'}),
+    europeSyntheticRow('1003',{...diesel,title:'Mercedes-Benz G 450',description:'see the G 450 d'}),
+    europeSyntheticRow('1004',{...diesel,sub_title:'G 450 d',full_fuel_type:'petrol'}),
+    europeSyntheticRow('1005',{...diesel,sub_title:'G 450 d',title:'Mercedes-Benz G 500 V8'}),
+    europeSyntheticRow('1006',{...diesel,mark:'Other make',sub_title:'G 450 d'}),
+    europeSyntheticRow('1007',{...diesel,model:'G 63',sub_title:'G 63 AMG'}),
+    europeSyntheticRow('1008',{...diesel,model:'G 500',sub_title:'G 500'}),
+    europeSyntheticRow('1009',{...diesel,sub_title:'G 450 d2'}),
+    europeSyntheticRow('1010',{...diesel,title:'Mercedes-Benz G 450',sub_title:'d Professional'}),
+    europeSyntheticRow('1011',{...diesel,title:'Mercedes-Benz G 450 d',sub_title:'e Professional'}),
+    europeSyntheticRow('1012',{...diesel,sub_title:'d Professional'}),
+  ];
+  const f=await europeGenerationFixture({outputDirectory:await directory(t),rows}),generation=await f.build();
+  const query=await openEuropeQueryIndex({filename:generation.paths.query,manifest:generation.queryIndex});
+  t.after(()=>query.close());
+  const terms=model=>[JSON.stringify(['mercedes-benz',model])];
+  const result=await query.query({makeKeys:['mercedes-benz'],modelTerms:terms('g 450 d'),cityKey:'synthetic_city',pageSize:10});
+  const count=await query.query({makeKeys:['mercedes-benz'],modelTerms:terms('g 450 d'),cityKey:'synthetic_city',countOnly:true});
+  assert.equal(result.total,4);assert.equal(count.total,result.total);assert.deepEqual(count.items,[]);
+  assert.deepEqual(new Set(result.items.map(item=>item.id)),new Set(['1001','1002','1010','1012'].map(europeOfferId)));
+  assert.ok(result.items.every(row=>row.projection.model==='G 450'&&row.projection.powerHp===367&&row.projection.totalRub===1000000&&row.queryRub===1010000));
+  const cityQuery={modelTerms:terms('g 450 d'),cityKey:'synthetic_city',pageSize:10};
+  assert.equal((await query.query({...cityQuery,budgetTo:1005000})).total,0);
+  assert.equal((await query.query({...cityQuery,budgetTo:1010000,powerFrom:367})).total,4);
+  assert.deepEqual((await query.query({...cityQuery,powerTo:160})).items,[]);
+  assert.equal((await query.query({modelTerms:terms('g 450')})).total,9);
+  assert.equal((await query.query({modelTerms:terms('g 63')})).total,1);
+  assert.equal((await query.query({modelTerms:terms('g 500')})).total,1);
+  const semantics=JSON.parse(await fs.readFile(generation.paths.semantics));
+  assert.equal(semantics.modelPairs.filter(pair=>pair.make==='Mercedes-Benz'&&pair.model==='G 450 d').length,1);
+  const db=new DatabaseSync(generation.paths.details,{readOnly:true});t.after(()=>db.close());
+  const card=JSON.parse(db.prepare('SELECT full_json FROM offers WHERE id=?').get(europeOfferId('1001')).full_json);
+  assert.equal(card.model,'G 450');assert.equal(card.sourcePrice,128950);assert.equal(card.engineCc,2989);
+  assert.equal(card.drive,'awd');assert.equal(card.trim,'d Professional');
+  assert.equal(card.calculationSnapshot.totalRub,1000000);assert.equal(card.sourceTitle,'Mercedes-Benz G 450 d Professional');
+});
+
 test('conflicting duplicates, source changes and missing city preparations never create a completed manifest',async t=>{
   for(const kind of ['duplicate','source','city'])await t.test(kind,async t=>{
     const rows=kind==='duplicate'?[europeSyntheticRow('1001'),europeSyntheticRow('1001',{price_eur:15000})]:[europeSyntheticRow('1001')];
