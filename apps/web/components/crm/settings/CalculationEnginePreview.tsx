@@ -50,6 +50,7 @@ function number(value: unknown, digits = 2) {
 
 function rateSourceLabel(value: unknown) {
   const source = String(value || "");
+  if (source === "vtb_plus_online") return "ВТБ Плюс · онлайн";
   if (source === "cbr_live") return "ЦБ РФ · live";
   if (source === "cbr") return "ЦБ РФ";
   if (source === "moex") return "MOEX";
@@ -113,9 +114,9 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(calculationDate) || !Number.isFinite(Date.parse(calculationDate)) || new Date(calculationDate).toISOString().slice(0,10) !== calculationDate) inputErrors.push("Укажите существующую дату расчёта");
   const preview = inputErrors.length ? {totalRub:null,calculationSnapshot:{missing:inputErrors,warnings:inputErrors}} : await calculateCustomerParameterScenario({id:"crm-preview",market:marketId,sourcePrice,sourceCurrency:currency} as any,customsInput);
   const snapshot: any = preview.calculationSnapshot || {};
-  const sourceRate = snapshot.currencyRate;
+  const sourceRate = snapshot.invoiceRate ?? snapshot.currencyRate;
   const eurRate = snapshot.eurRate;
-  const sourceRateExact = Boolean(sourceRate && isOfficialCustomsCurrencyRate(sourceRate));
+  const sourceRateExact = Boolean(snapshot.currencyRate && isOfficialCustomsCurrencyRate(snapshot.currencyRate));
   const eurRateExact = Boolean(eurRate && isOfficialCustomsCurrencyRate(eurRate));
   const customs = snapshot.customs;
   const utilizationPowerKw = vehicleCategory === "N1" ? undefined : utilizationPowerKwForInput({...customsInput,customsValueRub:0,eurRateRub:0});
@@ -192,7 +193,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
           <div className="mt-1 text-xs font-bold text-white/42">коэффициент {customs?.utilizationCoefficient !== undefined ? number(customs.utilizationCoefficient, 4) : "—"}</div>
         </div>
         <div className="rounded-2xl bg-white/[.055] p-4">
-          <div className="text-[11px] font-black normal-case tracking-normal text-white/38">Расходы рынка + резерв</div>
+          <div className="text-[11px] font-black normal-case tracking-normal text-white/38">{marketId === "china" ? "Расходы рынка + комиссия банка" : "Расходы рынка + резерв"}</div>
           <div className="mt-2 text-2xl font-black">{business ? rub(marketExtras) : "—"}</div>
           <div className="mt-1 text-xs font-bold text-white/42">активная версия CRM</div>
         </div>
@@ -228,7 +229,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
             <tbody className="divide-y divide-white/7 font-bold">
               <tr>
                 <td className="px-4 py-3 font-black">1. Курс</td>
-                <td className="px-4 py-3 text-white/62">Переводит цену объявления в рубли по курсу ЦБ РФ.</td>
+                <td className="px-4 py-3 text-white/62">{snapshot.invoiceRate ? "Покупка юаней онлайн по курсу ВТБ Плюс для суммы инвойса." : "Переводит цену объявления в рубли по курсу ЦБ РФ."}</td>
                 <td className="px-4 py-3 text-white/45">{number(sourcePrice)} {currency} × {sourceRate ? number(sourceRate.effectiveRate, 8) : "—"}</td>
                 <td className="px-4 py-3 text-right font-black">{sourceRate ? rub(sourceRate.sourcePriceRub) : "—"}</td>
               </tr>
@@ -258,7 +259,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
               </tr>
               <tr>
                 <td className="px-4 py-3 font-black">6. Коммерческие расходы</td>
-                <td className="px-4 py-3 text-white/62">Добавляет только активную версию расходов выбранного рынка и резерв курса.</td>
+                <td className="px-4 py-3 text-white/62">{marketId === "china" ? "Расходы Китая и комиссия банка 2% от стоимости автомобиля." : "Добавляет только активную версию расходов выбранного рынка и резерв курса."}</td>
                 <td className="px-4 py-3 text-white/45">{resolved.config?.id || "—"}</td>
                 <td className="px-4 py-3 text-right font-black">{business ? rub(marketExtras) : "—"}</td>
               </tr>
