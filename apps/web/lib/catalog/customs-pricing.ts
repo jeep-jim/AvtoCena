@@ -1,3 +1,4 @@
+import {vtbOnline} from "./china-vtb-online";
 import {usedPower30Precedent} from './power30-precedent';
 import {hasAstraPower30Evidence} from '../encyclopedia/astra-power30-evidence';
 import {hasEncyclopediaCalculationEvidence} from '../encyclopedia/calculation-index';
@@ -234,7 +235,10 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
     };
   }
 
-  const sourcePriceAdjustment = che168GlobalPriceAdjustment(offer, rate.sourcePriceRub);
+  const chinaCny = offer.market==="china" && offer.sourceCurrency==="CNY";
+  const invoice = chinaCny ? (batch ? batch.receipt.chinaInvoice : await vtbOnline()) : undefined;
+  const invoiceRub = invoice ? Math.round(Number(offer.sourcePrice) * invoice.effectiveRate) : rate.sourcePriceRub;
+  const sourcePriceAdjustment = che168GlobalPriceAdjustment(offer, invoiceRub);
   const adjustmentInput = sourcePriceAdjustment ? {
     sourcePriceAdjustmentRub: sourcePriceAdjustment.adjustmentRub,
     sourcePriceAdjustmentLabel: sourcePriceAdjustment.label,
@@ -282,7 +286,10 @@ async function calculateOfferWithRussiaCustomsInternal(input: VehicleOffer, allo
   const configured: any = await getCalculationMarketVersion(offer.market);
   const market = resolveCatalogMarketConfig(offer.market, configured);
   const greenCorner = isGreenCornerOffer(offer);
-  const paymentRate = greenCorner ? await greenCornerPaymentRate(offer) : rate;
+  const paymentRate = greenCorner ? await greenCornerPaymentRate(offer) : invoice ? {
+    ...rate,...invoice,sourcePriceRub:invoiceRub,fetchedAt:invoice.collected,
+    previousEffectiveRate:undefined,previousRateDate:undefined,rateDelta:undefined
+  } : rate;
   if (greenCorner && (offer.greenCornerInvoice?.basis !== 'CIF' || !paymentRate)) {
     return {...offer,totalRub:null,calculationStatus:'needs_data',calculationSnapshot:{...pendingSnapshot,
       pricingConfidence:'unavailable',missing:['green_corner_cif_invoice_or_rate']}};
