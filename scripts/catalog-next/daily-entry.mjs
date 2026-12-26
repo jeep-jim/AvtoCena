@@ -310,6 +310,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
           const git=gitAt(ROOT);
           git(['fetch','--no-tags','https://github.com/jeep-jim/AvtoCena.git',newPricing]);
           git(['worktree','add','--detach',path.join(process.env.RUNNER_TEMP,'china-invoice-runtime'),newPricing]);
+          await fs.symlink(path.join(ROOT,'node_modules'),path.join(process.env.RUNNER_TEMP,'china-invoice-runtime','node_modules'),'dir');
         }
       }
       log({phase: 'daily_exact_runtimes_checked_out', runtimeSha: result.runtimeSha, pricingRuntimeSha: result.pricingRuntimeSha});

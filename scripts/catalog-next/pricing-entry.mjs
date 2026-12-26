@@ -33,8 +33,9 @@ try {
   // permitted once the immutable calculation batch has been captured.
   let blockedRequests = 0;
   globalThis.fetch = async () => { blockedRequests++; throw Error('china_offline_unexpected_network'); };
-  phase = 'calculate_and_index';
+  phase = 'load_pricing_module';
   const {buildChinaPricingGeneration} = await runtimeImport('scripts/catalog-next/pricing-generation.mjs');
+  phase = 'calculate_and_index';
   const prepared = await buildChinaPricingGeneration({source, context: {receipt, receiptSha256: config.contextReceiptSha256},
     fxBatch, semanticModels: semantics.models, generationId: config.generationId,
     outputDirectory: output, onProgress: value => console.log(JSON.stringify(value))});
@@ -47,7 +48,7 @@ try {
     reconciliation: prepared.reconciliation, networkAfterFxCapture: 0});
 } catch (error) {
   result.phase = phase;
-  result.errorCode = /^[a-z][a-z0-9_:-]{2,160}$/i.test(error?.message ?? '') ? error.message : 'china_pricing_failed';
+  result.errorCode = /^[a-z][a-z0-9_:-]{2,160}$/i.test(error?.message ?? '') ? error.message : ['ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ERR_ASSERTION','ENOSPC','ERR_SQLITE_ERROR'].includes(error?.code) ? 'china_pricing_'+error.code : 'china_pricing_failed';
   process.exitCode = 1;
 } finally {
   result.finishedAt = new Date().toISOString();
