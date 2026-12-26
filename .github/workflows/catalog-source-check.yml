@@ -1,0 +1,25 @@
+name: Check gallery and China contracts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/catalog-source-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 87390daea4d7a6bdc7c67db791bcdfdf783b0d97
+      - run: |
+          git grep -lE 'Только миниатюра|Следующее фото|Предыдущее фото|thumbnailOnly' -- apps/web |head -45
+          git ls-files |grep -Ei 'offer.*(card|photo)|card.*(image|photo)|photo.*gallery'|head -40
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          ls .github/workflows/aleado*
+          git grep -n 'chinaPreparationTransitionPassed' -- scripts/catalog-next/*.mjs |cut -c1-160|head
+          gh api 'repos/jeep-jim/AvtoCena/actions/workflows/catalog-next-china-daily.yml/runs?per_page=3' --jq '.workflow_runs[]|[.id,.status,.conclusion,.created_at]|@tsv'
+        env:
+          GH_TOKEN: ${{ github.token }}
