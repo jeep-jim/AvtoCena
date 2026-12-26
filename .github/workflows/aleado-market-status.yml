@@ -72,8 +72,8 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
-          print('PINS',[(v.split('=')[0],v.split('=',1)[1] if re.fullmatch(r'(?:[0-9a-f]{64}|gen_china_[0-9_]+|[0-9a-f]{40}|/run/avtocena-china-generation)',v.split('=',1)[1]) else 'set') for v in app['Config']['Env'] if 'CHINA' in v.split('=')[0]])
-          print('BIND',[v for v in app['HostConfig']['Binds'] if 'china' in v])
+          print('METADATA',[(k,cg[k]) for k in ['prepared','published','activationAuthorized','rows']])
+          print('SWITCH',[(x.name,x.stat().st_size) for x in next(Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-china-switch').iterdir()][:10])
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
