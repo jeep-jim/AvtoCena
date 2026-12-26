@@ -10,4 +10,9 @@ class TestRetention(unittest.TestCase):
   self.assertFalse(ok(i,set(),now-86400))
   for override in [dict(RepoTags=['live']),dict(RepoDigests=['digest']),dict(Config={}),dict(Config=dict(cfg,Cmd=['other'])),dict(Id='bad')]:
    self.assertFalse(ok({**i,**override},set(),now))
+  retained=runpy.run_path('.github/maintenance/retire-unused-web-images.py')['retained_images']
+  for record in [[],['bad'],[i['Id']],['bad',i['Id']]]:
+   with self.assertRaises(ValueError): retained(record)
+  for record in [[i['Id'],'sha256:'+'2'*64],['sha256:'+'2'*64,i['Id']]]:
+   self.assertFalse(ok(i,retained(record),now))
 unittest.main()

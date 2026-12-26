@@ -32,8 +32,14 @@ def protected_images():
     return set(docker('container', 'inspect', '--format', '{{.Image}}', *ids).split())
 
 
+def retained_images(record):
+    if len(record)!=2 or not all(re.fullmatch('sha256:[a-f0-9]{64}',v) for v in record):
+        raise ValueError('missing current or rollback image')
+    return set(record)
+
+
 def main():
-    if sys.argv[1:] != ['--apply']:
+    if sys.argv[1:2] != ['--apply']:
         raise SystemExit('explicit --apply required')
     with open('/run/lock/avtocena-runtime-change.lock','a') as lock:
         try:
@@ -41,8 +47,9 @@ def main():
         except BlockingIOError:
             print('busy: retry on next maintenance window')
             return
+        retained = retained_images(sys.argv[2:])
         before = shutil.disk_usage('/').free
-        protected = protected_images()
+        protected = protected_images() | retained
         now = time.time()
         images = sorted(set(docker('image','ls','--filter','dangling=true','--no-trunc','-q').split()))
         removed = []
@@ -53,7 +60,7 @@ def main():
             if image['Id'] != uid or not eligible(image,protected,now):
                 continue
             current, = json.loads(docker('image','inspect',uid))
-            if current['Id'] != uid or not eligible(current,protected_images(),now):
+            if current['Id'] != uid or not eligible(current,protected_images() | protected,now):
                 continue
             docker('image','rm','--no-prune',uid)
             removed.append(uid)
