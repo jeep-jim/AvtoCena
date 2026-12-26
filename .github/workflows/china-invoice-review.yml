@@ -1,0 +1,15 @@
+name: China invoice review
+on:
+  push:
+    branches: [china-invoice-vtb-20261226]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -nE 'exchange-reserve|Резерв на изменение курса|Расходы рынка \+ резерв|резерв курса|exchangeRateReservePercent|по курсу ЦБ РФ' -- apps/web packages/engine | cut -c1-220
