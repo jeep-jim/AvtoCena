@@ -17,7 +17,7 @@ const checks={
 };
 const market=process.argv[2];
 if(process.argv.length!==3||!(market==='japan'||Object.hasOwn(checks,market)))throw Error('unknown_market');
-const file=COLLECTION_WORKFLOWS[market];
+const file=market==='japan'?'aleado-japan-cycle.yml':COLLECTION_WORKFLOWS[market];
 const workflow=await readFile(path.join(root,'.github/workflows',file),'utf8');
 // Georgia coalesces only identical timer wake-ups at workflow level while
 // every writer (timer, marker and manual finalize) still waits on one
@@ -30,10 +30,9 @@ if(!group||!cancelPattern.test(workflow)||!/^  schedule:/m.test(workflow))throw 
 if(!COLLECTION_SOURCES.some(row=>row.market===market))throw Error('missing_source');
 const report={market,file,group};
 if(market==='japan'){
-  const {DETAIL_REFRESH_INVOCATION:job}=await import('./japan-cached-detail-refresh-entry.mjs');
-  if(!job.workflowRef.endsWith('/'+file+'@refs/heads/main')||!workflow.includes("cron: '"+job.schedule+"'"))
-    throw Error('japan_cache_schedule_mismatch');
-  report.scope='existing-detail-cache';
+  if(group!=='aleado-reg-pricing'||!workflow.includes("cron: '0 22 * * *'")||!workflow.includes("cron: '0 18 14,28-31 * *'"))
+    throw Error('aleado_schedule_mismatch');
+  report.scope='aleado';
 }else{
   const plan=await readDataServingPlan(root,market);
   const accepted=await checks[market]();

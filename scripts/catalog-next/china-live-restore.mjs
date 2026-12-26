@@ -23,4 +23,4 @@ assert(m.prepared&&m.source.supplierLatestVerified&&m.source.cursor===r.source.s
 fs.appendFileSync(env.GITHUB_OUTPUT,'generation='+v.generationId+'\ndigest='+v.generationManifestSha256+'\n');
 fs.writeFileSync('catalog-next-china-daily-generation-report.json',JSON.stringify({generationId:m.generationId,rows:m.rows,sourceObservedAt:m.source.sourceObservedAt}));
 
-fs.writeFileSync('generation/source-ref.json',JSON.stringify({owner,receiptSha256:v.receiptSha256,sourceDescriptorSha256:v.sourceDescriptorSha256,generationManifestSha256:v.generationManifestSha256,sourceCursor:m.source.cursor,sourceObservedAt:m.source.sourceObservedAt,generationId:m.generationId,pricingRuntimeSha:m.runtimeSha,runtimeSha:r.runtime.runtimeSha}));
+fs.writeFileSync('generation/source-ref.json',JSON.stringify({owner,pricingParent:r.sourceInput.generationId,receiptSha256:v.receiptSha256,sourceDescriptorSha256:v.sourceDescriptorSha256,generationManifestSha256:v.generationManifestSha256,sourceCursor:m.source.cursor,sourceObservedAt:m.source.sourceObservedAt,generationId:m.generationId,pricingRuntimeSha:m.runtimeSha,runtimeSha:r.runtime.runtimeSha}));

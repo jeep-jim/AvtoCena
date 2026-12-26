@@ -1,3 +1,4 @@
+import {newWeb,newPricing} from './china-pricing-transition.mjs';
 
 import {retryHealthRead} from './retry-health-read.mjs';
 import {readDataServingPlan} from './data-serving-plan.mjs';
@@ -303,6 +304,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (process.argv[2] === '--checkout') {
       await verifyChinaDailyInvocation({root: ROOT});
       const result = await checkoutChinaDailyRuntimes({root: ROOT});
+      if(process.env.GITHUB_JOB==='prepare' && process.env.CHINA_LIVE_SOURCE){
+        const live=JSON.parse(Buffer.from(process.env.CHINA_LIVE_SOURCE,'base64url'));
+        if(live.invoiceWeb===newWeb || live.runtimeSha===newPricing){
+          const git=gitAt(ROOT);
+          git(['fetch','--no-tags','https://github.com/jeep-jim/AvtoCena.git',newPricing]);
+          git(['worktree','add','--detach',path.join(process.env.RUNNER_TEMP,'china-invoice-runtime'),newPricing]);
+        }
+      }
       log({phase: 'daily_exact_runtimes_checked_out', runtimeSha: result.runtimeSha, pricingRuntimeSha: result.pricingRuntimeSha});
     } else await runChinaDailyEntry({root: ROOT, log});
   } catch (error) { log({phase: 'daily_failed', errorCode: safeCode(error), published: false}); process.exitCode = 1; }

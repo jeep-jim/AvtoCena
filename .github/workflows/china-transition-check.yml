@@ -1,0 +1,23 @@
+name: China transition checks
+on:
+  push:
+    paths: ['.github/workflows/china-transition-check.yml']
+    branches: [china-pricing-transition-1226]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile scripts/catalog-next/china-live.py
+          node tests/china-pricing-transition.test.mjs
+          for file in daily-entry daily-controller prepare-generation china-live-restore; do node --check scripts/catalog-next/$file.mjs; done
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - run: npm ci --no-audit --no-fund
+      - run: bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs

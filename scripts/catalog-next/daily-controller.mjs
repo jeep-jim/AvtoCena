@@ -1,3 +1,4 @@
+import {compatibleSource,invoicePlan,newPricing,verifyInvoiceCheckout} from './china-pricing-transition.mjs';
 import {acquirePublicationLease} from './publication-lease.mjs';
 import {chinaPreparationReferenceCompatible} from './management-preparation-runtime.mjs';
 import {readFileSync} from 'node:fs';
@@ -348,13 +349,14 @@ export async function runChinaDailyCycle({runtimeRoot, plan, invocation, owner, 
       const base = expected.accepted.value.current;
       validateChinaGenerationReference(base,{requireAccepted:true});
       need(chinaPreparationReferenceCompatible(base,plan),'pricing_runtime_changed');
-      if(liveSource) need(liveSource.pricingRuntimeSha===plan.runtimeSha && time(liveSource.sourceObservedAt)>=time(base.sourceObservedAt) && liveSource.sourceCursor>=base.sourceCursor && liveSource.runtimeSha===plan.runtimeSha,'live_source');
+      if(liveSource) need(compatibleSource(liveSource,invoicePlan(liveSource,plan)) && time(liveSource.sourceObservedAt)>=time(base.sourceObservedAt) && liveSource.sourceCursor>=base.sourceCursor,'live_source');
       if ((trigger === 'schedule' || onlyIfDue) && (liveSource ? dailyWindow(at())<=dailyWindow(liveSource.sourceObservedAt) : !chinaDailyIsDue(base,at()))) return complete('not_due',false);
       await assertAuthority();
-      const prepared = await prepare({runtimeRoot,plan,invocation,owner,runnerTemp,reportPath:prepareReportPath,
+      const target=invoicePlan(liveSource,plan);
+      const prepared = await prepare({runtimeRoot:target===plan?runtimeRoot:runnerTemp+'/china-invoice-runtime',plan:target,invocation,owner,runnerTemp,reportPath:prepareReportPath,
         useChangeCheckpoint:prepare === prepareChinaGeneration,
         sourceSelection:liveSource?{kind:'live-generation',generation:liveSource}:{kind:'accepted-generation',generation:base},assertAuthority,onProgress});
-      const candidate = liveSource ? preparedReference(prepared,owner,{...liveSource,imageId:base.imageId},plan,liveSource,'live-generation') : preparedReference(prepared,owner,base,plan);
+      const candidate = liveSource ? preparedReference(prepared,owner,{...liveSource,imageId:base.imageId},target,liveSource,'live-generation') : preparedReference(prepared,owner,base,plan);
       await assertAuthority();
       report.sourcePrepared = true;
       report.preparedGenerationId = candidate.generationId;

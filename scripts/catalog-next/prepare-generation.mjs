@@ -1,3 +1,4 @@
+import {compatibleSource,invoicePlan,newPricing,verifyInvoiceCheckout} from './china-pricing-transition.mjs';
 import {verifyManagementPreparationCheckout} from './management-preparation-runtime.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -40,7 +41,7 @@ export function selectChinaPreparationSource({plan, sourceSelection}) {
     const g=sourceSelection.generation;
     need(process.env.GITHUB_JOB==='prepare' && process.env.GITHUB_WORKFLOW_REF==='jeep-jim/AvtoCena/.github/workflows/catalog-next-china-daily.yml@refs/heads/main'
       && JSON.stringify(g)===Buffer.from(process.env.CHINA_LIVE_SOURCE??'','base64url').toString()
-      && g.pricingRuntimeSha===plan.runtimeSha && g.runtimeSha===plan.runtimeSha
+      && compatibleSource(g,plan)
       && [g.receiptSha256,g.sourceDescriptorSha256,g.generationManifestSha256].every(x=>/^[0-9a-f]{64}$/.test(x))
       && /^[0-9a-f]{40}$/.test(g.owner.revision) && /^gen_china_\d+_\d+$/.test(g.generationId)
       && g.generationId==='gen_china_'+g.owner.runId+'_'+g.owner.attempt,'live_reference');
@@ -104,8 +105,10 @@ export async function restoreChinaPreparationSource({plan, sourceSelection, stor
 }
 
 function runtimeProof(runtimeRoot, plan) {
-  if (Object.hasOwn(plan,'preparationBinding')) return verifyManagementPreparationCheckout(runtimeRoot,plan);
+
   const git = args => execFileSync('git', ['--no-optional-locks', ...args], {cwd: runtimeRoot, encoding: 'utf8', maxBuffer: 32 * 1024 ** 2, stdio: ['ignore', 'pipe', 'pipe']});
+  if (plan.runtimeSha===newPricing) return verifyInvoiceCheckout(git,plan);
+  if (Object.hasOwn(plan,'preparationBinding')) return verifyManagementPreparationCheckout(runtimeRoot,plan);
   need(/^[a-f0-9]{40}$/.test(plan.runtimeSha ?? '') && /^[a-f0-9]{40}$/.test(plan.runtimeTree ?? '') &&
     plan.retainedRuntime === '56d6b94fea70457e0ce2b0820596da9972846b90', 'runtime_plan');
   need(git(['rev-parse', 'HEAD']).trim() === plan.runtimeSha && git(['rev-parse', 'HEAD^{tree}']).trim() === plan.runtimeTree, 'runtime_identity');
