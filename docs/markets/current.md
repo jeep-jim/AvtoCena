@@ -2299,3 +2299,22 @@ REG: [физический диск](https://github.com/jeep-jim/AvtoCena/action
 В [PR №2063](https://github.com/jeep-jim/AvtoCena/pull/2063) на `1e7d5dd2` прошли [изоляция обновлений](https://github.com/jeep-jim/AvtoCena/actions/runs/51939850559) и [сверка независимых читателей](https://github.com/jeep-jim/AvtoCena/actions/runs/51939850558). [Полный CI](https://github.com/jeep-jim/AvtoCena/actions/runs/51939850436) ещё выполнялся. В этом сравнении обязательная проверка прежнего расписания кеша заменена проверкой другого поставщика. Зелёный результат для изменённой проверки не подтверждает прежний контракт. Кроме того, текущий head сохраняет прямое удаление локальных поколений после переключения без сверки со штатными `accepted` и `intent`. Выпуск по этим результатам не подтверждён. [Изменение проверки](https://github.com/jeep-jim/AvtoCena/pull/2063/files), [удаление в точном head](https://github.com/jeep-jim/AvtoCena/blob/1e7d5dd20036e0cced7f3db48bfe75741942b29c/scripts/catalog-next/china-live.py#L179-L189).
 
 Ветки PR, расписания и данные не менялись. Япония отложена.
+
+
+## Независимый контроль · 26.12.2026, 19:08 Asia/Krasnoyarsk
+
+[Новый native freshness](https://github.com/jeep-jim/AvtoCena/actions/runs/51945367717/artifacts/17910638746) 19:07:51.762, kind native-market-freshness-v1, ZIP SHA256 6f72d85877b5bff32bcfdd5d399cf169f86278a9230b2b5c537db984a76a6d49 совпал, exit1, 87 GET/0 mutations/provider/host. Предыдущий отчёт 17:47 старше 75 минут, активного наблюдателя не было, последний cron 12:51:45. Единственный marker-only commit 95174aac31c104bd2dca873a7e0bf58027c414ff на e268323fdc29efd2eb03f99987f91970e232f207, diff и parent проверены, CAS force=false. Япония отложена.
+
+| Рынок | Accepted source (Красноярск) | Due | Состояние |
+|---|---|---|---|
+| China | 23.12 22:46:13.110 | 24.12 21:00 | overdue, прежнее расхождение serving/accepted, recovery исчерпан |
+| Korea | 24.12 20:24:26.207 | 26.12 20:24:26.207 | вновь schedule_missing, not_due |
+| UAE | 26.12 00:04:33.765 | 28.12 00:04:33.765 | not_due |
+| Europe | 25.12 15:27:48.459 (отдельная квитанция) | 27.12 15:27:48.459 | observer unknown, gallery cycle active |
+| Georgia AutoPapa | 24.12 20:23:08.136 | 26.12 20:23:08.136 | not_due |
+| Georgia MyAuto | null | неизвестно | retained_previous 0, coverage incomplete |
+| Green | 24.12 17:13:09.631 | 27.12 17:13:09.631 | вновь schedule_missing, not_due |
+
+China intent aborted/resolved, остальные наблюдаемые intent committed/resolved, lease released на момент отчёта, Europe lease unknown. [Europe 51925808763](https://github.com/jeep-jim/AvtoCena/actions/runs/51925808763) активен, без итоговой квитанции; [предыдущий accepted](https://github.com/jeep-jim/AvtoCena/actions/runs/51829521945/artifacts/17867096288) прочитан. [Общий выпуск 51944149516](https://github.com/jeep-jim/AvtoCena/actions/runs/51944149516) другого процесса завершён CI success, полного артефакта receipt нет; независимая проверка /api/health и countOnly шести рынков через web недоступна. Индекс www и apex содержит разные счётчики China, это не живое подтверждение отката или свежести. Новые сборы не инициированы: China повтор исчерпан, Korea/Green не просрочены, Europe активен.
+
+REG [физический диск](https://github.com/jeep-jim/AvtoCena/actions/runs/51943885555/job/160600381418) 18:54:30, 148312461312/248735383552 bytes, free100406145024, 59.63%, рост 4187246592 bytes с 15:38. rollbackSqliteBundleBytes=0; unknown unmounted code-update sqlite12270215168, age270h, matchesMountedPlan=false, не удалять. Два mounted accepted sqlite10213249024+10487795712. Containerd 49230422016 bytes, /opt/avtocena 66950238208 bytes; причина приращения по одному срезу не установлена. [Object Storage](https://github.com/jeep-jim/AvtoCena/actions/runs/51943885555/artifacts/17911555116) 19:07:11.790, 480261485576/1000000000000, free519738514424, 48.03%, current-object-versions-only, ZIP SHA256 7d52f57dc0eceee9e7a244ec0dea6543fcd1bb43a88bb71b2cb5267446d7ba46 совпал. Рост 4662281603 bytes с 25.12, catalog-other 193221792565, modifiedLast24hBytes 6945279070; точная причина прироста не установлена. Без выпуска кода, удаления или дублирования циклов. 0/7 полных последовательных суток без ручного восстановления.
