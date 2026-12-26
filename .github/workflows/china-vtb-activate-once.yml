@@ -237,7 +237,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='293b535af9a8cad57545ce49a396f82bbb86acfd'
+            assert json.loads(z.read('release.json'))['tree']=='bd9eb4259280d760f475b87246ddeec94509654d'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
