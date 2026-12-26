@@ -232,11 +232,9 @@ jobs:
             if stock=='sold':assert v['total']>=get(int(port),path)['total']*.90
             assert all(i['id'].startswith('aleado-'+stock+'-') for i in v['items'])
             if stock=='trades':
-             import urllib.request
              for lot in v['items'][::9]:
               assert lot['id'].startswith('aleado-trades-')
-              with urllib.request.urlopen('http://127.0.0.1:'+str(p)+'/cars/offer/'+lot['id'],timeout=15) as detail:
-               assert b'data-aleado-auction' in detail.read()
+              assert 'data-aleado-auction' in get(p,'/cars/offer/'+lot['id'],True)
             print('CHECK',stock,v['total'],flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env=dict(e.split('=',1) for e in app['Config']['Env'])
