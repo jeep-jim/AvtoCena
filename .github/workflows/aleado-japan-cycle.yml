@@ -121,23 +121,6 @@ jobs:
            assert (previous.parent/'passenger-v2.sqlite').is_file()
            assert (root/'aleado.cred').is_file()
            assert rates()
-           import urllib.request,struct
-           snap=supplier['collect']('trades')
-           try:
-            seen=set()
-            for r in supplier['rows'](snap/'auct_lots_xml_jp.sql.bz2'):
-             if r['result_ref']!=b'5' or supplier['val'](r,'datetime')<=time.strftime('%Y-%m-%d %H:%M:%S',time.gmtime(time.time()+32400)):continue
-             a=supplier['val'](r,'auct_ref')
-             if a in seen:continue
-             seen.add(a)
-             for link in re.findall(rb'https://p3[.]aleado[.]com/pic/[?]system=auto&date=[0-9-]+&auct=[0-9]+&bid=[0-9]+&number=[0-9]+',r['pictures'])[:4]:
-              try:
-               with urllib.request.urlopen(link.decode(),timeout=6) as resp:body=resp.read(400000)
-               m=re.search(b'\\xff[\\xc0-\\xc3]...(.{4})',body,re.S)
-               print('DIRECT',a,link.decode().split('number=')[-1],len(body),struct.unpack('>HH',m[1]) if m else body[:4].hex())
-              except Exception as err:print('DIRECT',a,type(err).__name__,getattr(err,'code',None))
-             if len(seen)>=5:break
-           finally:shutil.rmtree(snap)
            print('aleado_preflight_ok',flush=True)
            sys.exit(0)
           for attempt in range(3):
@@ -247,6 +230,10 @@ jobs:
             assert v['provider']=='aleado' and v['items'] and v['total']>0
             if stock=='sold':assert v['total']>=get(int(port),path)['total']*.90
             assert all(i['id'].startswith('aleado-'+stock+'-') for i in v['items'])
+            if stock=='trades':
+             for lot in v['items'][::9]:
+              assert lot['id'].startswith('aleado-trades-')
+              assert 'data-aleado-auction' in get(p,'/cars/offer/'+lot['id'],True)
             print('CHECK',stock,v['total'],flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env=dict(e.split('=',1) for e in app['Config']['Env'])
