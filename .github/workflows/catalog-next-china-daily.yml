@@ -49,6 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment: regcloud-staging
     outputs:
+      reference: ${{ steps.window.outputs.reference }}
       due: ${{ steps.window.outputs.due }}
       force: ${{ steps.window.outputs.force }}
     steps:
@@ -103,6 +104,7 @@ jobs:
           YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+          CHINA_LIVE_SOURCE: ${{ needs.live.outputs.reference }}
           AUTO_API_CHE168_KEY: ${{ secrets.AUTO_API_CHE168_KEY }}
         run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/daily-entry.mjs --run
       - name: Retain private preparation diagnostics without payloads
