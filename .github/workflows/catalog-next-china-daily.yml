@@ -44,11 +44,30 @@ jobs:
           # Retained application. Historical UI fixtures stay in release CI.
           set -euo pipefail
           bash tests/helpers/run-china-daily-contracts.sh tests/catalog-next-*.test.mjs
-  prepare:
+  live:
     needs: contracts
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
     outputs:
+      due: ${{ steps.window.outputs.due }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/catalog-next
+            docs/operations
+      - id: window
+        name: Check China source time on the serving instance
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: bash scripts/catalog-next/china-live.sh due
+  prepare:
+    needs: live
+    outputs:
+      state: ${{ steps.source.outputs.state }}
       handoff: ${{ steps.source.outputs.handoff }}
-    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && (needs.live.outputs.due == 'true' || github.event_name != 'schedule')
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     environment: regcloud-staging
@@ -110,11 +129,14 @@ jobs:
           cache: npm
       - name: Install reviewed controller dependencies
         run: npm ci --no-audit --no-fund
-      - name: Checkout distinct pricing and serving revisions
-        run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
-      - name: Refresh accepted China and replace only its data generation
+      - name: Check preparation status
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          STATE: ${{ needs.prepare.outputs.state }}
+        run: '[[ "$STATE" == prepared || "$STATE" == not_due ]]'
+      - name: Restore verified China data from this run
+        id: restore
+        if: needs.prepare.outputs.state == 'prepared'
+        env:
           JSON_STORAGE_DRIVER: object
           YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
           YC_OBJECT_STORAGE_REGION: us-east-1
@@ -123,8 +145,19 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
           CHINA_PREPARATION_HANDOFF: ${{ needs.prepare.outputs.handoff }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/run-node-with-resources.mjs --import tsx scripts/catalog-next/daily-entry.mjs --run
+        run: node --import tsx scripts/catalog-next/china-live-restore.mjs
+      - name: Replace China data on the current application
+        if: needs.prepare.outputs.state == 'prepared'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+          GEN: ${{ steps.restore.outputs.generation }}
+          DIGEST: ${{ steps.restore.outputs.digest }}
+        run: |
+          bash scripts/catalog-next/china-live.sh publish "$GEN" "$DIGEST"
+          jq '. + {published:true,completed:true,market:"china"}' catalog-next-china-daily-generation-report.json > catalog-next-china-daily-report.json
+      - name: Report current window
+        if: needs.prepare.outputs.state == 'not_due'
+        run: echo '{"completed":true,"published":false,"status":"not_due"}' > catalog-next-china-daily-report.json
       - name: Preserve aggregate daily result only
         uses: actions/upload-artifact@v4
         if: always()
