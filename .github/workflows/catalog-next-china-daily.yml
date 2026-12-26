@@ -93,6 +93,8 @@ jobs:
       - name: Install reviewed controller dependencies
         run: npm ci --no-audit --no-fund
       - name: Checkout distinct pricing and serving revisions
+        env:
+          CHINA_LIVE_SOURCE: ${{ needs.live.outputs.reference }}
         run: node --import tsx scripts/catalog-next/daily-entry.mjs --checkout
       - name: Collect and verify China privately without host access
         id: source
