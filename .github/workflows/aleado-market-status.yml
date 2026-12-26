@@ -88,6 +88,13 @@ jobs:
             failures.append((market,type(e).__name__))
             continue
            print('COUNT',round(time.monotonic()-t,2),market,r.get('total'),len(r['items']),flush=True)
+           if r['items']:
+            import urllib.parse
+            try:
+             e=r['items'][0]
+             with urllib.request.urlopen('http://127.0.0.1:'+port+'/api/catalog/preview-photos?id='+urllib.parse.quote(e['id']),timeout=10) as ph:
+              print('PHOTOS',market,e['id'][:45],len(e.get('images',[])),len(json.load(ph)),flush=True)
+            except Exception as err:print('PHOTO_FAIL',market,str(err)[:65])
            if market=='japan&stock=trades':
             now=time.time()*1000
             import sqlite3
