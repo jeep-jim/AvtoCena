@@ -203,12 +203,17 @@ jobs:
             assert recipients and all(set(r)=={'id','name','city','distance','logo','local'} for r in recipients)
             assert [r['distance'] for r in recipients]==sorted(r['distance'] for r in recipients)
             if recipients[0]['local']:assert all(r['local'] for r in recipients)
+           lots=[]
            for stock,extra in checks:
             path='/api/catalog/search?market=japan&stock='+stock+extra
             v=get(p,path)
             prior=get(int(port),path)
             print('CHECK',p,stock,extra,v.get('provider'),v.get('total'),prior['total'],flush=True)
-            assert v['provider']=='aleado' and v['total']==prior['total'] and v['items']
+            assert v['provider']==prior['provider']=='aleado' and v['total']==prior['total']
+            if stock=='trades' and v['total']==0:
+             assert all(row['ok'] is True and row['items']==[] and row['hasMore'] is False for row in (v,prior))
+             print('EMPTY_TRADES_VERIFIED',extra,flush=True)
+            else:assert v['total']>0 and v['items'] and prior['items']
             if stock=='trades' and not extra:lots=v['items'][:2]
            for item in lots:
             lot=item['id']
@@ -225,7 +230,12 @@ jobs:
            assert 'Предстоящие торги' in catalog and 'Текущие аукционы Японии' not in catalog
            for url in ['/cars?market=japan&stock=trades','/cars?market=japan&make=Honda&model=STEPWGN']:
             html=get(p,url,True)
-            assert all(x in html for x in ['Завершённые','Предстоящие','В наличии','data-catalog-japan-grid','ac-pagination','Япония'])
+            assert all(x in html for x in ['Завершённые','Предстоящие','В наличии','ac-pagination','Япония'])
+            if 'stock=trades' in url and not lots:
+             previous=get(int(port),url,True)
+             assert all('aleado-trades-' not in page and 'data-catalog-japan-grid' not in page and 'grid-cols-2' in page and 'Далее →' not in page for page in (previous,html))
+             continue
+            assert 'data-catalog-japan-grid' in html
             assert 'Далее →' not in html and 'grid-cols-2' in html
             assert ('aleado-trades-' if 'stock=trades' in url else 'aleado-sold-') in html
           assert any(m['Destination']=='/run/avtocena-japan/current.sqlite' and m['Source']==str(src) for m in app['Mounts'])
