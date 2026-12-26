@@ -16,14 +16,24 @@ jobs:
           with sync_playwright() as pw:
            b=pw.chromium.launch(channel="chrome")
            p=b.new_page(viewport={"width":1540,"height":960})
-           for route in ["cars","cars/japan?stock=trades"]:
-            p.goto("https://avtocena.com/"+route,wait_until="domcontentloaded",timeout=75000)
-            p.wait_for_timeout(3000)
-            links=p.locator('a[href*="offer/aleado-trades-"]')
-            print("LINKS",route,links.count(),flush=True)
-            if links.count():
-             print("TARGET",links.first.get_attribute('href')[:90],flush=True)
-             links.first.click(timeout=10000)
-             p.wait_for_timeout(5000)
-             print("CLICK",p.url[:100],p.locator('h1').first.inner_text()[:100],p.locator('[data-aleado-auction]').count(),flush=True)
+           for market in ['china','korea','europe','uae','georgia','japan?stock=green','japan','japan?stock=trades']:
+            p.goto("https://avtocena.com/cars/"+market,wait_until="domcontentloaded",timeout=90000)
+            p.wait_for_timeout(4000)
+            cards=p.locator('article.ac-catalog-card')
+            print('CARDS',market,cards.count(),flush=True)
+            for i in range(min(cards.count(),3)):
+             c=cards.nth(i)
+             try:
+              c.hover(timeout=4000)
+              c.locator('[data-photo-arrow=next]').first.wait_for(state='attached',timeout=4500)
+              if not c.locator('[data-photo-arrow=next]').count():continue
+              if not c.evaluate("""a=>{window.visible=()=>Array.from(a.querySelectorAll('img[data-photo-primary]')).find(im=>im.complete&&im.naturalWidth&&im.parentNode.parentNode.style.opacity!='0');if(!visible())return false; window.startSrc=visible().src;window.gaps=0;window.watch=true;const tick=()=>{if(!visible())gaps++;if(watch)requestAnimationFrame(tick)};tick();return true}"""):continue
+              c.locator('[data-photo-arrow=next]').click(timeout=2500)
+              p.wait_for_function('visible() && visible().src!==startSrc',timeout=6000)
+              misses=p.evaluate("()=>{window.watch=false;return gaps}")
+              print('SWITCH',market,i,misses,flush=True)
+              if misses:raise SystemExit(1)
+              break
+             except Exception as e:print('RETRY',market,type(e).__name__,flush=True)
+            else:print('UNVERIFIED',market,flush=True)
           PY
