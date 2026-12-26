@@ -11,6 +11,7 @@ type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onError" | "onLo
   decodedFallbackSrc?: string;
   naturalHeight?: boolean;
   compact?: boolean;
+  fillCover?: boolean;
   onDecoded?: (src: string) => void;
   onExhausted?: () => void;
 };
@@ -20,7 +21,7 @@ function sameAjesPhoto(first: string, second: string) {
   return Boolean(original && original === ajesImageUrl(second, "original"));
 }
 
-export function RecoverablePhoto({src:originalSrc, decodedFallbackSrc, naturalHeight = false, compact = false,
+export function RecoverablePhoto({src:originalSrc, decodedFallbackSrc, naturalHeight = false, compact = false, fillCover=false,
   onDecoded, onExhausted, alt = "", style, ...imageProps}: Props) {
   const [smallPhoto,setSmallPhoto]=useState({src:"",width:0,height:0});
   const [smallerFor,setSmallerFor]=useState("");
@@ -74,7 +75,7 @@ export function RecoverablePhoto({src:originalSrc, decodedFallbackSrc, naturalHe
   }
 
   const tiny=smallPhoto.src===src && smallPhoto.width>0;
-  const limited=tiny && !naturalHeight && !failed;
+  const limited=!fillCover && tiny && !naturalHeight && !failed;
   return <span data-recoverable-photo data-photo-state={failed ? failure.retrying ? "retrying" : "unavailable" : ready ? "loaded" : "loading"}
     style={{position: "relative", isolation: "isolate", ...(limited?{overflow:"hidden",backgroundColor:"#202631"}:{}), display: naturalHeight ? "block" : "flex", width: "100%", height: naturalHeight ? "auto" : "100%",
       alignItems: "center", justifyContent: "center", ...(naturalHeight && failed ? {minHeight: "8rem"} : {})}}>

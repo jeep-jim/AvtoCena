@@ -335,9 +335,9 @@ export function VehicleGallery({ images, title, auctionSummary, auctionSheetUrls
   return (
     <>
       {previewOnly===imageKey&&previewOnly&&auctionSummary?<div className="relative flex flex-wrap items-center gap-5 rounded-[1.35rem] border border-[var(--ac-border)] bg-[var(--ac-surface)] p-5" data-compact-auction>
-        <figure className="m-0 w-40 max-w-full shrink-0">
+        <figure className="m-0 w-full sm:w-60 lg:w-[34%] max-w-sm shrink-0">
           <img src={cleanImages[0]} width={160} height={120} alt={title} className="aspect-[4/3] w-full rounded-xl object-contain"/>
-          <figcaption className="mt-2 text-xs text-[var(--ac-muted)]">Только миниатюра. Аукционный лист пока недоступен.</figcaption>
+          <figcaption className="mt-2 text-xs text-[var(--ac-muted)]">Аукцион предоставил только миниатюру.</figcaption>
         </figure>
         <div className="min-w-[min(100%,240px)] flex-1">{auctionSummary}</div>
         {editor&&<div className="relative h-14 w-full">{editor}</div>}
