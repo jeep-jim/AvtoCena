@@ -1,4 +1,4 @@
-import {acceptsWebReader} from './catalog-search-readers.mjs';
+import {acceptsWebReader,CATALOG_SEARCH_RUNTIME} from './catalog-search-readers.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {europeRefreshDecision} from './europe-cadence.mjs';
 import {safeEuropeStorageDiagnostic} from './europe-immutable-write.mjs';
@@ -11,6 +11,11 @@ const transientStatus = new Set([408,425,429,500,502,503,504]);
 const readFailures = new Set(['europe_source_request_failed','europe_source_controls_failed','europe_state_read_failed',
   'europe_storage_transport','europe_storage_incomplete','europe_storage_http','europe_storage_deadline']);
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
+const CHINA_INVOICE_WEB_RUNTIME = 'ece80d7832ce36461d229fd60c7016eb18a77031';
+export function acceptsEuropeWebReader(choices,sha) {
+  return acceptsWebReader(choices,sha) || (choices.length > 1 && choices.at(-1) === CATALOG_SEARCH_RUNTIME
+    && sha === CHINA_INVOICE_WEB_RUNTIME);
+}
 export const isEuropeSourceReadFailureCode = code => readFailures.has(code);
 
 // Only a prepared publication can be staged on a reviewed successor.
@@ -22,7 +27,7 @@ export function europeStageRecovery({intent,accepted,servingRuntimeShas,servingR
     || !isDeepStrictEqual(previous,accepted) || !owner || !isDeepStrictEqual(owner,candidate?.owner)
     || candidate.generationId !== 'gen_europe_' + owner.runId + '_' + owner.attempt
     || !Array.isArray(servingRuntimeShas) || !servingRuntimeShas.includes(candidate.runtimeSha)
-    || !acceptsWebReader(servingRuntimeShas,servingRuntimeSha)
+    || !acceptsEuropeWebReader(servingRuntimeShas,servingRuntimeSha)
     || (servingRuntimeShas.includes(servingRuntimeSha)
       && servingRuntimeShas.indexOf(servingRuntimeSha) < servingRuntimeShas.indexOf(candidate.runtimeSha)))
     throw Error('europe_cycle_recovery_binding');
