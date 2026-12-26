@@ -277,10 +277,9 @@ jobs:
           assert all('\n' not in v and '\r' not in v for v in env.values())
           assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(candidate/'sales.sqlite') for m in app['Mounts'])
           binds=[]
+          assert len(h['Binds'])==len(app['Mounts'])
           for b in h['Binds']:
-           if b.split(':')[1] in ('/run/avtocena-japan/current.sqlite','/run/avtocena-japan/sales.sqlite'):continue
            binds+=['-v',b]
-          binds+=['-v',str(candidate/'index.sqlite')+':/run/avtocena-japan/current.sqlite:ro','-v',str(candidate/'sales.sqlite')+':/run/avtocena-japan/sales.sqlite:ro']
           for k,v in app['Config']['Labels'].items():
            if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
           for p in range(3001,3011):
@@ -298,6 +297,9 @@ jobs:
            sp.check_call(['nginx','-t'])
            sp.check_call(['systemctl','reload','nginx'])
           try:
+           copies=json.loads(docker('inspect',cid))[0]
+           assert sorted(copies['HostConfig']['Binds'])==sorted(h['Binds'])
+           assert sorted((m['Source'],m['Destination'],m['RW']) for m in copies['Mounts'])==sorted((m['Source'],m['Destination'],m['RW']) for m in app['Mounts'])
            pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
            f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
            with tempfile.TemporaryDirectory(dir=root) as d:
