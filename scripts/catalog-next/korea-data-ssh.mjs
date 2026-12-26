@@ -52,7 +52,7 @@ export class KoreaDataSshSession {
     need(bytes === undefined || method === 'upload' && Buffer.isBuffer(bytes) && bytes.length <= CHUNK,'upload');
     const id = ++this.sequence;
     const result = new Promise((resolve,reject) => {
-      const timer = setTimeout(() => this.abort(Error('korea_ssh_timeout')),method === 'finish' ? 30 * 60000 : 120000);
+      const timer = setTimeout(() => this.abort(Error('korea_ssh_timeout')),method === 'finish' ? 30 * 60000 : ['verify','verify_reference'].includes(method) ? 8 * 60000 : method === 'observe' ? 3 * 60000 : 120000);
       this.pending = {id,resolve,reject,timer};
     });
     result.catch(() => {});
