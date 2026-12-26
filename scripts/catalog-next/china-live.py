@@ -1,0 +1,163 @@
+import subprocess as sp,json,re,sqlite3,pathlib
+from pathlib import Path
+def docker(*args):return sp.check_output(['docker',*args],text=True).strip()
+import fcntl
+change=open('/run/lock/avtocena-runtime-change.lock','a')
+fcntl.flock(change,fcntl.LOCK_EX)
+port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',Path('/etc/nginx/conf.d/avtocena-prepare.conf').read_text())
+apps=json.loads(docker('inspect',*docker('ps','-q').split()))
+app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
+import sys,base64,gzip,os,shutil,socket,tempfile,time,hashlib,fcntl
+conf=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+old=conf.read_text()
+from datetime import datetime
+assert __debug__
+mode=sys.argv[1]
+root=Path('/var/lib/avtocena-china-verified')
+assert root.is_dir() and not root.is_symlink() and root.stat().st_uid==0 and not root.stat().st_mode&0o077
+env=dict(e.split('=',1) for e in app['Config']['Env'])
+sha=env['AVTOCENA_RELEASE_SHA']
+assert re.fullmatch('[0-9a-f]{40}',sha)
+h=app['HostConfig']
+image=app['Image']
+assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env']
+assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts'])
+mount='/run/avtocena-china-generation'
+prev,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']==mount]
+prior=json.loads((prev/'GENERATION.json').read_bytes())
+assert env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256']==hashlib.sha256((prev/'GENERATION.json').read_bytes()).hexdigest()
+assert prior['market']=='china' and prior['prepared'] and prior['source']['supplierLatestVerified']
+def observed(g):
+ dt=datetime.fromisoformat(g['source']['sourceObservedAt'])
+ assert dt.tzinfo and dt.timestamp()<=time.time()+60
+ return dt.timestamp()
+def window(ts):return int((ts-14*3600)//86400)
+def due(ts,now):return window(ts)<window(now)
+assert due(50399,50400) and not due(50400,86400) and not due(50400,136799) and due(50400,136800)
+def get(p,path,page=False):
+ args=['curl','--retry','2','--retry-all-errors','--max-time','45','-fsS','-H','Host: avtocena.com']
+ if p:url='http://127.0.0.1:'+str(p)
+ else:
+  url='https://avtocena.com'
+  args+=['--resolve','avtocena.com:443:127.0.0.1']
+ t=time.monotonic()
+ raw=sp.check_output(args+['-L',url+path])
+ if page:
+  html=raw.decode()
+  print('PAGE',p,path[:44],round(time.monotonic()-t,3),len(raw),'data-aleado-auction' in html,'Расчёт временно недоступен' in html,flush=True)
+  return html
+ return json.loads(raw)
+def health(p):
+ result=get(p,'/api/health')
+ assert result['ok'] and result['releaseSha']==sha and result['calculationVersion']==prior['calculationVersion']
+health(int(port))
+print('ACTIVE',sha,prior['generationId'],prior['source']['sourceObservedAt'],prior['rows'],flush=True)
+if mode=='due':
+ print('due='+str(due(observed(prior),time.time())).lower())
+ sys.exit()
+assert mode in ('verify','publish')
+name,digest=sys.argv[2:]
+assert re.fullmatch('gen_china_[0-9]+_[0-9]+',name) and re.fullmatch('[0-9a-f]{64}',digest)
+src=root/name
+assert not src.is_symlink() and (src/'.verified').is_file()
+manifest=(src/'GENERATION.json').read_bytes()
+assert hashlib.sha256(manifest).hexdigest()==digest
+gen=json.loads(manifest)
+assert gen['generationId']==name and gen['rows']>0
+assert gen['runtimeSha']==prior['runtimeSha'] and gen['calculationVersion']==prior['calculationVersion']
+assert gen['kind']==prior['kind'] and gen['market']=='china' and gen['prepared'] and gen['source']['supplierLatestVerified']
+assert gen['cityKeys']==prior['cityKeys']
+def verify(p):
+ health(p)
+ china=get(p,'/api/catalog/search?market=china')
+ print('CHINA',p,china.get('total'),len(china['items']),flush=True)
+ assert china['total']==gen['rows'] and len(china['items'])>=3
+ for i in china['items'][:2]:
+  assert re.fullmatch('[a-zA-Z0-9_-]+',i['id'])
+  page=get(p,'/cars/offer/'+i['id'],True)
+  assert 'больше недоступен' not in page and i['id'] in page
+
+if src==prev:
+ verify(None)
+ print('ALREADY LIVE',name)
+ sys.exit()
+if mode!='publish':raise ValueError('unexpected generation')
+assert observed(gen)>observed(prior)
+sp.check_call(['sha256sum','-c','checks'],cwd=src)
+assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
+env=dict(e.split('=',1) for e in app['Config']['Env'])
+assert all('\n' not in v and '\r' not in v for v in env.values())
+assert env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256']==hashlib.sha256((prev/'GENERATION.json').read_bytes()).hexdigest()
+env['CATALOG_CHINA_LOCAL_MANIFEST_SHA256']=digest
+binds=[]
+for b in h['Binds']:
+ if b.split(':')[1]==mount:b=str(src)+':'+mount+':ro'
+ binds+=['-v',b]
+for k,v in app['Config']['Labels'].items():
+ if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
+for p in range(3001,3011):
+ with socket.socket() as s:
+  try:s.bind(('127.0.0.1',p));break
+  except OSError:pass
+else:raise RuntimeError('slot')
+cid=sp.check_output(['docker','create','--name','avtocena-japan-'+sha[:12]+'-'+os.urandom(4).hex(),'--env-file','/dev/stdin','--log-opt','max-size=10m','--log-opt','max-file=3',*binds,'-p',f'127.0.0.1:{p}:3000',image],input=''.join(k+'='+v+'\n' for k,v in env.items()).encode()).decode().strip()
+switched=False
+def apply(body):
+ tmp=conf.with_suffix('.aleado-tmp')
+ tmp.write_text(body)
+ shutil.copymode(conf,tmp)
+ os.replace(tmp,conf)
+ sp.check_call(['nginx','-t'])
+ sp.check_call(['systemctl','reload','nginx'])
+try:
+ files=json.loads(docker('exec',app['Id'],'node','-e',"console.log(JSON.stringify(require('fs').readdirSync('/app/data/knowledge/encyclopedia')))"))
+ for file in files:
+  match=re.fullmatch(r'shared-chassis-([a-f0-9]{64})[.]json',file)
+  if not match:continue
+  f='knowledge/encyclopedia/'+file
+  with tempfile.TemporaryDirectory(dir=root) as d:
+   copied=Path(d)/f
+   copied.parent.mkdir(parents=True)
+   docker('cp',app['Id']+':/app/data/'+f,str(copied))
+   assert hashlib.file_digest(copied.open('rb'),'sha256').hexdigest()==match[1]
+   docker('cp',d+'/.' ,cid+':/app/data/')
+ docker('start',cid)
+ print('START',p,flush=True)
+ for i in range(330):
+  time.sleep(3)
+  assert docker('inspect','--format','{{.State.Running}}',cid)=='true'
+  if sp.run(['curl','-fs','--max-time','3',f'http://127.0.0.1:{p}/api/health'],stdout=sp.DEVNULL).returncode==0:break
+ verify(p)
+ assert docker('inspect','--format','{{.State.Running}}',app['Id'])=='true'
+ assert conf.read_text()==old
+ new=old.replace('proxy_pass http://127.0.0.1:'+port+';',f'proxy_pass http://127.0.0.1:{p};')
+ assert new!=old
+ (root/('nginx-before-'+cid[:12])).write_text(old)
+ docker('update','--restart','unless-stopped',cid)
+ switched=True
+ apply(new)
+ time.sleep(3)
+ verify(None)
+ print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
+except BaseException:
+ if switched:
+  assert conf.read_text() in (new,old)
+  apply(old)
+  time.sleep(3)
+ docker('rm','-f',cid)
+ raise
+time.sleep(60)
+if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
+ docker('stop','-t','30',app['Id'])
+
+# Only owned generations, never a live bind, the previous snapshot or a foreign release.
+containers=json.loads(docker('inspect',*docker('ps','-aq').split()))
+for c in containers:
+ if c['State']['Status']!='exited' or not re.fullmatch('/avtocena-japan-[a-f0-9]{12}-[a-f0-9]{8}',c['Name']):continue
+ if any(m['Destination']==mount and Path(m['Source']).parent==root and Path(m['Source']) not in (prev,src) and (Path(m['Source'])/'.china-managed').is_file() for m in c['Mounts']):
+  docker('rm',c['Id'])
+used={Path(m['Source']) for c in json.loads(docker('inspect',*docker('ps','-aq').split())) for m in c['Mounts']}
+for d in root.iterdir():
+ if d in (src,prev) or d.is_symlink() or not re.fullmatch('gen_china_[0-9]+_[0-9]+',d.name):continue
+ if (d/'.china-managed').is_file() and not any(d==v or d in v.parents for v in used) and (d/'.china-managed').stat().st_mtime<src.stat().st_mtime:
+  shutil.rmtree(d)
