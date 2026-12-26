@@ -369,6 +369,7 @@ function CurrencyRateDetails({ rate, impactRub, priceRub, sourcePrice, totalDelt
   const strong = light ? "text-[#141821]" : "text-white";
 
   return <div>
+    {rate.rateSource === "vtb_online" ? <p className="text-xs leading-5">ВТБ Онлайн · продажа юаня без подписок. Источник — «Первый счёт». Для таможни используется курс ЦБ.</p> : null}
     {rate.rateSource === "atb_akebono" ? <p className="text-xs leading-5">Курс АТБ для оплаты инвойса. Таможня рассчитывается отдельно по официальному курсу ЦБ. Дата ниже — время получения котировки.</p> : null}
     <RateSparkline rate={chartRate} light={light} priceRub={priceRub} sourcePrice={amount} selectedDate={selectedDate} onSelect={setSelectedDate} />
     <div className={`mt-4 flex items-center gap-2.5 ${strong}`}><span className="ac-pulse-dot ac-pulse-dot--status shrink-0" aria-hidden="true"><span /></span><div className={`${compact ? "text-sm leading-5" : "text-base leading-6"} font-black`}>{statusLabel}</div></div>
@@ -536,8 +537,10 @@ export function PriceTrend({ offer, statusLabel, label = "Ориентир", pri
       node.style.removeProperty("background-color");
     };
   }, [panel, lightTheme, direction, highlightElectrified, greenCorner]);
-  const stateClass = direction === "down" ? "is-down" : direction === "up" ? "is-up" : "is-flat";
-  const priceStateClass = direction === "down" ? "ac-price--down" : direction === "up" ? "ac-price--up" : "ac-price--flat";
+  // A priced China offer can have a single bank quote. Highlight without inventing a price decrease.
+  const quotedChina = offer.market === "china" && !direction && !highlightElectrified && Number(pricedOffer.totalRub) > 0;
+  const stateClass = quotedChina ? "is-quoted" : direction === "down" ? "is-down" : direction === "up" ? "is-up" : "is-flat";
+  const priceStateClass = quotedChina ? "ac-price--quoted" : direction === "down" ? "ac-price--down" : direction === "up" ? "ac-price--up" : "ac-price--flat";
   const hasPrice = Boolean(pricedOffer.totalRub);
   const trendUsesCurrency = Boolean(trend) && Boolean(currencyDelta(pricedOffer));
   const currencyImpactRub = currencyDelta(pricedOffer) || undefined;

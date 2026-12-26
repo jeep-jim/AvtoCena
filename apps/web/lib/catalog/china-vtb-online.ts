@@ -16,7 +16,12 @@ export function readVtbOnline(payload:any, now=Date.now()):Quote {
 
 let current:Quote|undefined, next=0, pending:Promise<Quote|undefined>|undefined;
 export async function vtbOnline(){
-  if(Date.now()<next) return current;
+  const now=Date.now();
+  if(current && (now-Date.parse(current.collected)>=720*minute || now-Date.parse(current.rateDate)>=4320*minute)) {
+    current=undefined;
+    next=0;
+  }
+  if(now<next) return current;
   if(!pending) pending=(async()=>{
     try{
       const r=await fetch(endpoint,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});

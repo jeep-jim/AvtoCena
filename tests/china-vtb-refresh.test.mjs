@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {vtbOnline} from '../apps/web/lib/catalog/china-vtb-online.ts';
+test('batch requests share one VTB sell quote, refresh at 30 min and reject stale quotes',async t=>{
+ const start=Date.now(), minute=60000;
+ let now=start, sell=12.1, at=start;
+ t.mock.method(Date,'now',()=>now);
+ const f=t.mock.method(globalThis,'fetch',async()=>Response.json({collected:new Date(now).toISOString(),banks:[{id:'vtb',kinds:{online:{label:'В ВТБ Онлайн, без подписок',at:new Date(at).toISOString(),rates:{CNY:{sell,buy:11}}}}}]}));
+ assert.equal((await vtbOnline()).effectiveRate,12.1);
+ now+=29*minute; sell=12.3; at=now;
+ assert.equal((await vtbOnline()).effectiveRate,12.1);
+ now+=minute;
+ const quotes=await Promise.all([vtbOnline(),vtbOnline()]);
+ assert.equal(f.mock.callCount(),2);
+ assert.equal(quotes[1].effectiveRate,12.3);
+ now+=30*minute; at=start; sell=12;
+ assert.equal((await vtbOnline()).effectiveRate,12.3);
+ now+=5*minute; at=now; sell=12.4;
+ assert.equal((await vtbOnline()).effectiveRate,12.4);
+ now+=720*minute; at=start-80*60*minute;
+ assert.equal(await vtbOnline(),undefined);
+});

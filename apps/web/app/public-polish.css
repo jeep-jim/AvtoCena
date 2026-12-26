@@ -74,12 +74,14 @@ html[data-theme="light"] .ac-home-page { --ac-home-cta: #465267; --ac-home-cta-h
 .ac-price--up,
 .is-up .ac-price-trend-delta,
 .is-up .ac-price-trend-arrow { color: #ef3340 !important; }
+.ac-price--quoted,
 .ac-price--down,
 .is-down .ac-price-trend-delta,
 .is-down .ac-price-trend-arrow { color: #31b765 !important; }
 .ac-price--flat { color: var(--ac-text) !important; }
 .is-flat .ac-price-trend-arrow { color: var(--ac-muted) !important; }
 .ac-price-trend-panel.is-up { background: #30181f !important; }
+.ac-price-trend-panel.is-quoted,
 .ac-price-trend-panel.is-down { background: #102d21 !important; }
 .ac-price-trend-panel.is-flat { background: var(--ac-surface-2) !important; }
 
@@ -225,9 +227,11 @@ html[data-theme="light"] .ac-search-menu button:not([class*="bg-red-500"]):hover
 html[data-theme="light"] .ac-search-menu button[class*="bg-red-500"] { color: #fff !important; }
 
 html[data-theme="light"] .ac-price--up { color: #c91f2d !important; }
+html[data-theme="light"] .ac-price--quoted,
 html[data-theme="light"] .ac-price--down { color: #168a59 !important; }
 html[data-theme="light"] .ac-price--flat { color: #171b24 !important; }
 html[data-theme="light"] .ac-price-trend-panel.is-up { background: #f4e3e6 !important; }
+html[data-theme="light"] .ac-price-trend-panel.is-quoted,
 html[data-theme="light"] .ac-price-trend-panel.is-down { background: #e1f1e8 !important; }
 html[data-theme="light"] .ac-price-trend-panel.is-flat { background: #edf0f5 !important; }
 html[data-theme="light"] .ac-catalog-card [class*="text-red-"]:not(.ac-price):not(.ac-favorite-button),

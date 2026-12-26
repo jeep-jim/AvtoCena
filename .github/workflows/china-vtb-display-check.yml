@@ -1,0 +1,33 @@
+name: China VTB display and quote verification
+on:
+  push:
+    branches: [fix/china-vtb-display-20261226]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Confirm public sell quote using the application parser
+        run: |
+          node --input-type=module <<'NODE'
+          import {vtbOnline} from './apps/web/lib/catalog/china-vtb-online.ts';
+          const q=await vtbOnline();
+          if(!q) throw Error('VTB quote unavailable');
+          console.log('VTB CNY sell',q.effectiveRate,q.rateDate,q.collected);
+          NODE
+      - if: always()
+        run: node --test tests/china-vtb-refresh.test.mjs
+      - if: always()
+        run: npm ci --no-audit --no-fund
+      - if: always()
+        run: node --import tsx --test tests/china-online-invoice.test.mjs
+      - if: always()
+        run: npx --no-install tsc --noEmit -p apps/web/tsconfig.json --pretty false
