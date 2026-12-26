@@ -2,6 +2,9 @@ name: Japan Aleado independent import
 on:
   schedule:
     - cron: '0 22 * * *'
+    # Delayed or skipped daily schedules get two independent opportunities.
+    # The receipt under aleado-reg-pricing prevents another accepted import.
+    - cron: '43 0,4 * * *'
     - cron: '0 18 14,28-31 * *'
   workflow_dispatch:
     inputs:
