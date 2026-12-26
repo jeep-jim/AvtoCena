@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='ece80d7832ce36461d229fd60c7016eb18a77031'
+          sha='e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,18 +69,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/51939271955
+          api=repos/jeep-jim/AvtoCena/actions/runs/51973966761
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="f92ad0ddc7f4a1feea6bf9208c4d8f29fea0a1b1" and .head_branch=="china-pricing-transition-1226" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="4b9513fc03578b0fe198a06452a62d16b113b71f" and .head_branch=="review/china-price-web-1226" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-ece80d78" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-e0f7abc5" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 17909146564 && "$digest" == sha256:b7d90ba60acbc238581d21b4c69e04f816c5b9d7cdb5887b433c79f0dd6445a2 ]]
+          [[ "$id" == 17921818176 && "$digest" == sha256:f09d3ab0f50283d2eee9c0409123eafc9c0f9c486a429917ae3d832c52fce282 ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='ece80d7832ce36461d229fd60c7016eb18a77031'
+          sha='e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -145,6 +145,13 @@ jobs:
            assert get(p,'/api/health')['releaseSha']==sha
            china=get(p,'/api/catalog/search?market=china')
            assert china['items'] and china['total']==get(int(port),'/api/catalog/search?market=china')['total']
+           before=get(int(port),'/api/catalog/search?market=china')
+           for a,b in zip(before['items'][:3],china['items'][:3]):
+            assert (a['id'],a['totalRub'])==(b['id'],b['totalRub'])
+            ar=a['calculationSnapshot']['currencyRate']
+            br=b['calculationSnapshot']['currencyRate']
+            assert ar['rateSource']==br['rateSource']=='vtb_online' and ar['effectiveRate']==br['effectiveRate']>0
+            print('VTB',b['id'],br['effectiveRate'],br['rateDate'],flush=True)
            for item in china['items'][:2]:
             assert re.fullmatch('[a-zA-Z0-9_-]+',item['id'])
             html=get(p,'/cars/offer/'+item['id'],True)
@@ -259,21 +266,20 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='aeac41c5a617c3c48217f7a9032628754070774f' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='ece80d7832ce36461d229fd60c7016eb18a77031' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
           env={k:v for k,v in (e.split('=',1) for e in app['Config']['Env'])}
-          assert env['CATALOG_CHINA_LOCAL_RUNTIME_SHA']=='6721b3804bb3d0d5d5668678f90fc0f8b518bab3'
+          assert env['CATALOG_CHINA_LOCAL_RUNTIME_SHA']=='c867fbba0115baa8b4013ad40999cc782713e62e'
           assert env['AVTOCENA_CALCULATION_VERSION']=='4654386ca34f04041effe31f38259d0fae9c396ecda35c364e3a18dd125a4b90'
           env.update(AVTOCENA_RELEASE_SHA=sha)
           assert all('\n' not in v and '\r' not in v for v in env.values())
           assert any(m['Destination']=='/run/avtocena-japan/sales.sqlite' and m['Source']==str(candidate/'sales.sqlite') for m in app['Mounts'])
           binds=[]
+          assert len(h['Binds'])==len(app['Mounts'])
           for b in h['Binds']:
-           if b.split(':')[1] in ('/run/avtocena-japan/current.sqlite','/run/avtocena-japan/sales.sqlite'):continue
            binds+=['-v',b]
-          binds+=['-v',str(candidate/'index.sqlite')+':/run/avtocena-japan/current.sqlite:ro','-v',str(candidate/'sales.sqlite')+':/run/avtocena-japan/sales.sqlite:ro']
           for k,v in app['Config']['Labels'].items():
            if k in ('avtocena.role','avtocena.application'):binds+=['--label',k+'='+v]
           for p in range(3001,3011):
@@ -291,6 +297,9 @@ jobs:
            sp.check_call(['nginx','-t'])
            sp.check_call(['systemctl','reload','nginx'])
           try:
+           copies=json.loads(docker('inspect',cid))[0]
+           assert sorted(copies['HostConfig']['Binds'])==sorted(h['Binds'])
+           assert sorted((m['Source'],m['Destination'],m['RW']) for m in copies['Mounts'])==sorted((m['Source'],m['Destination'],m['RW']) for m in app['Mounts'])
            pin='722e86d7286ae2c6dfa156ab958292d92f88a828e5096ca2e6f23c80b3a9af5f'
            f='knowledge/encyclopedia/shared-chassis-'+pin+'.json'
            with tempfile.TemporaryDirectory(dir=root) as d:
@@ -319,6 +328,8 @@ jobs:
            apply(new)
            time.sleep(3)
            verify(None)
+           time.sleep(60)
+           assert get(None,'/api/health')['releaseSha']==sha and conf.read_text()==new
            print('PUBLISHED',sha,p,shutil.disk_usage(root),flush=True)
           except BaseException:
            if switched:
@@ -328,6 +339,11 @@ jobs:
            if switched:docker('rm','-f',cid)
            else:docker('rm','-f',cid)
            raise
+          # Retain the previous container for rollback but release its database file descriptors after drain.
+          if conf.read_text()==new and not sp.check_output(['ss','-Htn','state','established','sport','=',':'+port],text=True).strip() and (':'+port+';') not in sp.check_output(['nginx','-T'],stderr=sp.STDOUT,text=True):
+           docker('stop','-t','30',app['Id'])
+           print('DRAINED',live,flush=True)
+          else:print('DRAIN_PENDING',live,flush=True)
           PY
           sed -i "s/WEB_FILE_DIGEST/$WEB_DIGEST/g" "$RUNNER_TEMP/smoke.py"
           script=$(base64 -w0 "$RUNNER_TEMP/smoke.py")
