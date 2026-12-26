@@ -1,40 +1,78 @@
-name: Verify catalog photo continuity
+name: Verify China generation from completed private preparation
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/catalog-source-check.yml']
-permissions: {}
+permissions:
+  contents: read
+  actions: read
+concurrency: avtocena-china-verified-materialization
 jobs:
-  browser:
+  restore:
+    if: github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 90
+    environment: regcloud-staging
     steps:
-      - run: pip install playwright==1.55.0
-      - run: |
-          python <<'PY'
-          from playwright.sync_api import sync_playwright
-          with sync_playwright() as pw:
-           b=pw.chromium.launch(channel="chrome")
-           p=b.new_page(viewport={"width":1540,"height":960})
-           for market in ['china','korea','europe','uae','georgia','japan?stock=green','japan','japan?stock=trades']:
-            try:p.goto("https://avtocena.com/cars/"+market,wait_until="domcontentloaded",timeout=15500)
-            except Exception: print("TIMEOUT",market,flush=True);continue
-            p.wait_for_timeout(4500)
-            cards=p.locator('article.ac-catalog-card')
-            print('CARDS',market,cards.count(),flush=True)
-            for i in range(min(cards.count(),3)):
-             c=cards.nth(i)
-             try:
-              c.hover(timeout=4000)
-              c.locator('[data-photo-arrow=next]').first.wait_for(state='attached',timeout=4500)
-              if not c.locator('[data-photo-arrow=next]').count():continue
-              if not c.evaluate("""a=>{window.visible=()=>Array.from(a.querySelectorAll('img[data-photo-primary]')).find(im=>im.complete&&im.naturalWidth&&im.parentNode.parentNode.style.opacity!='0');if(!visible())return false; window.startSrc=visible().src;window.gaps=0;window.watch=true;const tick=()=>{if(!visible())gaps++;if(watch)requestAnimationFrame(tick)};tick();return true}"""):continue
-              c.locator('[data-photo-arrow=next]').click(timeout=2500)
-              p.wait_for_function('visible() && visible().src!==startSrc',timeout=6000)
-              misses=p.evaluate("()=>{window.watch=false;return gaps}")
-              print('SWITCH',market,i,misses,flush=True)
-              if misses:raise SystemExit(1)
-              break
-             except Exception as e:print('RETRY',market,type(e).__name__,flush=True)
-            else:print('UNVERIFIED',market,flush=True)
-          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify provenance and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/jeep-jim/AvtoCena/actions/runs/51889640742 > run.json
+          jq -e '.head_branch=="main" and .path==".github/workflows/catalog-next-china-daily.yml" and .run_attempt==1' run.json
+          gh api repos/jeep-jim/AvtoCena/actions/jobs/160428549619 | jq -e '.run_id==51889640742 and .conclusion=="success"'
+          gh api repos/jeep-jim/AvtoCena/actions/artifacts/17896198012/zip > report.zip
+          echo "1322c03b6a80148f501b841b5183321eb445be47533cf8aa681667756dfcdfb4  report.zip" | sha256sum -c -
+          unzip -p report.zip catalog-next-china-daily-generation-report.json > report.json
+          jq '{completed,published,gen:.privateGeneration.generationId,owner:.privateGeneration.owner,source:.source.sourceObservedAt}' report.json
+      - name: Restore and validate exact private generation
+        env:
+          JSON_STORAGE_DRIVER: object
+          YC_OBJECT_STORAGE_ENDPOINT: https://s3.regru.cloud
+          YC_OBJECT_STORAGE_REGION: us-east-1
+          YC_OBJECT_STORAGE_BUCKET: avtocena-staging-8120751
+          YC_OBJECT_STORAGE_PREFIX: migration-staging/full-20261011/
+          YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
+          YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
+        run: |
+          node --import tsx --input-type=module <<'NODE'
+          import {createPrivateChinaGenerationStorage} from './scripts/catalog-next/generation-storage.mjs';
+          import {restorePrivateChinaGeneration} from './scripts/catalog-next/private-generation.mjs';
+          import fs from 'node:fs';import assert from 'node:assert/strict';import path from 'node:path';
+          const r=JSON.parse(fs.readFileSync("report.json")),v=r.privateGeneration,owner=v.owner;
+          assert(r.completed&&!r.published&&r.liveCatalogWrites===0&&String(owner.runId)==='51889640742'&&String(owner.attempt)==='1'&&owner.revision===JSON.parse(fs.readFileSync("run.json")).head_sha);
+          const names=['GENERATION.json','details.sqlite','query.sqlite','FILTER_SEMANTICS.json','FX_RECEIPT.json','RECONCILIATION.json','DISPOSITIONS.ndjson'];
+          const out=await restorePrivateChinaGeneration({storage:await createPrivateChinaGenerationStorage({owner,environment:process.env}),owner,expectedReceiptSha256:v.receiptSha256,outputDirectory:path.resolve('generation'),names});
+          const b=out.receipt.binding;
+          assert(b.market==='china'&&b.generationId==='gen_china_51889640742_1'&&b.generationManifestSha256==='0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9'&&b.sourceDescriptorSha256===v.sourceDescriptorSha256);
+          NODE
+          cd generation
+          echo '0fc52db0fb06ca95874775893fc5674017db8815ba27c70bb811d8e2fb8640a9  GENERATION.json' | sha256sum -c -
+          jq -e '.prepared and .rows==233058 and .source.supplierLatestVerified and .market=="china"' GENERATION.json
+          du -sh .
+      - name: Stage isolated data only
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          opts=(-i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts")
+          host=root@151.248.113.177
+          dir=/var/lib/avtocena-china-verified/gen_china_51889640742_1
+          ssh "${opts[@]}" "$host" "set -e; test \$(df -Pk /var/lib | tail -1 | awk '{print \$4}') -gt 32000000; umask 077; mkdir -p /var/lib/avtocena-china-verified; mkdir $dir"
+          cd generation
+          sha256sum GENERATION.json details.sqlite query.sqlite FILTER_SEMANTICS.json FX_RECEIPT.json RECONCILIATION.json DISPOSITIONS.ndjson > checks
+          tar cf - GENERATION.json details.sqlite query.sqlite FILTER_SEMANTICS.json FX_RECEIPT.json RECONCILIATION.json DISPOSITIONS.ndjson checks | gzip -1 | ssh "${opts[@]}" "$host" "set -e; cd $dir; tar xzf -; sha256sum -c checks; chmod 644 *.json *.sqlite *.ndjson; chmod 755 .; touch .verified"
