@@ -1,3 +1,5 @@
+import {ChinaQuotePreview} from './ChinaQuotePreview';
+import {previewQuote} from '@/lib/catalog/vtb-plus-table';
 import {CalculationMarketFields} from './CalculationMarketFields';
 import {CrmDateInput} from "../CrmDateInput";
 import { expandCustomsBreakdown } from "@/lib/catalog/customs-breakdown";
@@ -112,7 +114,13 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
     if (raw && (!Number.isFinite(Number(raw)) || Number(raw) < 0 || (key === "calcSourcePrice" && Number(raw) === 0))) inputErrors.push(`Некорректное значение: ${key}`);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(calculationDate) || !Number.isFinite(Date.parse(calculationDate)) || new Date(calculationDate).toISOString().slice(0,10) !== calculationDate) inputErrors.push("Укажите существующую дату расчёта");
-  const preview = inputErrors.length ? {totalRub:null,calculationSnapshot:{missing:inputErrors,warnings:inputErrors}} : await calculateCustomerParameterScenario({id:"crm-preview",market:marketId,sourcePrice,sourceCurrency:currency} as any,customsInput);
+  const pasted=marketId==="china" && first(query.calcVtbPlus);
+  let invoicePreview:string|undefined;
+  if(pasted) {
+    try{invoicePreview=previewQuote(pasted);}
+    catch{inputErrors.push("Таблица ВТБ Плюс не распознана или прошло 5 минут. Вставьте свежие данные.");}
+  }
+  const preview = inputErrors.length ? {totalRub:null,calculationSnapshot:{missing:inputErrors,warnings:inputErrors}} : await calculateCustomerParameterScenario({id:"crm-preview",market:marketId,sourcePrice,sourceCurrency:currency} as any,customsInput,invoicePreview);
   const snapshot: any = preview.calculationSnapshot || {};
   const sourceRate = snapshot.invoiceRate ?? snapshot.currencyRate;
   const eurRate = snapshot.eurRate;
@@ -173,6 +181,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
         <label className="grid gap-1.5 text-xs font-black text-white/45">Полная масса N1, кг<input name="calcGrossWeight" type="number" min="1" max="3500" defaultValue={grossVehicleWeightKg||""} className={inputClass()}/></label>
         <label className="grid gap-1.5 text-xs font-black text-white/45">Дата таможенного расчёта<CrmDateInput name="calcDate" defaultValue={calculationDate} calendar={false}/></label>
         <label className="grid gap-1.5 text-xs font-black text-white/45">Доставка N1 до границы, ₽<input name="calcBorderTransport" type="number" min="0" defaultValue={transportToBorderRub} className={inputClass()}/><span>Заменяет строку логистики для N1; входит в таможенную стоимость.</span></label>
+        {marketId==="china" && <ChinaQuotePreview/>}
         <button className="rounded-xl bg-red-600 px-5 py-3.5 text-sm font-black text-white md:col-span-2 xl:col-span-4">Пересчитать тем же движком, что и сайт</button>
       </form>
 
@@ -180,7 +189,7 @@ export async function CalculationEnginePreview({ markets, query }: Props) {
         <div className="rounded-2xl bg-white/[.055] p-4">
           <div className="text-[11px] font-black normal-case tracking-normal text-white/38">Цена после курса</div>
           <div className="mt-2 text-2xl font-black">{sourceRate ? rub(sourceRate.sourcePriceRub) : "нет курса"}</div>
-          <div className="mt-1 text-xs font-bold text-white/42">{rateSourceLabel(sourceRate?.rateSource)} · {sourceRate?.rateDate || "—"}</div>
+          <div className="mt-1 text-xs font-bold text-white/42">{invoicePreview ? "ВТБ Плюс · ручной ввод" : rateSourceLabel(sourceRate?.rateSource)} · {sourceRate?.rateDate || "—"}</div>
         </div>
         <div className="rounded-2xl bg-white/[.055] p-4">
           <div className="text-[11px] font-black normal-case tracking-normal text-white/38">Таможенные платежи</div>
