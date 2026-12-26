@@ -72,20 +72,6 @@ jobs:
            print('BYTES',d.parent.name,[(p.name[:35],sum(f.stat().st_size for f in p.iterdir() if f.is_file())) for p in d.iterdir() if p.is_dir()][-5:])
            print('INDEX',d.parent.name,sorted([(time.strftime('%F %R',time.gmtime(x.stat().st_mtime)),x.name[:44]) for x in d.iterdir() if x.is_dir()])[-3:])
           src,=[Path(m['Source']) for m in app['Mounts'] if m['Destination']=='/run/avtocena-japan/current.sqlite']
-          import struct
-          with sqlite3.connect(src.as_uri()+'?mode=ro',uri=True) as db:
-           print('DAYS',db.execute("select day,count(*),sum(expiry>?),sum(upper(json_extract(offer,'$.auctionName')) like 'USS %') from lots where section='trades' group by day order by day desc limit 15",(time.time()*1000,)).fetchall())
-           for (row,) in db.execute("select offer from lots where section='trades' and expiry>? order by expiry limit 3",(time.time()*1000,)):
-            o=json.loads(row)
-            print('LOT',o['id'],o['auctionName'],o['make'],o['model'],len(o['images']))
-            for u in o['images'][:4]:
-             if isinstance(u,dict):print('FIELDS',list(u));u=u.get('url','')
-             if not u.startswith('https://i.aleado.ru/'):continue
-             try:
-              with urllib.request.urlopen(u,timeout=5) as resp:raw=resp.read(300000)
-              m=re.search(b'\\xff[\\xc0-\\xc3]...(.{4})',raw,re.S)
-              print('SIZE',len(raw),struct.unpack('>HH',m[1]) if m else raw[:4].hex(),hashlib.sha256(raw).hexdigest()[:10])
-             except Exception as err:print(type(err).__name__)
           receipt=src.parent/'section-times.json'
           times=json.loads(receipt.read_text()) if receipt.is_file() else {}
           failures=[]
