@@ -42,6 +42,14 @@ def container_at_port(containers, port):
     return candidates[0]['Id']
 
 
+def overlaps_root(source, root):
+    if not source.is_absolute():
+        return False
+    resolved = source.resolve()
+    return any(path == root or root in path.parents or path in root.parents
+               for path in (source, resolved))
+
+
 def observe():
     fd = os.open(LOCK, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as lock:
@@ -59,10 +67,7 @@ def observe():
         for c in containers:
             for m in c['Mounts']:
                 source = Path(m['Source'])
-                overlap = source == ROOT or ROOT in source.parents or (
-                    source.is_absolute() and source in ROOT.parents
-                )
-                if not overlap and m.get('Destination') != MOUNT:
+                if not overlaps_root(source, ROOT) and m.get('Destination') != MOUNT:
                     continue
                 require(m['Destination'] == MOUNT and m['Type'] == 'bind' and not m['RW'])
                 require(source.parent == ROOT and source.resolve(strict=True) == source)

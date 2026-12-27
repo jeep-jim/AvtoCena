@@ -6,6 +6,7 @@ on:
       - 'scripts/catalog-next/china-cutover-evidence.mjs'
       - 'scripts/operations/china-cutover-host.py'
       - 'tests/catalog-next-china-cutover-evidence.test.mjs'
+      - 'tests/china-cutover-host.test.py'
   push:
     branches: [main]
     paths: ['.github/workflows/china-cutover-evidence-20261227.yml']
@@ -27,7 +28,7 @@ jobs:
           node-version: '24.22.3'
       - run: |
           node --test tests/catalog-next-china-cutover-evidence.test.mjs
-          python3 -I -c "import ast,pathlib; ast.parse(pathlib.Path('scripts/operations/china-cutover-host.py').read_text())"
+          python3 -I -B tests/china-cutover-host.test.py
       - uses: ./scripts/operations/load-action
         if: always()
         with:
