@@ -1,4 +1,4 @@
-name: Count only explicit preview probes (read-only)
+name: Inspect preview request limits read only
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Read bounded existing logs and effective configuration without changing the host
+      - name: Inspect preview request limits read only
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,11 +32,12 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import subprocess as sp,collections,re
-          ids=sp.check_output(['docker','ps','--filter','label=org.opencontainers.image.revision=758a17a9032348772ae8b12b82efb301177f2769','-q'],text=True).split()
-          assert len(ids)==1
-          lines=sp.check_output(['docker','logs','--since','45m','--tail','20000',ids[0]],stderr=sp.STDOUT)
-          counts=collections.Counter(re.findall(rb'^share-preview-check (telegram|meta|max|other) (selection|car)\r?$',lines,re.M))
-          for (family,kind),n in counts.items():print('PREVIEW_COUNT',family.decode(),kind.decode(),n)
-          print('PROBE_TOTAL',sum(counts.values()))
+          import subprocess as sp,re
+          raw=sp.check_output(['nginx','-T'],stderr=sp.DEVNULL,text=True)
+          for block in raw.split('# configuration file '):
+           lines=block.splitlines()
+           if not lines or 'avtocena' not in block:continue
+           for i,l in enumerate(lines):
+            if re.search(r'limit_req|limit_conn|Retry-After|return 429|share-card|location .*/s/|^\s*map .*bot|^\s*location /\s*\{',l) and not l.strip().startswith('#'):
+             print(lines[0].split(':')[0],i,l.strip()[:165])
           PY
