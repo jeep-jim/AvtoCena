@@ -7,8 +7,8 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {defaultCollectionControls} from '../apps/web/lib/catalog/collection-controls-schema.ts';
-import {europeObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
-import {assessNativeFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
+import {europeObservationSwitches,aleadoObservationSwitches,createNativeFreshnessReader,createNativeFreshnessReadGuard,NATIVE_MARKETS,HEALTH_STORAGE} from '../scripts/catalog-next/native-freshness-readonly.mjs';
+import {assessNativeFreshness,assessAleadoFreshness,assessJapanDetailFreshness,nativeFreshnessReport,nativeFreshnessSummary,NATIVE_HEALTH_WORKFLOWS} from '../scripts/catalog-next/native-freshness.mjs';
 import {observeNativeFreshness,readNativeWorkflowHealth,verifyNativeFreshnessInvocation,verifyNativeFreshnessCheckout,
   HEALTH_SCHEDULE,HEALTH_MARKER,HEALTH_OPERATION} from '../scripts/catalog-next/native-freshness-entry.mjs';
 import {DETAIL_REFRESH,parseDetailRefreshCheckpoint} from '../scripts/catalog-next/japan-cached-detail-refresh.mjs';
@@ -24,7 +24,7 @@ const absent=()=>({found:false,etag:null,sha256:null,value:null});
 const observation=value=>({found:true,etag:'"'+hash(bytes(value))+'"',sha256:hash(bytes(value)),value});
 const owner={runId:'101',attempt:'1',revision:SHA};
 function controls(){const value=defaultCollectionControls();
-  for(const id of ['encar_feed','ajes_japan_feed','mobilede_feed'])value.sources[id]={enabled:true,enabledAt:null,disabledAt:null,changedBy:null};
+  for(const id of ['encar_feed','ajes_japan_feed','aleado_japan_feed','mobilede_feed'])value.sources[id]={enabled:true,enabledAt:null,disabledAt:null,changedBy:null};
   return value;
 }
 function workflow(market,extra={}){return {path:'.github/workflows/'+NATIVE_HEALTH_WORKFLOWS[market].file,state:'active',
@@ -238,12 +238,13 @@ test('real private readers observe canonical native states with only exact GETs 
   const reader=createNativeFreshnessReader({environment,fetcher:fake.fetcher,clock:()=>NOW});
   const report=await observeNativeFreshness({identity:{controllerSha:SHA,runId:'111'},reader,policy:{},georgiaMode:'provider-preserving',clock:()=>NOW,
     readChina:async()=>({webHealthy:true,generationId:'gen_china_102_1',sourceObservedAt:iso(NOW),runtimeSha:SHA,manifestSha256:'e'.repeat(64),rows:10,dueAtMs:NOW+DAY}),
+    readAleado:async()=>aleadoObservation(NOW),
     readWorkflow:async market=>workflow(market)});
   assert.equal(report.markets.find(row=>row.market==='korea').status,'not_due');
   assert.equal(report.markets.find(row=>row.market==='china').status,'not_due');
-  assert.ok(!fake.calls.some(row=>row.url.includes('/china/')));
+  assert.ok(!fake.calls.some(row=>row.url.includes('/china/')||row.url.includes(DETAIL_REFRESH.checkpointKey)));
   assert.equal(report.markets.find(row=>row.market==='georgia').status,'unknown');
-  assert.equal(report.markets.find(row=>row.market==='japan').status,'not_due');
+  assert.equal(report.markets.find(row=>row.market==='japan').sections.sold.status,'accepted');
   assert.ok(fake.calls.length>=30);assert.ok(fake.calls.every(row=>row.method==='GET'&&new URL(row.url).origin===HEALTH_STORAGE.origin));
   assert.deepEqual([...fake.objects].map(([key,data])=>[key,hash(data)]),before);
   assert.deepEqual(report.mutations,{storageWrites:0,providerRequests:0,hostRequests:0,workflowDispatches:0});
@@ -433,6 +434,10 @@ test('observer workflow has its own lane and a fixed China observation and no re
   assert.equal(workflow.match(/secrets.REGCLOUD_SSH_KEY/g).length,1);
   assert.doesNotMatch(workflow,/python3 .* publish|AUTO_API|actions: write|contents: write|workflow_dispatches|needs:/);
   for(const value of Object.values(NATIVE_HEALTH_WORKFLOWS))assert.ok(workflow.includes('- '+value.name));
+  assert.doesNotMatch(workflow,/Refresh existing Japan detail cache/);
+  const aleado=workflow.split('\n').filter(line=>line.includes('ssh ')&&line.includes('aleado-live-observe.py'));
+  assert.equal(aleado.length,1);
+  assert.match(aleado[0],/timeout 90 ssh .*ConnectionAttempts=3.*StrictHostKeyChecking=yes.*'timeout 75 python3 -I -'/);
   assert.ok(workflow.includes('- '+HEALTH_MARKER));assert.match(workflow,/fetch-depth: 2/);
   assert.ok(workflow.indexOf('--test tests/catalog-next-native-freshness.test.mjs')<workflow.indexOf('secrets.REGCLOUD_S3_ACCESS_KEY_ID'));
 });
@@ -499,4 +504,64 @@ test('China mount observation bounds connection retry and preserves host authent
   assert.match(command, /-o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes/);
   assert.match(command, /UserKnownHostsFile=\$GITHUB_WORKSPACE\/docs\/operations\/regcloud-staging-known-hosts/);
   assert.match(command, /'timeout 75 python3 -I - observe' < scripts\/catalog-next\/china-live\.py/);
+});
+
+
+function aleadoObservation(now, {trades=now,sold=now}={}) {
+  return {kind:'aleado-live-observation-v1',status:'observed',provider:'aleado',releaseSha:SHA,
+    sections:{
+      trades:{publishedAt:trades===null?null:Math.floor(trades/1000),rows:2681},
+      sold:{publishedAt:sold===null?null:Math.floor(sold/1000),rows:630747},
+    }};
+}
+
+test('Aleado reads both public sections independently and ignores the old source switch',()=>{
+  const now=Date.parse('2026-12-27T14:56:00Z'),owner=controls();
+  owner.sources.ajes_japan_feed.enabled=false;
+  const observation=aleadoObservation(now,{sold:Date.parse('2026-12-25T12:00:00Z')});
+  const input={observation,controls:owner,workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};
+  const result=assessAleadoFreshness(input);
+  assert.equal(result.status,'not_due');
+  assert.equal(result.sections.trades.rows,2681);
+  assert.equal(result.sections.sold.rows,630747);
+  assert.equal(result.sections.sold.status,'accepted');
+  assert.match(nativeFreshnessSummary(nativeFreshnessReport([result],{checkedAt:iso(now)})),/Japan Aleado public sections/);
+  owner.sources.aleado_japan_feed.enabled=false;
+  assert.equal(assessAleadoFreshness(input).status,'paused');
+});
+
+test('Aleado protects the reserved daily slots and never treats absent receipts as fresh',()=>{
+  const now=Date.parse('2026-12-27T08:42:00Z');
+  const scheduled=workflow('japan',{lastScheduledAt:iso(now-HOUR)});
+  const older=aleadoObservation(now,{trades:Date.parse('2026-12-26T20:00:00Z')});
+  const input={observation:older,controls:controls(),workflow:scheduled,now};
+  assert.equal(assessAleadoFreshness(input).sections.trades.status,'awaiting_slot');
+  assert.equal(assessAleadoFreshness({...input,now:now+60000}).sections.trades.status,'overdue');
+  assert.equal(assessAleadoFreshness({...input,observation:aleadoObservation(now,{sold:null})}).reason,'aleado_section_receipt_unavailable');
+  assert.equal(assessAleadoFreshness({...input,observation:{...older,provider:'aj'}}).observationComplete,false);
+  assert.equal(assessAleadoFreshness({...input,observation:{kind:older.kind,status:'busy'}}).reason,'aleado_import_lock_held');
+});
+
+test('Aleado sold section uses Krasnoyarsk month rollover and its own duration',()=>{
+  const now=Date.parse('2026-12-31T22:00:00Z');
+  const input={controls:controls(),workflow:workflow('japan',{lastScheduledAt:iso(now-HOUR)}),now};
+  const sold=Date.parse('2026-12-27T10:00:00Z');
+  const stale=assessAleadoFreshness({...input,observation:aleadoObservation(now,{sold})});
+  assert.equal(stale.sections.trades.status,'accepted');
+  assert.equal(stale.sections.sold.status,'overdue');
+  assert.equal(stale.failure,true);
+});
+
+
+test('Aleado observation projects only the installed source switch and never falls back to the controller schema',()=>{
+  const saved={version:1,markets:{japan:{enabled:true}},sources:{
+    aleado_japan_feed:{enabled:true},ajes_japan_feed:{enabled:'invalid'},
+  }};
+  assert.deepEqual(aleadoObservationSwitches(saved),{
+    markets:{japan:{enabled:true}},sources:{aleado_japan_feed:{enabled:true}},
+  });
+  saved.sources.aleado_japan_feed.enabled=false;
+  assert.equal(aleadoObservationSwitches(saved).sources.aleado_japan_feed.enabled,false);
+  delete saved.sources.aleado_japan_feed;
+  assert.throws(()=>aleadoObservationSwitches(saved),/controls_unknown/);
 });
