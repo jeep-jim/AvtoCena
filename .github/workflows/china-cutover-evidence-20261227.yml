@@ -90,7 +90,7 @@ jobs:
           trap 'rm -f "$key_file"' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
-          timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+          timeout 90 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts" \
             root@151.248.113.177 'timeout 75 python3 -I -B -' \
             < scripts/operations/china-cutover-host.py > "$RUNNER_TEMP/china-host.json"
