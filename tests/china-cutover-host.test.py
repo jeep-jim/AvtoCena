@@ -51,10 +51,28 @@ class MountOverlapTest(unittest.TestCase):
                 self.assertEqual(host.mount_layout(live, env, labels, True), 'verified')
                 with self.assertRaisesRegex(host.ObservationError, '^active_source_path$'):
                     host.mount_layout(retained, env, labels, True)
-                with self.assertRaisesRegex(host.ObservationError, '^native_source_path$'):
+                self.assertEqual(host.mount_layout(retained, env, {}, False), 'native-receipt')
+                with self.assertRaisesRegex(host.ObservationError, '^native_nonce_conflict$'):
                     host.mount_layout(retained, env, {'avtocena.china.nonce': 'c' * 32}, False)
                 with self.assertRaisesRegex(host.ObservationError, '^verified_source_alias$'):
                     host.mount_layout(alias, env, labels, False)
+
+    def test_retained_clone_needs_the_matching_existing_native_acceptance(self):
+        release, nonce, pricing = 'a' * 40, 'b' * 32, 'c' * 40
+        identity = {'nonce': nonce, 'generationId': 'gen_china_1_1',
+                    'generationManifestSha256': 'd' * 64, 'pricingRuntimeSha': pricing}
+        image = 'sha256:' + 'e' * 64
+        plan = dict(identity, runtimeSha=release, imageId=image)
+        accepted = dict(identity, release=release, kind='china-host-acceptance-v1', version=1,
+                        imageId=image, browser={'passed': True})
+        source = Path('/opt/avtocena/releases') / release / 'china-next' / nonce / 'generation'
+        with patch.object(host, 'native_identity', return_value=(release, nonce)), \
+                patch.object(Path, 'stat', return_value=type('RootStat', (), {'st_uid': 0, 'st_mode': 0o700})()):
+            with patch.object(host, 'sha256_file', side_effect=[('', plan), ('', accepted)]):
+                host.verify_retained_native_receipt(source, 'gen_china_1_1', 'd' * 64, pricing)
+            with patch.object(host, 'sha256_file', side_effect=[('', plan), ('', dict(accepted, nonce='f' * 32))]):
+                with self.assertRaisesRegex(host.ObservationError, '^native_acceptance_binding$'):
+                    host.verify_retained_native_receipt(source, 'gen_china_1_1', 'd' * 64, pricing)
 
     def test_ambiguous_proxy_binding_has_a_fixed_failure_reason(self):
         def container(id):
