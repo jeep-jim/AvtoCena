@@ -1,4 +1,4 @@
-name: Isolate messenger preview concurrency with rollback
+name: Verify active preview limits read only
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Isolate messenger preview concurrency with rollback
+      - name: Verify active preview limits read only
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -33,55 +33,10 @@ jobs:
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
           from pathlib import Path
-          import subprocess as sp,fcntl,os,shutil,tempfile,time,concurrent.futures as cf,re
-          lock=open('/run/lock/avtocena-runtime-change.lock','a')
-          fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
           p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
           src=p.read_text()
-          assert not p.is_symlink() and '$ac_link_parallel' not in src
-          # Keep the shared per-IP rate cap. Isolate connection bursts on two public paths.
-          key='limit_conn_zone $ac_social_preview_budget zone=avtocena_social_connections:1m;'
-          assert src.count(key)==1
-          extra=r'''map "$request_method:$uri:$http_user_agent" $ac_link_parallel {
-            default "";
-            "~*^(GET|HEAD):/(s/[a-z0-9_-]{16}|share-card/[a-z0-9_-]{16}\.jpg):.*(TelegramBot|WhatsApp|facebookexternalhit)" $binary_remote_addr;
-          }
-          map $ac_link_parallel $ac_other_parallel {
-            default "";
-            "" $ac_social_preview_budget;
-          }
-          limit_conn_zone $ac_link_parallel zone=ac_link_parallel_v1:1m;
-          limit_conn_zone $ac_other_parallel zone=ac_other_parallel_v1:1m;'''
-          new=src.replace(key,key+'\n'+extra)
-          i=new.index('  location / {\n')
-          a,b=new[:i],new[i:]
-          assert b.count('limit_conn avtocena_social_connections 4;')==1 and 'proxy_pass http://127.0.0.1:' in b
-          new=a+b.replace('limit_conn avtocena_social_connections 4;', 'limit_conn ac_other_parallel_v1 4;\n    limit_conn ac_link_parallel_v1 10;')
-          backup=Path('/var/backups/avtocena-preview-'+str(time.time_ns()))
-          shutil.copy2(p,backup)
-          def install(data):
-           with tempfile.NamedTemporaryFile(dir=p.parent,delete=False,mode='w') as f:
-            f.write(data)
-           shutil.copystat(p,f.name)
-           os.replace(f.name,p)
-           sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
-           sp.run(['systemctl','reload','nginx'],check=True)
-           time.sleep(2)
-          def get(pair):
-           ua,path=pair
-           return sp.check_output(['curl','--resolve','avtocena.com:443:127.0.0.1','-fsS','--max-time','15','-A',ua,'https://avtocena.com'+path])
-          assert p.read_text()==src
-          try:
-           install(new)
-           tokens=['p5bF_LAV-wh1thfd','9ajMCVgB3zVP2bTs']
-           agents=['WhatsApp/2.2236.3 N','TelegramBot (like TwitterBot)','WhatsApp/2.22.19.78 I']
-           with cf.ThreadPoolExecutor(6) as pool:
-            pages=list(pool.map(get,[(ua,'/s/'+token+'?v=6') for ua in agents for token in tokens]))
-            assert all(b'property="og:image"' in page and b'property="og:title"' in page for page in pages)
-            imgs=list(pool.map(get,[(ua,'/share-card/'+token+'.jpg?v=6') for ua in agents for token in tokens]))
-            assert all(x.startswith(b'\xff\xd8') and 1000<len(x)<600000 for x in imgs)
-           print('RESULT',len(pages),[len(x) for x in imgs],backup.name)
-          except BaseException:
-           if p.read_text()==new:install(src)
-           raise
+          lines=src.splitlines()
+          import subprocess as sp
+          sp.run(['nginx','-t'],check=True,stderr=sp.PIPE)
+          print('RESULT preview concurrency',src.count('limit_conn ac_link_parallel_v1 10;'),'rate guard',src.count('limit_req zone=avtocena_social_previews burst=12 nodelay;'))
           PY
