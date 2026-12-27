@@ -1,0 +1,29 @@
+name: Check published EV data
+on:
+  push:
+    branches: [review/ev-geely-1227]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import urllib.request as u,json,urllib.parse as p
+          host='https://avtocena.com'
+          def get(path):
+            return json.load(u.urlopen(host+path,timeout=90))
+          rows=get('/api/catalog/search?market=europe&make=Geely&model=E5&pageSize=48')['items']
+          print('rows',len(rows))
+          row=next((r for r in rows if r.get('sourcePrice')==32988),rows[0])
+          print('OFFER',{k:row.get(k) for k in ['id','market','fuel','year','powerHp','powerKw','power30MinKw','sourcePrice','totalRub','catalogPricingMode','calculationStatus','preparedEuropeSelection']})
+          print('matches',[r['id'] for r in rows if r.get('sourcePrice')==32988])
+          print('PREVIEW',str(row.get('catalogSavedPreview'))[:320])
+          payload=dict(vehicleCategory='M1',year='2026',powerHp='218',fuel='electric',power30MinKw='70',deliveryCity='Новокузнецк')
+          req=u.Request(host+'/api/catalog/offer/'+row['id']+'/calculate',data=json.dumps(payload).encode(),headers={'Origin':host,'Content-Type':'application/json'})
+          try:
+            q=json.load(u.urlopen(req,timeout=90))
+            print('QUOTE',q.get('totalRub'),q.get('power30Precedent'),[(x.get('id'),x.get('amountRub')) for x in q.get('breakdown',[])])
+          except u.HTTPError as e:print('ERROR',e.code,e.read()[:500].decode())
+          PY
