@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: f66437fe86507e03ec17b99c11fc4c1655a67235
+          ref: a436823fbd9092701e7fd1ba959bcdf9c554181f
           path: candidate
       - if: always()
         working-directory: candidate
