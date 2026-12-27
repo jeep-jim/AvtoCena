@@ -1,4 +1,4 @@
-name: Inspect preview request limits read only
+name: Identify preview routing and budget keys
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Inspect preview request limits read only
+      - name: Identify preview routing and budget keys
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,12 +32,12 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import subprocess as sp,re
-          raw=sp.check_output(['nginx','-T'],stderr=sp.DEVNULL,text=True)
-          for block in raw.split('# configuration file '):
-           lines=block.splitlines()
-           if not lines or 'avtocena' not in block:continue
-           for i,l in enumerate(lines):
-            if re.search(r'limit_req|limit_conn|Retry-After|return 429|share-card|location .*/s/|^\s*map .*bot|^\s*location /\s*\{',l) and not l.strip().startswith('#'):
-             print(lines[0].split(':')[0],i,l.strip()[:165])
+          from pathlib import Path
+          p=Path('/etc/nginx/conf.d/avtocena-prepare.conf')
+          src=p.read_text()
+          lines=src.splitlines()
+          for i,l in enumerate(lines):
+           if i<21 or 'location / {' in l or 'proxy_pass http://127' in l or 'sub_filter' in l or 'blocked_crawler' in l or 'whatsapp' in l.lower() or 'telegram' in l.lower():print('RESULT',i,l[:150])
+          for l in p.with_name('avtocena-owner-blocked-crawlers.conf').read_text().splitlines():
+           if any(s in l.lower() for s in ['telegram','whatsapp','facebookexternal','twitterbot','meta-external','maxbot']):print('RESULT',l[:180])
           PY
