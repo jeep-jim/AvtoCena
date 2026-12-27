@@ -1,0 +1,42 @@
+name: Count only explicit preview probes (read-only)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/share-card-probe-counts.yml]
+permissions:
+  contents: read
+concurrency:
+  group: social-preview-readonly
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'jeep-jim/AvtoCena' && github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    environment: regcloud-staging
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Read bounded existing logs and effective configuration without changing the host
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          known=docs/operations/regcloud-staging-known-hosts
+          printf '%s  %s\n' fd37f98aab3eeb16f131fcd4033adbb56f7e9616208c2f1ab5ef7a446caa4e4c "$known" | sha256sum --check --status
+          key_file=$(mktemp)
+          trap 'rm -f -- "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
+          import subprocess as sp,collections,re
+          ids=sp.check_output(['docker','ps','--filter','label=org.opencontainers.image.revision=758a17a9032348772ae8b12b82efb301177f2769','-q'],text=True).split()
+          assert len(ids)==1
+          lines=sp.check_output(['docker','logs','--since','45m','--tail','20000',ids[0]],stderr=sp.STDOUT)
+          counts=collections.Counter(re.findall(rb'^share-preview-check (telegram|meta|max|other) (selection|car)\r?$',lines,re.M))
+          for (family,kind),n in counts.items():print('PREVIEW_COUNT',family.decode(),kind.decode(),n)
+          print('PROBE_TOTAL',sum(counts.values()))
+          PY
