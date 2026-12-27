@@ -1,4 +1,4 @@
-name: China invoice web release with retained market snapshots
+name: EV automatic pricing release with retained market snapshots
 on:
   push:
     branches: [main]
@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='a436823fbd9092701e7fd1ba959bcdf9c554181f'
+          sha='2c276c3596ec8a80e17e6509902bfc78df060258'
           def health():
            raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,18 +69,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/52048957927
+          api=repos/jeep-jim/AvtoCena/actions/runs/52052443400
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="ca054253a421741f8e0c6af31262a692024756f6" and .head_branch=="review/bank-cards-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="0d400b19df5a0ef524081af4c0b7d3da1b3a5eb3" and .head_branch=="review/ev-build-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-a436823f" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-2c276c35" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 17951118086 && "$digest" == sha256:4e372d21049bc40472285628cd87aea165a334bf92ff41e79362080f0174288e ]]
+          [[ "$id" == 17952993042 && "$digest" == sha256:48e8124f749dfeb2f86b82d6ff84e048ba45fb24ed5b0fc1a15e104903d773bf ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='a436823fbd9092701e7fd1ba959bcdf9c554181f'
+          sha='2c276c3596ec8a80e17e6509902bfc78df060258'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -162,6 +162,18 @@ jobs:
            rel=get(p,'/api/catalog/recommendations?kind=related&id='+china['items'][0]['id'])
            assert rel['current']['market']=='china'
            print('CHINA_RELATED',len(rel['sameModel']),[(g['market'],len(g['items'])) for g in rel['crossMarketGroups']],flush=True)
+           from urllib.parse import urlencode
+           geely='ff48ba5bfefeac483ee61134'
+           ev=get(p,'/api/catalog/search?market=europe&make=Geely&model=E5&pageSize=48')
+           row=next((r for r in ev['items'] if r['id']==geely),None)
+           if row:
+            cut=row['preparedEuropeSelection']['generationId']
+            preview=get(p,'/api/catalog/saved-previews?mode=catalog&market=europe&preparedCut='+cut+'&ids='+geely)['previews'].get(geely)
+            base=(preview or {}).get('preview') or {}
+            print('GEELY_PREVIEW',base.get('totalRub'),base.get('power30Precedent'),flush=True)
+            page=get(p,'/cars/offer/'+geely+'?'+urlencode(dict(city='Новокузнецк',market='europe',preparedCut=cut)),True)
+            print('GEELY_DETAIL','Структура цены' in page,'data-price-line="car"' in page,'data-power30-precedent' in page,flush=True)
+            assert base.get('totalRub',0)>(row.get('sellerPriceRub') or 0) and 'data-price-line="car"' in page and 'Структура цены' in page
            rail=get(p,'/cars/japan',True)
            titles=set(re.findall('title="Автомобили ([^"]+) под заказ"',rail))
            print('JAPAN_BRANDS',len(titles),sorted(titles),flush=True)
@@ -259,7 +271,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='223ef39ec21369491dc262bc8d67cf6825ff799f'
+            assert json.loads(z.read('release.json'))['tree']=='204c35518b5c8948a5f63c1b76e42200f8847513'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -288,7 +300,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='cb531d3d44efe37cde14054f04f0c4f216cad4aa' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='a436823fbd9092701e7fd1ba959bcdf9c554181f' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
