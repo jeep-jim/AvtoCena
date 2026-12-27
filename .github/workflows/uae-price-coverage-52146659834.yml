@@ -1,0 +1,47 @@
+name: Compare accepted UAE price coverage and its retained predecessor
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/uae-price-coverage-52146659834.yml]
+permissions:
+  contents: read
+concurrency:
+  group: uae-price-coverage-52146659834
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository_id == '1289722938' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    environment: regcloud-staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - name: Verify transitions, unknown fields and sanitized output before credentials
+        run: python3 -I -B tests/uae-price-coverage-52146659834.py
+      - name: Compare the exact protected UAE pair in read-only SQLite
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          unset SSH_PRIVATE_KEY
+          timeout 100 ssh -i "$key_file" -o BatchMode=yes -o ConnectTimeout=12 -o ConnectionAttempts=3             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$GITHUB_WORKSPACE/docs/operations/regcloud-staging-known-hosts"             root@151.248.113.177 'timeout 45 python3 -I -B -'             < scripts/operations/uae-price-coverage-52146659834.py | tee "$RUNNER_TEMP/uae-price-coverage.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uae-price-coverage-52146659834
+          path: ${{ runner.temp }}/uae-price-coverage.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
