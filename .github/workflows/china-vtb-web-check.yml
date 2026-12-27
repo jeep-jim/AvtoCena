@@ -1,7 +1,7 @@
-name: China VTB web build
+name: Messenger previews web build
 on:
   push:
-    branches: [china-pricing-transition-1226]
+    branches: [review/share-message-1227]
     paths: [.github/workflows/china-vtb-web-check.yml]
 permissions:
   contents: read
@@ -12,12 +12,23 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: ece80d7832ce36461d229fd60c7016eb18a77031
+          sparse-checkout: scripts/operations
+          path: meter
+      - uses: ./meter/scripts/operations/load-action
+        with:
+          phase: start
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: runtime
+          ref: a96c7914679b4256b33f5b3474be6b85bf2cbea3
           fetch-depth: 10
-      - run: |
-          test "$(git rev-parse HEAD)" = ece80d7832ce36461d229fd60c7016eb18a77031
+      - working-directory: runtime
+        run: |
+          test "$(git rev-parse HEAD)" = a96c7914679b4256b33f5b3474be6b85bf2cbea3
           git rev-parse HEAD^{tree}
-          git diff --name-only aeac41c5a617c3c48217f7a9032628754070774f HEAD
+          node --experimental-strip-types --test tests/share-copy-message.test.mjs tests/m1-table-2027.test.mjs tests/china-vtb-refresh.test.mjs
+          git diff --name-only 36a04a9611c4389a112ba30e25991dcf8e37acbf HEAD
           git grep -nE 'AVTOCENA_CALCULATION_VERSION|manifest.calculationVersion' -- apps/web/lib/catalog | cut -c1-150 | head -25
           git grep -n 'CATALOG_CHINA_LOCAL' -- apps/web/lib/catalog | cut -c1-140 | head -12
           node scripts/catalog-calculation-version.mjs
@@ -34,12 +45,15 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: china-vtb-web-ece80d78
+          name: china-vtb-web-a96c7914
           retention-days: 3
           if-no-files-found: error
           path: |
-            release.json
-            checksums.txt
-            image.id
-            web.tar.gz
-
+            runtime/release.json
+            runtime/checksums.txt
+            runtime/image.id
+            runtime/web.tar.gz
+      - uses: ./meter/scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
