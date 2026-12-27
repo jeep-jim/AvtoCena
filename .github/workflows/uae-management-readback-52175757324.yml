@@ -1,4 +1,4 @@
-name: Read back denied UAE pricing and published predecessor
+name: Verify the specification evidence behind the remaining UAE price
 on:
   push:
     branches: [main]
