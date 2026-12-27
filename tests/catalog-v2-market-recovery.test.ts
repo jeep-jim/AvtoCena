@@ -9,9 +9,7 @@ const market10kReusable = fs.readFileSync(new URL("../.github/workflows/catalog-
 const sequentialQueue = fs.readFileSync(new URL("../.github/workflows/catalog-v3-sequential-queue.yml", import.meta.url), "utf8");
 const removedCombinedWriter = new URL("../.github/workflows/catalog-live-daily-working-markets.yml", import.meta.url);
 const removedKyrgyzstanWriter = new URL("../.github/workflows/catalog-live-recovery-uae-kyrgyzstan.yml", import.meta.url);
-const retiredScheduledWriters = [
-  "catalog-live-recovery-georgia-yandex-v2.yml",
-].map((file) => ({ file, content: fs.readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8") }));
+const removedGeorgiaYandexWriter = new URL("../.github/workflows/catalog-live-recovery-georgia-yandex-v2.yml", import.meta.url);
 const marketFiles = ["korea", "japan", "uae", "europe", "georgia"].map((market) => ({
   market,
   content: fs.readFileSync(new URL(`../.github/workflows/catalog-v2-${market}.yml`, import.meta.url), "utf8"),
@@ -105,9 +103,5 @@ test("four-market sequential queue remains explicit but automatic runs stay paus
 test("retired combined writers cannot collide with the sequential schedule", () => {
   assert.equal(fs.existsSync(removedCombinedWriter), false);
   assert.equal(fs.existsSync(removedKyrgyzstanWriter), false);
-  for (const { file, content } of retiredScheduledWriters) {
-    assert.match(content, /workflow_dispatch:/, `${file} must remain manually recoverable`);
-    assert.doesNotMatch(content, /^\s+schedule:/m, `${file} must not retain a duplicate schedule`);
-    assert.doesNotMatch(content, /^\s+workflow_run:/m, `${file} must not auto-chain into a live writer`);
-  }
+  assert.equal(fs.existsSync(removedGeorgiaYandexWriter), false);
 });
