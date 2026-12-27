@@ -71,8 +71,9 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       })};
       if(base.sourceCoverage.providers.some(provider=>provider.freshness==='unknown'))base.observationComplete=false;
     }
-    const live=market==='china';
-    if(live){
+    if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
+    let held=false;
+    if(market==='china'){
       const {generationId,sourceObservedAt,runtimeSha,manifestSha256,rows,dueAtMs}=snapshot;
       const observed=time(sourceObservedAt);
       need(/^gen_china_[0-9]+_[0-9]+$/.test(generationId)&&/^[0-9a-f]{40}$/.test(runtimeSha)
@@ -81,32 +82,32 @@ export function assessNativeFreshness({market,snapshot,controls,policy={},georgi
       base.accepted={generationId,sourceObservedAt,runtimeSha,manifestSha256,rows,acceptedAt:null};
       base.source={due:now>=dueAtMs,dueAt:new Date(dueAtMs).toISOString(),ageMs:now-observed,overdueMs:Math.max(0,now-dueAtMs)};
       base.publication={inspection:'active_mount'};
-    }
-    const {accepted,intent,lease}=live?{accepted:{},intent:{},lease:{}}:snapshot,current=accepted.value?.current,holder=lease.value;
-    const held=holder?.status==='held'&&time(holder.expiresAt)>now;
-    const pending=['pending','prepared'].includes(intent.value?.status)||Boolean(accepted.value?.pending);
-    let inspection='resolved';
-    if(intent.value?.status==='committed'&&intent.value.acceptedSha256!==accepted.sha256)inspection='conflict';
-    if(!live)base.publication={intentStatus:intent.value?.status??null,inspection,leaseStatus:holder?.status??null,
-      leaseExpiresAt:holder?.expiresAt??null,leaseExpired:holder?.status==='held'?!held:null};
-    if(current){
-      const observed=time(current.sourceObservedAt),acceptedAt=accepted.value.acceptedAt??accepted.value.commit?.acceptedAt;
-      need(observed<=now&&time(acceptedAt)<=now,'future_state');
-      base.accepted={generationId:current.generationId,manifestSha256:current.manifestSha256??current.generationManifestSha256,
-        sourceObservedAt:current.sourceObservedAt,acceptedAt,runtimeSha:current.runtimeSha};
-      const decision=sourceDecision(market,accepted.value,now);
-      base.source={...decision,ageMs:now-observed,overdueMs:Math.max(0,now-time(decision.dueAt))};
-    }
-    if(inspection==='conflict')return {...base,status:'blocked',reason:'publication_state_conflict',failure:true};
-    if(lane.disabled)return {...base,status:'blocked',reason:'workflow_unavailable',failure:true};
-    if(base.sourceCoverage?.providers.some(provider=>provider.freshness==='overdue'))
-      return {...base,status:'overdue',reason:'individual_source_coverage_past_due',failure:true};
-    if(pending){
-      const since=intent.value?.createdAt??intent.value?.preparedAt??accepted.value.pending.createdAt;
-      need(time(since)<=now,'future_intent');base.publication.pendingSince=since;
-      const exhausted=now-time(since)>=profile.runMs+profile.slotMs;
-      return {...base,status:!exhausted&&(held||lane.busy)?'busy':'reconciliation_pending',
-        reason:exhausted?'publication_exceeds_native_window':'unfinished_publication',failure:exhausted||!held&&!lane.busy};
+    }else{
+      const {accepted,intent,lease}=snapshot,current=accepted.value?.current,holder=lease.value;
+      held=holder?.status==='held'&&time(holder.expiresAt)>now;
+      const pending=['pending','prepared'].includes(intent.value?.status)||Boolean(accepted.value?.pending);
+      let inspection='resolved';
+      if(intent.value?.status==='committed'&&intent.value.acceptedSha256!==accepted.sha256)inspection='conflict';
+      base.publication={intentStatus:intent.value?.status??null,inspection,leaseStatus:holder?.status??null,
+        leaseExpiresAt:holder?.expiresAt??null,leaseExpired:holder?.status==='held'?!held:null};
+      if(current){
+        const observed=time(current.sourceObservedAt),acceptedAt=accepted.value.acceptedAt??accepted.value.commit?.acceptedAt;
+        need(observed<=now&&time(acceptedAt)<=now,'future_state');
+        base.accepted={generationId:current.generationId,manifestSha256:current.manifestSha256??current.generationManifestSha256,
+          sourceObservedAt:current.sourceObservedAt,acceptedAt,runtimeSha:current.runtimeSha};
+        const decision=sourceDecision(market,accepted.value,now);
+        base.source={...decision,ageMs:now-observed,overdueMs:Math.max(0,now-time(decision.dueAt))};
+      }
+      if(inspection==='conflict')return {...base,status:'blocked',reason:'publication_state_conflict',failure:true};
+      if(base.sourceCoverage?.providers.some(provider=>provider.freshness==='overdue'))
+        return {...base,status:'overdue',reason:'individual_source_coverage_past_due',failure:true};
+      if(pending){
+        const since=intent.value?.createdAt??intent.value?.preparedAt??accepted.value.pending.createdAt;
+        need(time(since)<=now,'future_intent');base.publication.pendingSince=since;
+        const exhausted=now-time(since)>=profile.runMs+profile.slotMs;
+        return {...base,status:!exhausted&&(held||lane.busy)?'busy':'reconciliation_pending',
+          reason:exhausted?'publication_exceeds_native_window':'unfinished_publication',failure:exhausted||!held&&!lane.busy};
+      }
     }
     if(!base.accepted)return {...base,status:held||lane.busy?'busy':'uninitialized',reason:'accepted_generation_missing',failure:!held&&!lane.busy};
     // A held market lease can belong to retention or code publication. It is
@@ -177,7 +178,7 @@ export function nativeFreshnessReport(markets,{checkedAt,controllerSha,runId,tra
 
 export function nativeFreshnessSummary(report){
   const date=value=>value?new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Krasnoyarsk',dateStyle:'short',timeStyle:'medium'}).format(new Date(value)):'—';
-  const rows=report.markets.map(row=>`| ${row.market} | ${row.status} | ${date(row.accepted?.sourceObservedAt??row.sweep?.completedAt)} | ${date(row.source?.dueAt)} | ${row.market==='georgia'?(row.sourceCoverage?.marketCoverageComplete?'complete':row.sourceCoverage?'partial':'unknown'):row.market==='japan'?'existing details only':'accepted generation'} | ${row.reason} |`);
+  const rows=report.markets.map(row=>`| ${row.market} | ${row.source?.due===false?'within_interval':row.source?.due?'due':'—'} | ${date(row.workflow?.lastScheduledAt)} | ${row.status} | ${date(row.accepted?.sourceObservedAt??row.sweep?.completedAt)} | ${date(row.source?.dueAt)} | ${row.market==='georgia'?(row.sourceCoverage?.marketCoverageComplete?'complete':row.sourceCoverage?'partial':'unknown'):row.market==='japan'?'existing details only':row.market==='china'?'active mount':'accepted generation'} | ${row.reason} |`);
   const georgia=report.markets.find(row=>row.market==='georgia')?.sourceCoverage;
   const japan=report.markets.find(row=>row.market==='japan')?.sweep;
   const detailHistory=japan?['',
@@ -189,8 +190,8 @@ export function nativeFreshnessSummary(report){
     ...georgia.providers.map(row=>`| ${row.sourceId} | ${row.status} | ${row.sourceObservedAt?date(row.sourceObservedAt):'unknown'} | ${row.freshness} |`)]:[];
   return ['## Native market freshness',`Checked: ${date(report.checkedAt)} (Asia/Krasnoyarsk). Source dates are not acceptance/repricing dates.`,
     `Missing scheduled triggers: ${report.markets.filter(row=>row.scheduleMissing===true).map(row=>row.market).join(', ')||'none confirmed'}.`,
-    '', '| Market | Status | Source / completed sweep | Next due | Coverage | Reason |',
-    '|---|---|---|---|---|---|',...rows,'',
+    '', '| Market | Source window | Last scheduled trigger | Monitor | Source / completed sweep | Next due | Coverage | Reason |',
+    '|---|---|---|---|---|---|---|---|',...rows,'',
     `Confirmed problems: ${report.failures.join(', ')||'none'}. Unknown observations: ${report.unknowns.join(', ')||'none'}.`,
     ...providers,...detailHistory,'','Georgia retained providers keep their original dates. Japan LIST/COUNT freshness is not observed by this detail-cache check.',
     'This observer cannot collect, publish, acquire a lease, dispatch a workflow, or change owner controls.',''].join('\n');

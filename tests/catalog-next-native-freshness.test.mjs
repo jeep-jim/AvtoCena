@@ -79,6 +79,9 @@ test('China follows the native 21:00 Krasnoyarsk window, not a replacement 24-ho
   assert.equal(result.status,'due');assert.equal(result.source.dueAt,iso(NOW));
   assert.ok(result.source.ageMs<DAY);
   assert.equal(assess('china',{snapshot:state,now:NOW-30000}).status,'not_due');
+  const late=assess('china',{snapshot:state,now:NOW-30000,workflow:workflow('china',{lastScheduledAt:iso(NOW-7*HOUR)})});
+  assert.equal(late.status,'schedule_missing');
+  assert.match(nativeFreshnessSummary(nativeFreshnessReport([late],{checkedAt:iso(NOW)})),/china .*within_interval .*schedule_missing/);
 });
 test('a failed ordinary run after due is actionable; an older failure is not a fresh failure',()=>{
   const failed=workflow('korea',{latestRun:{id:'123',status:'completed',conclusion:'failure',event:'schedule',startedAt:iso(NOW-30000)}});

@@ -128,7 +128,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
         readWorkflow:market=>readNativeWorkflowHealth(market,{token:process.env.GH_TOKEN})});
       await fs.writeFile(path.join(ROOT,HEALTH_REPORT),JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
       if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,nativeFreshnessSummary(report));
-      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,china:report.markets.find(m=>m.market==='china')?.accepted,failures:report.failures,unknowns:report.unknowns})+'\n');
+      process.stdout.write(JSON.stringify({kind:report.kind,checkedAt:report.checkedAt,markets:report.markets.filter(m=>m.market!=='japan').map(m=>({market:m.market,generation:m.accepted?.generationId,rows:m.accepted?.rows,observed:m.accepted?.sourceObservedAt,due:m.source?.due,next:m.source?.dueAt,lastScheduled:m.workflow?.lastScheduledAt,reason:m.reason})),failures:report.failures,unknowns:report.unknowns})+'\n');
       process.exitCode=report.exitCode;
     }
   }catch{
