@@ -1,7 +1,7 @@
-name: China VTB web build
+name: EV automatic pricing web build
 on:
   push:
-    branches: [china-pricing-transition-1226]
+    branches: [review/ev-build-1227]
     paths: [.github/workflows/china-vtb-web-check.yml]
 permissions:
   contents: read
@@ -12,12 +12,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: ece80d7832ce36461d229fd60c7016eb18a77031
+          ref: 27d94ba7ccadc97ae8d7bc1a55f5f1e11a5e0b7e
           fetch-depth: 10
       - run: |
-          test "$(git rev-parse HEAD)" = ece80d7832ce36461d229fd60c7016eb18a77031
+          test "$(git rev-parse HEAD)" = 27d94ba7ccadc97ae8d7bc1a55f5f1e11a5e0b7e
           git rev-parse HEAD^{tree}
-          git diff --name-only aeac41c5a617c3c48217f7a9032628754070774f HEAD
+          node --test tests/china-vtb-refresh.test.mjs
+          git diff --name-only a436823fbd9092701e7fd1ba959bcdf9c554181f HEAD
           git grep -nE 'AVTOCENA_CALCULATION_VERSION|manifest.calculationVersion' -- apps/web/lib/catalog | cut -c1-150 | head -25
           git grep -n 'CATALOG_CHINA_LOCAL' -- apps/web/lib/catalog | cut -c1-140 | head -12
           node scripts/catalog-calculation-version.mjs
@@ -34,7 +35,7 @@ jobs:
           sha256sum web.tar.gz release.json image.id > checksums.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: china-vtb-web-ece80d78
+          name: china-vtb-web-27d94ba7
           retention-days: 3
           if-no-files-found: error
           path: |
