@@ -146,7 +146,7 @@ export async function runUaeCycle({root = ROOT,environment = process.env,finaliz
       servingRuntimeSha = checkedUaeServingRuntimeObservation(observed,servingRuntimeShas);
       await session.close(); session = null;
       pricingPlan = selectManagementPreparationPlan(uaeFreightPlan(plan,servingRuntimeShas,servingRuntimeSha),
-        servingCodePlan,servingRuntimeSha);
+        servingCodePlan,servingRuntimeSha,servingRuntimeShas);
       report.runtimeSha = report.pricingRuntimeSha = pricingPlan.runtimeSha;
       report.servingRuntimeSha = servingRuntimeSha;
     }

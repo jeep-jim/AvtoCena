@@ -1,4 +1,4 @@
-import {aleadoReaders} from './catalog-search-readers.mjs';
+import {acceptsInvoiceWebReader,aleadoReaders} from './catalog-search-readers.mjs';
 import * as acceptedRecovery from './catalog-budget-recovery-accepted-scope.mjs';
 import * as recoveryNational from './catalog-recovery-scope.mjs';
 import * as namesDomain from './market-names-code-scope.mjs';
@@ -121,13 +121,18 @@ export function isManagementPreparationPlan(plan) {
 
 /** A checked, actually running successor enables the producer. Merely checking
  * out a candidate or changing a controller plan does not enable new batches. */
-export function selectManagementPreparationPlan(plan,servingPlan,observedRuntimeSha) {
+export function selectManagementPreparationPlan(plan,servingPlan,observedRuntimeSha,verifiedServingRuntimeShas) {
   const candidate = managementPreparationPlan(plan,servingPlan);
   if (candidate === plan) return plan;
   if (candidate.runtimeSha === observedRuntimeSha) return candidate;
   const retained = retainedProducer(profile(candidate.runtimeSha));
-  // The search-only sibling uses the same already verified parent checkout.
-  if (candidate.runtimeSha===restored.proof.runtimeSha && (observedRuntimeSha===names.proof.runtimeSha||aleadoReaders.includes(observedRuntimeSha))
+  // A UAE cycle has already verified its serving chain. Its web-only
+  // successors retain the same reviewed preparation checkout as the search sibling.
+  const uaeWebReader = plan.market === 'uae' && verifiedServingRuntimeShas?.at(-1) === names.proof.runtimeSha
+    && !verifiedServingRuntimeShas.includes(observedRuntimeSha)
+    && acceptsInvoiceWebReader(verifiedServingRuntimeShas,observedRuntimeSha);
+  if (candidate.runtimeSha===restored.proof.runtimeSha
+      && (observedRuntimeSha===names.proof.runtimeSha||aleadoReaders.includes(observedRuntimeSha)||uaeWebReader)
       && names.ready() && retained?.runtimeSha===names.proof.retainedRuntime && ['korea','uae','europe'].includes(plan.market))
     return managementPreparationPlan(plan,retained);
   if (retained && observedRuntimeSha === retained.runtimeSha) return managementPreparationPlan(plan,retained);

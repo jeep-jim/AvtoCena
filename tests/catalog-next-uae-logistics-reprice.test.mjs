@@ -6,6 +6,9 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath} from 'node:url';
+import {selectManagementPreparationPlan} from '../scripts/catalog-next/management-preparation-runtime.mjs';
+import {checkedUaeServingRuntimeObservation,readUaePlans} from '../scripts/catalog-next/uae-prepare.mjs';
 import {UAE_FREIGHT_BASE,UAE_FREIGHT_PRICING,UAE_FREIGHT_TREE,UAE_FREIGHT_SERVING,
   uaeFreightPlan,uaeRepriceNeeded,acceptedUaeArchive,verifyUaeFreightCheckout,
   verifyUaeFreightLedger} from '../scripts/catalog-next/uae-logistics-reprice.mjs';
@@ -57,6 +60,22 @@ test('activation depends on the verified live revision and does not shift the 48
   assert.equal(uaeRepriceNeeded(active,current,uaeRefreshDecision({accepted,intent:{status:'prepared'}})),false);
   const after=uaeRefreshDecision({accepted,now:before.dueAt});
   assert.equal(after.due,true);assert.equal(uaeRepriceNeeded(active,current,after),false);
+});
+
+test('the verified UAE serving successor keeps the accepted management pricing producer',async()=>{
+  const root=fileURLToPath(new URL('../',import.meta.url));
+  const {plan,servingCodePlan,servingRuntimeShas}=await readUaePlans(root);
+  const predecessor='8b06e19f168bf4d869b00de9a28a9173d54a16bf';
+  const successor='61c95691298392332cf16987bd7a3d09f3595689';
+  const observed=runtimeSha=>checkedUaeServingRuntimeObservation({
+    version:1,kind:'uae-host-observation-v1',runtimeSha
+  },servingRuntimeShas);
+  const freight=uaeFreightPlan(plan,servingRuntimeShas,observed(successor));
+  const before=selectManagementPreparationPlan(freight,servingCodePlan,observed(predecessor),servingRuntimeShas);
+  assert.equal(before.runtimeSha,'6721b3804bb3d0d5d5668678f90fc0f8b518bab3');
+  assert.deepEqual(selectManagementPreparationPlan(freight,servingCodePlan,observed(successor),servingRuntimeShas),before);
+  assert.equal(selectManagementPreparationPlan(freight,servingCodePlan,successor,servingRuntimeShas.slice(0,-1)),freight);
+  assert.equal(selectManagementPreparationPlan(freight,servingCodePlan,'b'.repeat(40),servingRuntimeShas),freight);
 });
 
 test('an accepted UAE archive is reused without intake, source writes, or timestamp changes',async t=>{
