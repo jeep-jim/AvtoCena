@@ -12,6 +12,8 @@ on:
         type: choice
         required: true
         options: [trades, sold]
+  pull_request:
+    paths: ['.github/workflows/aleado-japan-cycle.yml', 'tests/aleado-trades-slot.py']
   push:
     branches: [main]
     paths: ['.github/workflows/aleado-japan-cycle.yml']
@@ -23,6 +25,22 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  contracts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./scripts/operations/load-action
+        with:
+          phase: start
+      - run: python3 -I -B tests/aleado-trades-slot.py
+      - uses: ./scripts/operations/load-action
+        if: always()
+        with:
+          phase: finish
   transport:
     if: github.ref == 'refs/heads/main' && github.repository_id == '1289722938' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
@@ -98,7 +116,17 @@ jobs:
           mode='SELECT_MODE'
           # Keep the pricing checkout pinned. The live web image has a separate identity.
           sha,=[e.split('=',1)[1] for e in app['Config']['Env'] if e.startswith('AVTOCENA_RELEASE_SHA=')]
-          assert sha in ('aeac41c5a617c3c48217f7a9032628754070774f','ece80d7832ce36461d229fd60c7016eb18a77031','e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3','491eebd917b45a9beb5cde6694d7b4f870fc30ea'), 'unreviewed Aleado web reader'
+          def reviewed_web_reader(release_sha):
+           return release_sha in (
+            'aeac41c5a617c3c48217f7a9032628754070774f',
+            'ece80d7832ce36461d229fd60c7016eb18a77031',
+            'e0f7abc5a31cc38c9f2c2dfe99f57e3648ab77e3',
+            '491eebd917b45a9beb5cde6694d7b4f870fc30ea',
+            # Published Releases 52066712770 and 52072695392 verified Aleado readers.
+            '58b9f63171b221e52104981a0bb839db1f784260',
+            'cc34bda98c52cc922a8ac9f48625d53c34655fd8',
+           )
+          assert reviewed_web_reader(sha), 'unreviewed Aleado web reader'
           h=app['HostConfig']
           image=app['Image']
           assert 'AVTOCENA_RELEASE_SHA='+sha in app['Config']['Env'] and 'JAPAN_CATALOG_PROVIDER=aleado' in app['Config']['Env']

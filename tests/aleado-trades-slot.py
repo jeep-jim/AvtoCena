@@ -9,9 +9,10 @@ import unittest
 workflow = Path('.github/workflows/aleado-japan-cycle.yml').read_text()
 host_source = workflow.split("<<'CHECK'\n", 1)[1].split('\n          CHECK', 1)[0]
 tree = ast.parse(textwrap.dedent(host_source))
-guard = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'trades_already_published')
+guard_names = {'trades_already_published', 'reviewed_web_reader'}
+guards = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in guard_names]
 scope = {'json': json}
-exec(compile(ast.Module(body=[guard], type_ignores=[]), '<aleado-slot>', 'exec'), scope)
+exec(compile(ast.Module(body=guards, type_ignores=[]), '<aleado-slot>', 'exec'), scope)
 
 
 def stamp(iso):
@@ -42,6 +43,24 @@ class AleadoTradesSlot(unittest.TestCase):
                 self.receipt.write_text(json.dumps({'trades': value}))
                 with self.assertRaises(ValueError):
                     self.due(self.receipt, now)
+
+
+class AleadoReaderAdmission(unittest.TestCase):
+    def test_verified_live_reader_and_its_rollback_are_admitted(self):
+        reviewed = scope['reviewed_web_reader']
+        for sha in ('cc34bda98c52cc922a8ac9f48625d53c34655fd8', '58b9f63171b221e52104981a0bb839db1f784260'):
+            with self.subTest(sha=sha):
+                self.assertTrue(reviewed(sha))
+                self.assertFalse(reviewed(sha[:-1]))
+                different_last_digit = '1' if sha[-1] == '0' else '0'
+                self.assertFalse(reviewed(sha[:-1] + different_last_digit))
+
+    def test_host_calls_the_reader_gate_before_rates_and_supplier_access(self):
+        check = next(node for node in tree.body if isinstance(node, ast.Assert)
+                     and isinstance(node.msg, ast.Constant) and node.msg.value == 'unreviewed Aleado web reader')
+        rates = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'rates')
+        self.assertEqual(ast.unparse(check.test), 'reviewed_web_reader(sha)')
+        self.assertLess(check.lineno, rates.lineno)
 
 
 if __name__ == '__main__':
