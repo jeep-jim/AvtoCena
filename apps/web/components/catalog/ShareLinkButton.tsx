@@ -81,7 +81,7 @@ export function ShareLinkButton({className = "", compactMobile = false, iconOnly
         const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:snapshot.key,signal:AbortSignal.timeout(12000)});
         const result=await response.json();
         if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result.path))throw Error('share_failed');
-        url=new URL(result.path+"?v=4",window.location.origin).toString();
+        url=new URL(result.path+"?v=5",window.location.origin).toString();
         prepared.current={key:snapshot.key,url};
       }catch{setStatus('Не удалось сократить ссылку. Нажмите ещё раз');return;}
       if(!isCurrent()){setReady(null);setStatus('Параметры изменились. Поделитесь ещё раз');return;}

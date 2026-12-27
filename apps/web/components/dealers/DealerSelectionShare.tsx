@@ -61,7 +61,7 @@ export function DealerSelectionShare({dealerId,initialQuery=''}:{dealerId:string
   try{
    let url=prepared.current?.key===current?prepared.current.url:'';
    const readyAtClick=Boolean(url);
-   if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path+"?v=4",location.origin).toString();prepared.current={key:current,url};}
+   if(!url){setStatus('Готовим ссылку…');const response=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:target,mini:false,title:selectionTitle(customTitle)}),signal:AbortSignal.timeout(45000)});const result=await response.json().catch(()=>null);if(!response.ok||!/^\/s\/[A-Za-z0-9_-]{16}$/.test(result?.path))throw Error('Не удалось подготовить ссылку. Попробуйте ещё раз.');url=new URL(result.path+"?v=5",location.origin).toString();prepared.current={key:current,url};}
    if(latest.current!==current){setStatus('Параметры изменились — поделитесь новой подборкой');return;}
    const text=`${caption}\n${url}`;
    setReadyLink({key:current,url});
