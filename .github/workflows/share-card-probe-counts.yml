@@ -1,4 +1,4 @@
-name: Verify preview ingress policy in aggregate read only
+name: Check scope of active bans for preview traffic
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify preview ingress policy in aggregate read only
+      - name: Check scope of active bans for preview traffic
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -32,16 +32,13 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
           unset SSH_PRIVATE_KEY
           timeout 45 ssh -F /dev/null -T -i "$key_file" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known" -o UpdateHostKeys=no -o ConnectTimeout=10 -o ClearAllForwardings=yes -o ForwardAgent=no root@151.248.113.177 '/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /usr/bin/python3 -I -B -' <<'PY'
-          import subprocess as sp,shutil,re
+          import subprocess as sp,re
           from collections import Counter
-          for cmd in [['nft','list','ruleset'],['iptables-save']]:
-           if not shutil.which(cmd[0]):continue
-           r=sp.run(cmd,capture_output=True,text=True,timeout=8)
-           lines=r.stdout.splitlines()
-           print('RESULT',cmd[0],r.returncode,Counter(k for l in lines for k,s in [('input-default-drop',r'hook input.*policy drop|:INPUT DROP'),('drop-https',r'(dport|dports).*443.*(drop|reject)'),('drop-source',r'(ip saddr| -s ).*(drop|reject)'),('geo',r'geoip|geoblock'),('telegram',r'telegram|149\.154\.|91\.108\.'),('ban',r'f2b|fail2ban')] if re.search(s,l,re.I)))
-           if cmd[0]=='iptables-save':print('RESULT input',Counter(l.split('-j ')[-1].split()[0] if '-j ' in l else 'other' for l in lines if l.startswith('-A INPUT ')).most_common(8))
-          raw=sp.check_output(['nginx','-T'],stderr=sp.DEVNULL,text=True)
-          print('RESULT nginx',[(key,len(re.findall(key,raw,re.I))) for key in ['geoip','ssl_reject_handshake','telegrambot','deny all']])
+          raw=sp.check_output(['nft','list','ruleset'],text=True,stderr=sp.DEVNULL)
           for l in raw.splitlines():
-           if 'ssl_reject_handshake' in l or 'default_server' in l:print('RESULT',l.strip()[:65])
+           if any(x in l.lower() for x in ['saddr','f2b','dport','hook input']) and 'elements' not in l:print('RESULT',re.sub(r'\b[0-9]+(?:\.[0-9]+){3}\b','address',l.strip())[:120])
+          print('RESULT matching Telegram ranges',len(re.findall(r'\b(?:91\.108\.|149\.154\.)',raw)))
+          if __import__('shutil').which('fail2ban-client'):
+           r=sp.run(['fail2ban-client','status'],text=True,capture_output=True)
+           print('RESULT',r.stdout.splitlines()[-1][:140] if r.stdout else 'inactive')
           PY
