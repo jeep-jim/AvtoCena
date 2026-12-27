@@ -60,13 +60,19 @@ jobs:
            if 'avtocena' in c['Name']:
             print('WEBSTATE',c['Name'][:46],c['State']['Status'],c['State']['StartedAt'],c['RestartCount'],flush=True)
           print('FREE',shutil.disk_usage('/').free,flush=True)
-          print('TRANSFER',[x.stat().st_size for x in Path('/var/lib/avtocena-aleado').glob('*/verified.zip')],flush=True)
           sp.run(['df','-B1','/'])
           for path in ['/opt/avtocena','/opt/avtocena/releases','/opt/avtocena/data','/var/lib/avtocena-china-verified']:
            if not Path(path).is_dir():continue
            rows=sp.run(['ionice','-c3','nice','-n','15','du','-x','-B1','--max-depth=1',path],capture_output=True,text=True).stdout.splitlines()
            for row in sorted(rows,key=lambda x:int(x.split()[0]),reverse=True)[:14]:
             if int(row.split()[0])>250000000:print('SIZE',row,flush=True)
+          for p in Path('/opt/avtocena/releases').iterdir():
+           if p.is_dir() and not p.is_symlink():
+            for f in p.iterdir():
+             if f.is_file() and f.stat().st_size>100000000:print('BULK',p.name[:44],f.name[:55],f.stat().st_size)
+          for c in json.loads(docker('inspect',*docker('ps','-aq').split())):
+           print('MOUNT',c['Name'][:44],c['Image'][7:19],*[m['Source'] for m in c['Mounts'] if '/releases/' in m['Source']])
+          print('CACHE',docker('system','df'))
           print('IMAGE_COUNT',len(set(docker('image','ls','-aq').split())),flush=True)
           print('STOPPED',len(docker('ps','-aq','--filter','status=exited').split()),flush=True)
           for row in docker('ps','-a','--format','{{.Names}} {{.Status}}').splitlines():
