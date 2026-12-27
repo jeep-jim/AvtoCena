@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/retire-unused-web-images.yml']
   schedule:
     - cron: '34 21 * * *'
+  # Allow an immediate guarded sweep after the December market releases.
   workflow_dispatch:
 permissions:
   contents: read
