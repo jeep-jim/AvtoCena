@@ -296,7 +296,7 @@ class EuropeDataHostTests(unittest.TestCase):
         plan,payloads=self.plan(101,previous=self.accepted(previous),bootstrap=False)
         initial=self.session();initial.init(plan)
         self.upload(initial,'GENERATION.json',payloads['GENERATION.json']);initial.close()
-        self.runtime['release']='758a17a9032348772ae8b12b82efb301177f2769'
+        self.runtime['release']='36a04a9611c4389a112ba30e25991dcf8e37acbf'
         with self.assertRaisesRegex(RuntimeError,'runtime_changed'):
             self.session().observe({'runtimeSha': history[0]})
         resume=self.session()
