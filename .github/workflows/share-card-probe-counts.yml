@@ -1,4 +1,4 @@
-name: Read anonymous preview control results
+name: Compare preview control results after messenger test
 on:
   push:
     branches: [main]
@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Read anonymous preview control results
+      - name: Compare preview control results after messenger test
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |
@@ -36,4 +36,6 @@ jobs:
           from collections import Counter
           lines=Path('/var/log/nginx/ac-check-7c26.log').read_text().splitlines()
           for l in lines[-20:]:print('RESULT',l)
+          import time
+          print('RESULT last write UTC',time.ctime(Path('/var/log/nginx/ac-check-7c26.log').stat().st_mtime))
           PY
