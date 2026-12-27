@@ -49,7 +49,7 @@ jobs:
           port,=re.findall(r'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$',old)
           apps=json.loads(docker('inspect',*docker('ps','-q').split()))
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
-          sha='a96c7914679b4256b33f5b3474be6b85bf2cbea3'
+          sha='61c95691298392332cf16987bd7a3d09f3595689'
           def health():
            raw=sp.check_output(['curl','-fsS','--retry','2','--retry-delay','4','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
@@ -69,18 +69,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api=repos/jeep-jim/AvtoCena/actions/runs/52088607814
+          api=repos/jeep-jim/AvtoCena/actions/runs/52096926532
           for k in {1..100}; do
             gh api "$api" > "$RUNNER_TEMP/build.json"
-            jq -e '.head_sha=="54d29b82796b464cd3496a4d749e65f083094ed7" and .head_branch=="review/share-message-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
+            jq -e '.head_sha=="fe8070df1c4a2d99414f99cfb2c8e2d95faf0cc2" and .head_branch=="review/share-close-1227" and .run_attempt==1 and .event=="push"' "$RUNNER_TEMP/build.json"
             if jq -e '.status=="completed"' "$RUNNER_TEMP/build.json"; then break; fi
             sleep 15
           done
           jq -e '.conclusion=="success"' "$RUNNER_TEMP/build.json"
           gh api "$api/artifacts" > "$RUNNER_TEMP/artifacts.json"
-          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-a96c7914" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
+          read -r id digest < <(jq -r '.artifacts[] | select(.name=="china-vtb-web-61c95691" and .expired==false) | [.id,.digest] | @tsv' "$RUNNER_TEMP/artifacts.json")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          [[ "$id" == 17968040790 && "$digest" == sha256:2052dfed4dc2e143cf292bd21833c11d7eba4f0eb8fe8a0362d3f51b1f7cb5c6 ]]
+          [[ "$id" == 17970558782 && "$digest" == sha256:a6801b1d71b679e7925586f4f1acbb241d4f1bad084ee6c285984d9bf3ece4fe ]]
           gh api "repos/jeep-jim/AvtoCena/actions/artifacts/$id/zip" > "$RUNNER_TEMP/web.zip"
           echo "${digest#sha256:}  $RUNNER_TEMP/web.zip" | sha256sum -c -
           echo "WEB_DIGEST=${digest#sha256:}" >> "$GITHUB_ENV"
@@ -117,7 +117,7 @@ jobs:
           h=app['HostConfig']
           import sys,zipfile,tarfile
           assert shutil.disk_usage(root).free>20*1024**3
-          sha='a96c7914679b4256b33f5b3474be6b85bf2cbea3'
+          sha='61c95691298392332cf16987bd7a3d09f3595689'
           def get(p,path,page=False):
            args=['curl','--max-time','150','-fsS','-H','Host: avtocena.com']
            if p:url='http://127.0.0.1:'+str(p)
@@ -149,7 +149,7 @@ jobs:
             print('YEAR_CHECK',p,extra,len(years),sorted(set(years)),flush=True)
             assert years and min(years)>=2022 and max(years)<=2024
            for token,expected in [('9ajMCVgB3zVP2bTs','Top Avto'),('p5bF_LAV-wh1thfd','Mazda CX-50')]:
-            page=get(p,'/s/'+token+'?v=6',True)
+            page=get(p,'/s/'+token,True)
             head=page.split('</head>')[0]
             print('PREVIEW',p,expected,len(page),head[:145],flush=True)
             assert len(page)<16000 and expected in head and 'property="og:image" content="https://' in head and 'summary_large_image' in head
@@ -301,7 +301,7 @@ jobs:
            with zipfile.ZipFile(archive) as z:
             image=z.read('image.id').decode().strip()
             assert re.fullmatch(r'sha256:[a-f0-9]{64}',image)
-            assert json.loads(z.read('release.json'))['tree']=='a10fea7465a9f333c06a1944ea4c7c746dcb8849'
+            assert json.loads(z.read('release.json'))['tree']=='46ee6c644b10b7ffe0a0378be4db98d21f2c2950'
             assert z.read('image.id').decode().strip()==image and json.loads(z.read('release.json'))['revision']==sha
             z.extract('web.tar.gz',d)
            with tarfile.open(d/'web.tar.gz') as t:
@@ -330,7 +330,7 @@ jobs:
           assert docker('image','inspect',image,'--format','{{index .Config.Labels "org.opencontainers.image.revision"}}')==sha
           assert src.is_file() and not src.is_symlink() and not Path(str(src)+'-journal').exists()
           live=get(None,'/api/health')['releaseSha']
-          assert live=='36a04a9611c4389a112ba30e25991dcf8e37acbf' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
+          assert live=='a96c7914679b4256b33f5b3474be6b85bf2cbea3' and 'AVTOCENA_RELEASE_SHA='+live in app['Config']['Env']
           assert all(not m['RW'] and m['Type']=='bind' for m in app['Mounts']) and len(app['Mounts'])==12
           print('FREE',next(l for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')),flush=True)
           assert int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:')))>7*1024*1024
