@@ -1,0 +1,82 @@
+name: Same host preview delivery rehearsal
+on:
+  push:
+    branches: [review/preview-transport-1227]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Verify public examples using loopback TLS and the original hostname
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p edge
+          cd edge
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=avtocena.com -addext subjectAlt=DNS:avtocena.com -keyout local.key -out local.pem 2>/dev/null
+          cat > nginx.conf <<'NG'
+          worker_processes 1;
+          pid nginx.pid;
+          error_log stderr warn;
+          events {}
+          http {
+            access_log off;
+            server {
+              listen 127.0.0.1:18443 ssl;
+              server_name avtocena.com;
+              ssl_certificate local.pem;
+              ssl_certificate_key local.key;
+              root PUBLIC_ROOT;
+              types { text/html html; image/jpeg jpg; }
+              charset utf-8;
+              location ~ "^/s/[a-zA-Z0-9_-]{16}$" { try_files $uri.html =404; }
+              location ~ "^/share-card/[a-zA-Z0-9_-]{16}\.jpg$" { try_files $uri =404; }
+              location / { return 404; }
+            }
+          }
+          NG
+          mkdir -p public/s public/share-card
+          sed -i "s|PUBLIC_ROOT|$PWD/public|" nginx.conf
+          if ! command -v nginx; then sudo apt-get update -qq && sudo apt-get install -y nginx-core;fi
+          nginx -p "$PWD/" -c "$PWD/nginx.conf" -t
+          nginx -p "$PWD/" -c "$PWD/nginx.conf"
+          trap 'nginx -p "$PWD/" -c "$PWD/nginx.conf" -s quit; rm -f local.key local.pem; rm -rf public' EXIT
+          python3 - <<'PY'
+          import subprocess as sp, time, pathlib, html, re, statistics, hashlib
+          base='https://avtocena.com'
+          tokens=['p5bF_LAV-wh1thfd','9ajMCVgB3zVP2bTs']
+          agents=['TelegramBot (like TwitterBot)','WhatsApp/2.2236.3 N']
+          def fetch(path,ua,local=False):
+           args=['curl','-fsS','--max-time','20','--http1.1','-A',ua]
+           if local:args+=['--connect-to','avtocena.com:443:127.0.0.1:18443','--cacert','local.pem']
+           start=time.monotonic()
+           b=sp.check_output(args+[base+path])
+           t=round((time.monotonic()-start)*1000)
+           return b,t
+          def check(b,url):
+           head=b.decode().split('</head>')[0]
+           tags=dict(re.findall('<meta property="og:([^"]+)" content="([^"]+)"',head))
+           assert len(head)<300000 and tags['title'] and tags['description'] and tags['url']==url
+           assert tags['image'].startswith(base+'/share-card/') and tags['image:type']=='image/jpeg'
+           return tags
+          for i,k in enumerate(tokens):
+           path='/s/'+k+'?v=6'
+           b,t=fetch(path,'AvtoCenaDeliveryCheck')
+           tags=check(b,base+path)
+           assert ('₽' in tags['title'] and 'Mazda' in tags['title']) if i==0 else 'Top Avto' in tags['site_name']
+           img=tags['image'][len(base):]
+           assert img=='/share-card/'+k+'.jpg?v=6'
+           photo,d=fetch(img,'AvtoCenaDeliveryCheck')
+           assert photo[:2]==bytes([255,216]) and photo[-2:]==bytes([255,217]) and 0<len(photo)<600000
+           pathlib.Path('public/s/'+k+'.html').write_bytes(b)
+           pathlib.Path('public/share-card/'+k+'.jpg').write_bytes(photo)
+           print('RESULT source',i,t,d,len(b),len(photo),flush=True)
+           for ua in agents:
+            for local in [False,True]:
+             doc,dt=fetch(path,ua,local)
+             assert check(doc,base+path)==tags
+             jpg,jt=fetch(img,ua,local)
+             assert jpg==photo
+             print('RESULT',i,ua.split()[0],'loopback' if local else 'direct',dt,jt,len(jpg),flush=True)
+          PY
