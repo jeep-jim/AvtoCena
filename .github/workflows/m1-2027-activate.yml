@@ -51,7 +51,7 @@ jobs:
           app,=[c for c in apps if any(x.get('HostPort')==port for binds in c['NetworkSettings']['Ports'].values() for x in binds or [])]
           sha='58b9f63171b221e52104981a0bb839db1f784260'
           def health():
-           raw=sp.check_output(['curl','-fsS','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
+           raw=sp.check_output(['curl','-fsS','--retry','2','--retry-delay','4','--max-time','35','--resolve','avtocena.com:443:127.0.0.1','https://avtocena.com/api/health'])
            data=json.loads(raw)
            assert data['ok'] and 'AVTOCENA_RELEASE_SHA='+data['releaseSha'] in app['Config']['Env']
            assert conf.read_text()==old
