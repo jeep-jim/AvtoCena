@@ -13,9 +13,13 @@ PROXY = Path('/etc/nginx/conf.d/avtocena-prepare.conf')
 LOCK = Path('/run/lock/avtocena-runtime-change.lock')
 
 
-def require(condition):
+class ObservationError(ValueError):
+    pass
+
+
+def require(condition, code):
     if not condition:
-        raise ValueError('unverified China mount state')
+        raise ObservationError(code)
 
 
 def docker(*args):
@@ -25,9 +29,9 @@ def docker(*args):
 def sha256_file(path):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as stream:
-        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode))
+        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), 'manifest_type')
         data = stream.read(1024 * 1024 + 1)
-    require(0 < len(data) <= 1024 * 1024)
+    require(0 < len(data) <= 1024 * 1024, 'manifest_size')
     return hashlib.sha256(data).hexdigest(), json.loads(data)
 
 
@@ -38,7 +42,7 @@ def container_at_port(containers, port):
             for bindings in c['NetworkSettings']['Ports'].values() for binding in bindings or []
         )
     ]
-    require(len(candidates) == 1)
+    require(len(candidates) == 1, 'proxy_container_count')
     return candidates[0]['Id']
 
 
@@ -53,15 +57,18 @@ def overlaps_root(source, root):
 def observe():
     fd = os.open(LOCK, os.O_RDONLY | os.O_NOFOLLOW)
     with os.fdopen(fd, 'rb') as lock:
-        require(stat.S_ISREG(os.fstat(lock.fileno()).st_mode))
+        require(stat.S_ISREG(os.fstat(lock.fileno()).st_mode), 'lock_type')
         fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        require(ROOT.resolve(strict=True) == ROOT and ROOT.is_dir())
+        require(ROOT.resolve(strict=True) == ROOT and ROOT.is_dir(), 'root_binding')
         conf = PROXY.read_bytes()
-        port, = re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$', conf)
+        ports = re.findall(rb'(?m)^\s*proxy_pass http://127\.0\.0\.1:(\d+);\s*$', conf)
+        require(len(ports) == 1, 'proxy_port_count')
+        port = ports[0]
         ids = docker('ps', '-aq').decode().split()
-        require(0 < len(ids) <= 100 and all(re.fullmatch(r'[0-9a-f]{12,64}', value) for value in ids))
+        require(0 < len(ids) <= 100 and all(re.fullmatch(r'[0-9a-f]{12,64}', value) for value in ids),
+                'container_inventory')
         containers = json.loads(docker('inspect', *ids))
-        require(len(containers) == len(ids))
+        require(len(containers) == len(ids), 'container_inspect_count')
         active = container_at_port(containers, port.decode())
         references = []
         for c in containers:
@@ -69,30 +76,41 @@ def observe():
                 source = Path(m['Source'])
                 if not overlaps_root(source, ROOT) and m.get('Destination') != MOUNT:
                     continue
-                require(m['Destination'] == MOUNT and m['Type'] == 'bind' and not m['RW'])
-                require(source.parent == ROOT and source.resolve(strict=True) == source)
-                require(re.fullmatch(r'gen_china_[0-9]+_[0-9]+', source.name))
+                require(m['Destination'] == MOUNT and m['Type'] == 'bind' and not m['RW'], 'mount_contract')
+                require(source.parent == ROOT and source.resolve(strict=True) == source, 'source_path')
+                require(re.fullmatch(r'gen_china_[0-9]+_[0-9]+', source.name), 'generation_name')
                 digest, manifest = sha256_file(source / 'GENERATION.json')
                 require(manifest['generationId'] == source.name and manifest['market'] == 'china'
-                        and manifest['prepared'] is True)
+                        and manifest['prepared'] is True, 'manifest_contract')
                 env = dict(item.split('=', 1) for item in c['Config']['Env'] if '=' in item)
-                require(env.get('CATALOG_CHINA_LOCAL_MANIFEST_SHA256') == digest)
+                require(env.get('CATALOG_CHINA_LOCAL_MANIFEST_SHA256') == digest, 'manifest_digest')
                 release, image = env.get('AVTOCENA_RELEASE_SHA', ''), c['Image']
-                require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'sha256:[0-9a-f]{64}', image))
+                require(re.fullmatch(r'[0-9a-f]{40}', release) and re.fullmatch(r'sha256:[0-9a-f]{64}', image),
+                        'image_binding')
                 present = subprocess.run(['docker', 'image', 'inspect', '--format', '{{.Id}}', image],
                                          capture_output=True, text=True, timeout=15, check=False)
-                require(present.returncode in (0, 1))
+                require(present.returncode in (0, 1), 'image_inspect')
                 image_present = present.returncode == 0 and present.stdout.strip() == image
                 references.append(dict(generationId=source.name, manifestSha256=digest, imageId=image,
                                        webReleaseSha=release, imagePresent=image_present, readOnly=True,
                                        active=c['Id'] == active, running=c['State']['Running']))
-        require(PROXY.read_bytes() == conf and docker('ps', '-aq').decode().split() == ids)
-        require(sum(r['active'] for r in references) == 1)
+        require(PROXY.read_bytes() == conf and docker('ps', '-aq').decode().split() == ids, 'host_changed')
+        require(sum(r['active'] for r in references) == 1, 'active_mount_count')
         return dict(kind='china-host-cutover-bindings-v1', references=references)
 
 
 if __name__ == '__main__':
     try:
         print(json.dumps(observe(), separators=(',', ':')))
+    except ObservationError as exc:
+        raise SystemExit(f'bounded China host observation failed: {exc}') from None
+    except BlockingIOError:
+        raise SystemExit('bounded China host observation failed: lock_busy') from None
+    except FileNotFoundError:
+        raise SystemExit('bounded China host observation failed: missing_host_path') from None
+    except subprocess.TimeoutExpired:
+        raise SystemExit('bounded China host observation failed: docker_timeout') from None
+    except subprocess.CalledProcessError:
+        raise SystemExit('bounded China host observation failed: docker_command') from None
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-        raise SystemExit('bounded China host observation failed') from None
+        raise SystemExit('bounded China host observation failed: invalid_host_metadata') from None

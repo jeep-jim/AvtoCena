@@ -80,7 +80,7 @@ jobs:
           YC_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.REGCLOUD_S3_ACCESS_KEY_ID }}
           YC_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.REGCLOUD_S3_SECRET_ACCESS_KEY }}
         run: node --import tsx scripts/catalog-next/china-cutover-evidence.mjs capture "$RUNNER_TEMP/china-before.json"
-      - name: Read protected host mounts under the publication lock
+      - name: Read protected host mounts under the publication lock with bounded failure codes
         env:
           SSH_PRIVATE_KEY: ${{ secrets.REGCLOUD_SSH_KEY }}
         run: |

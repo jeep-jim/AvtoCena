@@ -12,6 +12,15 @@ spec.loader.exec_module(host)
 
 
 class MountOverlapTest(unittest.TestCase):
+    def test_ambiguous_proxy_binding_has_a_fixed_failure_reason(self):
+        def container(id):
+            return {'Id': id, 'State': {'Running': True},
+                    'NetworkSettings': {'Ports': {'3000/tcp': [{'HostPort': '3001'}]}}}
+
+        self.assertEqual(host.container_at_port([container('one')], '3001'), 'one')
+        with self.assertRaisesRegex(host.ObservationError, '^proxy_container_count$'):
+            host.container_at_port([container('one'), container('two')], '3001')
+
     def test_resolves_aliases_and_protects_ancestor_mounts(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
